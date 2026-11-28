@@ -1318,6 +1318,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   for stays in it however busy the buses are.
 
 ### Fixed
+- Prophet YourIQL: KEEP, WATCH and FORGET name an item by its full id, by its short name from any mod
+  (`tin_ingot`), or by the name the game shows (`KEEP Tin Ingot >= 128`), in any capitals and with or without quotes.
+  A short name of the series, as the manual's own `steel_ingot`, answered that no item was called so. When two mods
+  have an item of the same name, the one the network can make is taken, then the one it holds; otherwise the answer
+  lists their ids.
 - Programs: a Σ# script that is waiting for its next turn, or for what it listens to, reads as parked in
   the list of running programs. It read as finished while it was still up and still heard every Operation.
 - Autocrafting: a pattern holding a thing the game no longer has, an item a later version took away, is

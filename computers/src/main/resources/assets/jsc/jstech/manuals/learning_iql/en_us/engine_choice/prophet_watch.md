@@ -45,7 +45,7 @@ Table: Forgetting an item or a watch
 | `FORGET item` | The item is no longer kept. |
 | `FORGET WATCH n` | The watch with that number is let go. |
 
-FORGET takes the name you wrote for the item. Forgetting an item also clears its record of recent Operations.
+FORGET and WATCH name the item in any of the ways KEEP does: its full id, its short name, or the name the game shows ([](jsc:prophet_youriql)). Forgetting an item also clears its record of recent Operations.
 
 ## SHOW STATES
 

@@ -36,6 +36,34 @@ class IProphetStatementTest {
     }
 
     @Test
+    void parse_keepTakesANameOfSeveralWords() {
+        final IProphetStatement.Keep keep = assertInstanceOf(IProphetStatement.Keep.class,
+                IProphetStatement.parse("KEEP Tin Ingot >= 128"));
+
+        assertEquals("Tin Ingot", keep.item());
+        assertEquals(128L, keep.lower());
+    }
+
+    @Test
+    void parse_keepTakesTheQuotesOffAName() {
+        final IProphetStatement.Keep keep = assertInstanceOf(IProphetStatement.Keep.class,
+                IProphetStatement.parse("KEEP \"Tin Ingot\" BETWEEN 8 AND 64"));
+
+        assertEquals("Tin Ingot", keep.item());
+        assertEquals(64L, keep.upper());
+    }
+
+    @Test
+    void parse_watchAndForgetTakeANameOfSeveralWords() {
+        final IProphetStatement.Watch watch = assertInstanceOf(IProphetStatement.Watch.class,
+                IProphetStatement.parse("WATCH Tin Ingot < 10 DO CRAFT Tin Ingot TO 64"));
+
+        assertEquals("Tin Ingot", watch.item());
+        assertEquals("CRAFT Tin Ingot TO 64", watch.action());
+        assertEquals(new IProphetStatement.Forget("Tin Ingot"), IProphetStatement.parse("FORGET 'Tin Ingot'"));
+    }
+
+    @Test
     void parse_aBandUpsideDownIsMalformed() {
         assertEquals(new IProphetStatement.Malformed(IProphetStatement.BAD_KEEP),
                 IProphetStatement.parse("KEEP coal BETWEEN 900 AND 100"));

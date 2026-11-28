@@ -44,14 +44,27 @@ Any other statement goes to the core language unchanged.
 
 ## Keeping a level
 
-1. Type KEEP, the item's short name, >= and a number.
+1. Type KEEP, the item, >= and a number.
 2. Read the answer, which names the item and its level.
 
 ```iql keep_steel.iql
 KEEP steel_ingot >= 10000
+KEEP Tin Ingot >= 128
 ```
 
-KEEP with >= takes exactly four words, and >= must stand as a word of its own, with spaces around it. KEEP with BETWEEN takes exactly six words, and its upper number must not be below its lower number.
+Table: The ways to name the item
+
+| You write | Example | Means |
+| --- | --- | --- |
+| Its full id | `jscore:tin_ingot` | That item exactly. |
+| Its short name | `tin_ingot` | The item of that name, whichever mod it comes from. |
+| The name the game shows | `Tin Ingot` or `"Tin Ingot"` | The item shown with that name, in any capitals. |
+
+A name of several words needs no quotes. The game shows names in the server's language, which is English on a server of its own, and yours in a world you play alone.
+
+Two mods can have an item of the same name, such as the Steel Ingot of the series and the one of Mekanism. Then the engine takes the one the network can make, and next the one it holds. When that still leaves several, the answer names their full ids, and you write the one you mean.
+
+The >= must stand as a word of its own, with spaces around it. With BETWEEN, the upper number must not be below the lower number.
 
 Numbers are whole numbers written in digits, with no minus sign. The answer says that the item is "kept at" a level "or more", or "kept between" two levels.
 
@@ -91,7 +104,10 @@ The states and the watches are saved with the Mainframe. The engine keeps 48 lev
 > Write KEEP with >= and a number, or with BETWEEN and its two numbers.
 
 > [!PROBLEM] The answer is "no item is called" and the name you typed.
-> Check the spelling of the item's short name.
+> Check the spelling of the name. Hover over the item to see the name the game shows.
+
+> [!PROBLEM] The answer says the name is the name of several things, and lists their ids.
+> Write KEEP again with the full id of the one you mean.
 
 > [!PROBLEM] A state shows Cannot hold.
 > Nothing on the network can make the item. Look at the state in SHOW STATES, and check that the network can make it.

@@ -44,14 +44,27 @@ Qualquer outra instrução vai para a linguagem básica sem alterações.
 
 ## Manter um nível
 
-1. Digite KEEP, o nome curto do item, >= e um número.
+1. Digite KEEP, o item, >= e um número.
 2. Leia a resposta, que informa o item e o nível dele.
 
 ```iql keep_steel.iql
 KEEP steel_ingot >= 10000
+KEEP Tin Ingot >= 128
 ```
 
-KEEP com >= tem exatamente quatro palavras, e >= precisa ficar como uma palavra própria, com espaços em volta. KEEP com BETWEEN tem exatamente seis palavras, e o número superior não pode ser menor que o inferior.
+Table: As formas de nomear o item
+
+| Você escreve | Exemplo | Quer dizer |
+| --- | --- | --- |
+| O id completo | `jscore:tin_ingot` | Exatamente esse item. |
+| O nome curto | `tin_ingot` | O item com esse nome, venha do mod que vier. |
+| O nome que o jogo mostra | `Tin Ingot` ou `"Tin Ingot"` | O item mostrado com esse nome, com quaisquer maiúsculas. |
+
+Um nome de várias palavras não precisa de aspas. O jogo mostra os nomes na língua do servidor, que é o inglês num servidor próprio, e a sua num mundo em que você joga sozinho.
+
+Dois mods podem ter um item com o mesmo nome, como o Steel Ingot da série e o do Mekanism. Nesse caso o motor fica com o que a rede sabe fabricar, e depois com o que ela guarda. Se ainda sobrarem vários, a resposta mostra os ids completos, e você escreve o que quer.
+
+O >= precisa ficar como uma palavra própria, com espaços em volta. Com BETWEEN, o número superior não pode ser menor que o inferior.
 
 Os números são inteiros escritos em algarismos, sem sinal de menos. A resposta diz que o item é "mantido em" um nível "ou mais", ou "mantido entre" dois níveis.
 
@@ -91,7 +104,10 @@ Os estados e os observadores são salvos junto com o Mainframe. O motor guarda 4
 > Escreva KEEP com >= e um número, ou com BETWEEN e seus dois números.
 
 > [!PROBLEM] A resposta é "nenhum item se chama" seguido do nome que você digitou.
-> Confira a grafia do nome curto do item.
+> Confira a grafia do nome. Passe o cursor sobre o item para ver o nome que o jogo mostra.
+
+> [!PROBLEM] A resposta diz que o nome é de várias coisas e mostra os ids delas.
+> Escreva o KEEP de novo com o id completo da que você quer.
 
 > [!PROBLEM] Um estado mostra "Não é possível manter".
 > Nada na rede consegue fabricar o item. Olhe o estado em SHOW STATES, e confira se a rede consegue fabricá-lo.

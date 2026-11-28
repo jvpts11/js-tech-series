@@ -7,8 +7,11 @@
  */
 package dev.jstech.computers.engine.prophet;
 
+import com.google.common.base.Suppliers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
+import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.EngineDef;
@@ -26,12 +29,16 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.ShortId;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -81,9 +88,10 @@ public final class ProphetEngine implements INetworkEngine {
         final ProphetStates states = mind.states();
         return switch (parsed) {
             case IProphetStatement.Keep keep -> {
-                final StorageKey key = StorageKey.byName(keep.item());
+                final ProphetNames.Found found = ProphetNames.find(keep.item(), preferred(core));
+                final StorageKey key = found.key();
                 if (key == null) {
-                    yield fail(ProphetTexts.UNKNOWN_ITEM.with(keep.item()));
+                    yield unknown(keep.item(), found);
                 }
                 states.keep(key.id(), keep.lower(), keep.upper());
                 save(core, mind);
@@ -92,9 +100,10 @@ public final class ProphetEngine implements INetworkEngine {
                         : ProphetTexts.KEPT_BAND.with(name, keep.lower(), keep.upper()));
             }
             case IProphetStatement.Watch watch -> {
-                final StorageKey key = StorageKey.byName(watch.item());
+                final ProphetNames.Found found = ProphetNames.find(watch.item(), preferred(core));
+                final StorageKey key = found.key();
                 if (key == null) {
-                    yield fail(ProphetTexts.UNKNOWN_ITEM.with(watch.item()));
+                    yield unknown(watch.item(), found);
                 }
                 final ProphetStates.WatchState set = states.watch(key.id(), watch.comparison(), watch.threshold(),
                         watch.action());
@@ -103,7 +112,7 @@ public final class ProphetEngine implements INetworkEngine {
             }
             case IProphetStatement.Forget forget -> {
                 // A name as a player writes it, or a key as the console holds it.
-                final StorageKey named = StorageKey.byName(forget.item());
+                final StorageKey named = ProphetNames.find(forget.item()).key();
                 final StorageKey key = named != null ? named : StorageKey.byId(forget.item());
                 final boolean gone = key != null && states.forget(key.id());
                 if (gone) {
@@ -317,9 +326,12 @@ public final class ProphetEngine implements INetworkEngine {
                       final ProphetStates.Reaction reaction, final long now) {
         final String[] words = reaction.action().strip().split("\\s+");
         final int number = (int) reaction.amount();
-        if (words.length == 4 && words[0].equalsIgnoreCase("CRAFT") && words[2].equalsIgnoreCase("TO")) {
-            final StorageKey key = StorageKey.byName(words[1]);
-            final long target = digits(words[3]);
+        final int last = words.length - 1;
+        if (words.length >= 4 && words[0].equalsIgnoreCase("CRAFT") && words[last - 1].equalsIgnoreCase("TO")) {
+            // The item is every word between CRAFT and TO, named as a KEEP names it.
+            final StorageKey key = ProphetNames.find(String.join(" ", List.of(words).subList(1, last - 1)),
+                    preferred(core)).key();
+            final long target = digits(words[last]);
             // What its own crafts still have on the way counts as there, or a watch fired again overshoots the level.
             final long lacking = key == null || target < 0 ? 0L
                     : target - core.networkIndex().grossAvailable(key, null) - onItsWay(core, key);
@@ -412,6 +424,33 @@ public final class ProphetEngine implements INetworkEngine {
 
     private static IqlEngine.Outcome fail(final Text said) {
         return new IqlEngine.Outcome(false, said, List.of());
+    }
+
+    /*
+     * Which of several things that go by one name the network means: what it can make, the result of a pattern or a
+     * machine recipe it holds; then what it holds. Worked out only when a name is shared.
+     */
+    private static List<Predicate<StorageKey>> preferred(final MainframeBlockEntity core) {
+        final Supplier<Set<StorageKey>> makes = Suppliers.memoize(() -> {
+            final Set<StorageKey> out = new HashSet<>();
+            for (final CraftingPattern pattern : core.networkPatterns()) {
+                out.add(StorageKey.of(pattern.result()));
+            }
+            for (final NetworkRecipe recipe : core.networkMachineRecipes()) {
+                final StorageKey made = recipe.resultKey();
+                if (made != null) {
+                    out.add(made);
+                }
+            }
+            return out;
+        });
+        return List.of(key -> makes.get().contains(key), key -> core.networkIndex().grossAvailable(key, null) > 0);
+    }
+
+    /* A name that stands for nothing known, or for several things, which are named for the player to pick from. */
+    private static IqlEngine.Outcome unknown(final String name, final ProphetNames.Found found) {
+        return fail(found.could().isEmpty() ? ProphetTexts.UNKNOWN_ITEM.with(name)
+                : ProphetTexts.SEVERAL_ITEMS.with(name, String.join(", ", found.could())));
     }
 
     private ProphetMind mind(final MainframeBlockEntity core) {

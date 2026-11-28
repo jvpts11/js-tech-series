@@ -10057,6 +10057,7 @@
   "jsc.prophet.said.no_watch": "no watch is numbered %s",
   "jsc.prophet.said.not_kept": "%s is not kept",
   "jsc.prophet.said.reads_well": "The statement reads well.",
+  "jsc.prophet.said.several_items": "%s is the name of several things: %s; write the id of the one you mean",
   "jsc.prophet.said.unknown_item": "no item is called %s",
   "jsc.prophet.said.usage_forget": "syntax: FORGET item, or FORGET WATCH n",
   "jsc.prophet.said.usage_keep": "syntax: KEEP item >= n, or KEEP item BETWEEN a AND b",

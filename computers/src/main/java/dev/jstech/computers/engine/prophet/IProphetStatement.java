@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <pre>
  * KEEP steel_ingot &gt;= 10000
+ * KEEP Tin Ingot &gt;= 128
  * KEEP uranium_fuel BETWEEN 500 AND 1000
  * WATCH redstone &lt; 500 DO CRAFT redstone TO 1000
  * FORGET steel_ingot
@@ -63,40 +64,49 @@ public sealed interface IProphetStatement {
         };
     }
 
+    /*
+     * The item is every word between the statement's own word and what follows the item, so a name of several words
+     * (the name the game shows, as Tin Ingot) needs no quotes; quotes round it are taken off.
+     */
     private static IProphetStatement keep(final String[] words) {
-        if (words.length == 4 && words[2].equals(">=")) {
-            final long lower = number(words[3]);
-            return lower < 0 ? new Malformed(BAD_KEEP) : new Keep(words[1], lower, UNBOUNDED);
+        final int last = words.length - 1;
+        if (words.length >= 4 && words[last - 1].equals(">=")) {
+            final long lower = number(words[last]);
+            return lower < 0 ? new Malformed(BAD_KEEP) : new Keep(name(words, 1, last - 1), lower, UNBOUNDED);
         }
-        if (words.length == 6 && words[2].equalsIgnoreCase("BETWEEN") && words[4].equalsIgnoreCase("AND")) {
-            final long lower = number(words[3]);
-            final long upper = number(words[5]);
-            return lower < 0 || upper < lower ? new Malformed(BAD_KEEP) : new Keep(words[1], lower, upper);
+        if (words.length >= 6 && words[last - 3].equalsIgnoreCase("BETWEEN")
+                && words[last - 1].equalsIgnoreCase("AND")) {
+            final long lower = number(words[last - 2]);
+            final long upper = number(words[last]);
+            return lower < 0 || upper < lower ? new Malformed(BAD_KEEP)
+                    : new Keep(name(words, 1, last - 3), lower, upper);
         }
         return new Malformed(BAD_KEEP);
     }
 
     private static IProphetStatement watch(final String text, final String[] words) {
-        if (words.length < 6 || !words[4].equalsIgnoreCase("DO")) {
-            return new Malformed(BAD_WATCH);
+        // The comparison is the first word after the item that is one, with a number and DO after it.
+        for (int at = 2; at + 3 < words.length; at++) {
+            final Comparison comparison = Comparison.of(words[at]);
+            final long threshold = number(words[at + 1]);
+            if (comparison == null || threshold < 0 || !words[at + 2].equalsIgnoreCase("DO")) {
+                continue;
+            }
+            /*
+             * The action is the rest of the statement as written, from the word after DO, found by counting words in
+             * the text itself: a place found in an upper-cased copy is off wherever a letter grows when upper-cased
+             * (an item named with an "ß" put it past the end), and an item named "do" is not the DO before the action.
+             */
+            final Matcher word = Pattern.compile("\\S+").matcher(text);
+            int actionAt = text.length();
+            for (int i = 0; i < at + 3 && word.find(); i++) {
+                actionAt = word.end();
+            }
+            final String action = text.substring(actionAt).strip();
+            return action.isEmpty() ? new Malformed(BAD_WATCH)
+                    : new Watch(name(words, 1, at), comparison, threshold, action);
         }
-        final Comparison comparison = Comparison.of(words[2]);
-        final long threshold = number(words[3]);
-        if (comparison == null || threshold < 0) {
-            return new Malformed(BAD_WATCH);
-        }
-        /*
-         * The action is the rest of the statement as written, from the word after DO, found by counting words in the
-         * text itself: a place found in an upper-cased copy is off wherever a letter grows when upper-cased (an
-         * item named with an "ß" put it past the end), and an item named "do" is not the DO before the action.
-         */
-        final Matcher word = Pattern.compile("\\S+").matcher(text);
-        int actionAt = text.length();
-        for (int i = 0; i < 5 && word.find(); i++) {
-            actionAt = word.end();
-        }
-        final String action = text.substring(actionAt).strip();
-        return action.isEmpty() ? new Malformed(BAD_WATCH) : new Watch(words[1], comparison, threshold, action);
+        return new Malformed(BAD_WATCH);
     }
 
     private static IProphetStatement forget(final String[] words) {
@@ -105,7 +115,15 @@ public sealed interface IProphetStatement {
             return number <= 0 || number > Integer.MAX_VALUE ? new Malformed(BAD_FORGET)
                     : new ForgetWatch((int) number);
         }
-        return words.length == 2 ? new Forget(words[1]) : new Malformed(BAD_FORGET);
+        return words.length >= 2 ? new Forget(name(words, 1, words.length)) : new Malformed(BAD_FORGET);
+    }
+
+    /* The words from {@code from} up to {@code to} as one name, with quotes round it taken off. */
+    private static String name(final String[] words, final int from, final int to) {
+        final String joined = String.join(" ", List.of(words).subList(from, to));
+        final boolean quoted = joined.length() >= 2 && (joined.startsWith("\"") && joined.endsWith("\"")
+                || joined.startsWith("'") && joined.endsWith("'"));
+        return quoted ? joined.substring(1, joined.length() - 1).strip() : joined;
     }
 
     /* A whole number written in digits, or -1 when it is not one. */

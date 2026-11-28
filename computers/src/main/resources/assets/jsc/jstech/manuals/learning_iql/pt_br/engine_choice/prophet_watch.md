@@ -45,7 +45,7 @@ Table: Esquecer um item ou um observador
 | `FORGET item` | O item deixa de ser mantido. |
 | `FORGET WATCH n` | O observador com esse número é solto. |
 
-FORGET aceita o nome que você escreveu para o item. Esquecer um item também apaga o registro dele de Operações recentes.
+FORGET e WATCH nomeiam o item de qualquer uma das formas do KEEP: o id completo, o nome curto ou o nome que o jogo mostra ([](jsc:prophet_youriql)). Esquecer um item também apaga o registro dele de Operações recentes.
 
 ## SHOW STATES
 

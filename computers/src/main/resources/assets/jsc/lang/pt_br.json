@@ -13221,5 +13221,6 @@
   "jsc.cli.knot.one_revision": "1 revisão",
   "jsc.cli.knot.revisions": "%s revisões",
   "jsc.cli.knot.empty": "o repositório ainda não guarda nada",
-  "jsc.knot.note.may_not_send": "A rede desse KnotHub não deixa esta enviar a ele"
+  "jsc.knot.note.may_not_send": "A rede desse KnotHub não deixa esta enviar a ele",
+  "jsc.prophet.said.several_items": "%s é o nome de várias coisas: %s; escreva o id da que você quer"
 }

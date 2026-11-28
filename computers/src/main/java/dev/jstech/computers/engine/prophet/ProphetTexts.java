@@ -25,6 +25,8 @@ public final class ProphetTexts {
     public static final TextKey NO_WATCH = TextKey.of("jsc.prophet.said.no_watch", "no watch is numbered %s");
     public static final TextKey LISTED = TextKey.of("jsc.prophet.said.listed", "%s states and %s watches");
     public static final TextKey UNKNOWN_ITEM = TextKey.of("jsc.prophet.said.unknown_item", "no item is called %s");
+    public static final TextKey SEVERAL_ITEMS = TextKey.of("jsc.prophet.said.several_items",
+            "%s is the name of several things: %s; write the id of the one you mean");
     public static final TextKey USAGE_KEEP = TextKey.of("jsc.prophet.said.usage_keep",
             "syntax: KEEP item >= n, or KEEP item BETWEEN a AND b");
     public static final TextKey USAGE_WATCH = TextKey.of("jsc.prophet.said.usage_watch",
