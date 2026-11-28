@@ -46,9 +46,10 @@ public final class LiveReload {
     private static final long QUIET_MILLIS = 750;
     /*
      * How long a reload of the data waits for a folder a build emptied to fill again ({@link DataFolders}); a folder
-     * still short of files after it holds what the developer deleted.
+     * still short of files after it holds what the developer deleted. A build copying one mod's data took 11 seconds
+     * on a quiet machine and near 20 beside a running game and server.
      */
-    private static final long REFILL_MILLIS = 15_000;
+    private static final long REFILL_MILLIS = 60_000;
     private static final ResourceChanges ASSETS = new ResourceChanges(QUIET_MILLIS);
     private static final ResourceChanges MODELS = new ResourceChanges(QUIET_MILLIS);
     private static final ResourceChanges GUIDES = new ResourceChanges(QUIET_MILLIS);
