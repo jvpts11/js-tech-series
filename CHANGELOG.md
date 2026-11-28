@@ -5063,6 +5063,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   material it works, is drawn together with the others of its model, each part in its colour. It was drawn one by one
   on the processor every frame, and a floor of fifty working machines brought the game down to under sixty frames a
   second.
+- (Core) Live reload in a development run: the data is reloaded only once every mod's data folder a build emptied is
+  full again. A build empties a folder before it copies it back, and pauses for seconds on the way; data read in
+  between lacked that mod's advancements, and the players lost their progress in them at the next save, to make them
+  again.
 - (Computers) Prophet YourIQL: KEEP, WATCH and FORGET name an item by its full id, by its short name from any mod
   (`tin_ingot`), or by the name the game shows (`KEEP Tin Ingot >= 128`), in any capitals and with or without quotes.
   A short name of the series, as the manual's own `steel_ingot`, answered that no item was called so. When two mods

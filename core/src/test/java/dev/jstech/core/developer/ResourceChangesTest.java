@@ -8,6 +8,8 @@
 package dev.jstech.core.developer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +45,25 @@ class ResourceChangesTest {
 
         assertEquals(1, changes.take(5_000));
         assertEquals(0, changes.take(9_000));
+    }
+
+    @Test
+    void settled_saysWhatTakeWouldHandOverWithoutForgettingIt() {
+        changes.changed(1_000);
+
+        assertFalse(changes.settled(1_500));
+        assertTrue(changes.settled(1_750));
+        assertEquals(1, changes.take(1_750));
+        assertFalse(changes.settled(9_000));
+    }
+
+    @Test
+    void hold_waitsAnotherQuietWhile() {
+        changes.changed(1_000);
+        changes.hold(2_000);
+
+        assertEquals(0, changes.take(2_500));
+        assertEquals(1, changes.take(2_750));
     }
 
     @Test

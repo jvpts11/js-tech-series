@@ -27,12 +27,22 @@ final class ResourceChanges {
         this.lastChange = nowMillis;
     }
 
+    /** Whether files changed and none has for {@link #quietMillis} by {@code nowMillis}: what {@link #take} hands over. */
+    synchronized boolean settled(final long nowMillis) {
+        return this.changed > 0 && nowMillis - this.lastChange >= this.quietMillis;
+    }
+
+    /** Waits another quiet while from {@code nowMillis} before handing the changes over, as if one came then. */
+    synchronized void hold(final long nowMillis) {
+        this.lastChange = nowMillis;
+    }
+
     /**
      * How many files changed, once none has for {@link #quietMillis} by {@code nowMillis}, and forgets them; nought
      * while there are none, or while they are still changing.
      */
     synchronized int take(final long nowMillis) {
-        if (this.changed == 0 || nowMillis - this.lastChange < this.quietMillis) {
+        if (!settled(nowMillis)) {
             return 0;
         }
         final int taken = this.changed;

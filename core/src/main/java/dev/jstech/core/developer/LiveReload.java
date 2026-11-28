@@ -33,7 +33,8 @@ import org.slf4j.Logger;
 /**
  * Data and assets reloaded as they change, in a development run: the {@code assets} and {@code data} folders every mod
  * of the run is loaded from are watched, and once their files stop changing for a moment the server reloads its data
- * packs and the player's game its resources, as {@code /reload} and F3+T would, without anyone asking. A change to
+ * packs and the player's game its resources, as {@code /reload} and F3+T would, without anyone asking; the data waits
+ * besides for every mod's data folder a build emptied to be filled again ({@link DataFolders}). A change to
  * nothing but the files of the Core's models (their models, animations and definitions) reads the models alone
  * again, at once, instead of every resource; one to nothing but the manuals' files reads the manuals alone again, and
  * a manual open lays itself out anew where its reader is. A packed game watches nothing.
@@ -43,6 +44,11 @@ public final class LiveReload {
     private static final Logger LOGGER = CoreLogs.DEVELOPER.logger();
     /** How long the files have to stay as they are before a reload: an editor's save or a build's copy is over. */
     private static final long QUIET_MILLIS = 750;
+    /*
+     * How long a reload of the data waits for a folder a build emptied to fill again ({@link DataFolders}); a folder
+     * still short of files after it holds what the developer deleted.
+     */
+    private static final long REFILL_MILLIS = 15_000;
     private static final ResourceChanges ASSETS = new ResourceChanges(QUIET_MILLIS);
     private static final ResourceChanges MODELS = new ResourceChanges(QUIET_MILLIS);
     private static final ResourceChanges GUIDES = new ResourceChanges(QUIET_MILLIS);
@@ -64,6 +70,9 @@ public final class LiveReload {
     private static final String OWN_MARK = RUN_MARK + ProcessHandle.current().pid() + ".";
 
     private static volatile boolean watching;
+    private static volatile DataFolders dataFolders = new DataFolders(List.of());
+    /* When the reload of the data began waiting for a folder to fill again, or -1; on the server's thread. */
+    private static long refillingSince = -1;
 
     private LiveReload() {
     }
@@ -86,6 +95,7 @@ public final class LiveReload {
                 service.close();
                 return;
             }
+            dataFolders = new DataFolders(roots.stream().map(root -> root.resolve("data")).toList());
             final Thread thread = new Thread(() -> watch(service), "jscore-live-reload");
             thread.setDaemon(true);
             thread.start();
@@ -145,13 +155,30 @@ public final class LiveReload {
     }
 
     private static void afterServerTick(final ServerTickEvent.Post event) {
-        final int changed = DATA.take(System.currentTimeMillis());
-        if (changed > 0) {
-            LOGGER.info("{} data file(s) changed; reloading the data packs", changed);
-            final MinecraftServer server = event.getServer();
-            server.reloadResources(server.getPackRepository().getSelectedIds())
-                    .thenRun(DATA_RELOADS::incrementAndGet);
+        final long now = System.currentTimeMillis();
+        if (!DATA.settled(now)) {
+            return;
         }
+        final DataFolders folders = dataFolders;
+        if (folders.refilling()) {
+            if (refillingSince < 0) {
+                refillingSince = now;
+                LOGGER.info("a mod's data folder is being filled again; the reload waits for it");
+            }
+            if (now - refillingSince < REFILL_MILLIS) {
+                // Looked at again after another quiet while, not every tick.
+                DATA.hold(now);
+                return;
+            }
+        }
+        refillingSince = -1;
+        final int changed = DATA.take(now);
+        LOGGER.info("{} data file(s) changed; reloading the data packs", changed);
+        final MinecraftServer server = event.getServer();
+        server.reloadResources(server.getPackRepository().getSelectedIds()).thenRun(() -> {
+            folders.read();
+            DATA_RELOADS.incrementAndGet();
+        });
     }
 
     /** Watches {@code folder} and every folder under it, if it is there. */
