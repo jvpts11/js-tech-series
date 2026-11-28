@@ -9743,6 +9743,7 @@
   "jsc.pattern_studio.screen.burn": "Burn",
   "jsc.pattern_studio.screen.cancel": "Cancel",
   "jsc.pattern_studio.screen.chance": "Chance: %s",
+  "jsc.pattern_studio.screen.chance_percent": "Chance, in percent",
   "jsc.pattern_studio.screen.clear": "Clear",
   "jsc.pattern_studio.screen.click_adds_stage": "Click adds a stage",
   "jsc.pattern_studio.screen.click_opens_file": "Click opens the file",

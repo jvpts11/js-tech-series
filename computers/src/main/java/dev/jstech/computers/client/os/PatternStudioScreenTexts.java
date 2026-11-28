@@ -85,6 +85,7 @@ final class PatternStudioScreenTexts {
     static final TextKey INPUT_AMOUNT = TextKey.of("jsc.pattern_studio.screen.input_amount", "Input amount per run");
     static final TextKey LASTS_RUNS = TextKey.of("jsc.pattern_studio.screen.lasts_runs", "One lasts this many runs");
     static final TextKey KEPT_HINT = TextKey.of("jsc.pattern_studio.screen.kept_hint", "Over 1: kept in the machine");
+    static final TextKey CHANCE_PERCENT = TextKey.of("jsc.pattern_studio.screen.chance_percent", "Chance, in percent");
 
     // A cell's tooltip.
     static final TextKey ANY_TAG = TextKey.of("jsc.pattern_studio.screen.any_tag", "Any #%s");

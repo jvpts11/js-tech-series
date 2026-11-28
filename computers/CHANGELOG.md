@@ -1318,6 +1318,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   for stays in it however busy the buses are.
 
 ### Fixed
+- Pattern Studio: an output's amount popup takes, under its amount, any chance from 1 to 100 percent,
+  as the 5 of a rare byproduct needs, and a recipe sent from JEI keeps the chance of each byproduct. Right-click only
+  stepped through 100, 75, 50, 25 and 10, and a transfer made every byproduct sure, so the network planned too few
+  runs of the machine that gives it and the next step waited for what never came.
 - Prophet YourIQL: KEEP, WATCH and FORGET name an item by its full id, by its short name from any mod
   (`tin_ingot`), or by the name the game shows (`KEEP Tin Ingot >= 128`), in any capitals and with or without quotes.
   A short name of the series, as the manual's own `steel_ingot`, answered that no item was called so. When two mods

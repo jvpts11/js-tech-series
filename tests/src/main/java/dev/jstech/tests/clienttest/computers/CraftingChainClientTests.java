@@ -201,6 +201,61 @@ public final class CraftingChainClientTests {
      * hand), opens the desktop on the linked monitor, launches the Crafting Manager from the Start menu,
      * selects the file and loads it, and checks the recipe lands in the Recipe ROM.
      */
+    /**
+     * An output comes by the chance its recipe gives it: one brought from the viewer keeps it, as a byproduct of 5 in
+     * 100 runs does, and the output's popup shows it and takes any other typed in, past the steps of a right-click.
+     */
+    @ClientTest(timeoutTicks = 1800)
+    public static void patternStudio_outputsComeByTheChanceBroughtOrTypedIn(final ClientTestContext ctx) {
+        ctx.thenBuild(0, world -> {
+                    final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
+                    net.cc().getHardware().setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START + 1,
+                            new ItemStack(ComputingModule.GPU_HD_7970.get()));
+                    TestWorldBuilder.installDesktop(net.cc(), FRAMES_XP, Programs.PATTERN_STUDIO);
+                    net.cc().togglePower();
+                    net.cc().togglePower();
+                    world.placeMonitor(MONITOR, Direction.EAST);
+                })
+                .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
+                .thenRightClick(SETTLE, MONITOR)
+                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).launcherLabels().contains(STUDIO_LAUNCHER),
+                        SCREEN_WAIT, "the Pattern Studio to be listed as installed")
+                .then(0, () -> launch(ctx, STUDIO_LAUNCHER))
+                .thenWaitUntil(() -> studio(ctx) != null && studio(ctx).isLoaded(), SCREEN_WAIT,
+                        "the Studio window with its state")
+                // The payload the viewer's transfer sends for a smelt with a byproduct of 5 in 100 runs.
+                .then(0, () -> PacketDistributor.sendToServer(new SetProcessingPatternPayload(studio(ctx).host(),
+                        studio(ctx).monitorPos(),
+                        List.of(PatternWorkbench.DataCell.fromStack(new ItemStack(Items.RAW_IRON))),
+                        List.of(PatternWorkbench.DataCell.fromStack(new ItemStack(Items.IRON_INGOT)),
+                                PatternWorkbench.DataCell.fromStack(new ItemStack(Items.GLOWSTONE_DUST))),
+                        List.of(100, 5), List.of())))
+                .thenWaitUntilServer(level -> cc(ctx, level).studio().outputChance(1) == 5, SCREEN_WAIT,
+                        "the byproduct's chance to reach the workbench",
+                        level -> "chance=" + cc(ctx, level).studio().outputChance(1))
+                .thenWaitUntil(() -> studio(ctx).state().outputs().size() == 2, SCREEN_WAIT,
+                        "the Studio to show both outputs")
+                .then(0, () -> studio(ctx).openAmountFor(true, 1))
+                .thenAssert(1, () -> studio(ctx).isAmountPopupOpen() && studio(ctx).popupChance() == 5,
+                        "the output's popup shows its chance")
+                .thenScreenshot(2, "output-chance")
+                .then(0, () -> ctx.clickDesktop(studioPoint(ctx, studio(ctx).chanceFieldCenter())))
+                .then(1, () -> {
+                    ctx.key(GLFW.GLFW_KEY_A, GLFW.GLFW_MOD_CONTROL);
+                    ctx.key(GLFW.GLFW_KEY_BACKSPACE);
+                    ctx.type("40");
+                })
+                .then(1, () -> ctx.assertTrue(studio(ctx).popupChance() == 40,
+                        "the digits typed are the chance; got " + studio(ctx).popupChance()))
+                .then(0, () -> ctx.clickDesktop(studioPoint(ctx, studio(ctx).amountDoneCenter())))
+                .thenWaitUntilServer(level -> cc(ctx, level).studio().outputChance(1) == 40, SCREEN_WAIT,
+                        "the typed chance to reach the workbench",
+                        level -> "chance=" + cc(ctx, level).studio().outputChance(1))
+                .then(0, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
+                .thenAwaitNoScreen(SCREEN_WAIT);
+    }
+
     @ClientTest(timeoutTicks = 1800)
     public static void craftingManager_loadsACraftFromTheFloppyDrive(final ClientTestContext ctx) {
         ctx.thenBuild(0, world -> {

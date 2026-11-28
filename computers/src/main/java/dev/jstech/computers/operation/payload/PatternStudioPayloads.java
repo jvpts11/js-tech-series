@@ -295,16 +295,18 @@ public final class PatternStudioPayloads {
     }
 
     /**
-     * Fills the machine draft from a recipe viewer's transfer: its inputs and outputs, whatever machine made it, the
-     * inputs at {@code tools} kept in the machine as the tools it never uses up.
+     * Fills the machine draft from a recipe viewer's transfer: its inputs and outputs, whatever machine made it, each
+     * output coming by its chance in {@code chances}, and the inputs at {@code tools} kept in the machine as the tools
+     * it never uses up.
      */
     public static void applyProcessingCells(final IOsHost host, final List<PatternWorkbench.DataCell> inputs,
-                                            final List<PatternWorkbench.DataCell> outputs, final List<Integer> tools) {
+                                            final List<PatternWorkbench.DataCell> outputs, final List<Integer> chances,
+                                            final List<Integer> tools) {
         final PatternWorkbench studio = host.studio();
         if (studio == null) {
             return;
         }
-        studio.applyProcessingCells(inputs, outputs, tools);
+        studio.applyProcessingCells(inputs, outputs, chances, tools);
         studio.forget(PatternWorkbench.Kind.MACHINE);
         host.setChanged();
     }

@@ -57,6 +57,7 @@ import static dev.jstech.computers.client.os.PatternStudioScreenTexts.BENCH_TAB;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.BURN;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CANCEL;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CHANCE;
+import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CHANCE_PERCENT;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CLEAR;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CLICK_ADDS_STAGE;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CLICK_OPENS_FILE;
@@ -139,9 +140,12 @@ public final class PatternStudioApp implements IInventoryBandApp {
     private static final int PAD = PatternStudioLayout.PAD;
     private static final int FIELD_H = PatternStudioLayout.FIELD_H;
     private static final int BTN_H = 12;
-    /* The amount popup: an output's amount alone, or an input's with the runs one of it lasts under it. */
+    /*
+     * The amount popup: an output's amount with the chance it comes under it, or an input's with the runs one of it
+     * lasts under it.
+     */
     private static final int AMOUNT_POPUP_W = 150;
-    private static final int AMOUNT_POPUP_H = 60;
+    private static final int CHANCE_POPUP_H = 78;
     private static final int LASTING_POPUP_H = 92;
     private static final int BAR_BTN_W = 62;
     private static final int NAME_LABEL_W = 28;
@@ -267,6 +271,8 @@ public final class PatternStudioApp implements IInventoryBandApp {
     private final Button amountDone;
     private final Label lastsLabel;
     private final AmountStepper lasts;
+    private final Label chanceLabel;
+    private final AmountStepper chance;
     private final Label keptHint;
     private final Popup intoPicker;
     private final ListView<Integer> intoList;
@@ -355,12 +361,17 @@ public final class PatternStudioApp implements IInventoryBandApp {
         lastsLabel = new Label(GameText.resolve(LASTS_RUNS));
         lasts = new AmountStepper().setRange(1, ProcessingPattern.ProcessingInput.MOST_LASTS);
         keptHint = new Label(GameText.resolve(KEPT_HINT), Label.Tone.DIM);
-        amountPopup = new Popup(this::amountTitle, AMOUNT_POPUP_W, AMOUNT_POPUP_H)
+        // Any chance a recipe gives, as a recipe's byproduct of 5% is, which right-click's steps do not all reach.
+        chanceLabel = new Label(GameText.resolve(CHANCE_PERCENT));
+        chance = new AmountStepper().setRange(1, ProcessingPattern.FULL_CHANCE);
+        amountPopup = new Popup(this::amountTitle, AMOUNT_POPUP_W, CHANCE_POPUP_H)
                 .setLayouter(this::layoutAmountPopup);
         amountPopup.add(amount);
         amountPopup.add(lastsLabel);
         amountPopup.add(lasts);
         amountPopup.add(keptHint);
+        amountPopup.add(chanceLabel);
+        amountPopup.add(chance);
         amountPopup.add(amountClear);
         amountPopup.add(amountDone);
         // The Crafting Manager's own "Load into" picker, with the interfaces alone: a card takes bench recipes.
@@ -1264,14 +1275,18 @@ public final class PatternStudioApp implements IInventoryBandApp {
 
     private void layoutAmountPopup(final Popup p) {
         amount.setBounds(p.x() + 5, p.y() + 18, p.width() - 10, BTN_H);
-        // An input also says how many runs one of it lasts; an output never lasts more than its run.
+        // An input also says how many runs one of it lasts, and an output how likely it comes, in the same place.
         final boolean input = !amountForOutput;
         lastsLabel.setVisible(input);
         lasts.setVisible(input);
         keptHint.setVisible(input);
+        chanceLabel.setVisible(!input);
+        chance.setVisible(!input);
         lastsLabel.setBounds(p.x() + 5, p.y() + 34, p.width() - 10, ROW_H);
         lasts.setBounds(p.x() + 5, p.y() + 45, p.width() - 10, BTN_H);
         keptHint.setBounds(p.x() + 5, p.y() + 61, p.width() - 10, ROW_H);
+        chanceLabel.setBounds(p.x() + 5, p.y() + 34, p.width() - 10, ROW_H);
+        chance.setBounds(p.x() + 5, p.y() + 45, p.width() - 10, BTN_H);
         amountClear.setBounds(p.x() + 5, p.bottom() - BTN_H - 5, 44, BTN_H);
         amountDone.setBounds(p.right() - 49, p.bottom() - BTN_H - 5, 44, BTN_H);
     }
@@ -1281,7 +1296,8 @@ public final class PatternStudioApp implements IInventoryBandApp {
         amountCell = index;
         amount.setAmount(cell.cell().amount());
         lasts.setAmount(cell.lasts());
-        amountPopup.setPreferredSize(AMOUNT_POPUP_W, output ? AMOUNT_POPUP_H : LASTING_POPUP_H);
+        chance.setAmount(cell.chance());
+        amountPopup.setPreferredSize(AMOUNT_POPUP_W, output ? CHANCE_POPUP_H : LASTING_POPUP_H);
         amountPopup.open();
         amountPopup.placeIn(lastX, lastY, lastW, lastH);
         // The amount opens selected: digits typed straight away replace it.
@@ -1296,6 +1312,10 @@ public final class PatternStudioApp implements IInventoryBandApp {
         if (!amountForOutput && value > 0) {
             send(PatternStudioEditPayload.number(host, monitorPos, PatternStudioEditPayload.PROC_SET_INPUT_LASTS,
                     amountCell, lasts.amount()));
+        }
+        if (amountForOutput && value > 0) {
+            send(PatternStudioEditPayload.number(host, monitorPos, PatternStudioEditPayload.PROC_SET_CHANCE,
+                    amountCell, chance.amount()));
         }
         amountPopup.close();
     }
@@ -1561,6 +1581,16 @@ public final class PatternStudioApp implements IInventoryBandApp {
     /** The centre of the amount popup's Done. */
     public int[] amountDoneCenter() {
         return local(amountDone.center());
+    }
+
+    /** The chance an output's popup holds now, in percent, what is being typed into it included. */
+    public long popupChance() {
+        return chance.amount();
+    }
+
+    /** The centre of an output's popup's chance field. */
+    public int[] chanceFieldCenter() {
+        return local(chance.center());
     }
 
     public int railTab() {

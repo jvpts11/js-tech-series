@@ -48,7 +48,16 @@ A prévia mostra o que a rede usaria para o rascunho. As suas linhas dizem "A re
 
 Enquanto você não adiciona uma etapa, a aba multietapas mostra "Nenhum estágio ainda". Cada etapa então mostra o seu número, o seu tipo entre colchetes, "[bancada]" ou "[máquina]", e o seu nome.
 
-Se o Just Enough Items (JEI), o visualizador de receitas, estiver instalado, o botão de transferência de uma receita envia essa receita para o Studio aberto. Uma receita de bancada vai para o rascunho de bancada, e qualquer receita com entradas e saídas vai para o rascunho de máquina.
+## Escrevendo um padrão de máquina
+
+1. Abra a aba Máquina.
+2. Segure um item no cursor e clique em uma célula de entrada ou de saída para registrá-lo.
+3. Clique com Shift em uma célula para digitar a quantidade por execução. Em uma saída, digite embaixo, em "Chance, em porcentagem", a chance de ela sair, de 1 a 100.
+4. Digite um nome, escolha a interface em Para e pressione Carregar, ou Gravar ou Salvar no disco.
+
+Clique com o botão direito em uma saída para passar a chance por 100, 75, 50, 25 e 10. Para qualquer outra chance, como os 5 de um subproduto raro, clique com Shift na saída e digite-a. Dê a cada subproduto a chance que a receita mostra: a rede planeja com essa chance, e um subproduto escrito como certo faz a rede planejar execuções de menos ([](jsc:patterns)).
+
+Se o Just Enough Items (JEI), o visualizador de receitas, estiver instalado, o botão de transferência de uma receita envia essa receita para o Studio aberto. Uma receita de bancada vai para o rascunho de bancada, e qualquer receita com entradas e saídas vai para o rascunho de máquina. Um subproduto mantém a chance que a receita mostra para ele.
 
 O Studio responde "Receita colocada na bancada" ou "Receita colocada no rascunho de máquina". Se o Studio não estiver aberto, a mensagem é "Abra o Pattern Studio para transferir receitas".
 

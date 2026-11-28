@@ -375,10 +375,22 @@ public final class PatternWorkbench {
      */
     public void applyProcessingCells(final List<DataCell> inputs, final List<DataCell> outputs,
                                      final List<Integer> tools) {
+        applyProcessingCells(inputs, outputs, List.of(), tools);
+    }
+
+    /**
+     * The same, each output coming by the chance in percent at its place in {@code chances}, as a recipe's byproduct
+     * comes in some runs only; an output with none there comes every run.
+     */
+    public void applyProcessingCells(final List<DataCell> inputs, final List<DataCell> outputs,
+                                     final List<Integer> chances, final List<Integer> tools) {
         for (int i = 0; i < PROC_GRID; i++) {
             procInputs[i] = i < inputs.size() ? counted(inputs.get(i)) : null;
             procOutputs[i] = i < outputs.size() ? counted(outputs.get(i)) : null;
             outputChances[i] = ProcessingPattern.FULL_CHANCE;
+            if (i < chances.size()) {
+                setOutputChance(i, chances.get(i));
+            }
             inputLasts[i] = 1;
         }
         for (final int tool : tools) {

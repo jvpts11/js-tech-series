@@ -8,6 +8,7 @@
 package dev.jstech.computers.integration.jei;
 
 import dev.jstech.computers.client.os.PatternStudioApp;
+import dev.jstech.computers.crafting.OutputChance;
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.integration.jei.payload.SetProcessingPatternPayload;
 import dev.jstech.computers.menu.DesktopMenu;
@@ -16,6 +17,9 @@ import dev.jstech.core.chemical.ChemicalBridges;
 import dev.jstech.core.chemical.IChemicalBridge;
 import dev.jstech.core.material.MatterState;
 import dev.jstech.core.matter.MatterStack;
+import dev.jstech.core.recipeview.RecipeView;
+import dev.jstech.core.recipeview.RecipeViewKind;
+import dev.jstech.core.recipeview.RecipeViews;
 import dev.jstech.core.text.GameText;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -28,6 +32,7 @@ import mezz.jei.api.recipe.transfer.IUniversalRecipeTransferHandler;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -38,7 +43,8 @@ import java.util.Optional;
 
 /**
  * Sends any recipe shown in the viewer to the Pattern Studio's machine draft: every input and output slot
- * becomes a data cell, an item with its count, a fluid or a chemical with its millibuckets. A recipe that
+ * becomes a data cell, an item with its count, a fluid or a chemical with its millibuckets, and an output its
+ * recipe gives by chance (a byproduct) keeps that chance, so a plan never counts it as sure. A recipe that
  * meters its chemical per tick shows the per-tick figure, so the transfer multiplies it by the machine's base
  * duration and marks the cell as an estimate the author can confirm or edit.
  */
@@ -76,7 +82,9 @@ public final class StudioProcessingTransferHandler implements IUniversalRecipeTr
         }
         final boolean perTick = ChemicalBridges.perTickUsage(recipe);
         final List<PatternWorkbench.DataCell> inputs = cells(recipeSlotsView, RecipeIngredientRole.INPUT, perTick);
-        final List<PatternWorkbench.DataCell> outputs = cells(recipeSlotsView, RecipeIngredientRole.OUTPUT, false);
+        final List<PatternWorkbench.DataCell> outputs = new ArrayList<>();
+        final List<Integer> chances = new ArrayList<>();
+        outputs(recipeSlotsView, slotChances(recipe, player.level()), outputs, chances);
         // What the recipe needs in the machine and never uses up, a mask or a mould, comes after its inputs, as a
         // tool each job lends the machine.
         final List<Integer> tools = new ArrayList<>();
@@ -87,7 +95,7 @@ public final class StudioProcessingTransferHandler implements IUniversalRecipeTr
             }
         }
         PacketDistributor.sendToServer(new SetProcessingPatternPayload(studio.host(), studio.monitorPos(), inputs,
-                outputs, tools));
+                outputs, chances, tools));
         studio.showTab(PatternStudioApp.TAB_MACHINE);
         return null;
     }
@@ -106,6 +114,51 @@ public final class StudioProcessingTransferHandler implements IUniversalRecipeTr
             }
         }
         return cells;
+    }
+
+    /*
+     * The output cells, as {@link #cells} makes them, each with the chance it comes in percent beside it: a slot's
+     * share in {@code slotChances} at its place among the output slots, or every run past its end.
+     */
+    private static void outputs(final IRecipeSlotsView view, final List<Float> slotChances,
+                                final List<PatternWorkbench.DataCell> cells, final List<Integer> chances) {
+        final List<IRecipeSlotView> slots = view.getSlotViews(RecipeIngredientRole.OUTPUT);
+        for (int i = 0; i < slots.size() && cells.size() < PatternWorkbench.PROC_GRID; i++) {
+            final PatternWorkbench.DataCell cell = cellOf(slots.get(i), false);
+            if (cell != null) {
+                cells.add(cell);
+                chances.add(i < slotChances.size() ? OutputChance.percentOf(slotChances.get(i)) : OutputChance.ALWAYS);
+            }
+        }
+    }
+
+    /*
+     * How likely each output slot of {@code recipe} comes, in the order the viewer shows them: from its page in J's
+     * Core, which lays the viewer's slots out in that order and knows a byproduct's chance. A recipe no page of the
+     * Core's shows has none, and its outputs come every run.
+     */
+    private static List<Float> slotChances(final Object recipe, final Level level) {
+        for (final RecipeViewKind<?> kind : RecipeViews.declared()) {
+            final Optional<RecipeView> page = pageOf(kind, recipe, level);
+            if (page.isPresent()) {
+                return page.get().slots(RecipeView.Role.OUTPUT).stream().map(RecipeView.Slot::chance).toList();
+            }
+        }
+        return List.of();
+    }
+
+    /* {@code recipe}'s page in {@code kind}, when it is one of that kind's recipes. */
+    private static <T> Optional<RecipeView> pageOf(final RecipeViewKind<T> kind, final Object recipe,
+                                                   final Level level) {
+        if (!kind.type().isInstance(recipe)) {
+            return Optional.empty();
+        }
+        for (final T own : kind.recipes(level)) {
+            if (own.equals(recipe)) {
+                return Optional.of(kind.view(own));
+            }
+        }
+        return Optional.empty();
     }
 
     /** The first displayed ingredient of a slot as a cell: an item, else a fluid, else a chemical a bridge knows. */

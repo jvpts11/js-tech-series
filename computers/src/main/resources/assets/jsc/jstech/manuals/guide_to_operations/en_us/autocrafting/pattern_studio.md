@@ -48,7 +48,16 @@ The preview shows what the network would use for the draft. Its lines read "Netw
 
 Until you add a stage, the multi-stage tab reads "No stages yet". Each stage then shows its number, its kind in brackets, "[bench]" or "[machine]", and its name.
 
-If Just Enough Items (JEI), the recipe viewer, is installed, the transfer button of a recipe sends it into the open Studio. A bench recipe goes to the bench draft, and any recipe with inputs and outputs goes to the machine draft.
+## Writing a machine pattern
+
+1. Open the Machine tab.
+2. Hold an item on your cursor, and click an input or an output cell to record it.
+3. Shift-click a cell to type its amount per run. On an output, type under it, in "Chance, in percent", how likely it comes, from 1 to 100.
+4. Type a name, pick the interface in Into, and press Load, or Burn or Save to disk.
+
+Right-click an output to step its chance through 100, 75, 50, 25 and 10. To set any other chance, such as the 5 of a rare byproduct, Shift-click the output and type it. Give each byproduct the chance its recipe shows: the network plans with that chance, and a byproduct written as sure makes it plan too few runs ([](jsc:patterns)).
+
+If Just Enough Items (JEI), the recipe viewer, is installed, the transfer button of a recipe sends it into the open Studio. A bench recipe goes to the bench draft, and any recipe with inputs and outputs goes to the machine draft. A byproduct keeps the chance the recipe shows for it.
 
 The Studio answers "Recipe placed on the bench" or "Recipe placed in the machine draft". If the Studio is not open, the message is "Open the Pattern Studio to transfer recipes".
 

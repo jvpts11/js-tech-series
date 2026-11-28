@@ -5059,6 +5059,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   for stays in it however busy the buses are.
 
 ### Fixed
+- (Computers) Pattern Studio: an output's amount popup takes, under its amount, any chance from 1 to 100 percent,
+  as the 5 of a rare byproduct needs, and a recipe sent from JEI keeps the chance of each byproduct. Right-click only
+  stepped through 100, 75, 50, 25 and 10, and a transfer made every byproduct sure, so the network planned too few
+  runs of the machine that gives it and the next step waited for what never came.
 - (Core) Models drawn many at once: a model whose parts are tinted, as a chain machine tints the parts that show the
   material it works, is drawn together with the others of its model, each part in its colour. It was drawn one by one
   on the processor every frame, and a floor of fifty working machines brought the game down to under sixty frames a

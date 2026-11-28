@@ -105,6 +105,32 @@ public final class PatternStudioGameTests {
         helper.succeed();
     }
 
+    /**
+     * A recipe brought from the viewer keeps the chance its byproduct comes by, as the crusher's raw nickel gives
+     * ruthenium dust in 5 runs of 100, so a plan counts it at its chance; its main output comes every run.
+     */
+    @GameTest(template = ARENA)
+    public static void transfer_keepsTheChanceEachOutputComesBy(final GameTestHelper helper) {
+        final CraftingComputerBlockEntity cc = TestWorldBuilder.forGameTest(helper)
+                .placeRunningCraftingComputer(new BlockPos(2, 2, 2));
+        final StorageKey dust = StorageKey.of(Items.GLOWSTONE_DUST);
+        PatternStudioPayloads.applyProcessingCells(cc,
+                List.of(new PatternWorkbench.DataCell(StorageKey.of(Items.RAW_IRON), 1, false)),
+                List.of(new PatternWorkbench.DataCell(StorageKey.of(Items.IRON_INGOT), 2, false),
+                        new PatternWorkbench.DataCell(dust, 1, false)),
+                List.of(100, 5), List.of());
+        final PatternWorkbench studio = cc.studio();
+        helper.assertTrue(studio.outputChance(0) == 100 && studio.outputChance(1) == 5,
+                "each output keeps its chance; got " + studio.outputChance(0) + " and " + studio.outputChance(1));
+        helper.assertTrue(studio.processingPattern().outputs().get(1).chancePercent() == 5,
+                "the pattern made of the draft keeps it");
+        // A transfer that names no chances is a recipe whose outputs all come every run.
+        studio.applyProcessingCells(List.of(new PatternWorkbench.DataCell(StorageKey.of(Items.RAW_IRON), 1, false)),
+                List.of(new PatternWorkbench.DataCell(dust, 1, false)));
+        helper.assertTrue(studio.outputChance(0) == 100, "a transfer with no chances comes every run");
+        helper.succeed();
+    }
+
     @GameTest(template = ARENA)
     public static void recipeLayout_benchGridAndTags(final GameTestHelper helper) {
         final var level = helper.getLevel();
