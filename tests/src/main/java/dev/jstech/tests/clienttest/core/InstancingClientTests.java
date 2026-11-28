@@ -20,6 +20,7 @@ import dev.jstech.tests.TestMechanical;
 import dev.jstech.tests.TestModels;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.clienttest.TestModelRenderers;
 import dev.jstech.tests.testkit.BenchReport;
 import java.io.IOException;
 import java.util.function.BooleanSupplier;
@@ -76,6 +77,8 @@ public final class InstancingClientTests {
     /* How much redder than green a pixel of copper is at least, and how much of the view's middle the gears fill. */
     private static final int REDDER = 30;
     private static final double COPPERY = 0.02;
+    /* The colour the tinted presses wear, a blue the press's own texture does not have. */
+    private static final int TINT = 0xFF3A8CFF;
     private static final String KIT_BENCH = "kit_instancing";
     private static final String PARTICLE_BENCH = "particle_instancing";
 
@@ -84,36 +87,13 @@ public final class InstancingClientTests {
 
     @ClientTest(timeoutTicks = 900)
     public static void models_lookTheSameDrawnTogetherAsOneByOne(final ClientTestContext ctx) {
-        final NativeImage[] together = new NativeImage[1];
-        ctx.afterTest(() -> {
-            if (together[0] != null) {
-                together[0].close();
-            }
-            together(true);
-            ctx.server().execute(() -> clear(ctx, ctx.serverLevel()));
-        });
-        ctx.thenTeleport(0, STAND, Direction.SOUTH)
-                .thenServer(0, level -> {
-                    clear(ctx, level);
-                    level.setDayTime(DAY);
-                    for (int x = -1; x <= 1; x++) {
-                        level.setBlockAndUpdate(ctx.abs(ROW.east(x)), TestModels.PRESS_BLOCK.get()
-                                .defaultBlockState());
-                        part(ctx, level, ROW.east(x).south(), TestMechanical.SHAFT.get());
-                    }
-                })
-                .then(2, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(ROW.south()))))
-                .thenWaitUntil(() -> Instancing.on() && KitInstancing.drawnLastFrame() >= 6, WAIT,
-                        "the presses and shafts to be drawn together")
-                .thenScreenshot(SETTLE, "presses-and-shafts-together")
-                .then(0, () -> together[0] = middle(ctx))
-                .then(0, () -> together(false))
-                .thenWaitUntil(() -> KitInstancing.drawnLastFrame() == 0, WAIT, "them to be drawn one by one")
-                .then(SETTLE, () -> {
-                    try (NativeImage alone = middle(ctx)) {
-                        ctx.assertSamePicture("together-and-one-by-one", alone, together[0]);
-                    }
-                });
+        pressesLookTheSame(ctx, 0, "presses-and-shafts-together");
+    }
+
+    /** A model whose bones are tinted, as a machine tints the parts that show what it works, is drawn together too. */
+    @ClientTest(timeoutTicks = 900)
+    public static void tintedModels_lookTheSameDrawnTogetherAsOneByOne(final ClientTestContext ctx) {
+        pressesLookTheSame(ctx, TINT, "tinted-presses-together");
     }
 
     @ClientTest(timeoutTicks = 900)
@@ -248,6 +228,45 @@ public final class InstancingClientTests {
     }
 
     /* Turns drawing alike things together on or off, as the player would in the settings. */
+    /*
+     * Three presses with a shaft before each, the presses tinted {@code tint} all over (none while nought), drawn
+     * together and then one by one, look the same.
+     */
+    private static void pressesLookTheSame(final ClientTestContext ctx, final int tint, final String shot) {
+        final NativeImage[] together = new NativeImage[1];
+        ctx.afterTest(() -> {
+            if (together[0] != null) {
+                together[0].close();
+            }
+            together(true);
+            TestModelRenderers.PRESS_TINT.set(0);
+            ctx.server().execute(() -> clear(ctx, ctx.serverLevel()));
+        });
+        ctx.thenTeleport(0, STAND, Direction.SOUTH)
+                .then(0, () -> TestModelRenderers.PRESS_TINT.set(tint))
+                .thenServer(0, level -> {
+                    clear(ctx, level);
+                    level.setDayTime(DAY);
+                    for (int x = -1; x <= 1; x++) {
+                        level.setBlockAndUpdate(ctx.abs(ROW.east(x)), TestModels.PRESS_BLOCK.get()
+                                .defaultBlockState());
+                        part(ctx, level, ROW.east(x).south(), TestMechanical.SHAFT.get());
+                    }
+                })
+                .then(2, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(ROW.south()))))
+                .thenWaitUntil(() -> Instancing.on() && KitInstancing.drawnLastFrame() >= 6, WAIT,
+                        "the presses and shafts to be drawn together")
+                .thenScreenshot(SETTLE, shot)
+                .then(0, () -> together[0] = middle(ctx))
+                .then(0, () -> together(false))
+                .thenWaitUntil(() -> KitInstancing.drawnLastFrame() == 0, WAIT, "them to be drawn one by one")
+                .then(SETTLE, () -> {
+                    try (NativeImage alone = middle(ctx)) {
+                        ctx.assertSamePicture("together-and-one-by-one", alone, together[0]);
+                    }
+                });
+    }
+
     private static void together(final boolean on) {
         DrawingSettings.FILE.set(DrawingSettings.INSTANCING, on);
     }

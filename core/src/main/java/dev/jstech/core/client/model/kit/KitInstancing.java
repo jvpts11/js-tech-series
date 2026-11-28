@@ -17,6 +17,7 @@ import dev.jstech.core.client.instancing.InstanceTexels;
 import dev.jstech.core.client.instancing.Instancing;
 import dev.jstech.core.client.light.KitGlows;
 import dev.jstech.core.model.BakedGeometry;
+import dev.jstech.core.model.ModelPose;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +39,10 @@ import org.lwjgl.opengl.GL31;
 
 /**
  * The Core's models drawn many at once in the world: every thing drawn with one model (block entities, entities,
- * turning parts) gives the model's shape on the graphics card its light, its overlay and the place of each of its
- * bones, and once the world's block entities are drawn each model is drawn in one call for each of its pictures, with
- * every thing's pose and light; a hidden bone is a place of nothing. From the sky being drawn until then, a thing
+ * turning parts) gives the model's shape on the graphics card its light, its overlay and the place and colour of each
+ * of its bones, and once the world's block entities are drawn each model is drawn in one call for each of its
+ * pictures, with every thing's pose and light; a hidden bone is a place of nothing, and a bone tinted the colour of
+ * what a machine works is drawn so together too. From the sky being drawn until then, a thing
  * drawn as the world draws it is taken here; one drawn anywhere else, with the cracks of being broken or an outline,
  * see-through, bent or morphed by a mesh, with layers laid over it, or damaged ({@link KitDamage}), is drawn one by one
  * as before, and so is all of it while {@link Instancing#on} says no.
@@ -56,8 +58,9 @@ public final class KitInstancing {
     private static final String[] SAMPLERS = {"Sampler0", "Sampler1", "Sampler2"};
     private static final int LOW = 0xFFFF;
     private static final int HIGH = 16;
-    /* The texel of light and overlay, and the three of each bone's place. */
-    private static final int ROWS = 3;
+    /* The texel of light and overlay, and each bone's four: the three of its place, then its colour. */
+    private static final int A_BONE = 4;
+    private static final float CHANNEL = 255.0F;
     private static final Matrix4f PLACE = new Matrix4f();
     private static final Vector3f MIDDLE = new Vector3f();
 
@@ -97,8 +100,7 @@ public final class KitInstancing {
                         final MultiBufferSource buffers, final int light, final int overlay,
                         @Nullable final Level glowsIn) {
         if (!collecting || buffers != Minecraft.getInstance().renderBuffers().bufferSource()
-                || model.definition().translucent() || !instance.deformers().isEmpty() || instance.pose().tinted()
-                || KitDamage.damaged(model)
+                || model.definition().translucent() || !instance.deformers().isEmpty() || KitDamage.damaged(model)
                 || !KitLayers.of(model.id()).isEmpty() || GLAZED.computeIfAbsent(model, KitInstancing::glazed)) {
             return false;
         }
@@ -108,11 +110,16 @@ public final class KitInstancing {
         final Matrix4f pose = poses.last().pose();
         final Matrix4f[] world = instance.world();
         final List<List<BakedGeometry.Part>> bones = model.geometry().bones();
+        final ModelPose tints = instance.pose();
         for (int i = 0; i < world.length; i++) {
             if (hidden[i] || i >= bones.size() || bones.get(i).isEmpty()) {
-                data.putZeros(ROWS);
+                data.putZeros(A_BONE);
             } else {
                 data.putRows(PLACE.set(pose).mul(world[i]));
+                // The colour its faces' textures are multiplied by, as one drawn alone gives each corner.
+                final int argb = i < tints.bones() ? tints.tint(i) : ModelPose.UNTINTED;
+                data.put((argb >>> 16 & 0xFF) / CHANNEL, (argb >>> 8 & 0xFF) / CHANNEL, (argb & 0xFF) / CHANNEL,
+                        (argb >>> 24) / CHANNEL);
             }
         }
         batch.count++;
@@ -225,7 +232,7 @@ public final class KitInstancing {
     private static int drawBatch(final ShaderInstance shader, final Batch batch, final long tick) {
         final KitModel model = batch.model;
         final KitMesh mesh = MESHES.computeIfAbsent(model, KitMesh::of);
-        final int stride = 1 + ROWS * model.data().bones().size();
+        final int stride = 1 + A_BONE * model.data().bones().size();
         final int most = Math.max(1, Instancing.mostTexels() / stride);
         int calls = 0;
         for (int first = 0; first < batch.count; first += most) {

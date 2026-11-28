@@ -5059,6 +5059,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   for stays in it however busy the buses are.
 
 ### Fixed
+- (Core) Models drawn many at once: a model whose parts are tinted, as a chain machine tints the parts that show the
+  material it works, is drawn together with the others of its model, each part in its colour. It was drawn one by one
+  on the processor every frame, and a floor of fifty working machines brought the game down to under sixty frames a
+  second.
 - (Computers) Prophet YourIQL: KEEP, WATCH and FORGET name an item by its full id, by its short name from any mod
   (`tin_ingot`), or by the name the game shows (`KEEP Tin Ingot >= 128`), in any capitals and with or without quotes.
   A short name of the series, as the manual's own `steel_ingot`, answered that no item was called so. When two mods

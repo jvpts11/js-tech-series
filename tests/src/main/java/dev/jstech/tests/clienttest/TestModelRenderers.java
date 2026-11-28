@@ -15,6 +15,7 @@ import dev.jstech.core.client.model.kit.KitEntityRenderer;
 import dev.jstech.core.client.model.kit.KitItemRenderer;
 import dev.jstech.core.model.ModelAnimation;
 import dev.jstech.core.model.ModelAnimator;
+import dev.jstech.core.model.ModelPose;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestMechanical;
 import dev.jstech.tests.TestModels;
@@ -38,6 +39,8 @@ public final class TestModelRenderers {
 
     /** How many words the press's animations handed to code; for a test to look at. */
     public static final AtomicInteger PRESS_WORDS = new AtomicInteger();
+    /** The colour a test tints every press's bones, as a machine tints the parts that show its work; none at 0. */
+    public static final AtomicInteger PRESS_TINT = new AtomicInteger();
     /* How long the turbine's rotor takes to come to rest once it stops working, in seconds. */
     private static final double TURBINE_SPIN_DOWN = 0.5;
 
@@ -98,6 +101,21 @@ public final class TestModelRenderers {
         public void instruction(final TestModels.PressEntity press, final ModelAnimation animation,
                                 final String word) {
             PRESS_WORDS.incrementAndGet();
+        }
+
+        @Override
+        public void move(final TestModels.PressEntity press, final ModelPose pose, final double seconds) {
+            final int tint = PRESS_TINT.get();
+            if (tint != 0) {
+                for (int bone = 0; bone < pose.bones(); bone++) {
+                    pose.setTint(bone, tint);
+                }
+            }
+        }
+
+        @Override
+        public boolean movesBones() {
+            return PRESS_TINT.get() != 0;
         }
     }
 }

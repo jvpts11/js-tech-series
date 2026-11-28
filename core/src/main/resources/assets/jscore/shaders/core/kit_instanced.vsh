@@ -5,7 +5,8 @@
 
 // The Core's models drawn many at once: the faces of one model, each with the bone it belongs to, drawn once for
 // every thing drawn with it. Each thing's numbers are in Instances, KitStride texels apiece: first its light and its
-// overlay, then the rows of each bone's place, three texels a bone. A hidden bone's place is all zero.
+// overlay, then four texels a bone, the three rows of its place and its colour, which its faces' textures are
+// multiplied by as a thing drawn alone multiplies them by its corners' colour. A hidden bone's texels are all zero.
 
 in vec3 Position;
 in vec2 UV0;
@@ -34,10 +35,11 @@ out vec2 texCoord0;
 void main() {
     int base = gl_InstanceID * KitStride;
     vec4 lit = texelFetch(Instances, base);
-    int bone = base + 1 + int(Part.x + 0.5) * 3;
+    int bone = base + 1 + int(Part.x + 0.5) * 4;
     vec4 row0 = texelFetch(Instances, bone);
     vec4 row1 = texelFetch(Instances, bone + 1);
     vec4 row2 = texelFetch(Instances, bone + 2);
+    vec4 tint = texelFetch(Instances, bone + 3);
     vec4 local = vec4(Position, 1.0);
     vec3 placed = vec3(dot(row0, local), dot(row1, local), dot(row2, local));
     // The rows' turn, transposed; its inverse turns the normals as the faces are turned, stretched or not.
@@ -46,7 +48,7 @@ void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(placed, 1.0);
 
     vertexDistance = fog_distance(placed, FogShape);
-    vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, normal, vec4(1.0));
+    vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, normal, tint);
     // A glowing part is at full light; the glowing texture laid over a model takes no light at all.
     if (KitGlow > 0.5) {
         lightMapColor = vec4(1.0);

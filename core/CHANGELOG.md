@@ -2576,6 +2576,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   one.
 
 ### Fixed
+- Models drawn many at once: a model whose parts are tinted, as a chain machine tints the parts that show the
+  material it works, is drawn together with the others of its model, each part in its colour. It was drawn one by one
+  on the processor every frame, and a floor of fifty working machines brought the game down to under sixty frames a
+  second.
 - The Multiblock Builder aimed at a terminal refuses to build a multiblock that would stand sunk into the
   ground, as one does round a terminal set on the ground where it stands higher in its shape, and says where its
   terminal goes: it built the whole a few blocks down, buried. A projector's multiblock is still built where it shows.
