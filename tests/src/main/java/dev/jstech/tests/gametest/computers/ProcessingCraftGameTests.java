@@ -292,7 +292,10 @@ public final class ProcessingCraftGameTests {
                 .thenSucceed();
     }
 
-    /** Cobblestone becomes stone one for one: whatever the job does, the two together never change. */
+    /**
+     * Cobblestone becomes stone one for one: whatever the job does, the two together never change. Stone the kiln
+     * held while no job ran was made outside a job, so its bus sends it to the network before the job begins.
+     */
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void processing_conservesItemsAcrossTheCraft(final GameTestHelper helper) {
         final Network net = buildCraftingNetwork(helper);
@@ -301,7 +304,6 @@ public final class ProcessingCraftGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 2, () -> {
                     net.seed(Items.COBBLESTONE, 200);
-                    // Stone the kiln already held belongs to the machine and stays there.
                     kiln(rig).preload(new ItemStack(Items.STONE, 16));
                     rig.hold(cobblePattern(200));
                     before[0] = both(helper, net, rig);
@@ -311,11 +313,10 @@ public final class ProcessingCraftGameTests {
                 .thenExecuteAfter(200, () -> {
                     helper.assertTrue(both(helper, net, rig) == before[0],
                             "cobblestone and stone conserved: " + before[0] + " -> " + both(helper, net, rig));
-                    helper.assertTrue(net.storage(helper).count(storageKey(Items.STONE)) == 32,
-                            "the 32 stone made reached the network; got "
+                    helper.assertTrue(net.storage(helper).count(storageKey(Items.STONE)) == 48,
+                            "the 16 stone held before the job and the 32 it made reached the network; got "
                                     + net.storage(helper).count(storageKey(Items.STONE)));
-                    helper.assertTrue(kiln(rig).output().getCount() == 16,
-                            "the 16 stone the kiln held before the job are still in it");
+                    helper.assertTrue(kiln(rig).output().isEmpty(), "the kiln keeps none of it");
                 })
                 .thenSucceed();
     }
@@ -636,7 +637,8 @@ public final class ProcessingCraftGameTests {
 
     /**
      * Stone the kiln held when the job began, taken out of it before it makes any, no longer stands in the way: all
-     * it then makes reaches the network.
+     * it then makes reaches the network. The stone goes in as the job is asked for, so its bus, idle until then, has
+     * no tick to send it on as made outside a job.
      */
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void processing_creditsWhatItMakesOnceWhatItHeldIsTakenOut(final GameTestHelper helper) {
@@ -646,11 +648,11 @@ public final class ProcessingCraftGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 2, () -> {
                     net.seed(Items.COBBLESTONE, 64);
-                    kiln(rig).preload(new ItemStack(Items.STONE, 16));
                     kiln(rig).setHeld(true);
                     rig.hold(cobblePattern(200));
                 })
                 .thenExecuteAfter(SETTLE + 2, () -> {
+                    kiln(rig).preload(new ItemStack(Items.STONE, 16));
                     job[0] = net.mainframe().submitNetworkProcessing(cobblePattern(200), 8, "taken out");
                     helper.assertTrue(job[0] != null, "the processing operation is accepted");
                 })

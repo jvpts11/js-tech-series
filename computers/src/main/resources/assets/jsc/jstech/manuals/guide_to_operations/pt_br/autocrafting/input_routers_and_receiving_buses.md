@@ -39,7 +39,7 @@ Table: Os textos de vinculação de um barramento
 | à mão | Você vinculou o barramento à interface pessoalmente. |
 | TIE TO INTERFACE | O botão que vincula o barramento a uma interface à mão. |
 
-Enquanto uma tarefa das suas interfaces executa, o que sai da máquina é creditado a essa tarefa, até o total que a tarefa colocou nela. O que já estava na máquina antes de a tarefa começar continua lá. Um fluido ou uma substância química que nenhum padrão lista fica na máquina como seu buffer.
+Enquanto uma tarefa das suas interfaces executa, o que sai da máquina é creditado a essa tarefa, até o total que a tarefa colocou nela. O que já estava na máquina antes de a tarefa começar continua lá enquanto a tarefa executa. Um fluido ou uma substância química que nenhum padrão lista fica na máquina como seu buffer. Enquanto nenhuma das suas interfaces está trabalhando, o bus manda para a rede tudo o que sai da máquina, como um Import Bus: um minério que você põe à mão na máquina sai triturado e vai para a rede.
 
 Table: Os estados de um barramento
 

@@ -39,8 +39,11 @@ import net.minecraft.world.item.ItemStack;
  * Interface that feeds that machine, against it or through the routers of its own cable, or it is tied by hand to one
  * interface or several (for an output that lands in a chest beside the machine, say). While a job of its interfaces
  * runs, what comes out is credited to that job, as much as it fed for; what was there before the job began stays
- * where it is, since it belongs to the machine, and an item no pattern listed goes to the network as unexpected (a
- * fluid or chemical no pattern listed is the machine's own buffer, and stays). It moves nothing on its own: the engine pulls through it, measured and accounted for.
+ * where it is while the job runs, since it belongs to the machine, and an item no pattern listed goes to the network as
+ * unexpected (a fluid or chemical no pattern listed is the machine's own buffer, and stays). It moves nothing on its
+ * own: the engine pulls through it, measured and accounted for. While its interfaces are idle and owe nothing, the
+ * engine sends on through it whatever stands at the machine's outlet: what a player's hand or a hopper had the machine
+ * make.
  */
 public final class ReceivingBusPart extends ImportBusPart {
 
@@ -66,8 +69,8 @@ public final class ReceivingBusPart extends ImportBusPart {
     @Override
     public void serverTick() {
         /*
-         * Passive: pulling on its own would take a craft's outputs while the engine is crediting them. Only its lamps
-         * go out after the engine's last pull.
+         * Passive: pulling on its own would take a craft's outputs while the engine is crediting them, and its cable
+         * is the crafting floor's, off the network. Only its lamps go out after the engine's last pull.
          */
         final ServerLevel level = serverLevel();
         if (level != null) {

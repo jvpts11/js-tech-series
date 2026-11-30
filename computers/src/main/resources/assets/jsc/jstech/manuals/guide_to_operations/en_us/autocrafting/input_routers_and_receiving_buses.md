@@ -39,7 +39,7 @@ Table: The tie texts of a bus
 | by hand | You tied the bus to the interface yourself. |
 | TIE TO INTERFACE | The button that ties the bus to an interface by hand. |
 
-While a job of its interfaces runs, what comes out of the machine is credited to that job, up to what the job fed in. What was in the machine before the job began stays there. A fluid or a chemical that no pattern lists stays in the machine as its buffer.
+While a job of its interfaces runs, what comes out of the machine is credited to that job, up to what the job fed in. What was in the machine before the job began stays there while the job runs. A fluid or a chemical that no pattern lists stays in the machine as its buffer. While none of its interfaces is at work, the bus sends whatever comes out of the machine to the network, as an Import Bus does: an ore you put in the machine by hand comes out crushed and goes to the network.
 
 Table: The statuses on a bus
 

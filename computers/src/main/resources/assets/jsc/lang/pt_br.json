@@ -13511,5 +13511,7 @@
   "jsc.cli.wifi.netsh.radio_off": "rádio desligado",
   "jsc.cli.wifi.netsh.on_ssid": "    SSID                   : %s",
   "jsc.cli.wifi.netsh.signal": "    Sinal                  : %s%%",
-  "jsc.item.motherboard.built_in_wifi": "Wi-Fi embutido (%s): não precisa de placa Wi-Fi"
+  "jsc.item.motherboard.built_in_wifi": "Wi-Fi embutido (%s): não precisa de placa Wi-Fi",
+  "jsc.bus.screen.status_outside": "SEM TAREFA",
+  "jsc.bus.screen.outside_to": "para a rede: feito fora de uma tarefa"
 }

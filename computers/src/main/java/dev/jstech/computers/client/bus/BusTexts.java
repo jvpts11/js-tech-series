@@ -128,6 +128,8 @@ final class BusTexts {
     static final TextKey STATUS_CREDITED = TextKey.of("jsc.bus.screen.status_credited", "CREDITED");
     static final TextKey STATUS_UNEXPECTED = TextKey.of("jsc.bus.screen.status_unexpected", "UNEXPECTED");
     static final TextKey STATUS_LATE = TextKey.of("jsc.bus.screen.status_late", "LATE");
+    static final TextKey STATUS_OUTSIDE = TextKey.of("jsc.bus.screen.status_outside", "NO JOB");
+    static final TextKey OUTSIDE_TO = TextKey.of("jsc.bus.screen.outside_to", "to the network: made outside a job");
     static final TextKey CREDIT_NOTE = TextKey.of("jsc.bus.screen.credit_note",
             "Credit is capped by what each job fed.");
     static final TextKey SET_BY = TextKey.of("jsc.bus.screen.set_by",

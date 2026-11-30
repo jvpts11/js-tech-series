@@ -41,6 +41,8 @@ public final class CraftingLog {
     public static final byte CREDITED = 5;
     /** An arrival for a job that had settled already: it went where the job's outputs go, never to the next job. */
     public static final byte LATE = 6;
+    /** An arrival made outside any job, by a player's hand or a hopper, while the bus's interfaces were idle. */
+    public static final byte OUTSIDE = 7;
 
     /**
      * One line.
@@ -50,7 +52,7 @@ public final class CraftingLog {
      * @param amount how many
      * @param total  for a job, how many it was asked for; else 0
      * @param kind   what happened: {@link #COMPLETED}, {@link #PARTIAL}, {@link #FAILED}, {@link #DRAINING},
-     *               {@link #UNEXPECTED}, {@link #CREDITED} or {@link #LATE}
+     *               {@link #UNEXPECTED}, {@link #CREDITED}, {@link #LATE} or {@link #OUTSIDE}
      * @param note   for an arrival, the interface whose job it went to; else empty
      */
     public record Entry(long time, String what, long amount, long total, byte kind, String note) {
@@ -92,7 +94,7 @@ public final class CraftingLog {
 
     /** Whether {@code kind} is something arriving at a Receiving Bus. */
     public static boolean arrival(final byte kind) {
-        return kind == CREDITED || kind == LATE || kind == UNEXPECTED;
+        return kind == CREDITED || kind == LATE || kind == UNEXPECTED || kind == OUTSIDE;
     }
 
     /** Puts back lines read from a save, oldest first. */

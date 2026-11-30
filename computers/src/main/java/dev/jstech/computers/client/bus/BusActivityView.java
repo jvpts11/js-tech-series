@@ -137,6 +137,7 @@ final class BusActivityView {
         final TextKey word = switch (entry.kind()) {
             case CraftingLog.CREDITED -> BusTexts.STATUS_CREDITED;
             case CraftingLog.LATE -> BusTexts.STATUS_LATE;
+            case CraftingLog.OUTSIDE -> BusTexts.STATUS_OUTSIDE;
             default -> BusTexts.STATUS_UNEXPECTED;
         };
         final String status = GameText.resolve(word);
@@ -146,6 +147,7 @@ final class BusActivityView {
         final String where = GameText.resolve(switch (entry.kind()) {
             case CraftingLog.CREDITED -> BusTexts.CREDITED.with(entry.note());
             case CraftingLog.LATE -> BusTexts.LATE_TO.text();
+            case CraftingLog.OUTSIDE -> BusTexts.OUTSIDE_TO.text();
             default -> BusTexts.UNEXPECTED_TO.text();
         });
         BusDraw.small(g, font, BusDraw.clip(font, where, BusLayout.ROW_W - 11 - statusW), x, y + 10,

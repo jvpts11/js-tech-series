@@ -47,7 +47,8 @@ import org.jetbrains.annotations.Nullable;
  * back in the order it was fed: to what settled jobs are still owed (their late outputs, which go where those jobs'
  * outputs go) and to the live jobs alike, never more than each fed for. An item no job is owed, and that is not an
  * input seen at the output, goes to the network as unexpected; a fluid or chemical no pattern lists stays, as the
- * machine's own buffer.
+ * machine's own buffer. While its interfaces are idle and owe nothing, every item at its machine's outlet was made
+ * outside a job, by a player's hand or a hopper, and goes to the network.
  */
 public final class CraftingDispatch {
 
@@ -293,6 +294,7 @@ public final class CraftingDispatch {
                 }
                 if (live.isEmpty() && !owes) {
                     bus.stopWatching();
+                    sendOn(level, now, bus, busSite, toNetwork);
                     continue;
                 }
                 final ExternalDataPort face = ExternalDataPort.at(level, busSite.faced(),
@@ -405,6 +407,29 @@ public final class CraftingDispatch {
         final CraftingInterfacePart part = job.site() == null ? null
                 : job.site().part(level, CraftingInterfacePart.class);
         return part != null ? part : parts.isEmpty() ? null : parts.get(0);
+    }
+
+    /*
+     * The bus's interfaces idle and owing nothing: what stands at the machine's outlet was made outside any job, by a
+     * player's hand or a hopper, and goes to the network. A tank stays, as the machine's own buffer.
+     */
+    private static void sendOn(final ServerLevel level, final long now, final ReceivingBusPart bus,
+                               final CraftingFloor.Site busSite, final ICraftIo toNetwork) {
+        final ExternalDataPort face = ExternalDataPort.at(level, busSite.faced(), busSite.face().getOpposite());
+        if (face.isEmpty()) {
+            return;
+        }
+        final IDataPort port = new FilteredDataPort(face, bus.filterKeys());
+        for (final StorageKey key : port.available()) {
+            if (!key.isItem()) {
+                continue;
+            }
+            final long moved = move(port, key, port.count(key), toNetwork);
+            if (moved > 0L) {
+                bus.worked(now);
+                bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.OUTSIDE, ""));
+            }
+        }
     }
 
     /* What the bus sees now, key by key. */

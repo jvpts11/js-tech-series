@@ -823,6 +823,35 @@ public final class CraftingInterfaceGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Its interfaces idle, a Receiving Bus sends on what the machine made outside a craft, as an Import Bus does: a
+     * ferrite put into the Crusher by hand comes out as two inductors, and they reach the network.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 900)
+    public static void receivingBus_sendsOnWhatTheMachineMadeOutsideACraft(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
+        final BlockPos terminal = ChainMachineSite.formed(helper, ChainMachineSite.machine("crusher"), CRUSHER_CORNER);
+        CraftingRig.lay(world, new BlockPos(5, 2, 3), new BlockPos(5, 2, 4), new BlockPos(4, 2, 4),
+                new BlockPos(3, 2, 4), CRUSHER_RECEIVING.cable(), new BlockPos(3, 3, 4), new BlockPos(3, 4, 4),
+                new BlockPos(3, 4, 5), CRUSHER_FEEDING.cable());
+        CraftingRig.addPart(world, CRUSHER_FEEDING, new CraftingInterfacePart(HardwareEra.STANDARD));
+        final ReceivingBusPart bus = CraftingRig.addPart(world, CRUSHER_RECEIVING, new ReceivingBusPart());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ChainMachineSite.machineAt(helper, terminal).formed(),
+                        "the crusher forms"))
+                .thenExecute(() -> {
+                    final ChainMachineBlockEntity crusher = ChainMachineSite.machineAt(helper, terminal);
+                    helper.assertTrue(crusher.getInventory().insertItem(0, new ItemStack(ChainParts.FERRITE.get()),
+                            false).isEmpty(), "a ferrite goes into the crusher by hand");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(NetworkStorage.of(helper.getLevel(),
+                                net.mainframe().networkUuid()).count(StorageKey.of(ChainParts.INDUCTOR.get())) == 2L,
+                        "the two inductors it made reach the network through the bus"))
+                .thenExecute(() -> helper.assertFalse(bus.watching(), "no job of its interfaces ran"))
+                .thenSucceed();
+    }
+
     /** Two recipes for one output on two machines: each job is credited only what its own machine made. */
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void jobs_twoRecipesForOneOutputAreCreditedApart(final GameTestHelper helper) {

@@ -1014,6 +1014,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   them back.
 
 ### Changed
+- A Crafting Receiving Bus whose interfaces are idle sends whatever comes out of its machine to the
+  network, as an Import Bus does: an ore put into a crusher by hand comes out crushed and goes to the network. While
+  a job of its interfaces runs it still moves nothing on its own, so the job is credited what it fed for.
 - The Electrolytic Cell gives chlorine and oxygen by outlets of their own, so a cell given no salt no
   longer fills the chlorine's pipe with oxygen: its service end has the hydrogen's and the chlorine's outlets up top
   and the oxygen's under the chlorine's, where its power entry was; the power entry moves to its head's end, in the
