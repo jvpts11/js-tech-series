@@ -144,6 +144,12 @@ final class MainframeNetworking {
         return role;
     }
 
+    /** The network a Subframe lends its processors on; none while it lends nothing. */
+    @Nullable
+    NetworkUuid lentOn() {
+        return lentOn;
+    }
+
     /** Gives its network engine the part it is to play; false when it plays it already. */
     boolean setRole(final EngineRole to) {
         if (to == role) {

@@ -59,7 +59,7 @@ final class ComputerEnergy implements IUpsLine {
     }
 
     /** What {@code partsWatts} take from the line through {@code psu}, in watts: the parts' over its efficiency. */
-    static double lineWatts(final int partsWatts, final PsuSpec psu) {
+    static double lineWatts(final double partsWatts, final PsuSpec psu) {
         return partsWatts * PERCENT / psu.efficiencyPercent();
     }
 

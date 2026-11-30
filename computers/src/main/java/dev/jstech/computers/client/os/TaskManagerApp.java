@@ -39,7 +39,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Random;
 
 /**
  * The Task Manager: what this machine is running and what it is spending. Every desktop gets the tool it
@@ -100,7 +99,8 @@ public final class TaskManagerApp implements IDesktopApp {
     private int cw;
     private int ch;
 
-    private final Load load = new Load();
+    /* How hard the machine works, in whole percent, as its server last said: the share its processor is busy. */
+    private int cpu;
     private final int[] cpuHistory = new int[HISTORY];
     private final int[] memHistory = new int[HISTORY];
     /* What was promised, the memory and the page file together, a sample a second. */
@@ -342,44 +342,28 @@ public final class TaskManagerApp implements IDesktopApp {
         return (int) (heldBytes() / RamLedger.BYTES_PER_MB);
     }
 
-    /** This process's share of the machine's load, by what it holds. See {@link Load} for what that means. */
+    /** This process's share of the machine's load, by what it holds. */
     private int cpuOf(final RamUse use) {
         final int total = Math.max(1, usedMb());
-        return (int) Math.round(load.percent() * (double) use.mb() / total);
+        return (int) Math.round(cpu * (double) use.mb() / total);
     }
 
     /**
-     * The machine's processor load. What a computer here truly spends is the work its scripts and services
-     * do, and until the scripting language exists there is almost none of it, but a real machine is never
-     * perfectly idle either, so the reading drifts around a small baseline instead of sitting at a dead
-     * zero. The drift is deliberately smaller than any real change, so a script starting still reads clearly.
+     * Samples the load and the memory once a second, so the graphs read a minute of the machine's life. The load is
+     * the server's: how hard the machine works (computers/docs/design/temperature.md), its programs, its Operations and
+     * its crafts, which its parts draw and heat it by; its readings are asked for again all the while it is open.
      */
-    private static final class Load {
-
-        private final Random noise = new Random();
-        private double value = 3.0;
-
-        void step(final double target) {
-            value += (target - value) * 0.2 + (noise.nextDouble() - 0.5) * 1.8;
-            value = Math.max(0.5, Math.min(100.0, value));
-        }
-
-        int percent() {
-            return (int) Math.round(value);
-        }
-    }
-
-    /** Samples the load and the memory once a second, so the graphs read a minute of the machine's life. */
     private void sample() {
+        readings.tick();
         final long now = System.currentTimeMillis();
         if (now - lastSampleAt < SAMPLE_MS) {
             return;
         }
         lastSampleAt = now;
-        // The baseline the machine idles around: the system itself, plus a little for each thing it runs.
-        load.step(2.0 + services().size() * 0.8 + tasks().size() * 0.6);
+        final MachineReadingsPayload latest = readings.latest();
+        cpu = latest == null ? 0 : latest.loadNow();
         final int at = samples % HISTORY;
-        cpuHistory[at] = load.percent();
+        cpuHistory[at] = cpu;
         // The graph follows what is held, so a program filling memory draws a rising line.
         memHistory[at] = heldMb();
         commitHistory[at] = usedMb();
@@ -583,7 +567,7 @@ public final class TaskManagerApp implements IDesktopApp {
         }
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.PROCESS_COUNT.with(processes().size())), x + 4, sy + 2,
                 skin.text());
-        Texts.small(g, font, GameText.resolve(TaskManagerTexts.CPU_USAGE_IS.with(load.percent())), x + third + 4,
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.CPU_USAGE_IS.with(cpu)), x + third + 4,
                 sy + 2, skin.text());
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.COMMIT.with(usedMb(), limitMb())),
                 x + 2 * third + 4, sy + 2, skin.text());
@@ -596,7 +580,6 @@ public final class TaskManagerApp implements IDesktopApp {
      */
     private void renderLunaPower(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                                  final int h) {
-        readings.tick();
         final MachineReadingsPayload now = readings.latest();
         if (now == null) {
             Texts.small(g, font, GameText.resolve(TaskManagerTexts.READING_POWER), x + 2, y + 2, skin.dim());
@@ -657,7 +640,6 @@ public final class TaskManagerApp implements IDesktopApp {
      */
     private void renderModernPower(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                                    final int h) {
-        readings.tick();
         Draw.text(g, font, GameText.resolve(TaskManagerTexts.POWER), x, y, skin.text(), skin.windowBg());
         int bx = x;
         final String[] periods = words(NetworkEventLogTexts.LAST_HOUR, NetworkEventLogTexts.LAST_DAY,
@@ -758,7 +740,7 @@ public final class TaskManagerApp implements IDesktopApp {
         final int gw = w - meterW - 10;
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.CPU_USAGE), x + 2, y, skin.dim());
         gauge(g, font, x + 2, y + 8, meterW, graphH - 2,
-                GameText.resolve(TaskManagerTexts.PERCENT.with(load.percent())), load.percent() / 100.0);
+                GameText.resolve(TaskManagerTexts.PERCENT.with(cpu)), cpu / 100.0);
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.CPU_HISTORY), gx, y, skin.dim());
         history(g, gx, y + 8, gw, graphH - 2, cpuHistory, 100);
         final int my = y + pitch;
@@ -991,7 +973,7 @@ public final class TaskManagerApp implements IDesktopApp {
             card(g, font, px, y + 4, cw - 2, cardH, GameText.resolve(TaskManagerTexts.MEMORY),
                     GameText.resolve(TaskManagerTexts.MEMORY_OF.with(heldMb(), totalMb())));
             card(g, font, px + cw + 2, y + 4, cw - 2, cardH, GameText.resolve(TaskManagerTexts.PROCESSOR),
-                    GameText.resolve(TaskManagerTexts.LOAD_AND_CLOCK.with(load.percent(), clock())));
+                    GameText.resolve(TaskManagerTexts.LOAD_AND_CLOCK.with(cpu, clock())));
             if (gpu.present()) {
                 card(g, font, px + 2 * cw + 4, y + 4, cw - 4, cardH, GameText.resolve(TaskManagerTexts.GPU),
                         GameText.resolve(TaskManagerTexts.VIDEO_OF.with(VramLedger.label(gpu.usedKb()),

@@ -14,6 +14,7 @@ import dev.jstech.computers.plant.CoolingWater;
 import dev.jstech.computers.plant.RackCoolant;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestComputerLoad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -116,11 +117,15 @@ public final class RackCoolantGameTests {
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void supercomputerRack_budgetGrowsWithTheWaterItCarries(final GameTestHelper helper) {
         final ServerRackBlockEntity rack = place(helper, ComputingModule.SUPERCOMPUTER_RACK.get());
+        // The nodes at work, each drawing all its parts' watts, which is the load the water is to take.
+        TestComputerLoad.full(helper, rack);
+        int drawn = 0;
         for (final int row : new int[] {0, 2, 4}) {
             rack.getServers().setStackInSlot(row, ServerStacks.defaultSupercomputerNode());
+            drawn += rack.buildIn(row).powerDraw();
         }
+        final int load = drawn;
         final int air = rack.thermalBudgetWatts();
-        final int load = rack.thermalLoadWatts();
         helper.assertTrue(load > air, "three nodes draw more than the cabinet sheds by air: " + load + " W over "
                 + air + " W");
         final IFluidHandler inlet = port(helper, rack, 0, 1, Direction.UP);

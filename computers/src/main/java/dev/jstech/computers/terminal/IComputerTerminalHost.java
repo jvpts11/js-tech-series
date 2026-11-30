@@ -39,7 +39,10 @@ public interface IComputerTerminalHost {
     /** What the machine's parts draw, in watts, as its assembly shows it; nothing without a build. */
     int partsWatts();
 
-    /** What they take from the line, in watts: their draw over its power supply's efficiency; nothing without one. */
+    /**
+     * What they take from the line now, in watts: their draw, by how hard the machine works, over its power supply's
+     * efficiency; nothing without one.
+     */
     int lineWatts();
 
     /**

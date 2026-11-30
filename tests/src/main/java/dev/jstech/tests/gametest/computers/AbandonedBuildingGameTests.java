@@ -61,6 +61,7 @@ import dev.jstech.core.worldgen.structure.ChosenElement;
 import dev.jstech.core.worldgen.structure.ITemplateChooser;
 import dev.jstech.core.worldgen.structure.TemplateChoosers;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestComputerLoad;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -446,6 +447,8 @@ public final class AbandonedBuildingGameTests {
         powerEntriesReached(helper, powered);
         final List<CduBlockEntity> cdus = found(helper, CduBlockEntity.class);
         final List<ServerRackBlockEntity> racks = found(helper, ServerRackBlockEntity.class);
+        // The racks at work, each hotter than its air takes away, so each draws its chilled water.
+        racks.forEach(rack -> TestComputerLoad.full(helper, rack));
         final List<ChainMachineBlockEntity> chillers = new ArrayList<>();
         final List<ChainMachineBlockEntity> towers = new ArrayList<>();
         final Set<BlockPos> watered = new HashSet<>();

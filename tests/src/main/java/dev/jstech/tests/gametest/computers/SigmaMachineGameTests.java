@@ -45,6 +45,9 @@ public final class SigmaMachineGameTests {
 
     private static final String ARENA = "empty";
     private static final int SETTLE = 2;
+    /* Below this a machine with nothing to do rests; a program spending every instruction works it to the full. */
+    private static final int RESTING_PERCENT = 50;
+    private static final int FULL_PERCENT = 100;
     private static final BlockPos AT = new BlockPos(2, 2, 2);
     /** The namespaces a script brings in, on one line so its source keeps its line numbers. */
     private static final String PRELUDE = "using System.*; using System.IO.*; using System.Machine.*; "
@@ -99,6 +102,35 @@ public final class SigmaMachineGameTests {
                     helper.assertValueEqual(said, List.of(String.valueOf(draw), computer.psuWatts() + " working",
                             "no UPS"), "what the program read");
                 })
+                .thenSucceed();
+    }
+
+    /*
+     * How hard a machine works is what its programs spend of its processors (computers/docs/design/temperature.md):
+     * with nothing to do it rests, drawing a share of its parts' watts, and a program that never stops works it to the
+     * full, every watt drawn and heating it.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void load_aProgramThatNeverStopsWorksItsMachineToTheFull(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity computer = TestWorldBuilder.forGameTest(helper)
+                .placeRunningPersonalComputer(AT);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(computer.isRunning() && computer.loadPercent() < RESTING_PERCENT,
+                            "with nothing to do it rests: " + computer.loadPercent() + "%");
+                    start(helper, computer, """
+                            class Spinner {
+                                static void Main() {
+                                    while (true) {
+                                    }
+                                }
+                            }
+                            """);
+                })
+                .thenExecuteAfter(SETTLE, () -> helper.assertTrue(computer.loadPercent() == FULL_PERCENT
+                                && computer.drawnWatts() == computer.partsWatts(),
+                        "a program that never stops works it to the full: " + computer.loadPercent() + "%, "
+                                + computer.drawnWatts() + " W of " + computer.partsWatts() + " W"))
                 .thenSucceed();
     }
 
@@ -303,13 +335,20 @@ public final class SigmaMachineGameTests {
     /* Runs {@code source} on {@code computer} to its end and gives back what it printed. */
     private static List<String> run(final GameTestHelper helper, final AbstractComputerBlockEntity computer,
                                     final String source) {
+        final MachinePrograms.Started started = start(helper, computer, source);
+        computer.programs().tick(100000);
+        return computer.programs().byId(started.id()).process().console();
+    }
+
+    /* Starts {@code source} on {@code computer}, to run on the machine's own ticks from now on. */
+    private static MachinePrograms.Started start(final GameTestHelper helper,
+                                                 final AbstractComputerBlockEntity computer, final String source) {
         final SigmaCompiler.Result built = SigmaCompiler.compile(List.of(new SourceFile("Script.sgs",
                 PRELUDE + source)));
         helper.assertTrue(built.ok(), "the script compiles: " + String.join("\n", built.lines()));
         final MachinePrograms.Started started = computer.programs().start("reader.asm", built.assembly(), 1,
                 computer);
         helper.assertTrue(started.ok(), "the program starts: " + started.message());
-        computer.programs().tick(100000);
-        return computer.programs().byId(started.id()).process().console();
+        return started;
     }
 }

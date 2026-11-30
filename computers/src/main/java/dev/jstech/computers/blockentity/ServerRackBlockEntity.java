@@ -1137,6 +1137,16 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     /* What its servers moved for the network since its section's router last read it. */
     private final RackTraffic traffic = new RackTraffic();
 
+    /**
+     * Says the server whose unit tops at {@code slot} worked {@code share} of what it can this tick, as its programs
+     * say of themselves (computers/docs/design/temperature.md): the most said in a tick is how hard it works.
+     */
+    public void reportLoad(final int slot, final double share) {
+        if (slot >= 0 && slot < CAPACITY_U) {
+            unitState(slot).host.load().report(share);
+        }
+    }
+
     /** Whether the bay whose unit tops at {@code slot} has its power switch on. */
     public boolean bayPowerOn(final int slot) {
         return slot >= 0 && slot < CAPACITY_U && (bayPowerOff & (1 << slot)) == 0;
@@ -1581,13 +1591,25 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         return slot < 0 || slot >= CAPACITY_U || bayUpSince[slot] == 0L ? 0L : Math.max(0L, now - bayUpSince[slot]);
     }
 
-    /** What the machines in the powered bays take from the line now, in watts, each through its own supply. */
+    /**
+     * What the machines in the powered bays take from the line now, in watts, each through its own supply and by how
+     * hard it worked its last tick.
+     */
     public double drawnWatts() {
         double drawn = 0.0;
         for (int slot = 0; slot < CAPACITY_U; slot++) {
-            drawn += bayWatts(buildAt(slot), bayPowerOn(slot));
+            final ComputerBuild build = buildAt(slot);
+            if (bayWatts(build, bayPowerOn(slot)) > 0.0) {
+                drawn += ComputerEnergy.lineWatts(ComputerLoad.drawn(build.powerDraw(), bayLoad(slot)), build.psu());
+            }
         }
         return drawn;
+    }
+
+    /* How hard the machine in {@code slot} worked its last tick; nothing for a bay that has never run one. */
+    private double bayLoad(final int slot) {
+        final UnitState unit = unitStates.get(slot);
+        return unit == null ? 0.0 : unit.host.load().now();
     }
 
     /**
@@ -1836,16 +1858,16 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
      * the same U a server would. The watt figures are balancing estimates.
      */
 
-    /** The total power draw of every machine mounted in this rack, in watts. */
+    /** What every machine switched on in this rack draws now, in watts, each by how hard it worked its last tick. */
     public int thermalLoadWatts() {
-        int watts = 0;
+        double watts = 0.0;
         for (int i = 0; i < CAPACITY_U; i++) {
             final ComputerBuild build = buildAt(i);
             if (build != null && bayPowerOn(i)) {
-                watts += build.powerDraw();
+                watts += ComputerLoad.drawn(build.powerDraw(), bayLoad(i));
             }
         }
-        return watts;
+        return (int) Math.round(watts);
     }
 
     /**
@@ -3038,11 +3060,12 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         return build == null ? 0 : build.powerDraw();
     }
 
-    /** What they take from the line, in watts: their draw over its supply's efficiency. */
+    /** What they take from the line now, in watts: their draw, by how hard the server works, over its supply's. */
     @Override
     public int lineWatts() {
         final ComputerBuild build = soleBuild();
-        return build == null ? 0 : (int) Math.ceil(ComputerEnergy.lineWatts(build.powerDraw(), build.psu()));
+        return build == null ? 0 : (int) Math.ceil(ComputerEnergy.lineWatts(
+                ComputerLoad.drawn(build.powerDraw(), bayLoad(soleComputerSlot())), build.psu()));
     }
 
     @Override
@@ -3294,6 +3317,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
      * feed is cut does.
      */
     private void drawEnergy(final ServerLevel level) {
+        // Each server's last tick of work becomes how hard it works, which it draws and heats the cabinet by.
+        unitStates.values().forEach(unit -> unit.host.load().turn());
         double supplies = 0.0;
         for (int slot = 0; slot < CAPACITY_U; slot++) {
             final ComputerBuild build = buildAt(slot);

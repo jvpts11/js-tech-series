@@ -13,8 +13,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A computer's heat as J's Core reads machines' heat (computers/docs/design/temperature.md): the watts its parts make
- * while it runs, what its case, coolers and fans take away, how hot that leaves it, and the share of its clock it
- * keeps. Read live from the computer each time it is asked.
+ * while it runs, by how hard it works, what its case, coolers and fans take away, how hot that leaves it, and the share
+ * of its clock it keeps. Read live from the computer each time it is asked.
  *
  * @param computer the computer it reads
  */
@@ -29,7 +29,7 @@ public record ComputerThermalBudget(AbstractComputerBlockEntity computer) implem
 
     @Override
     public double loadWatts() {
-        return computer.isRunning() ? computer.partsWatts() : 0.0;
+        return computer.drawnWatts();
     }
 
     @Override

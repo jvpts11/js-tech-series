@@ -18,6 +18,7 @@ import dev.jstech.core.heat.IThermalBudget;
 import dev.jstech.core.heat.ThermalBudgets;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestComputerLoad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.gametest.framework.GameTest;
@@ -40,6 +41,8 @@ public final class RackThermalBudgetGameTests {
 
     private static final String ARENA = "empty";
     private static final int SETTLE = 4;
+    /* Ticks for machines just mounted to be at work: a tick said, the next drawn by. */
+    private static final int LOAD_TICKS = 3;
     private static final BlockPos RACK = new BlockPos(2, 2, 2);
     private static final int RACK_BLOCKS = 12;
     private static final int HOT_SERVERS = 4;
@@ -61,6 +64,8 @@ public final class RackThermalBudgetGameTests {
         if (!(helper.getBlockEntity(RACK) instanceof ServerRackBlockEntity rack)) {
             throw new IllegalStateException("no server rack at " + RACK);
         }
+        // Its machines at work, drawing all their parts' watts.
+        TestComputerLoad.full(helper, rack);
         final List<BlockPos> blocks = block.footprint(helper.absolutePos(RACK),
                 helper.getBlockState(RACK).getValue(HorizontalDirectionalBlock.FACING));
         helper.startSequence()
@@ -77,8 +82,8 @@ public final class RackThermalBudgetGameTests {
                         rack.getServers().setStackInSlot(row, hotServer());
                     }
                 })
-                // The cabinet heats up over half a minute: settled, as long enough would leave it.
-                .thenExecuteAfter(1, rack::settleHeat)
+                // Once its machines are at work, the cabinet heats up over half a minute: settled, as time would.
+                .thenExecuteAfter(LOAD_TICKS, rack::settleHeat)
                 .thenExecuteAfter(1, () -> {
                     final IThermalBudget hot = budget(helper, RACK);
                     helper.assertTrue(hot.over() && hot.loadWatts() == rack.thermalLoadWatts()

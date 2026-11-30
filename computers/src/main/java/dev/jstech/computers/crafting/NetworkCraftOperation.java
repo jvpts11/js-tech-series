@@ -790,6 +790,12 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             progressed = true;
         }
         this.benchCredit -= granted - budget;
+        // The computers at the bench work at it all they can, which heats them and draws their power.
+        if (progressed && rate > 0.0) {
+            for (final CraftingComputerBlockEntity executor : executors) {
+                executor.reportLoad(1.0);
+            }
+        }
         return progressed;
     }
 

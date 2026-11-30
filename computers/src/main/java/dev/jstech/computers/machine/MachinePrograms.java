@@ -634,11 +634,12 @@ public final class MachinePrograms {
 
     /**
      * The same, with the credits handed out as {@code policy} says: as the mod's systems do, or as the kernel of a
-     * player's system says (computers/docs/design/player-systems.md).
+     * player's system says (computers/docs/design/player-systems.md). Returns the instructions the tick spent, of
+     * {@code credits}: how hard the machine worked.
      */
-    public void tick(final int credits, final long deadline, final ToLongFunction<String> stock,
-                     final Predicate<IProgramParent.Remote> waiting, final SchedulePolicy policy) {
-        this.ticker.tick(credits, deadline, stock, waiting, policy);
+    public int tick(final int credits, final long deadline, final ToLongFunction<String> stock,
+                    final Predicate<IProgramParent.Remote> waiting, final SchedulePolicy policy) {
+        return this.ticker.tick(credits, deadline, stock, waiting, policy);
     }
 
     // across a reload

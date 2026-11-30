@@ -2109,7 +2109,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return build != null && energy.canRun(ComputerEnergy.lineWatts(build.powerDraw(), build.psu()));
     }
 
-    /** What its parts take now, in watts, through a supply rated at {@link #psuWatts}; nothing without a build. */
+    /**
+     * What its parts take at full load, in watts, through a supply rated at {@link #psuWatts}; nothing without a build.
+     * What they take now is {@link #drawnWatts}.
+     */
     public int partsWatts() {
         final ComputerBuild build = currentBuild();
         return build == null ? 0 : build.powerDraw();
@@ -2121,10 +2124,14 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return build == null ? 0 : build.psu().wattage();
     }
 
-    /** What its parts take from the line, in watts: their watts over its supply's efficiency. */
+    /**
+     * What its parts take from the line now, in watts: what they draw by how hard it worked its last tick, over its
+     * supply's efficiency.
+     */
     public int lineWatts() {
         final ComputerBuild build = currentBuild();
-        return build == null ? 0 : (int) Math.ceil(ComputerEnergy.lineWatts(build.powerDraw(), build.psu()));
+        return build == null ? 0 : (int) Math.ceil(ComputerEnergy.lineWatts(
+                ComputerLoad.drawn(build.powerDraw(), host.load().now()), build.psu()));
     }
 
     /** Whether it still owes energy for work its cards did, which their new work waits behind. */
@@ -2145,18 +2152,39 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return energy.debt();
     }
 
+    /**
+     * Says it worked {@code share} of what it can this tick, from nothing to all
+     * (computers/docs/design/temperature.md): the most said in a tick is how hard it worked, which its parts draw and
+     * heat it by from the next.
+     */
+    public void reportLoad(final double share) {
+        host.load().report(share);
+    }
+
+    /** How hard it worked its last tick, in whole percent. */
+    public int loadPercent() {
+        return host.load().percent();
+    }
+
+    /** What its parts draw now, in watts, by how hard it worked its last tick; nothing while it is off. */
+    public double drawnWatts() {
+        return isRunning() ? ComputerLoad.drawn(partsWatts(), host.load().now()) : 0.0;
+    }
+
     /** Its readings over the last {@code hours} (1, 24 or 168) and now, as its system monitors draw them. */
     public MachineReadingsPayload readingsOver(final int hours) {
         final long now = level == null ? 0L : level.getGameTime();
         final ComputerBuild build = currentBuild();
         final boolean running = isRunning() && build != null;
+        final double parts = running ? ComputerLoad.drawn(build.powerDraw(), host.load().now()) : 0.0;
         return new MachineReadingsPayload(worldPosition, hours,
                 readings.series(now, MachineReadings.DRAW, hours), readings.series(now, MachineReadings.LINE, hours),
                 readings.series(now, MachineReadings.TEMPERATURE, hours),
-                running ? (int) Math.round(build.powerDraw()) : 0, build == null ? 0 : build.psu().wattage(),
-                running ? (int) Math.round(ComputerEnergy.lineWatts(build.powerDraw(), build.psu())) : 0,
+                (int) Math.round(parts), build == null ? 0 : build.psu().wattage(),
+                running ? (int) Math.round(ComputerEnergy.lineWatts(parts, build.psu())) : 0,
                 ThermalModel.shown(heat.reading().celsius(), ThermalState.MOST_SHOWN),
-                (int) Math.round(heat.ambient()), computer.cooled(), readings.joulesToday(now));
+                (int) Math.round(heat.ambient()), computer.cooled(), readings.joulesToday(now),
+                running ? host.load().percent() : 0);
     }
 
     /** What its power draws as its open assembly screen was last told: its parts, its supply, the line, in watts. */
@@ -2175,18 +2203,21 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         upsFeed.tick(level.getGameTime());
         final ComputerBuild build = currentBuild();
         energy.sizeFor(build == null ? 0.0 : ComputerEnergy.lineWatts(build.psu().wattage(), build.psu()));
-        final double watts = build == null ? 0.0 : ComputerEnergy.lineWatts(build.powerDraw(), build.psu());
+        // Its parts draw by how hard it worked the last tick: a share of their watts at rest, all of them at full load.
+        final double load = host.load().turn();
+        final double parts = build == null ? 0.0 : ComputerLoad.drawn(build.powerDraw(), load);
+        final double watts = build == null ? 0.0 : ComputerEnergy.lineWatts(parts, build.psu());
         if (isRunning() && !energy.draw(watts)) {
             powerLost(level, energy.wavering());
         }
         energy.payDebt(watts);
         wearPsu(level, build);
-        tickHeat(level, build);
+        tickHeat(level, parts);
         // A reading a second for the system monitors' graphs: what the parts draw, what the line gives, how hot.
         if (++sinceReading >= MachineReadings.SAMPLE_TICKS) {
             sinceReading = 0;
             final boolean running = isRunning() && build != null;
-            readings.read(level.getGameTime(), running ? (int) Math.round(build.powerDraw()) : 0,
+            readings.read(level.getGameTime(), running ? (int) Math.round(parts) : 0,
                     running ? (int) Math.round(watts) : 0,
                     computer.cooled() ? ThermalModel.shown(heat.reading().celsius(), ThermalState.MOST_SHOWN)
                             : MachineReadings.NONE);
@@ -2194,17 +2225,18 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     /*
-     * Its heat for the tick: where its parts' watts against its cooling leave it, and the trip when not even a quarter
-     * of its clock holds the heat, which brings the system down on its red page and the machine dark at once.
+     * Its heat for the tick: where what its parts draw, {@code parts} watts, leaves it against its cooling, and the
+     * trip when not even a quarter of its clock holds the heat, which brings the system down on its red page and the
+     * machine dark at once.
      */
-    private void tickHeat(final ServerLevel level, @Nullable final ComputerBuild build) {
+    private void tickHeat(final ServerLevel level, final double parts) {
         if (!computer.cooled()) {
             return;
         }
         final boolean running = isRunning();
         // A processor under no cooler heats by itself, whatever the case takes away.
-        if (heat.tick(level, worldPosition, level.getGameTime(), running, build == null || !running ? 0
-                : build.powerDraw(), hardware.cooling().budgetWatts(), hardware.cooling().bareProcessors())) {
+        if (heat.tick(level, worldPosition, level.getGameTime(), running, running ? parts : 0,
+                hardware.cooling().budgetWatts(), hardware.cooling().bareProcessors())) {
             stopSuddenly(CrashCause.THERMAL_TRIP, CrashPages.Moment.none());
             JscEvents.awardOperator(this, JscEvents.THERMAL_TRIP);
             logEvent(level, EventLevel.ERROR, NetworkEvents.THERMAL_TRIP.with(heat.lastTrip(),

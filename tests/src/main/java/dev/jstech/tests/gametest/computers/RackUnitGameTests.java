@@ -32,6 +32,7 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.PartSheets;
 import dev.jstech.tests.testkit.computers.ServerStacks;
+import dev.jstech.tests.testkit.computers.TestComputerLoad;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -64,6 +65,8 @@ public final class RackUnitGameTests {
 
     private static final String ARENA = "empty";
     private static final int SETTLE = 4;
+    /* Ticks for machines just mounted to be at work: a tick said, the next drawn by. */
+    private static final int LOAD_TICKS = 3;
     /* A storage server's ten bays full, and one drive more, on the shelf under it. */
     private static final int SHELVED_MIRROR = 11;
 
@@ -903,6 +906,8 @@ public final class RackUnitGameTests {
     @GameTest(template = ARENA)
     public static void coolingUnit_buysBackTheThrottleOfADenseRack(final GameTestHelper helper) {
         final ServerRackBlockEntity rack = placeRack(helper, new BlockPos(2, 2, 2));
+        // Its machines at work, drawing all their parts' watts.
+        TestComputerLoad.full(helper, rack);
         final AtomicInteger throttled = new AtomicInteger();
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
@@ -917,8 +922,8 @@ public final class RackUnitGameTests {
                     }
                     helper.assertTrue(rack.thermalLoadWatts() > 0, "mounted machines make heat");
                 })
-                // The cabinet heats up over half a minute: settled, as long enough would leave it.
-                .thenExecuteAfter(1, rack::settleHeat)
+                // Once its machines are at work, the cabinet heats up over half a minute: settled, as time would.
+                .thenExecuteAfter(LOAD_TICKS, rack::settleHeat)
                 .thenExecuteAfter(1, () -> {
                     helper.assertTrue(rack.thermalThrottled(),
                             "a dense cabinet with no cooling throttles; load " + rack.thermalLoadWatts()

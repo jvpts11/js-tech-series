@@ -25,6 +25,7 @@ import dev.jstech.core.jstechseries.energy.JsEnergy;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
+import dev.jstech.tests.testkit.computers.TestComputerLoad;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.UUID;
@@ -60,6 +61,8 @@ public final class ComputerEnergyGameTests {
     private static final String BATCH = TestComputerEnergy.BATCH;
     private static final int SETTLE = 4;
     private static final int A_SECOND = 20;
+    /* The share of its parts' watts a computer draws at rest. */
+    private static final double REST_SHARE = 0.3;
     private static final BlockPos PC = new BlockPos(2, 2, 2);
     private static final BlockPos RACK = new BlockPos(2, 2, 1);
     /** The card slots after the graphics card in the first. */
@@ -94,10 +97,11 @@ public final class ComputerEnergyGameTests {
                 .thenSucceed();
     }
 
-    /** Running, it draws its parts' watts over its supply's efficiency, a second's worth in twenty ticks. */
+    /** Running at full load, it draws its parts' watts over its supply's efficiency, a second's worth a second. */
     @GameTest(template = ARENA, timeoutTicks = 200, batch = BATCH)
     public static void power_drawsThePartsWattsOverTheSupplysEfficiency(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        TestComputerLoad.full(helper, pc);
         final AtomicBoolean feeding = new AtomicBoolean(true);
         final AtomicLong before = new AtomicLong();
         helper.onEachTick(() -> {
@@ -119,6 +123,51 @@ public final class ComputerEnergyGameTests {
                     helper.assertTrue(spent >= pc.lineWatts() - 2 && spent <= pc.lineWatts() + 1,
                             "a second takes the line's watts in joules: " + spent + " J for " + pc.lineWatts()
                                     + " W");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Running with nothing to do, it draws and heats by a share of its parts' watts, a second's worth of that in twenty
+     * ticks; set to work, by all of them (computers/docs/design/temperature.md).
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300, batch = BATCH)
+    public static void power_atRestDrawsAShareOfThePartsWattsAndAllOfThemAtWork(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        final AtomicBoolean feeding = new AtomicBoolean(true);
+        final AtomicBoolean working = new AtomicBoolean(false);
+        final AtomicLong before = new AtomicLong();
+        helper.onEachTick(() -> {
+            if (feeding.get()) {
+                TestComputerEnergy.feed(pc.energyPort());
+            }
+            if (working.get()) {
+                pc.reportLoad(1.0);
+            }
+        });
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, pc::togglePower)
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(pc.isRunning() && pc.loadPercent() == 0, "it starts, with nothing to do: "
+                            + pc.loadPercent() + "%");
+                    helper.assertTrue(Math.abs(pc.drawnWatts() - pc.partsWatts() * REST_SHARE) < 1.0,
+                            "at rest its parts draw a share of their watts: " + pc.drawnWatts() + " W of "
+                                    + pc.partsWatts() + " W");
+                    feeding.set(false);
+                })
+                .thenExecuteAfter(1, () -> before.set(pc.energyPort().stored()))
+                .thenExecuteAfter(A_SECOND, () -> {
+                    final long spent = before.get() - pc.energyPort().stored();
+                    helper.assertTrue(spent >= pc.lineWatts() - 2 && spent <= pc.lineWatts() + 1,
+                            "a second at rest takes its line's watts in joules: " + spent + " J for "
+                                    + pc.lineWatts() + " W");
+                    feeding.set(true);
+                    working.set(true);
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(pc.loadPercent() == 100 && pc.drawnWatts() == pc.partsWatts(),
+                            "at work its parts draw all their watts: " + pc.drawnWatts() + " W of "
+                                    + pc.partsWatts() + " W at " + pc.loadPercent() + "%");
                 })
                 .thenSucceed();
     }

@@ -99,18 +99,22 @@ final class ProgramTicker {
         return count <= 0 ? 0 : this.farewellLeft / count;
     }
 
-    /** Runs one tick; see {@link MachinePrograms#tick(int, long, ToLongFunction, Predicate, SchedulePolicy)}. */
-    void tick(final int credits, final long deadline, final ToLongFunction<String> stock,
-              final Predicate<IProgramParent.Remote> waiting, final SchedulePolicy policy) {
+    /**
+     * Runs one tick; see {@link MachinePrograms#tick(int, long, ToLongFunction, Predicate, SchedulePolicy)}. Returns
+     * the instructions the tick spent, what the machine owed among them.
+     */
+    int tick(final int credits, final long deadline, final ToLongFunction<String> stock,
+             final Predicate<IProgramParent.Remote> waiting, final SchedulePolicy policy) {
         this.farewellLeft = MachinePrograms.FAREWELL_PER_TICK;
         if (stock != null && !this.table.isEmpty()) {
             this.deliverWatched(stock);
         }
         // What was spent on the machine's behalf outside its programs comes off the top first.
         final int available = Math.max(0, credits - this.owed);
+        final int paid = Math.max(0, credits) - available;
         this.owed = Math.max(0, this.owed - Math.max(0, credits));
         if (this.table.isEmpty() || available <= 0) {
-            return;
+            return paid;
         }
         final List<ProgramEntry<IMachineRuntime>> ready = new ArrayList<>();
         final List<ProgramEntry<IMachineRuntime>> done = new ArrayList<>();
@@ -121,21 +125,24 @@ final class ProgramTicker {
             ready.removeIf(one -> one.id() != MachinePrograms.SYSTEM_PID && !this.focus.holds(one.id()));
         }
         if (ready.isEmpty()) {
-            return;
+            return paid;
         }
         final List<Slot> slots = new ArrayList<>(ready.size());
         for (final ProgramEntry<IMachineRuntime> one : ready) {
             slots.add(Slot.of(one.process(), one.priority(), policy.highTwice()));
         }
         final ProgramEntry<IMachineRuntime> system = this.table.byId(MachinePrograms.SYSTEM_PID);
+        final TickScheduler.Outcome ran;
         if (policy.chooses() && system != null && system.process() instanceof SigmaProgram chooser) {
-            this.scheduler.runChosen(slots, available, System::nanoTime, deadline, policy.slice(),
+            ran = this.scheduler.runChosen(slots, available, System::nanoTime, deadline, policy.slice(),
                     (running, budget) -> choose(chooser, ready, running, budget));
         } else if (policy.kind() == SchedulePolicy.Kind.COOPERATIVE) {
-            this.scheduler.runInTurn(slots, available, System::nanoTime, deadline);
+            ran = this.scheduler.runInTurn(slots, available, System::nanoTime, deadline);
         } else {
-            this.scheduler.run(slots, available, System::nanoTime, deadline, policy.slice());
+            ran = this.scheduler.run(slots, available, System::nanoTime, deadline, policy.slice());
         }
+        // Cut short by the server's clock, the programs had more to do than the tick let them: all of it was work.
+        return paid + (ran.cutShort() ? available : ran.spent());
     }
 
     /*

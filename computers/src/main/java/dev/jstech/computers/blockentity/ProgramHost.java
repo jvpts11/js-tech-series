@@ -46,6 +46,8 @@ final class ProgramHost {
     /** The same machine as a block, which is where it stands in the world. */
     private final BlockEntity block;
     private final MachinePrograms programs;
+    /** How hard the machine works, its programs' share told each tick and anything else's beside it. */
+    private final ComputerLoad load = new ComputerLoad();
     /** What the programs on this machine reach through it, kept here so a call finds it ready. */
     private final MachineServices services;
     /** What the network holds of an item, as the programs' tick asks it; made once, not on every tick. */
@@ -71,6 +73,11 @@ final class ProgramHost {
 
     MachinePrograms programs() {
         return this.programs;
+    }
+
+    /** How hard the machine works. */
+    ComputerLoad load() {
+        return this.load;
     }
 
     MachineServices services() {
@@ -151,8 +158,12 @@ final class ProgramHost {
         final long deadline = level instanceof ServerLevel server
                 ? ServerTickDeadline.shared().claim(server, this.block.getBlockPos())
                 : Long.MAX_VALUE;
-        this.programs.tick(credits(), deadline, this.stockLookup, this.parentWaiting,
+        final int credits = credits();
+        final int spent = this.programs.tick(credits, deadline, this.stockLookup, this.parentWaiting,
                 PlayerSystemBoot.policy(this.machine));
+        if (credits > 0) {
+            this.load.report(spent / (double) credits);
+        }
         if (level != null && level.getGameTime() % UPTIME_CHECK_TICKS == 0
                 && this.programs.anyUpFor(level.getGameTime(), FIVE_NINES_TICKS)) {
             JscEvents.awardOperator(this.block, JscEvents.SIGMA_UPTIME);

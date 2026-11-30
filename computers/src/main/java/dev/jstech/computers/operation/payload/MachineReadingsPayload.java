@@ -17,8 +17,8 @@ import net.minecraft.resources.ResourceLocation;
  * Server to client: a machine's power and temperature for its system monitors, in reply to
  * {@link RequestMachineReadingsPayload}: over the period asked, what its parts drew, what the line gave and its
  * temperature, a mean a sample, oldest first ({@code MachineReadings.NONE} for a sample with no reading); and now, what
- * its parts draw against its supply's rating, what the line gives, its temperature and its surroundings', and the
- * energy it took from the line today.
+ * its parts draw against its supply's rating, what the line gives, its temperature and its surroundings', the energy it
+ * took from the line today and how hard it works.
  *
  * @param hostPos        the machine
  * @param hours          the period: 1, 24 or 168
@@ -32,10 +32,12 @@ import net.minecraft.resources.ResourceLocation;
  * @param ambient        its surroundings' temperature, in °C
  * @param hasTemperature whether it has a temperature of its own (one cooled from outside it has none)
  * @param joulesToday    the energy it took from the line in the game day, in joules
+ * @param loadNow        how hard it works now, in whole percent of what it can
  */
 public record MachineReadingsPayload(BlockPos hostPos, int hours, int[] draw, int[] line, int[] temperature,
                                      int drawNow, int rating, int lineNow, int celsius, int ambient,
-                                     boolean hasTemperature, long joulesToday) implements CustomPacketPayload {
+                                     boolean hasTemperature, long joulesToday, int loadNow)
+        implements CustomPacketPayload {
 
     /* More samples than the longest period has, so a reply is never cut. */
     private static final int MOST_SAMPLES = 256;
@@ -72,12 +74,13 @@ public record MachineReadingsPayload(BlockPos hostPos, int hours, int[] draw, in
         buf.writeVarInt(payload.ambient);
         buf.writeBoolean(payload.hasTemperature);
         buf.writeVarLong(payload.joulesToday);
+        buf.writeVarInt(payload.loadNow);
     }
 
     private static MachineReadingsPayload decode(final RegistryFriendlyByteBuf buf) {
         return new MachineReadingsPayload(BlockPos.STREAM_CODEC.decode(buf), buf.readVarInt(),
                 buf.readVarIntArray(MOST_SAMPLES), buf.readVarIntArray(MOST_SAMPLES),
                 buf.readVarIntArray(MOST_SAMPLES), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarLong());
+                buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarLong(), buf.readVarInt());
     }
 }

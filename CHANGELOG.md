@@ -4530,6 +4530,12 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   them back.
 
 ### Changed
+- (Computers) A computer draws power and heats by how hard it works: with nothing to do its parts draw 30% of their
+  watts, and all of them at full load. How hard it works is the most of what its programs spend of its processors,
+  the share of its Operations' queues a Mainframe gives out (its Subframes working as hard) and the bench work it
+  does for a craft; a server in a rack works by its own programs. The Task Manager's processor load is that load,
+  where it showed a number that drifted on its own, and what a program reads of the machine's draw, what a UPS
+  carries and what a rack sheds follow it. The power supply a build needs still counts every watt of its parts.
 - (Computers) A Crafting Receiving Bus whose interfaces are idle sends whatever comes out of its machine to the
   network, as an Import Bus does: an ore put into a crusher by hand comes out crushed and goes to the network. While
   a job of its interfaces runs it still moves nothing on its own, so the job is credited what it fed for.

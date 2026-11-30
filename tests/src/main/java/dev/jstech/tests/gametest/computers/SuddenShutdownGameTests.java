@@ -21,6 +21,7 @@ import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.NetworkFixtures;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
+import dev.jstech.tests.testkit.computers.TestComputerLoad;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -167,6 +168,8 @@ public final class SuddenShutdownGameTests {
     @GameTest(template = ARENA, timeoutTicks = 100)
     public static void localHeader_showsTheDrawAndTheId(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        // At work, its parts draw all their watts and the line gives more than that.
+        TestComputerLoad.full(helper, pc);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     helper.assertTrue(pc.partsWatts() > 0 && pc.lineWatts() > pc.partsWatts(),

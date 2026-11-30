@@ -346,6 +346,7 @@ final class MainframeScheduler {
             work.forEach(Runnable::run);
         }
         if (inFlight.isEmpty()) {
+            mainframe.queuesWorked(0.0);
             lastGranted = Set.of();
             deferredTicks.clear();
             timing.clear();
@@ -429,6 +430,8 @@ final class MainframeScheduler {
             given += i < grantedInOrder.size() ? speed : 0L;
         }
         statistics.observe(mainframe.gameTime(), inFlight.size(), given, total);
+        // The share of its queues given out is how hard the Mainframe works, which heats it and draws its power.
+        mainframe.queuesWorked(total == 0L ? 0.0 : given / (double) total);
         for (final INetworkOperation operation : snapshot) {
             if (operation.isDone()) {
                 continue;

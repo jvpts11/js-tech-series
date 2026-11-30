@@ -143,6 +143,8 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
 
     /** Which network this Mainframe owns, who else is claiming it, and whose turn it is to run it. */
     private final MainframeNetworking networking = new MainframeNetworking(this);
+    /* The share of its Operations' queues it gave out its last tick, which its Subframes work at beside it. */
+    private double queuesWorked;
     @Nullable
     private NetworkUuid nativeNetworkUuid;
 
@@ -300,6 +302,10 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
              * Active member owns the network. closeDispatch settles anything left from a demotion.
              */
             closeDispatch();
+            // A Subframe lends its processors to its Mainframe's queues, and works as hard as they do.
+            if (networking.role() == EngineRole.SUBFRAME) {
+                reportLoad(orchestratorQueuesWorked(level));
+            }
             return;
         }
         if (!hasOs()) {
@@ -412,6 +418,23 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
         dispatch.tick();
     }
 
+    /** Its Operations' queues gave out {@code share} of themselves this tick: it works that hard, its Subframes too. */
+    void queuesWorked(final double share) {
+        queuesWorked = share;
+        reportLoad(share);
+    }
+
+    /* How hard the queues of the Mainframe it lends itself to worked their last tick; none while that one is away. */
+    private double orchestratorQueuesWorked(final ServerLevel level) {
+        final NetworkUuid lent = networking.lentOn();
+        if (lent == null) {
+            return 0.0;
+        }
+        final Optional<Long> at = NetworkSystem.get(level).mainframePositionOf(lent);
+        return at.isPresent() && Loaded.blockEntity(level, BlockPos.of(at.get())) instanceof MainframeBlockEntity
+                orchestrator && orchestrator != this ? orchestrator.queuesWorked : 0.0;
+    }
+
     /**
      * The virtual-thread dispatcher, created on demand. A timed Operation submitted between ticks (from
      * a terminal, the CLI or a bus) parks each disk's read latency on it; the per-tick reconciliation in
@@ -433,6 +456,8 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     }
 
     private void closeDispatch() {
+        // Running no Operations, its queues give out nothing, and its Subframes rest with them.
+        queuesWorked = 0.0;
         closeDispatch(false);
     }
 

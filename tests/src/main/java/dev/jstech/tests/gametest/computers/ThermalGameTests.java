@@ -24,6 +24,7 @@ import dev.jstech.core.heat.IThermalBudget;
 import dev.jstech.core.heat.ThermalBudgets;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestComputerLoad;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.core.BlockPos;
@@ -166,6 +167,7 @@ public final class ThermalGameTests {
     @GameTest(template = ARENA)
     public static void heat_throttlesAMachineItsCoolingFallsShortOf(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        TestComputerLoad.full(helper, pc);
         final AtomicLong cool = new AtomicLong();
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
@@ -198,6 +200,7 @@ public final class ThermalGameTests {
     @GameTest(template = ARENA)
     public static void heat_aProcessorWithNoCoolerTripsWhateverItsCase(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        TestComputerLoad.full(helper, pc);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> uncool(pc))
                 .thenExecuteAfter(1, () -> helper.assertTrue(pc.thermal().bareProcessors() == 1
@@ -216,6 +219,7 @@ public final class ThermalGameTests {
     @GameTest(template = ARENA)
     public static void heat_tripsAndKeepsTheMachineOffUntilItCools(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        TestComputerLoad.full(helper, pc);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> overheat(pc))
                 .thenExecuteAfter(1, () -> {
@@ -244,6 +248,7 @@ public final class ThermalGameTests {
     @GameTest(template = ARENA)
     public static void heat_keepsATripThroughASave(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        TestComputerLoad.full(helper, pc);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> overheat(pc))
                 .thenExecuteAfter(1, pc::settleHeat)
@@ -265,13 +270,14 @@ public final class ThermalGameTests {
     @GameTest(template = ARENA)
     public static void heat_isReadThroughTheCoresThermalBudget(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        TestComputerLoad.full(helper, pc);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, pc::settleHeat)
                 .thenExecuteAfter(1, () -> {
                     final IThermalBudget budget = ThermalBudgets.at(helper.getLevel(), helper.absolutePos(PC), null);
                     helper.assertTrue(budget != null, "a computer answers the Core's thermal budget");
                     final ThermalState thermal = pc.thermal();
-                    helper.assertTrue(budget.loadWatts() == pc.partsWatts()
+                    helper.assertTrue(budget.loadWatts() == pc.drawnWatts() && pc.drawnWatts() == pc.partsWatts()
                                     && budget.budgetWatts() == thermal.budgetWatts()
                                     && Math.abs(budget.temperature() - (thermal.celsius() + KELVIN)) < 1e-6
                                     && budget.performance() == pc.heatClock(),

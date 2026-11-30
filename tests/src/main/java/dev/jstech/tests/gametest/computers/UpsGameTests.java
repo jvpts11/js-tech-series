@@ -33,6 +33,7 @@ import dev.jstech.core.jstechseries.energy.JsEnergy;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.NetworkFixtures;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
+import dev.jstech.tests.testkit.computers.TestComputerLoad;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
@@ -101,6 +102,8 @@ public final class UpsGameTests {
     @GameTest(template = ARENA, timeoutTicks = 300, batch = BATCH)
     public static void ups_carriesTheComputerWhenTheLineGoes(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        // At work, drawing all its parts' watts, so the battery runs down within the test.
+        TestComputerLoad.full(helper, pc);
         final UpsBlockEntity ups = placeUps(helper, ComputingModule.STANDARD_UPS.get());
         final AtomicBoolean feeding = new AtomicBoolean(true);
         final AtomicLong full = new AtomicLong();
@@ -220,6 +223,8 @@ public final class UpsGameTests {
     @GameTest(template = ARENA, timeoutTicks = 300, batch = BATCH)
     public static void ups_aboveWhatItCarriesItIsInBypassAndProtectsNothing(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        // At work, drawing all its parts' watts, which is more than the UPS carries.
+        TestComputerLoad.full(helper, pc);
         final UpsBlockEntity ups = placeUps(helper, ComputingModule.VINTAGE_UPS.get());
         final AtomicBoolean feeding = new AtomicBoolean(true);
         helper.onEachTick(() -> {
