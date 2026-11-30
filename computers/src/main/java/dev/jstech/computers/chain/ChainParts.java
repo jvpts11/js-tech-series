@@ -57,8 +57,6 @@ public final class ChainParts {
             part("mask_memory_" + era.path(), era).named("Memory Mask (" + englishName(era) + ")").register());
     public static final List<ItemEntry<Item>> CONTROLLER_MASKS = perEra(era ->
             part("mask_controller_" + era.path(), era).named("Controller Mask (" + englishName(era) + ")").register());
-    public static final List<ItemEntry<Item>> FINISHED_WAFERS = perEra(era ->
-            part("finished_wafer_" + era.path(), era).named("Finished Wafer (" + englishName(era) + ")").register());
 
     public static final ItemEntry<Item> CERAMIC_PACKAGE = part("ceramic_package", HardwareEra.VINTAGE)
             .named("Ceramic Package").register();

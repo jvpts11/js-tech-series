@@ -10,13 +10,13 @@ package dev.jstech.computers.lithography;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
 import dev.jstech.computers.chain.ChainChips;
+import dev.jstech.computers.chain.ChipWafers;
 import dev.jstech.computers.chain.machine.LithoLink;
 import dev.jstech.computers.chain.machine.LithoStations;
 import dev.jstech.computers.chain.machine.MaskWriting;
 import dev.jstech.computers.chain.machine.MoulderBlockEntity;
 import dev.jstech.computers.chain.machine.MouldCutting;
 import dev.jstech.computers.chain.machine.WaferMachineBlockEntity;
-import dev.jstech.computers.chain.machine.WaferWork;
 import dev.jstech.computers.printer.Printers;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.Elements;
@@ -58,7 +58,7 @@ public final class LithographyDesk {
     private static final TextKey EUV = TextKey.of("jsc.lithography.light.euv", "EUV");
     private static final TextKey IDLE = TextKey.of("jsc.lithography.status.idle", "Idle");
     private static final TextKey WRITING = TextKey.of("jsc.lithography.status.writing", "Writing a mask");
-    private static final TextKey EXPOSING = TextKey.of("jsc.lithography.status.exposing", "Exposing layer %s of %s");
+    private static final TextKey EXPOSING = TextKey.of("jsc.lithography.status.exposing", "Exposing a wafer");
     private static final TextKey NONE = TextKey.of("jsc.lithography.none", "none");
     private static final TextKey EMPTY = TextKey.of("jsc.lithography.slot.empty", "empty");
     private static final TextKey MASK = TextKey.of("jsc.lithography.slot.mask", "%s mask");
@@ -102,12 +102,11 @@ public final class LithographyDesk {
         final boolean blank = mask.is(ChainChips.MASK_BLANK.get());
         final Item writes = station.writes();
         final boolean writing = writes != null && blank && !station.exposing();
-        final Optional<WaferWork> exposure = station.exposure();
+        final Optional<ChipWafers.Stage> exposure = station.exposure();
         final int permille = station.getMaxProgress() <= 0 ? 0
                 : (int) ((long) station.getProgress() * PERMILLE / station.getMaxProgress());
         final int seconds = Math.max(0, station.getMaxProgress() - station.getProgress()) / TICKS_A_SECOND;
-        final Text status = exposure.<Text>map(work -> EXPOSING.with(work.layer(), work.layers()))
-                .orElse(writing ? WRITING.text() : IDLE.text());
+        final Text status = exposure.isPresent() ? EXPOSING.text() : writing ? WRITING.text() : IDLE.text();
         return new LithographyLook(stations.size(), shown, STATION.with(eraOf(station).name(), light(station)),
                 status, exposure.isPresent() ? nameOf(offers, mask) : NONE.text(), exposure.isPresent(),
                 exposure.isPresent() ? permille : 0, exposure.isPresent() ? seconds : 0,
@@ -261,7 +260,7 @@ public final class LithographyDesk {
     }
 
     /*
-     * The liquids and gases the station takes for each layer, with what it holds of each: photoresist always; the
+     * The liquids and gases the station takes for each wafer, with what it holds of each: photoresist always; the
      * Legacy's krypton for its laser; the ArF station's argon and its ultrapure water for the immersion.
      */
     private static List<LithographyLook.Supply> supplies(final WaferMachineBlockEntity station) {

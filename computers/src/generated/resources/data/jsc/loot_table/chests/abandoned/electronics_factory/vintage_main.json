@@ -77,7 +77,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "jsc:finished_wafer_vintage",
+          "name": "jsc:finished_wafer_memory_vintage",
           "weight": 2
         },
         {

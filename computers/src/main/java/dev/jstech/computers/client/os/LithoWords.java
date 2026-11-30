@@ -16,7 +16,7 @@ import dev.jstech.core.text.TextKey;
 
 /**
  * The words of the lithography program that tell a Lithography Station from an Injection Moulder and a printer, for
- * its window and its text screen alike: a station's wafer, layer, mask slot and masks, a moulder's plastic, part,
+ * its window and its text screen alike: a station's wafer, exposure, mask slot and masks, a moulder's plastic, part,
  * mould slot and moulds, a printer's tray and films.
  */
 final class LithoWords {
@@ -38,9 +38,9 @@ final class LithoWords {
         };
     }
 
-    /** The row of how far its work is: the layer, or the part. */
-    static TextKey layer(final LithographyLook look) {
-        return look.moulder() ? LithographyTexts.ROW_PART : LithographyTexts.ROW_LAYER;
+    /** The row of how far its work is: the wafer's exposure, or the part. */
+    static TextKey work(final LithographyLook look) {
+        return look.moulder() ? LithographyTexts.ROW_PART : LithographyTexts.ROW_EXPOSURE;
     }
 
     /** The row of the process its computer runs for it: litho, or mould. A printer has none. */

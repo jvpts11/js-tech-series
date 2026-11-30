@@ -8,7 +8,6 @@
 package dev.jstech.tests.clienttest.computers;
 
 import dev.jstech.computers.chain.machine.ChainMachines;
-import dev.jstech.computers.chain.machine.WaferPages;
 import dev.jstech.computers.client.chain.ChainRecipePages;
 import dev.jstech.core.client.recipeview.ProcessingRecipeViews;
 import dev.jstech.core.client.recipeview.RecipeFaces;
@@ -91,27 +90,32 @@ public final class RecipeFacesClientTests {
     }
 
     /*
-     * The pages no recipe holds are the Core's kinds, for every viewer: a wafer's steps on their machines' faces, a
-     * step's liquid in its sight glass as a fluid and its gases on the face; the Air Separation Unit's four gases given
-     * out of its tanks, nothing taken; and Mask Writing's page with its rule and its three needs as bare icons.
+     * A wafer's steps are recipes on their machines' faces, a step's liquid in its sight glass as a fluid, its gases on
+     * the face, a station's mask in its port as the recipe's tool and the Standard's four metals in four ports; and the
+     * pages no recipe holds are the Core's kinds, for every viewer: the Air Separation Unit's four gases given out of
+     * its tanks, nothing taken, and Mask Writing's page with its rule and its three needs as bare icons.
      */
     @ClientTest(timeoutTicks = 600)
     public static void pages_ofTheWaferMasksAndAirAreTheCoresKinds(final ClientTestContext ctx) {
         ctx.thenWaitUntil(() -> ctx.mc().level != null, VIEWER_WAIT, "the client's world")
                 .then(0, () -> {
-                    for (final WaferPages.Step step : WaferPages.Step.values()) {
-                        ctx.assertTrue(ChainRecipePages.step(step).map(kind -> !kind.recipes(ctx.mc().level)
-                                .isEmpty()).orElse(false), step + " is a kind with its pages");
-                    }
-                    final RecipeViewKind<WaferPages.Page> etch = ChainRecipePages.step(WaferPages.Step.ETCH)
-                            .orElseThrow();
-                    final RecipeView acid = etch.view(etch.recipes(ctx.mc().level).getFirst());
+                    final ProcessingKind etcher = kindOf("plasma_etcher");
+                    final RecipeView acid = page(ctx, etcher, "etched_wafer_memory_vintage");
                     ctx.assertTrue(acid.face().isPresent() && acid.slots(RecipeView.Role.INPUT).stream()
                             .anyMatch(RecipeView.Slot::holdsFluid), "the Vintage's etching on its face, its acid a "
                             + "fluid in its glass: " + acid.slots());
-                    final RecipeView plasma = etch.view(etch.recipes(ctx.mc().level).getLast());
+                    final RecipeView plasma = page(ctx, etcher, "etched_wafer_memory_advanced");
                     ctx.assertTrue(plasma.face().map(face -> face.matter().size() == 2).orElse(false),
                             "the Advanced's chlorine and argon on its face: " + plasma.face());
+                    final RecipeView exposure = page(ctx, kindOf("lithography_advanced"),
+                            "exposed_wafer_memory_advanced");
+                    ctx.assertTrue(exposure.face().isPresent() && exposure.slots(RecipeView.Role.CATALYST).size() == 1
+                            && exposure.slots(RecipeView.Role.INPUT).size() >= 2, "the EUV exposure on its face, its "
+                            + "wafer and its tin in their ports and its mask, the tool, in the mask's: " + exposure);
+                    final RecipeView metals = page(ctx, kindOf("deposition_chamber"),
+                            "finished_wafer_memory_standard");
+                    ctx.assertTrue(metals.face().isPresent() && metals.slots(RecipeView.Role.INPUT).size() == 4,
+                            "the Standard's deposition on its face, its four inputs in four ports: " + metals);
                     final RecipeViewKind<?> air = ViewKinds.all().stream().filter(kind -> kind.id().equals(
                             ResourceLocation.fromNamespaceAndPath("jsc", "air_separation"))).findFirst()
                             .orElseThrow(() -> new IllegalStateException("no air separation kind"));
@@ -187,8 +191,8 @@ public final class RecipeFacesClientTests {
                     .thenScreenshot(SETTLE * 2, "viewer-face-" + machine)
                     .then(SETTLE, () -> ctx.mc().setScreen(null));
         }
-        // A Lithography page: its mask ringed in its slot's corner, and the line under the face saying it stays.
-        final ResourceLocation lithography = ChainRecipePages.step(WaferPages.Step.LITHOGRAPHY).orElseThrow().id();
+        // A Lithography page: its mask, the recipe's tool, in the mask's port.
+        final ResourceLocation lithography = kindOf("lithography_vintage").id();
         ctx.thenWaitUntil(() -> shown(lithography) > 0, VIEWER_WAIT, "the viewer's Lithography pages")
                 .then(0, () -> ctx.assertTrue(show(lithography), "the viewer opens on the Lithography pages"))
                 .thenWaitUntil(() -> ctx.mc().screen != null, VIEWER_WAIT, "the viewer's recipe screen")
@@ -209,6 +213,17 @@ public final class RecipeFacesClientTests {
     private static List<RecipeHolder<ProcessingRecipe>> recipes(final ClientTestContext ctx,
                                                                 final ProcessingKind kind) {
         return ctx.mc().level.getRecipeManager().getAllRecipesFor(kind.type());
+    }
+
+    /* The page of {@code kind}'s recipe saved as {@code name}, laid on its machine's face as the viewer lays it. */
+    private static RecipeView page(final ClientTestContext ctx, final ProcessingKind kind, final String name) {
+        final ResourceLocation id = ResourceLocation.fromNamespaceAndPath("jsc", kind.id().getPath() + "/" + name);
+        final ProcessingRecipe recipe = recipes(ctx, kind).stream().filter(holder -> holder.id().equals(id))
+                .findFirst().orElseThrow(() -> new IllegalStateException("no recipe " + id)).value();
+        final RecipeView.Builder page = new RecipeView.Builder();
+        RecipeFaces.lay(RecipeFaces.of(kind.id(), recipe).orElseThrow(() -> new IllegalStateException(
+                "no face lays " + id)), recipe, page);
+        return page.build();
     }
 
     /* What the face drawn on the sheet looks like now, as one number. */

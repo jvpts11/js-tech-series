@@ -272,16 +272,14 @@ public record ProcessingRecipe(ProcessingKind kind, List<SizedIngredient> inputs
     }
 
     /*
-     * Whether the recipe takes everything held: every slot holds something one of its item inputs or catalysts takes,
-     * every tank a liquid it takes, every matter tank a matter it takes. A slot holding more of an input than its own
-     * slot does, the rest of a lot that did not fit one stack, is the recipe's too; anything else held stops it.
+     * Whether the recipe takes everything its slots hold: every slot holds something one of its item inputs or
+     * catalysts takes. A slot holding more of an input than its own slot does, the rest of a lot that did not fit one
+     * stack, is the recipe's too; anything else held stops it. A tank is never asked: what a machine was given to its
+     * tanks is its own and nothing draws it back out, so a liquid or a gas left over from other recipes, as an older
+     * era's acid in an etcher, would stop every recipe that does not take it for good.
      */
     boolean usesEverything(final ProcessingInput input) {
-        return input.items().stream().allMatch(stack -> stack.isEmpty() || takesItem(stack))
-                && input.fluids().stream().allMatch(fluid -> fluid.isEmpty()
-                        || fluidInputs.stream().anyMatch(wanted -> wanted.ingredient().test(fluid)))
-                && input.matter().stream().allMatch(held -> held.isEmpty() || held.get().amount() <= 0
-                        || matterInputs.stream().anyMatch(wanted -> wanted.material() == held.get().material()));
+        return input.items().stream().allMatch(stack -> stack.isEmpty() || takesItem(stack));
     }
 
     private boolean takesItem(final ItemStack stack) {

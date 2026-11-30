@@ -27,7 +27,7 @@ final class LithographyTexts {
     static final TextKey PERIPHERAL_PORT = TextKey.of("jsc.lithography.peripheral_port", "peripheral port");
     static final TextKey ROW_STATUS = TextKey.of("jsc.lithography.row.status", "Status");
     static final TextKey ROW_WAFER = TextKey.of("jsc.lithography.row.wafer", "Wafer");
-    static final TextKey ROW_LAYER = TextKey.of("jsc.lithography.row.layer", "Layer");
+    static final TextKey ROW_EXPOSURE = TextKey.of("jsc.lithography.row.exposure", "Exposure");
     static final TextKey ROW_LITHO = TextKey.of("jsc.lithography.row.litho", "litho");
     static final TextKey ROW_SLOT = TextKey.of("jsc.lithography.row.slot", "Mask slot");
     static final TextKey HELD = TextKey.of("jsc.lithography.held", "%s MB held");

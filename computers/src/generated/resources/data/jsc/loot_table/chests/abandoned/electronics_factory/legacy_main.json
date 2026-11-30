@@ -77,7 +77,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "jsc:finished_wafer_legacy",
+          "name": "jsc:finished_wafer_memory_legacy",
           "weight": 2
         },
         {

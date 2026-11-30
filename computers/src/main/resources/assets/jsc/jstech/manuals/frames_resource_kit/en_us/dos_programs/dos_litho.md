@@ -12,7 +12,7 @@ Midsoft Lithography shows the Lithography Station linked to the computer and wri
 4. Press [[W]] to write the mask on the blank. The line over the keys shows how far the writing is.
 5. Press [[F3]] to give the terminal back.
 
-The left of the screen shows the station: what it is doing, the wafer and the layer it exposes, what the computer holds for it, its liquids and gases, and what stands in its mask slot. When several stations are linked to the computer, [[S]] shows the next.
+The left of the screen shows the station: what it is doing, the wafer it exposes, what the computer holds for it, its liquids and gases, and what stands in its mask slot. When several stations are linked to the computer, [[S]] shows the next.
 
 ```command
 id: jsc:command/mc_dos/litho

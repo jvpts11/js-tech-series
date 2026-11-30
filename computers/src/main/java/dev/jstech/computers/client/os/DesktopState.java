@@ -1086,8 +1086,9 @@ final class DesktopState {
 
     /**
      * The window key a request or a test names: a key as it is, or else the label a launcher or an open window reads
-     * as on this desktop. A player who types a program's name at a shell asks this way; so do the tests, which name
-     * what they click by what it says.
+     * as on this desktop, or else the name the program's file goes by on the disk. A player who types a program's name
+     * at a shell asks this way, and so does a program's bundle opened in the file manager; so do the tests, which
+     * name what they click by what it says.
      */
     String keyFor(final String asked) {
         if (catalogue.byKey(asked) != null) {
@@ -1107,7 +1108,8 @@ final class DesktopState {
                 return w.appKey();
             }
         }
-        return asked;
+        final Launcher onDisk = catalogue.byDiskName(asked);
+        return onDisk != null ? onDisk.key() : asked;
     }
 
     /**

@@ -210,6 +210,19 @@ final class DesktopLaunchers {
         return find(l -> l.label().equals(label));
     }
 
+    /**
+     * The launcher of the program whose file the disk names {@code name}: its label in English, as its file and its
+     * bundle in Quince's Applications are named whatever language the player reads; or null.
+     */
+    @Nullable
+    Launcher byDiskName(final String name) {
+        return find(l -> {
+            final ProgramSpec spec = l.programId() == null ? null : OsRegistry.getProgram(l.programId());
+            return spec != null && (chrome != null ? chrome.launcherLabel(spec).text().english()
+                    : spec.displayName()).equals(name);
+        });
+    }
+
     /** The launcher of a program, or null when this desktop does not offer it. */
     @Nullable
     Launcher byProgram(final ResourceLocation id) {

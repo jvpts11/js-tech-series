@@ -259,8 +259,8 @@ public record ProcessingPattern(List<ProcessingInput> inputs, List<ProcessingOut
     /**
      * The recipe written as one line of its inputs and outputs, the same for every pattern of the same recipe
      * ({@link #sameRecipe}): what an interface tells one recipe from another by while it runs one at a time. Each
-     * key is written with its components, or two steps of one chip (the same wafer at two layers) would read as one
-     * recipe, and an interface running one at a time would feed both into a machine that then runs neither.
+     * key is written with its components, or two recipes of one chip's classes (the same chip, two classes) would read
+     * as one recipe, and an interface running one at a time would feed both into a machine that then runs neither.
      */
     public String identity() {
         final StringBuilder line = new StringBuilder();

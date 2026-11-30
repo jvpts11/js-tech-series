@@ -137,7 +137,7 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
             case GAME_STUDIO, MINING_FARM -> things.add(LootItem.lootTableItem(topCard(parts))
                     .setWeight(PART_WEIGHT));
             case ELECTRONICS_FACTORY -> {
-                things.add(counted(item("finished_wafer_" + parts.path()), 1, 3).setWeight(PART_WEIGHT));
+                things.add(counted(item("finished_wafer_memory_" + parts.path()), 1, 3).setWeight(PART_WEIGHT));
                 things.add(counted(item("memory_chip_" + parts.path()), 1, 4).setWeight(PART_WEIGHT));
                 things.add(counted(item("controller_chip_" + parts.path()), 1, 4).setWeight(PART_WEIGHT));
             }

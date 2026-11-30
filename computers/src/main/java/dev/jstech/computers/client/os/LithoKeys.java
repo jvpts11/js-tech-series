@@ -33,7 +33,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Midsoft Lithography on MC-DOS (computers/docs/design/survival.md, "Masks"): the text screen of the lithography
  * program, in the look of Midsoft's diagnostics of that age. The station linked to the computer down the left, with
- * what it is doing, its wafer, the layer it exposes, what the computer holds for it, its liquids and gases and what
+ * what it is doing, the wafer it exposes and how far, what the computer holds for it, its liquids and gases and what
  * stands in its mask slot; the masks it writes on the right, a kind of chip a tab; what the program says over the keys.
  *
  * <p>The screen is drawn from what the computer answers, asked again every second, as the window is: the arrows pick a
@@ -64,7 +64,7 @@ public final class LithoKeys implements TtyEditor.IKeys {
     private static final int LABEL_W = 15;
     private static final int LIST_INDENT = 2;
     private static final int FOOT_ROWS = 5;
-    private static final int LAYER_BAR = 12;
+    private static final int WORK_BAR = 12;
     private static final int LEAST_COLUMNS = 60;
     private static final double PERMILLE = 1000.0;
     private static final int PERCENT = 100;
@@ -192,18 +192,18 @@ public final class LithoKeys implements TtyEditor.IKeys {
         int row = FIRST_ROW;
         row = dots(screen, ink, row, resolve(LithographyTexts.ROW_STATUS), resolve(look.status()), valueAt, room);
         row = dots(screen, ink, row, resolve(LithoWords.wafer(look)), resolve(look.wafer()), valueAt, room);
-        // A printer has its tray, and no layer, process or tool slot.
+        // A printer has its tray, and no exposure, process or tool slot.
         if (look.printer()) {
             return;
         }
         if (look.exposing()) {
-            dots(screen, ink, row, resolve(LithoWords.layer(look)), "", valueAt, room);
-            bar(screen, ink, valueAt, row, LAYER_BAR, look.layerPermille() / PERMILLE);
-            screen.put(valueAt + LAYER_BAR + 1, row, resolve(LithographyTexts.SECONDS.with(look.layerSeconds())),
+            dots(screen, ink, row, resolve(LithoWords.work(look)), "", valueAt, room);
+            bar(screen, ink, valueAt, row, WORK_BAR, look.workPermille() / PERMILLE);
+            screen.put(valueAt + WORK_BAR + 1, row, resolve(LithographyTexts.SECONDS.with(look.workSeconds())),
                     ink.bright());
             row++;
         } else {
-            row = dots(screen, ink, row, resolve(LithoWords.layer(look)), "-", valueAt, room);
+            row = dots(screen, ink, row, resolve(LithoWords.work(look)), "-", valueAt, room);
         }
         row = dots(screen, ink, row, resolve(LithoWords.process(look)), resolve(look.lithoMb() > 0
                 ? LithographyTexts.HELD.with(look.lithoMb()) : LithographyTexts.NOT_RUNNING.text()), valueAt, room);

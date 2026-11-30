@@ -25,10 +25,9 @@ import net.minecraft.world.item.Item;
  * the mask a Lithography Station exposes it through: a processor and a graphics die for each microarchitecture of each
  * era the catalogue's parts are built on, Quince's own processors and the Phi's MIC among them, Blockwright's hashing
  * die and the portables' four families. Beside them, the Vintage's Layouts, the chip drawings its station writes a mask
- * from by photo-reduction; the mask blank every mask is written on; the masks and the finished wafers of the light,
- * the laser diodes' and the LEDs'; and each era's wafers between their steps, exposed, etched, doped and metallised,
- * as they go from machine to machine layer by layer.
- * The memory and controller chips and their masks are each era's own ({@link ChainParts}).
+ * from by photo-reduction; the mask blank every mask is written on; and the masks of the light, the laser diodes' and
+ * the LEDs'. The memory and controller chips and their masks are each era's own ({@link ChainParts}); each chip's
+ * wafers, from machine to machine, are {@link ChipWafers}.
  */
 public final class ChainChips {
 
@@ -167,27 +166,11 @@ public final class ChainChips {
             graphicsLayout("rage").named("Rage"),
             graphicsLayout("fahrenheit").named("Fahrenheit"));
 
-    /* The light: the laser diodes' mask from the Legacy, the LEDs' from the Standard, and their finished wafers. */
+    /* The light: the laser diodes' mask from the Legacy, the LEDs' from the Standard (their wafers: ChipWafers). */
     public static final ItemEntry<Item> LASER_DIODE_MASK = part("mask_laser_diode", HardwareEra.LEGACY)
             .named("Laser Diode Mask").register();
     public static final ItemEntry<Item> LED_MASK = part("mask_led", HardwareEra.STANDARD).named("LED Mask")
             .register();
-    public static final ItemEntry<Item> FINISHED_GALLIUM_ARSENIDE_WAFER = part("finished_gallium_arsenide_wafer",
-            HardwareEra.LEGACY).named("Finished Gallium Arsenide Wafer").register();
-    public static final ItemEntry<Item> FINISHED_ALGAINP_WAFER = part("finished_algainp_wafer",
-            HardwareEra.TRANSITION).named("Finished AlGaInP Wafer").register();
-    public static final ItemEntry<Item> FINISHED_GALLIUM_NITRIDE_WAFER = part("finished_gallium_nitride_wafer",
-            HardwareEra.STANDARD).named("Finished Gallium Nitride Wafer").register();
-
-    /*
-     * Each era's wafer between two of its steps, from the oldest, named by the step it comes out of: exposed by the
-     * Lithography Station, etched by the Plasma Etcher, doped by the Ion Implanter, metallised by the Deposition
-     * Chamber, from which it goes back to the station for its next layer.
-     */
-    public static final List<ItemEntry<Item>> EXPOSED_WAFERS = wafers("exposed", "Exposed");
-    public static final List<ItemEntry<Item>> ETCHED_WAFERS = wafers("etched", "Etched");
-    public static final List<ItemEntry<Item>> DOPED_WAFERS = wafers("doped", "Doped");
-    public static final List<ItemEntry<Item>> METALLISED_WAFERS = wafers("metallised", "Metallised");
 
     private ChainChips() {
     }
@@ -209,15 +192,6 @@ public final class ChainChips {
     /** The die whose chip or mask {@code item} is, if it is one. */
     public static Optional<Die> dieOf(final Item item) {
         return all().stream().filter(die -> die.chip().get() == item || die.mask().get() == item).findFirst();
-    }
-
-    private static List<ItemEntry<Item>> wafers(final String step, final String english) {
-        final List<ItemEntry<Item>> out = new ArrayList<>();
-        for (final Era era : ChainParts.ERAS) {
-            out.add(part(step + "_wafer_" + era.path(), era)
-                    .named(english + " Wafer (" + englishName(era) + ")").register());
-        }
-        return List.copyOf(out);
     }
 
     private static DieDeclaration processor(final Era era, final String path) {
@@ -260,7 +234,7 @@ public final class ChainChips {
      * @param path    its microarchitecture or family, as the items' ids name it; empty for the one hashing die
      * @param english its name: its microarchitecture's or its family's
      * @param chip    its chip
-     * @param mask    the mask a Lithography Station exposes its layers through
+     * @param mask    the mask a Lithography Station exposes its wafers through
      */
     public record Die(Kind kind, Era era, String path, String english, ItemEntry<Item> chip, ItemEntry<Item> mask) {
     }

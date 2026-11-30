@@ -27,11 +27,11 @@ public final class LithoCommand implements ICliCommand, CliShell.IHandOver {
     private static final TextKey SUMMARY = TextKey.of("jsc.cli.litho.summary",
             "show the Lithography Station linked to this computer and write its masks");
     private static final TextKey ABOUT = TextKey.of("jsc.cli.litho.about", "Takes the whole terminal and shows the"
-            + " Lithography Station linked to this computer: what it is doing, the wafer and the layer it exposes, its"
-            + " liquids and gases, what the computer holds for it and what stands in its mask slot. Beside it are the"
-            + " masks it writes for this computer, a list a kind of chip.");
+            + " Lithography Station linked to this computer: what it is doing, the wafer it exposes, its liquids and"
+            + " gases, what the computer holds for it and what stands in its mask slot. Beside it are the masks it"
+            + " writes for this computer, a list a kind of chip.");
     private static final TextKey ABOUT_KEYS = TextKey.of("jsc.cli.litho.about.keys", "The arrows pick a mask and Tab"
-            + " shows the next kind; W writes the mask picked on the Mask Blank in the station, in one layer's time,"
+            + " shows the next kind; W writes the mask picked on the Mask Blank in the station, in one exposure's time,"
             + " never while the station exposes a wafer. S shows the next station when several are linked. F3 gives"
             + " the terminal back.");
     private static final TextKey EXAMPLE = TextKey.of("jsc.cli.litho.example",

@@ -15,9 +15,9 @@ import com.mojang.authlib.GameProfile;
 import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.chain.ChipClasses;
 import dev.jstech.computers.chain.ChipItem;
+import dev.jstech.computers.chain.ChipWafers;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
-import dev.jstech.computers.chain.machine.WaferWork;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.machine.MachineMenu;
@@ -63,8 +63,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ChipClassGameTests {
 
     private static final String ARENA = "empty";
-    /* A Vintage chip's layers, and the chips a memory wafer is cut into. */
-    private static final int VINTAGE_LAYERS = 2;
+    /* The chips a memory wafer is cut into. */
     private static final int MEMORY_CHIPS = 8;
     private static final int FULL = 64;
 
@@ -112,8 +111,8 @@ public final class ChipClassGameTests {
             helper.assertTrue(machine.getInventory().getStackInSlot(machine.layout().firstOutput()).isEmpty()
                     && machine.getInventory().getStackInSlot(machine.layout().firstOutput() + 2).isEmpty(),
                     "nothing is cut while a bin has no room, and no class spills into another's bin");
-            helper.assertTrue(machine.getInventory().getStackInSlot(0).is(ChainParts.FINISHED_WAFERS.getFirst()
-                    .get()), "the wafer waits in its port");
+            helper.assertTrue(machine.getInventory().getStackInSlot(0).is(finished(chip)),
+                    "the wafer waits in its port");
             helper.succeed();
         });
     }
@@ -175,12 +174,14 @@ public final class ChipClassGameTests {
 
     /* A finished Vintage wafer of {@code chip} and what its packaging takes, in the line's ports. */
     private static void feed(final IItemHandler in, final Item chip) {
-        final ItemStack finished = new ItemStack(ChainParts.FINISHED_WAFERS.getFirst().get());
-        finished.set(ComputingComponents.WAFER_WORK.get(), new WaferWork(BuiltInRegistries.ITEM.getKey(chip),
-                VINTAGE_LAYERS, VINTAGE_LAYERS, WaferWork.Step.PACKAGING));
-        in.insertItem(0, finished, false);
+        in.insertItem(0, new ItemStack(finished(chip)), false);
         in.insertItem(1, new ItemStack(ChainParts.CERAMIC_PACKAGE.get(), MEMORY_CHIPS), false);
         in.insertItem(2, new ItemStack(ChainParts.ALUMINIUM_BONDING_WIRE.get(), 2 * MEMORY_CHIPS), false);
+    }
+
+    /* The finished wafer of {@code chip}. */
+    private static Item finished(final Item chip) {
+        return ChipWafers.ofChip(chip).orElseThrow().at(ChipWafers.Step.FINISHED).get();
     }
 
     /* The processing recipe whose first output is {@code made}. */

@@ -32,8 +32,10 @@ public final class ComputersRecipes extends RecipeProvider {
         // Every processing recipe waits until all are written, so each model's chip can be given its class.
         final ChipClassing classing = new ChipClassing(output);
         // The chain's machines' recipes load only while the server's own_chain switch is on.
-        MaterialRecipes.write(classing.withConditions(SettingCondition.on(ComputersServerConfig.FILE,
-                ComputersServerConfig.OWN_CHAIN)));
+        final SettingCondition ownChain = SettingCondition.on(ComputersServerConfig.FILE,
+                ComputersServerConfig.OWN_CHAIN);
+        MaterialRecipes.write(classing.withConditions(ownChain));
+        WaferRecipes.write(classing.withConditions(ownChain));
         BenchRecipes.write(classing);
         HardwareRecipes.write(classing);
         MachineBlockRecipes.write(classing);
@@ -45,5 +47,7 @@ public final class ComputersRecipes extends RecipeProvider {
         WirelessRecipes.write(classing);
         VillagerRecipes.write(classing);
         classing.finish();
+        // The Packaging Line sorts each chip's dies into the classes the recipes above gave it.
+        WaferRecipes.packaging(output.withConditions(ownChain), classing::classesOf);
     }
 }

@@ -94,8 +94,9 @@ public final class ProcessingKind {
     }
 
     /**
-     * Says a recipe of this kind is made only from exactly what it takes: while a slot or a tank holds anything the
-     * recipe does not take, the machine makes nothing of it, so no recipe is ever made from part of another's inputs.
+     * Says a recipe of this kind is made only from exactly what it takes: while a slot holds anything the recipe does
+     * not take, the machine makes nothing of it, so no recipe is ever made from part of another's inputs. Its tanks are
+     * not asked, as what they were given stays in them: a liquid or a gas left over from other recipes stops none.
      * Otherwise a recipe takes what it needs from among whatever the machine holds.
      */
     public ProcessingKind exactInputs() {

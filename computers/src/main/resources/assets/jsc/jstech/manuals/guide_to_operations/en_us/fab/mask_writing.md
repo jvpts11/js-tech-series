@@ -6,7 +6,7 @@ covers: [jsc:mask_blank]
 ---
 # Writing a mask
 
-A Lithography Station exposes each layer of a wafer through a mask, and a mask is never used up: you write one mask and it serves every wafer of its chip. Every mask is written on a Mask Blank, a mask plate from the Optical Polisher with a chromium nugget laid on it in the Deposition Chamber.
+A Lithography Station exposes a wafer through a mask, and a mask is never used up: you write one mask and it serves every wafer of its chip. Every mask is written on a Mask Blank, a mask plate from the Optical Polisher with a chromium nugget laid on it in the Deposition Chamber.
 
 The Vintage station writes its masks by photo-reduction: put a blank and the chip's Layout in it, and it gives the mask, the Layout used up. A Layout is the chip's drawing, printed on Blank Film by a computer's printer.
 
@@ -21,7 +21,7 @@ From the Legacy on, you write the mask from the computer linked to the station, 
 4. Pick the kind of chip, then the mask: with the arrow keys and [[Tab]] on the text screen, with the tabs and the list in the window.
 5. Press [[W]] on the text screen, or Write Mask in the window.
 
-The station writes the mask in one layer's time, 20 seconds, and in half of it on a computer two eras newer than the one the station asks for. The computer holds the station's memory while it writes, as while it exposes. The mask then stands where the blank was, and the station exposes through it.
+The station writes the mask in one exposure's time, 20 seconds, and in half of it on a computer two eras newer than the one the station asks for. The computer holds the station's memory while it writes, as while it exposes. The mask then stands where the blank was, and the station exposes through it.
 
 A station writes no mask while it exposes a wafer: change its mask when the wafer leaves. It writes the masks of the eras it serves that its computer makes chips for, each era's chips being made by the computers of the era before. The ArF station writes the Transition's masks on a Legacy computer, and the Standard's too on a Transition or later one.
 

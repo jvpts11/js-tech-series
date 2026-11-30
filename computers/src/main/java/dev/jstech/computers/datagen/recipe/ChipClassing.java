@@ -53,9 +53,16 @@ final class ChipClassing implements RecipeOutput {
 
     private final RecipeOutput out;
     private final List<Held> held = new ArrayList<>();
+    /* How many classes each chip's dies are sorted into, once every recipe is written. */
+    private final Map<Item, Integer> counted = new HashMap<>();
 
     ChipClassing(final RecipeOutput out) {
         this.out = out;
+    }
+
+    /** How many classes the Packaging Line sorts {@code chip}'s dies into, A first; 0 for none. Read after finish. */
+    int classesOf(final Item chip) {
+        return counted.getOrDefault(chip, 0);
     }
 
     @Override
@@ -79,6 +86,9 @@ final class ChipClassing implements RecipeOutput {
         final Map<Held, Integer> classes = classes();
         for (final Held recipe : held) {
             final Integer grade = classes.get(recipe);
+            if (grade != null) {
+                counted.merge(recipe.chip(), grade, Math::max);
+            }
             out.accept(recipe.id(), grade == null ? recipe.recipe() : classed(recipe, grade), recipe.advancement(),
                     recipe.conditions());
         }

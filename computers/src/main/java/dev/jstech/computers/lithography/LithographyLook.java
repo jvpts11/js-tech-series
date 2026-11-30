@@ -19,18 +19,18 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * What the lithography program shows of one Lithography Station its computer works for: the station, what it is
- * doing, its wafer and the layer it exposes, what its computer holds for it, its liquids and gases, what stands in its
- * mask slot, the masks it writes for that computer, and the mask it is writing. Read off the station on the server, the
- * same for the program's text screen and its window.
+ * doing, the wafer it exposes, what its computer holds for it, its liquids and gases, what stands in its mask slot, the
+ * masks it writes for that computer, and the mask it is writing. Read off the station on the server, the same for the
+ * program's text screen and its window.
  *
  * @param stations        how many stations the computer works for; none leaves the rest empty
  * @param shown           which of them this is, from nought
  * @param station         the station: its era and its light
- * @param status          what it is doing: idle, writing a mask, or exposing a layer of how many
+ * @param status          what it is doing: idle, writing a mask, or exposing a wafer
  * @param wafer           the chip the wafer it exposes is for, or none
- * @param exposing        whether it is exposing a layer
- * @param layerPermille   how far through that layer it is, in thousandths
- * @param layerSeconds    how many seconds that layer has left
+ * @param exposing        whether it is exposing a wafer
+ * @param workPermille    how far through that wafer, or the moulder's part, it is, in thousandths
+ * @param workSeconds     how many seconds that wafer, or that part, has left
  * @param lithoMb         what its computer holds for it, in megabytes; 0 while it holds nothing
  * @param supplies        its liquids and gases, with how much of each it holds
  * @param slot            what stands in its mask slot: a Mask Blank, a mask, or nothing
@@ -46,7 +46,7 @@ import net.minecraft.resources.ResourceLocation;
  *                        on a Blank Film
  */
 public record LithographyLook(int stations, int shown, Text station, Text status, Text wafer, boolean exposing,
-                              int layerPermille, int layerSeconds, int lithoMb, List<Supply> supplies, Text slot,
+                              int workPermille, int workSeconds, int lithoMb, List<Supply> supplies, Text slot,
                               boolean blank, boolean masked, List<Pick> picks, Text writing, int writingPermille,
                               int writingSeconds, MachineKind machine) {
 
@@ -65,7 +65,7 @@ public record LithographyLook(int stations, int shown, Text station, Text status
                 TextCodecs.STREAM_CODEC.encode(buf, look.station());
                 TextCodecs.STREAM_CODEC.encode(buf, look.status());
                 TextCodecs.STREAM_CODEC.encode(buf, look.wafer());
-                buf.writeBoolean(look.exposing()).writeVarInt(look.layerPermille()).writeVarInt(look.layerSeconds())
+                buf.writeBoolean(look.exposing()).writeVarInt(look.workPermille()).writeVarInt(look.workSeconds())
                         .writeVarInt(look.lithoMb());
                 Supply.LIST_CODEC.encode(buf, look.supplies());
                 TextCodecs.STREAM_CODEC.encode(buf, look.slot());

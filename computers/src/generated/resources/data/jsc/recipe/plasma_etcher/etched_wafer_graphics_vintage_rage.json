@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:plasma_etcher",
+  "energy_per_tick": 300,
+  "fluid_inputs": [
+    {
+      "amount": 200,
+      "fluid": "jscore:hydrofluoric_acid"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:exposed_wafer_graphics_vintage_rage"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:etched_wafer_graphics_vintage_rage"
+    }
+  ]
+}

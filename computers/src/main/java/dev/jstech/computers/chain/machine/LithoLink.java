@@ -46,7 +46,7 @@ public final class LithoLink {
     }
 
     /**
-     * What {@code computer} holds now for the station at {@code station}, exposing a layer or writing a mask, in
+     * What {@code computer} holds now for the station at {@code station}, exposing a wafer or writing a mask, in
      * megabytes; 0 while it holds nothing for it.
      */
     public static int heldMb(final AbstractComputerBlockEntity computer, final BlockPos station, final long now) {

@@ -15,7 +15,7 @@ The Fab is everything that turns what you dig into the parts of a computer: your
 1. Crush, grind and smelt the ore, then roll and draw the metal ([](jsc:ore_and_metal_machines)).
 2. Run the chemistry: the liquids and gases the later machines ask for ([](jsc:chemistry_machines)).
 3. Grow the silicon and saw it into wafers ([](jsc:silicon_machines)).
-4. Make the chips, a layer at a time: a Lithography Station exposes each layer ([](jsc:lithography_stations)), and the chip factory's machines do the rest ([](jsc:chip_factory_machines)).
+4. Make the chips, one pass to each wafer: a Lithography Station exposes it ([](jsc:lithography_stations)), and the chip factory's machines do the rest ([](jsc:chip_factory_machines)).
 5. Make the boards, the parts beside the chips, the glass and the screens ([](jsc:board_machines)).
 6. Assemble the parts at your Electronics Workbench ([](jsc:electronics_workbench)), or let an Electronics Assembly Line assemble them on its own ([](jsc:electronics_assembly_lines)).
 7. Put whole computers together and write what they run with the Prebuilder and the Preinstaller ([](jsc:computer_making_machines)).

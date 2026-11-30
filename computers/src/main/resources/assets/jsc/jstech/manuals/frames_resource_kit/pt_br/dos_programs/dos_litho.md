@@ -12,7 +12,7 @@ O Midsoft Lithography mostra a Estação de Litografia ligada ao computador e gr
 4. Aperte [[W]] para gravar a máscara na máscara virgem. A linha sobre as teclas mostra quanto da gravação já foi.
 5. Aperte [[F3]] para devolver o terminal.
 
-A esquerda da tela mostra a estação: o que ela está fazendo, o wafer e a camada que expõe, o que o computador reserva para ela, os seus líquidos e gases, e o que está no seu slot de máscara. Quando há várias estações ligadas ao computador, [[S]] mostra a próxima.
+A esquerda da tela mostra a estação: o que ela está fazendo, o wafer que expõe, o que o computador reserva para ela, os seus líquidos e gases, e o que está no seu slot de máscara. Quando há várias estações ligadas ao computador, [[S]] mostra a próxima.
 
 ```command
 id: jsc:command/mc_dos/litho

@@ -44,7 +44,7 @@
     "frame": "challenge",
     "icon": {
       "count": 1,
-      "id": "jsc:finished_wafer_advanced"
+      "id": "jsc:finished_wafer_memory_advanced"
     },
     "title": {
       "translate": "advancements.jsc.fab.die_shrink.title"

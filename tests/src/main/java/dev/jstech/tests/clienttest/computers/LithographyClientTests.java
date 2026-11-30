@@ -14,6 +14,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.chain.ChipWafers;
 import dev.jstech.computers.chain.MouldedParts;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
@@ -21,8 +22,6 @@ import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.chain.machine.ChainMachines;
 import dev.jstech.computers.chain.machine.MaskWriting;
 import dev.jstech.computers.chain.machine.MouldCutting;
-import dev.jstech.computers.chain.machine.WaferPages;
-import dev.jstech.computers.chain.machine.WaferWork;
 import dev.jstech.computers.client.CommandPromptScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
@@ -43,10 +42,7 @@ import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -74,11 +70,8 @@ public final class LithographyClientTests {
 
     private static final int SETTLE = 4;
     private static final int SCREEN_WAIT = 120;
-    /* The deposition's pages, a metal each and the Standard's first layer; the fewest masks, and chips, of the eras. */
-    private static final long DEPOSITIONS = 8;
-    private static final long MASKS = 20;
     private static final int BOOT_WAIT = 1_200;
-    /* A Legacy station's layer, twenty seconds, with room over it. */
+    /* A Legacy station's exposure, twenty seconds, with room over it. */
     private static final int WRITE_WAIT = 600;
     /* The station's front west corner, its peripheral port's cable, the computer, its monitor and the player. */
     private static final BlockPos CORNER = new BlockPos(2, 1, 2);
@@ -314,44 +307,40 @@ public final class LithographyClientTests {
     }
 
     /**
-     * A wafer's steps in the viewer (computers/docs/design/survival.md, "How a chip is made"): each step has its pages,
-     * a page a mask for lithography, an era for etching and implanting, a metal for deposition and a chip for
-     * packaging; U on an etched wafer shows where it goes, R the etching that makes it; and each step's page is its
-     * machine's face at work, the step's items in the face's slots.
+     * A wafer's steps in the viewer (computers/docs/design/survival.md, "How a chip is made"): each of a chip's wafers
+     * is made by a recipe of its machine, drawn on the machine's face, so R on each shows the step that makes it and U
+     * on the finished one the Packaging Line cutting it; the finished gallium arsenide wafer, which once showed nothing
+     * on R, shows its deposition too.
      */
-    @ClientTest(timeoutTicks = 1200)
-    public static void jei_waferStepsShowEachStepOnItsMachinesFace(final ClientTestContext ctx) {
+    @ClientTest(timeoutTicks = 1600)
+    public static void jei_eachWaferShowsTheStepThatMakesItOnItsMachinesFace(final ClientTestContext ctx) {
         if (!ModList.get().isLoaded("jei")) {
             ctx.then(0, () -> { });
             return;
         }
-        final ItemStack wafer = new ItemStack(WaferWork.item(HardwareEra.LEGACY, WaferWork.Step.IMPLANT));
-        ctx.then(SETTLE, () -> {
-            final Map<WaferPages.Step, Long> counts = new EnumMap<>(WaferPages.Step.class);
-            for (final WaferPages.Step step : WaferPages.Step.values()) {
-                counts.put(step, JscJeiPlugin.waferPageCount(step));
-            }
-            ctx.assertTrue(counts.get(WaferPages.Step.ETCH) == ChainParts.ERAS.size()
-                    && counts.get(WaferPages.Step.IMPLANT) == ChainParts.ERAS.size()
-                    && counts.get(WaferPages.Step.DEPOSITION) == DEPOSITIONS
-                    && counts.get(WaferPages.Step.LITHOGRAPHY) >= MASKS
-                    && counts.get(WaferPages.Step.PACKAGING) >= MASKS, "each step has its pages: " + counts);
-        })
-                .then(SETTLE, () -> ctx.assertTrue(JscJeiPlugin.showUses(wafer), "U on an etched wafer"))
-                .thenWaitUntil(JscJeiPlugin::viewerScreenOpen, SCREEN_WAIT, "the viewer's recipe screen")
-                .thenScreenshot(SETTLE * 4, "jei-wafer-uses")
-                .then(SETTLE, () -> ctx.mc().setScreen(null))
-                .then(SETTLE, () -> ctx.assertTrue(JscJeiPlugin.showRecipesFor(wafer),
-                        "R on an etched wafer, the etching that makes it"))
-                .thenWaitUntil(JscJeiPlugin::viewerScreenOpen, SCREEN_WAIT, "the viewer's recipe screen")
-                .thenScreenshot(SETTLE * 4, "jei-wafer-recipes")
-                .then(SETTLE, () -> ctx.mc().setScreen(null));
-        for (final WaferPages.Step step : WaferPages.Step.values()) {
-            ctx.then(SETTLE, () -> ctx.assertTrue(JscJeiPlugin.showWaferStep(step), "the viewer opens on " + step))
+        final ChipWafers.Wafers memory = ChipWafers.ofChip(ChainParts.MEMORY_CHIPS.get(ChainParts.ERAS.indexOf(
+                HardwareEra.LEGACY)).get()).orElseThrow();
+        for (final ChipWafers.Step step : ChipWafers.Step.values()) {
+            final ItemStack wafer = new ItemStack(memory.at(step).get());
+            ctx.then(SETTLE, () -> ctx.assertTrue(JscJeiPlugin.showRecipesFor(wafer), "R on the " + step.path()
+                            + " wafer shows the step that makes it"))
                     .thenWaitUntil(JscJeiPlugin::viewerScreenOpen, SCREEN_WAIT, "the viewer's recipe screen")
-                    .thenScreenshot(SETTLE * 4, "jei-wafer-" + step.name().toLowerCase(Locale.ROOT))
+                    .thenScreenshot(SETTLE * 4, "jei-wafer-" + step.path())
                     .then(SETTLE, () -> ctx.mc().setScreen(null));
         }
+        final ItemStack finished = new ItemStack(memory.at(ChipWafers.Step.FINISHED).get());
+        final ItemStack gallium = new ItemStack(ChipWafers.all().stream()
+                .filter(wafers -> wafers.path().equals("gallium_arsenide")).findFirst().orElseThrow()
+                .at(ChipWafers.Step.FINISHED).get());
+        ctx.then(SETTLE, () -> ctx.assertTrue(JscJeiPlugin.showUses(finished), "U on the finished wafer"))
+                .thenWaitUntil(JscJeiPlugin::viewerScreenOpen, SCREEN_WAIT, "the viewer's recipe screen")
+                .thenScreenshot(SETTLE * 4, "jei-wafer-packaging")
+                .then(SETTLE, () -> ctx.mc().setScreen(null))
+                .then(SETTLE, () -> ctx.assertTrue(JscJeiPlugin.showRecipesFor(gallium),
+                        "R on the finished gallium arsenide wafer shows its recipe"))
+                .thenWaitUntil(JscJeiPlugin::viewerScreenOpen, SCREEN_WAIT, "the viewer's recipe screen")
+                .thenScreenshot(SETTLE * 4, "jei-wafer-gallium-arsenide")
+                .then(SETTLE, () -> ctx.mc().setScreen(null));
     }
 
     /* The station {@code machine} laid round its own terminal and formed, its peripheral port cabled to the east. */

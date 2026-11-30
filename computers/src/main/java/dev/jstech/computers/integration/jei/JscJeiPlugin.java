@@ -10,7 +10,6 @@ package dev.jstech.computers.integration.jei;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.chain.ChipClasses;
 import dev.jstech.computers.chain.ChipItem;
-import dev.jstech.computers.chain.machine.WaferPages;
 import dev.jstech.computers.client.chain.ChainRecipePages;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.PatternStudioApp;
@@ -143,8 +142,8 @@ public final class JscJeiPlugin implements IModPlugin {
     }
 
     /*
-     * Where each system and program is sold and found, on its installer: the Programmer, the abandoned buildings. A
-     * wafer's steps, the masks the stations' computers write and the air separated are J's Core's kinds of page.
+     * Where each system and program is sold and found, on its installer: the Programmer, the abandoned buildings. The
+     * masks the stations' computers write and the air separated are J's Core's kinds of page.
      */
     @Override
     public void registerRecipes(final IRecipeRegistration registration) {
@@ -223,23 +222,6 @@ public final class JscJeiPlugin implements IModPlugin {
         runtime.getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory()
                 .createFocus(RecipeIngredientRole.INPUT, VanillaTypes.ITEM_STACK, ingredient));
         return true;
-    }
-
-    /** Opens the viewer's recipe screen on the pages of a wafer's step {@code step}; false without the viewer. */
-    public static boolean showWaferStep(final WaferPages.Step step) {
-        final IJeiRuntime shown = runtime;
-        if (shown == null || ChainRecipePages.step(step).isEmpty()) {
-            return false;
-        }
-        shown.getRecipesGui().showTypes(List.of(typeOf(ChainRecipePages.step(step).get())));
-        return true;
-    }
-
-    /** How many pages the viewer has of a wafer's step {@code step}; none without the viewer. */
-    public static long waferPageCount(final WaferPages.Step step) {
-        final IJeiRuntime shown = runtime;
-        return shown == null ? 0 : ChainRecipePages.step(step).map(kind -> shown.getRecipeManager()
-                .createRecipeLookup(typeOf(kind)).get().count()).orElse(0L);
     }
 
     /** Opens the viewer's recipe screen on the Mask Writing page of {@code mask}; false without the viewer or one. */

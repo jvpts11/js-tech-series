@@ -15,7 +15,7 @@ A Fab é tudo o que transforma o que você cava nas peças de um computador: a s
 1. Triture, moa e funda o minério, e depois lamine e trefile o metal ([](jsc:ore_and_metal_machines)).
 2. Faça a química: os líquidos e os gases que as máquinas seguintes pedem ([](jsc:chemistry_machines)).
 3. Cresça o silício e serre-o em wafers ([](jsc:silicon_machines)).
-4. Faça os chips, uma camada de cada vez: uma Estação de Litografia expõe cada camada ([](jsc:lithography_stations)), e as máquinas da fábrica de chips fazem o resto ([](jsc:chip_factory_machines)).
+4. Faça os chips, uma passada por wafer: uma Estação de Litografia o expõe ([](jsc:lithography_stations)), e as máquinas da fábrica de chips fazem o resto ([](jsc:chip_factory_machines)).
 5. Faça as placas, as peças ao lado dos chips, o vidro e as telas ([](jsc:board_machines)).
 6. Monte as peças na sua Bancada de Eletrônica ([](jsc:electronics_workbench)), ou deixe uma Linha de Montagem Eletrônica montá-las sozinha ([](jsc:electronics_assembly_lines)).
 7. Monte computadores inteiros e grave o que eles rodam com a Pré-Montadora e a Pré-Instaladora ([](jsc:computer_making_machines)).

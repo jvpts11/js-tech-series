@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:packaging_line",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:finished_wafer_graphics_vintage_rage"
+    },
+    {
+      "count": 4,
+      "item": "jsc:ceramic_package"
+    },
+    {
+      "count": 8,
+      "item": "jsc:aluminium_bonding_wire"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 4,
+      "id": "jsc:graphics_chip_vintage_rage"
+    }
+  ]
+}

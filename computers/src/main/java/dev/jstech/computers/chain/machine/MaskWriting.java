@@ -29,9 +29,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Writing a mask on a Lithography Station from the Legacy on (computers/docs/design/survival.md, "Masks"): the computer
- * linked to the station writes the mask its lithography program picks on the Mask Blank in the station, in one layer's
- * time, half on a computer two eras newer, and never while the station exposes a wafer; the mask then stands where its
- * blank was, to expose through. A station offers the masks of the eras it serves that its computer may write, an
+ * linked to the station writes the mask its lithography program picks on the Mask Blank in the station, in one
+ * exposure's time, half on a computer two eras newer, and never while the station exposes a wafer; the mask then
+ * stands where its blank was, to expose through. A station offers the masks of the eras it serves that its computer may write, an
  * era's chips being made by the computers of the era before: a processor and a graphics mask for each
  * microarchitecture, the portables' families, the hashing die, the memory and controller chips, and the masks of the
  * laser diodes and the LEDs.
@@ -151,7 +151,7 @@ public final class MaskWriting {
 
     /**
      * The work of {@code station} writing {@code mask} on the blank among {@code input}: the blank taken, the mask
-     * made, in one layer's time at the station's draw for the mask's era; none without a blank or for a mask it does
+     * made, in one exposure's time at the station's draw for the mask's era; none without a blank or for a mask it does
      * not write.
      */
     static Optional<Writing> work(final ChainMachine station, final ProcessingInput input, @Nullable final Item mask) {

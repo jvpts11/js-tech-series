@@ -30,9 +30,9 @@ import java.util.Set;
 public final class CraftPlanner {
 
     /*
-     * How many steps deep a plan goes before it calls the rest missing. The longest route the series has is a chip's:
-     * an Advanced memory chip is 33 machine steps from its silicon wafer, and its materials have steps of their own
-     * before that; a loop never gets this deep, as a step never asks again for what it is making.
+     * How many steps deep a plan goes before it calls the rest missing. The longest routes the series has are a chip's:
+     * five machine steps from its silicon wafer, and its materials have steps of their own before that, the resist's,
+     * the gases' and the metals'; a loop never gets this deep, as a step never asks again for what it is making.
      */
     private static final int MAX_DEPTH = 64;
 
@@ -540,8 +540,8 @@ public final class CraftPlanner {
 
         /*
          * How many of {@code runs} an input kept in the machine covers. What earlier steps took of it still lasts the
-         * runs they did not use, as the machine keeps it between jobs: eight layers of one wafer, each a pattern of
-         * its own, take one dopant dust between them, not one each.
+         * runs they did not use, as the machine keeps it between jobs: a station's mask, lent to every wafer it
+         * exposes, is taken once, not once a wafer.
          */
         private long keep(final ProcessingPattern.ProcessingInput kept, final long runs, final int depth,
                           final Set<StorageKey> chain) {

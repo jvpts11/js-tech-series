@@ -6,7 +6,7 @@ covers: [jsc:mask_blank]
 ---
 # Gravar uma máscara
 
-Uma Estação de Litografia expõe cada camada de um wafer por uma máscara, e uma máscara nunca se gasta: você grava uma máscara e ela serve a todo wafer do seu chip. Toda máscara é gravada numa Máscara Virgem, uma placa de máscara da Polidora Óptica com uma pepita de cromo depositada nela na Câmara de Deposição.
+Uma Estação de Litografia expõe um wafer por uma máscara, e uma máscara nunca se gasta: você grava uma máscara e ela serve a todo wafer do seu chip. Toda máscara é gravada numa Máscara Virgem, uma placa de máscara da Polidora Óptica com uma pepita de cromo depositada nela na Câmara de Deposição.
 
 A estação Vintage grava as suas máscaras por fotorredução: ponha nela uma máscara virgem e o Layout do chip, e ela dá a máscara, gastando o Layout. Um Layout é o desenho do chip, impresso num Filme Virgem pela impressora de um computador.
 
@@ -21,7 +21,7 @@ Da Legacy em diante, você grava a máscara pelo computador ligado à estação,
 4. Escolha o tipo de chip e depois a máscara: com as setas e [[Tab]] na tela de texto, com as abas e a lista na janela.
 5. Aperte [[W]] na tela de texto, ou Gravar Máscara na janela.
 
-A estação grava a máscara no tempo de uma camada, 20 segundos, e na metade dele num computador duas eras mais novo do que o que a estação pede. O computador reserva a memória da estação enquanto grava, como enquanto expõe. A máscara fica então onde estava a máscara virgem, e a estação expõe por ela.
+A estação grava a máscara no tempo de uma exposição, 20 segundos, e na metade dele num computador duas eras mais novo do que o que a estação pede. O computador reserva a memória da estação enquanto grava, como enquanto expõe. A máscara fica então onde estava a máscara virgem, e a estação expõe por ela.
 
 Uma estação não grava máscara enquanto expõe um wafer: troque a máscara quando o wafer sair. Ela grava as máscaras das eras que atende para as quais o seu computador faz chips, já que os chips de cada era são feitos pelos computadores da era anterior. A estação ArF grava as máscaras da Transition num computador Legacy, e as da Standard também num computador Transition ou posterior.
 

@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:vintage_lithography",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:mask_processor_vintage_p6"
+    }
+  ],
+  "energy_per_tick": 200,
+  "fluid_inputs": [
+    {
+      "amount": 200,
+      "fluid": "jscore:photoresist"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jscore:silicon_wafer"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exposed_wafer_processor_vintage_p6"
+    }
+  ]
+}

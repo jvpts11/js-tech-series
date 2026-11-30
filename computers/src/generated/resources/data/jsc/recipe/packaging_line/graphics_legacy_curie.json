@@ -1,0 +1,64 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:packaging_line",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:finished_wafer_graphics_legacy_curie"
+    },
+    {
+      "count": 1,
+      "item": "jscore:copper_foil"
+    },
+    {
+      "count": 8,
+      "item": "jsc:gold_bonding_wire"
+    },
+    {
+      "count": 1,
+      "item": "jscore:epoxy_resin_plate"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 4,
+      "id": "jsc:graphics_chip_legacy_curie"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 1
+        }
+      },
+      "count": 4,
+      "id": "jsc:graphics_chip_legacy_curie"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 2
+        }
+      },
+      "count": 4,
+      "id": "jsc:graphics_chip_legacy_curie"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 3
+        }
+      },
+      "count": 4,
+      "id": "jsc:graphics_chip_legacy_curie"
+    }
+  ]
+}

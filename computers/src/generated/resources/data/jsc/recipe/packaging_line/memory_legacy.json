@@ -1,0 +1,74 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:packaging_line",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:finished_wafer_memory_legacy"
+    },
+    {
+      "count": 2,
+      "item": "jscore:copper_foil"
+    },
+    {
+      "count": 16,
+      "item": "jsc:gold_bonding_wire"
+    },
+    {
+      "count": 2,
+      "item": "jscore:epoxy_resin_plate"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 8,
+      "id": "jsc:memory_chip_legacy"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 1
+        }
+      },
+      "count": 8,
+      "id": "jsc:memory_chip_legacy"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 2
+        }
+      },
+      "count": 8,
+      "id": "jsc:memory_chip_legacy"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 3
+        }
+      },
+      "count": 8,
+      "id": "jsc:memory_chip_legacy"
+    },
+    {
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 4
+        }
+      },
+      "count": 8,
+      "id": "jsc:memory_chip_legacy"
+    }
+  ]
+}

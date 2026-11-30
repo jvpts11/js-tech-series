@@ -21,6 +21,7 @@ import dev.jstech.computers.chain.ChainDeposits;
 import dev.jstech.computers.chain.ChainMaterials;
 import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.chain.ChipClasses;
+import dev.jstech.computers.chain.ChipWafers;
 import dev.jstech.computers.chain.MouldedParts;
 import dev.jstech.computers.chain.machine.ArcTubeTooltip;
 import dev.jstech.computers.chain.machine.ChainMachineBlocks;
@@ -163,6 +164,7 @@ public class JsComputers {
         ChainDeposits.declare();
         ChainParts.declare();
         ChainChips.declare();
+        ChipWafers.declare();
         BoardParts.declare();
         MouldedParts.declare();
         BoardJigs.declare();

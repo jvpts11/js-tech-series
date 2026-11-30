@@ -77,7 +77,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "jsc:finished_wafer_transition",
+          "name": "jsc:finished_wafer_memory_transition",
           "weight": 2
         },
         {

@@ -170,7 +170,8 @@ public final class ChainMachines {
                 .legend("a=item_inlet,b=vacuum_casing,c=item_outlet,d=power_entry,e=ion_implanter_end_station,"
                         + "f=ion_implanter_analyzer_magnet")
                 .works(WaferMachineBlockEntity::new).declareRecipes();
-        machine("deposition_chamber").named("Deposition Chamber").step(10, 3_000).slots(3, 1, 0, 0, 0, 0)
+        // Four inlets: the Standard's wafer takes its copper, its tungsten and its gate's hafnium at once.
+        machine("deposition_chamber").named("Deposition Chamber").step(10, 3_000).slots(4, 1, 0, 0, 0, 0)
                 .shape("ab,cd", "e#,ee")
                 .legend("a=item_inlet,b=vacuum_casing,c=item_outlet,d=power_entry,e=deposition_chamber_sputter_chamber")
                 .works(WaferMachineBlockEntity::new).declareRecipes();

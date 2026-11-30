@@ -545,7 +545,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         if (!machineRuns.isEmpty()) {
             /*
              * The machines are doing the work. Bench work left is done beside them, the computer claimed again for it:
-             * a machine step can wait on a bench step, as a lithography station on the tin nuggets of its next layers,
+             * a machine step can wait on a bench step, as a lithography station on the tin nuggets of its next wafers,
              * and with machines always at work that bench step was never done. Between bench runs the computer and the
              * cluster slots are let go of, so other crafts can use them while this craft waits (it keeps a reference
              * to the computer for the liveness check above). Waiting on its machines, the craft holds no Mainframe
@@ -1464,7 +1464,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                     : isRunningStep(i) || (!step.isMachine() && !waiting && machineRuns.isEmpty() && runsDone[i] > 0)
                         ? paused() ? OperationRecord.SubRow.SUB_PAUSED : OperationRecord.SubRow.SUB_STREAMING
                     : OperationRecord.SubRow.SUB_PENDING;
-            // Each step by its recipe's name: the layers of a chip's route make the same wafers over again.
+            // Each step by its recipe's name, which tells apart two steps that make the same item.
             subs.add(new OperationRecord.SubRow(step.name(), step.runs(), runsDone[i], state));
         }
         return subs;

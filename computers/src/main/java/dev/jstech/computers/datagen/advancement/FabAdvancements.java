@@ -50,10 +50,10 @@ public final class FabAdvancements extends JscAdvancementTab {
                 HardwareEra.STANDARD, HardwareEra.ADVANCED}) {
             everyEra.put(HardwareMilestones.eraDetail(era), exposed(era));
         }
-        this.challengeOfAll("die_shrink", "bunny_suit", item("jsc:finished_wafer_advanced"), "Die Shrink",
-                "Expose a layer in the Lithography Station of every era", everyEra);
+        this.challengeOfAll("die_shrink", "bunny_suit", item("jsc:finished_wafer_memory_advanced"), "Die Shrink",
+                "Expose a wafer in the Lithography Station of every era", everyEra);
         this.goal("thirteen_point_five_nanometres", "bunny_suit", item("jsc:mask_processor_advanced_alder_lake"),
-                "13.5 Nanometres", "Expose a layer with extreme ultraviolet light", exposed(HardwareEra.ADVANCED));
+                "13.5 Nanometres", "Expose a wafer with extreme ultraviolet light", exposed(HardwareEra.ADVANCED));
         this.task("burn_in", "bare_metal", item("jsc:tube_screen"), "Burn-In",
                 "Make a screen on the Display Line", made("display_line"));
         this.goal("pick_and_place", "first_silicon", item("jsc:populated_board_vintage"), "Pick and Place",
@@ -70,7 +70,7 @@ public final class FabAdvancements extends JscAdvancementTab {
         return on(JscEvents.CHAIN_MADE, family);
     }
 
-    /* Earned by a layer a Lithography Station exposes for a wafer of {@code era}. */
+    /* Earned by a wafer of {@code era} a Lithography Station exposes. */
     private Supplier<Criterion<?>> exposed(final Era era) {
         return on(JscEvents.LAYER_EXPOSED, HardwareMilestones.eraDetail(era));
     }

@@ -162,9 +162,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - A wafer's steps in the recipe viewers, JEI, EMI and REI alike: Lithography, Plasma Etching, Ion Implantation, Deposition and Packaging, each page the step running on its machine's own face, its loop playing, the step's items in the face's slots, its liquids in its sight glasses as fluids a viewer looks up and its gases in theirs, each glass saying on its tooltip how much the step takes. A page a mask, an era, a metal or a chip; U on a wafer in process shows the steps it goes through. The Air Separation Unit has its page too, on its face: nothing taken, as it draws the air round it, and the nitrogen, oxygen, argon and krypton a step gives in its four glasses.
 - Midsoft Lithography, the program of a computer cabled to a Lithography Station from the Legacy on,
   writes the station's masks: put a Mask Blank in the station, pick the mask, and Write puts it on the blank in one
-  layer's time, half on a computer two eras newer, the mask then standing where the blank was. On MC-DOS and MC-NET it
-  takes the whole screen (`litho`), the arrows and Tab picking the mask and W writing it; on the desktops it is a window
-  with a tab a kind of chip and Write Mask. Both show the station: what it does, the wafer and layer it exposes, its
+  exposure's time, half on a computer two eras newer, the mask then standing where the blank was. On MC-DOS and MC-NET
+  it takes the whole screen (`litho`), the arrows and Tab picking the mask and W writing it; on the desktops it is a
+  window with a tab a kind of chip and Write Mask. Both show the station: what it does, the wafer it exposes, its
   liquids and gases, the memory its computer holds for it and what is in its mask slot. A station exposing a wafer
   writes no mask, and offers only the masks its computer's era makes chips for. The recipe viewers show a Mask Writing
   page for each mask, the station, the computer and the program's installer what it needs and never uses up, and the
@@ -584,10 +584,13 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   The board's components join the chain, sixty of them: the processor sockets, three of them Quince's, the memory and
   expansion slots, the drive connectors and the power connectors; and each era's populated board, its etched board
   with its controllers, its clock and its passives; and the copper coil.
-- A chip is made layer by layer: a wafer goes from a Lithography Station, which exposes a layer through
-  its mask, to the Plasma Etcher, the Ion Implanter and the Deposition Chamber and back, two layers in the Vintage to
-  eight in the Advanced, each step with the gases and liquids of its era, and its tooltip names its chip, its layer
-  and the machine it goes to next. The Packaging Line cuts the finished wafer into its chips, eight small or four big.
+- A chip is made in one pass, each step a recipe of its machine turning one of the chip's wafers into the
+  next: a Lithography Station exposes a silicon wafer through the chip's mask, which stays in the station; the Plasma
+  Etcher etches it, the Ion Implanter dopes it with one dust and the Deposition Chamber lays its wiring on, up to four
+  metals at once through its four inlets, each step with the gases and liquids of its era. A newer era's chip takes
+  more of them and draws more power in the same time. Each wafer's tooltip names the machine it goes to next, and the
+  recipe viewer shows every step, so any network, another mod's too, can make a chip from its wafer. The Packaging
+  Line cuts the finished wafer into its chips, eight small or four big.
 - The Air Separation Unit takes in the air itself and gives nitrogen, oxygen, argon and krypton.
 - OpenBSD: the Blowfish Project's system at release 7.5, from the Legacy, secure by default. It starts
   through `boot>`, which waits five seconds without a count, comes up in its kernel's own words and greets at `ksh`,
@@ -957,12 +960,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - The Prebuilder is heard as it is seen at work: its press as the lift brings the empty case up and again
   as the built computer sinks into the base, a servo as each arm sets off for a part and as it carries it over, and
   each part clicking into its seat, all on the moments its drawn work reaches.
-- Autocrafting: a machine pattern's input can last several runs, as an Ion Implanter's dopant dust lasts
-  eight layers and the EUV station's tin four. In the Pattern Studio, Shift-click an input and set "One lasts this many
+- Autocrafting: a machine pattern's input can last several runs, as a Lithography Station's mask lasts
+  every wafer it exposes. In the Pattern Studio, Shift-click an input and set "One lasts this many
   runs"; the cell shows the runs in its corner, as an output shows its chance. Such an input is kept in the machine:
   while a job runs, the Crafting Interface puts more in only when the machine holds less than its amount, reading the
   machine rather than counting what it fed, so one put in by hand is used too. The planner takes one for every few
-  runs it lasts, across the steps of a craft, so the eight layers of a wafer take one dust between them, not eight.
+  runs it lasts, across the steps of a craft.
   A pattern file written before keeps every input lasting one run.
 - Network names: a network takes the name its players give it, with Rename... in the Network Manager on
   its Mainframe or `net name "<name>"` in the Mainframe's shell. The Network Manager heads its window with it, and the
@@ -1085,9 +1088,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   a machine makes beside its result, as each class of a chip comes off the Packaging Line beside the plain ones, can be
   crafted, and what else a run gives counts for the steps after it instead of running the machine again.
 - A Crafting Interface that runs one recipe at a time tells recipes apart by their items' components too:
-  the steps of one chip that differ only in the wafer's layer were one recipe to it, so a chip made over several
-  layers at once had its wafers of two layers fed into one Deposition Chamber, which then ran neither and stopped the
-  craft.
+  two recipes that differ only in them, as two classes of one chip do, were one recipe to it, so both were fed into
+  one machine, which then ran neither and stopped the craft.
 - A machine step of a craft that waits for what an earlier step is still making is no longer taken for
   a stopped machine: a long chain's last step starts with its first inputs and waited for the rest longer than its
   machine may stand still, so a craft of memory modules or drives ended partial with most of its parts still coming.
@@ -1189,12 +1191,13 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   (Advanced, Class A)", and in its tooltip, carries a dot of paint on its package's corner in its class's colour, and
   lists apart in the recipe viewer, whose Packaging Line pages show the bins. The line's packaging takes what it took
   for a wafer before. Chips already in a world stay plain.
-- Wafers: a wafer between its steps is an item of each step and era, no longer one Wafer in Process for
-  all of them: an Exposed Wafer out of the Lithography Station, an Etched Wafer out of the Plasma Etcher, a Doped Wafer
-  out of the Ion Implanter and a Metallised Wafer out of the Deposition Chamber, back to the station for its next
-  layer; the last layer comes out a Finished Wafer as before. Each has its own look, the chip and the layer stay in its
-  tooltip, and the recipe viewer finds where each comes from and where it goes. The wafers of light go through the
-  same items of their era. A Wafer in Process in a world before is gone.
+- Wafers: each chip has a wafer of its own for each step, no longer one Wafer in Process for every chip
+  with its chip and layer kept on it: an Exposed, an Etched, a Doped and a Finished Wafer of that chip, such as the
+  Exposed Processor Wafer (Way 4, Advanced), each drawn as its era's wafer at that step. A wafer goes through each
+  machine once, the layers gone: a chip of a newer era takes what all its layers took, in one pass. The wafers of
+  light have theirs too, gallium nitride's laser diodes and LEDs each their own, so the finished gallium arsenide
+  wafer, which the recipe viewer showed no recipe for, shows its steps. A Wafer in Process or a Finished Wafer in a
+  world before is gone.
 - Crafting Interfaces: an interface against one of the series' machines, its own or its formed one's
   port, runs one recipe at a time unless it is set otherwise, as one feeding through routers does: the machine's one
   inlet took two recipes' inputs into the same slots, and a recipe of exact inputs, as the Packaging Line's are, never
@@ -1377,6 +1380,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   for stays in it however busy the buses are.
 
 ### Fixed
+- Quince OS: a program's bundle in Applications opened in the Seeker starts the program, where it opened
+  an empty folder.
 - A Mainframe that took up another place's network while that place's Mainframe was off no longer
   stands by for good once the other runs it again across a federated WAN line: with no line extending that network
   over its place, it lets the network's id go and runs its own network, so its Operations, its machines and the
@@ -1525,9 +1530,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   round and it was made; a partition named by a number past any partition's names none, where the command acted on
   the one the number wrapped round to; and formatting another disk that carries a system no longer takes a
   Mainframe's installed services with it, which only the disk it starts from does.
-- The Ion Implanter and the Advanced Lithography Station go on with the next layers while the dust or tin
-  left over waits in its slot, where they stood still until it was taken out; and an Electronics Workbench goes on
-  with the part under way when its chunk loads again, where it started the part over.
+- An Electronics Workbench goes on with the part under way when its chunk loads again, where it started
+  the part over.
 - Σ#: a value sent on a channel, written longer than it weighs as a list of numbers is, reaches the
   programs hearing it, where it stopped the server's tick, and one written past 128K letters is refused where it is
   sent, as a generic component's is; a text too big for the program stops it before it is built (`Text.Format`,
@@ -1841,13 +1845,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   interfaces, or two routers, on ports of one formed machine count as one machine too.
 - Pattern Studio: a cell's tooltip says "1 item per run", not "1 items".
 - Autocrafting: a craft is planned however many steps deep it goes, up to 64. The planner stopped at 16 and
-  called the rest missing, so a chip of more than three layers could never be asked for: an Advanced memory chip is
-  33 machine steps from its silicon wafer, four for each of its eight layers and its packaging.
+  called the rest missing, so a part whose materials lie many steps deep, as a chip's from its ores, could never be
+  asked for.
 - Autocrafting: the craft popup's estimate counts what the network crafts first. For a machine's recipe it
-  counted the last step alone, so an Advanced memory chip, 33 machine steps from its silicon wafer, said about 30
-  seconds.
+  counted the last step alone, so a chip made from its silicon wafer said only its packaging's time.
 - Chip fabrication: a liquid or a gas a wafer's step does not use stays in the machine's tank and stops
-  nothing. A Plasma Etcher kept stocked with acid for an older era's layers etched no Advanced layer with its chlorine
+  nothing. A Plasma Etcher kept stocked with acid for an older era's wafers etched no Advanced wafer with its chlorine
   and argon, and said NO INPUT; the other way round too.
 - Portable devices: a device switched on draws nothing on that tick. Picked up on a tick when a step of
   drawing fell due, a new one came out a step short of full, as if it had been on for that step.

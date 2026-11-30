@@ -291,9 +291,9 @@ public final class LithographyApp implements IDesktopApp {
         rows.add(row(LithographyTexts.ROW_STATUS, look.status()));
         rows.add(row(LithoWords.wafer(look), look.wafer()));
         if (look.exposing()) {
-            rows.add(new String[] {GameText.resolve(LithoWords.layer(look)), String.format(Locale.ROOT,
-                "%d%%  %s", look.layerPermille() / 10, GameText.resolve(LithographyTexts.SECONDS.with(
-                look.layerSeconds())))});
+            rows.add(new String[] {GameText.resolve(LithoWords.work(look)), String.format(Locale.ROOT,
+                "%d%%  %s", look.workPermille() / 10, GameText.resolve(LithographyTexts.SECONDS.with(
+                look.workSeconds())))});
         }
         for (final LithographyLook.Supply supply : look.supplies()) {
             rows.add(new String[] {GameText.resolve(supply.name()), GameText.resolve(LithographyTexts.MILLIBUCKETS

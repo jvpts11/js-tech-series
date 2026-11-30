@@ -8,19 +8,17 @@
 package dev.jstech.tests.clienttest.computers;
 
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.chain.ChipWafers;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.ChainMachineBlocks;
 import dev.jstech.computers.chain.machine.ChainMachines;
-import dev.jstech.computers.chain.machine.WaferWork;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -47,7 +45,6 @@ public final class PackagingLineClientTests {
     /* The belt's middle, in blocks from the line's corner: along it, at the bench's top, near the front. */
     private static final Vec3 BELT = new Vec3(1.5, 0.95, 0.4);
     private static final int CHIPS = 8;
-    private static final int LAYERS = 2;
 
     private PackagingLineClientTests() {
     }
@@ -73,10 +70,8 @@ public final class PackagingLineClientTests {
 
     /* Two finished memory wafers of the Vintage with the packages and the bonding wire their chips take. */
     private static void feed(final IItemHandler in) {
-        final ItemStack finished = new ItemStack(ChainParts.FINISHED_WAFERS.getFirst().get(), 2);
-        finished.set(ComputingComponents.WAFER_WORK.get(), new WaferWork(BuiltInRegistries.ITEM.getKey(
-                ChainParts.MEMORY_CHIPS.getFirst().get()), LAYERS, LAYERS, WaferWork.Step.PACKAGING));
-        in.insertItem(0, finished, false);
+        in.insertItem(0, new ItemStack(ChipWafers.ofChip(ChainParts.MEMORY_CHIPS.getFirst().get()).orElseThrow()
+                .at(ChipWafers.Step.FINISHED).get(), 2), false);
         in.insertItem(1, new ItemStack(ChainParts.CERAMIC_PACKAGE.get(), CHIPS), false);
         in.insertItem(2, new ItemStack(ChainParts.ALUMINIUM_BONDING_WIRE.get(), 4 * CHIPS), false);
         in.insertItem(3, new ItemStack(ChainParts.CERAMIC_PACKAGE.get(), CHIPS), false);

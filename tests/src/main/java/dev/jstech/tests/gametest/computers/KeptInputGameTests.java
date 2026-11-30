@@ -10,22 +10,21 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.block.part.CraftingInterfacePart;
 import dev.jstech.computers.block.part.ReceivingBusPart;
 import dev.jstech.computers.chain.ChainParts;
-import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
-import dev.jstech.computers.chain.machine.WaferWork;
+import dev.jstech.computers.chain.ChipWafers;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftingFloor;
-import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkProcessingOperation;
 import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.crafting.ProcessingPattern;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.Elements;
+import dev.jstech.core.jstechseries.SeriesChemicals;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
-import dev.jstech.core.jstechseries.upgrade.SharedUpgrades;
+import dev.jstech.core.machine.ProcessingMachineBlockEntity;
 import dev.jstech.core.material.Forms;
+import dev.jstech.core.material.MaterialLiquids;
 import dev.jstech.core.material.MaterialUses;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.ChainMachineSite;
@@ -34,11 +33,10 @@ import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -48,13 +46,15 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.items.IItemHandler;
 
 /**
- * A machine-pattern input that lasts several runs, as an ion implanter's dopant dust lasts eight layers: it is kept in
- * the machine, topped up only when the machine holds none, and planned once for every few runs it lasts.
+ * A machine-pattern input that lasts several runs, as a Lithography Station's mask lasts every wafer it exposes: it is
+ * kept in the machine, put in only when the machine holds none, and planned once for every few runs it lasts.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -62,11 +62,12 @@ public final class KeptInputGameTests {
 
     private static final String ARENA = "empty";
     private static final int SETTLE = 4;
-    /* The implanter stands clear of the standard crafting network, its front west corner here, its front north. */
-    private static final BlockPos IMPLANTER_CORNER = new BlockPos(2, 1, 5);
+    /* The station stands clear of the standard crafting network, its front west corner here. */
+    private static final BlockPos STATION_CORNER = new BlockPos(2, 1, 5);
     private static final int LASTS = 8;
-    /* One more wafer than a dust dopes, so a second dust is needed. */
-    private static final int WAFERS = LASTS + 1;
+    /* A bucket of photoresist; a pattern's timeout longer than a station's step. */
+    private static final int BUCKET = 1_000;
+    private static final int STATION_TIMEOUT = 600;
 
     private KeptInputGameTests() {
     }
@@ -112,105 +113,59 @@ public final class KeptInputGameTests {
     }
 
     /**
-     * The interface reads the machine rather than counting what it fed: a dust put in by hand serves the first layer,
-     * and once the implanter has used it one more is put in to wait, never one a run.
+     * The interface reads the machine rather than counting what it fed: a Lithography Station's mask, the tool its
+     * recipe keeps in it, is lent once for a job of two wafers, never one a run, and goes back when the job ends.
      */
-    @GameTest(template = ARENA, timeoutTicks = 900)
-    public static void engine_aKeptInputIsToppedUpOnlyWhenTheMachineHasNone(final GameTestHelper helper) {
+    @GameTest(template = ARENA, timeoutTicks = 2400)
+    public static void engine_aKeptToolIsLentOnceForTheWholeJob(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
         final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-        final BlockPos terminal = ChainMachineSite.formed(helper, ChainMachineSite.machine("ion_implanter"),
-                IMPLANTER_CORNER);
-        final BlockPos inlet = IMPLANTER_CORNER;
-        final BlockPos outlet = IMPLANTER_CORNER.south();
-        final CraftingFloor.Site feeding = new CraftingFloor.Site(inlet.north(), Direction.SOUTH);
-        final CraftingFloor.Site receiving = new CraftingFloor.Site(outlet.west(), Direction.EAST);
-        CraftingRig.lay(world, new BlockPos(5, 2, 3), new BlockPos(5, 2, 4), new BlockPos(4, 2, 4),
-                new BlockPos(3, 2, 4), new BlockPos(2, 2, 4), feeding.cable(), feeding.cable().west(),
-                receiving.cable().north(), receiving.cable());
+        final BlockPos terminal = ChainMachineSite.formed(helper, ChainMachineSite.machine("lithography_vintage"),
+                STATION_CORNER);
+        // The station draws its item inlet's and outlet's ports on their east faces: each is met there.
+        final CraftingFloor.Site feeding = new CraftingFloor.Site(STATION_CORNER.offset(3, 0, 0), Direction.WEST);
+        final CraftingFloor.Site receiving = new CraftingFloor.Site(STATION_CORNER.offset(3, 0, 1), Direction.WEST);
+        CraftingRig.lay(world, new BlockPos(5, 2, 3), new BlockPos(5, 2, 4), new BlockPos(5, 2, 5), feeding.cable(),
+                new BlockPos(5, 2, 6), receiving.cable());
         final CraftingInterfacePart part = CraftingRig.addPart(world, feeding,
                 new CraftingInterfacePart(HardwareEra.STANDARD));
         CraftingRig.addPart(world, receiving, new ReceivingBusPart());
-        final Item dust = MaterialUses.item(Elements.of(Element.PHOSPHORUS), Forms.DUST).get();
-        final ProcessingPattern implant = new ProcessingPattern(
-                List.of(new ProcessingPattern.ProcessingInput(StorageKey.of(wafer(WaferWork.Step.IMPLANT)), 1),
-                        new ProcessingPattern.ProcessingInput(key(dust), 1, false, LASTS)),
-                List.of(new ProcessingPattern.ProcessingOutput(StorageKey.of(wafer(WaferWork.Step.DEPOSITION)), 1,
-                        ProcessingPattern.FULL_CHANCE)), 400);
+        final Item silicon = MaterialUses.item(Elements.of(Element.SILICON), Forms.WAFER).get();
+        final Item mask = ChainParts.MEMORY_MASKS.getFirst().get();
+        final ProcessingPattern expose = new ProcessingPattern(
+                List.of(new ProcessingPattern.ProcessingInput(key(silicon), 1),
+                        new ProcessingPattern.ProcessingInput(key(mask), 1, false,
+                                ProcessingPattern.ProcessingInput.MOST_LASTS)),
+                List.of(new ProcessingPattern.ProcessingOutput(StorageKey.of(wafer(ChipWafers.Step.EXPOSED)), 1,
+                        ProcessingPattern.FULL_CHANCE)), STATION_TIMEOUT);
         final AtomicReference<NetworkProcessingOperation> op = new AtomicReference<>();
+        final AtomicInteger most = new AtomicInteger();
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 2, () -> {
-                    net.rack().getServerStorage(0).insert(StorageKey.of(wafer(WaferWork.Step.IMPLANT)), 2);
-                    net.rack().getServerStorage(0).insert(key(dust), 16);
-                    final IItemHandler in = ChainMachineSite.machineAt(helper, terminal).getInventory();
-                    in.insertItem(1, new ItemStack(dust), false);
-                    helper.assertTrue(part.place(NetworkRecipe.ofProcessing(implant)), "the interface takes it");
+                    net.rack().getServerStorage(0).insert(key(silicon), 2);
+                    net.rack().getServerStorage(0).insert(key(mask), 2);
+                    helper.assertTrue(part.place(NetworkRecipe.ofProcessing(expose)), "the interface takes it");
+                    final BlockPos inlet = helper.absolutePos(STATION_CORNER.offset(1, 1, 1));
+                    final IFluidHandler resist = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
+                            inlet, ChainMachineSite.portSide(helper, inlet, Capabilities.FluidHandler.BLOCK));
+                    helper.assertTrue(resist != null, "the station's liquid inlet takes its photoresist");
+                    resist.fill(new FluidStack(MaterialLiquids.fluid(SeriesChemicals.PHOTORESIST).get(), BUCKET),
+                            IFluidHandler.FluidAction.EXECUTE);
                     net.cc().forgetFloor();
                 })
-                .thenExecuteAfter(SETTLE, () -> op.set(net.mainframe().submitNetworkProcessing(implant, 2, "kept")))
-                .thenWaitUntil(() -> helper.assertTrue(op.get().isDone(), "the two layers are done"))
+                .thenExecuteAfter(SETTLE, () -> op.set(net.mainframe().submitNetworkProcessing(expose, 2, "kept")))
+                .thenWaitUntil(() -> {
+                    most.accumulateAndGet(masksIn(helper, terminal), Math::max);
+                    helper.assertTrue(op.get().isDone(), "both wafers are exposed");
+                })
                 .thenExecute(() -> {
                     helper.assertTrue(op.get().produced() == 2, "both wafers came back: " + op.get().produced());
-                    final long left = net.storage(helper.getLevel()).count(key(dust));
-                    helper.assertTrue(left == 15, "one dust left the network, to wait for the ninth layer, not one a"
-                            + " layer; 16 became " + left);
-                    final IItemHandler in = ChainMachineSite.machineAt(helper, terminal).getInventory();
-                    int held = 0;
-                    for (int slot = 0; slot < in.getSlots(); slot++) {
-                        held += in.getStackInSlot(slot).is(dust) ? in.getStackInSlot(slot).getCount() : 0;
-                    }
-                    helper.assertTrue(held == 1, "the implanter keeps that one; it holds " + held);
+                    helper.assertTrue(most.get() == 1, "one mask was lent for the whole job, never one a run; the "
+                            + "station held up to " + most.get());
+                    final long back = net.storage(helper.getLevel()).count(key(mask));
+                    helper.assertTrue(back == 2 && masksIn(helper, terminal) == 0,
+                            "the mask is back on the network when the job ends; it holds " + back);
                 })
-                .thenSucceed();
-    }
-
-    /**
-     * A craft makes at the bench what a machine step keeps beside it while the machine works: the network holds one
-     * dust, the bench makes the second from bone meal, and the implanter dopes all nine wafers, a dust for every eight.
-     * The step started on the dust in stock and the bench waited for every machine to stop, so the second dust was
-     * never made, the implanter stood still after eight layers, and the craft ended short.
-     */
-    @GameTest(template = ARENA, timeoutTicks = 3000)
-    public static void craft_makesAKeptInputAtTheBenchWhileItsMachineWorks(final GameTestHelper helper) {
-        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
-        final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
-        final BlockPos terminal = ChainMachineSite.formed(helper, ChainMachineSite.machine("ion_implanter"),
-                IMPLANTER_CORNER);
-        final CraftingFloor.Site feeding = new CraftingFloor.Site(IMPLANTER_CORNER.north(), Direction.SOUTH);
-        final CraftingFloor.Site receiving = new CraftingFloor.Site(IMPLANTER_CORNER.south().west(), Direction.EAST);
-        CraftingRig.lay(world, new BlockPos(5, 2, 3), new BlockPos(5, 2, 4), new BlockPos(4, 2, 4),
-                new BlockPos(3, 2, 4), new BlockPos(2, 2, 4), feeding.cable(), feeding.cable().west(),
-                receiving.cable().north(), receiving.cable());
-        final CraftingInterfacePart part = CraftingRig.addPart(world, feeding,
-                new CraftingInterfacePart(HardwareEra.STANDARD));
-        CraftingRig.addPart(world, receiving, new ReceivingBusPart());
-        final Item dust = MaterialUses.item(Elements.of(Element.PHOSPHORUS), Forms.DUST).get();
-        final StorageKey doped = StorageKey.of(wafer(WaferWork.Step.DEPOSITION));
-        final ProcessingPattern implant = new ProcessingPattern(
-                List.of(new ProcessingPattern.ProcessingInput(StorageKey.of(wafer(WaferWork.Step.IMPLANT)), 1),
-                        new ProcessingPattern.ProcessingInput(key(dust), 1, false, LASTS)),
-                List.of(new ProcessingPattern.ProcessingOutput(doped, 1, ProcessingPattern.FULL_CHANCE)), 400);
-        final NonNullList<ItemStack> grid = NonNullList.withSize(9, ItemStack.EMPTY);
-        grid.set(0, new ItemStack(Items.BONE_MEAL));
-        helper.startSequence()
-                .thenExecuteAfter(SETTLE + 2, () -> {
-                    net.rack().getServerStorage(0).insert(StorageKey.of(wafer(WaferWork.Step.IMPLANT)), WAFERS);
-                    net.rack().getServerStorage(0).insert(key(dust), 1);
-                    net.rack().getServerStorage(0).insert(key(Items.BONE_MEAL), 4);
-                    net.cc().loadPattern(new CraftingPattern(grid, new ItemStack(dust)));
-                    // Four motors, so nine layers take a minute rather than three.
-                    final ChainMachineBlockEntity implanter = ChainMachineSite.machineAt(helper, terminal);
-                    implanter.getInventory().insertItem(implanter.layout().firstUpgrade(),
-                            new ItemStack(SharedUpgrades.BRUSHED_MOTOR.get(), 4), false);
-                    helper.assertTrue(part.place(NetworkRecipe.ofProcessing(implant)), "the interface takes it");
-                    net.cc().forgetFloor();
-                })
-                .thenExecuteAfter(SETTLE, () -> helper.assertTrue(
-                        net.mainframe().submitNetworkCraft(doped, WAFERS, false, "kept") != null, "the craft starts"))
-                .thenWaitUntil(() -> helper.assertTrue(net.storage(helper.getLevel()).count(doped) == WAFERS,
-                        "all nine wafers doped; " + net.storage(helper.getLevel()).count(doped) + " so far"))
-                .thenExecute(() -> helper.assertTrue(net.storage(helper.getLevel()).count(key(Items.BONE_MEAL)) == 3,
-                        "the bench made the second dust of one bone meal"))
                 .thenSucceed();
     }
 
@@ -269,12 +224,21 @@ public final class KeptInputGameTests {
         return StorageKey.of(new ItemStack(item));
     }
 
-    /* A Vintage memory wafer on its first layer, going to {@code step}. */
-    private static ItemStack wafer(final WaferWork.Step step) {
-        final ItemStack wafer = new ItemStack(WaferWork.item(ChainParts.ERAS.getFirst(), step));
-        wafer.set(ComputingComponents.WAFER_WORK.get(), new WaferWork(
-                BuiltInRegistries.ITEM.getKey(ChainParts.MEMORY_CHIPS.getFirst().get()), 1,
-                2, step));
-        return wafer;
+    /* The Vintage memory chip's wafer after {@code step}. */
+    private static ItemStack wafer(final ChipWafers.Step step) {
+        return new ItemStack(ChipWafers.ofChip(ChainParts.MEMORY_CHIPS.getFirst().get()).orElseThrow().at(step).get());
+    }
+
+    /* How many masks the station at {@code terminal} holds in its input slots. */
+    private static int masksIn(final GameTestHelper helper, final BlockPos terminal) {
+        final ProcessingMachineBlockEntity machine = ChainMachineSite.machineAt(helper, terminal);
+        int held = 0;
+        for (int slot = 0; slot < machine.layout().firstOutput(); slot++) {
+            final ItemStack stack = machine.getInventory().getStackInSlot(slot);
+            if (machine.usesAsTool(stack)) {
+                held += stack.getCount();
+            }
+        }
+        return held;
     }
 }

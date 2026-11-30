@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:deposition_chamber",
+  "energy_per_tick": 600,
+  "inputs": [
+    {
+      "count": 4,
+      "item": "jscore:refined_copper_nugget"
+    },
+    {
+      "count": 1,
+      "item": "jsc:doped_wafer_processor_transition_centro"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:finished_wafer_processor_transition_centro"
+    }
+  ]
+}

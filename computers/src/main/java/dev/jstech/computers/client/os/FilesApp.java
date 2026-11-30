@@ -31,6 +31,7 @@ import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.fs.Archive;
 import dev.jstech.computers.os.fs.FileOpeners;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.InstallerLayout;
 import dev.jstech.computers.os.fs.SystemLayout;
 import dev.jstech.computers.os.media.MediaSizes;
@@ -101,6 +102,8 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
 
     /** The archiver, by the id the desktop knows it under; nothing is offered without it installed. */
     private static final String ARCHIVER = "ark";
+    /* What a program's bundle in Quince's Applications ends in; opening one starts its program. */
+    private static final String APP_BUNDLE = ".app";
 
     private static final long DOUBLE_CLICK_MS = 300L;
     private static final int HISTORY_MAX = 32;
@@ -2595,13 +2598,22 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         return false;
     }
 
-    /** Opens a row: a folder navigates; an installer's setup runs; a text file opens in the Editor. */
+    /**
+     * Opens a row: a program's bundle (Quince's Applications/X.app) starts its program, as a double-click on one does
+     * on a Mac; any other folder navigates; an installer's setup runs; a text file opens in the Editor.
+     */
     private void open(final Row r) {
         switch (r.kind()) {
             case STORAGE -> go(STORAGE_PLACE);
             case UP -> goUp();
             case DIR -> {
-                if (r.file() != null) {
+                if (r.file() == null) {
+                    return;
+                }
+                final String name = FsPaths.fileName(r.file().path());
+                if (name.endsWith(APP_BUNDLE) && name.length() > APP_BUNDLE.length()) {
+                    DesktopScreen.requestOpen(name.substring(0, name.length() - APP_BUNDLE.length()));
+                } else {
                     go(r.file().path());
                 }
             }

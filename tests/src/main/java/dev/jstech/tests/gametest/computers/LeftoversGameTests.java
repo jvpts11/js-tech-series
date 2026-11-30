@@ -10,8 +10,8 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.block.part.CraftingInterfacePart;
 import dev.jstech.computers.block.part.ReceivingBusPart;
 import dev.jstech.computers.chain.ChainParts;
+import dev.jstech.computers.chain.ChipWafers;
 import dev.jstech.computers.chain.machine.ChainMachine;
-import dev.jstech.computers.chain.machine.WaferWork;
 import dev.jstech.computers.crafting.CraftingDispatch;
 import dev.jstech.computers.crafting.CraftingFloor;
 import dev.jstech.computers.crafting.NetworkProcessingOperation;
@@ -19,7 +19,6 @@ import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.Elements;
@@ -37,7 +36,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.Item;
@@ -63,8 +61,7 @@ public final class LeftoversGameTests {
     private static final BlockPos IMPLANTER_CORNER = new BlockPos(2, 1, 5);
     private static final int SHORT_TIMEOUT = 40;
     private static final int DUST = 4;
-    /* A Vintage chip's layers; a bucket of photoresist; a pattern's timeout longer than a station's step. */
-    private static final int VINTAGE_LAYERS = 2;
+    /* A bucket of photoresist; a pattern's timeout longer than a station's step. */
     private static final int BUCKET = 1_000;
     private static final int STATION_TIMEOUT = 600;
 
@@ -82,9 +79,9 @@ public final class LeftoversGameTests {
         final CraftingInterfacePart part = implanter(helper, world);
         final Item dust = MaterialUses.item(Elements.of(Element.PHOSPHORUS), Forms.DUST).get();
         final ProcessingPattern implant = new ProcessingPattern(
-                List.of(new ProcessingPattern.ProcessingInput(StorageKey.of(wafer(WaferWork.Step.IMPLANT)), 1),
+                List.of(new ProcessingPattern.ProcessingInput(StorageKey.of(wafer(ChipWafers.Step.ETCHED)), 1),
                         new ProcessingPattern.ProcessingInput(StorageKey.of(new ItemStack(dust)), 1)),
-                List.of(new ProcessingPattern.ProcessingOutput(StorageKey.of(wafer(WaferWork.Step.DEPOSITION)), 1,
+                List.of(new ProcessingPattern.ProcessingOutput(StorageKey.of(wafer(ChipWafers.Step.DOPED)), 1,
                         ProcessingPattern.FULL_CHANCE)), SHORT_TIMEOUT);
         final AtomicReference<NetworkProcessingOperation> op = new AtomicReference<>();
         helper.startSequence()
@@ -170,7 +167,7 @@ public final class LeftoversGameTests {
                     net.cc().forgetFloor();
                 })
                 .thenExecuteAfter(SETTLE, () -> op.set(net.mainframe().submitNetworkProcessing(memory, 1, "memory")))
-                .thenWaitUntil(() -> helper.assertTrue(op.get().isDone(), "the memory chip's layer is exposed"))
+                .thenWaitUntil(() -> helper.assertTrue(op.get().isDone(), "the memory chip's wafer is exposed"))
                 .thenExecute(() -> {
                     helper.assertTrue(op.get().produced() == 1, "the memory chip's job made its wafer: "
                             + op.get().produced());
@@ -180,7 +177,7 @@ public final class LeftoversGameTests {
                             + "network: the station holds " + masksIn(helper, terminal) + ", the network " + back);
                     op.set(net.mainframe().submitNetworkProcessing(controller, 1, "controller"));
                 })
-                .thenWaitUntil(() -> helper.assertTrue(op.get().isDone(), "the controller chip's layer is exposed"))
+                .thenWaitUntil(() -> helper.assertTrue(op.get().isDone(), "the controller chip's wafer is exposed"))
                 .thenExecute(() -> {
                     helper.assertTrue(op.get().produced() == 1, "the same station made the controller chip's "
                             + "wafer: " + op.get().produced());
@@ -194,11 +191,10 @@ public final class LeftoversGameTests {
                 .thenSucceed();
     }
 
-    /* A pattern exposing a silicon wafer's first layer of {@code chip} through {@code mask}, lent to each job. */
+    /* A pattern exposing a silicon wafer for {@code chip} through {@code mask}, lent to each job. */
     private static ProcessingPattern exposing(final Item silicon, final Item mask, final Item chip) {
-        final ItemStack exposed = new ItemStack(WaferWork.item(ChainParts.ERAS.getFirst(), WaferWork.Step.ETCH));
-        exposed.set(ComputingComponents.WAFER_WORK.get(), new WaferWork(BuiltInRegistries.ITEM.getKey(chip), 1,
-                VINTAGE_LAYERS, WaferWork.Step.ETCH));
+        final ItemStack exposed = new ItemStack(ChipWafers.ofChip(chip).orElseThrow().at(ChipWafers.Step.EXPOSED)
+                .get());
         return new ProcessingPattern(List.of(new ProcessingPattern.ProcessingInput(StorageKey.of(new ItemStack(
                 silicon)), 1), new ProcessingPattern.ProcessingInput(StorageKey.of(new ItemStack(mask)), 1, false,
                 ProcessingPattern.ProcessingInput.MOST_LASTS)), List.of(new ProcessingPattern.ProcessingOutput(
@@ -250,12 +246,8 @@ public final class LeftoversGameTests {
         return held;
     }
 
-    /* A Vintage memory wafer on its first layer, going to {@code step}. */
-    private static ItemStack wafer(final WaferWork.Step step) {
-        final ItemStack wafer = new ItemStack(WaferWork.item(ChainParts.ERAS.getFirst(), step));
-        wafer.set(ComputingComponents.WAFER_WORK.get(), new WaferWork(
-                BuiltInRegistries.ITEM.getKey(ChainParts.MEMORY_CHIPS.getFirst().get()), 1,
-                2, step));
-        return wafer;
+    /* The Vintage memory chip's wafer after {@code step}. */
+    private static ItemStack wafer(final ChipWafers.Step step) {
+        return new ItemStack(ChipWafers.ofChip(ChainParts.MEMORY_CHIPS.getFirst().get()).orElseThrow().at(step).get());
     }
 }

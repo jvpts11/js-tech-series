@@ -2586,6 +2586,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   one.
 
 ### Fixed
+- A machine whose recipes are made only from exactly what they take is no longer stopped by a liquid or a gas
+  left over in its tanks from other recipes, which nothing draws back out: only what its slots hold stops a recipe.
 - Models drawn many at once: a model whose parts are tinted, as a chain machine tints the parts that show the
   material it works, is drawn together with the others of its model, each part in its colour. It was drawn one by one
   on the processor every frame, and a floor of fifty working machines brought the game down to under sixty frames a

@@ -77,7 +77,7 @@
               "function": "minecraft:set_count"
             }
           ],
-          "name": "jsc:finished_wafer_advanced",
+          "name": "jsc:finished_wafer_memory_advanced",
           "weight": 2
         },
         {

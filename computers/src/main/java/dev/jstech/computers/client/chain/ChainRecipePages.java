@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.client.chain;
 
-import com.google.common.base.Suppliers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.PrinterBlock;
@@ -18,19 +17,15 @@ import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachines;
 import dev.jstech.computers.chain.machine.MaskWriting;
 import dev.jstech.computers.chain.machine.MouldCutting;
-import dev.jstech.computers.chain.machine.WaferPages;
 import dev.jstech.computers.lithography.FilmPrinting;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.core.client.recipeview.RecipeFaces;
-import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.machine.FacePicture;
-import dev.jstech.core.machine.MachineScreenLayout;
 import dev.jstech.core.machine.MachineScreenTexts;
 import dev.jstech.core.machine.MachineTexts;
-import dev.jstech.core.material.MaterialLiquids;
 import dev.jstech.core.matter.MatterStack;
 import dev.jstech.core.recipeview.RecipeView;
 import dev.jstech.core.recipeview.RecipeViewKind;
@@ -39,15 +34,11 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Supplier;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -57,14 +48,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * The chain's pages no recipe holds, as J's Core's kinds of recipe view, so JEI, EMI and REI show them alike and an
- * agent reads them (computers/docs/design/survival.md, "How a chip is made" and "Masks"): a wafer's steps, each page
- * the step on its machine's own face at work, a kind a step; a mask a Lithography Station's computer writes; and the
- * gases the Air Separation Unit draws out of the air round it, on its face.
+ * agent reads them (computers/docs/design/survival.md, "Masks"): a mask a Lithography Station's computer writes, a
+ * mould an Injection Moulder's cuts, a film a printer prints, and the gases the Air Separation Unit draws out of the
+ * air round it, on its face. A wafer's steps are recipes of their own, on their machines' faces as any recipe is.
  */
 public final class ChainRecipePages {
 
@@ -92,18 +82,8 @@ public final class ChainRecipePages {
     private static final int FOOT_Y = 121;
     /* A slot is laid by its frame, a pixel round the item it shows. */
     private static final int INSET = 1;
-    /* The line under a lithography page's face, saying its ringed mask stays in the station: its gap and room. */
-    private static final int NOTE_GAP = 4;
-    private static final int NOTE_ROOM = NOTE_GAP + LINE + 2;
     private static final int TICKS_A_SECOND = 20;
-    /* Each step's pages, worked out the first time a viewer asks, with each page's number among its step's. */
-    private static final Supplier<Map<WaferPages.Step, List<WaferPages.Page>>> WAFER =
-            Suppliers.memoize(ChainRecipePages::waferPages);
-    private static final Supplier<Map<WaferPages.Page, Integer>> NUMBERS =
-            Suppliers.memoize(ChainRecipePages::numbers);
-    /* The kinds, once declared. */
-    private static final Map<WaferPages.Step, RecipeViewKind<WaferPages.Page>> STEPS =
-            new EnumMap<>(WaferPages.Step.class);
+    /* The kind, once declared. */
     private static @Nullable RecipeViewKind<MaskPage> maskWriting;
 
     private ChainRecipePages() {
@@ -112,11 +92,6 @@ public final class ChainRecipePages {
     /** Declares the pages once the game's client is set up, before the recipe viewers ask for them. */
     public static void listen(final IEventBus modBus) {
         modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(ChainRecipePages::declare));
-    }
-
-    /** The kind of a wafer's step {@code step}, once declared. */
-    public static Optional<RecipeViewKind<WaferPages.Page>> step(final WaferPages.Step step) {
-        return Optional.ofNullable(STEPS.get(step));
     }
 
     /** The kind of the masks a station's computer writes, once declared. */
@@ -136,19 +111,6 @@ public final class ChainRecipePages {
     }
 
     private static void declare() {
-        for (final WaferPages.Step step : WaferPages.Step.values()) {
-            final String name = step.name().toLowerCase(Locale.ROOT);
-            STEPS.put(step, RecipeViews.of(JsComputers.MODID, "wafer_" + name, title(step), WaferPages.Page.class)
-                    .recipes(level -> WAFER.get().get(step))
-                    .workstations(() -> machines(WAFER.get().get(step)))
-                    .icon(() -> new ItemStack(terminal(iconMachine(step))))
-                    .size(RecipeFaces.width(), RecipeFaces.height(ChainFaces.of(iconMachine(step)).orElseThrow())
-                            + (step == WaferPages.Step.LITHOGRAPHY ? NOTE_ROOM : 0))
-                    .layout(ChainRecipePages::wafer)
-                    .ids(page -> ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "wafer/" + name + "/"
-                            + NUMBERS.get().get(page)))
-                    .declare());
-        }
         maskWriting = RecipeViews.of(JsComputers.MODID, "mask_writing", ChainPagesLook.MASK_WRITING, MaskPage.class)
                 .recipes(level -> maskPages())
                 .workstations(ChainRecipePages::maskStations)
@@ -190,60 +152,6 @@ public final class ChainRecipePages {
     }
 
     /*
-     * A wafer's step on its machine's face: what it takes and gives in the face's ports, the liquids it takes in their
-     * sight glasses, for a viewer to look them up, and its gases in theirs, filled with each gas's colour.
-     */
-    private static void wafer(final WaferPages.Page page, final RecipeView.Builder view) {
-        final ChainMachine machine = page.machine();
-        final FacePicture picture = ChainFaces.of(machine).orElseThrow();
-        for (final FacePicture.Port port : picture.ports()) {
-            final List<ItemStack> held = page.slots().get(port.slot());
-            if (held == null || held.isEmpty()) {
-                continue;
-            }
-            if (machine.layout().isOutput(port.slot())) {
-                view.output(port.x(), port.y(), held);
-            } else if (WaferPages.tool(held.getFirst())) {
-                view.catalyst(port.x(), port.y(), held)
-                        .tooltip(GameText.component(ChainPagesLook.MASK_STAYS).copy().withStyle(ChatFormatting.GREEN))
-                        .tooltip(GameText.component(ChainPagesLook.PATTERN_KEEPS).copy()
-                                .withStyle(ChatFormatting.GRAY));
-            } else {
-                view.input(port.x(), port.y(), held);
-            }
-        }
-        // A machine that sorts what it makes into bins shows them under its face, as its screen does.
-        if (picture.tray().isPresent() && Minecraft.getInstance().level != null) {
-            final List<ItemStack> bins = WaferPages.bins(page, Minecraft.getInstance().level.getRecipeManager());
-            for (int i = 0; i < bins.size() && i < picture.tray().get().slots().size(); i++) {
-                final GuiLayout.SlotPosition bin = MachineScreenLayout.pageTraySlot(i);
-                view.output(bin.x(), bin.y(), bins.get(i));
-            }
-        }
-        final int liquids = machine.layout().inputTanks() + machine.layout().outputTanks();
-        final Map<Integer, MatterStack> matter = new HashMap<>();
-        for (final FacePicture.Glass glass : picture.glasses()) {
-            final WaferPages.Fill fill = page.tanks().get(glass.tank());
-            if (fill == null) {
-                continue;
-            }
-            if (glass.tank() < liquids && MaterialLiquids.of(fill.material()).isPresent()) {
-                RecipeFaces.fluid(view, glass, List.of(new FluidStack(MaterialLiquids.fluid(fill.material()).get(),
-                        fill.amount())), fill.amount(), glass.tank() < machine.layout().inputTanks());
-            } else {
-                // A wafer's step takes every gas it shows, which a viewer finds it by.
-                matter.put(glass.tank(), new MatterStack(fill.material(), fill.amount()));
-                view.matter(RecipeView.Role.INPUT, new MatterStack(fill.material(), fill.amount()));
-            }
-        }
-        view.face(face(machine, picture, matter));
-        if (page.step() == WaferPages.Step.LITHOGRAPHY) {
-            view.line(0, RecipeFaces.height(picture) + NOTE_GAP, RecipeFaces.width(),
-                    GameText.component(ChainPagesLook.MASK_RINGED), ChainPagesLook.PALETTE.get().dim());
-        }
-    }
-
-    /*
      * The Air Separation Unit at work on its face: nothing taken, as it draws the air round it, and each gas a step
      * gives in the glass of its tank, the tanks filling in the order the gases come.
      */
@@ -260,9 +168,9 @@ public final class ChainRecipePages {
     }
 
     /*
-     * A mask a computer writes: the blank in the station's mask slot becoming the mask in one layer's time, never used
-     * up; under the rule, the station, the computer it must be linked to and the program that writes it, each an icon
-     * with its two lines; and how much faster a newer computer writes it.
+     * A mask a computer writes: the blank in the station's mask slot becoming the mask in one exposure's time, never
+     * used up; under the rule, the station, the computer it must be linked to and the program that writes it, each an
+     * icon with its two lines; and how much faster a newer computer writes it.
      */
     private static void mask(final MaskPage page, final RecipeView.Builder view) {
         final int seconds = page.station().seconds();
@@ -364,40 +272,6 @@ public final class ChainRecipePages {
         return Component.literal(words.toUpperCase(Locale.ROOT));
     }
 
-    private static Map<WaferPages.Step, List<WaferPages.Page>> waferPages() {
-        final Map<WaferPages.Step, List<WaferPages.Page>> out = new EnumMap<>(WaferPages.Step.class);
-        for (final WaferPages.Step each : WaferPages.Step.values()) {
-            out.put(each, new ArrayList<>());
-        }
-        for (final WaferPages.Page page : WaferPages.all()) {
-            out.get(page.step()).add(page);
-        }
-        return out;
-    }
-
-    /* Each page's place among its step's, for its id. */
-    private static Map<WaferPages.Page, Integer> numbers() {
-        final Map<WaferPages.Page, Integer> out = new IdentityHashMap<>();
-        for (final List<WaferPages.Page> pages : WAFER.get().values()) {
-            for (int i = 0; i < pages.size(); i++) {
-                out.put(pages.get(i), i);
-            }
-        }
-        return out;
-    }
-
-    /* The machines {@code pages} are worked on, by their terminals. */
-    private static List<ItemStack> machines(final List<WaferPages.Page> pages) {
-        final List<ItemStack> out = new ArrayList<>();
-        for (final WaferPages.Page page : pages) {
-            final ItemStack terminal = new ItemStack(ChainMachines.terminalOf(page.machine()).get());
-            if (out.stream().noneMatch(each -> each.is(terminal.getItem()))) {
-                out.add(terminal);
-            }
-        }
-        return out;
-    }
-
     /* The stations that write masks, by their terminals. */
     private static List<ItemStack> maskStations() {
         final List<ItemStack> out = new ArrayList<>();
@@ -423,27 +297,6 @@ public final class ChainRecipePages {
         }
         return era == HardwareEra.TRANSITION ? ComputingModule.TRANSITION_PERSONAL_COMPUTER.get()
                 : ComputingModule.PERSONAL_COMPUTER.get();
-    }
-
-    private static TextKey title(final WaferPages.Step step) {
-        return switch (step) {
-            case LITHOGRAPHY -> ChainPagesLook.LITHOGRAPHY;
-            case ETCH -> ChainPagesLook.ETCH;
-            case IMPLANT -> ChainPagesLook.IMPLANT;
-            case DEPOSITION -> ChainPagesLook.DEPOSITION;
-            case PACKAGING -> ChainPagesLook.PACKAGING;
-        };
-    }
-
-    /* The machine whose terminal is a step's icon. */
-    private static String iconMachine(final WaferPages.Step step) {
-        return switch (step) {
-            case LITHOGRAPHY -> "lithography_legacy";
-            case ETCH -> "plasma_etcher";
-            case IMPLANT -> "ion_implanter";
-            case DEPOSITION -> "deposition_chamber";
-            case PACKAGING -> "packaging_line";
-        };
     }
 
     /**

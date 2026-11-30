@@ -250,6 +250,25 @@ public final class QuinceClientTests {
                 .thenScreenshot(SETTLE, "osx-seeker-applications");
     }
 
+    /* A program's bundle in Applications opened in the Seeker starts the program, where it opened an empty folder. */
+    @ClientTest(timeoutTicks = 2400)
+    public static void quinceOsX_seekerStartsTheProgramOfABundleInApplications(final ClientTestContext ctx) {
+        atDesktop(ctx, ComputingModule.QRUSSET_WHITE.get(), QuinceItems.BOARD_QRUSSET_WHITE.get(), "quince_os_x")
+                .thenWaitUntil(() -> seekerOnTheDisk(ctx), WINDOW_WAIT, "the Seeker on Quince HD")
+                .thenAssert(SETTLE, () -> seeker(ctx).openNamed(APPLICATIONS), "Applications is on the disk")
+                .thenWaitUntil(() -> APPLICATIONS.equals(seeker(ctx).title()) && seeker(ctx).names().stream()
+                        .anyMatch(name -> name.startsWith("Calculator") && name.endsWith(".app")), WINDOW_WAIT,
+                        "the Calculator's bundle in Applications")
+                .thenAssert(SETTLE, () -> seeker(ctx).openNamed(seeker(ctx).names().stream()
+                        .filter(name -> name.startsWith("Calculator") && name.endsWith(".app")).findFirst()
+                        .orElseThrow()), "the bundle opens")
+                .thenWaitUntil(() -> desktop(ctx).windowFor(CALCULATOR) != null, WINDOW_WAIT,
+                        "the Calculator to start from its bundle")
+                .thenAssert(SETTLE, () -> APPLICATIONS.equals(seeker(ctx).title()),
+                        "the Seeker stays on Applications rather than going into the bundle")
+                .thenScreenshot(SETTLE, "osx-seeker-starts-a-bundle");
+    }
+
     /*
      * About This Computer with TextPad and the Calculator open, each in its block of memory, then TextPad's Get Info
      * with its memory size.
