@@ -257,8 +257,9 @@ public final class CreateComputersGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(aboard[0].isManualOn() && !aboard[0].needsPost()
                         && !aboard[0].booting(), "it goes on running aboard: its system comes up"))
                 // Its player picks the ground's Wi-Fi once, as on its system's network icon.
-                .thenWaitUntil(() -> helper.assertTrue(TestWifi.pickInReach(helper.getLevel(), aboard[0]),
-                        "its player picks the Wi-Fi in reach"))
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null
+                        && TestWifi.pick(helper.getLevel(), aboard[0], mainframe.networkUuid()),
+                        "its player picks the ground's Wi-Fi"))
                 .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null
                         && mainframe.networkUuid().equals(aboard[0].networkUuid())
                         && aboard[0].wirelessLink(helper.getLevel()) != null,

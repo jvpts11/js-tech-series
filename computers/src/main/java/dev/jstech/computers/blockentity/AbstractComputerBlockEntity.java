@@ -1673,7 +1673,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
                 ? Set.copyOf(point.cables(level)) : Set.of();
     }
 
-    /** The Wi-Fi card in it, or null: a small computer with one joins the network through an access point. */
+    /**
+     * Its Wi-Fi, or null: the Wi-Fi card in it, or else the Wi-Fi its board carries, as an all-in-one's does. A small
+     * computer with either joins the network through an access point.
+     */
     @Nullable
     public WifiCardSpec wifiCard() {
         final ComputerBuild build = currentBuild();
@@ -1685,7 +1688,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
                 return wifi;
             }
         }
-        return null;
+        final MotherboardSpec board = build.motherboard();
+        return board.hasBuiltInWifi() ? new WifiCardSpec(board.era(), board.pcieGeneration()) : null;
     }
 
     /**

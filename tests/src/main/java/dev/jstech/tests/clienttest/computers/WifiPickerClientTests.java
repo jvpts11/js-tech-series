@@ -43,8 +43,8 @@ import org.lwjgl.glfw.GLFW;
  * Every system's own Wi-Fi picker (computers/docs/design/wireless.md), as a player meets it on a computer with a Wi-Fi
  * card in reach of an access point whose Wi-Fi asks for a password: it opens the way its system opened it, lists the
  * Wi-Fi in reach, asks the password where that system asked it, and joins the machine to the network, whose signal the
- * network icon then shows. Frames 11's refuses a wrong password first and asks again. quinceOS's runs on no machine
- * that takes a card yet, so it has no test here.
+ * network icon then shows. Frames 11's refuses a wrong password first and asks again. Quince's towers take a card as
+ * any computer does; its all-in-ones join on the Wi-Fi their board carries.
  */
 public final class WifiPickerClientTests {
 
@@ -59,6 +59,11 @@ public final class WifiPickerClientTests {
     private static final BlockPos COMPUTER = new BlockPos(5, 2, 2);
     private static final BlockPos MONITOR = new BlockPos(6, 2, 2);
     private static final BlockPos PLAYER_AT_MONITOR = new BlockPos(8, 2, 2);
+    /* A Quince all-in-one with the player before its glass, where a click opens its desktop. */
+    private static final BlockPos ALL_IN_ONE = new BlockPos(3, 2, 3);
+    private static final BlockPos PLAYER_AT_ALL_IN_ONE = ALL_IN_ONE.north(2);
+    private static final int ON_THE_GLASS_X = 32;
+    private static final int ON_THE_GLASS_Y = 22;
     private static final String WIFI = "Workshop";
     private static final String PASSWORD = "tin-roof-7";
     private static final String UBUNTU = "ubuntu";
@@ -130,6 +135,13 @@ public final class WifiPickerClientTests {
         joins(ctx, built, onQuinceTower(ctx, built, ComputingModule.TRANSITION_RUSSET_PRO.get(),
                 QuinceItems.BOARD_PRO_2006.get(), ComputingModule.QUINCE_TRANSITION_MONITOR.get(), "quince_os_x"),
                 "MENU_EXTRA", "quinceosx", false);
+    }
+
+    @ClientTest(timeoutTicks = 4800)
+    public static void quinceOs_dropsWifiFromTheFanOnTheBoardsOwnWifi(final ClientTestContext ctx) {
+        final Built built = new Built();
+        joins(ctx, built, onQuinceAllInOne(ctx, built, ComputingModule.QRUSSET_COLOURS.getFirst().get(),
+                QuinceItems.BOARD_QRUSSET_COLOUR.get(), "quinceos"), "QUINCEOS", "quinceos", false);
     }
 
     @ClientTest(timeoutTicks = 4800)
@@ -221,9 +233,32 @@ public final class WifiPickerClientTests {
     }
 
     /*
+     * A Quince all-in-one at its desktop, built on {@code board} with no card at all, running {@code os}: its board
+     * carries its Wi-Fi.
+     */
+    private static ClientTestContext onQuinceAllInOne(final ClientTestContext ctx, final Built built,
+                                                      final Block block, final Item board, final String os) {
+        return withNetwork(ctx, built, world -> {
+                    world.setBlock(ALL_IN_ONE, block.defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH));
+                    final PersonalComputerBlockEntity machine = world.blockEntity(ALL_IN_ONE,
+                            PersonalComputerBlockEntity.class);
+                    seatParts(machine, board);
+                    if (!machine.installOs(jsc(os))) {
+                        throw new IllegalStateException(os + " does not install on " + block);
+                    }
+                    machine.togglePower();
+                    return machine;
+                })
+                .thenTeleport(SETTLE, PLAYER_AT_ALL_IN_ONE, Direction.SOUTH)
+                // On the glass, where a click opens the desktop; on the case it opens the machine's parts.
+                .thenRightClickFront(SETTLE, ALL_IN_ONE, ON_THE_GLASS_X, ON_THE_GLASS_Y)
+                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT);
+    }
+
+    /*
      * A Quince tower at its desktop on Quince's {@code display} of its era, built on {@code board} with its era's
-     * graphics and Wi-Fi cards, running {@code os}. The towers take the cards; Quince's all-in-ones have no slot for
-     * one.
+     * graphics and Wi-Fi cards, running {@code os}.
      */
     private static ClientTestContext onQuinceTower(final ClientTestContext ctx, final Built built, final Block block,
                                                    final Item board, final Block display, final String os) {
@@ -232,14 +267,7 @@ public final class WifiPickerClientTests {
                             .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST));
                     final PersonalComputerBlockEntity machine = world.blockEntity(COMPUTER,
                             PersonalComputerBlockEntity.class);
-                    final MotherboardSpec spec = EraParts.board(board);
-                    final ItemStackHandler hardware = machine.getHardware();
-                    final ComputerHardwareLayout map = machine.hardwareLayout();
-                    hardware.setStackInSlot(map.motherboardSlot(), new ItemStack(board));
-                    hardware.setStackInSlot(map.cpuSlot(0), new ItemStack(EraParts.cpuFor(board)));
-                    hardware.setStackInSlot(map.ramSlot(0), new ItemStack(EraParts.ramFor(board)));
-                    hardware.setStackInSlot(map.psuSlot(), new ItemStack(EraParts.psuFor(spec.era())));
-                    hardware.setStackInSlot(map.diskStart(), new ItemStack(EraParts.diskFor(spec.era())));
+                    seatParts(machine, board);
                     // A graphics card gives the machine the peripheral port its monitor links to.
                     inFreeCardSlot(machine, EraParts.cardFor(board, GpuSpec.class));
                     inFreeCardSlot(machine, EraParts.cardFor(board, WifiCardSpec.class));
@@ -275,6 +303,18 @@ public final class WifiPickerClientTests {
                         "the Mainframe to bring its network up", level -> "no network yet")
                 .thenServer(0, level -> NetworkWifi.set(level.getServer(), built.mainframe.networkUuid(), WIFI,
                         PASSWORD, true));
+    }
+
+    /* The board, the strongest processor of its era, a module of its memory, its era's supply and disk. */
+    private static void seatParts(final PersonalComputerBlockEntity machine, final Item board) {
+        final MotherboardSpec spec = EraParts.board(board);
+        final ItemStackHandler hardware = machine.getHardware();
+        final ComputerHardwareLayout map = machine.hardwareLayout();
+        hardware.setStackInSlot(map.motherboardSlot(), new ItemStack(board));
+        hardware.setStackInSlot(map.cpuSlot(0), new ItemStack(EraParts.cpuFor(board)));
+        hardware.setStackInSlot(map.ramSlot(0), new ItemStack(EraParts.ramFor(board)));
+        hardware.setStackInSlot(map.psuSlot(), new ItemStack(EraParts.psuFor(spec.era())));
+        hardware.setStackInSlot(map.diskStart(), new ItemStack(EraParts.diskFor(spec.era())));
     }
 
     /* {@code card} in the first card slot left free. */

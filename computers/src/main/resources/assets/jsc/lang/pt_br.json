@@ -13510,5 +13510,6 @@
   "jsc.cli.wifi.netsh.disconnected": "desconectado",
   "jsc.cli.wifi.netsh.radio_off": "rádio desligado",
   "jsc.cli.wifi.netsh.on_ssid": "    SSID                   : %s",
-  "jsc.cli.wifi.netsh.signal": "    Sinal                  : %s%%"
+  "jsc.cli.wifi.netsh.signal": "    Sinal                  : %s%%",
+  "jsc.item.motherboard.built_in_wifi": "Wi-Fi embutido (%s): não precisa de placa Wi-Fi"
 }

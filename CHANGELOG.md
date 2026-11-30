@@ -817,6 +817,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core) A model's faces still: J's Core's API is at version 67. `ModelTriangles.still(ModelData, BakedGeometry,
   Set<String>, double)` gives a model's faces at rest but for the bones named and every bone hanging from them, as a
   formed model's doors' leaves are left out of its blocks' shapes. Experimental.
+- (Computers) Wi-Fi on the board: J's Computers' API is at version 23. `FormFactor` carries `carriesWifi`, whether a
+  board of it carries its Wi-Fi as an all-in-one's does, and `MotherboardSpec.hasBuiltInWifi` says whether a board's
+  machine joins a Wi-Fi with no card, from the Legacy on; the forms of `FormFactor` without it carry none.
+  Experimental.
 - (Computers) Cooling built in: J's Computers' API is at version 22. `CaseCooling` carries `builtIn`, whether its
   maker built its processors' cooling in, so none of them is ever bare; the form with four figures builds none in.
   Experimental.
@@ -4496,6 +4500,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   wpa_supplicant on the Legacy's Linux, the key written into /etc/wpa_supplicant.conf; ifconfig, wpa_passphrase and
   service netif on FreeBSD; and netsh wlan on Frames from 7 on, which joins a network the machine keeps a profile of.
   Frames 95, KDE 2, GNOME 1, CDE, MC-DOS and the Quince System, which had no Wi-Fi of their own, leave a card unused.
+  Quince's all-in-ones, from the qRusset G3 on, carry their era's Wi-Fi on their logic board, as the real ones did, and
+  join a Wi-Fi with no card; their board's tooltip says so.
 - (Computers) Quince's WAN Gateway Computer, from the Transition on: the gateway in Quince's brushed aluminium, taking
   Quince's logic board for the Mainframe of its era. And Quince's displays, one for each era from the Legacy on: the
   tube in clear graphite plastic, the aluminium-framed panel, the black glass to its rim and the hairline bezel. Each

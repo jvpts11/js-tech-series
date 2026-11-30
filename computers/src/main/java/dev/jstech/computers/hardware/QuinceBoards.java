@@ -16,24 +16,26 @@ import java.util.Set;
  * each era. The qRusset G3's six flavours share one, as the coloured qRusset's seven colours do.
  *
  * <p>An all-in-one's board carries its graphics, and a qServe's the management controller of a rack server, so both
- * show a picture with no graphics card. The towers', the Studio's and the Mainframe's do not.
+ * show a picture with no graphics card. The towers', the Studio's and the Mainframe's do not. An all-in-one's board
+ * carries its Wi-Fi too, as Quince's real ones had it built in, since an all-in-one has no slot for a card; its
+ * Russet 128K, older than Wi-Fi, has none to carry.
  */
 public final class QuinceBoards {
 
-    public static final FormFactor RUSSET_128K = FormFactor.own("quince_russet_128k", "Russet 128K", true);
-    public static final FormFactor QRUSSET_G3 = FormFactor.own("quince_qrusset_g3", "qRusset G3", true);
+    public static final FormFactor RUSSET_128K = FormFactor.allInOne("quince_russet_128k", "Russet 128K");
+    public static final FormFactor QRUSSET_G3 = FormFactor.allInOne("quince_qrusset_g3", "qRusset G3");
     public static final FormFactor RUSSET_POWER_G4 = FormFactor.own("quince_russet_power_g4", "Russet Power G4",
             false);
-    public static final FormFactor QRUSSET_TRANSITION = FormFactor.own("quince_qrusset_transition",
-            "qRusset (Transition)", true);
+    public static final FormFactor QRUSSET_TRANSITION = FormFactor.allInOne("quince_qrusset_transition",
+            "qRusset (Transition)");
     public static final FormFactor RUSSET_PRO_TRANSITION = FormFactor.own("quince_russet_pro_transition",
             "Russet Pro (Transition)", false);
-    public static final FormFactor QRUSSET_STANDARD = FormFactor.own("quince_qrusset_standard", "qRusset (Standard)",
-            true);
+    public static final FormFactor QRUSSET_STANDARD = FormFactor.allInOne("quince_qrusset_standard",
+            "qRusset (Standard)");
     public static final FormFactor RUSSET_PRO_STANDARD = FormFactor.own("quince_russet_pro_standard",
             "Russet Pro (Standard)", false);
-    public static final FormFactor QRUSSET_ADVANCED = FormFactor.own("quince_qrusset_advanced", "qRusset (Advanced)",
-            true);
+    public static final FormFactor QRUSSET_ADVANCED = FormFactor.allInOne("quince_qrusset_advanced",
+            "qRusset (Advanced)");
     public static final FormFactor RUSSET_STUDIO = FormFactor.own("quince_russet_studio", "Russet Studio", false);
     public static final FormFactor QSERVE_LEGACY = FormFactor.own("quince_qserve_legacy", "qServe (Legacy)", true);
     public static final FormFactor QSERVE_TRANSITION = FormFactor.own("quince_qserve_transition",

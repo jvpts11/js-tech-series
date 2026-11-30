@@ -14,7 +14,6 @@ import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.wireless.AccessPoints;
 import dev.jstech.computers.wireless.KnownWifi;
 import dev.jstech.computers.wireless.NetworkWifi;
-import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.computers.wireless.WifiJoin;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
@@ -49,22 +48,18 @@ public final class TestWifi {
     }
 
     /**
-     * A computer with a Wi-Fi card is joined once to the strongest Wi-Fi in reach, with the password it asks, as its
-     * player would pick it in its system; whether it now knows one, which it does not until an access point in reach
-     * gives its network.
+     * A computer with a Wi-Fi card is joined once to the Wi-Fi of {@code network}, with the password it asks, as its
+     * player would pick it in its system; whether it knows it now, which it cannot until an access point of that
+     * network reaches it. The network is named because a test's neighbours have access points too, whose Wi-Fi may
+     * come up first.
      */
-    public static boolean pickInReach(final ServerLevel level, final AbstractComputerBlockEntity computer) {
-        if (!computer.knownWifi().isEmpty()) {
+    public static boolean pick(final ServerLevel level, final AbstractComputerBlockEntity computer,
+                               final NetworkUuid network) {
+        if (computer.knownWifi().stream().anyMatch(one -> one.network().equals(network.asString()))) {
             return true;
         }
-        for (final WifiInReach network : computer.wifiInReach(level)) {
-            final NetworkUuid id = NetworkUuid.parse(network.network()).orElse(null);
-            if (id != null && computer.joinWifi(level, id, NetworkWifi.of(level.getServer(), id).password(), true)
-                    == WifiJoin.JOINED) {
-                return true;
-            }
-        }
-        return false;
+        return computer.joinWifi(level, network, NetworkWifi.of(level.getServer(), network).password(), true)
+                == WifiJoin.JOINED;
     }
 
     /**

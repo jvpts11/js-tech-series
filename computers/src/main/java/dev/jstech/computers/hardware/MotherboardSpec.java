@@ -85,6 +85,14 @@ public record MotherboardSpec(FormFactor formFactor,
         return formFactor.drivesAScreen();
     }
 
+    /**
+     * Whether the board carries its Wi-Fi, speaking its era's, so its machine joins a Wi-Fi with no card: an
+     * all-in-one's board does, from the first era that had Wi-Fi on (computers/docs/design/wireless.md).
+     */
+    public boolean hasBuiltInWifi() {
+        return formFactor.carriesWifi() && era.isAtLeast(HardwareEra.LEGACY);
+    }
+
     /** Whether {@code card} goes in one of the board's slots: of the board's own bus, or of the older one beside it. */
     public boolean takes(final IExpansionCardSpec card) {
         return card.fits(pcieGeneration) || olderBus != null && card.fits(olderBus);

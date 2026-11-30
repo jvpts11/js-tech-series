@@ -43,7 +43,7 @@ At the prompt, the system's own tools do it: nmcli on Linux ([](jsc:wifi_command
 
 ## The cards
 
-Each era has its Wi-Fi card: PCI on the Legacy, PCI Express later. It goes in a Personal Computer, a Crafting Computer or a Cluster Management Computer; the Mainframe and the racks stay on the backbone, by cable. The card draws nothing. A computer that has a cable keeps the cable for its link, card or no card.
+Each era has its Wi-Fi card: PCI on the Legacy, PCI Express later. It goes in a Personal Computer, a Crafting Computer or a Cluster Management Computer; the Mainframe and the racks stay on the backbone, by cable. The card draws nothing. A computer that has a cable keeps the cable for its link, card or no card. Quince's all-in-ones, from the qRusset G3 on, have no slot for a card: their logic board carries the Wi-Fi of its era, and they join a Wi-Fi with no card, as the real ones did.
 
 A link goes at the speed of the older of its two ends, as real Wi-Fi does: a Standard card through a Legacy access point goes at 4 items a tick. Copies of files and songs over the network go no faster than that. The Network Manager lists each access point as an ACCESS POINT node on its cable, and shows the computer's link as Wi-Fi; pick the computer in the Devices list to read which end sets its speed ([](jsc:network_manager)).
 

@@ -11,6 +11,7 @@ import dev.jstech.computers.audio.SoundHardwareTexts;
 import dev.jstech.computers.hardware.MotherboardSpec;
 import dev.jstech.computers.hardware.RamGeneration;
 import dev.jstech.computers.os.BoardFirmware;
+import dev.jstech.computers.wireless.WirelessStandard;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -21,7 +22,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-/** What a motherboard's tooltip says: its form, what its slots take, its video and audio, and its era. */
+/** What a motherboard's tooltip says: its form, what its slots take, its video, audio and Wi-Fi, and its era. */
 @TextHolder
 final class MotherboardTooltip {
 
@@ -38,6 +39,9 @@ final class MotherboardTooltip {
             TextKey.of("jsc.item.motherboard.own_video", "Has a screen output of its own, for its console");
     private static final TextKey NO_VIDEO = TextKey.of("jsc.item.motherboard.no_video",
             "No screen output of its own: a screen needs a graphics card, or a processor with graphics");
+    /* An all-in-one's board, which joins a Wi-Fi with no card. */
+    private static final TextKey BUILT_IN_WIFI = TextKey.of("jsc.item.motherboard.built_in_wifi",
+            "Wi-Fi built in (%s): needs no Wi-Fi card");
 
     private MotherboardTooltip() {
     }
@@ -69,6 +73,10 @@ final class MotherboardTooltip {
         tooltip.add(GameText.component(spec.hasOwnVideo() ? OWN_VIDEO : NO_VIDEO).withStyle(ChatFormatting.GRAY));
         if (spec.hasOnBoardAudio()) {
             tooltip.add(GameText.component(SoundHardwareTexts.ON_BOARD_AUDIO).withStyle(ChatFormatting.GRAY));
+        }
+        final WirelessStandard wifi = WirelessStandard.of(spec.era());
+        if (spec.hasBuiltInWifi() && wifi != null) {
+            tooltip.add(GameText.component(BUILT_IN_WIFI.with(wifi.cardName())).withStyle(ChatFormatting.GRAY));
         }
         HardwareTooltip.appendEra(tooltip, spec.era());
         tooltip.add(GameText.component(OWN_ERA).withStyle(ChatFormatting.DARK_GRAY));

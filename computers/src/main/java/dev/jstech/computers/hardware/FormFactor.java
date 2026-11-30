@@ -24,9 +24,11 @@ import org.jetbrains.annotations.Nullable;
  * @param label         its name, the same in every language: "ATX"
  * @param drivesAScreen whether a board of it shows a picture by itself, with no graphics card: a server board's
  *                      management controller, or an all-in-one's board with its graphics on it
+ * @param carriesWifi   whether a board of it carries its Wi-Fi on it, as an all-in-one's does: its machine joins a
+ *                      Wi-Fi with no card, from the first era that had Wi-Fi on
  */
 @ApiStatus.Experimental
-public record FormFactor(String id, String label, boolean drivesAScreen) {
+public record FormFactor(String id, String label, boolean drivesAScreen, boolean carriesWifi) {
 
     private static final DeclaredKinds<FormFactor> KINDS = new DeclaredKinds<>("form factor", FormFactor::id);
 
@@ -55,7 +57,12 @@ public record FormFactor(String id, String label, boolean drivesAScreen) {
 
     /** A form factor whose boards show a picture only through a graphics card or a processor with graphics. */
     public FormFactor(final String id, final String label) {
-        this(id, label, false);
+        this(id, label, false, false);
+    }
+
+    /** A form factor whose boards join a Wi-Fi only through a Wi-Fi card. */
+    public FormFactor(final String id, final String label, final boolean drivesAScreen) {
+        this(id, label, drivesAScreen, false);
     }
 
     /**
@@ -88,6 +95,11 @@ public record FormFactor(String id, String label, boolean drivesAScreen) {
 
     /* One of this mod's own; package-wide, so this mod's other makers' boards are declared beside their machines. */
     static FormFactor own(final String path, final String label, final boolean drivesAScreen) {
-        return KINDS.declare(new FormFactor(HardwareIds.own(path), label, drivesAScreen));
+        return KINDS.declare(new FormFactor(HardwareIds.own(path), label, drivesAScreen, false));
+    }
+
+    /* An all-in-one's of this mod's own, whose board carries the machine's graphics and its Wi-Fi. */
+    static FormFactor allInOne(final String path, final String label) {
+        return KINDS.declare(new FormFactor(HardwareIds.own(path), label, true, true));
     }
 }

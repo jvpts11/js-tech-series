@@ -377,8 +377,9 @@ stable 7
 13 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind WAN_INTERFACE
 17 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind WIFI
 8 dev.jstech.computers.hardware.ExpansionCardKind  static final ExpansionCardKind WORKSHOP
-14 dev.jstech.computers.hardware.FormFactor  type record(String id, String label, boolean drivesAScreen)
+23 dev.jstech.computers.hardware.FormFactor  type record(String id, String label, boolean drivesAScreen, boolean carriesWifi)
 14 dev.jstech.computers.hardware.FormFactor  new(String, String)
+23 dev.jstech.computers.hardware.FormFactor  new(String, String, boolean)
 8 dev.jstech.computers.hardware.FormFactor  static FormFactor byId(String)
 8 dev.jstech.computers.hardware.FormFactor  static FormFactor declare(FormFactor)
 8 dev.jstech.computers.hardware.FormFactor  static List<FormFactor> all()
@@ -418,6 +419,7 @@ stable 7
 8 dev.jstech.computers.hardware.Microarchitecture  new(String, String, int)
 8 dev.jstech.computers.hardware.MotherboardSpec  type record(FormFactor formFactor, Era era, CpuSocketId socket, int cpuSlots, Set<RamGeneration> acceptedRam, int ramSlots, PcieGeneration pcieGeneration, int pcieSlots, int diskSlots, PcieGeneration olderBus)
 8 dev.jstech.computers.hardware.MotherboardSpec  PcieGeneration slotFor(PcieGeneration)
+23 dev.jstech.computers.hardware.MotherboardSpec  boolean hasBuiltInWifi()
 8 dev.jstech.computers.hardware.MotherboardSpec  boolean hasOnBoardAudio()
 8 dev.jstech.computers.hardware.MotherboardSpec  boolean hasOwnVideo()
 8 dev.jstech.computers.hardware.MotherboardSpec  boolean takes(IExpansionCardSpec)

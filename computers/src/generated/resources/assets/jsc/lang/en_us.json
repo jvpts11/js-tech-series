@@ -8281,6 +8281,7 @@
   "jsc.item.hardware_tooltip.mb_per_item": "%s MB per item",
   "jsc.item.hardware_tooltip.tier_power_bus": "%s  -  %s W  -  %s",
   "jsc.item.hardware_tooltip.watts": "%s W",
+  "jsc.item.motherboard.built_in_wifi": "Wi-Fi built in (%s): needs no Wi-Fi card",
   "jsc.item.motherboard.form_factor": "%s form factor",
   "jsc.item.motherboard.no_video": "No screen output of its own: a screen needs a graphics card, or a processor with graphics",
   "jsc.item.motherboard.older_bus": "Its slots take %s cards too",
