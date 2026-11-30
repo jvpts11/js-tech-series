@@ -15,6 +15,7 @@ import static dev.jstech.tests.testkit.computers.ChainMachineSite.holds;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machine;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machineAt;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.place;
+import static dev.jstech.tests.testkit.computers.ChainMachineSite.portSide;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.stands;
 
 import com.mojang.authlib.GameProfile;
@@ -110,7 +111,7 @@ public final class ChainMachineGameTests {
                     helper.assertTrue(player.getMainHandItem().is(Items.BUCKET), "the bucket comes back empty; holds "
                             + player.getMainHandItem());
                     final IFluidHandler tanks = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
-                            inlet, Direction.UP);
+                            inlet, portSide(helper, inlet, Capabilities.FluidHandler.BLOCK));
                     helper.assertTrue(tanks != null && held(tanks, Fluids.WATER) == FluidType.BUCKET_VOLUME,
                             "the cell holds the bucket's water");
                     final BlockPos outlet = helper.absolutePos(place(cell, "gas_outlet"));
@@ -228,8 +229,9 @@ public final class ChainMachineGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(machineAt(helper, terminal).formed(), "the etcher formed"))
                 .thenExecute(() -> {
-                    final IFluidHandler inlet = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
-                            helper.absolutePos(place(etcher, "liquid_inlet")), Direction.UP);
+                    final BlockPos at = helper.absolutePos(place(etcher, "liquid_inlet"));
+                    final IFluidHandler inlet = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, at,
+                            portSide(helper, at, Capabilities.FluidHandler.BLOCK));
                     helper.assertTrue(inlet != null, "the liquid inlet opens onto the etcher");
                     inlet.fill(new FluidStack(MaterialLiquids.fluid(SeriesChemicals.FERRIC_CHLORIDE).get(),
                             FluidType.BUCKET_VOLUME), IFluidHandler.FluidAction.EXECUTE);
@@ -368,14 +370,14 @@ public final class ChainMachineGameTests {
                 .thenIdle(20)
                 .thenExecute(() -> {
                     final IItemHandler in = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, inlet,
-                            Direction.UP);
+                            portSide(helper, inlet, Capabilities.ItemHandler.BLOCK));
                     helper.assertTrue(in != null, "its item inlet opens onto the machine");
                     helper.assertTrue(in.insertItem(0, new ItemStack(ChainParts.FERRITE.get()), false).isEmpty(),
                             "the inlet takes the ferrite in");
                 })
                 .thenWaitUntil(() -> {
                     final IItemHandler out = helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, outlet,
-                            Direction.NORTH);
+                            portSide(helper, outlet, Capabilities.ItemHandler.BLOCK));
                     helper.assertTrue(out != null, "its item outlet opens onto the machine");
                     int inductors = 0;
                     for (int slot = 0; slot < out.getSlots(); slot++) {

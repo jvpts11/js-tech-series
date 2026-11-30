@@ -14,6 +14,7 @@ import dev.jstech.computers.operation.payload.NiShiftInsertPayload;
 import dev.jstech.computers.operation.payload.workshop.WorkshopActionPayload;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.WindowKeys;
+import dev.jstech.computers.os.fs.SystemTree;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -87,14 +88,16 @@ final class DesktopInput {
         final double mouseX = view.localX(absX);
         final double mouseY = view.localY(absY);
         final int tbY = view.height() - view.panelBand();
-        if (clickedPanel(mouseX, mouseY, button, tbY)) {
+        // A system without its shell has no panel to click, and no icons on its background.
+        final boolean shell = !desktop.lacks(SystemTree.Role.SHELL);
+        if (shell && clickedPanel(mouseX, mouseY, button, tbY)) {
             return Click.TAKEN;
         }
         final Click inWindow = clickedWindow(absX, absY, mouseX, mouseY, button);
         if (inWindow == Click.TAKEN) {
             return Click.TAKEN;
         }
-        if (inWindow == Click.CONTAINER || clickedDesktop(mouseX, mouseY, button) == Click.CONTAINER) {
+        if (inWindow == Click.CONTAINER || shell && clickedDesktop(mouseX, mouseY, button) == Click.CONTAINER) {
             return Click.CONTAINER;
         }
         return Click.TAKEN;

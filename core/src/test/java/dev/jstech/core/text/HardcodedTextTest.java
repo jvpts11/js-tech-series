@@ -245,7 +245,10 @@ class HardcodedTextTest {
             data(COMPUTERS + "os/fs/McDosTree.java", 7, FILES),
             data(COMPUTERS + "os/fs/ProgramFilesProjection.java", 13, FILES),
             data(COMPUTERS + "os/fs/SystemLayout.java", 2, FILES),
+            data(COMPUTERS + "os/fs/SystemTree.java", 15, FILES),
             data(COMPUTERS + "os/fs/TrashFolder.java", 1, FILES),
+            data(COMPUTERS + "wireless/NetworkWifi.java", 2,
+                    "the name a network's Wi-Fi goes by until its players name it, as a router's own does"),
             data(COMPUTERS + "program/KnotRepository.java", 1, "a revision's message as the repository stores it"),
             data(COMPUTERS + "program/cli/ConsoleGreeting.java", 8, PRODUCTS
                     + ", and the pattern of the date a login line gives"),

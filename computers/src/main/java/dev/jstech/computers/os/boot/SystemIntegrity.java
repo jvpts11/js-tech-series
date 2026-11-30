@@ -13,7 +13,9 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.fs.DiskFilesystem;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.fs.SystemLayout;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -41,6 +43,8 @@ public final class SystemIntegrity {
     private static final TextKey FILE_MISSING = TextKey.of("jsc.boot.system_integrity.file_missing", "%s is missing");
     private static final TextKey NO_INTERPRETER =
             TextKey.of("jsc.boot.system_integrity.no_interpreter", "Bad or missing command interpreter");
+    private static final TextKey NON_SYSTEM = TextKey.of("jsc.boot.system_integrity.non_system",
+            "Non-System disk or disk error. Replace and press any key when ready");
     private static final TextKey REPAIR_FROM_SETUP = TextKey.of("jsc.boot.system_integrity.repair_from_setup",
             "Put in an installation medium and press F10 to install over it.");
     private static final TextKey REPAIR_BY_BOOTING = TextKey.of("jsc.boot.system_integrity.repair_by_booting",
@@ -109,10 +113,43 @@ public final class SystemIntegrity {
                 && !DiskFilesystem.exists(disk, loader)) {
             return new Result(State.NO_SYSTEM, Text.EMPTY, folder);
         }
-        if (!loader.isEmpty() && !DiskFilesystem.exists(disk, loader)) {
+        /*
+         * The files the start reads, in the order it reads them: the first a player deleted is the one it names, in
+         * the family's own words. A system with no tree of its own (MC-NET's flat disk) has its loader alone.
+         */
+        final SystemTree.SystemFile gone = RemovedFiles.firstEssentialGone(disk, os.platform(), classicQuince(os));
+        if (gone != null) {
+            return new Result(State.NO_LOADER, complaintOf(os, gone), gone.path());
+        }
+        if (SystemTree.essential(os.platform(), classicQuince(os)).isEmpty() && !loader.isEmpty()
+                && !DiskFilesystem.exists(disk, loader)) {
             return new Result(State.NO_LOADER, complaintOf(os), loader);
         }
         return FINE;
+    }
+
+    /**
+     * What the machine says when {@code gone}, a file its start needs, is missing: in the words that family said it,
+     * the loader's and the kernel's own (computers/docs/design/operating-systems.md).
+     */
+    public static Text complaintOf(final OsDef os, final SystemTree.SystemFile gone) {
+        final String path = "/" + gone.path();
+        return switch (os.platform()) {
+            // Its boot manager is named bare, as the real one's "BOOTMGR is missing" names it; any other file whole.
+            case FRAMES -> gone.path().equalsIgnoreCase(loaderOf(os)) ? complaintOf(os)
+                    : FILE_MISSING.with(gone.name());
+            case MC_DOS -> NON_SYSTEM.text();
+            // GRUB finds its own files and the kernel's; anything after that is the kernel's to miss.
+            case LINUX -> gone.path().startsWith("boot/")
+                    ? Text.literal("error: file '" + path + "' not found. Entering rescue mode... grub rescue>")
+                    : Text.literal("Kernel panic - not syncing: No working init found.");
+            case FREEBSD, UNIX -> gone.path().startsWith("boot/") ? Text.literal("can't load 'kernel'")
+                    : Text.literal("panic: no init");
+            case OPENBSD -> "bsd".equals(gone.path())
+                    ? Text.literal("cannot open hd0a:/bsd: No such file or directory")
+                    : Text.literal("panic: no init");
+            case QUINCE, MC_NET -> FILE_MISSING.with(gone.name());
+        };
     }
 
     /**

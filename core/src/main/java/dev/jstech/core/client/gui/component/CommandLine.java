@@ -131,6 +131,9 @@ public final class CommandLine extends UiComponent {
     @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
         Grounds.fill(g, x(), y(), right(), bottom(), background);
+        if (hovered(ctx)) {
+            PointerShape.ask(PointerShape.TEXT);
+        }
         final Font font = ctx.font();
         final String idle = idleText.get();
         if (isFocused() && input.edit().isEmpty() && !idle.isEmpty()) {

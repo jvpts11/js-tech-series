@@ -112,6 +112,8 @@ public final class CrcContent {
             .texture("textures/model/computational_research_centre.png")
             .glow(IntStream.range(0, LAMPS).mapToObj(k -> "lamp_" + k).toArray(String[]::new))
             .formedFrom(CrcStructure.ID)
+            // Its doors swing and its desk's buttons are pressed, so its blocks stand as the model is drawn.
+            .adaptToMesh(true)
             .register();
     /**
      * What of the formed model a player works by hand: each frame's glazed door, swinging out on its hinge; the nine

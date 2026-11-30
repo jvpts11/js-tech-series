@@ -62,6 +62,12 @@ public record MobileFrame(PortableModel model, MobilePage page, @Nullable Mobile
         return out;
     }
 
+    /** The same moment on {@code to}, with {@code open} the app open: the home under an app opening, say. */
+    public MobileFrame on(final MobilePage to, @Nullable final MobileApp open) {
+        return new MobileFrame(model, to, open, installed, alerts, mirror, battery, link, clock, day, owner, mouseX,
+                mouseY, balloon, slide, tab, scroll, ticks, session);
+    }
+
     /** Whether the pointer is on the rectangle at {@code (x, y)}. */
     public boolean over(final float x, final float y, final float w, final float h) {
         return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
@@ -76,7 +82,7 @@ public record MobileFrame(PortableModel model, MobilePage page, @Nullable Mobile
     public List<MobileApp> storeApps() {
         final List<MobileApp> out = new ArrayList<>();
         for (final MobileApp app : MobileApp.values()) {
-            if (app.runsOn(model)) {
+            if (app.runsOn(model) && app.inStore()) {
                 out.add(app);
             }
         }

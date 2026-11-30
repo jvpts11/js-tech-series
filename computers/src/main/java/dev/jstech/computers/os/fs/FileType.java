@@ -82,6 +82,8 @@ public enum FileType {
     SYS("sys", false, false, null),
     /** A font the system draws with. */
     FON("fon", false, true, null),
+    /** A library of the system's, which its programs share. */
+    DLL("dll", false, true, FileTypeNames.DLL),
 
     /** Σ# source, user-editable, and what the compiler reads. */
     SGS("sgs", true, false, null),

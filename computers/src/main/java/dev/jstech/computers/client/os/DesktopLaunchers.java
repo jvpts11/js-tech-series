@@ -118,8 +118,10 @@ final class DesktopLaunchers {
         final int rank = OsRegistry.osVersionRank(osId);
         final Platform platform = desktop.platform();
         for (final ProgramSpec spec : OsRegistry.programs()) {
-            if (spec.kind() != ProgramKind.APP || !spec.platforms().contains(platform)
-                    || !ProgramClient.hasWindow(spec.id())) {
+            // A hybrid runs headless and has its panel where there is a desktop (BorderLink, Lithography): it is
+            // launched as an app is, or its window could never be opened.
+            if (spec.kind() != ProgramKind.APP && spec.kind() != ProgramKind.HYBRID
+                    || !spec.platforms().contains(platform) || !ProgramClient.hasWindow(spec.id())) {
                 continue;
             }
             if (spec.preinstalled()) {

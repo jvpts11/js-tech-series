@@ -27,6 +27,9 @@ public final class BorderLinkTexts {
 
     /* The window. */
     public static final TextKey HEADER = TextKey.of("jsc.borderlink.header", "%s · %s ports · %s %s");
+    public static final TextKey HEADER_ON = TextKey.of("jsc.borderlink.header_on", "%s on %s · %s ports");
+    public static final TextKey PORT_FAR_VIA = TextKey.of("jsc.borderlink.port_far_via",
+            "Port %s: %s, through their gateway %s");
     public static final TextKey ASKING = TextKey.of("jsc.borderlink.asking", "Asking the gateway ...");
     public static final TextKey COLUMN_PORT = TextKey.of("jsc.borderlink.column.port", "#");
     public static final TextKey COLUMN_LINE = TextKey.of("jsc.borderlink.column.line", "LINE");
@@ -89,6 +92,19 @@ public final class BorderLinkTexts {
     }
 
     /** What the far end of a port's line is to this network: another network, a place of this one, or down. */
+    /**
+     * What is at a port's far end, as the FAR END column and the port's lines name it: the far network by its name in
+     * a federation, the far gateway otherwise.
+     */
+    public static String farEnd(final BorderLinkStatePayload.Port port) {
+        return federated(port) ? port.farNetwork() : port.far();
+    }
+
+    /** Whether the port federates with a network it knows. */
+    public static boolean federated(final BorderLinkStatePayload.Port port) {
+        return port.wanMode() == WanMode.FEDERATION && !port.network().isEmpty();
+    }
+
     public static Text where(final BorderLinkStatePayload.Port port) {
         if (!port.up()) {
             return LINE_IS_DOWN.text();

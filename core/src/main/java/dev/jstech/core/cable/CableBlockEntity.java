@@ -19,6 +19,9 @@ import dev.jstech.core.grid.GridPlace;
 import dev.jstech.core.grid.IGridMover;
 import dev.jstech.core.look.IDescribedAt;
 import dev.jstech.core.moving.BlockMove;
+import dev.jstech.core.multiblock.IMultiblockPortHost;
+import dev.jstech.core.multiblock.MultiblockPartBlockEntity;
+import dev.jstech.core.multiblock.shape.FormedPort;
 import dev.jstech.core.multipart.IFacePart;
 import dev.jstech.core.multipart.IPartHost;
 import dev.jstech.core.multipart.ISpaceHolder;
@@ -85,6 +88,12 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
      * six from bit 16 those it reaches a part on the next block over without joining it (an arm drawn, no link).
      */
     private final int[] links = new int[Lane.COUNT];
+    /*
+     * Where the port of the structure beyond each face is drawn, when its model says, which a wire plugging into it
+     * ends on: three numbers to a face, in pixels from the block's middle, and a bit for each face that has one.
+     */
+    private final int[] spots = new int[Direction.values().length * 3];
+    private int spotFaces;
     private final Map<Lane, NetworkUuid> savedNetworks = new EnumMap<>(Lane.class);
     private final PartField wiresField = fields().part(Bundle.KEY, this.bundle).save().toClient();
     private final PartField partsField = fields().part(SpaceParts.KEY, this.parts).save().toClient();
@@ -103,6 +112,7 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
     private @Nullable VoxelShape solid;
 
     private static final String LINKS = "Links";
+    private static final String SPOTS = "Spots";
     private static final String FLOWS = "Flows";
     private static final String NETWORKS = "Networks";
     private static final String LANE = "Lane";
@@ -443,7 +453,14 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
         for (final Wire wire : wires) {
             linked.add(this.links[wire.slot().id()]);
         }
-        return new CableDrawing(wires, linked);
+        final List<BundleShape.Spot> drawn = new ArrayList<>();
+        for (int face = 0; face < Direction.values().length; face++) {
+            if ((this.spotFaces & 1 << face) != 0) {
+                drawn.add(BundleShape.Spot.of(face, this.spots[face * 3], this.spots[face * 3 + 1],
+                        this.spots[face * 3 + 2]));
+            }
+        }
+        return new CableDrawing(wires, linked, drawn);
     }
 
     /** The block's shape: its wires, its junction box and its parts. */
@@ -655,6 +672,7 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
             return false;
         }
         boolean changed = false;
+        boolean shapedFacesMoved = false;
         final Set<GridKind> plugsChanged = new HashSet<>();
         for (final Wire wire : this.bundle.wires()) {
             final int lane = wire.slot().id();
@@ -664,16 +682,26 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
                 this.links[lane] = now;
                 changed = true;
                 plugsChanged.add(wire.type().grid());
-                if (ownParts && this.inGrids && (now & FACE_BITS) != (before & FACE_BITS)) {
+                // A wire that keeps a shape joins a neighbour only while both have room, so its faces can change
+                // with that neighbour still standing: nobody else puts it back in its grid then.
+                final boolean facesMoved = (now & FACE_BITS) != (before & FACE_BITS);
+                final boolean shaped = keepsShape(wire.type());
+                if (facesMoved && this.inGrids && (ownParts || shaped)) {
                     leave(server, wire);
                     enter(server, wire);
                 }
+                shapedFacesMoved |= facesMoved && shaped;
             }
+        }
+        // The cables beside it look again, or one would stay half joined: it gave up a face this block now takes.
+        if (shapedFacesMoved) {
+            Neighbours.portsChanged(server, this.worldPosition);
         }
         // The blocks a wire plugs into are not in its grid: the work that shares what the grid carries hears of them.
         for (final GridKind kind : plugsChanged) {
             CoreGrids.mover(server, kind).ifPresent(IGridMover::tapsChanged);
         }
+        changed |= refreshSpots(server);
         if (changed) {
             this.shape = null;
             this.voxels = null;
@@ -721,6 +749,57 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
         return shaped(wire.type(), linked, before);
     }
 
+    /*
+     * Works out where the port is drawn on each face a wire plugs into a structure's port on, as the structure's
+     * model says; true when that changed. The wire's arm and plug end there, on the port, not beside it.
+     */
+    private boolean refreshSpots(final ServerLevel server) {
+        int plugged = 0;
+        for (final Wire wire : this.bundle.wires()) {
+            plugged |= plugs(wire.slot());
+        }
+        int faces = 0;
+        final int[] now = new int[this.spots.length];
+        for (final Direction face : Direction.values()) {
+            final int bit = 1 << face.get3DDataValue();
+            if ((plugged & bit) == 0) {
+                continue;
+            }
+            final Optional<FormedPort.Spot> spot = portSpot(server, this.worldPosition.relative(face),
+                    face.getOpposite());
+            if (spot.isPresent()) {
+                faces |= bit;
+                final int at = face.get3DDataValue() * 3;
+                now[at] = pixelsFromMiddle(spot.get().x());
+                now[at + 1] = pixelsFromMiddle(spot.get().y());
+                now[at + 2] = pixelsFromMiddle(spot.get().z());
+            }
+        }
+        if (faces == this.spotFaces && Arrays.equals(now, this.spots)) {
+            return false;
+        }
+        this.spotFaces = faces;
+        System.arraycopy(now, 0, this.spots, 0, now.length);
+        return true;
+    }
+
+    /* Where the port of a structure at {@code part} is drawn on its face {@code side}, as its terminal says. */
+    private static Optional<FormedPort.Spot> portSpot(final ServerLevel server, final BlockPos part,
+                                                      final Direction side) {
+        if (!(server.getBlockEntity(part) instanceof MultiblockPartBlockEntity entry)) {
+            return Optional.empty();
+        }
+        final BlockPos terminal = entry.terminalPos();
+        return terminal != null && server.isLoaded(terminal)
+                && server.getBlockEntity(terminal) instanceof IMultiblockPortHost host
+                ? host.portSpot(part, side) : Optional.empty();
+    }
+
+    /* A point of a block, from 0 to 1, as whole pixels from the block's middle. */
+    private static int pixelsFromMiddle(final double at) {
+        return (int) Math.round((at - 0.5) / PIXEL);
+    }
+
     /* Whether the wire of {@code type} here could join one more cable on {@code face} and keep its shape. */
     private boolean roomFor(final CableType type, final Direction face) {
         final Wire mine = this.bundle.of(type);
@@ -732,9 +811,14 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
         return (joined & bit) != 0 || WireShape.allows(type.runsStraight(), type.mostJoins(), joined | bit);
     }
 
+    /* Whether a wire of {@code type} keeps a shape: it runs straight, or it joins at most so many faces. */
+    private static boolean keepsShape(final CableType type) {
+        return type.runsStraight() || type.mostJoins() > 0;
+    }
+
     /* The faces a wire that keeps a shape joins, out of those it could; its plugs follow the faces it keeps. */
     private static int shaped(final CableType type, final int linked, final int before) {
-        if (!type.runsStraight() && type.mostJoins() <= 0) {
+        if (!keepsShape(type)) {
             return linked;
         }
         final int faces = WireShape.select(type.runsStraight(), type.mostJoins(), linked & FACE_BITS,
@@ -902,6 +986,7 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
             // Faces not worked out yet stay so through a save: a structure's cable saved before its first tick.
             if (!CableBlockEntity.this.linksUnknown) {
                 tag.putIntArray(LINKS, CableBlockEntity.this.links.clone());
+                writeSpots(tag);
             }
             final ListTag networks = new ListTag();
             if (CableBlockEntity.this.level instanceof ServerLevel server) {
@@ -948,6 +1033,7 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
         @Override
         public void writeClient(final CompoundTag tag, final HolderLookup.Provider registries) {
             tag.putIntArray(LINKS, CableBlockEntity.this.links.clone());
+            writeSpots(tag);
         }
 
         @Override
@@ -960,8 +1046,25 @@ public final class CableBlockEntity extends SyncedBlockEntity implements IPartHo
             for (int i = 0; i < CableBlockEntity.this.links.length; i++) {
                 CableBlockEntity.this.links[i] = i < read.length ? read[i] : 0;
             }
+            // The faces with a spot first, then each face's three numbers; none read means none.
+            final int[] spots = tag.getIntArray(SPOTS);
+            final int[] into = CableBlockEntity.this.spots;
+            CableBlockEntity.this.spotFaces = spots.length == into.length + 1 ? spots[0] : 0;
+            for (int i = 0; i < into.length; i++) {
+                into[i] = spots.length == into.length + 1 ? spots[i + 1] : 0;
+            }
             CableBlockEntity.this.shape = null;
             CableBlockEntity.this.voxels = null;
+        }
+
+        private void writeSpots(final CompoundTag tag) {
+            if (CableBlockEntity.this.spotFaces == 0) {
+                return;
+            }
+            final int[] out = new int[CableBlockEntity.this.spots.length + 1];
+            out[0] = CableBlockEntity.this.spotFaces;
+            System.arraycopy(CableBlockEntity.this.spots, 0, out, 1, CableBlockEntity.this.spots.length);
+            tag.putIntArray(SPOTS, out);
         }
     }
 }

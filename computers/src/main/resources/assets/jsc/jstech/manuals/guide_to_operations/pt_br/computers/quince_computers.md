@@ -22,6 +22,10 @@ O hardware da Quince é fechado. Cada máquina aceita só a sua própria Placa L
 
 A Quince também faz três Computadores de Fabricação, nos gabinetes do Russet Pro (Transition), do Russet Pro (Standard) e do Russet Studio ([](jsc:crafting_computers)). Faça um com a máquina, vazia, e a Placa de Fabricação da sua era. Cada um aceita a sua própria Placa Lógica Quince, a placa da máquina com quatro slots para as Placas de Fabricação: faça-a com a placa da máquina e os Slots PCIe x16 que faltam nela, no gabarito dessa placa.
 
+A partir do Transition, a Quince também faz um Computador Gateway WAN, o gateway no seu alumínio escovado ([](jsc:wan_gateways)). Ele recebe a Placa Lógica Quince do Mainframe da sua era, como o Quince Mainframe, e roda os sistemas da Quince.
+
+As torres precisam de um monitor, e a Quince faz um para cada era a partir do Legacy: o tubo em plástico grafite transparente, depois a tela plana com moldura de alumínio, o vidro preto até a borda e a moldura finíssima. Cada um é um monitor da sua era em tudo, e os planos só se juntam numa tela grande com outros do mesmo tipo.
+
 Um all-in-one traz a sua tela no próprio bloco. O vidro mostra o que a máquina mostra, como um monitor: use o vidro para se sentar diante dela, e use o gabinete em qualquer outro ponto para abrir as suas peças. O som sai do próprio gabinete.
 
 Os all-in-ones e o Studio recebem cabos só por trás, e o botão de ligar também fica atrás. Uma torre recebe cabos como um Computador Pessoal, o botão de ligar fica na frente, e usá-la agachado tira a sua lateral esquerda.

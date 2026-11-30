@@ -14,6 +14,8 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.wireless.AccessPointMount;
 import dev.jstech.computers.wireless.WirelessStandard;
+import dev.jstech.core.cable.CableBlockEntity;
+import dev.jstech.core.cable.Wire;
 import dev.jstech.core.connect.Connection;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.FaceRule;
@@ -81,7 +83,7 @@ public final class AccessPointBlock extends DeviceBlock {
     private static final TextKey NOT_ON_A_FLOOR = TextKey.of("block.jsc.access_point.not_on_a_floor",
             "It hangs from a ceiling or sits on a wall; the Legacy and Transition access points stand on a desk");
     private static final TextKey NOTHING_TO_HOLD_IT = TextKey.of("block.jsc.access_point.nothing_to_hold_it",
-            "Nothing there holds it: fix it to a solid face, or to a cable behind a facade");
+            "Nothing there holds it: fix it to a solid face, or to a cable that brings it the network");
     /* What it is drawn in, in pixels: a desk box with its antennas left out, the plate and its body when fixed. */
     private static final VoxelShape DESK = Block.box(2.5, 0, 3.0, 13.5, 4.0, 13.0);
     private static final VoxelShape CEILING = Block.box(0.5, 12.5, 0.5, 15.5, 16.0, 15.5);
@@ -156,7 +158,10 @@ public final class AccessPointBlock extends DeviceBlock {
         return state;
     }
 
-    /** One that is fixed needs the face it is fixed to; one on a desk stands anywhere. */
+    /**
+     * One that is fixed needs what it is fixed to: a solid face, or a cable holding a wire it takes in, which it hangs
+     * from as it brings it the network (a bare cable held none, and asked for a facade); one on a desk stands anywhere.
+     */
     @Override
     protected boolean canSurvive(final BlockState state, final LevelReader level, final BlockPos pos) {
         if (state.getValue(MOUNT) == AccessPointMount.DESK) {
@@ -164,7 +169,18 @@ public final class AccessPointBlock extends DeviceBlock {
         }
         final Direction face = cableFace(state);
         final BlockPos support = pos.relative(face);
-        return level.getBlockState(support).isFaceSturdy(level, support, face.getOpposite());
+        if (level.getBlockState(support).isFaceSturdy(level, support, face.getOpposite())) {
+            return true;
+        }
+        if (!(level.getBlockEntity(support) instanceof CableBlockEntity cable)) {
+            return false;
+        }
+        for (final Wire wire : cable.wires()) {
+            if (accepts(state, face, wire.type().line())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* The block it is fixed to taken away, it comes off, and drops as itself. */

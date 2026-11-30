@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.BlockCapability;
 
 /**
  * A chain machine stood up in a test's arena (computers/docs/design/survival.md): its blocks laid as its shape has
@@ -109,6 +110,24 @@ public final class ChainMachineSite {
             }
         }
         throw new IllegalArgumentException(machine.id() + " has no " + id);
+    }
+
+    /**
+     * The side the port at {@code at}, a place in the world, opens on for {@code capability}: a port meets what stands
+     * against the faces its model draws it on alone, so a pipe, a bus or a test asks there. Up when it opens there or
+     * on no side at all, so a port that opens nowhere is still asked, and found wanting.
+     */
+    public static <T> Direction portSide(final GameTestHelper helper, final BlockPos at,
+                                         final BlockCapability<T, Direction> capability) {
+        if (helper.getLevel().getCapability(capability, at, Direction.UP) != null) {
+            return Direction.UP;
+        }
+        for (final Direction side : Direction.values()) {
+            if (helper.getLevel().getCapability(capability, at, side) != null) {
+                return side;
+            }
+        }
+        return Direction.UP;
     }
 
     /** Clears the arena where a machine stood. */

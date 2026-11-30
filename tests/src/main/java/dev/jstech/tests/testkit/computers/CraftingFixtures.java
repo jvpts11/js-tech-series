@@ -114,6 +114,7 @@ public final class CraftingFixtures {
         hw.setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START,
                 new ItemStack(ComputingModule.CRAFTING_CARD_T2.get()));
         hw.setStackInSlot(CraftingComputerBlockEntity.PSU_SLOT, new ItemStack(ComputingModule.PSU_650G.get()));
+        TestWorldBuilder.coolStandard(ccBe);
         ccBe.togglePower();
         return ccBe;
     }

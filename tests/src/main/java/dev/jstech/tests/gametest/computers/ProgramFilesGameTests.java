@@ -9,6 +9,9 @@ package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
+import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.boot.SystemIntegrity;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliLine;
@@ -103,15 +106,17 @@ public final class ProgramFilesGameTests {
                     final String moved = run(shell, cli, "cd \"Program Files (x86)\\Minesweeper\"");
                     helper.assertFalse(moved.contains("not found") || moved.contains("No such"),
                             "the prompt can enter it; got " + moved);
-                    final String deleted = run(shell, cli, "del readme.txt");
-                    helper.assertFalse(deleted.contains("deleted") || deleted.contains("Deleted"),
-                            "a generated file cannot be deleted; got " + deleted);
                     // Read from inside the folder the prompt entered, so the listing proves the cd as well.
                     final String still = run(shell, cli, "dir");
                     helper.assertTrue(still.contains("mines.exe") && still.contains("readme.txt"),
-                            "the prompt is in the program's folder and the readme is still there; got " + still);
+                            "the prompt is in the program's folder with its readme; got " + still);
+                    // A program's own file goes as any file does, and installing the program again puts it back.
+                    run(shell, cli, "del readme.txt");
+                    helper.assertFalse(run(shell, cli, "dir").contains("readme.txt"), "deleted, it is gone");
+                    // What every way of installing it again does once it is set up.
+                    ProgramFilesProjection.restoreProgram(computer, OsRegistry.getProgram(jsc("minesweeper")));
                     final String again = run(shell, cli, "type readme.txt");
-                    helper.assertTrue(again.contains("Minesweeper 5.1"), "and still reads; got " + again);
+                    helper.assertTrue(again.contains("Minesweeper 5.1"), "installed again, it reads; got " + again);
                 })
                 .thenSucceed();
     }
@@ -153,9 +158,11 @@ public final class ProgramFilesGameTests {
                             "with the program and its notes in it; got " + program);
                     helper.assertTrue(run(shell, cli, "type AUTOEXEC.BAT").contains("PATH C:\\DOS;C:\\SCC"),
                             "and the search path names it");
+                    // The command processor goes as any file does; the machine then will not start without it.
                     final String del = run(shell, cli, "del COMMAND.COM");
-                    helper.assertTrue(run(shell, cli, "dir").contains("COMMAND.COM"),
-                            "the command processor cannot be deleted; del said " + del);
+                    helper.assertFalse(run(shell, cli, "dir").contains("COMMAND.COM"),
+                            "the command processor can be deleted; del said " + del);
+                    helper.assertFalse(SystemIntegrity.check(computer).whole(), "and the system will not start");
                 })
                 .thenSucceed();
     }

@@ -15,6 +15,7 @@ import dev.jstech.computers.block.PartEras;
 import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.block.ServerRackPartBlock;
 import dev.jstech.computers.guide.CableFacts;
+import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.CableEntry;
 import dev.jstech.core.cable.CableType;
 import dev.jstech.core.cable.Lane;
@@ -281,6 +282,33 @@ public final class CableLineGameTests {
         });
     }
 
+    /**
+     * A line piece that frees an end joins the piece left waiting beside it, on both sides and in the grid: the
+     * waiting piece was refused while the other was full, and the two look again once there is room.
+     */
+    @GameTest(template = ARENA)
+    public static void longDistance_freedEndJoinsTheWaitingPieceBothWays(final GameTestHelper helper) {
+        final BlockPos west = new BlockPos(1, 2, 2);
+        final BlockPos middle = new BlockPos(2, 2, 2);
+        final BlockPos east = new BlockPos(3, 2, 2);
+        final BlockPos above = middle.above();
+        TestCables.lay(helper, west, ComputingModule.VLDC_CABLE);
+        TestCables.lay(helper, middle, ComputingModule.VLDC_CABLE);
+        TestCables.lay(helper, east, ComputingModule.VLDC_CABLE);
+        helper.runAfterDelay(SETTLE, () -> TestCables.lay(helper, above, ComputingModule.VLDC_CABLE));
+        helper.runAfterDelay(SETTLE * 2, () -> {
+            helper.assertFalse(TestCables.joined(helper, middle, above), "the full middle piece refuses a third end");
+            helper.destroyBlock(west);
+        });
+        helper.runAfterDelay(SETTLE * 3, () -> {
+            helper.assertTrue(crosses(helper, middle, Direction.UP) && crosses(helper, above, Direction.DOWN),
+                    "both pieces take the join once the middle one has room");
+            helper.assertTrue(TestCables.joined(helper, middle, above), "and the grid joins them");
+            helper.assertTrue(TestCables.joined(helper, east, above), "so the line runs on round the corner");
+            helper.succeed();
+        });
+    }
+
     /** A block holding a long distance cable holds nothing else. */
     @GameTest(template = ARENA)
     public static void longDistance_sharesNoBlock(final GameTestHelper helper) {
@@ -315,6 +343,12 @@ public final class CableLineGameTests {
         helper.assertTrue(CableType.builder(line).alone().thickness(8).jacket(jacket).plug(plug)
                 .build(() -> Items.STRING).thickness() == 8, "a cable alone may be 8 pixels");
         helper.succeed();
+    }
+
+    /* Whether the VLDC line at {@code relative} says it crosses {@code face}. */
+    private static boolean crosses(final GameTestHelper helper, final BlockPos relative, final Direction face) {
+        return helper.getBlockEntity(relative) instanceof CableBlockEntity cable
+                && cable.crosses(ComputingModule.VLDC_CABLE.get(), face);
     }
 
     /** A cable as the test lays it, with the line and era it is. */

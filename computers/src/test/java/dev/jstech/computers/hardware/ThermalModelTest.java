@@ -33,6 +33,15 @@ class ThermalModelTest {
     }
 
     @Test
+    void raw_withABareProcessorAtWorkHeatsWithoutEnd() {
+        assertTrue(Double.isInfinite(ThermalModel.raw(PLAINS, 100, 5000, 1)),
+                "a processor under no cooler has nothing to take its heat away, however big the budget");
+        assertEquals(PLAINS, ThermalModel.raw(PLAINS, 0, 500, 1), 1e-9, "at rest it stays at the room's");
+        assertEquals(ThermalModel.raw(PLAINS, 395, 500), ThermalModel.raw(PLAINS, 395, 500, 0), 1e-9,
+                "with every processor cooled it is the plain reading");
+    }
+
+    @Test
     void read_runsAtFullClockUpToEighty() {
         final ThermalModel.Reading reading = ThermalModel.read(PLAINS, ThermalModel.raw(PLAINS, 395, 500));
         assertEquals(67, ThermalModel.shown(reading.celsius(), 999), "the spec's gaming PC sits at about 68 °C");

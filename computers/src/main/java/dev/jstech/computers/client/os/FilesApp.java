@@ -1301,14 +1301,17 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         final boolean ro = readOnlyVolume();
         final boolean locked = sel != null && sel.file() != null && sel.file().readOnly();
         final boolean editable = sel != null && !ro && !locked;
+        // A system's own file can be deleted, not moved, copied or renamed: it is generated, not stored.
+        final boolean system = sel != null && sel.file() != null && sel.file().system();
         return List.of(
                 new RibbonGroup(FilesTexts.CLIPBOARD, List.of(
-                        new RibbonCommand(FilesTexts.CUT, editable, false, () -> cut(sel)),
-                        new RibbonCommand(FilesTexts.COPY, sel != null && !locked, false, () -> copy(sel)),
+                        new RibbonCommand(FilesTexts.CUT, editable && !system, false, () -> cut(sel)),
+                        new RibbonCommand(FilesTexts.COPY, sel != null && !locked && !system, false, () -> copy(sel)),
                         new RibbonCommand(FilesTexts.PASTE, !clipboard.isEmpty() && !ro, false, this::paste))),
                 new RibbonGroup(FilesTexts.ORGANIZE, List.of(
                         new RibbonCommand(FilesTexts.DELETE, editable, false, this::deleteSelected),
-                        new RibbonCommand(FilesTexts.RENAME, editable, false, () -> startRenameAt(selected)))),
+                        new RibbonCommand(FilesTexts.RENAME, editable && !system, false,
+                                () -> startRenameAt(selected)))),
                 new RibbonGroup(FilesTexts.NEW, List.of(
                         new RibbonCommand(FilesTexts.NEW_FOLDER_COMMAND, !ro, false, this::newFolder))),
                 new RibbonGroup(FilesTexts.OPEN, List.of(
@@ -2220,12 +2223,14 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             }
             addArchiveItems(items, target, ro);
             final boolean locked = target.file().readOnly();
+            // A system's own file is generated, not stored: it can be deleted, not moved, copied or renamed.
+            final boolean fixed = locked || target.file().system();
             items.add(ContextMenu.Item.separator());
-            items.add(item(FilesTexts.CUT, !ro && !locked, () -> cut(target)));
-            items.add(item(FilesTexts.COPY, !locked, () -> copy(target)));
+            items.add(item(FilesTexts.CUT, !ro && !fixed, () -> cut(target)));
+            items.add(item(FilesTexts.COPY, !fixed, () -> copy(target)));
             items.add(item(FilesTexts.PASTE, !clipboard.isEmpty() && !ro, this::paste));
             items.add(ContextMenu.Item.separator());
-            items.add(item(FilesTexts.RENAME, !ro && !locked, () -> startRenameAt(rows.indexOf(target))));
+            items.add(item(FilesTexts.RENAME, !ro && !fixed, () -> startRenameAt(rows.indexOf(target))));
             items.add(item(FilesTexts.DELETE, !ro && !locked, this::deleteContextRow));
             items.add(ContextMenu.Item.separator());
             items.add(item(FilesTexts.PROPERTIES, true, () -> openProperties(target)));
@@ -2425,6 +2430,8 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             final Row src = rows.get(dragRow);
             if (src.file() != null && src.file().readOnly()) {
                 lockedError(src);
+            } else if (src.file() != null && src.file().system()) {
+                DeskTrash.deleteSystem(host, List.of(src.file().path()), systemName());
             } else if (src.file() != null) {
                 DeskTrash.delete(host, List.of(src.file().path()));
             }
@@ -2739,6 +2746,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         if (bandRows.size() > 1 && bandRows.contains(ctxRow)) {
             boolean locked = false;
             final List<String> doomed = new ArrayList<>();
+            final List<String> system = new ArrayList<>();
             for (final int index : bandRows) {
                 if (index < 0 || index >= rows.size()) {
                     continue;
@@ -2751,13 +2759,14 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                     locked = true; // a projection in the sweep is skipped, not silently lost
                     continue;
                 }
-                doomed.add(r.file().path());
+                (r.file().system() ? system : doomed).add(r.file().path());
             }
             if (locked) {
                 ActiveDesktop.showDatLockedError();
             }
             bandRows.clear();
             DeskTrash.delete(host, doomed);
+            DeskTrash.deleteSystem(host, system, systemName());
             return;
         }
         if (ctxRow < 0 || ctxRow >= rows.size()) {
@@ -2771,8 +2780,19 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             lockedError(r);
             return;
         }
+        // A file the system or a program generates goes for good, once the player is warned, as a system warned.
+        if (r.file().system()) {
+            DeskTrash.deleteSystem(host, List.of(r.file().path()), systemName());
+            return;
+        }
         // Into the trash from the system disk; for good, once asked, from a medium or a share.
         DeskTrash.delete(host, List.of(r.file().path()));
+    }
+
+    /* What the system the explorer runs on is called, as its warning about its own files names it. */
+    private static String systemName() {
+        final DesktopState shown = DesktopScreen.current();
+        return shown == null ? "" : shown.systemFamilyName();
     }
 
     /** The right refusal for a projected entry: a stored item points at the Network Interactor, an installer's file at setup. */

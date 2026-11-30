@@ -26,6 +26,7 @@ public final class MobileApps {
     private static final MapsAppView MAPS = new MapsAppView();
     private static final ProspectingAppView PROSPECTING = new ProspectingAppView();
     private static final WalletAppView WALLET = new WalletAppView();
+    private static final WifiAppView WIFI = new WifiAppView();
 
     private MobileApps() {
     }
@@ -42,6 +43,7 @@ public final class MobileApps {
             case MAPS -> MAPS;
             case PROSPECTING -> PROSPECTING;
             case CRYPTO_WALLET -> WALLET;
+            case WIFI -> WIFI;
         };
     }
 

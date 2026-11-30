@@ -42,15 +42,26 @@ public final class CraftPlanner {
     /**
      * One recipe executed {@code runs} times, inputs guaranteed by the steps before it: either a bench pattern
      * a Crafting Computer runs, or a machine pattern the network feeds through a Crafting Interface.
+     *
+     * <p>A machine step may be run for a thing its machine gives only by chance, its {@code target}: it is planned by
+     * what the runs give on average, and its machine is fed again while what came out by chance falls short of
+     * {@code targetDemand}, the most of it the step is asked for.
      */
-    public record Step(@Nullable CraftingPattern pattern, @Nullable ProcessingPattern machine, long runs) {
+    public record Step(@Nullable CraftingPattern pattern, @Nullable ProcessingPattern machine, long runs,
+                       @Nullable StorageKey target, long targetDemand) {
 
         public static Step bench(final CraftingPattern pattern, final long runs) {
-            return new Step(pattern, null, runs);
+            return new Step(pattern, null, runs, null, 0L);
         }
 
         public static Step machine(final ProcessingPattern machine, final long runs) {
-            return new Step(null, machine, runs);
+            return new Step(null, machine, runs, null, 0L);
+        }
+
+        /** A machine step run for {@code demand} of {@code target}, a thing its machine gives only by chance. */
+        public static Step byChance(final ProcessingPattern machine, final long runs, final StorageKey target,
+                                    final long demand) {
+            return new Step(null, machine, runs, target, demand);
         }
 
         public boolean isMachine() {
@@ -67,6 +78,9 @@ public final class CraftPlanner {
         }
 
         public StorageKey resultKey() {
+            if (target != null) {
+                return target;
+            }
             if (machine != null) {
                 final ProcessingPattern.ProcessingOutput primary = machine.primaryOutput();
                 return primary == null ? null : primary.key();
@@ -80,6 +94,32 @@ public final class CraftPlanner {
          */
         public boolean makes(final StorageKey key) {
             return key != null && (key.equals(resultKey()) || machine != null && sureAmount(machine, key) > 0);
+        }
+
+        /** How much of its result a share of {@code shareRuns} of its runs is asked for. */
+        public long demandFor(final long shareRuns) {
+            return target == null ? Sizes.times(shareRuns, perRun())
+                    : Sizes.ceilDiv(Sizes.times(targetDemand, shareRuns), Math.max(1L, runs));
+        }
+
+        /**
+         * How many of a share's {@code shareRuns} count as done, the share having produced {@code produced} of its
+         * result against the {@code demanded} it was asked for. A share run for a chance output counts whole once what
+         * came out reaches what it was asked for, however many runs that took.
+         */
+        public long runsMade(final long shareRuns, final long produced, final long demanded) {
+            if (target == null) {
+                return Math.min(shareRuns, produced / perRun());
+            }
+            return produced >= demanded ? shareRuns : Sizes.times(produced, shareRuns) / Math.max(1L, demanded);
+        }
+
+        /** How much of its result {@code runsDone} of its runs made. */
+        public long madeBy(final long runsDone) {
+            if (target == null) {
+                return Sizes.times(runsDone, perRun());
+            }
+            return runsDone >= runs ? targetDemand : Sizes.times(targetDemand, runsDone) / Math.max(1L, runs);
         }
 
         public String resultName() {
@@ -103,7 +143,7 @@ public final class CraftPlanner {
         }
 
         public long produced() {
-            return Sizes.times(runs, perRun());
+            return madeBy(runs);
         }
     }
 
@@ -209,6 +249,29 @@ public final class CraftPlanner {
         return 0L;
     }
 
+    /* The output by which {@code machine} gives {@code key} only by chance, or null when it gives it otherwise. */
+    @Nullable
+    private static ProcessingPattern.ProcessingOutput chanceOutput(final ProcessingPattern machine,
+                                                                   final StorageKey key) {
+        for (final ProcessingPattern.ProcessingOutput out : machine.outputs()) {
+            if (out.probabilistic() && out.key().equals(key)) {
+                return out;
+            }
+        }
+        return null;
+    }
+
+    /* The runs that give {@code wanted} of {@code chance}'s thing on average: 89 at one in four take 356. */
+    static long chanceRuns(final ProcessingPattern.ProcessingOutput chance, final long wanted) {
+        return Sizes.ceilDiv(Sizes.times(wanted, 100L),
+                Math.max(1L, Sizes.times(chance.amount(), chance.chancePercent())));
+    }
+
+    /* What {@code runs} give of {@code chance}'s thing on average, whole. */
+    static long expected(final ProcessingPattern.ProcessingOutput chance, final long runs) {
+        return Sizes.times(Sizes.times(runs, chance.amount()), chance.chancePercent()) / 100L;
+    }
+
     public static long maxFeasible(final StorageKey resultKey, final long quantity,
                                    final List<CraftingPattern> patterns, final Map<StorageKey, Long> stock) {
         return maxFeasible(resultKey, quantity, patterns, List.of(), stock);
@@ -271,6 +334,20 @@ public final class CraftPlanner {
                 if (!machine.inputs().isEmpty()) {
                     for (final ProcessingPattern.ProcessingOutput out : machine.outputs()) {
                         if (!out.probabilistic()) {
+                            addWay(byOutput, out.key(), machine);
+                        }
+                    }
+                }
+            }
+            /*
+             * And, last of all, a way to what it gives only by chance, planned by what its runs give on average: the
+             * gallium a crusher of aluminium ore gives one run in four. Its machine is fed again while the chance
+             * falls short, so the craft gets what it asked for.
+             */
+            for (final ProcessingPattern machine : machines) {
+                if (!machine.inputs().isEmpty()) {
+                    for (final ProcessingPattern.ProcessingOutput out : machine.outputs()) {
+                        if (out.probabilistic()) {
                             addWay(byOutput, out.key(), machine);
                         }
                     }
@@ -392,10 +469,13 @@ public final class CraftPlanner {
                           final Set<StorageKey> chain) {
             final CraftingPattern pattern = way.pattern();
             final ProcessingPattern machine = way.machine();
+            // A machine chosen for a thing it gives only by chance runs as often as that thing needs on average.
+            final ProcessingPattern.ProcessingOutput chance = pattern == null && sureAmount(machine, key) == 0
+                    ? chanceOutput(machine, key) : null;
             // A machine chosen for a thing it gives beside its result runs as often as that thing needs.
             final long perRun = pattern != null ? Math.max(1, pattern.result().getCount())
                     : Math.max(1, sureAmount(machine, key));
-            final long runs = Sizes.ceilDiv(deficit, perRun);
+            final long runs = chance != null ? chanceRuns(chance, deficit) : Sizes.ceilDiv(deficit, perRun);
 
             // Secure every ingredient before this step executes (dependency order).
             chain.add(key);
@@ -425,20 +505,24 @@ public final class CraftPlanner {
             }
             chain.remove(key);
 
+            // What the runs give: surely, or on average for a thing they give by chance.
+            final long produced = chance != null ? expected(chance, feasibleRuns) : feasibleRuns * perRun;
             if (feasibleRuns < runs) {
                 /*
                  * The uncovered remainder of the request is missing; surplus ingredients secured
                  * above stay in the virtual pools (the real operation only locks what it uses).
                  */
-                add(missing, key, deficit - feasibleRuns * perRun);
+                add(missing, key, Math.max(0L, deficit - produced));
             }
             if (feasibleRuns <= 0) {
                 return 0L;
             }
-            steps.add(pattern != null ? Step.bench(pattern, feasibleRuns) : Step.machine(machine, feasibleRuns));
+            steps.add(pattern != null ? Step.bench(pattern, feasibleRuns) : chance != null
+                    ? Step.byChance(machine, feasibleRuns, key, Math.min(deficit, produced))
+                    : Step.machine(machine, feasibleRuns));
             undo.push(steps::removeLast);
-            final long produced = feasibleRuns * perRun;
-            final long surplus = produced - Math.min(deficit, produced);
+            // What a chance gives beyond the average is no surplus to count on; its machine stops once it has enough.
+            final long surplus = chance != null ? 0L : produced - Math.min(deficit, produced);
             if (surplus > 0) {
                 add(intermediates, key, surplus); // rounding overflow, never wasted
             }

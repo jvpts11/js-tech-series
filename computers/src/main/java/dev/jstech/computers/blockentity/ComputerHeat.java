@@ -10,6 +10,7 @@ package dev.jstech.computers.blockentity;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.hardware.HeatCurve;
 import dev.jstech.computers.hardware.ThermalModel;
+import dev.jstech.computers.hardware.ThermalState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
@@ -48,6 +49,12 @@ final class ComputerHeat {
      */
     boolean tick(final Level level, final BlockPos pos, final long now, final boolean running,
                  final double heatWatts, final double budgetWatts) {
+        return tick(level, pos, now, running, heatWatts, budgetWatts, 0);
+    }
+
+    /** The same, for a machine with {@code bare} of its processors under no cooler, which heat by themselves. */
+    boolean tick(final Level level, final BlockPos pos, final long now, final boolean running,
+                 final double heatWatts, final double budgetWatts, final int bare) {
         if (Double.isNaN(ambient)) {
             ambient = ComputersServerConfig.ambient(level.getBiome(pos).value().getBaseTemperature(),
                     level.dimension() == Level.NETHER);
@@ -60,7 +67,7 @@ final class ComputerHeat {
             curve.restart(now, reading.celsius(), ambient);
         }
         this.running = running;
-        curve.aim(now, running ? ThermalModel.raw(ambient, heatWatts, budgetWatts) : ambient);
+        curve.aim(now, running ? ThermalModel.raw(ambient, heatWatts, budgetWatts, bare) : ambient);
         final double celsius = curve.at(now);
         reading = running ? ThermalModel.read(ambient, celsius)
                 : new ThermalModel.Reading(celsius, 1.0, false, false);
@@ -70,7 +77,8 @@ final class ComputerHeat {
         }
         if (running && reading.trips()) {
             cooling = true;
-            lastTrip = (int) Math.round(Math.max(ThermalModel.TRIP_AT, reading.celsius()));
+            // As the screens show it: a processor under no cooler heats without end, and that is no number to keep.
+            lastTrip = ThermalModel.shown(Math.max(ThermalModel.TRIP_AT, reading.celsius()), ThermalState.MOST_SHOWN);
             return true;
         }
         return false;

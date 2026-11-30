@@ -75,6 +75,7 @@ public final class TestAboard {
             .file("jsmodels/test_kit_turbine.bbmodel")
             .texture("minecraft:textures/block/iron_block.png")
             .formedFrom(COUCH_POD_PATTERN_ID)
+            .adaptToMesh(true)
             .aboard(SEAT.getId(), new BlockAboard(Optional.of(new BlockAboard.Seat(COUCH_HEIGHT, false, true)),
                     Optional.empty(), Optional.empty(), Optional.empty()))
             .register();

@@ -77,9 +77,9 @@ public final class ShipyardBlocks {
      * shaping nothing, the booth's glass.
      */
     public static final DeclaredModel CLOSED_MODEL = model("small_shipyard_closed").formedFrom(ShipyardStructure.ID)
-            .register();
+            .adaptToMesh(true).register();
     public static final DeclaredModel OPEN_MODEL = model("small_shipyard_open").formedFrom(ShipyardStructure.OPEN_ID)
-            .register();
+            .adaptToMesh(true).register();
     public static final DeclaredModel FRAME_MODEL = model("shipyard_frame").register();
     public static final DeclaredModel CRANE_MODEL = model("shipyard_crane").register();
     public static final DeclaredModel FLOOR_MODEL = model("shipyard_floor").register();

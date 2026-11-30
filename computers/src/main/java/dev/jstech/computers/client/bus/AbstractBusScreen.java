@@ -21,7 +21,6 @@ import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.client.Minecraft;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -137,10 +136,8 @@ public abstract class AbstractBusScreen<T extends AbstractBusMenu> extends Abstr
     @Nullable
     protected Era screenEra() {
         final BusStatePayload state = menu.state();
-        if (state != null) {
-            return state.skin();
-        }
-        return menu.crafting() ? HardwareEra.STANDARD : menu.era();
+        // The skin the window opened with, until the state brings one; the first frame was the Standard's.
+        return state != null ? state.skin() : menu.openingSkin();
     }
 
     @Override

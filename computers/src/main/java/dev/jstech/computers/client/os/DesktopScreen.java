@@ -473,6 +473,10 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         // Become the desktop that is up, since the machine's answers go to that one, then ready it and ask.
         active = state;
         state.prepare();
+        // The windows came with the opening: laid out now, the first frame shows them, not the bare wallpaper.
+        if (menu.openingWindows() != null) {
+            state.takeWindows(menu.openingWindows());
+        }
         state.askMachine();
     }
 

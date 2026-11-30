@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
@@ -38,13 +39,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * the model that stands so. It also holds what a kind of its blocks does aboard a moving structure in place of what it
  * does alone, as its model's declaration says: the same seat a couch in a capsule and a chair in a lander's cabin. And
  * it holds the model's pieces a player takes for one thing ({@link FormedPiece}), a door, a seat, outlined whole from
- * any block they stand in, and a door's leaf, solid in the blocks it stands in while it is shut.
+ * any block they stand in, and a door's leaf, solid in the blocks it stands in while it is shut. And the ports it
+ * draws on its blocks' faces ({@link FormedPort}), which alone a pipe meets and a cable's arm ends on.
  *
  * <pre>{@code
  * {"origin": [-0.5, 0.0, -0.5], "apart": [[0, 0, 0]],
  *  "cells": [{"at": [0, 1, 0], "boxes": [0, 0, 0, 16, 2, 16, ...]}, ...],
  *  "aboard": {"mymod:crew_seat": {"seat": {"height": 0.1, "lying": true}}},
- *  "pieces": [{"name": "seat", "solids": [[0.2, 1.0, 0.2, ...], ...]}]}
+ *  "pieces": [{"name": "seat", "solids": [[0.2, 1.0, 0.2, ...], ...]}],
+ *  "ports": [{"at": [0.25, 0.8125, -0.4688], "face": "north"}]}
  * }</pre>
  */
 public final class FormedShape {
@@ -54,7 +57,10 @@ public final class FormedShape {
     private final Map<Long, int[]> cells;
     private final Map<ResourceLocation, BlockAboard> aboard;
     private final List<FormedPiece> pieces;
+    private final List<FormedPort> ports;
     private final Map<Turned, VoxelShape> turned = new ConcurrentHashMap<>();
+    /* The ports on each block standing each way, worked out the first time they are asked for. */
+    private final Map<Turned, List<FormedPort.Spot>> portsTurned = new ConcurrentHashMap<>();
     /* Each piece's outline, by its place among the pieces, worked out the first time it is drawn. */
     private final Map<Integer, float[]> pieceLines = new ConcurrentHashMap<>();
     /* Each door's leaf shut, by the door's name: its boxes in each block it stands in, as the model faces north. */
@@ -78,7 +84,8 @@ public final class FormedShape {
                     CELL.listOf().fieldOf("cells").forGetter(Raw::cells),
                     Codec.unboundedMap(ResourceLocation.CODEC, BlockAboard.CODEC).optionalFieldOf("aboard", Map.of())
                             .forGetter(Raw::aboard),
-                    FormedPiece.CODEC.listOf().optionalFieldOf("pieces", List.of()).forGetter(Raw::pieces))
+                    FormedPiece.CODEC.listOf().optionalFieldOf("pieces", List.of()).forGetter(Raw::pieces),
+                    FormedPort.CODEC.listOf().optionalFieldOf("ports", List.of()).forGetter(Raw::ports))
                     .apply(instance, Raw::new))
             .comapFlatMap(FormedShape::build, FormedShape::raw);
 
@@ -90,9 +97,11 @@ public final class FormedShape {
      * @param cells  each merging block's boxes, by {@link MeshCells#key}, {@link MeshVoxels#BOX} numbers a box
      * @param aboard what a kind of its blocks does aboard in place of what it does alone, by the block's id
      * @param pieces its pieces a player takes for one thing each, outlined whole
+     * @param ports  the ports it draws on its blocks' faces
      */
     public FormedShape(final double[] origin, final Set<Long> apart, final Map<Long, int[]> cells,
-                       final Map<ResourceLocation, BlockAboard> aboard, final List<FormedPiece> pieces) {
+                       final Map<ResourceLocation, BlockAboard> aboard, final List<FormedPiece> pieces,
+                       final List<FormedPort> ports) {
         if (origin.length != AXES) {
             throw new IllegalArgumentException("an origin is three numbers");
         }
@@ -106,6 +115,13 @@ public final class FormedShape {
         this.cells = Collections.unmodifiableMap(new TreeMap<>(cells));
         this.aboard = Map.copyOf(aboard);
         this.pieces = List.copyOf(pieces);
+        this.ports = List.copyOf(ports);
+    }
+
+    /** The shapes of a model's blocks, with no ports drawn on them. */
+    public FormedShape(final double[] origin, final Set<Long> apart, final Map<Long, int[]> cells,
+                       final Map<ResourceLocation, BlockAboard> aboard, final List<FormedPiece> pieces) {
+        this(origin, apart, cells, aboard, pieces, List.of());
     }
 
     /** The shapes of a model's blocks, with no pieces outlined whole. */
@@ -148,6 +164,38 @@ public final class FormedShape {
     /** Its pieces a player takes for one thing each, outlined whole from any block they stand in. */
     public List<FormedPiece> pieces() {
         return this.pieces;
+    }
+
+    /** The ports it draws on its blocks' faces, as the model stands facing north. */
+    public List<FormedPort> ports() {
+        return this.ports;
+    }
+
+    /**
+     * The ports it draws on the faces of the block {@code place}, as its structure stands: each the face it looks out
+     * of and where its middle is on the block. None for a model that declares no ports.
+     */
+    public List<FormedPort.Spot> portsOn(final FormedPlace place) {
+        if (this.ports.isEmpty()) {
+            return List.of();
+        }
+        return this.portsTurned.computeIfAbsent(new Turned(place.cell(), place.orientation()), any -> {
+            final List<FormedPort.Spot> out = new ArrayList<>();
+            final double[] local = new double[AXES];
+            final double[] standing = new double[AXES];
+            for (final FormedPort port : this.ports) {
+                local[0] = port.x() - this.origin[0] - MeshCells.x(place.cell());
+                local[1] = port.y() - this.origin[1] - MeshCells.y(place.cell());
+                local[2] = port.z() - this.origin[2] - MeshCells.z(place.cell());
+                if (!within(local)) {
+                    continue;
+                }
+                CellSpace.toWorld(local, place.turn(), standing);
+                out.add(new FormedPort.Spot(turned(port.face(), place.turn()), standing[0], standing[1],
+                        standing[2]));
+            }
+            return List.copyOf(out);
+        });
     }
 
     /**
@@ -322,6 +370,24 @@ public final class FormedShape {
         return out;
     }
 
+    /* Whether the point {@code local} of a block, from 0 to 1 along each axis, lies in it. */
+    private static boolean within(final double[] local) {
+        for (final double value : local) {
+            if (value < 0.0 || value > 1.0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /* The face {@code face} of a block as the model has it, as the block stands turned {@code turn}. */
+    private static Direction turned(final Direction face, final Orientation turn) {
+        final double[] out = new double[AXES];
+        CellSpace.toWorld(new double[] {HALF + HALF * face.getStepX(), HALF + HALF * face.getStepY(),
+            HALF + HALF * face.getStepZ()}, turn, out);
+        return Direction.getNearest(out[0] - HALF, out[1] - HALF, out[2] - HALF);
+    }
+
     private static VoxelShape voxels(final int[] boxes) {
         VoxelShape out = Shapes.empty();
         for (int b = 0; b + MeshVoxels.BOX <= boxes.length; b += MeshVoxels.BOX) {
@@ -352,7 +418,7 @@ public final class FormedShape {
                     cell.boxes().stream().mapToInt(Integer::intValue).toArray());
         }
         return DataResult.success(new FormedShape(new double[] {raw.origin().get(0), raw.origin().get(1),
-            raw.origin().get(2)}, apart, cells, raw.aboard(), raw.pieces()));
+            raw.origin().get(2)}, apart, cells, raw.aboard(), raw.pieces(), raw.ports()));
     }
 
     private static Raw raw(final FormedShape shape) {
@@ -362,7 +428,7 @@ public final class FormedShape {
         shape.cells.forEach((key, boxes) -> cells.add(new Cell(List.of(MeshCells.x(key), MeshCells.y(key),
                 MeshCells.z(key)), Arrays.stream(boxes).boxed().toList())));
         return new Raw(List.of(shape.origin[0], shape.origin[1], shape.origin[2]), apart, cells,
-                new TreeMap<>(shape.aboard), shape.pieces);
+                new TreeMap<>(shape.aboard), shape.pieces, shape.ports);
     }
 
     /* A block's shape standing one way. */
@@ -384,13 +450,14 @@ public final class FormedShape {
 
     /* A shape file as it reads. */
     private record Raw(List<Double> origin, List<List<Integer>> apart, List<Cell> cells,
-                       Map<ResourceLocation, BlockAboard> aboard, List<FormedPiece> pieces) {
+                       Map<ResourceLocation, BlockAboard> aboard, List<FormedPiece> pieces, List<FormedPort> ports) {
 
         Raw {
             origin = List.copyOf(origin);
             apart = List.copyOf(apart);
             cells = List.copyOf(cells);
             pieces = List.copyOf(pieces);
+            ports = List.copyOf(ports);
         }
     }
 }

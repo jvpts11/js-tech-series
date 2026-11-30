@@ -17,6 +17,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
+import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.computers.client.os.NetworkManagerApp;
 import dev.jstech.computers.client.os.StorageInsightsApp;
@@ -59,6 +60,7 @@ import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.jstechseries.network.SubframeNode;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
@@ -105,6 +107,8 @@ public final class NetworkPayloads {
                 NetworkPayloads::handleRequestNetworkManager);
         registrar.playToClient(NetworkManagerPayload.TYPE, NetworkManagerPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(NetworkPayloads::handleNetworkManager));
+        ComputerAccess.accept(registrar, RenameNetworkPayload.TYPE, RenameNetworkPayload.STREAM_CODEC,
+                ComputerAccess.machine(RenameNetworkPayload::hostPos), NetworkPayloads::handleRenameNetwork);
         ComputerAccess.accept(registrar, RequestStorageInsightsPayload.TYPE, RequestStorageInsightsPayload.STREAM_CODEC,
                 ComputerAccess.machine(RequestStorageInsightsPayload::host),
                 NetworkPayloads::handleRequestStorageInsights);
@@ -238,12 +242,25 @@ public final class NetworkPayloads {
         }
     }
 
+    /*
+     * Names the network of the Mainframe whose Network Manager the player has open, as its Rename network dialog
+     * says, and shows the player the Network Manager again with the name.
+     */
+    private static void handleRenameNetwork(final RenameNetworkPayload payload, final ServerPlayer player,
+                                            final ServerLevel level) {
+        if (level.getBlockEntity(payload.hostPos()) instanceof MainframeBlockEntity mf && mf.networkUuid() != null) {
+            NetworkNames.set(level.getServer(), mf.networkUuid(), payload.name());
+            PacketDistributor.sendToPlayer(player, collectNetworkManager(level, mf));
+        }
+    }
+
     /** What the Network Manager of {@code mf} shows: its network's nodes, their links, the totals and the hour. */
     public static NetworkManagerPayload collectNetworkManager(final ServerLevel level, final MainframeBlockEntity mf) {
         final NetworkUuid net = mf.networkUuid();
         final String netId = net != null ? ShortId.of(net.asString()) : "";
+        final String name = net != null ? NetworkNames.of(level.getServer(), net).orElse("") : "";
         final List<NetworkNodeInfo> nodes = collectNodes(level, mf);
-        return new NetworkManagerPayload(mf.getBlockPos(), netId, nodes, collectHardware(level, mf, nodes),
+        return new NetworkManagerPayload(mf.getBlockPos(), netId, name, nodes, collectHardware(level, mf, nodes),
                 collectStatistics(level, mf));
     }
 
@@ -329,13 +346,7 @@ public final class NetworkPayloads {
                 if (nodes.size() >= NetworkManagerPayload.MAX_NODES) {
                     break;
                 }
-                /*
-                 * A Cluster Management Computer takes a PC's place on the network (same layout, same role
-                 * in the topology), but the overview names it for what it is.
-                 */
-                final int kind = Loaded.blockEntity(level, BlockPos.of(pc.pos()))
-                        instanceof ClusterManagementComputerBlockEntity
-                        ? NetworkNodeInfo.KIND_CLUSTER_MANAGEMENT : NetworkNodeInfo.KIND_PC;
+                final int kind = kindOf(Loaded.blockEntity(level, BlockPos.of(pc.pos())));
                 nodes.add(resolveComputerNode(level, kind, pc.nodeUuid().asString(),
                         pc.pos(), fmt.compact(pc.capacity(), Unit.IT_PER_TICK), links));
             }
@@ -407,13 +418,24 @@ public final class NetworkPayloads {
                 }
             } else if (entity instanceof AbstractComputerBlockEntity computer
                     && nodes.size() < NetworkManagerPayload.MAX_NODES) {
-                final int kind = computer instanceof ClusterManagementComputerBlockEntity
-                        ? NetworkNodeInfo.KIND_CLUSTER_MANAGEMENT
-                        : computer instanceof CraftingComputerBlockEntity ? NetworkNodeInfo.KIND_CRAFTING
-                        : NetworkNodeInfo.KIND_PC;
-                nodes.add(computerNodeInfo(kind, computer, computer.nodeUuid().asString(), "", lost.getValue()));
+                nodes.add(computerNodeInfo(kindOf(computer), computer, computer.nodeUuid().asString(), "",
+                        lost.getValue()));
             }
         }
+    }
+
+    /*
+     * What a computer that takes a PC's place on the network is listed as: a Cluster Management Computer and a WAN
+     * Gateway Computer join as a PC does (same role in the topology), but the overview names each for what it is.
+     */
+    private static int kindOf(@Nullable final BlockEntity entity) {
+        if (entity instanceof ClusterManagementComputerBlockEntity) {
+            return NetworkNodeInfo.KIND_CLUSTER_MANAGEMENT;
+        }
+        if (entity instanceof WanGatewayBlockEntity) {
+            return NetworkNodeInfo.KIND_WAN_GATEWAY;
+        }
+        return entity instanceof CraftingComputerBlockEntity ? NetworkNodeInfo.KIND_CRAFTING : NetworkNodeInfo.KIND_PC;
     }
 
     /*
@@ -464,7 +486,9 @@ public final class NetworkPayloads {
          * the "available storage" the tooltip shows, with total left as 0 (unknown).
          */
         final long now = c instanceof BlockEntity at && at.getLevel() != null ? at.getLevel().getGameTime() : 0L;
-        return new NetworkNodeInfo(kind, ShortId.of(uuid), c.customName(), detail, c.isRunning(),
+        // A gateway with no name of its own goes by its machine id, as its BorderLink and the far network call it.
+        final String name = c instanceof WanGatewayBlockEntity gateway ? gateway.displayName() : c.customName();
+        return new NetworkNodeInfo(kind, ShortId.of(uuid), name, detail, c.isRunning(),
                 c.maxCpuMhz(), c.totalVramMb(), c.systemDiskFreeMb(), 0L,
                 share, osLabelOf(c.installedOsId()), link, c.upTicks(now));
     }

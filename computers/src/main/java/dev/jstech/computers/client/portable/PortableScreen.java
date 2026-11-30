@@ -106,7 +106,7 @@ public final class PortableScreen extends Screen {
         final UUID id = Portables.id(stack);
         final PortableViewPayload view = id == null ? null : PortableViews.of(id);
         if (session != null && view != null) {
-            session.alertsCame(view.alerts(), look instanceof FramesPocketLook);
+            session.alertsCame(view.alerts(), look.balloons());
         }
         g.pose().pushPose();
         g.pose().translate(left, top, 0.0F);
@@ -209,6 +209,7 @@ public final class PortableScreen extends Screen {
         if (Math.abs(dx) < TAP_SLOP && Math.abs(dy) < TAP_SLOP) {
             for (final MobileCanvas.Press press : presses) {
                 if (press.has(pressX, pressY)) {
+                    session.pressing(press);
                     session.tap(press.tap(), PacketDistributor::sendToServer);
                     break;
                 }

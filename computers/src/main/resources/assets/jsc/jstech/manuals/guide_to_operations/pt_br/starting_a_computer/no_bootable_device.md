@@ -15,7 +15,9 @@ Table: O que a tela diz
 | Legacy e Transition | "FALHA NA INICIALIZAÇÃO DO DISCO, INSIRA O DISCO DE SISTEMA E PRESSIONE ENTER". |
 | Standard e Advanced | "Nenhum dispositivo inicializável encontrado", depois "Pressione qualquer tecla para entrar na Configuração". |
 
-Quando um disco tem um sistema cujo gerenciador de inicialização foi apagado, a própria queixa desse sistema substitui o texto do firmware. A tela então acrescenta "Insira uma mídia de instalação e instale por cima para reparar."
+Quando um disco tem um sistema ao qual falta um arquivo de que ele precisa para iniciar (o gerenciador de inicialização, o kernel ou outro dos arquivos sem os quais o sistema de verdade não iniciava), a própria queixa desse sistema substitui o texto do firmware e diz o nome do arquivo. A tela então acrescenta "Insira uma mídia de instalação e instale por cima para reparar."
+
+Todos os arquivos de um sistema podem ser apagados, depois do aviso que o sistema dá. Um de que o sistema não precisa para iniciar leva embora o que ele fazia: sem o shell não há área de trabalho, sem o driver de rede não há rede, sem o driver de vídeo só há a tela básica, sem os arquivos de som não há som, sem o driver de uma unidade não há a unidade, e sem os arquivos de um programa o programa não abre. Instalar o sistema ou o programa de novo põe os arquivos de volta.
 
 A tela lista cada disco e unidade que ela conhece. Quando há mais do que ela consegue mostrar, a última linha diz quantos a mais há. Uma lista vazia diz "Nenhum disco e nenhuma unidade estão conectados a este computador."
 

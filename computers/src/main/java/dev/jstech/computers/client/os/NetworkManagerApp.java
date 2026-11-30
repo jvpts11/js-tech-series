@@ -31,6 +31,8 @@ import dev.jstech.computers.operation.payload.RequestNetworkEventsPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkManagerPayload;
 import dev.jstech.computers.operation.payload.RequestNiOperationsPayload;
 import dev.jstech.computers.operation.payload.SetOperationPriorityPayload;
+import dev.jstech.computers.operation.payload.network.NetworkWirelessPayload;
+import dev.jstech.computers.operation.payload.network.RenameNetworkPayload;
 import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.computers.printer.PrintLayout;
 import dev.jstech.computers.program.OperationPalette;
@@ -45,6 +47,7 @@ import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.Popup;
 import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.TabStrip;
+import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
@@ -52,6 +55,7 @@ import dev.jstech.core.client.gui.component.WaitBar;
 import dev.jstech.core.gui.layout.DesktopZ;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -67,6 +71,7 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -78,11 +83,12 @@ import java.util.function.Supplier;
 
 /**
  * The Network Manager desktop app, exclusive to the Mainframe (the node that holds the network index).
- * It is a windowed task manager for the whole data network, with seven tabs: Devices (every node),
+ * It is a windowed task manager for the whole data network, with eight tabs: Devices (every node),
  * Processes (live Operations), Hardware (the network's compute and storage totals), Map (the topology),
  * Log (the recent Operations feed), Stats (the last game hour, day or 7 days by type, the day's peak and the
- * capacity used over 2 game hours) and Services (the engine that plans the
- * network's work and the other software the Mainframe runs for it). Nodes carry the computer's name and specs;
+ * capacity used over 2 game hours), Services (the engine that plans the network's work and the other software the
+ * Mainframe runs for it) and Wireless (the network's Wi-Fi and its access points). Nodes carry the computer's name
+ * and specs;
  * a Map node shows a full tooltip on hover, and a logged Operation opens a detail dialog with its sub-operations.
  *
  * <p>The tabs, the tables, the hardware readout, the scrollbars and the detail dialog are components; the
@@ -103,6 +109,7 @@ public final class NetworkManagerApp implements IDesktopApp {
     private static final int TAB_LOG = 4;
     private static final int TAB_STATS = 5;
     private static final int TAB_SERVICES = 6;
+    private static final int TAB_WIRELESS = 7;
     private static final int STAT_ROW_H = 12;
     private static final int STATS_REFRESH_FRAMES = 100;
     /* The Stats tab's period buttons at their widest, and the least height its graph keeps. */
@@ -131,6 +138,12 @@ public final class NetworkManagerApp implements IDesktopApp {
     private static final int BAR_W = 3;
     private static final int DETAIL_W = 240;
     private static final int DETAIL_H = 150;
+    /* The Rename network dialog, and the button that opens it at the end of the network's line. */
+    private static final int RENAME_W = 200;
+    private static final int RENAME_H = 96;
+    private static final int RENAME_BUTTON_W = 52;
+    private static final int RENAME_BUTTON_H = 11;
+    private static final int DIALOG_BUTTON_W = 50;
 
     /** Each kind of machine's colour on the map, the states' colours, and the hover card's: app/network_manager. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/network_manager",
@@ -218,6 +231,9 @@ public final class NetworkManagerApp implements IDesktopApp {
     /** The bar for the wait until the network answers, under the line that says it is loading. */
     private final WaitBar waiting;
     private final Label netLabel;
+    /* The network's name, at the head of its line, and the button that names it. */
+    private final Label nameLabel;
+    private final Button renameButton;
     private final ColumnHeader devColumns;
     /* The column names when the list is too narrow for the TYPE column. */
     private final ColumnHeader devColumnsNarrow;
@@ -256,6 +272,15 @@ public final class NetworkManagerApp implements IDesktopApp {
     private final ColumnHeader statsColumns;
     private final ListView<NetworkManagerPayload.TypeStat> statsList;
     private final Popup detailPopup;
+    /* The Rename network dialog: what it asks, the name typed, OK and Cancel, and where its hint is drawn. */
+    private final Popup renamePopup;
+    private final Label renameLabel;
+    private final TextField renameField;
+    private final Button renameOk;
+    private final Button renameCancel;
+    private int hintX;
+    private int hintY;
+    private int hintW;
     private final Label detailType;
     private final Label detailName;
     private final Label detailAmount;
@@ -269,6 +294,7 @@ public final class NetworkManagerApp implements IDesktopApp {
     private final Button detailPrioUp;
     private final Button detailCancel;
     private final NetworkServicesView services;
+    private final NetworkWirelessView wireless;
 
     public NetworkManagerApp(final BlockPos host, final BlockPos monitorPos) {
         this.host = host;
@@ -276,12 +302,17 @@ public final class NetworkManagerApp implements IDesktopApp {
 
         tabs = root.add(new TabStrip(words(NetworkManagerTexts.DEVICES, NetworkManagerTexts.PROCESSES,
                 NetworkManagerTexts.HARDWARE, NetworkManagerTexts.MAP, NetworkManagerTexts.LOG,
-                NetworkManagerTexts.STATS, NetworkServicesTexts.TAB)).fitToLabels(14).setOnSelect(this::selectTab));
+                NetworkManagerTexts.STATS, NetworkServicesTexts.TAB, NetworkWirelessTexts.TAB)).fitToLabels(14)
+                .setOnSelect(this::selectTab));
         services = new NetworkServicesView(host);
         root.add(services.component());
+        wireless = new NetworkWirelessView(host);
+        root.add(wireless.component());
         loadingLabel = root.add(new Label(GameText.resolve(NetworkManagerTexts.LOADING), Label.Tone.DIM));
         waiting = root.add(new WaitBar());
+        nameLabel = root.add(new Label(this::networkName));
         netLabel = root.add(new Label(this::networkText, Label.Tone.DIM));
+        renameButton = root.add(new Button(GameText.resolve(NetworkManagerTexts.RENAME), this::openRename));
 
         devColumns = root.add(new ColumnHeader(words(NetworkManagerTexts.NODE_COLUMN, NetworkManagerTexts.TYPE_COLUMN,
                 NetworkLinkTexts.LINK_COLUMN, NetworkManagerTexts.STATUS_COLUMN, NetworkManagerTexts.UPTIME_COLUMN))
@@ -373,6 +404,13 @@ public final class NetworkManagerApp implements IDesktopApp {
                 NetworkManagerTexts.FAIL)).setSortable(false));
         statsList = root.add(new ListView<NetworkManagerPayload.TypeStat>(this::statRows, STAT_ROW_H, this::renderStatRow));
 
+        renamePopup = new RenamePopup().setLayouter(this::layoutRename);
+        renameLabel = renamePopup.add(new Label(GameText.resolve(NetworkManagerTexts.RENAME_LABEL)));
+        renameField = renamePopup.add(new TextField(NetworkNames.MOST));
+        renameOk = renamePopup.add(new Button(GameText.resolve(NetworkManagerTexts.OK), this::applyRename)
+                .setPrimary(true));
+        renameCancel = renamePopup.add(new Button(GameText.resolve(NetworkManagerTexts.CANCEL), renamePopup::close));
+
         detailPopup = new Popup("", DETAIL_W, DETAIL_H).setDim(colours().detailDim())
                 .setLayouter(this::layoutDetail);
         detailType = detailPopup.add(new Label(() -> detailOp == null ? "" : OperationPalette.labelFor(detailOp.type()))
@@ -410,6 +448,18 @@ public final class NetworkManagerApp implements IDesktopApp {
         if (active != null) {
             active.services.accept(payload);
         }
+    }
+
+    /** Routes what the Wireless tab shows to the open window. */
+    public static void acceptWireless(final NetworkWirelessPayload payload) {
+        if (active != null) {
+            active.wireless.accept(payload);
+        }
+    }
+
+    /** Whether the Wireless tab has heard from the Mainframe; for tests. */
+    public boolean wirelessReady() {
+        return wireless.hasState();
     }
 
     /** Whether the Services tab has heard from the Mainframe; for tests. */
@@ -452,6 +502,7 @@ public final class NetworkManagerApp implements IDesktopApp {
             case "map" -> TAB_MAP;
             case "log" -> TAB_LOG;
             case "stats" -> TAB_STATS;
+            case "wireless" -> TAB_WIRELESS;
             default -> TAB_DEVICES;
         });
     }
@@ -710,13 +761,83 @@ public final class NetworkManagerApp implements IDesktopApp {
                 : NetworkManagerTexts.TICKS.with(ticks));
     }
 
+    /* The rest of the network's line: its id and how many nodes, after its name where it has one. */
     private String networkText() {
         if (data == null) {
             return "";
         }
-        return GameText.resolve(NetworkManagerTexts.NETWORK_LINE.with(data.networkId().isEmpty()
-                ? NetworkManagerTexts.NO_NETWORK.text() : Text.literal(data.networkId()),
-                data.nodes().size() - lostCount()));
+        // The Wireless tab counts the network's access points; every other tab its nodes.
+        final boolean points = tab == TAB_WIRELESS;
+        final int count = points ? wireless.points() : data.nodes().size() - lostCount();
+        if (!data.networkName().isEmpty()) {
+            return GameText.resolve((points ? NetworkWirelessTexts.NAMED_LINE : NetworkManagerTexts.NAMED_LINE)
+                    .with(data.networkId(), count));
+        }
+        return GameText.resolve((points ? NetworkWirelessTexts.NETWORK_LINE : NetworkManagerTexts.NETWORK_LINE)
+                .with(data.networkId().isEmpty() ? NetworkManagerTexts.NO_NETWORK.text()
+                        : Text.literal(data.networkId()), count));
+    }
+
+    /* The name its players gave the network, at the head of its line; empty for none. */
+    private String networkName() {
+        return data == null ? "" : data.networkName();
+    }
+
+    /* Opens the Rename network dialog with the network's name in it, all of it selected to be typed over. */
+    private void openRename() {
+        if (data == null || data.networkId().isEmpty()) {
+            return;
+        }
+        renameField.set(data.networkName());
+        renamePopup.open();
+        renamePopup.placeIn(lastX, lastY, lastW, lastH);
+        renamePopup.focus(renameField);
+        renameField.selectAll();
+    }
+
+    /* Names the network as typed; an empty name takes its name away. */
+    private void applyRename() {
+        PacketDistributor.sendToServer(new RenameNetworkPayload(host, NetworkNames.clean(renameField.edit())));
+        renamePopup.close();
+    }
+
+    private void layoutRename(final Popup p) {
+        final int cy = p.contentTop();
+        renameLabel.setBounds(p.x() + 6, cy + 2, p.width() - 12, 8);
+        renameField.setBounds(p.x() + 6, cy + 12, p.width() - 12, 12);
+        hintX = p.x() + 6;
+        hintY = cy + 28;
+        hintW = p.width() - 12;
+        final int by = p.bottom() - RENAME_BUTTON_H - 5;
+        renameCancel.setBounds(p.right() - 6 - DIALOG_BUTTON_W, by, DIALOG_BUTTON_W, RENAME_BUTTON_H);
+        renameOk.setBounds(p.right() - 6 - DIALOG_BUTTON_W * 2 - 4, by, DIALOG_BUTTON_W, RENAME_BUTTON_H);
+    }
+
+    /* The dialog's hint, wrapped to its width, under the name typed. */
+    private void renderRenameHint(final GuiGraphics g, final Font font) {
+        int lineY = hintY;
+        for (final FormattedText line : font.getSplitter().splitLines(
+                GameText.resolve(NetworkManagerTexts.RENAME_HINT), hintW, Style.EMPTY)) {
+            Draw.text(g, font, line.getString(), hintX, lineY, skin.dim(), skin.windowBg());
+            lineY += font.lineHeight;
+        }
+    }
+
+    /** The Rename network dialog: Enter names the network, as OK does. */
+    private final class RenamePopup extends Popup {
+
+        RenamePopup() {
+            super(GameText.resolve(NetworkManagerTexts.RENAME_TITLE), RENAME_W, RENAME_H);
+        }
+
+        @Override
+        public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                applyRename();
+                return true;
+            }
+            return super.keyPressed(key, scanCode, modifiers);
+        }
     }
 
     /* The words for those keys, in the player's language. */
@@ -902,6 +1023,9 @@ public final class NetworkManagerApp implements IDesktopApp {
         if (target == TAB_SERVICES) {
             services.request();
         }
+        if (target == TAB_WIRELESS) {
+            wireless.request();
+        }
         if (target == TAB_LOG && showingEvents) {
             events.request();
         }
@@ -950,6 +1074,8 @@ public final class NetworkManagerApp implements IDesktopApp {
         // The Services tab sits where every tab's content does: under the tabs and the network's line.
         services.layout(x + 6, y + 34, width - NetworkServicesLayout.WINDOW_PAD, height - 38,
                 data != null && tab == TAB_SERVICES, skin, font);
+        wireless.layout(x + 6, y + 34, width - NetworkServicesLayout.WINDOW_PAD, height - 38,
+                data != null && tab == TAB_WIRELESS, skin, font);
         root.render(g, ctx);
         if (graphW > 0) {
             renderCapacityGraph(g);
@@ -1022,8 +1148,15 @@ public final class NetworkManagerApp implements IDesktopApp {
         loadingLabel.setBounds(px, py + 4, pw, 8);
         waiting.setVisible(!ready);
         waiting.setBounds(px, py + 15, Math.min(pw, WAIT_W), 7);
+        // The network's name heads its line, the rest of it after; Rename... at its end, for a network to name.
+        final int nameW = lastFont == null || networkName().isEmpty() ? 0 : skin.textWidth(lastFont, networkName());
+        final boolean nameable = ready && !data.networkId().isEmpty();
+        nameLabel.setVisible(ready && nameW > 0);
+        nameLabel.setBounds(px, py, Math.min(nameW, pw), 8);
+        renameButton.setVisible(nameable);
+        renameButton.setBounds(px + pw - RENAME_BUTTON_W, py - 2, RENAME_BUTTON_W, RENAME_BUTTON_H);
         netLabel.setVisible(ready);
-        netLabel.setBounds(px, py, pw, 8);
+        netLabel.setBounds(px + nameW, py, Math.max(0, pw - nameW - (nameable ? RENAME_BUTTON_W + 4 : 0)), 8);
         final int top = py + 12;
         final int h = ph - 12;
 
@@ -1744,12 +1877,17 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     @Override
     public boolean modalActive() {
-        return detailPopup.isOpen() || services.modalOpen();
+        return renamePopup.isOpen() || detailPopup.isOpen() || services.modalOpen();
     }
 
     @Override
     public void renderModal(final GuiGraphics g, final Font font, final int x, final int y,
                             final int width, final int height, final int mouseX, final int mouseY) {
+        if (renamePopup.isOpen()) {
+            renamePopup.renderIn(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
+            renderRenameHint(g, font);
+            return;
+        }
         if (!detailPopup.isOpen()) {
             if (services.modalOpen()) {
                 services.renderModal(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
@@ -1784,7 +1922,7 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     private static int kindColor(final int kind) {
         return switch (kind) {
-            case NetworkNodeInfo.KIND_SERVER -> colours().server();
+            case NetworkNodeInfo.KIND_SERVER, NetworkNodeInfo.KIND_WAN_GATEWAY -> colours().server();
             case NetworkNodeInfo.KIND_SUBFRAME -> colours().subframe();
             case NetworkNodeInfo.KIND_PC -> colours().personalComputer();
             case NetworkNodeInfo.KIND_CRAFTING -> colours().crafting();
@@ -1862,9 +2000,26 @@ public final class NetworkManagerApp implements IDesktopApp {
         return dialog != null && dialog.keyPressed(key, scanCode, modifiers);
     }
 
-    /** The dialog that takes the window's clicks and keys while it is open: an Operation's detail or a service's. */
+    /* The network's name is typed in the Rename network dialog. */
+    @Override
+    public boolean takesTyping() {
+        return renamePopup.isOpen();
+    }
+
+    @Override
+    public boolean charTyped(final char c) {
+        return renamePopup.isOpen() && renamePopup.charTyped(c);
+    }
+
+    /**
+     * The dialog that takes the window's clicks and keys while it is open: the Rename network dialog, an Operation's
+     * detail or a service's.
+     */
     @Nullable
     private Popup openDialog() {
+        if (renamePopup.isOpen()) {
+            return renamePopup;
+        }
         return detailPopup.isOpen() ? detailPopup : services.openDialog();
     }
 

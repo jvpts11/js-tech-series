@@ -41,7 +41,8 @@ public final class PortBuckets {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide() && kind.resource() == PortKind.Resource.FLUID) {
-            FluidUtil.interactWithFluidHandler(player, hand, level, pos, side);
+            // A bucket is held to the port by hand, whichever face is clicked: only a pipe meets it on a drawn face.
+            FluidUtil.interactWithFluidHandler(player, hand, level, pos, null);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }

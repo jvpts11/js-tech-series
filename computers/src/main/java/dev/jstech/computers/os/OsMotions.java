@@ -270,12 +270,19 @@ public final class OsMotions {
             .build());
 
     /*
-     * Quince OS X and after: a window minimised pours into the Dock and back, menus fade in, an attached sheet slides
-     * down out of its window's title, and the busy disc turns eight pictures to the second.
+     * Quince OS X and after: a window minimised pours into the Dock in the genie, foot first, and back out the same
+     * way; a window opens from a little smaller as it comes clear, and closes shrinking a little as it fades; a
+     * program's icon leaps in the Dock while it starts; menus fade in, an attached sheet slides down out of its
+     * window's title, and the busy disc turns eight pictures to the second.
      */
     public static final DeclaredMotion QUINCE_X = declare("quince_x", MotionProfile.builder()
-            .kind(MotionKinds.WINDOW_MINIMIZE, zoomOut(500, "ease-in-cubic", MINIMIZE))
-            .kind(MotionKinds.WINDOW_RESTORE, zoomIn(500, "ease-out-cubic", MINIMIZE))
+            .kind(MotionKinds.WINDOW_MINIMIZE, genie(500, "linear", MINIMIZE, true))
+            .kind(MotionKinds.WINDOW_RESTORE, genie(500, "linear", MINIMIZE, false))
+            .kind(MotionKinds.WINDOW_OPEN, scale(180, "ease-out-cubic", ANIMATIONS, 0.85, 1.0)
+                    .with(OPACITY_FROM, 0.0))
+            .kind(MotionKinds.WINDOW_CLOSE, scale(150, "ease-in-cubic", ANIMATIONS, 1.0, 0.95)
+                    .with(OPACITY_TO, 0.0))
+            .kind(MotionKinds.DOCK_BOUNCE, loop(600, 12))
             .kind(MotionKinds.MENU_SHOW, appear(150, "linear", MENUS, false))
             .kind(MotionKinds.DIALOG_OPEN, slide(250, "ease-out-cubic", ANIMATIONS, 1.0))
             .kind(MotionKinds.SCENE_FADE, fade(300, "ease-out"))
@@ -368,6 +375,12 @@ public final class OsMotions {
 
     private static MotionSpec zoomIn(final int ms, final String easing, final String group) {
         return MotionSpec.of(MotionStyles.ZOOM, ms, IEasing.named(easing), group);
+    }
+
+    /* The genie: into the place that stands for the window with {@code out}, back out of it without. */
+    private static MotionSpec genie(final int ms, final String easing, final String group, final boolean out) {
+        final MotionSpec spec = MotionSpec.of(MotionStyles.GENIE, ms, IEasing.named(easing), group);
+        return out ? spec.with("out", 1) : spec;
     }
 
     /** The boot picture's colour giving way to the desktop; no box switches it off, the speed alone does. */

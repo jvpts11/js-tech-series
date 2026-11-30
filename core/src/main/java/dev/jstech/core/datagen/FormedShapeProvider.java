@@ -18,6 +18,7 @@ import dev.jstech.core.model.ModelData;
 import dev.jstech.core.multiblock.MultiblockPattern;
 import dev.jstech.core.multiblock.MultiblockPatterns;
 import dev.jstech.core.multiblock.shape.FormedPiece;
+import dev.jstech.core.multiblock.shape.FormedPort;
 import dev.jstech.core.multiblock.shape.FormedShape;
 import dev.jstech.core.multiblock.shape.FormedShapes;
 import dev.jstech.core.multiblock.shape.MeshCells;
@@ -65,6 +66,9 @@ public final class FormedShapeProvider implements DataProvider {
     /* What a model's pieces file is called after its model's file, and how it reads: {"pieces": [...]}. */
     private static final String PIECES_FILE = ".pieces.json";
     private static final Codec<List<FormedPiece>> PIECES = FormedPiece.CODEC.listOf().fieldOf("pieces").codec();
+    /* What a model's ports file is called after its model's file, and how it reads: {"ports": [...]}. */
+    private static final String PORTS_FILE = ".ports.json";
+    private static final Codec<List<FormedPort>> PORTS = FormedPort.CODEC.listOf().fieldOf("ports").codec();
 
     public FormedShapeProvider(final PackOutput output, final ModContent content, final ExistingFileHelper files) {
         this.paths = output.createPathProvider(PackOutput.Target.DATA_PACK, "formed_shape");
@@ -217,7 +221,37 @@ public final class FormedShapeProvider implements DataProvider {
         }
         final Map<Long, int[]> cells = boxes(solid, origin, split, filled);
         return new FormedShape(FormedShapes.patternOrigin(), apart, cells, FormedShapes.aboardDeclared(id),
-                pieces(model));
+                pieces(model), ports(model));
+    }
+
+    /*
+     * The ports {@code model} draws on its blocks' faces, as the file beside its model's file holds them,
+     * {@code <file>.ports.json}, written by the program that drew them; none where it has no such file.
+     */
+    private List<FormedPort> ports(final DeclaredModel model) {
+        final ResourceLocation beside = beside(model, PORTS_FILE);
+        if (!this.files.exists(beside, PackType.CLIENT_RESOURCES)) {
+            return List.of();
+        }
+        final double scale = model.definition().detail().scale();
+        try (Reader in = new InputStreamReader(this.files.getResource(beside, PackType.CLIENT_RESOURCES).open(),
+                StandardCharsets.UTF_8)) {
+            return PORTS.parse(JsonOps.INSTANCE, JsonParser.parseReader(in)).getOrThrow(problem ->
+                    DeclarationError.of(model.id().getNamespace(), "the ports file " + beside, "does not read: "
+                            + problem, "write it again from the program that drew the model"))
+                    .stream().map(port -> port.scaled(scale)).toList();
+        } catch (final IOException e) {
+            throw new UncheckedIOException("the ports file " + beside + " could not be read", e);
+        }
+    }
+
+    /* The file beside {@code model}'s own, named after it with {@code ending} in place of its extension. */
+    private static ResourceLocation beside(final DeclaredModel model, final String ending) {
+        final ResourceLocation file = ResourceLocation.parse(model.definition().model());
+        final String path = file.getPath();
+        final int dot = path.lastIndexOf('.');
+        return ResourceLocation.fromNamespaceAndPath(file.getNamespace(),
+                (dot < 0 ? path : path.substring(0, dot)) + ending);
     }
 
     /*
@@ -226,11 +260,7 @@ public final class FormedShapeProvider implements DataProvider {
      */
     private List<FormedPiece> pieces(final DeclaredModel model) {
         final List<FormedPiece> out = new ArrayList<>(FormedShapes.piecesDeclared(model.id()));
-        final ResourceLocation file = ResourceLocation.parse(model.definition().model());
-        final String path = file.getPath();
-        final int dot = path.lastIndexOf('.');
-        final ResourceLocation beside = ResourceLocation.fromNamespaceAndPath(file.getNamespace(),
-                (dot < 0 ? path : path.substring(0, dot)) + PIECES_FILE);
+        final ResourceLocation beside = beside(model, PIECES_FILE);
         if (!this.files.exists(beside, PackType.CLIENT_RESOURCES)) {
             return out;
         }

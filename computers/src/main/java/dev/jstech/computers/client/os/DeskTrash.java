@@ -83,6 +83,24 @@ final class DeskTrash {
         });
     }
 
+    /**
+     * Deletes the system's own files or a program's at those paths, for good, once the player says yes to the warning
+     * a system gave about its files: they come back only when the system or the program is installed again.
+     */
+    static void deleteSystem(final BlockPos host, final List<String> paths, final String system) {
+        if (paths.isEmpty()) {
+            return;
+        }
+        final Text question = paths.size() == 1 ? TrashTexts.SYSTEM_ONE.with(nameOf(paths.getFirst()), system)
+                : TrashTexts.SYSTEM_MANY.with(paths.size(), system);
+        ActiveDesktop.ask(GameText.resolve(TrashTexts.DELETE_FILE), GameText.resolve(question), () -> {
+            for (final String path : paths) {
+                PacketDistributor.sendToServer(new DeleteFilePayload(host, path));
+            }
+            FilesApps.diskChanged();
+        });
+    }
+
     /** Whether a path is somewhere a trash cannot reach: a medium in a drive, or another machine's share. */
     static boolean outsideTheDisk(final String path) {
         return path.startsWith("media:") || path.startsWith("net:");

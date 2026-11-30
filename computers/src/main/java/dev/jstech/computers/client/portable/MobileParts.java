@@ -95,9 +95,9 @@ final class MobileParts {
         };
     }
 
-    /** The access point the device is linked through, or the words for none. */
+    /** The Wi-Fi the device is on, by its name, or the words for none. */
     static String accessPoint(final MobileFrame f) {
-        return f.link() == null ? MobileTexts.say(MobileTexts.NOT_CONNECTED) : f.link().accessPoint();
+        return f.link() == null ? MobileTexts.say(MobileTexts.NOT_CONNECTED) : f.link().shownName();
     }
 
     /** The network the device is on, by its short id, or the words for none. */

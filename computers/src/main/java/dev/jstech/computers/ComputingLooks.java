@@ -11,6 +11,7 @@ import dev.jstech.computers.block.AccessPointBlock;
 import dev.jstech.computers.block.IComputerCase;
 import dev.jstech.computers.block.MainframeBlock;
 import dev.jstech.computers.block.SupercomputerRackBlock;
+import dev.jstech.computers.block.WanGatewayBlock;
 import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.blockentity.AsicBlockEntity;
 import dev.jstech.computers.blockentity.ChargingDockBlockEntity;
@@ -56,7 +57,8 @@ public final class ComputingLooks {
                     ? block.cabinetModel() : mainframe(mainframe.cabinetEra()));
     /** The WAN Gateway Computer's cabinets, by era, beside the Mainframe's; they share the roof fans' animation. */
     public static final GeoLook<WanGatewayBlockEntity> WAN_GATEWAY = GeoLook.of(JsComputers.MODID, "mainframe",
-            "wan_gateway", gateway -> wanGateway(gateway.cabinetEra()));
+            "wan_gateway", gateway -> gateway.getBlockState().getBlock() instanceof WanGatewayBlock block
+                    ? block.cabinetModel() : wanGateway(gateway.cabinetEra()));
     /** The Mining Computer's open frames, by era: the Transition's, the Standard's and the Advanced's. */
     public static final GeoLook<MiningComputerBlockEntity> MINING_COMPUTER = GeoLook.of(JsComputers.MODID,
             "mining_computer", "mining_computer", rig -> miningComputer(rig.rigEra()));

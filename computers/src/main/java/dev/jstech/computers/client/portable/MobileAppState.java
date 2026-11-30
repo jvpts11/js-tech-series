@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.portable;
 
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.core.text.Text;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,6 +42,9 @@ public final class MobileAppState {
     private int walletPage;
     private String walletTo = "";
     private String walletAmount = "";
+    /* The Wi-Fi network whose password is asked, by its id, and what has been typed of it. */
+    private String wifiAsked = "";
+    private String wifiPassword = "";
 
     /** The tabs of the network app. */
     public static final int STOCK = 0;
@@ -254,11 +258,37 @@ public final class MobileAppState {
             case WALLET_AMOUNT -> walletAmount = walletAmount.length() < MOST_AMOUNT
                     && (Character.isDigit(letter) || letter == '.' && walletAmount.indexOf('.') < 0)
                     ? walletAmount + letter : walletAmount;
+            case WIFI_PASSWORD -> wifiPassword = wifiPassword.length() < NetworkWifi.MOST_PASSWORD
+                    ? wifiPassword + letter : wifiPassword;
             case NONE -> {
                 return false;
             }
         }
         return true;
+    }
+
+    /** The Wi-Fi network picked to join, by its id, whose password is being asked; empty when none is. */
+    public String wifiAsked() {
+        return wifiAsked;
+    }
+
+    /** What has been typed of the password of the Wi-Fi picked. */
+    public String wifiPassword() {
+        return wifiPassword;
+    }
+
+    /** Asks for the password of the Wi-Fi of {@code network}, by its id, the field taking the keys. */
+    public void askWifi(final String network) {
+        wifiAsked = network;
+        wifiPassword = "";
+        typing = Field.WIFI_PASSWORD;
+    }
+
+    /** Leaves the password asked, joined or not. */
+    public void closeWifi() {
+        wifiAsked = "";
+        wifiPassword = "";
+        typing = Field.NONE;
     }
 
     /** Takes the last letter of what is being typed; false when nothing is. */
@@ -269,6 +299,8 @@ public final class MobileAppState {
             case WALLET_TO -> walletTo = walletTo.isEmpty() ? walletTo : walletTo.substring(0, walletTo.length() - 1);
             case WALLET_AMOUNT -> walletAmount = walletAmount.isEmpty() ? walletAmount
                     : walletAmount.substring(0, walletAmount.length() - 1);
+            case WIFI_PASSWORD -> wifiPassword = wifiPassword.isEmpty() ? wifiPassword
+                    : wifiPassword.substring(0, wifiPassword.length() - 1);
             case NONE -> {
                 return false;
             }
@@ -305,6 +337,10 @@ public final class MobileAppState {
             walletPage(WALLET_MAIN);
             return true;
         }
+        if (!wifiAsked.isEmpty()) {
+            closeWifi();
+            return true;
+        }
         return false;
     }
 
@@ -334,6 +370,7 @@ public final class MobileAppState {
         SEARCH,
         MESSAGE,
         WALLET_TO,
-        WALLET_AMOUNT
+        WALLET_AMOUNT,
+        WIFI_PASSWORD
     }
 }

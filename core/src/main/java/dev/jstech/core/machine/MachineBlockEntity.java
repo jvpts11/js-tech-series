@@ -56,6 +56,9 @@ import dev.jstech.core.multiblock.Orientation;
 import dev.jstech.core.multiblock.PortKind;
 import dev.jstech.core.multiblock.PortProducts;
 import dev.jstech.core.multiblock.hands.StructureHands;
+import dev.jstech.core.multiblock.shape.FormedPlace;
+import dev.jstech.core.multiblock.shape.FormedPort;
+import dev.jstech.core.multiblock.shape.FormedShapes;
 import dev.jstech.core.physics.Physics;
 import dev.jstech.core.physics.PhysicsMath;
 import dev.jstech.core.signal.ISignalOutput;
@@ -362,11 +365,32 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
         return withStructure(effect()).recipesAtOnce();
     }
 
+    /**
+     * Whether the port of its structure at {@code part} meets what stands against its side {@code side}, a pipe, a
+     * cable or another machine: only on the faces its formed model draws it on, where the model declares its ports
+     * ({@link FormedPort}), so nothing joins a port through the face beside the one drawn; on every side otherwise,
+     * and always when asked of no side.
+     */
+    @ApiStatus.Experimental
+    public boolean portMeets(final BlockPos part, final @Nullable Direction side) {
+        if (side == null) {
+            return true;
+        }
+        final List<FormedPort.Spot> drawn = portsDrawn(part);
+        return drawn.isEmpty() || drawn.stream().anyMatch(spot -> spot.face() == side);
+    }
+
+    /** Where its formed model draws the port at {@code part} on the face {@code side}, if it declares it. */
+    @Override
+    public Optional<FormedPort.Spot> portSpot(final BlockPos part, final Direction side) {
+        return portsDrawn(part).stream().filter(spot -> spot.face() == side).findFirst();
+    }
+
     /** The items a port of its structure takes in or gives out: the slots of the port's group. */
     @Override
     public @Nullable IItemHandler itemPort(final PortKind kind, final BlockPos part, final @Nullable Direction side) {
         final int group = portGroup(part);
-        if (group < 0) {
+        if (group < 0 || !portMeets(part, side)) {
             return null;
         }
         return new FaceItemHandler(kind.input() ? itemsIn(group) : itemsOut(group),
@@ -378,7 +402,8 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
     public @Nullable IFluidHandler fluidPort(final PortKind kind, final BlockPos part,
                                              final @Nullable Direction side) {
         final int group = portGroup(part);
-        final IFluidHandler tanks = group < 0 ? null : kind.input() ? fluidsIn(group) : fluidsOut(group);
+        final IFluidHandler tanks = group < 0 || !portMeets(part, side) ? null
+                : kind.input() ? fluidsIn(group) : fluidsOut(group);
         if (tanks == null) {
             return null;
         }
@@ -392,7 +417,7 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
     @Override
     public @Nullable IEnergyStorage energyPort(final PortKind kind, final BlockPos part,
                                                final @Nullable Direction side) {
-        if (portGroup(part) < 0) {
+        if (portGroup(part) < 0 || !portMeets(part, side)) {
             return null;
         }
         final EnergyStore store = power.portStore();
@@ -405,14 +430,14 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
     @Override
     public @Nullable IEnergyPort energyClassPort(final PortKind kind, final BlockPos part,
                                                  final @Nullable Direction side) {
-        return portGroup(part) < 0 ? null : power.portStore();
+        return portGroup(part) < 0 || !portMeets(part, side) ? null : power.portStore();
     }
 
     /** What a port of its structure takes in or gives out of a state of matter. */
     @Override
     public @Nullable IMatterHandler matterPort(final PortKind kind, final BlockPos part,
                                                final @Nullable Direction side) {
-        final IMatterHandler whole = portGroup(part) < 0 || kind.state().isEmpty() ? null
+        final IMatterHandler whole = portGroup(part) < 0 || kind.state().isEmpty() || !portMeets(part, side) ? null
                 : matterHandler(kind.state().get());
         if (whole == null) {
             return null;
@@ -435,7 +460,7 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
     /** Its casing's heat, through a heat port of its structure, for a machine that makes heat. */
     @Override
     public @Nullable IHeatPort heatPort(final BlockPos part, final @Nullable Direction side) {
-        return portGroup(part) < 0 ? null : HeatPorts.port(this, null);
+        return portGroup(part) < 0 || !portMeets(part, side) ? null : HeatPorts.port(this, null);
     }
 
     /** A redstone port of its structure that reads heard {@code signal}; it answers the strongest it hears. */
@@ -1240,6 +1265,21 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
     /* The group of the port at {@code part} of its formed structure, or -1 when it has none there. */
     private int portGroup(final BlockPos part) {
         return structure == null ? -1 : structure.groupOf(part);
+    }
+
+    /*
+     * The ports its formed model draws on the faces of its structure's block at {@code part}, as the structure stands;
+     * none while it is not formed, or for a model that declares no ports.
+     */
+    private List<FormedPort.Spot> portsDrawn(final BlockPos part) {
+        final Optional<Orientation> standing = structure == null ? Optional.empty() : structure.orientation();
+        if (standing.isEmpty() || level == null) {
+            return List.of();
+        }
+        final Optional<FormedPlace> place = FormedShapes.place(structure.shape(),
+                FormedShapes.ORIENTATIONS.indexOf(standing.get()), worldPosition, part);
+        return place.flatMap(at -> FormedShapes.get(level, at.model()).map(shape -> shape.portsOn(at)))
+                .orElse(List.of());
     }
 
     /* What its Sides tab sets: what it says goes in and out of it, and heat when it makes heat. */

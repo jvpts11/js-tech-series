@@ -23,6 +23,8 @@ import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.QuinceFamily;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.audio.Audio;
@@ -117,6 +119,11 @@ public final class BootRunner {
         if (was == BootManager.GRUB && next.manager() == BootManager.KICKMGR && !next.isEmpty()) {
             phases.beginMenu(level.getGameTime(), MENU_TICKS, next.manager());
             showMenu(machine, level, pos);
+            return;
+        }
+        // A system chosen at the menu is looked at as one started on its own: one missing what it needs stops there.
+        if (machine.hasOs() && !SystemIntegrity.check(machine).whole()) {
+            phases.halt();
             return;
         }
         phases.beginBoot();
@@ -229,6 +236,13 @@ public final class BootRunner {
         machine.settleLiveSession();
         // Each disk opens the partition it starts, before anything asks what system the machine runs.
         machine.openBootPartitions();
+        // The logs, temporary files and prefetches a player deleted are written again as the system comes up.
+        final OsDef starting = machine.installedOs();
+        final ItemStack systemDisk = machine.systemDisk();
+        if (starting != null && systemDisk != null && !systemDisk.isEmpty()) {
+            RemovedFiles.restoreLogs(systemDisk, starting.platform(), QuinceFamily.classic(starting.familyRank())
+                    && starting.platform() == Platform.QUINCE);
+        }
         machine.setBootedDesktopId(desktopAtBoot(machine));
         /*
          * A machine with nothing to boot ends its self-test on the era's own failure and stays there, the way
@@ -331,9 +345,13 @@ public final class BootRunner {
         }
     }
 
-    /* Whether the machine's own system is one to start: installed, with its folder still on the disk. */
+    /*
+     * Whether the machine's own system is one to start: installed, and whole. One missing a file its start needs is
+     * passed over for a medium in a drive, as a firmware goes to the next device; it started anyway before, with a
+     * disc in the drive.
+     */
     private static boolean systemToBoot(final IOsHost machine, final SystemIntegrity.Result health) {
-        return machine.hasOs() && health.state() != SystemIntegrity.State.NO_SYSTEM;
+        return machine.hasOs() && health.whole();
     }
 
     /** Stops at the boot manager when it has something to ask and the player wants it, and boots otherwise. */

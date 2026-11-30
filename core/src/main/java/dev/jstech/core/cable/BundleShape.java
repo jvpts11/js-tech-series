@@ -69,7 +69,15 @@ public final class BundleShape {
 
     /** How the {@code strands} of one block lie, in the order given; each piece and plug names its strand by index. */
     public static BundleShape of(final List<Strand> strands) {
-        return new Layout(strands).build();
+        return of(strands, List.of());
+    }
+
+    /**
+     * How the {@code strands} of one block lie, a wire plugging alone into a device on a face of {@code spots} ending
+     * on the port drawn there rather than at the face's middle.
+     */
+    public static BundleShape of(final List<Strand> strands, final List<Spot> spots) {
+        return new Layout(strands, spots).build();
     }
 
     /** Every box drawn: the wires' jackets and rings, and the junction box's housing when there is one. */
@@ -185,6 +193,27 @@ public final class BundleShape {
     }
 
     /**
+     * Where a port is drawn on the device beyond a face, off the face's middle, as the device's model has it: a wire
+     * plugging into it alone ends there, its plug on the port.
+     *
+     * @param face   the face the device is beyond
+     * @param across how far the port is from the middle of the face across, in pixels, along the face's first axis
+     * @param up     how far it is from the middle of the face up, in pixels, along the face's second axis
+     */
+    public record Spot(int face, double across, double up) {
+
+        /**
+         * The spot on {@code face} of the port whose middle is at {@code (x, y, z)} pixels from the block's middle:
+         * its place along the face's own axis, the port's depth, does not count.
+         */
+        public static Spot of(final int face, final double x, final double y, final double z) {
+            final double[] at = {x, y, z};
+            final int[] across = ACROSS[AXIS[face]];
+            return new Spot(face, at[across[0]], at[across[1]]);
+        }
+    }
+
+    /**
      * An axis-aligned box in pixels of the block.
      */
     public record Box(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
@@ -238,8 +267,13 @@ public final class BundleShape {
         private final List<Piece> pieces = new ArrayList<>();
         private final List<Plug> plugs = new ArrayList<>();
         private final List<List<Box>> reach = new ArrayList<>();
+        /* Where a port is drawn on the device beyond each face, across and up; null where at its middle. */
+        private final double[][] spots = new double[FACES][];
 
-        Layout(final List<Strand> strands) {
+        Layout(final List<Strand> strands, final List<Spot> spots) {
+            for (final Spot spot : spots) {
+                this.spots[spot.face()] = new double[] {spot.across(), spot.up()};
+            }
             this.strands = List.copyOf(strands);
             for (final Strand strand : this.strands) {
                 for (int face = 0; face < FACES; face++) {
@@ -259,7 +293,9 @@ public final class BundleShape {
                 moves |= !settle(strand, point);
                 points.add(point);
             }
-            final boolean junction = this.strands.size() > 1 && (moves || anyCross(points));
+            // A wire alone that has to change place inside the block, to end on a port drawn off its face's middle,
+            // does so in a junction box, as wires sharing a block do.
+            final boolean junction = moves || this.strands.size() > 1 && anyCross(points);
             if (junction) {
                 junction();
             } else {
@@ -279,10 +315,14 @@ public final class BundleShape {
             return new BundleShape(this.pieces, this.plugs, this.reach, junction);
         }
 
-        /* Where the wire crosses {@code face}: the middle when it crosses that face alone, its lane when it shares. */
+        /*
+         * Where the wire crosses {@code face}: the middle when it crosses that face alone, or the port drawn there when
+         * it plugs into a device that says where it drew it; its lane when it shares.
+         */
         private double[] facePoint(final Strand strand, final int face) {
             if (this.crossing[face] < 2) {
-                return new double[] {0.0, 0.0};
+                return this.spots[face] != null && (strand.plugs() & 1 << face) != 0 ? this.spots[face].clone()
+                        : new double[] {0.0, 0.0};
             }
             return new double[] {strand.lane().across() * Lane.PITCH, strand.lane().up() * Lane.PITCH};
         }

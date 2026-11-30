@@ -9,6 +9,7 @@ package dev.jstech.computers.os.disk;
 
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.DriveVolumes;
@@ -128,7 +129,10 @@ public final class ZfsMirrors {
             FilesystemContents now = volume.getOrDefault(ComputingComponents.FILESYSTEM.get(),
                     FilesystemContents.EMPTY);
             for (final StoredFile file : new ArrayList<>(store.corruptedFiles().files().values())) {
-                now = now.with(file);
+                // A file the system makes itself comes back by the system making it again.
+                if (!RemovedFiles.giveBack(volume, file.path())) {
+                    now = now.with(file);
+                }
                 store.settleFile(file.path());
                 weight += file.weight(DiskFilesystem.eraOf(volume));
             }

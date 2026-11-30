@@ -56,7 +56,7 @@ class FileTypeTest {
          * its next start which file it wanted and will not run.
          */
         final java.util.Set<FileType> virtual = java.util.EnumSet.of(FileType.DAT, FileType.EXE, FileType.SH,
-                FileType.PKG, FileType.INF, FileType.BIN, FileType.INI, FileType.FON);
+                FileType.PKG, FileType.INF, FileType.BIN, FileType.INI, FileType.FON, FileType.DLL);
         for (FileType t : FileType.values()) {
             assertEquals(virtual.contains(t), t.virtualProjection(), t + " virtual");
             if (virtual.contains(t)) assertFalse(t.userEditable(), t + " must not be editable");

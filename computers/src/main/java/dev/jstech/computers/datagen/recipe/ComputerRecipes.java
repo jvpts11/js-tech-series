@@ -320,6 +320,10 @@ final class ComputerRecipes {
             final Item mainframe = item("quince_mainframe_" + era.path());
             made(output, era, mainframe, aluminiumPlate(), 16, caseFan(era), 4, board(era), 2, wire, 8,
                     Items.GLASS_PANE, 2, mouldedFor(output, mainframe, polycarbonate(), 2), 1);
+            // Quince's gateway is the era's gateway in aluminium, its moulded bezel its own, as the Mainframe's is.
+            final Item gateway = item("quince_wan_gateway_" + era.path());
+            made(output, era, gateway, aluminiumPlate(), 20, caseFan(era), 4, board(era), 2, wire, 8,
+                    controller(era), 4, Items.GLASS_PANE, 2, mouldedFor(output, gateway, polycarbonate(), 2), 1);
         }
         // A qServe is a 1U of aluminium: its chassis, then the chassis with its fans and its rails, as a server is.
         final int[] qserveDrives = {0, 4, 3, 3, 4};

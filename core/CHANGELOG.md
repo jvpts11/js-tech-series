@@ -580,6 +580,16 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   an empty item inlet. `PortBuckets.use` moves a liquid container's liquid through a machine's port, a full one into an
   inlet and an empty one from an outlet, and takes the click so the container is never used on the world beside the
   port; `MultiblockPortBlock` uses it. Experimental.
+- Pointers, the genie, ports where they are drawn and network names: J's Core's API is at version 108.
+  `PointerShape` is the shape a desktop's pointer takes over what is under it, asked for by what draws hovered (a
+  text field, a graph that is dragged about, a link) and read once the frame is drawn; `TextField.setMasked` shows a
+  field's text as dots, as a password's. `MotionStyles.GENIE` pours a window into the place that stands for it, foot
+  first, and `MotionKinds.DOCK_BOUNCE` is a starting program's icon leaping in a dock. A formed model's ports are
+  data: `FormedPort`, read from the file beside the model, with `FormedShape.ports` and `portsOn`,
+  `IMultiblockPortHost.portSpot` and `MachineBlockEntity.portMeets`, say which faces of which block meet a port and
+  where on the face it is drawn; `BundleShape.Spot` and `CableDrawing.spots` end a lone wire on that port.
+  `ModelBuilder.adaptToMesh`, taken by `FormedShapes.declare`, and `FormedShapes.adaptsToMesh` say whether a formed
+  model's blocks take its mesh's shapes. `NetworkNames` keeps the names players give their networks. Experimental.
 - What a multiblock asks as it forms: J's Core's API is at version 107. `MachineStructure.formsOnlyWhen` gives
   a multiblock a check its shape cannot make, asked as it forms and never again once formed, as a room that must be
   clear then and may fill afterwards; what it finds wrong shows as the shape's own failures do. Experimental.
@@ -2989,6 +2999,19 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - A machine's gas outlet shows what its outputs hold alone, and its gas inlet what its inputs hold: the
   Chemical Reactor's outlet showed the gas waiting in its input too, which it cannot give, so an Import Bus on it would
   ask for that gas and take nothing.
+- Holding a cable, a click on a wire lays cable: it no longer went on through a port piece's arm into the
+  machine behind it and opened the machine.
+- A pipe whose end was let go joins the pipe beside it from both sides at once, where one side took the join
+  and the other stayed half joined until it was touched.
+- A cable bending through a block draws its corner mitred, where its two arms ran into each other.
+- A pipe or a cable meets a machine only at a face where the machine's model draws a port, and ends on the
+  port where it is drawn, off the middle of the face when the port is; it no longer joined a block beside the port. A
+  bucket held to a port still pours on any face of it.
+- A machine's slots keep the number its kind declares when it loads, where a packaging line's terminal lost
+  slots and threw an error.
+- A multiblock's blocks are whole blocks unless its declaration asks for its mesh's shapes, which only the
+  structures walked through or worked by their pieces do (the ships, the landing pads, the CRC, the shipyard): a
+  production machine is aimed at and hit as whole blocks again.
 
 ## [0.5.3a] - 2026-11-04
 

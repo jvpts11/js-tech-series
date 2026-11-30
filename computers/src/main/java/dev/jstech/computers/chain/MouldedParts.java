@@ -78,6 +78,10 @@ public final class MouldedParts {
             bezel(HardwareEra.TRANSITION, "transition_monitor").named("Bezel (Transition Monitor)"),
             bezel(HardwareEra.STANDARD, "monitor").named("Bezel (Monitor)"),
             bezel(HardwareEra.ADVANCED, "color_monitor").named("Bezel (Color Monitor)"),
+            bezel(HardwareEra.LEGACY, "quince_legacy_monitor").named("Bezel (Quince Display, Legacy)"),
+            bezel(HardwareEra.TRANSITION, "quince_transition_monitor").named("Bezel (Quince Display, Transition)"),
+            bezel(HardwareEra.STANDARD, "quince_standard_monitor").named("Bezel (Quince Display, Standard)"),
+            bezel(HardwareEra.ADVANCED, "quince_advanced_monitor").named("Bezel (Quince Display, Advanced)"),
             bezel(HardwareEra.VINTAGE, "vintage_mainframe").named("Bezel (Vintage Mainframe)"),
             bezel(HardwareEra.LEGACY, "legacy_mainframe").named("Bezel (Legacy Mainframe)"),
             bezel(HardwareEra.TRANSITION, "transition_mainframe").named("Bezel (Transition Mainframe)"),
@@ -86,6 +90,12 @@ public final class MouldedParts {
             bezel(HardwareEra.TRANSITION, "quince_mainframe_transition").named("Bezel (Quince Mainframe, Transition)"),
             bezel(HardwareEra.STANDARD, "quince_mainframe_standard").named("Bezel (Quince Mainframe, Standard)"),
             bezel(HardwareEra.ADVANCED, "quince_mainframe_advanced").named("Bezel (Quince Mainframe, Advanced)"),
+            bezel(HardwareEra.TRANSITION, "quince_wan_gateway_transition")
+                    .named("Bezel (Quince WAN Gateway Computer, Transition)"),
+            bezel(HardwareEra.STANDARD, "quince_wan_gateway_standard")
+                    .named("Bezel (Quince WAN Gateway Computer, Standard)"),
+            bezel(HardwareEra.ADVANCED, "quince_wan_gateway_advanced")
+                    .named("Bezel (Quince WAN Gateway Computer, Advanced)"),
             bezel(HardwareEra.VINTAGE, "vintage_server_rack").named("Bezel (Vintage Server Rack)"),
             bezel(HardwareEra.LEGACY, "legacy_server_rack").named("Bezel (Legacy Server Rack)"),
             bezel(HardwareEra.TRANSITION, "transition_server_rack").named("Bezel (Transition Server Rack)"),

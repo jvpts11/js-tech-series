@@ -116,7 +116,7 @@ public final class ShipLandingBlocks {
     public static final DeclaredModel MODEL = SpaceContent.CONTENT.model("ship_pad/ship_pad")
             .file("jsmodels/ship_pad/ship_pad.gltf")
             .texture("textures/models/ship_pad/ship_pad.png")
-            .formedFrom(PAD_ID).register();
+            .formedFrom(PAD_ID).adaptToMesh(true).register();
     /** The pad's second build: its plates laid flat on the ground in an octagon round its terminal. */
     public static final ResourceLocation FLAT_ID = ResourceLocation.fromNamespaceAndPath(JsSpace.MODID,
             "ship_pad_flat");
@@ -125,7 +125,7 @@ public final class ShipLandingBlocks {
     public static final DeclaredModel FLAT_MODEL = SpaceContent.CONTENT.model("ship_pad/ship_pad_flat")
             .file("jsmodels/ship_pad/ship_pad_flat.gltf")
             .texture("textures/models/ship_pad/ship_pad_flat.png")
-            .formedFrom(FLAT_ID).register();
+            .formedFrom(FLAT_ID).adaptToMesh(true).register();
     /** The runway beacon, facing the way its runway runs. */
     public static final BlockEntry<RunwayBeaconBlock> BEACON = SpaceContent.CONTENT.block("runway_beacon",
                     RunwayBeaconBlock::new).named("Runway Beacon")

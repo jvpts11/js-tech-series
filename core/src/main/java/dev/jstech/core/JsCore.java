@@ -232,6 +232,7 @@ import dev.jstech.core.notification.Notifications;
 import dev.jstech.core.jstechseries.operation.OperationSettings;
 import dev.jstech.core.jstechseries.operation.OperationTypeRegistry;
 import dev.jstech.core.jstechseries.operation.RegisterOperationTypesEvent;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.persistence.NetworkRegistry;
 import dev.jstech.core.jstechseries.tier.Eras;
 import dev.jstech.core.jstechseries.tier.SeriesAxes;
@@ -569,9 +570,10 @@ public final class JsCore {
         // The kinds of component a screen's file may hold, before any file is read.
         CoreElements.declare();
         ControlElements.declare();
-        // What the Core keeps with a world: each dimension's data networks, the wear of its pipes, the capsules in its
-        // tubes, and the ledger of its recordings.
+        // What the Core keeps with a world: each dimension's data networks and the names players give them, the wear
+        // of its pipes, the capsules in its tubes, and the ledger of its recordings.
         CoreStates.register(NetworkRegistry.NETWORKS);
+        CoreStates.register(NetworkNames.NAMES);
         LineWear.declare();
         CapsuleTransit.declare();
         CapsuleTransit.listen();

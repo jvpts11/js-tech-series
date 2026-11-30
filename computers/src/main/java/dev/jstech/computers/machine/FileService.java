@@ -238,8 +238,11 @@ public final class FileService {
             }
             for (final InstallerLayout.Entry e : ProgramFilesProjection.list(host, target)) {
                 if (seen.add(FsPaths.fileName(e.path()))) {
+                    // A generated folder stays put; a generated file is the player's to delete.
                     entries.add(new ICliComputer.FsEntry(FsPaths.fileName(e.path()),
-                            e.directory() ? "" : e.type().extension(), 0L, true, e.directory(), 0L));
+                            e.directory() ? "" : e.type().extension(),
+                            e.directory() ? 0L : ProgramFilesProjection.weightOf(host, e.path()), e.directory(),
+                            e.directory(), 0L));
                 }
             }
         }
@@ -414,7 +417,12 @@ public final class FileService {
         if (isDat) {
             return ICliComputer.FsResult.fail(DAT_UNDELETABLE.with(path));
         }
-        if (!DiskFilesystem.delete(drive.disk(), real)) {
+        final boolean stored = DiskFilesystem.delete(drive.disk(), real);
+        // A file the system or a program generates on the system disk is the player's to delete too.
+        final IOsHost host = this.osHost();
+        final boolean generated = host != null && drive.drive() == 'C'
+                && ProgramFilesProjection.remove(host, drive.disk(), real);
+        if (!stored && !generated) {
             return ICliComputer.FsResult.fail(NOT_FOUND.with(path));
         }
         // The delete changed what the drive's stack carries; the owner keeps it.

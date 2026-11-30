@@ -11,10 +11,14 @@ import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.boot.SystemIntegrity;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.fs.StoredFile;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.registry.ComputingComponents;
 import java.util.ArrayList;
 import java.util.List;
@@ -94,6 +98,20 @@ public final class DiskCorruption {
         }
         if (hit) {
             disk.set(ComputingComponents.FILESYSTEM.get(), files);
+        }
+        // The files the system makes itself go too, put aside on the volume until a Defrag gives them back.
+        for (final ResourceLocation id : OsDisks.systemsOn(disk).ids()) {
+            final OsDef os = OsRegistry.getOs(id);
+            if (os == null) {
+                continue;
+            }
+            final boolean classic = os.platform() == Platform.QUINCE && QuinceFamily.classic(os.familyRank());
+            for (final SystemTree.SystemFile file : SystemTree.files(os.platform(), classic)) {
+                if (random.nextDouble() < share && RemovedFiles.remove(disk, file.path())) {
+                    volume.corruptFile(new StoredFile(file.path(), file.type(), "", 0L));
+                    hit = true;
+                }
+            }
         }
         return hit;
     }

@@ -159,7 +159,10 @@ public final class ThermalGameTests {
                 .thenSucceed();
     }
 
-    /** With no cooler and no fans it heats up and throttles to hold 90 °C: its capacity and its clock fall. */
+    /**
+     * Its processor cooled but its fans out and a second graphics card in, its case cools less than it makes: it heats
+     * up and throttles to hold 90 °C, its capacity and its clock falling.
+     */
     @GameTest(template = ARENA)
     public static void heat_throttlesAMachineItsCoolingFallsShortOf(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
@@ -168,6 +171,12 @@ public final class ThermalGameTests {
                 .thenExecuteAfter(SETTLE, () -> {
                     cool.set(pc.capacity());
                     uncool(pc);
+                    final ItemStackHandler hw = pc.getHardware();
+                    hw.setStackInSlot(pc.hardwareLayout().coolerStart(),
+                            stack(CoolingItems.STANDARD_STOCK_COOLER.get()));
+                    hw.setStackInSlot(PersonalComputerBlockEntity.PSU_SLOT, stack(HardwareItems.PSU_1600P.get()));
+                    hw.setStackInSlot(PersonalComputerBlockEntity.GPU_SLOTS_START + 1,
+                            stack(ComputingModule.GPU_HD_7970.get()));
                 })
                 .thenExecuteAfter(1, pc::settleHeat)
                 .thenExecuteAfter(1, () -> {
@@ -176,9 +185,29 @@ public final class ThermalGameTests {
                     helper.assertTrue(pc.heatClock() < 1.0 && pc.capacity() < cool.get(),
                             "its clock and its capacity fall: " + pc.heatClock() + ", " + pc.capacity() + " of "
                                     + cool.get());
-                    helper.assertTrue(thermal.bareProcessors() == 1 && thermal.lack() == ThermalState.Lack.BARE,
-                            "its screen says the processor has no cooler: " + thermal);
+                    helper.assertTrue(thermal.bareProcessors() == 0, "its processor is cooled: " + thermal);
                     helper.assertTrue(pc.isRunning(), "a throttled machine runs on");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A processor under no cooler has nothing to take its heat away, whatever its case cools: at work it heats until
+     * it trips, and its screen says the processor has no cooler.
+     */
+    @GameTest(template = ARENA)
+    public static void heat_aProcessorWithNoCoolerTripsWhateverItsCase(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(PC);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> uncool(pc))
+                .thenExecuteAfter(1, () -> helper.assertTrue(pc.thermal().bareProcessors() == 1
+                        && pc.thermal().lack() == ThermalState.Lack.BARE, "its screen says the processor has no "
+                        + "cooler: " + pc.thermal()))
+                .thenExecuteAfter(1, pc::settleHeat)
+                .thenExecuteAfter(1, () -> {
+                    helper.assertTrue(!pc.isRunning() && pc.stoppedSuddenly(),
+                            "it tripped and went dark at once: " + pc.thermal());
+                    helper.assertTrue(pc.thermal().lastTrip() >= 100, "at 100 °C or more: " + pc.thermal());
                 })
                 .thenSucceed();
     }
@@ -276,6 +305,8 @@ public final class ThermalGameTests {
         final MainframeBlockEntity mainframe = TestWorldBuilder.forGameTest(helper).placeRunningMainframe(PC);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
+                    // The test Mainframe is built with its cooler: taken out, the cabinet cools alone.
+                    mainframe.getHardware().setStackInSlot(MainframeBlockEntity.COOLER_SLOTS_START, ItemStack.EMPTY);
                     helper.assertTrue(mainframe.thermal().budgetWatts() == CaseCooling.MAINFRAME.caseWatts(),
                             "the cabinet alone: " + mainframe.thermal());
                     final ItemStack tower = stack(CoolingItems.STANDARD_TOWER_COOLER.get());

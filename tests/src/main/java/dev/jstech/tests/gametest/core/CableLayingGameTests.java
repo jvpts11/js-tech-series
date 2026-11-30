@@ -19,11 +19,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -109,6 +111,25 @@ public final class CableLayingGameTests {
                 "the first joins the second as it is laid, in the same tick");
         helper.assertTrue(helper.getBlockEntity(second) instanceof CableBlockEntity b
                 && b.crosses(pipe, Direction.WEST), "and the second the first");
+        helper.succeed();
+    }
+
+    /**
+     * A cable in hand lays cable: a click on a wire never goes on through its arm into the block behind it, which
+     * opened a machine instead of laying against the end piece at its port.
+     */
+    @GameTest(template = ARENA)
+    public static void cableInHand_neverClicksThroughAWireIntoTheBlockBehind(final GameTestHelper helper) {
+        final BlockPos pipeAt = new BlockPos(2, 2, 2);
+        CableItem.lay(helper.getLevel(), helper.absolutePos(pipeAt), SharedPipes.COPPER_PIPE.get());
+        final FakePlayer player = player(helper, "lay_through");
+        final Vec3 core = Vec3.atCenterOf(helper.absolutePos(pipeAt));
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, core);
+        final BlockHitResult hit = new BlockHitResult(core, Direction.NORTH, helper.absolutePos(pipeAt), false);
+        final ItemInteractionResult result = helper.getBlockState(pipeAt).useItemOn(player.getMainHandItem(),
+                helper.getLevel(), player, InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(result == ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION,
+                "the click goes to the cable in hand, never to the block behind the wire: " + result);
         helper.succeed();
     }
 

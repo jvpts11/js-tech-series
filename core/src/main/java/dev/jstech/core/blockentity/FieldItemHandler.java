@@ -175,7 +175,14 @@ public final class FieldItemHandler extends ItemStackHandler implements IField {
 
     @Override
     public void deserializeNBT(final HolderLookup.Provider registries, final CompoundTag saved) {
-        setSize(saved.contains(SIZE, Tag.TAG_INT) ? saved.getInt(SIZE) : stacks.size());
+        /*
+         * The holder keeps the number of slots its owner declares now, whatever the save says: a machine saved before
+         * it was given more slots came back with the old number, and its upgrade slots lay out of range (the Packaging
+         * Line's would not load). Its items go back into the slots that still are.
+         */
+        for (int i = 0; i < stacks.size(); i++) {
+            stacks.set(i, ItemStack.EMPTY);
+        }
         final ListTag items = saved.getList(ITEMS, Tag.TAG_COMPOUND);
         for (int i = 0; i < items.size(); i++) {
             final CompoundTag item = items.getCompound(i);

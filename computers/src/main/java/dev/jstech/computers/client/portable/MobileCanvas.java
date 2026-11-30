@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.portable;
 
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.motion.FadeLayer;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
@@ -67,6 +68,34 @@ public final class MobileCanvas {
     /** Marks the rectangle at {@code (x, y)} as what pressing it does. */
     public void press(final float x, final float y, final float w, final float h, final MobileTap tap) {
         presses.add(new Press(x, y, w, h, tap));
+    }
+
+    /** Forgets the places marked so far: nothing on a screen in motion is pressed. */
+    public void forgetPresses() {
+        presses.clear();
+    }
+
+    /**
+     * Draws what {@code drawing} draws over the whole screen squeezed into the rectangle at {@code (x, y)}, {@code w}
+     * by {@code h}, and clipped to it: an app growing out of its icon, or the home sinking back under it.
+     */
+    public void into(final float x, final float y, final float w, final float h, final Runnable drawing) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        Draw.pushScissor(graphics, (int) Math.floor(x), (int) Math.floor(y), (int) Math.ceil(x + w),
+                (int) Math.ceil(y + h));
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0.0F);
+        graphics.pose().scale(w / width, h / height, 1.0F);
+        drawing.run();
+        graphics.pose().popPose();
+        Draw.popScissor(graphics);
+    }
+
+    /** Draws what {@code drawing} draws at {@code opacity}, from 0 (nothing) to 1 (as it is), as one picture. */
+    public void faded(final float opacity, final Runnable drawing) {
+        FadeLayer.draw(graphics, opacity, drawing);
     }
 
     /** A rectangle in one colour. */

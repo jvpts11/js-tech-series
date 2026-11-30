@@ -62,12 +62,17 @@ public final class InteractorFederation {
             "%s does not let this network see its items.");
     public static final TextKey HOLDS_NOTHING = TextKey.of("jsc.interactor.federated.holds_nothing",
             "%s holds nothing.");
-    public static final TextKey NETWORK_ID = TextKey.of("jsc.interactor.federated.network_id", "network %s");
     public static final TextKey OVER_PORT = TextKey.of("jsc.interactor.federated.over_port",
             "+ federated over port %s");
     public static final TextKey THROUGH = TextKey.of("jsc.interactor.federated.through",
             "+ reached over port %s, %s lines away");
-    public static final TextKey LINE = TextKey.of("jsc.interactor.federated.line", "WAN Gateway, %s, %s it/t");
+    public static final TextKey LINE = TextKey.of("jsc.interactor.federated.line", "network %s · %s, %s it/t");
+    public static final TextKey OUR_GATEWAY = TextKey.of("jsc.interactor.federated.our_gateway", "Our gateway");
+    public static final TextKey THEIR_GATEWAY = TextKey.of("jsc.interactor.federated.their_gateway",
+            "Their gateway");
+    public static final TextKey FEDERATED_VIA = TextKey.of("jsc.interactor.federated.status_via",
+            "%s federated via %s");
+    public static final TextKey GATEWAYS = TextKey.of("jsc.interactor.federated.gateways", "via %s to %s");
     public static final TextKey MAY = TextKey.of("jsc.interactor.federated.may", "THIS NETWORK MAY");
     public static final TextKey SEE = TextKey.of("jsc.interactor.federated.see", "See items");
     public static final TextKey TAKE = TextKey.of("jsc.interactor.federated.take", "Take items");
@@ -111,7 +116,26 @@ public final class InteractorFederation {
     public static String lineOf(final FederationStatePayload.Peer peer) {
         final DataLink link = DataLink.byName(peer.line());
         final String name = link == null ? peer.line() : GameText.resolve(DataLinkNames.of(link));
-        return GameText.resolve(LINE.with(name, peer.speed()));
+        return GameText.resolve(LINE.with(ShortId.of(peer.network()), name, peer.speed()));
+    }
+
+    /**
+     * What the status bar says of a federated network: its name, and our gateway its federation goes through when
+     * that gateway is known.
+     */
+    public static String statusOf(final FederationStatePayload.Peer peer) {
+        return GameText.resolve(peer.ourGateway().isEmpty() ? FEDERATED.with(peer.shownName())
+                : FEDERATED_VIA.with(peer.shownName(), peer.ourGateway()));
+    }
+
+    /** A gateway's name as the card shows it: a dash while it is not loaded, and so goes unnamed. */
+    public static String gatewayOf(final String name) {
+        return name.isEmpty() ? "--" : name;
+    }
+
+    /** The two gateways a federation goes through, ours then theirs, on one line. */
+    public static String gatewaysOf(final FederationStatePayload.Peer peer) {
+        return GameText.resolve(GATEWAYS.with(gatewayOf(peer.ourGateway()), gatewayOf(peer.name())));
     }
 
     /** How a federated network is reached, as its card's green line says it. */
@@ -127,11 +151,6 @@ public final class InteractorFederation {
             case SEND -> SEND;
             case CRAFT -> CRAFT;
         };
-    }
-
-    /** A federated network's id, as its card's header says it. */
-    public static String idOf(final FederationStatePayload.Peer peer) {
-        return GameText.resolve(NETWORK_ID.with(ShortId.of(peer.network())));
     }
 
     /** This tab takes the answers: its window is the open one. */
@@ -183,7 +202,7 @@ public final class InteractorFederation {
     String caption() {
         final FederationStatePayload.Peer peer = peer();
         return GameText.resolve(peer == null ? CAPTION_NONE.text()
-                : CAPTION.with(peer.name().toUpperCase(Locale.ROOT)));
+                : CAPTION.with(peer.shownName().toUpperCase(Locale.ROOT)));
     }
 
     /** The caption's count: how many types the network shown holds, and how much. */
@@ -202,7 +221,7 @@ public final class InteractorFederation {
         if (!entries.isEmpty()) {
             return null;
         }
-        return GameText.resolve((peer.allows(WanRight.SEE) ? HOLDS_NOTHING : NOT_SEEN).with(peer.name()));
+        return GameText.resolve((peer.allows(WanRight.SEE) ? HOLDS_NOTHING : NOT_SEEN).with(peer.shownName()));
     }
 
     /** Whether the network shown lets this one do {@code right}. */

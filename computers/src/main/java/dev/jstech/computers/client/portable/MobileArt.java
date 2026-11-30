@@ -87,6 +87,8 @@ public final class MobileArt {
             case GALLERY -> "gallery";
             case MAPS -> "maps";
             case PROSPECTING -> "prospect";
+            // The Wi-Fi page is the system's own and has no icon of its own: it wears the network's.
+            case WIFI -> "network";
         };
     }
 
@@ -94,7 +96,7 @@ public final class MobileArt {
     public static int colour(final MobileApp app) {
         final Apps apps = APPS.get();
         return switch (app) {
-            case NETWORK -> apps.network();
+            case NETWORK, WIFI -> apps.network();
             case ALERTS -> apps.alerts();
             case CRYPTO_WALLET -> apps.wallet();
             case MESSENGER -> apps.messenger();

@@ -59,6 +59,15 @@ public final class ThermalModel {
         return budgetWatts <= 0.0 ? Double.POSITIVE_INFINITY : ambient + RISE_AT_BUDGET * heatWatts / budgetWatts;
     }
 
+    /**
+     * The same, for a machine with {@code bare} of its processors under no cooler: such a processor has nothing to
+     * take its heat away, whatever the case or the cabinet does, so a machine at work with one heats without end,
+     * slowing from 90 °C and tripping at 100 °C.
+     */
+    public static double raw(final double ambient, final double heatWatts, final double budgetWatts, final int bare) {
+        return bare > 0 && heatWatts > 0.0 ? Double.POSITIVE_INFINITY : raw(ambient, heatWatts, budgetWatts);
+    }
+
     /** What a machine whose raw temperature is {@code raw}, over {@code ambient}, reads and how fast it runs. */
     public static Reading read(final double ambient, final double raw) {
         if (raw <= FULL_UP_TO) {

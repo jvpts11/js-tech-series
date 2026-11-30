@@ -12,8 +12,10 @@
  * structure, in place of a whole block.
  *
  * <p>A mod declares a formed model formed from its structure's pattern, {@code ModelBuilder.formedFrom(pattern)}, and
- * the data run does the rest: it reads the model at rest ({@link ModelTriangles}), shares its faces out among the
- * blocks of the pattern ({@link MeshCells}), works out each block's boxes on a grid of sixteenths, in eighths for a
+ * whether its blocks adapt to its mesh, {@code adaptToMesh(true)}; without it they stay whole blocks, as a processing
+ * machine's should, and only a structure walked through or worked by its pieces asks for its mesh. Models a plan lays
+ * always adapt. The data run does the rest: it reads the model at rest ({@link ModelTriangles}), shares its faces out
+ * among the blocks of the pattern ({@link MeshCells}), works out each block's boxes on a grid of sixteenths, in eighths for a
  * block that would have too many ({@link MeshVoxels}), solid within what the model's faces close ({@link MeshSolid}),
  * reads the pieces a player takes for one thing each, written beside the model's file ({@link FormedPiece}), and
  * writes the model's shape file ({@link FormedShape}), which

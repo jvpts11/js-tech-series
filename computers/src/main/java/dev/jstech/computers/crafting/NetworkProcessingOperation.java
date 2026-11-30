@@ -137,6 +137,18 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
                                       final ProcessingPattern pattern, final long requested,
                                       final List<BlockPos> candidateComputers, final UUID operationId,
                                       final String requesterLabel, @Nullable final ICraftIo io) {
+        this(level, network, pattern, requested, candidateComputers, operationId, requesterLabel, io, null);
+    }
+
+    /**
+     * A job asked for {@code requested} of its pattern's output {@code counted}, one it may give only by chance; of
+     * its primary output where that is null, or names none of the pattern's outputs.
+     */
+    public NetworkProcessingOperation(final ServerLevel level, final NetworkUuid network,
+                                      final ProcessingPattern pattern, final long requested,
+                                      final List<BlockPos> candidateComputers, final UUID operationId,
+                                      final String requesterLabel, @Nullable final ICraftIo io,
+                                      @Nullable final StorageKey counted) {
         this.level = level;
         this.network = network;
         this.pattern = pattern;
@@ -147,7 +159,8 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         this.io = io != null ? io : ICraftIo.network(level, network);
         this.nested = io != null;
         final ProcessingPattern.ProcessingOutput primary = pattern.primaryOutput();
-        this.resultKey = primary == null ? null : primary.key();
+        this.resultKey = counted != null && outputOf(pattern, counted) != null ? counted
+                : primary == null ? null : primary.key();
         this.delivered = new long[pattern.inputs().size()];
         this.credited = new long[pattern.outputs().size()];
         if (this.resultKey == null || pattern.inputs().isEmpty() || requested <= 0) {
@@ -431,6 +444,9 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         tag.putUUID(ID_KEY, operationId);
         final RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, registries);
         ProcessingPattern.CODEC.encodeStart(ops, pattern).result().ifPresent(t -> tag.put("Pattern", t));
+        if (resultKey != null) {
+            StorageKey.CODEC.encodeStart(ops, resultKey).result().ifPresent(t -> tag.put("Counted", t));
+        }
         tag.putLong("Requested", requested);
         tag.putLong("Produced", produced);
         tag.putLong("LotsFed", lotsFed);
@@ -466,10 +482,13 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         if (pattern == null) {
             return null;
         }
+        // What it counted, the output by chance a craft ran it for; its primary one when the save names none.
+        final StorageKey counted = tag.contains("Counted")
+                ? StorageKey.CODEC.parse(ops, tag.get("Counted")).result().orElse(null) : null;
         final NetworkProcessingOperation op = new NetworkProcessingOperation(level, network, pattern,
                 tag.getLong("Requested"), candidateComputers,
                 tag.hasUUID(ID_KEY) ? tag.getUUID(ID_KEY) : UUID.randomUUID(), tag.getString("Label"),
-                tag.getBoolean("Nested") ? new HeldIo(level, network) : null);
+                tag.getBoolean("Nested") ? new HeldIo(level, network) : null, counted);
         op.produced = tag.getLong("Produced");
         op.lotsFed = tag.getLong("LotsFed");
         final long[] savedDelivered = tag.getLongArray("Delivered");
@@ -715,12 +734,25 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
      * replaced) and the request-complete check in {@link #tick} stops the job the moment real production catches up.
      */
     private long lotsNeeded() {
-        final ProcessingPattern.ProcessingOutput primary = pattern.primaryOutput();
-        final long perLot = Math.max(1L, primary.amount());
-        if (!primary.probabilistic()) {
+        // The output the job counts: its primary one, or the one by chance a craft runs it for.
+        final ProcessingPattern.ProcessingOutput counted = outputOf(pattern, resultKey);
+        final long perLot = Math.max(1L, counted.amount());
+        if (!counted.probabilistic()) {
             return Sizes.ceilDiv(requested, perLot);
         }
         return produced >= requested ? lotsFed : lotsFed + 1;
+    }
+
+    /* The output of {@code pattern} that gives {@code key}, the first; null for none. */
+    @Nullable
+    private static ProcessingPattern.ProcessingOutput outputOf(final ProcessingPattern pattern,
+                                                              @Nullable final StorageKey key) {
+        for (final ProcessingPattern.ProcessingOutput out : pattern.outputs()) {
+            if (out.key().equals(key)) {
+                return out;
+            }
+        }
+        return null;
     }
 
     private String resultName() {

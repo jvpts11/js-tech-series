@@ -56,6 +56,7 @@ public final class ModelBuilder {
     private int farFrom;
     private int farTriangles;
     private @Nullable ResourceLocation formedFrom;
+    private boolean adaptToMesh;
     private final Map<ResourceLocation, BlockAboard> aboard = new LinkedHashMap<>();
 
     ModelBuilder(final ModContent content, final String path) {
@@ -133,12 +134,24 @@ public final class ModelBuilder {
 
     /**
      * It is the formed model of the structure of the pattern {@code pattern}, drawn by the terminal as the structure
-     * stands, its origin the middle of the terminal's floor: each block of the structure that merges into it takes
-     * the shape of its own part of it, worked out by the data run, which stops when a block of the pattern has no
-     * face of the model or a face lies more than a block outside the pattern ({@code FormedShapes}).
+     * stands, its origin the middle of the terminal's floor: each block of the structure that merges into it knows its
+     * own part of it, worked out by the data run, which stops when a block of the pattern has no face of the model or
+     * a face lies more than a block outside the pattern ({@code FormedShapes}). Its blocks stay whole to stand on,
+     * outline and aim at, unless {@link #adaptToMesh} says otherwise.
      */
     public ModelBuilder formedFrom(final ResourceLocation pattern) {
         this.formedFrom = pattern;
+        return this;
+    }
+
+    /**
+     * Whether the blocks of its formed structure take the shape of their part of the model, collided with, outlined
+     * and aimed at as the model is drawn there ({@code true}), or stay whole blocks ({@code false}, the default). A
+     * structure walked through or worked by its pieces, a ship, a pad, a dock, a research centre with its doors, wants
+     * its mesh; a processing machine stays a plain block to stand on and click, whatever its model's curves.
+     */
+    public ModelBuilder adaptToMesh(final boolean adapts) {
+        this.adaptToMesh = adapts;
         return this;
     }
 
@@ -189,7 +202,7 @@ public final class ModelBuilder {
                 this.cracks, this.variants, this.glowLight, this.glowColour, detail));
         this.content.declare(model);
         if (this.formedFrom != null) {
-            FormedShapes.declare(id, this.formedFrom);
+            FormedShapes.declare(id, this.formedFrom, this.adaptToMesh);
         }
         this.aboard.forEach((block, does) -> FormedShapes.declareAboard(id, block, does));
         return model;

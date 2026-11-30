@@ -13,12 +13,15 @@ import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.QuinceItems;
 import dev.jstech.computers.block.MainframeBlock;
 import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.block.MonitorKind;
 import dev.jstech.computers.block.QuinceComputerBlock;
 import dev.jstech.computers.block.QuinceCraftingComputerBlock;
+import dev.jstech.computers.block.WanGatewayBlock;
 import dev.jstech.computers.blockentity.ComputerHardwareLayout;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.hardware.CraftingCardSpec;
 import dev.jstech.computers.hardware.QuinceMachines;
 import dev.jstech.computers.monitor.IMonitorPicture;
@@ -214,6 +217,36 @@ public final class QuinceGameTests {
                 "and not the Mainframe's MTX board");
         helper.assertValueEqual(((MainframeBlock) ComputingModule.QUINCE_MAINFRAME_STANDARD.get()).cabinetModel(),
                 "quince_mainframe_standard", "drawn in Quince's cabinet");
+        helper.succeed();
+    }
+
+    /** Quince's WAN Gateway Computer takes Quince's logic board for the Mainframe of its era, and no other. */
+    @GameTest(template = ARENA)
+    public static void quinceWanGateway_takesTheQuinceMainframeBoardOfItsEra(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        world.setBlock(AT, ComputingModule.QUINCE_WAN_GATEWAY_STANDARD.get());
+        final WanGatewayBlockEntity gateway = world.blockEntity(AT, WanGatewayBlockEntity.class);
+        final int slot = WanGatewayBlockEntity.MOTHERBOARD_SLOT;
+        helper.assertTrue(gateway.isValidForSlot(slot, new ItemStack(QuinceItems.BOARD_MAINFRAME_S.get())),
+                "the Quince gateway takes Quince's logic board for the Mainframe of its era");
+        helper.assertFalse(gateway.isValidForSlot(slot, new ItemStack(QuinceItems.BOARD_MAINFRAME_A.get())),
+                "not another era's");
+        helper.assertFalse(gateway.isValidForSlot(slot, new ItemStack(ComputingModule.MOTHERBOARD_MTX_S_2011.get())),
+                "and not the gateway's MTX board");
+        helper.assertValueEqual(((WanGatewayBlock) ComputingModule.QUINCE_WAN_GATEWAY_STANDARD.get()).cabinetModel(),
+                "quince_wan_gateway_standard", "drawn in Quince's cabinet");
+        helper.succeed();
+    }
+
+    /** Quince's displays are monitors of their eras: the Legacy's a tube, the later ones flat panels. */
+    @GameTest(template = ARENA)
+    public static void quinceDisplays_areTheirErasMonitors(final GameTestHelper helper) {
+        final MonitorKind legacy = ((MonitorBlock) ComputingModule.QUINCE_LEGACY_MONITOR.get()).kind();
+        final MonitorKind advanced = ((MonitorBlock) ComputingModule.QUINCE_ADVANCED_MONITOR.get()).kind();
+        helper.assertTrue(legacy == MonitorKind.QUINCE_LEGACY && !legacy.flat() && legacy.tubeSounds(),
+                "the Legacy's is a tube");
+        helper.assertTrue(advanced == MonitorKind.QUINCE_ADVANCED && advanced.flat()
+                && advanced.era() == HardwareEra.ADVANCED, "the Advanced's a flat panel of its era");
         helper.succeed();
     }
 

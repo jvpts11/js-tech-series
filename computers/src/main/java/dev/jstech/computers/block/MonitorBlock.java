@@ -30,6 +30,7 @@ import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.menu.NetTerminalMenu;
 import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.computers.monitor.SessionOpenings;
+import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.OpenComputerUiPayload;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.OpenKvmPayload;
@@ -681,7 +682,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                             id, inv, monitorPos, owner, osId, desktopId, name, ramTotalMb, ramReservedMb, era),
                     title),
                     buf -> DesktopMenu.writeOpenBuffer(
-                            buf, monitorPos, owner, osId, desktopId, name, ramTotalMb, ramReservedMb, era));
+                            buf, monitorPos, owner, osId, desktopId, name, ramTotalMb, ramReservedMb, era,
+                            DesktopWindowsPayload.of(owner, c.openWindows(), c.desktopWorkspace())));
         }
     }
 

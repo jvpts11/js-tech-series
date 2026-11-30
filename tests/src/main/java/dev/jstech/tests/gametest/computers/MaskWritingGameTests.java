@@ -11,6 +11,7 @@ import static dev.jstech.tests.testkit.computers.ChainMachineSite.formed;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machine;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machineAt;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.place;
+import static dev.jstech.tests.testkit.computers.ChainMachineSite.portSide;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
@@ -41,7 +42,6 @@ import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -158,8 +158,9 @@ public final class MaskWritingGameTests {
             station.getInventory().insertItem(0, new ItemStack(ChainParts.MEMORY_MASKS.get(1).get()), false);
             station.getInventory().insertItem(1, new ItemStack(MaterialUses.item(Elements.of(Element.SILICON),
                     Forms.WAFER).get()), false);
-            final IFluidHandler inlet = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
-                    helper.absolutePos(place(legacy, "liquid_inlet")), Direction.UP);
+            final BlockPos at = helper.absolutePos(place(legacy, "liquid_inlet"));
+            final IFluidHandler inlet = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, at,
+                    portSide(helper, at, Capabilities.FluidHandler.BLOCK));
             helper.assertTrue(inlet != null, "the liquid inlet opens onto the station");
             inlet.fill(new FluidStack(MaterialLiquids.fluid(SeriesChemicals.PHOTORESIST).get(), BUCKET),
                     IFluidHandler.FluidAction.EXECUTE);

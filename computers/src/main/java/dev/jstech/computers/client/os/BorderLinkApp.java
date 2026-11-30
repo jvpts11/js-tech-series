@@ -179,8 +179,11 @@ public final class BorderLinkApp implements IDesktopApp {
             text(g, font, BorderLinkTexts.ASKING.text(), x + BorderLinkLayout.HEADER_X, y + BorderLinkLayout.HEADER_Y,
                     this.skin.dim());
         } else {
-            text(g, font, BorderLinkTexts.HEADER.with(shown.name(), PORTS, ProgramClient.nameOf(Programs.BORDERLINK),
-                    shown.version()), x + BorderLinkLayout.HEADER_X, y + BorderLinkLayout.HEADER_Y, this.skin.dim());
+            // The gateway and the network it stands on; the window's title names BorderLink and its version.
+            text(g, font, shown.networkName().isEmpty() ? BorderLinkTexts.HEADER.with(shown.name(), PORTS,
+                    ProgramClient.nameOf(Programs.BORDERLINK), shown.version())
+                    : BorderLinkTexts.HEADER_ON.with(shown.name(), shown.networkName(), PORTS),
+                    x + BorderLinkLayout.HEADER_X, y + BorderLinkLayout.HEADER_Y, this.skin.dim());
             ports(g, font, x + BorderLinkLayout.LIST_X, y + BorderLinkLayout.LIST_Y, shown, mouseX, mouseY);
             detail(g, font, x, y, shown.ports().get(this.selected - 1));
             footer(g, font, x, y, width, shown);
@@ -243,7 +246,7 @@ public final class BorderLinkApp implements IDesktopApp {
                 continue;
             }
             cell(g, font, BorderLinkTexts.lineName(port), x, 1, ty, ink);
-            cell(g, font, port.far(), x, 2, ty, ink);
+            cell(g, font, BorderLinkTexts.farEnd(port), x, 2, ty, ink);
             cell(g, font, BorderLinkTexts.modeName(port), x, 3, ty, ink);
             // On Frames 95 the picked row is navy, which neither green nor red reads on: its state takes the row's ink.
             final int stateInk = picked && this.skin.form() == OsSkin.Form.BEVEL ? ink
@@ -264,11 +267,15 @@ public final class BorderLinkApp implements IDesktopApp {
             return;
         }
         final boolean far = !port.far().isEmpty();
-        text(g, font, far ? BorderLinkTexts.PORT_FAR.with(this.selected, port.far())
-                : BorderLinkTexts.PORT_NOTHING.with(this.selected), tx, y + BorderLinkLayout.DETAIL_Y, ink);
+        // A federated port names the network at its far end, and the gateway it goes through there.
+        final Text head = BorderLinkTexts.federated(port) && far
+                ? BorderLinkTexts.PORT_FAR_VIA.with(this.selected, port.farNetwork(), port.far())
+                : far ? BorderLinkTexts.PORT_FAR.with(this.selected, port.far())
+                : BorderLinkTexts.PORT_NOTHING.with(this.selected);
+        text(g, font, head, tx, y + BorderLinkLayout.DETAIL_Y, ink);
         text(g, font, BorderLinkTexts.INFO.with(BorderLinkTexts.lineName(port), port.speed(),
                 BorderLinkTexts.where(port)), tx, y + BorderLinkLayout.INFO_Y, this.skin.dim());
-        text(g, font, BorderLinkTexts.WHAT_MAY.with(far ? Text.literal(port.far())
+        text(g, font, BorderLinkTexts.WHAT_MAY.with(far ? Text.literal(BorderLinkTexts.farEnd(port))
                 : BorderLinkTexts.THE_FAR_SIDE.text()), tx, y + BorderLinkLayout.RIGHTS_Y, ink);
         for (int i = 0; i < this.rights.size(); i++) {
             this.rights.get(i).setBounds(x + BorderLinkLayout.CHECK_X[i % 2], y + BorderLinkLayout.CHECK_Y[i / 2],

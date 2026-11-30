@@ -18,6 +18,8 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.payload.NetworkNodeInfo;
 import dev.jstech.computers.operation.payload.NodeLink;
 import dev.jstech.computers.operation.payload.network.NetworkPayloads;
+import dev.jstech.computers.operation.payload.network.NetworkWirelessPayload;
+import dev.jstech.computers.operation.payload.network.NetworkWirelessPayloads;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.portable.AlertKind;
 import dev.jstech.computers.portable.MobileApp;
@@ -31,14 +33,20 @@ import dev.jstech.computers.portable.PortableState;
 import dev.jstech.computers.portable.Portables;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.wireless.AccessPointMount;
+import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.computers.wireless.WirelessStandard;
 import dev.jstech.core.jstechseries.energy.SharedEnergy;
+import dev.jstech.core.jstechseries.tier.EraCodecs;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
+import dev.jstech.tests.testkit.computers.TestWifi;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -167,6 +175,91 @@ public final class PortableGameTests {
                                     && wifi != null && "advanced".equals(wifi.card())
                                     && "transition".equals(wifi.accessPoint()),
                             "the Network Manager lists it as a smartphone on Wi-Fi; got " + node);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A device joins only a Wi-Fi it was joined to, as a phone does: in reach of one it never joined, it stays off it;
+     * joined from its Wi-Fi page once, it is on it, and it keeps the Wi-Fi to join by itself from then on.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void wifi_aDeviceJoinsOnlyAWifiItWasJoinedTo(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        final ServerPlayer player = player(helper, NEAR);
+        final ItemStack phone = hold(player, PortableItems.QPHONE_X.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null, "the network is up"))
+                .thenExecuteFor(Portables.LOOK_EVERY * 2, () -> tickUnjoined(player, phone))
+                .thenExecute(() -> {
+                    helper.assertTrue(phone.get(ComputingComponents.PORTABLE_LINK.get()) == null,
+                            "a Wi-Fi it never joined is not joined by itself");
+                    joinWifi(helper, player, phone, mainframe, "");
+                })
+                .thenExecuteFor(Portables.LOOK_EVERY * 2, () -> tickUnjoined(player, phone))
+                .thenExecute(() -> {
+                    helper.assertTrue(phone.get(ComputingComponents.PORTABLE_LINK.get()) != null,
+                            "joined once from its page, it is on the network");
+                    helper.assertTrue(phone.getOrDefault(ComputingComponents.KNOWN_WIFI.get(), List.of()).size() == 1,
+                            "and it keeps the Wi-Fi to join by itself");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A Wi-Fi that asks for a password is joined only with it; a device keeps the password it was given, and once the
+     * network's password changes, it no longer joins by itself.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 800)
+    public static void wifi_aSecuredWifiIsJoinedOnlyWithItsPassword(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        final ServerPlayer player = player(helper, NEAR);
+        final ItemStack phone = hold(player, PortableItems.QPHONE_X.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null, "the network is up"))
+                .thenExecute(() -> {
+                    NetworkWifi.set(helper.getLevel().getServer(), mainframe.networkUuid(), "Lab", "quince", true);
+                    joinWifi(helper, player, phone, mainframe, "pear");
+                })
+                .thenExecuteFor(Portables.LOOK_EVERY * 2, () -> tickUnjoined(player, phone))
+                .thenExecute(() -> {
+                    helper.assertTrue(phone.get(ComputingComponents.PORTABLE_LINK.get()) == null
+                                    && phone.getOrDefault(ComputingComponents.KNOWN_WIFI.get(), List.of()).isEmpty(),
+                            "a wrong password joins nothing and is not kept");
+                    joinWifi(helper, player, phone, mainframe, "quince");
+                })
+                .thenExecuteFor(Portables.LOOK_EVERY * 2, () -> tickUnjoined(player, phone))
+                .thenExecute(() -> {
+                    final PortableLink link = phone.get(ComputingComponents.PORTABLE_LINK.get());
+                    helper.assertTrue(link != null && "Lab".equals(link.wifi()),
+                            "the right password joins it, and its settings name the Wi-Fi; got " + link);
+                    NetworkWifi.set(helper.getLevel().getServer(), mainframe.networkUuid(), "Lab", "apple", true);
+                })
+                .thenExecuteFor(Portables.LOOK_EVERY * 2, () -> tickUnjoined(player, phone))
+                .thenExecute(() -> helper.assertTrue(phone.get(ComputingComponents.PORTABLE_LINK.get()) == null,
+                        "the password changed, it no longer joins by itself"))
+                .thenSucceed();
+    }
+
+    /**
+     * The Network Manager's Wireless tab shows the network's Wi-Fi, named after the network until it is named, and
+     * every access point of the network, where it stands and its era.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void networkWireless_showsTheWifiAndTheAccessPoints(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null, "the network is up"))
+                .thenWaitUntil(() -> {
+                    final NetworkWirelessPayload tab = NetworkWirelessPayloads.collect(helper.getLevel(), mainframe);
+                    helper.assertTrue(tab != null && tab.points().size() == 1, "the access point is listed");
+                    final NetworkWirelessPayload.Point point = tab.points().getFirst();
+                    helper.assertTrue(point.name().startsWith("AP-")
+                                    && point.pos().equals(helper.absolutePos(ACCESS_POINT))
+                                    && point.era() == EraCodecs.placeOf(HardwareEra.TRANSITION),
+                            "by its name, where it stands and its era; got " + point);
+                    helper.assertTrue(tab.name().startsWith("Wi-Fi ") && !tab.asks(),
+                            "an open Wi-Fi named after the network; got " + tab.name());
                 })
                 .thenSucceed();
     }
@@ -381,9 +474,30 @@ public final class PortableGameTests {
         return held;
     }
 
-    /* The game's tick of a carried device. */
+    /* The game's tick of a carried device, its player having picked the Wi-Fi in reach once, as a joined one's has. */
     private static void tick(final ServerPlayer player, final ItemStack stack) {
+        TestWifi.pickInReach(player, stack);
         stack.getItem().inventoryTick(stack, player.level(), player, 0, false);
+    }
+
+    /* The game's tick of a carried device whose player picked no Wi-Fi. */
+    private static void tickUnjoined(final ServerPlayer player, final ItemStack stack) {
+        stack.getItem().inventoryTick(stack, player.level(), player, 0, false);
+    }
+
+    /* A new device of {@code item} in {@code player}'s main hand, switched on, joined to no Wi-Fi. */
+    private static ItemStack hold(final ServerPlayer player, final PortableItem item) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        final ItemStack held = player.getMainHandItem();
+        tickUnjoined(player, held);
+        return held;
+    }
+
+    /* Joins the device to the Wi-Fi of {@code mainframe}'s network from its Wi-Fi page, with {@code password}. */
+    private static void joinWifi(final GameTestHelper helper, final ServerPlayer player, final ItemStack device,
+                                 final MainframeBlockEntity mainframe, final String password) {
+        Portables.act(new PortableActionPayload(Portables.id(device), PortableActionPayload.Action.WIFI_JOIN,
+                mainframe.networkUuid().asString(), password, Optional.empty(), 0L), player, helper.getLevel());
     }
 
     /* Installs {@code app} on the device {@code device}, as its store does. */

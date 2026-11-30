@@ -21,13 +21,17 @@ import org.jetbrains.annotations.Nullable;
  * <p>A water cooler's radiator takes a pair of fan seats: the two on the top when the case has them, otherwise the
  * first two at the front; a second water cooler takes the next pair.
  *
+ * <p>A processor with no cooler over it heats by itself under load, whatever the case takes away; a closed machine
+ * whose maker built its processors' cooling in, as Quince's all-in-ones are, has none of them bare.
+ *
  * @param caseWatts the heat the case takes away on its own, in watts
  * @param rearFans  its fan seats at the rear
  * @param topFans   on the top
  * @param frontFans at the front
+ * @param builtIn   whether its maker built its processors' cooling in, so none of them is ever bare
  */
 @ApiStatus.Experimental
-public record CaseCooling(int caseWatts, int rearFans, int topFans, int frontFans) {
+public record CaseCooling(int caseWatts, int rearFans, int topFans, int frontFans, boolean builtIn) {
 
     /** A computer cooled from outside it, as a server is by its rack: nothing of its own and no fan seats. */
     public static final CaseCooling NONE = new CaseCooling(0, 0, 0, 0);
@@ -57,6 +61,11 @@ public record CaseCooling(int caseWatts, int rearFans, int topFans, int frontFan
         if (caseWatts < 0 || rearFans < 0 || topFans < 0 || frontFans < 0) {
             throw new IllegalArgumentException("a case takes away and seats no less than nothing");
         }
+    }
+
+    /** A case whose processors are cooled by the coolers seated over them. */
+    public CaseCooling(final int caseWatts, final int rearFans, final int topFans, final int frontFans) {
+        this(caseWatts, rearFans, topFans, frontFans, false);
     }
 
     /** Its fan seats in all. */

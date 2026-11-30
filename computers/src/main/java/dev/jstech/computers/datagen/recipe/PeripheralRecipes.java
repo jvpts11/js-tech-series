@@ -93,6 +93,18 @@ final class PeripheralRecipes {
                 board(HardwareEra.STANDARD), 1, bezel(output, "monitor", polycarbonate()), 1);
         made(output, HardwareEra.ADVANCED, item("color_monitor"), ChainParts.SELF_LIT_PANEL.get(), 1,
                 board(HardwareEra.ADVANCED), 1, bezel(output, "color_monitor", polycarbonate()), 1);
+        // Quince's displays: the era's monitor framed in aluminium, each with its own moulded polycarbonate bezel.
+        made(output, l, item("quince_legacy_monitor"), tube, 1, board(l), 1, bezel(output, "quince_legacy_monitor",
+                polycarbonate()), 1, aluminiumPlate(), 2, steelSheet(), 1, copper, 1, manganese, 1);
+        made(output, HardwareEra.TRANSITION, item("quince_transition_monitor"), ChainParts.LCD_SCREEN.get(), 1,
+                board(HardwareEra.TRANSITION), 1, bezel(output, "quince_transition_monitor", polycarbonate()), 1,
+                aluminiumPlate(), 2);
+        made(output, HardwareEra.STANDARD, item("quince_standard_monitor"), ChainParts.LED_SCREEN.get(), 1,
+                board(HardwareEra.STANDARD), 1, bezel(output, "quince_standard_monitor", polycarbonate()), 1,
+                aluminiumPlate(), 2);
+        made(output, HardwareEra.ADVANCED, item("quince_advanced_monitor"), ChainParts.SELF_LIT_PANEL.get(), 1,
+                board(HardwareEra.ADVANCED), 1, bezel(output, "quince_advanced_monitor", polycarbonate()), 1,
+                aluminiumPlate(), 2);
         // A touch monitor is the monitor with its touch layer (an indium tin oxide foil), cover glass and controller.
         final Item touchLayer = of(SeriesAlloys.INDIUM_TIN_OXIDE, Forms.FOIL);
         made(output, HardwareEra.STANDARD, item("touch_monitor"), item("monitor"), 1, touchLayer, 1,

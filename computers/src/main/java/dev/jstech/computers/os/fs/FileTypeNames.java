@@ -26,6 +26,7 @@ final class FileTypeNames {
     static final TextKey CRAFT = TextKey.of("jsc.file_type.craft", "Craft pattern");
     static final TextKey DAT = TextKey.of("jsc.file_type.dat", "Stored item");
     static final TextKey EXE = TextKey.of("jsc.file_type.exe", "Installer");
+    static final TextKey DLL = TextKey.of("jsc.file_type.dll", "Library");
     static final TextKey SH = TextKey.of("jsc.file_type.sh", "Install script");
     static final TextKey PKG = TextKey.of("jsc.file_type.pkg", "Package manifest");
     static final TextKey INF = TextKey.of("jsc.file_type.inf", "Setup information");

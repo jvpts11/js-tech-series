@@ -54,7 +54,7 @@ public final class FileIcons {
             case EXE, SH -> Kind.EXE;
             case PKG -> Kind.PKG;
             case INF, INI -> Kind.INF;
-            case BIN, SYS, FON -> Kind.BIN;
+            case BIN, SYS, FON, DLL -> Kind.BIN;
             case CFG -> Kind.CFG;
             case LOG -> Kind.LOG;
             case CRAFT -> Kind.CRAFT;

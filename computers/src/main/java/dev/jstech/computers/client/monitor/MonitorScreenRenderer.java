@@ -50,7 +50,8 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
 
     /** The bezel and the chin of a big screen of each kind of flat panel, as their single panels wear them. */
     private static final Palette<Bezels> BEZELS = Palettes.declare(JsComputers.MODID, "monitor/bezels", new Bezels(
-            0xFF1C1E22, 0xFFA3A9B1, 0xFF1A1C20, 0xFF1A1C20, 0xFF141518, 0xFF181A1D, 0xFF07080A, 0xFF9699A0));
+            0xFF1C1E22, 0xFFA3A9B1, 0xFF1A1C20, 0xFF1A1C20, 0xFF141518, 0xFF181A1D, 0xFF07080A, 0xFF9699A0,
+            0xFFC4C8CC, 0xFF0C0D10));
     /* How far in front of the face the picture is drawn, in blocks, so it never fights the face for the same depth. */
     private static final float LIFT = 0.003F;
     /* How far past its blocks a screen's box reaches, to take in the picture lifted off the glass. */
@@ -186,14 +187,18 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     /* A big screen's front: its bezel round all of it, one chin with the maker's mark, and the dark glass. */
     private static void frame(final GuiGraphics g, final int width, final int height, final MonitorKind kind) {
         final Bezels bezels = BEZELS.get();
+        // Quince's displays are aluminium round their glass; the Standard's is black glass to its rim over aluminium.
         final int bezel = switch (kind) {
             case TRANSITION -> bezels.transition();
             case COLOR, TOUCH_ADVANCED -> bezels.color();
+            case QUINCE_TRANSITION, QUINCE_ADVANCED -> bezels.quince();
+            case QUINCE_STANDARD -> bezels.quinceGlass();
             default -> bezels.standard();
         };
         final int chin = switch (kind) {
             case TRANSITION -> bezels.transitionStrip();
             case COLOR, TOUCH_ADVANCED -> bezels.colorChin();
+            case QUINCE_TRANSITION, QUINCE_STANDARD, QUINCE_ADVANCED -> bezels.quince();
             default -> bezels.standardChin();
         };
         final int glassBottom = height - ((int) FRONT - kind.glass(3));
@@ -217,6 +222,6 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     }
 
     private record Bezels(int transition, int transitionStrip, int standard, int standardChin, int color,
-                          int colorChin, int glass, int mark) {
+                          int colorChin, int glass, int mark, int quince, int quinceGlass) {
     }
 }

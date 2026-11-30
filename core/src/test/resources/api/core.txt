@@ -747,6 +747,7 @@ stable 4
 10 dev.jstech.core.cable.BundleShape  List<Plug> plugs()
 10 dev.jstech.core.cable.BundleShape  boolean junction()
 10 dev.jstech.core.cable.BundleShape  static BundleShape of(List<Strand>)
+108 dev.jstech.core.cable.BundleShape  static BundleShape of(List<Strand>, List<Spot>)
 10 dev.jstech.core.cable.BundleShape  static final int FACES
 10 dev.jstech.core.cable.BundleShape  static int axis(int)
 10 dev.jstech.core.cable.BundleShape  static int opposite(int)
@@ -765,6 +766,8 @@ stable 4
 10 dev.jstech.core.cable.BundleShape.Piece  type record(Kind kind, int strand, Box box, int axis, int hidden)
 10 dev.jstech.core.cable.BundleShape.Piece  boolean hides(int)
 10 dev.jstech.core.cable.BundleShape.Plug  type record(int strand, int face, double across, double up)
+108 dev.jstech.core.cable.BundleShape.Spot  type record(int face, double across, double up)
+108 dev.jstech.core.cable.BundleShape.Spot  static Spot of(int, double, double, double)
 10 dev.jstech.core.cable.BundleShape.Strand  type record(Lane lane, int thickness, int links, int plugs, boolean ringed)
 10 dev.jstech.core.cable.BundleShape.Strand  boolean crosses(int)
 10 dev.jstech.core.cable.BundleShape.Strand  int linkCount()
@@ -840,7 +843,7 @@ stable 4
 10 dev.jstech.core.cable.CableBreaking  type final class
 10 dev.jstech.core.cable.CableBreaking  static void listen()
 10 dev.jstech.core.cable.CableBreaking  static void onBlockBreak(BlockEvent.BreakEvent)
-10 dev.jstech.core.cable.CableDrawing  type record(List<Wire> wires, List<Integer> links)
+108 dev.jstech.core.cable.CableDrawing  type record(List<Wire> wires, List<Integer> links, List<BundleShape.Spot> spots)
 10 dev.jstech.core.cable.CableDrawing  BundleShape shape()
 10 dev.jstech.core.cable.CableDrawing  boolean isEmpty()
 10 dev.jstech.core.cable.CableDrawing  static final CableDrawing EMPTY
@@ -1714,6 +1717,15 @@ stable 4
 10 dev.jstech.core.client.gui.component.Panel  void remove(UiComponent)
 10 dev.jstech.core.client.gui.component.Panel  void render(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.Panel  void renderOverlay(GuiGraphics, UiContext)
+108 dev.jstech.core.client.gui.component.PointerShape  type enum
+108 dev.jstech.core.client.gui.component.PointerShape  ARROW
+108 dev.jstech.core.client.gui.component.PointerShape  GRAB
+108 dev.jstech.core.client.gui.component.PointerShape  GRABBING
+108 dev.jstech.core.client.gui.component.PointerShape  LINK
+108 dev.jstech.core.client.gui.component.PointerShape  TEXT
+108 dev.jstech.core.client.gui.component.PointerShape  static PointerShape asked()
+108 dev.jstech.core.client.gui.component.PointerShape  static void ask(PointerShape)
+108 dev.jstech.core.client.gui.component.PointerShape  static void begin()
 10 dev.jstech.core.client.gui.component.Popup  type class extends Panel
 10 dev.jstech.core.client.gui.component.Popup  Popup setCloseOnOutsideClick(boolean)
 10 dev.jstech.core.client.gui.component.Popup  Popup setDim(int)
@@ -1860,6 +1872,7 @@ stable 4
 10 dev.jstech.core.client.gui.component.TextField  TextField selectAll()
 10 dev.jstech.core.client.gui.component.TextField  TextField set(String)
 10 dev.jstech.core.client.gui.component.TextField  TextField setCaret(int)
+108 dev.jstech.core.client.gui.component.TextField  TextField setMasked(BooleanSupplier)
 10 dev.jstech.core.client.gui.component.TextField  TextField setOnBlur(Runnable)
 10 dev.jstech.core.client.gui.component.TextField  TextField setOnCommit(Consumer<String>)
 10 dev.jstech.core.client.gui.component.TextField  TextField setOnEdit(Runnable)
@@ -3277,6 +3290,7 @@ stable 4
 10 dev.jstech.core.content.ModelBuilder  type final class
 10 dev.jstech.core.content.ModelBuilder  DeclaredModel register()
 20 dev.jstech.core.content.ModelBuilder  ModelBuilder aboard(ResourceLocation, BlockAboard)
+108 dev.jstech.core.content.ModelBuilder  ModelBuilder adaptToMesh(boolean)
 10 dev.jstech.core.content.ModelBuilder  ModelBuilder animations(String...)
 12 dev.jstech.core.content.ModelBuilder  ModelBuilder far(int, int)
 10 dev.jstech.core.content.ModelBuilder  ModelBuilder file(String)
@@ -7681,6 +7695,7 @@ stable 4
 10 dev.jstech.core.machine.MachineBlockEntity  MachineStatus status()
 10 dev.jstech.core.machine.MachineBlockEntity  MachineStructure structure()
 96 dev.jstech.core.machine.MachineBlockEntity  Optional<FacePicture.Tray> tray()
+108 dev.jstech.core.machine.MachineBlockEntity  Optional<FormedPort.Spot> portSpot(BlockPos, Direction)
 12 dev.jstech.core.machine.MachineBlockEntity  Optional<MachineStatus> statusNow()
 10 dev.jstech.core.machine.MachineBlockEntity  Optional<Orientation> formedOrientation()
 12 dev.jstech.core.machine.MachineBlockEntity  Optional<PowerDrawn> powerDrawn()
@@ -7695,6 +7710,7 @@ stable 4
 12 dev.jstech.core.machine.MachineBlockEntity  boolean inventoryOn(int)
 10 dev.jstech.core.machine.MachineBlockEntity  boolean merged()
 10 dev.jstech.core.machine.MachineBlockEntity  boolean pasteSetup(CompoundTag, boolean, HolderLookup.Provider)
+108 dev.jstech.core.machine.MachineBlockEntity  boolean portMeets(BlockPos, Direction)
 10 dev.jstech.core.machine.MachineBlockEntity  boolean running()
 12 dev.jstech.core.machine.MachineBlockEntity  boolean setRedstoneMode(RedstoneMode)
 10 dev.jstech.core.machine.MachineBlockEntity  boolean takesEnergy()
@@ -9863,6 +9879,7 @@ stable 4
 12 dev.jstech.core.motion.MotionKinds  static final String COPY
 12 dev.jstech.core.motion.MotionKinds  static final String DIALOG_OPEN
 12 dev.jstech.core.motion.MotionKinds  static final String DIM
+108 dev.jstech.core.motion.MotionKinds  static final String DOCK_BOUNCE
 12 dev.jstech.core.motion.MotionKinds  static final String MENU_SHOW
 12 dev.jstech.core.motion.MotionKinds  static final String NOTICE_HIDE
 12 dev.jstech.core.motion.MotionKinds  static final String NOTICE_SHOW
@@ -9912,6 +9929,7 @@ stable 4
 12 dev.jstech.core.motion.MotionStyles  static final String CAPTION
 12 dev.jstech.core.motion.MotionStyles  static final String EASE
 12 dev.jstech.core.motion.MotionStyles  static final String FADE
+108 dev.jstech.core.motion.MotionStyles  static final String GENIE
 12 dev.jstech.core.motion.MotionStyles  static final String GREY
 12 dev.jstech.core.motion.MotionStyles  static final String GROW
 12 dev.jstech.core.motion.MotionStyles  static final String LOOP
@@ -11070,6 +11088,7 @@ stable 4
 10 dev.jstech.core.multiblock.IMultiblockPortHost  default IHeatPort heatPort(BlockPos, Direction)
 10 dev.jstech.core.multiblock.IMultiblockPortHost  default IItemHandler itemPort(PortKind, BlockPos, Direction)
 10 dev.jstech.core.multiblock.IMultiblockPortHost  default IMatterHandler matterPort(PortKind, BlockPos, Direction)
+108 dev.jstech.core.multiblock.IMultiblockPortHost  default Optional<FormedPort.Spot> portSpot(BlockPos, Direction)
 10 dev.jstech.core.multiblock.IRedstonePortHost  type interface
 10 dev.jstech.core.multiblock.IRedstonePortHost  abstract int givenSignal()
 10 dev.jstech.core.multiblock.IRedstonePortHost  abstract void heard(BlockPos, int)
@@ -11764,8 +11783,14 @@ stable 4
 19 dev.jstech.core.multiblock.shape.FormedPlace  Orientation turn()
 19 dev.jstech.core.multiblock.shape.FormedPlace  long cell()
 19 dev.jstech.core.multiblock.shape.FormedPlace  static final Codec<FormedPlace> CODEC
+108 dev.jstech.core.multiblock.shape.FormedPort  type record(double x, double y, double z, Direction face)
+108 dev.jstech.core.multiblock.shape.FormedPort  FormedPort scaled(double)
+108 dev.jstech.core.multiblock.shape.FormedPort  static final Codec<FormedPort> CODEC
+108 dev.jstech.core.multiblock.shape.FormedPort.Spot  type record(Direction face, double x, double y, double z)
 19 dev.jstech.core.multiblock.shape.FormedShape  type final class
 38 dev.jstech.core.multiblock.shape.FormedShape  List<FormedPiece> pieces()
+108 dev.jstech.core.multiblock.shape.FormedShape  List<FormedPort.Spot> portsOn(FormedPlace)
+108 dev.jstech.core.multiblock.shape.FormedShape  List<FormedPort> ports()
 19 dev.jstech.core.multiblock.shape.FormedShape  Map<Long, int[]> cells()
 40 dev.jstech.core.multiblock.shape.FormedShape  Map<Long, int[]> leaf(String)
 20 dev.jstech.core.multiblock.shape.FormedShape  Map<ResourceLocation, BlockAboard> aboard()
@@ -11782,6 +11807,7 @@ stable 4
 19 dev.jstech.core.multiblock.shape.FormedShape  new(double[], Set<Long>, Map<Long, int[]>)
 20 dev.jstech.core.multiblock.shape.FormedShape  new(double[], Set<Long>, Map<Long, int[]>, Map<ResourceLocation, BlockAboard>)
 38 dev.jstech.core.multiblock.shape.FormedShape  new(double[], Set<Long>, Map<Long, int[]>, Map<ResourceLocation, BlockAboard>, List<FormedPiece>)
+108 dev.jstech.core.multiblock.shape.FormedShape  new(double[], Set<Long>, Map<Long, int[]>, Map<ResourceLocation, BlockAboard>, List<FormedPiece>, List<FormedPort>)
 24 dev.jstech.core.multiblock.shape.FormedShape  static VoxelShape shapeOf(int[], Orientation)
 19 dev.jstech.core.multiblock.shape.FormedShape  static final Codec<FormedShape> CODEC
 19 dev.jstech.core.multiblock.shape.FormedShapes  type final class
@@ -11795,9 +11821,10 @@ stable 4
 19 dev.jstech.core.multiblock.shape.FormedShapes  static Optional<ResourceLocation> modelOf(IStructureShape)
 19 dev.jstech.core.multiblock.shape.FormedShapes  static Optional<float[]> lines(Level, FormedPlace)
 19 dev.jstech.core.multiblock.shape.FormedShapes  static Optional<float[]> triangles(Level, FormedPlace)
+108 dev.jstech.core.multiblock.shape.FormedShapes  static boolean adaptsToMesh(ResourceLocation)
 19 dev.jstech.core.multiblock.shape.FormedShapes  static double[] patternOrigin()
 19 dev.jstech.core.multiblock.shape.FormedShapes  static final List<Orientation> ORIENTATIONS
-19 dev.jstech.core.multiblock.shape.FormedShapes  static void declare(ResourceLocation, ResourceLocation)
+108 dev.jstech.core.multiblock.shape.FormedShapes  static void declare(ResourceLocation, ResourceLocation, boolean)
 20 dev.jstech.core.multiblock.shape.FormedShapes  static void declareAboard(ResourceLocation, ResourceLocation, BlockAboard)
 21 dev.jstech.core.multiblock.shape.FormedShapes  static void declareLaid(ResourceLocation, double[], Set<Long>, Set<Long>, Set<Long>)
 38 dev.jstech.core.multiblock.shape.FormedShapes  static void declarePieces(ResourceLocation, List<FormedPiece>)
@@ -12352,6 +12379,12 @@ stable 4
 10 dev.jstech.core.persistence.ISaveUpgrade  static ISaveUpgrade compound(UnaryOperator<CompoundTag>)
 10 dev.jstech.core.persistence.ISaveUpgrade  static ISaveUpgrade remove(String)
 10 dev.jstech.core.persistence.ISaveUpgrade  static ISaveUpgrade rename(String, String)
+108 dev.jstech.core.persistence.NetworkNames  type final class
+108 dev.jstech.core.persistence.NetworkNames  static Optional<String> of(MinecraftServer, NetworkUuid)
+108 dev.jstech.core.persistence.NetworkNames  static String clean(String)
+108 dev.jstech.core.persistence.NetworkNames  static String set(MinecraftServer, NetworkUuid, String)
+108 dev.jstech.core.persistence.NetworkNames  static final ServerState<Map<NetworkUuid, String>> NAMES
+108 dev.jstech.core.persistence.NetworkNames  static final int MOST
 10 dev.jstech.core.persistence.NetworkRegistry  type final class
 10 dev.jstech.core.persistence.NetworkRegistry  static NetworkRegistryState of(ServerLevel)
 10 dev.jstech.core.persistence.NetworkRegistry  static NetworkUuidState networkState(ServerLevel, NetworkUuid)

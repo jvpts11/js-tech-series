@@ -177,6 +177,13 @@ final class AssemblyTexts {
     static final TextKey NO_COOLERS = TextKey.of("jsc.assembly.no_coolers", "No cooler on %s processors");
     static final TextKey NO_FANS = TextKey.of("jsc.assembly.no_fans", "No case fans");
     static final TextKey OPEN_COOLING = TextKey.of("jsc.assembly.open_cooling", "Open COOLING to fit them");
+    /* What an empty cooler seat over a processor says: it heats by itself, whatever the case takes away. */
+    static final TextKey BARE_SEAT = TextKey.of("jsc.assembly.bare_seat", "No cooler on processor %s");
+    static final TextKey BARE_HEATS = TextKey.of("jsc.assembly.bare_heats", "Under load it heats by itself,");
+    static final TextKey BARE_WHATEVER = TextKey.of("jsc.assembly.bare_whatever", "whatever the case takes away:");
+    static final TextKey BARE_LIMITS = TextKey.of("jsc.assembly.bare_limits", "from 90 °C it slows, at 100 °C");
+    static final TextKey BARE_STOPS = TextKey.of("jsc.assembly.bare_stops", "the machine stops.");
+    static final TextKey SEAT_COOLER = TextKey.of("jsc.assembly.seat_cooler", "Seat a cooler here.");
     static final TextKey TOO_HOT = TextKey.of("jsc.assembly.too_hot", "Too hot to start after a thermal trip");
     static final TextKey COOLS_TO = TextKey.of("jsc.assembly.cools_to", "It starts again below %s °C: now %s °C");
     static final TextKey RADIATOR_TOP = TextKey.of("jsc.assembly.radiator_top", "Radiator: top, two fan seats");

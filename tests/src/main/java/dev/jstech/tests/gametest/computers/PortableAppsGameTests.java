@@ -64,6 +64,7 @@ import dev.jstech.core.worldgen.vein.Prospecting;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestStructures;
 import dev.jstech.tests.TestTools;
+import dev.jstech.tests.testkit.computers.TestWifi;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -587,7 +588,9 @@ public final class PortableAppsGameTests {
     }
 
     /* The game's tick of a carried device. */
+    /* The game's tick of a held device, its player having picked the Wi-Fi in reach once, as a joined device's has. */
     private static void tick(final ServerPlayer player, final ItemStack stack) {
+        TestWifi.pickInReach(player, stack);
         stack.getItem().inventoryTick(stack, player.level(), player, 0, true);
     }
 

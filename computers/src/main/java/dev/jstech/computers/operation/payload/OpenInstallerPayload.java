@@ -54,8 +54,11 @@ public record OpenInstallerPayload(BlockPos hostPos, BlockPos monitorPos, Instal
     /** More partitions and free spaces on one disk than an installer lists, so a list on the wire has an end. */
     public static final int MOST_SPOTS = 64;
 
-    /* A file system's or a scheme's serialized name is a short word. */
-    private static final int MAX_NAME = 16;
+    /*
+     * A file system's, a scheme's or a partition role's serialized name: room for the longest with some to spare
+     * ("hfs_plus_journaled" is 18; a cap of 16 threw the packet out and the player with it).
+     */
+    private static final int MAX_NAME = 32;
 
     public static final CustomPacketPayload.Type<OpenInstallerPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "open_installer"));

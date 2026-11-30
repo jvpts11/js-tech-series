@@ -27,6 +27,7 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.os.SoftwareHouse;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.cli.CliStyle;
@@ -252,6 +253,10 @@ public final class SetupRunner {
         console.install(id);
         console.setInstalledVersion(id, ProgramVersions.of(id));
         final ProgramSpec installed = OsRegistry.getProgram(program);
+        // Installing it again puts back the executable a player deleted.
+        if (installed != null) {
+            ProgramFilesProjection.restoreProgram(host, installed);
+        }
         if (installed != null) {
             OpenBsdServices.installed(host, installed);
         }

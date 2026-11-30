@@ -72,8 +72,8 @@ public final class FormedPartBlock extends Block implements EntityBlock {
     }
 
     /*
-     * It stands as its part of its structure's formed model, for a structure of a declared model: collided with,
-     * outlined and aimed at as the model is drawn there; whole otherwise.
+     * It stands as its part of its structure's formed model, for a structure of a model declared to adapt to its mesh:
+     * collided with, outlined and aimed at as the model is drawn there; whole otherwise.
      */
     @Override
     protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos,

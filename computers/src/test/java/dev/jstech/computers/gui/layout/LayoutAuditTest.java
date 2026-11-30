@@ -66,7 +66,8 @@ class LayoutAuditTest {
             "OsInstallLayout",
             "InstallerLayout",
             "BootSequenceLayout", "QuinceStartLayout", "FirmwareLayout", "SettingsLayout", "StudioPropertiesLayout",
-            "NetworkServicesLayout", "NetworkLinksLayout", "NetworkEventLogLayout", "PrinterLayout", "DockLayout",
+            "NetworkServicesLayout", "NetworkWirelessLayout", "NetworkLinksLayout", "NetworkEventLogLayout",
+            "PrinterLayout", "DockLayout",
             "PrintedPaperLayout", "ScannerLayout", "ExtendedCdDriveLayout",
             "WorkshopLayout", "UpdateWindowLayout", "NextgreStudioLayout", "ProphetConsoleLayout",
             "EffectsPageLayout", "TransitionPanelLayout", "WorkbenchLayout",
@@ -447,6 +448,10 @@ class LayoutAuditTest {
                 NetworkServicesLayout.DEFAULT_CONTENT_W, 16, 32, 2, new int[] {84, 44, 72}, 64), false));
         c.add(new AuditCase("NetworkServicesLayout(narrowest)", NetworkServicesLayout.layout(
                 NetworkServicesLayout.MIN_CONTENT_W, 3, 2, 2, new int[] {84, 44, 72}, 64), false));
+        c.add(new AuditCase("NetworkWirelessLayout(default)", NetworkWirelessLayout.layout(
+                NetworkServicesLayout.DEFAULT_CONTENT_W, 64, 56, 130), false));
+        c.add(new AuditCase("NetworkWirelessLayout(narrowest)", NetworkWirelessLayout.layout(
+                NetworkServicesLayout.MIN_CONTENT_W, 3, 56, 130), false));
         c.add(new AuditCase("NetworkLinksLayout(default)", NetworkLinksLayout.devices(
                 NetworkServicesLayout.DEFAULT_W - NetworkServicesLayout.WINDOW_PAD, NetworkServicesLayout.DEFAULT_H - 38,
                 true), false));

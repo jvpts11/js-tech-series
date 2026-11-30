@@ -150,8 +150,11 @@ public final class FilePayloads {
                     for (final InstallerLayout.Entry e
                             : ProgramFilesProjection.list(computer, reqDir)) {
                         if (seen.add(e.path())) {
+                            // A generated folder stays; a generated file is the player's to delete, warned first.
                             wire.add(new DiskFilesPayload.WireFile(e.path(),
-                                    e.directory() ? "" : e.type().extension(), 0L, true, e.directory()));
+                                    e.directory() ? "" : e.type().extension(),
+                                    e.directory() ? 0L : ProgramFilesProjection.weightOf(computer, e.path()),
+                                    e.directory(), e.directory(), "", 0L, !e.directory()));
                         }
                     }
                 }

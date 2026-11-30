@@ -136,7 +136,11 @@ public record PortableActionPayload(UUID device, Action action, String named, St
         /** Makes the device's wallet, when it has none. */
         WALLET_CREATE("wallet_create"),
         /** Sends {@code amount} from the device's wallet to the address named. */
-        WALLET_SEND("wallet_send");
+        WALLET_SEND("wallet_send"),
+        /** Asks for the Wi-Fi networks in reach, as the device's Wi-Fi page lists them. */
+        WIFI("wifi"),
+        /** Joins the Wi-Fi of the network named, by its id, with the password in {@code text}. */
+        WIFI_JOIN("wifi_join");
 
         private final String serializedName;
 

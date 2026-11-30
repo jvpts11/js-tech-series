@@ -21,6 +21,7 @@ import dev.jstech.computers.wan.BorderLink;
 import dev.jstech.computers.wan.GatewayLinks;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanLink;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -61,9 +62,14 @@ public final class WanPayloads {
             final NetworkUuid far = links.farNetwork(port);
             ports.add(new BorderLinkStatePayload.Port((byte) links.state(port), (byte) links.shownMode(port).id(),
                     line, links.farName(port), far == null ? "" : ShortId.of(far.asString()),
+                    far == null ? "" : NetworkNames.of(level.getServer(), far).orElse(""),
                     gateway.portSettings(port).bits()));
         }
-        return new BorderLinkStatePayload(gateway.getBlockPos(), gateway.displayName(),
+        // The network the gateway stands on, by the name its players gave it, else its short id.
+        final NetworkUuid home = gateway.networkUuid();
+        final String homeName = home == null ? "" : NetworkNames.of(level.getServer(), home)
+                .orElse(ShortId.of(home.asString()));
+        return new BorderLinkStatePayload(gateway.getBlockPos(), gateway.displayName(), homeName,
                 BorderLink.version(gateway.cabinetEra()), ports, log(gateway, level));
     }
 

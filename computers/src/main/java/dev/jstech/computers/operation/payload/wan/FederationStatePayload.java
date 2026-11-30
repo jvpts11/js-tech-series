@@ -12,6 +12,7 @@ import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanRight;
+import dev.jstech.core.persistence.NetworkNames;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -121,7 +122,9 @@ public record FederationStatePayload(BlockPos hostPos, List<Peer> peers, String 
      * One network this one reaches.
      *
      * @param network    its id
-     * @param name       what it is called: by the gateway its line ends in
+     * @param name       the name of its gateway, the one the line ends in at its far end
+     * @param networkName the name its players gave it; empty for none, when it goes by its id
+     * @param ourGateway the name of this network's gateway the line leaves by
      * @param port       this network's port its line leaves by
      * @param line       the line out of that port, by its link's name
      * @param speed      items a tick the whole way carries, its slowest line
@@ -134,8 +137,9 @@ public record FederationStatePayload(BlockPos hostPos, List<Peer> peers, String 
      * @param usedMb     what its storage holds, in megabytes
      * @param capacityMb how much its storage holds at most, in megabytes
      */
-    public record Peer(String network, String name, int port, String line, long speed, int rights, int hops, int types,
-                       int servers, int craftables, int live, long usedMb, long capacityMb) {
+    public record Peer(String network, String name, String networkName, String ourGateway, int port, String line,
+                       long speed, int rights, int hops, int types, int servers, int craftables, int live, long usedMb,
+                       long capacityMb) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Peer> STREAM_CODEC =
                 StreamCodec.of(Peer::write, Peer::read);
@@ -145,9 +149,16 @@ public record FederationStatePayload(BlockPos hostPos, List<Peer> peers, String 
             return PortSettings.of(rights).allows(right);
         }
 
+        /** What a player calls the network: the name its players gave it, else its id. */
+        public String shownName() {
+            return networkName.isEmpty() ? network : networkName;
+        }
+
         private static void write(final RegistryFriendlyByteBuf buf, final Peer peer) {
             buf.writeUtf(peer.network(), ID);
             buf.writeUtf(peer.name(), NAME);
+            buf.writeUtf(peer.networkName(), NetworkNames.MOST);
+            buf.writeUtf(peer.ourGateway(), NAME);
             buf.writeVarInt(peer.port());
             buf.writeUtf(peer.line(), LINE);
             buf.writeVarLong(peer.speed());
@@ -162,7 +173,8 @@ public record FederationStatePayload(BlockPos hostPos, List<Peer> peers, String 
         }
 
         private static Peer read(final RegistryFriendlyByteBuf buf) {
-            return new Peer(buf.readUtf(ID), buf.readUtf(NAME), buf.readVarInt(), buf.readUtf(LINE), buf.readVarLong(),
+            return new Peer(buf.readUtf(ID), buf.readUtf(NAME), buf.readUtf(NetworkNames.MOST), buf.readUtf(NAME),
+                    buf.readVarInt(), buf.readUtf(LINE), buf.readVarLong(),
                     buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                     buf.readVarInt(), buf.readVarLong(), buf.readVarLong());
         }

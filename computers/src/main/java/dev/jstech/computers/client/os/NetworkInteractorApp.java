@@ -973,9 +973,12 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                                final NetworkInteractorLayout.Zones z) {
         final int cx = x + z.wellX();
         final int cy = y + z.capY();
-        Texts.small(g, font, gridCaption(), cx + 1, cy, skin.dim());
         final String right = captionCount();
-        Texts.small(g, font, right, cx + z.wellW() - 1 - Texts.smallWidth(font, right), cy, skin.dim());
+        final int rightW = Texts.smallWidth(font, right);
+        // The caption stops short of the count, cut with an ellipsis: a long network's name ran over it.
+        Texts.small(g, font, Texts.clip(font, gridCaption(), Texts.smallFits(z.wellW() - 2 - rightW - 6)), cx + 1, cy,
+                skin.dim());
+        Texts.small(g, font, right, cx + z.wellW() - 1 - rightW, cy, skin.dim());
     }
 
     /** The caption's left side: the tab's name for what it lists. */
@@ -1046,7 +1049,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             statusSegment(g, font, x + 3, ty, federation.caption(), skin.dim(), y, h);
             return;
         }
-        int sx = statusSegment(g, font, x + 3, ty, GameText.resolve(InteractorFederation.FEDERATED.with(peer.name())),
+        int sx = statusSegment(g, font, x + 3, ty, InteractorFederation.statusOf(peer),
                 InteractorPalette.get().online(), y, h);
         sx = statusSegment(g, font, sx, ty, GameText.resolve(TYPES.with(peer.types())), skin.text(), y, h);
         statusSegment(g, font, sx, ty, GameText.resolve((peer.servers() == 1 ? ONE_SERVER : SERVERS_COUNT)
@@ -1734,13 +1737,19 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             Texts.small(g, font, federation.caption(), px, dy + 5, skin.dim());
             return;
         }
-        int py = cardRow(g, font, px, dy + 5, dw, peer.name(), InteractorFederation.idOf(peer), skin.text(),
-                skin.dim());
+        // The network by its name, its whole line to itself: the id it ran into moved to the line's own row.
+        Texts.small(g, font, Texts.clip(font, peer.shownName(), Texts.smallFits(dw - 10)), px, dy + 5, skin.text());
+        int py = dy + 13;
         Texts.small(g, font, Texts.clip(font, InteractorFederation.reachOf(peer), Texts.smallFits(dw - 10)), px,
                 py + 1, InteractorPalette.get().online());
         Texts.small(g, font, Texts.clip(font, InteractorFederation.lineOf(peer), Texts.smallFits(dw - 10)), px,
                 py + 10, skin.dim());
-        py = sectionRule(g, font, px, py + 22, dw, GameText.resolve(InteractorFederation.MAY));
+        // The two gateways the federation goes through: ours, and theirs at the far end.
+        py = cardRow(g, font, px, py + 19, dw, GameText.resolve(InteractorFederation.OUR_GATEWAY),
+                InteractorFederation.gatewayOf(peer.ourGateway()));
+        py = cardRow(g, font, px, py, dw, GameText.resolve(InteractorFederation.THEIR_GATEWAY),
+                InteractorFederation.gatewayOf(peer.name()));
+        py = sectionRule(g, font, px, py + 3, dw, GameText.resolve(InteractorFederation.MAY));
         for (final WanRight right : WanRight.values()) {
             final boolean may = peer.allows(right);
             py = cardRow(g, font, px, py, dw, GameText.resolve(InteractorFederation.rightLabel(right)),

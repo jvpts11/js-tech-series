@@ -36,6 +36,7 @@ import dev.jstech.computers.block.PersonalComputerBlock;
 import dev.jstech.computers.block.QuinceComputerBlock;
 import dev.jstech.computers.block.QuinceCraftingComputerBlock;
 import dev.jstech.computers.block.QuinceMainframeBlock;
+import dev.jstech.computers.block.QuinceWanGatewayBlock;
 import dev.jstech.computers.block.Printer3DBlock;
 import dev.jstech.computers.block.PrinterBlock;
 import dev.jstech.computers.block.DataWires;
@@ -435,9 +436,20 @@ public final class ComputingModule {
                     .named("WAN Gateway Computer").look(MAINFRAME_BODY).tag(BlockTags.MINEABLE_WITH_PICKAXE)
                     .register();
 
+    // Quince's, from the Transition on, taking Quince's logic board for the Mainframe of its era.
+    public static final BlockEntry<QuinceWanGatewayBlock> QUINCE_WAN_GATEWAY_TRANSITION = quinceWanGateway(
+            HardwareEra.TRANSITION, QuinceBoards.MAINFRAME_TRANSITION).named("Quince WAN Gateway Computer (Transition)")
+            .register();
+    public static final BlockEntry<QuinceWanGatewayBlock> QUINCE_WAN_GATEWAY_STANDARD = quinceWanGateway(
+            HardwareEra.STANDARD, QuinceBoards.MAINFRAME_STANDARD).named("Quince WAN Gateway Computer (Standard)")
+            .register();
+    public static final BlockEntry<QuinceWanGatewayBlock> QUINCE_WAN_GATEWAY_ADVANCED = quinceWanGateway(
+            HardwareEra.ADVANCED, QuinceBoards.MAINFRAME_ADVANCED).named("Quince WAN Gateway Computer (Advanced)")
+            .register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WanGatewayBlockEntity>> WAN_GATEWAY_BE =
             CONTENT.blockEntity("wan_gateway", WanGatewayBlockEntity::new, WAN_GATEWAY, VINTAGE_WAN_GATEWAY,
-                    LEGACY_WAN_GATEWAY, TRANSITION_WAN_GATEWAY, ADVANCED_WAN_GATEWAY);
+                    LEGACY_WAN_GATEWAY, TRANSITION_WAN_GATEWAY, ADVANCED_WAN_GATEWAY, QUINCE_WAN_GATEWAY_TRANSITION,
+                    QUINCE_WAN_GATEWAY_STANDARD, QUINCE_WAN_GATEWAY_ADVANCED);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WanGatewayPartBlockEntity>>
             WAN_GATEWAY_PART_BE = CONTENT.blockEntity("wan_gateway_part", WanGatewayPartBlockEntity::new,
                     WAN_GATEWAY_PART);
@@ -502,10 +514,23 @@ public final class ComputingModule {
             monitor("touch_monitor", MonitorKind.TOUCH_STANDARD).named("Touch Monitor").register();
     public static final BlockEntry<MonitorBlock> ADVANCED_TOUCH_MONITOR =
             monitor("advanced_touch_monitor", MonitorKind.TOUCH_ADVANCED).named("Advanced Touch Monitor").register();
+    // Quince's displays, for its towers, which have no screen of their own.
+    public static final BlockEntry<MonitorBlock> QUINCE_LEGACY_MONITOR =
+            monitor("quince_legacy_monitor", MonitorKind.QUINCE_LEGACY).named("Quince Display (Legacy)").register();
+    public static final BlockEntry<MonitorBlock> QUINCE_TRANSITION_MONITOR =
+            monitor("quince_transition_monitor", MonitorKind.QUINCE_TRANSITION).named("Quince Display (Transition)")
+                    .register();
+    public static final BlockEntry<MonitorBlock> QUINCE_STANDARD_MONITOR =
+            monitor("quince_standard_monitor", MonitorKind.QUINCE_STANDARD).named("Quince Display (Standard)")
+                    .register();
+    public static final BlockEntry<MonitorBlock> QUINCE_ADVANCED_MONITOR =
+            monitor("quince_advanced_monitor", MonitorKind.QUINCE_ADVANCED).named("Quince Display (Advanced)")
+                    .register();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MonitorBlockEntity>> MONITOR_BE =
             CONTENT.blockEntity("monitor", MonitorBlockEntity::new, MONO_I_MONITOR, VINTAGE_MONITOR, AMBER_MONITOR,
                     CGA_MONITOR, LEGACY_MONITOR, TRANSITION_MONITOR, MONITOR, COLOR_MONITOR, TOUCH_MONITOR,
-                    ADVANCED_TOUCH_MONITOR);
+                    ADVANCED_TOUCH_MONITOR, QUINCE_LEGACY_MONITOR, QUINCE_TRANSITION_MONITOR,
+                    QUINCE_STANDARD_MONITOR, QUINCE_ADVANCED_MONITOR);
 
     /*
      * The small computers. Each machine comes in the tower of each age up to the Transition, and from the Standard
@@ -1594,6 +1619,18 @@ public final class ComputingModule {
                 .item((block, properties) -> new MainframeBlockItem(block, properties, id))
                 .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.NONE).tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .tab(shelf(Shelf.MAINFRAMES, era));
+    }
+
+    /* Quince's WAN Gateway Computer of {@code era}, named by its cabinet's model: quince_wan_gateway_transition. */
+    private static BlockBuilder<QuinceWanGatewayBlock> quinceWanGateway(final Era era, final FormFactor board) {
+        final String id = "quince_wan_gateway_" + era.path();
+        OwnComputers.computer(id, WanGatewayBlockEntity.quince(era, board));
+        return CONTENT.block(id, properties -> new QuinceWanGatewayBlock(properties, era))
+                .properties(ComputingModule::mainframeProperties).look(MAINFRAME_BODY)
+                .geo(ComputingLooks.WAN_GATEWAY)
+                .item((block, properties) -> new WanGatewayBlockItem(block, properties, id))
+                .itemLook(IItemLook.DRAWN_BY_ENTITY).drops(Drops.NONE).tag(BlockTags.MINEABLE_WITH_PICKAXE)
+                .tab(shelf(Shelf.WAN_GATEWAYS, era));
     }
 
     private static BlockBuilder<MiningComputerBlock> miningComputer(final String id, final Era era) {

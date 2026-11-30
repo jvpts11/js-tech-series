@@ -14,6 +14,7 @@ import dev.jstech.computers.operation.payload.portable.PortableMapPayload;
 import dev.jstech.computers.operation.payload.portable.PortableNetworkPayload;
 import dev.jstech.computers.operation.payload.portable.PortableProspectPayload;
 import dev.jstech.computers.operation.payload.portable.PortableWalletPayload;
+import dev.jstech.computers.operation.payload.portable.PortableWifiPayload;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -31,6 +32,7 @@ public final class PortableApps {
     private static final Map<UUID, PortableMapPayload> MAP = new HashMap<>();
     private static final Map<UUID, PortableProspectPayload> PROSPECT = new HashMap<>();
     private static final Map<UUID, PortableWalletPayload> WALLET = new HashMap<>();
+    private static final Map<UUID, PortableWifiPayload> WIFI = new HashMap<>();
     @Nullable
     private static MessengerStatePayload messenger;
     @Nullable
@@ -100,6 +102,16 @@ public final class PortableApps {
         return WALLET.get(device);
     }
 
+    /** The Wi-Fi networks in reach of the device, as the server last said. */
+    public static void take(final PortableWifiPayload view) {
+        WIFI.put(view.device(), view);
+    }
+
+    @Nullable
+    public static PortableWifiPayload wifi(final UUID device) {
+        return WIFI.get(device);
+    }
+
     @Nullable
     public static MessengerStatePayload messenger() {
         return messenger;
@@ -122,6 +134,7 @@ public final class PortableApps {
         MAP.clear();
         PROSPECT.clear();
         WALLET.clear();
+        WIFI.clear();
         messenger = null;
         plan = null;
         GalleryTextures.clear();

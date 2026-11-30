@@ -90,6 +90,10 @@ public final class FormedMeshes implements IFormedMeshes {
         boolean drawn = false;
         // Its own model's outline, and those of the models reaching into it, each turned as its model stands.
         for (final FormedPlace place : part.places()) {
+            // A model declared whole is outlined as the whole block it stands as, by the game.
+            if (!FormedShapes.adaptsToMesh(place.model())) {
+                return false;
+            }
             // A block a strike reached is outlined by its faces as the strike left them.
             final Optional<float[]> struck = FormedDamage.lines(level, pos, place);
             final Optional<float[]> lines = struck.isPresent() ? struck : FormedShapes.lines(level, place);

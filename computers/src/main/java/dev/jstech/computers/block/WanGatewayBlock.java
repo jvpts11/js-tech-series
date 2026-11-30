@@ -9,6 +9,7 @@ package dev.jstech.computers.block;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.ChunkAnchor;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
@@ -86,6 +87,11 @@ public class WanGatewayBlock extends AbstractBigBlock implements IFaceConnector,
     @Override
     public Era chassisEra() {
         return era;
+    }
+
+    /** The model its cabinet is drawn with: its era's gateway cabinet. */
+    public String cabinetModel() {
+        return ComputingLooks.wanGateway(era);
     }
 
     @Override

@@ -130,6 +130,9 @@ public final class TextArea extends UiComponent {
     @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
         lastFont = ctx.font();
+        if (hovered(ctx)) {
+            PointerShape.ask(PointerShape.TEXT);
+        }
         final boolean focused = isFocused();
         ctx.skin().field(g, x(), y(), width(), height(), focused);
         followCaret();

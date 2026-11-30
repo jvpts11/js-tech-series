@@ -18,6 +18,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.registry.ComputingComponents;
@@ -293,7 +294,8 @@ public final class DefragRunner {
                 FilesystemContents.EMPTY);
         // Only a file put back in its place is recovered: one whose place another took since is lost.
         final boolean restored = random.nextInt(100) < job.chance() && !now.files().containsKey(file.path());
-        if (restored) {
+        // A file the system makes itself comes back by the system making it again: nothing is written for it.
+        if (restored && !RemovedFiles.giveBack(disk, file.path())) {
             disk.set(ComputingComponents.FILESYSTEM.get(), now.with(file));
         }
         job.tried(restored ? 1L : 0L, restored ? 0L : 1L);

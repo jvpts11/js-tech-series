@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.formed;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machine;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machineAt;
+import static dev.jstech.tests.testkit.computers.ChainMachineSite.portSide;
 
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
 import dev.jstech.computers.chain.machine.PortMark;
@@ -30,7 +31,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -76,7 +76,7 @@ public final class ChainPortProductsGameTests {
                         final Material taken = own.contains(chloride.id()) ? chloride : hydrogen;
                         final Material refused = taken == chloride ? hydrogen : chloride;
                         final IMatterHandler gas = helper.getLevel().getCapability(MatterCapabilities.GAS, inlet,
-                                Direction.UP);
+                                portSide(helper, inlet, MatterCapabilities.GAS));
                         helper.assertTrue(gas != null, "the inlet opens onto the reactor's gas");
                         helper.assertTrue(gas.insert(new MatterStack(refused, POUR), true) == 0, "the "
                                 + taken.id().getPath() + " inlet takes no " + refused.id().getPath());
@@ -157,7 +157,7 @@ public final class ChainPortProductsGameTests {
                     for (final BlockPos outlet : ports(cell, PortKind.GAS_OUTPUT)) {
                         final Set<ResourceLocation> own = cell.portProducts(outlet);
                         final IMatterHandler gas = helper.getLevel().getCapability(MatterCapabilities.GAS, outlet,
-                                Direction.UP);
+                                portSide(helper, outlet, MatterCapabilities.GAS));
                         helper.assertTrue(gas != null, "the outlet opens onto the cell's gas");
                         for (int tank = 0; tank < gas.tanks(); tank++) {
                             gas.stack(tank).ifPresent(held -> helper.assertTrue(own.contains(held.material().id()),
@@ -235,7 +235,8 @@ public final class ChainPortProductsGameTests {
                     for (final BlockPos inlet : inlets) {
                         if (line.portProducts(inlet).contains(crystal)) {
                             final IFluidHandler liquid = helper.getLevel().getCapability(
-                                    Capabilities.FluidHandler.BLOCK, inlet, Direction.UP);
+                                    Capabilities.FluidHandler.BLOCK, inlet,
+                                    portSide(helper, inlet, Capabilities.FluidHandler.BLOCK));
                             helper.assertTrue(liquid != null && liquid.fill(new FluidStack(
                                     BuiltInRegistries.FLUID.get(crystal), (int) POUR), FluidAction.EXECUTE) > 0,
                                     "the liquid crystal inlet takes liquid crystal");
@@ -244,7 +245,7 @@ public final class ChainPortProductsGameTests {
                     for (final BlockPos inlet : inlets) {
                         final Set<ResourceLocation> own = line.portProducts(inlet);
                         final IFluidHandler liquid = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
-                                inlet, Direction.UP);
+                                inlet, portSide(helper, inlet, Capabilities.FluidHandler.BLOCK));
                         helper.assertTrue(liquid != null, "the inlet opens onto the line's liquids");
                         for (int tank = 0; tank < liquid.getTanks(); tank++) {
                             final FluidStack held = liquid.getFluidInTank(tank);
@@ -262,7 +263,8 @@ public final class ChainPortProductsGameTests {
     private static Set<ResourceLocation> shown(final GameTestHelper helper, final List<BlockPos> ports) {
         final Set<ResourceLocation> out = new HashSet<>();
         for (final BlockPos port : ports) {
-            final IMatterHandler gas = helper.getLevel().getCapability(MatterCapabilities.GAS, port, Direction.UP);
+            final IMatterHandler gas = helper.getLevel().getCapability(MatterCapabilities.GAS, port,
+                    portSide(helper, port, MatterCapabilities.GAS));
             helper.assertTrue(gas != null, "the port at " + port + " opens onto the machine's gas");
             for (int tank = 0; tank < gas.tanks(); tank++) {
                 gas.stack(tank).ifPresent(held -> out.add(held.material().id()));

@@ -20,6 +20,7 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.program.ComputerConsoleState;
@@ -368,6 +369,10 @@ public final class PackageService {
     static void builtHere(final BlockEntity machine, final ComputerConsoleState console, final ProgramSpec spec) {
         final String id = spec.id().toString();
         console.install(id);
+        // Installing it again puts back the executable a player deleted.
+        if (machine instanceof IOsHost host) {
+            ProgramFilesProjection.restoreProgram(host, spec);
+        }
         console.setInstalledVersion(id, ProgramVersions.of(id));
         console.markBuiltFromSource(id);
         machine.setChanged();

@@ -11,6 +11,7 @@ import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
 import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.program.ComputerSettings;
 
@@ -155,11 +156,15 @@ final class DesktopViewport {
      * desktop although the slab itself is only as wide as what it holds.
      */
     int panelBand() {
+        // A system without its shell has no panel, and windows have the whole of the glass.
+        if (desktop.lacks(SystemTree.Role.SHELL)) {
+            return 0;
+        }
         return switch (desktop.panelStyle()) {
             case CDE -> CdeFrontPanelLayout.BAND_H;
-            // Quince's classic systems keep nothing along the foot; the later ones keep the Dock there.
+            // Quince's classic systems keep nothing along the foot; the later ones keep the Dock there, while it is.
             case QUINCE_CLASSIC -> 0;
-            case QUINCE_X -> QuinceBars.DOCK_H;
+            case QUINCE_X -> desktop.lacks(SystemTree.Role.DOCK) ? 0 : QuinceBars.DOCK_H;
             default -> DesktopScreen.TASKBAR_H;
         };
     }
@@ -174,6 +179,10 @@ final class DesktopViewport {
 
     /** The first desktop-local row of the work area: under Quince's menu bar, or under a top panel. */
     int workAreaTop() {
+        // Without its shell there is no bar along the top either.
+        if (desktop.lacks(SystemTree.Role.SHELL)) {
+            return 0;
+        }
         if (desktop.quince()) {
             return QuinceBars.BAR_H;
         }

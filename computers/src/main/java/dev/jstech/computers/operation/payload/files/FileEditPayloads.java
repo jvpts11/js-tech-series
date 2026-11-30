@@ -21,6 +21,7 @@ import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -155,8 +156,10 @@ public final class FileEditPayloads {
         }
         final FilesystemKind kind = kindOf(computer, path);
         // Try removing a real file first; if the path is a folder, remove it recursively.
-        if (DiskFilesystem.delete(vol, real)
-                || DiskFilesystem.rmdir(vol, real, kind)) {
+        final boolean stored = DiskFilesystem.delete(vol, real) || DiskFilesystem.rmdir(vol, real, kind);
+        // A file the system or a program generates on the system disk goes too, after its warning on the client.
+        final boolean generated = !media && ProgramFilesProjection.remove(computer, vol, real);
+        if (stored || generated) {
             if (media) {
                 commitMedia(level, computer, path);
             } else {

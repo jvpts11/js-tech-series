@@ -91,6 +91,7 @@ import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.teracoin.MinerRunner;
 import dev.jstech.computers.teracoin.WalletPrinting;
 import dev.jstech.computers.os.install.SetupRunner;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.gui.term.TermBuffer;
@@ -2093,8 +2094,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
                 readings.series(now, MachineReadings.TEMPERATURE, hours),
                 running ? (int) Math.round(build.powerDraw()) : 0, build == null ? 0 : build.psu().wattage(),
                 running ? (int) Math.round(ComputerEnergy.lineWatts(build.powerDraw(), build.psu())) : 0,
-                (int) Math.round(heat.reading().celsius()), (int) Math.round(heat.ambient()), computer.cooled(),
-                readings.joulesToday(now));
+                ThermalModel.shown(heat.reading().celsius(), ThermalState.MOST_SHOWN),
+                (int) Math.round(heat.ambient()), computer.cooled(), readings.joulesToday(now));
     }
 
     /** What its power draws as its open assembly screen was last told: its parts, its supply, the line, in watts. */
@@ -2126,7 +2127,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             final boolean running = isRunning() && build != null;
             readings.read(level.getGameTime(), running ? (int) Math.round(build.powerDraw()) : 0,
                     running ? (int) Math.round(watts) : 0,
-                    computer.cooled() ? (int) Math.round(heat.reading().celsius()) : MachineReadings.NONE);
+                    computer.cooled() ? ThermalModel.shown(heat.reading().celsius(), ThermalState.MOST_SHOWN)
+                            : MachineReadings.NONE);
         }
     }
 
@@ -2139,8 +2141,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             return;
         }
         final boolean running = isRunning();
+        // A processor under no cooler heats by itself, whatever the case takes away.
         if (heat.tick(level, worldPosition, level.getGameTime(), running, build == null || !running ? 0
-                : build.powerDraw(), hardware.cooling().budgetWatts())) {
+                : build.powerDraw(), hardware.cooling().budgetWatts(), hardware.cooling().bareProcessors())) {
             stopSuddenly(CrashCause.THERMAL_TRIP, CrashPages.Moment.none());
             JscEvents.awardOperator(this, JscEvents.THERMAL_TRIP);
             logEvent(level, EventLevel.ERROR, NetworkEvents.THERMAL_TRIP.with(heat.lastTrip(),
@@ -2410,14 +2413,22 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return audio;
     }
 
+    /*
+     * Its system's own sounds, unless their files were deleted; nothing at all without its sound driver
+     * (computers/docs/design/operating-systems.md).
+     */
     @Override
     public void systemSound(final ServerLevel level, final SystemSound sound) {
-        audio.play(level, sound);
+        if (!lacks(SystemTree.Role.AUDIO) && !lacks(SystemTree.Role.SOUND)) {
+            audio.play(level, sound);
+        }
     }
 
     @Override
     public void programSound(final ServerLevel level, final ProgramCue sound) {
-        audio.play(level, sound);
+        if (!lacks(SystemTree.Role.AUDIO)) {
+            audio.play(level, sound);
+        }
     }
 
     @Override

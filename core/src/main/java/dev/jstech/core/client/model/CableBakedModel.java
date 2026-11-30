@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -161,6 +162,16 @@ public final class CableBakedModel extends BakedModelWrapper<BakedModel> {
                 if (piece.hides(face.get3DDataValue())) {
                     continue;
                 }
+                if (piece.kind() == BundleShape.Kind.JACKET) {
+                    final Wire wire = drawing.wires().get(piece.strand());
+                    final int thickness = wire.type().thickness();
+                    final boolean fitting = CableWindows.isFitting(piece, thickness);
+                    if (fitting && wire.type().fitting().isEmpty() && bend(piece)) {
+                        // A wire with no fitting of its own turns in a mitre, each half carrying on its arm's strip.
+                        out.addAll(mitred(piece, face, atlas.getSprite(wire.type().jacket()), thickness));
+                        continue;
+                    }
+                }
                 out.add(switch (piece.kind()) {
                     case JACKET -> {
                         final Wire wire = drawing.wires().get(piece.strand());
@@ -187,11 +198,16 @@ public final class CableBakedModel extends BakedModelWrapper<BakedModel> {
      */
     static BakedQuad jacket(final BundleShape.Piece piece, final Direction face, final TextureAtlasSprite sprite,
                             final int thickness) {
-        final int axis = piece.axis();
-        final BundleShape.Box box = piece.box();
+        return quad(piece.box(), face, sprite, NO_TINT, jacketUv(piece.box(), piece.axis(), face, thickness),
+                JACKET_SIZE, WHITE, null);
+    }
+
+    /* Where each corner of a face of a jacket running along {@code axis} takes its texture from. */
+    private static ICornerUv jacketUv(final BundleShape.Box box, final int axis, final Direction face,
+                                      final int thickness) {
         final int normalAxis = index(face.getAxis());
         final int uAxis = uAxis(face);
-        return quad(box, face, sprite, NO_TINT, (corner, position) -> {
+        return (corner, position) -> {
             if (normalAxis == axis) {
                 return new float[] {corner[0] * thickness, CUT_END_V + (1F - corner[1]) * thickness};
             }
@@ -201,7 +217,54 @@ public final class CableBakedModel extends BakedModelWrapper<BakedModel> {
             return uAxis == axis
                     ? new float[] {(float) position[axis], spread}
                     : new float[] {HOUSING_SIZE + spread, (float) position[axis]};
-        }, JACKET_SIZE);
+        };
+    }
+
+    /* Whether the jacket {@code piece} is the core of a bend: two arms leave it, on two different axes. */
+    private static boolean bend(final BundleShape.Piece piece) {
+        if (Integer.bitCount(piece.hidden()) != 2) {
+            return false;
+        }
+        final int first = Integer.numberOfTrailingZeros(piece.hidden());
+        final int second = Integer.numberOfTrailingZeros(piece.hidden() & ~(1 << first));
+        return Direction.from3DDataValue(first).getAxis() != Direction.from3DDataValue(second).getAxis();
+    }
+
+    /*
+     * A face of a bend's core, joined as a picture frame is (a mitre): the face opposite one arm is a side of the
+     * other arm and carries on its strip; a face both arms meet is cut on its diagonal from the outer corner to the
+     * inner one, each half carrying on the arm whose edge it lies along. Its own strip turned a quarter at the seam
+     * before, and its top showed the wire's cut end.
+     */
+    private static List<BakedQuad> mitred(final BundleShape.Piece piece, final Direction face,
+                                          final TextureAtlasSprite sprite, final int thickness) {
+        final int first = Integer.numberOfTrailingZeros(piece.hidden());
+        final Direction one = Direction.from3DDataValue(first);
+        final Direction two = Direction.from3DDataValue(Integer.numberOfTrailingZeros(piece.hidden() & ~(1 << first)));
+        final BundleShape.Box box = piece.box();
+        final int oneAxis = index(one.getAxis());
+        final int twoAxis = index(two.getAxis());
+        if (face.getAxis() == one.getAxis()) {
+            return List.of(quad(box, face, sprite, NO_TINT, jacketUv(box, twoAxis, face, thickness), JACKET_SIZE,
+                    WHITE, null));
+        }
+        if (face.getAxis() == two.getAxis()) {
+            return List.of(quad(box, face, sprite, NO_TINT, jacketUv(box, oneAxis, face, thickness), JACKET_SIZE,
+                    WHITE, null));
+        }
+        // The half along arm one's edge leaves out the corner beside arm two away from arm one, and the other way.
+        return List.of(
+                quad(box, face, sprite, NO_TINT, jacketUv(box, oneAxis, face, thickness), JACKET_SIZE, WHITE,
+                        at -> !on(at, box, one) && on(at, box, two)),
+                quad(box, face, sprite, NO_TINT, jacketUv(box, twoAxis, face, thickness), JACKET_SIZE, WHITE,
+                        at -> on(at, box, one) && !on(at, box, two)));
+    }
+
+    /* Whether the point {@code at} of the box lies on its face {@code side}. */
+    private static boolean on(final double[] at, final BundleShape.Box box, final Direction side) {
+        final int axis = index(side.getAxis());
+        return at[axis] == (side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? box.max(axis)
+                : box.min(axis));
     }
 
     /* A face of a flat colour: the middle of one of the housing texture's four swatches, by column and row. */
@@ -219,12 +282,22 @@ public final class CableBakedModel extends BakedModelWrapper<BakedModel> {
      */
     private static BakedQuad quad(final BundleShape.Box box, final Direction face, final TextureAtlasSprite sprite,
                                   final int tint, final ICornerUv uv, final float size) {
-        return quad(box, face, sprite, tint, uv, size, WHITE);
+        return quad(box, face, sprite, tint, uv, size, WHITE, null);
     }
 
     /* The same, its corners in {@code colour}, as {@code 0xAARRGGBB}: a fluid in its own colour, see-through. */
     static BakedQuad quad(final BundleShape.Box box, final Direction face, final TextureAtlasSprite sprite,
                           final int tint, final ICornerUv uv, final float size, final int colour) {
+        return quad(box, face, sprite, tint, uv, size, colour, null);
+    }
+
+    /*
+     * The same, but for the corner {@code omit} picks, which takes the place of the corner after it: a triangle, half
+     * of the face cut on its diagonal. Every corner where none is omitted.
+     */
+    private static BakedQuad quad(final BundleShape.Box box, final Direction face, final TextureAtlasSprite sprite,
+                                  final int tint, final ICornerUv uv, final float size, final int colour,
+                                  @Nullable final Predicate<double[]> omit) {
         final Vec3i normal = face.getNormal();
         final Direction up = ConnectedFaces.up(face);
         final Direction right = ConnectedFaces.right(face);
@@ -236,13 +309,21 @@ public final class CableBakedModel extends BakedModelWrapper<BakedModel> {
         baker.setHasAmbientOcclusion(true);
         // Top left, bottom left, bottom right, top right: counter-clockwise seen from outside.
         final float[][] corners = {{0F, 1F}, {0F, 0F}, {1F, 0F}, {1F, 1F}};
-        for (final float[] corner : corners) {
+        final double[][] positions = new double[corners.length][];
+        for (int k = 0; k < corners.length; k++) {
             final double[] position = new double[3];
             final int normalAxis = index(face.getAxis());
             position[normalAxis] = face.getAxisDirection() == Direction.AxisDirection.POSITIVE
                     ? box.max(normalAxis) : box.min(normalAxis);
-            along(position, box, right, corner[0]);
-            along(position, box, up, corner[1]);
+            along(position, box, right, corners[k][0]);
+            along(position, box, up, corners[k][1]);
+            positions[k] = position;
+        }
+        for (int k = 0; k < corners.length; k++) {
+            // An omitted corner is the next one again, so the four corners draw three: the order stays the same.
+            final int from = omit != null && omit.test(positions[k]) ? (k + 1) % corners.length : k;
+            final float[] corner = corners[from];
+            final double[] position = positions[from];
             final float[] place = uv.at(corner, position);
             baker.addVertex((float) position[0] * PIXEL, (float) position[1] * PIXEL, (float) position[2] * PIXEL)
                     .setColor(colour >> 16 & BYTE, colour >> 8 & BYTE, colour & BYTE, colour >>> 24)

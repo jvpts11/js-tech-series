@@ -28,8 +28,10 @@ import dev.jstech.computers.portable.PortableItem;
 import dev.jstech.computers.portable.Portables;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wireless.AccessPointMount;
+import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.testkit.computers.TestWifi;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.Objects;
 import java.util.UUID;
@@ -72,13 +74,28 @@ public final class PortableAppsClientTests {
                     ctx.give(3, new ItemStack(PortableItems.HIGHTIDE_WAVE.get()));
                     ctx.give(4, new ItemStack(PortableItems.QPHONE_X.get()));
                     ctx.give(5, new ItemStack(PortableItems.QPAD_PRO.get()));
-                });
+                })
+                // Their player picks the Wi-Fi in reach once on each, as on a phone's Wi-Fi page.
+                .thenWaitUntilServer(level -> TestWifi.pickInReachForAll(ctx.serverPlayer()), WAIT,
+                        "every device to know the Wi-Fi in reach", level -> "the access point gives no network");
         raise(ctx, 0);
-        open(ctx, MobileApp.NETWORK).thenScreenshot(DATA, "qphone5_network_stock");
+        // Half way into qOS's grow over the sinking home, its motion on for the shot, then the app at rest.
+        ctx.afterTest(() -> MotionClock.setReduced(true));
+        ctx.then(0, () -> MotionClock.setReduced(false));
+        open(ctx, MobileApp.NETWORK).thenScreenshot(2, "qphone5_opening")
+                .then(0, () -> MotionClock.setReduced(true))
+                .thenScreenshot(DATA, "qphone5_network_stock");
         open(ctx, MobileApp.CAMERA).thenScreenshot(DATA, "qphone5_camera");
+        // Its Wi-Fi page, the network in reach listed by its name, the one it is on marked.
+        open(ctx, MobileApp.WIFI).thenScreenshot(DATA, "qphone5_wifi");
         put(ctx);
         raise(ctx, 1);
+        // Droidix's ripple on the icon, then its card growing, its motion on for the shots.
+        ctx.then(0, () -> MotionClock.setReduced(false));
         open(ctx, MobileApp.NETWORK)
+                .thenScreenshot(1, "s10_ripple")
+                .thenScreenshot(3, "s10_opening")
+                .then(0, () -> MotionClock.setReduced(true))
                 .then(DATA, () -> apps(ctx).choose(StorageKey.of(Items.IRON_INGOT)))
                 .thenScreenshot(SETTLE, "s10_network_item")
                 .then(0, () -> tap(ctx, MobileTap.run(() -> {

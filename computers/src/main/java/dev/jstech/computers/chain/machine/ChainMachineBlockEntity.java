@@ -369,8 +369,9 @@ public class ChainMachineBlockEntity extends ProcessingMachineBlockEntity {
                 continue;
             }
             final BlockPos at = BlockPos.of(port.getKey());
+            // Marked on the sides out of the machine the port is drawn on, the same that alone meet a pipe.
             for (final Direction face : Direction.Plane.HORIZONTAL) {
-                if (!parts.contains(at.relative(face).asLong())) {
+                if (!parts.contains(at.relative(face).asLong()) && portMeets(at, face)) {
                     out.add(new PortMark(port.getKey(), face, port.getValue().iterator().next(), kind.input()));
                 }
             }

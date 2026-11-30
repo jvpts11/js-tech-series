@@ -228,7 +228,8 @@ public final class PayloadRoundTripGameTests {
                         NetworkNodeInfo.SHARE_UNKNOWN, "", NodeLink.bends(fibre, true, MONITOR.asLong())),
                 new NetworkNodeInfo(NetworkNodeInfo.KIND_PC, "3f9a", "Old Lab", "", true, 0, 0, 0L, 0L, 200,
                         "Frames XP", NodeLink.tooLong(thinCoax, false, 33)));
-        roundTrip(helper, NetworkManagerPayload.STREAM_CODEC, new NetworkManagerPayload(HOST, "1a2b-77e0", nodes,
+        roundTrip(helper, NetworkManagerPayload.STREAM_CODEC, new NetworkManagerPayload(HOST, "1a2b-77e0",
+                "A network name of thirty-two chr", nodes,
                 new NetworkManagerPayload.Hardware(96L, 3, 4_096L, 1_284_330L, 1, 1, fibre.serializedName(),
                         thinCoax.serializedName(), "Old Lab"), NetworkManagerPayload.Statistics.EMPTY));
         helper.succeed();

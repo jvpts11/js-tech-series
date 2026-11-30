@@ -57,6 +57,7 @@ import dev.jstech.computers.operation.payload.machine.MachinePayloads;
 import dev.jstech.computers.operation.payload.network.NetworkEventPayloads;
 import dev.jstech.computers.operation.payload.network.NetworkPayloads;
 import dev.jstech.computers.operation.payload.network.NetworkServicesPayloads;
+import dev.jstech.computers.operation.payload.network.NetworkWirelessPayloads;
 import dev.jstech.computers.operation.payload.nextgre.NextgrePayloads;
 import dev.jstech.computers.operation.payload.prophet.ProphetPayloads;
 import dev.jstech.computers.operation.payload.operations.OperationsPayloads;
@@ -132,6 +133,7 @@ public final class ComputingPayloads {
         CraftManagerPayloads.register(registrar);
         NetworkPayloads.register(registrar);
         NetworkServicesPayloads.register(registrar);
+        NetworkWirelessPayloads.register(registrar);
         NetworkEventPayloads.register(registrar);
         MachinePayloads.register(registrar);
         FirmwarePayloads.register(registrar);

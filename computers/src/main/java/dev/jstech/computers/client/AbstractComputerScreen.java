@@ -20,6 +20,7 @@ import dev.jstech.core.client.recipeview.IKeepsViewersClear;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.client.gui.screen.CoreContainerScreen;
 import dev.jstech.core.client.gui.screen.IPanelScreen;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
@@ -227,6 +228,25 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
     /** That line cut to the room it has, so a name somebody else chose cannot run past its column. */
     protected String wallClip(final String line, final int room) {
         return TextWall.clip(font, line, room);
+    }
+
+    /** That line broken at its spaces into rows no wider than the room they have, at wall size. */
+    protected List<String> wallWrap(final String line, final int room) {
+        final List<String> rows = new ArrayList<>();
+        String row = "";
+        for (final String word : line.split(" ")) {
+            final String longer = row.isEmpty() ? word : row + " " + word;
+            if (!row.isEmpty() && wallWidth(longer) > room) {
+                rows.add(row);
+                row = word;
+            } else {
+                row = longer;
+            }
+        }
+        if (!row.isEmpty()) {
+            rows.add(row);
+        }
+        return rows;
     }
 
     /**

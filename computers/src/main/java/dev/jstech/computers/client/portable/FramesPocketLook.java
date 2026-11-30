@@ -97,6 +97,11 @@ public final class FramesPocketLook implements IMobileLook {
         return false;
     }
 
+    @Override
+    public boolean balloons() {
+        return true;
+    }
+
     /* The Today: the day, the network, the alerts, the clock and the owner, each a row with its icon. */
     private void today(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
@@ -257,7 +262,8 @@ public final class FramesPocketLook implements IMobileLook {
             x += w + 2;
         }
         final Entry[] items = {
-            new Entry("network", MobileTexts.say(MobileTexts.WIFI), null),
+            // Wi-Fi opens the Wi-Fi page, where a network in reach is picked by its name.
+            new Entry("network", MobileTexts.say(MobileTexts.WIFI), MobileTap.open(MobileApp.WIFI)),
             new Entry("alerts", MobileParts.name(MobileApp.ALERTS), MobileTap.open(MobileApp.ALERTS)),
             new Entry("store", MobileTexts.say(MobileTexts.MARKETPLACE), MobileTap.STORE),
             new Entry("settings", MobileTexts.say(MobileTexts.POWER), null),
@@ -268,7 +274,7 @@ public final class FramesPocketLook implements IMobileLook {
         final PortableModel model = f.model();
         c.rect(4, y, c.width() - 8, 1, k.legacyLine());
         c.text(c.fit(MobileParts.say(MobileTexts.WIFI_NAMED.with(f.link() == null
-                ? MobileParts.say(PortableTexts.NO_ACCESS_POINT.text()) : f.link().accessPoint())), c.width() - 10,
+                ? MobileParts.say(PortableTexts.NO_ACCESS_POINT.text()) : f.link().shownName())), c.width() - 10,
                 MobileCanvas.NORMAL), 6, y + 4, k.black(), MobileCanvas.NORMAL);
         if (f.link() != null) {
             c.text(MobileParts.say(MobileTexts.WIFI_SPEED.with(f.link().speed().accessPointName(),

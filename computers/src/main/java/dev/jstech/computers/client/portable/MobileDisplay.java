@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.portable;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.portable.MobileCanvas.Align;
 import dev.jstech.computers.operation.payload.portable.PortableViewPayload;
 import dev.jstech.computers.portable.MobileApp;
@@ -16,6 +17,10 @@ import dev.jstech.computers.portable.PortableClock;
 import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.computers.portable.Portables;
 import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.core.client.motion.MotionClock;
+import dev.jstech.core.palette.Palette;
+import dev.jstech.core.palette.PaletteHolder;
+import dev.jstech.core.palette.Palettes;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
@@ -26,8 +31,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * What a portable's screen shows, wherever it is seen: held up, glanced at in the hand, standing in its dock. Off, it
  * is dark; switched on, it plays its start from the same moment everywhere; then it shows its system, at the page its
- * session is on when it is held up, at its lock when it is only glanced at.
+ * session is on when it is held up, at its lock when it is only glanced at. An app opens and closes as its system
+ * moved one.
  */
+@PaletteHolder
 public final class MobileDisplay {
 
     /* The bolt drawn over a battery while it charges, and the plug under a flat one, mark by mark. */
@@ -36,6 +43,16 @@ public final class MobileDisplay {
         "...X...", "...X..."};
     /* How much of a flat battery shows red: a sliver, as a phone's own shows. */
     private static final float SLIVER = 0.07F;
+    /* An app opening: how far a tap's ripple spreads, how far back the home sinks, how dark it goes at most, how
+     * solid the app is as it starts to grow, and the square it grows out of when no icon was pressed for it. */
+    private static final float RIPPLE = 15.0F;
+    private static final float SINK = 0.06F;
+    private static final float SHADE = 90.0F;
+    private static final float CLEAR_FROM = 0.25F;
+    private static final float MIDDLE = 22.0F;
+    /** The colours of an app opening: the tap's ripple, and the dark under a home sinking back: mobile/motion. */
+    private static final Palette<Motion> MOTION = Palettes.declare(JsComputers.MODID, "mobile/motion",
+            new Motion(0x461A73E8, 0xFF000000));
 
     private MobileDisplay() {
     }
@@ -61,9 +78,76 @@ public final class MobileDisplay {
                     0, 0, canvas.width(), canvas.height());
             case SYSTEM -> look.boot(canvas, frame(stack, model, session, mouseX, mouseY, now), PortableBoot.progress(
                     onSince, now));
-            case READY -> look.paint(canvas, frame(stack, model, session, mouseX, mouseY, now));
+            case READY -> {
+                final MobileFrame frame = frame(stack, model, session, mouseX, mouseY, now);
+                if (!moving(canvas, look, frame)) {
+                    look.paint(canvas, frame);
+                }
+            }
         }
         return canvas.presses();
+    }
+
+    /*
+     * An app opening or closing, on a system that moves it: the home under it (sunk back and darkened a little on
+     * qOS), a ripple where it was tapped first on Droidix, and the app growing out of the place it was opened from and
+     * coming clear, or going back into it. Nothing is pressed while it moves. False when nothing moves, and the page
+     * is painted as it is.
+     */
+    private static boolean moving(final MobileCanvas c, final IMobileLook look, final MobileFrame f) {
+        final MobileSession session = f.session();
+        final MobileSession.Transition t = session == null ? null : session.transition();
+        if (t == null) {
+            return false;
+        }
+        final IMobileLook.AppMotion motion = look.appMotion();
+        final int ripple = t.opening() ? motion.rippleMs() : 0;
+        final double since = MotionClock.now() - t.at();
+        if (motion == IMobileLook.AppMotion.NONE || MotionClock.reduced() || since < 0
+                || since >= ripple + motion.growMs()) {
+            session.settled();
+            return false;
+        }
+        final MobileFrame home = f.on(MobilePage.HOME, null);
+        final float w = c.width();
+        final float h = c.height();
+        final float[] from = from(t, w, h);
+        final Motion k = MOTION.get();
+        if (since < ripple) {
+            look.paint(c, home);
+            final float r = (float) (RIPPLE * since / ripple);
+            c.disc(from[0] + from[2] / 2, from[1] + from[3] / 2, r, k.ripple());
+            c.forgetPresses();
+            return true;
+        }
+        final double grown = (since - ripple) / motion.growMs();
+        final float p = (float) (t.opening() ? grown : 1.0 - grown);
+        final float e = (float) (1.0 - Math.pow(1.0 - p, 3));
+        if (motion.sinks()) {
+            c.rect(0, 0, w, h, k.under());
+            final float sunk = 1.0F - SINK * p;
+            c.into(w * (1.0F - sunk) / 2, h * (1.0F - sunk) / 2, w * sunk, h * sunk, () -> look.paint(c, home));
+            c.rect(0, 0, w, h, ((int) (SHADE * p) << 24) | (k.under() & 0xFFFFFF));
+        } else {
+            look.paint(c, home);
+        }
+        final float x0 = from[0] * (1.0F - e);
+        final float y0 = from[1] * (1.0F - e);
+        final float x1 = from[0] + from[2] + (w - from[0] - from[2]) * e;
+        final float y1 = from[1] + from[3] + (h - from[1] - from[3]) * e;
+        final MobileFrame app = f.on(MobilePage.APP, t.app());
+        c.faded(Math.min(1.0F, CLEAR_FROM + p), () -> c.into(x0, y0, x1 - x0, y1 - y0, () -> look.paint(c, app)));
+        c.forgetPresses();
+        return true;
+    }
+
+    /* The place an app grows out of: the icon pressed for it, or a small square in the middle of the screen. */
+    private static float[] from(final MobileSession.Transition t, final float w, final float h) {
+        final MobileCanvas.Press press = t.from();
+        if (press != null) {
+            return new float[] {press.x(), press.y(), press.w(), press.h()};
+        }
+        return new float[] {w / 2 - MIDDLE / 2, h / 2 - MIDDLE / 2, MIDDLE, MIDDLE};
     }
 
     /**
@@ -139,5 +223,9 @@ public final class MobileDisplay {
 
     /* Where a battery was painted, in the screen's pixels: its corner, its size and its outline's thickness. */
     private record Battery(float x, float y, float w, float h, float t) {
+    }
+
+    /** The colours of an app opening: a tap's ripple, and what is under a home sinking back. */
+    private record Motion(int ripple, int under) {
     }
 }

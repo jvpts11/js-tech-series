@@ -116,6 +116,7 @@ public final class TestModels {
             .file("jsmodels/test_kit_turbine.bbmodel")
             .texture("minecraft:textures/block/iron_block.png")
             .formedFrom(TURBINE_PATTERN_ID)
+            .adaptToMesh(true)
             .register();
     public static final MultiblockPattern TURBINE_PATTERN = MultiblockPatterns.declare(TURBINE_PATTERN_ID,
             MultiblockPattern.builder("test_kit_turbine")

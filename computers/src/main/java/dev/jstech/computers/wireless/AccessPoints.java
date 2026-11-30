@@ -11,6 +11,7 @@ import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +64,23 @@ public final class AccessPoints {
             }
         }
         return best;
+    }
+
+    /**
+     * Every access point on a network with its energy that reaches a device at {@code pos}, the nearest first: the
+     * Wi-Fi networks a device there sees, the strongest signal of each first.
+     */
+    public static List<AccessPointBlockEntity> reaching(final ServerLevel level, final BlockPos pos) {
+        final Vec3 device = AccessPointBlockEntity.inWorld(level, pos);
+        final List<AccessPointBlockEntity> out = new ArrayList<>();
+        for (final AccessPointBlockEntity point : loaded(level)) {
+            if (point.serving() != null && point.reaches(pos)) {
+                out.add(point);
+            }
+        }
+        out.sort(Comparator.comparingDouble(point ->
+                AccessPointBlockEntity.inWorld(level, point.getBlockPos()).distanceToSqr(device)));
+        return out;
     }
 
     /** The access points of that network that are loaded, for its Network Manager to list. */

@@ -19,6 +19,7 @@ import dev.jstech.core.jstechseries.probe.ProbeLayout;
 import dev.jstech.tests.TestStructures;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.testkit.computers.TestWifi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -70,6 +71,10 @@ public final class BuilderNetworkClientTests {
                 .then(SETTLE, () -> ctx.mc().setScreen(null))
                 // The builder again first, so it stays in the hand, then the phone beside it.
                 .thenGive(0, new ItemStack(MultiblockBuilder.ITEM.get()), new ItemStack(PortableItems.QPHONE_5.get()))
+                // Its player picks the Wi-Fi in reach once, as on a phone's Wi-Fi page.
+                .thenServer(SETTLE, level -> ctx.serverPlayer().getInventory().items.stream()
+                        .filter(stack -> stack.is(PortableItems.QPHONE_5.get()))
+                        .forEach(phone -> TestWifi.pickInReach(ctx.serverPlayer(), phone)))
                 // Long enough for the phone to look for the access point and join it.
                 .then(Portables.LOOK_EVERY * 3, () -> { });
         sources(ctx).thenScreenshot(5, "network-usable")

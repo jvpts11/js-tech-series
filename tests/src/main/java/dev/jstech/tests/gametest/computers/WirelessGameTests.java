@@ -229,20 +229,22 @@ public final class WirelessGameTests {
     }
 
     /**
-     * One fixed to a ceiling takes its cables through it, so they run inside the ceiling: a cable block there holds it
-     * once a facade closes the cable's face under it, and the facade, hiding the wire, leaves it linked to the access
-     * point. A bare cable is no face to fix it to.
+     * One fixed to a ceiling takes its cables through it, so they run inside the ceiling: a cable block there bringing
+     * it a line it takes holds it, bare or behind a facade that closes the cable's face under it, and the facade,
+     * hiding the wire, leaves it linked to the access point. Air is nothing to fix it to.
      */
     @GameTest(template = ARENA, timeoutTicks = 100)
-    public static void fixedAccessPoint_hangsFromACableInTheCeilingBehindAFacade(final GameTestHelper helper) {
+    public static void fixedAccessPoint_hangsFromACableInTheCeilingThatBringsItALine(final GameTestHelper helper) {
         final BlockPos ceiling = new BlockPos(3, 4, 3);
         final BlockPos hanging = ceiling.below();
         final CableType copper = SharedEnergy.INSULATED_COPPER_CABLE.get();
-        final CableBlockEntity cable = TestCables.lay(helper, ceiling, SharedEnergy.INSULATED_COPPER_CABLE);
         final BlockState state = ComputingModule.STANDARD_ACCESS_POINT.get().defaultBlockState()
                 .setValue(AccessPointBlock.MOUNT, AccessPointMount.CEILING);
         helper.assertFalse(state.canSurvive(helper.getLevel(), helper.absolutePos(hanging)),
-                "a bare cable holds no access point");
+                "nothing above holds no access point");
+        final CableBlockEntity cable = TestCables.lay(helper, ceiling, SharedEnergy.INSULATED_COPPER_CABLE);
+        helper.assertTrue(state.canSurvive(helper.getLevel(), helper.absolutePos(hanging)),
+                "a bare cable bringing it its energy holds it");
         helper.assertTrue(cable.parts().add(new Microblock(new Microblock.MicroblockPiece(MicroShape.FACADE,
                 MicroShape.COVER, Blocks.STONE), SpaceSlots.face(Direction.DOWN.get3DDataValue()), SpaceSlots.Y)),
                 "a facade closes the cable's face under it");

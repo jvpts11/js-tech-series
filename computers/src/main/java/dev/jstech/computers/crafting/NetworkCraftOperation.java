@@ -28,7 +28,6 @@ import dev.jstech.core.persistence.SavedValue;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.Loaded;
-import dev.jstech.core.util.Sizes;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.HashSet;
@@ -468,7 +467,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 return false;
             }
             final CraftPlanner.Step step = plan.steps().get(run.step);
-            final long made = Math.min(run.runs, run.op.produced() / Math.max(1L, step.perRun()));
+            final long made = step.runsMade(run.runs, run.op.produced(), run.op.requested());
             runsDone[run.step] = Math.min(step.runs(), runsDone[run.step] + made);
             // A step shared among machines ends when its last share does.
             if (machineRuns.stream().noneMatch(other -> other != run && other.step == run.step
@@ -607,7 +606,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             for (int share = 0; share < machines; share++) {
                 final long shareRuns = runs / machines + (share < runs % machines ? 1 : 0);
                 final NetworkProcessingOperation op = mainframe.submitNetworkProcessing(step.machine(),
-                        Sizes.times(shareRuns, step.perRun()), requesterLabel, poolIo());
+                        step.demandFor(shareRuns), requesterLabel, poolIo(), step.target());
                 if (op == null) {
                     break;
                 }
@@ -693,6 +692,21 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                     for (final Map.Entry<NodeUuid, Long> e : byServer.entrySet()) {
                         index.release(operationId, key, e.getKey(), e.getValue());
                         moved += e.getValue();
+                    }
+                }
+                /*
+                 * A lot fed again for a thing its machine gives by chance, which fell short: what the plan did not
+                 * set aside for it is reserved now, of what no other job holds, and taken at once.
+                 */
+                if (moved < amount) {
+                    final Allocation more = index.lock(operationId, key, amount - moved);
+                    if (more.allocated() > 0) {
+                        final Map<NodeUuid, Long> byServer = NetworkStorage.of(level, network)
+                                .selectBreakdown(key, more.allocated(), into, more.perServer().keySet());
+                        for (final Map.Entry<NodeUuid, Long> e : byServer.entrySet()) {
+                            index.release(operationId, key, e.getKey(), e.getValue());
+                            moved += e.getValue();
+                        }
                     }
                 }
                 return moved;
@@ -1431,7 +1445,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             return 0;
         }
         final int last = plan.steps().size() - 1;
-        return runsDone[last] * plan.steps().get(last).perRun();
+        return plan.steps().get(last).madeBy(runsDone[last]);
     }
 
     private List<OperationRecord.SubRow> subRows() {

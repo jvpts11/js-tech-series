@@ -139,10 +139,11 @@ public final class LeftoversGameTests {
         final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
         final ChainMachine station = ChainMachineSite.machine("lithography_vintage");
         final BlockPos terminal = ChainMachineSite.formed(helper, station, IMPLANTER_CORNER);
-        final CraftingFloor.Site feeding = new CraftingFloor.Site(IMPLANTER_CORNER.offset(2, 0, -1), Direction.SOUTH);
+        // The station draws its item inlet's and outlet's ports on their east faces: each is met there.
+        final CraftingFloor.Site feeding = new CraftingFloor.Site(IMPLANTER_CORNER.offset(3, 0, 0), Direction.WEST);
         final CraftingFloor.Site receiving = new CraftingFloor.Site(IMPLANTER_CORNER.offset(3, 0, 1), Direction.WEST);
-        CraftingRig.lay(world, new BlockPos(5, 2, 3), new BlockPos(5, 2, 4), new BlockPos(4, 2, 4), feeding.cable(),
-                new BlockPos(5, 2, 5), new BlockPos(5, 2, 6), receiving.cable());
+        CraftingRig.lay(world, new BlockPos(5, 2, 3), new BlockPos(5, 2, 4), new BlockPos(5, 2, 5), feeding.cable(),
+                new BlockPos(5, 2, 6), receiving.cable());
         final CraftingInterfacePart part = CraftingRig.addPart(world, feeding,
                 new CraftingInterfacePart(HardwareEra.STANDARD));
         CraftingRig.addPart(world, receiving, new ReceivingBusPart());
@@ -160,8 +161,9 @@ public final class LeftoversGameTests {
                     net.rack().getServerStorage(0).insert(StorageKey.of(new ItemStack(controllerMask)), 1);
                     helper.assertTrue(part.place(NetworkRecipe.ofProcessing(memory))
                             && part.place(NetworkRecipe.ofProcessing(controller)), "the interface takes both");
+                    final BlockPos inlet = helper.absolutePos(IMPLANTER_CORNER.offset(1, 1, 1));
                     final IFluidHandler resist = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
-                            helper.absolutePos(IMPLANTER_CORNER.offset(1, 1, 1)), Direction.UP);
+                            inlet, ChainMachineSite.portSide(helper, inlet, Capabilities.FluidHandler.BLOCK));
                     helper.assertTrue(resist != null, "the station's liquid inlet takes its photoresist");
                     resist.fill(new FluidStack(MaterialLiquids.fluid(SeriesChemicals.PHOTORESIST).get(), BUCKET),
                             IFluidHandler.FluidAction.EXECUTE);

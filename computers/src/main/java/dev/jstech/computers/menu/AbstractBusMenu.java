@@ -9,6 +9,7 @@ package dev.jstech.computers.menu;
 
 import dev.jstech.computers.block.part.AbstractBusPart;
 import dev.jstech.computers.block.part.BusEdits;
+import dev.jstech.computers.block.part.ComputingParts;
 import dev.jstech.computers.block.part.CraftingRouterPart;
 import dev.jstech.computers.block.part.ExportBusPart;
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
@@ -66,6 +67,8 @@ public abstract class AbstractBusMenu extends CoreMenu {
     private final BlockPos cablePos;
     private final Direction face;
     private final Era era;
+    /* The skin the window opened with, which it wears until its state brings one. */
+    private final Era openingSkin;
     private final BusLayout.Window window;
     private String busName;
     /* Whether the inventory is shown: the client's Configure tab is open. The server's copy always has it. */
@@ -89,6 +92,7 @@ public abstract class AbstractBusMenu extends CoreMenu {
         this.cablePos = opening.pos();
         this.face = opening.face();
         this.era = opening.era();
+        this.openingSkin = opening.skin();
         this.window = window;
         this.busName = opening.name();
         final GuiLayout.SlotPosition at = new GuiLayout.SlotPosition(BusLayout.INV_X,
@@ -98,8 +102,11 @@ public abstract class AbstractBusMenu extends CoreMenu {
         shiftClick(playerSlots.hotbar(), playerSlots.main());
     }
 
-    /** What a bus's window is opened with, written by the server and read by the client before the menu is made. */
-    public record Opening(BlockPos pos, Direction face, String name, Era era) {
+    /**
+     * What a bus's window is opened with, written by the server and read by the client before the menu is made: the
+     * skin among it, so the window's first frame wears its era (it wore the Standard's until its state came).
+     */
+    public record Opening(BlockPos pos, Direction face, String name, Era era, Era skin) {
 
         public void write(final FriendlyByteBuf buf) {
             write(buf, AbstractBusPart.MAX_NAME_LENGTH);
@@ -111,6 +118,7 @@ public abstract class AbstractBusMenu extends CoreMenu {
             buf.writeByte(face.get3DDataValue());
             buf.writeUtf(name, maxName);
             buf.writeVarInt(era.level());
+            buf.writeVarInt(skin.level());
         }
 
         public static Opening read(final FriendlyByteBuf buf) {
@@ -120,12 +128,21 @@ public abstract class AbstractBusMenu extends CoreMenu {
         /** Reads an opening written with {@code maxName} as the longest name. */
         public static Opening read(final FriendlyByteBuf buf, final int maxName) {
             return new Opening(buf.readBlockPos(), Direction.from3DDataValue(buf.readByte()),
-                    buf.readUtf(maxName), Eras.at(buf.readVarInt()));
+                    buf.readUtf(maxName), Eras.at(buf.readVarInt()), Eras.at(buf.readVarInt()));
         }
 
         /** The opening of the window on {@code part}, on {@code cable}'s face {@code face}. */
         public static Opening of(final CableBlockEntity cable, final Direction face, final AbstractBusPart part) {
-            return new Opening(cable.getBlockPos(), face, part.name(), part.era());
+            return new Opening(cable.getBlockPos(), face, part.name(), part.era(), skinOf(cable, part));
+        }
+
+        /*
+         * The skin the window's state will bring, by the state's own rule: a crafting part wears the Crafting
+         * Computer's era that commands its network, any other bus its own.
+         */
+        private static Era skinOf(final CableBlockEntity cable, final AbstractBusPart part) {
+            return ComputingParts.isCrafting(part.type()) && cable.getLevel() instanceof ServerLevel server
+                    ? CraftingViews.skinOf(server, cable.getBlockPos()) : part.skin();
         }
     }
 
@@ -164,6 +181,11 @@ public abstract class AbstractBusMenu extends CoreMenu {
     /** The era of the bus, which decides its rows; its window's skin comes with its state. */
     public Era era() {
         return era;
+    }
+
+    /** The skin the window opened with, worn until the first state arrives. */
+    public Era openingSkin() {
+        return openingSkin;
     }
 
     /** What kind of bus the window is for: one that moves, a crafting bus, or an External Storage Bus. */

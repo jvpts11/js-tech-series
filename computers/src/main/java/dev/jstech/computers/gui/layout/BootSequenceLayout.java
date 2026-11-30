@@ -77,7 +77,13 @@ public final class BootSequenceLayout {
 
     /** How tall the no-boot dialog stands with that many devices listed (at least one row for "nothing here"). */
     public static int noBootBoxH(final int listedDevices) {
-        return NO_BOOT_HEAD_H + Math.max(1, listedDevices) * NO_BOOT_LIST_STEP + NO_BOOT_BOTTOM_PAD;
+        return noBootBoxH(listedDevices, 1);
+    }
+
+    /** The dialog's height with its "insert media" line broken onto that many rows to fit the box. */
+    public static int noBootBoxH(final int listedDevices, final int mediaRows) {
+        return NO_BOOT_HEAD_H + (Math.max(1, listedDevices) + Math.max(1, mediaRows) - 1) * NO_BOOT_LIST_STEP
+                + NO_BOOT_BOTTOM_PAD;
     }
 
     public static int noBootBoxX() {
@@ -126,8 +132,13 @@ public final class BootSequenceLayout {
 
     /** The dialog a machine with nothing to boot shows, in place of the bar, with that many devices listed. */
     public static GuiLayout noBootLayout(final int listedDevices) {
+        return noBootLayout(listedDevices, 1);
+    }
+
+    /** The same, its "insert media" line broken onto that many rows. */
+    public static GuiLayout noBootLayout(final int listedDevices, final int mediaRows) {
         final GuiLayout l = new GuiLayout(WIDTH, HEIGHT);
-        final int boxH = noBootBoxH(listedDevices);
+        final int boxH = noBootBoxH(listedDevices, mediaRows);
         final int bx = noBootBoxX();
         final int by = noBootBoxY(boxH);
         l.box("noBootDialog", bx, by, NO_BOOT_BOX_W, boxH);
@@ -137,7 +148,10 @@ public final class BootSequenceLayout {
             l.text("noBootEntry" + i, bx + NO_BOOT_LIST_X, ly, 34, 1.0f);
             ly += NO_BOOT_LIST_STEP;
         }
-        l.text("noBootInsertMedia", bx + NO_BOOT_LIST_X, ly + NO_BOOT_INSERT_MEDIA_GAP, 34, 1.0f);
+        for (int i = 0; i < Math.max(1, mediaRows); i++) {
+            l.text("noBootInsertMedia" + i, bx + NO_BOOT_LIST_X, ly + NO_BOOT_INSERT_MEDIA_GAP + i * NO_BOOT_LIST_STEP,
+                    34, 1.0f);
+        }
         return l;
     }
 }

@@ -31,6 +31,7 @@ import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.List;
@@ -178,7 +179,11 @@ public final class FederationPayloads {
                 crossing++;
             }
         }
-        return new FederationStatePayload.Peer(target.asString(), name, path.out().getFirst().port(),
+        // The network by the name its players gave it, and the two gateways its federation goes through.
+        final String networkName = NetworkNames.of(level.getServer(), target).orElse("");
+        final String ourGateway = WanFederation.gatewayName(level, path.out().getFirst().gateway());
+        return new FederationStatePayload.Peer(target.asString(), name, networkName, ourGateway,
+                path.out().getFirst().port(),
                 path.out().getFirst().line().serializedName(), path.speed(), path.grant().bits(), path.hops(),
                 storage.query().size(), NetworkSystem.get(level).serversOf(target).size(),
                 CraftingPayloads.buildCraftCatalog(level, target).size(), crossing, storage.usedMb(),

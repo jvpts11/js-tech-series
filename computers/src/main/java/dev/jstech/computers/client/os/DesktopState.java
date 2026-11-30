@@ -41,6 +41,7 @@ import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.WorkspaceSet;
 import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.fs.SystemLayout;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.power.UpsReading;
@@ -53,7 +54,9 @@ import dev.jstech.core.text.GameText;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -185,6 +188,12 @@ final class DesktopState {
     private String computerName = "";
     /** The version each installed package is at, by id path, as the machine last said. */
     private Map<String, String> packageVersions = Map.of();
+    /*
+     * What the system goes without, for files of its own a player deleted, by role name (shell, dock, cursor,
+     * wallpaper and the rest), and the programs, by id, whose executable is gone: as the machine last said.
+     */
+    private Set<String> missingRoles = Set.of();
+    private Set<String> missingPrograms = Set.of();
     /** How many updates the Mirror has for the machine, as it last said. */
     private int updatesWaiting;
     /** The pointer, desktop-local, as the frame being drawn has it, so a menu drawn late in it lights its row. */
@@ -204,6 +213,8 @@ final class DesktopState {
      * program's weight takes to load on this machine: a second to five.
      */
     private double startingMs;
+    /** The window key of the program started last, whose icon a dock bounces while its start is under way. */
+    private String startingKey = "";
     /** How fast this machine loads a program, as it last said; the reference pace until it has. */
     private double loadMbPerSecond = ProgramLoading.REFERENCE_MB_PER_SECOND;
     /** What the machine's system asks the player to choose from to force quit, its programs paused; empty for none. */
@@ -371,11 +382,17 @@ final class DesktopState {
     void programStarting(final String key) {
         this.startedAt = MotionClock.now();
         this.startingMs = ProgramLoading.startMillis(memory.windowRamMb(key), loadMbPerSecond);
+        this.startingKey = key;
     }
 
     /** Whether a program's start is still under way. */
     boolean starting() {
         return MotionClock.now() - startedAt < startingMs;
+    }
+
+    /** The window key of the program whose start is under way; empty when none is. */
+    String startingKey() {
+        return starting() ? startingKey : "";
     }
 
     /** Whether CDE's busy light is lit this frame: blinking while a start is under way, dark the rest of the time. */
@@ -640,6 +657,25 @@ final class DesktopState {
     /** What the desktop tells the player: its dialogs and its balloons. */
     DesktopNotices notices() {
         return notices;
+    }
+
+    /**
+     * Whether the system goes without {@code role}, a file of its own having been deleted: its shell takes the
+     * taskbar and the icons with it, its wallpaper the background, its pointers the pointer set.
+     */
+    boolean lacks(final SystemTree.Role role) {
+        return missingRoles.contains(role.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** Whether the executable of the program {@code id} was deleted, so the program no longer opens. */
+    boolean programGone(final ResourceLocation id) {
+        return missingPrograms.contains(id.toString());
+    }
+
+    /** What the family of the system the desktop runs on is called: Frames, Linux, Quince. */
+    String systemFamilyName() {
+        final OsDef os = OsRegistry.getOs(osId);
+        return os == null ? "" : os.platform().label();
     }
 
     /** The dialog that shuts the machine down, restarts it or logs off. */
@@ -1215,6 +1251,8 @@ final class DesktopState {
         desktopItems.addAll(payload.files());
         computerName = payload.computerName();
         packageVersions = payload.versions();
+        missingRoles = Set.copyOf(payload.missingRoles());
+        missingPrograms = Set.copyOf(payload.missingPrograms());
         loadMbPerSecond = payload.loadMbPerSecond();
         partitions.clear();
         for (final DesktopFilesPayload.WirePartition one : payload.partitions()) {

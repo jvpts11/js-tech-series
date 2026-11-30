@@ -13,9 +13,14 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.DiskTexts;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.motion.MotionKinds;
+import dev.jstech.core.motion.MotionSpec;
+import dev.jstech.core.motion.Rhythm;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -100,6 +105,8 @@ final class QuinceShell {
     private static final String DISK_ROOT = "";
     static final String APPLICATIONS_DIR = "Applications";
     private static final String UTILITIES_DIR = "Applications/Utilities";
+    /* How high a starting program's icon leaps out of the Dock at the top of a leap, in desktop pixels. */
+    private static final int DOCK_LEAP = 14;
 
     QuinceShell(final DesktopState desktop) {
         this.desktop = desktop;
@@ -171,12 +178,15 @@ final class QuinceShell {
         final ResourceLocation front = frontProgram();
         this.titles = QuinceBars.menuBar(g, font, look, 0, 0, sw, appName(), front, desktop.icons(), names.subList(look.lights() ? 2 : 1, names.size()),
                 look == QuinceLook.ONE_BIT ? "" : QuinceBars.clock(), this.open);
-        if (look.lights()) {
+        // Without its Dock.app the system has no Dock along the foot.
+        if (look.lights() && !desktop.lacks(SystemTree.Role.DOCK)) {
             final List<ResourceLocation> icons = new ArrayList<>();
             final List<Boolean> running = new ArrayList<>();
             dockItems(icons, running);
+            final int leaping = leaping(icons);
             QuinceBars.dock(g, look, 0, 0, sw, sh, icons, running, desktop.icons(),
-                    QuinceBars.dockAt(look, 0, 0, sw, sh, icons.size(), lmx, lmy));
+                    QuinceBars.dockAt(look, 0, 0, sw, sh, icons.size(), lmx, lmy), leaping,
+                    leaping < 0 ? 0 : leap());
         }
     }
 
@@ -269,7 +279,7 @@ final class QuinceShell {
             }
             return true;
         }
-        if (look.lights()) {
+        if (look.lights() && !desktop.lacks(SystemTree.Role.DOCK)) {
             final List<ResourceLocation> icons = new ArrayList<>();
             dockItems(icons, new ArrayList<>());
             final int at = QuinceBars.dockAt(look, 0, 0, sw, sh, icons.size(), (int) mx, (int) my);
@@ -279,6 +289,26 @@ final class QuinceShell {
             }
         }
         return false;
+    }
+
+    /* The place in the Dock of the program whose start is under way, whose icon leaps until it is up; -1 for none. */
+    private int leaping(final List<ResourceLocation> icons) {
+        final ProgramSpec starting = WindowKeys.program(desktop.startingKey());
+        if (starting == null) {
+            return -1;
+        }
+        for (int k = 0; k < icons.size(); k++) {
+            if (icons.get(k) != null && icons.get(k).getPath().equals(starting.id().getPath())) {
+                return k;
+            }
+        }
+        return -1;
+    }
+
+    /* How high the leaping icon stands this frame: up and down again once a pass of the system's leap. */
+    private int leap() {
+        final MotionSpec spec = desktop.motion().ongoing(MotionKinds.DOCK_BOUNCE);
+        return (int) Math.round(DOCK_LEAP * Math.sin(Math.PI * Rhythm.pass(spec, MotionClock.loopMs())));
     }
 
     /** What is in the Dock now, and whether each one is running; a null is the divider before the Trash. */

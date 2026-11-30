@@ -10,6 +10,7 @@ package dev.jstech.computers.blockentity;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.block.DataWires;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.wireless.AccessPoints;
 import dev.jstech.core.cable.Cables;
 import dev.jstech.core.connect.IFaceConnector;
@@ -124,12 +125,14 @@ final class NetworkAttachment {
     void tick(final ServerLevel level) {
         final NetworkSystem system = NetworkSystem.get(level);
         NetworkUuid resolved = null;
-        if (this.machine.isRunning()) {
+        // Without its network driver the system has no use of its card: off the network, cable or Wi-Fi.
+        final boolean linked = this.machine.isRunning() && !this.machine.lacks(SystemTree.Role.NETWORK);
+        if (linked) {
             final long found = cable(level);
             resolved = found == NO_CABLE ? null : system.connectivity().networkOf(found).orElse(null);
         }
         // A cable is the machine's link when it has one; with none, a Wi-Fi card joins it through an access point.
-        final AccessPointBlockEntity point = resolved == null && this.machine.isRunning() ? accessPoint(level) : null;
+        final AccessPointBlockEntity point = resolved == null && linked ? accessPoint(level) : null;
         this.accessPoint = point == null ? null : point.getBlockPos();
         if (point != null) {
             resolved = point.serving();

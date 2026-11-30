@@ -7,9 +7,11 @@ icon: jsc:monitor
 
 O Gerenciador de Rede é a sala de controle da rede. É um programa de área de trabalho, e só o Mainframe o roda: você o abre no Mainframe, e nenhum outro computador consegue.
 
-Suas sete abas mostram a rede por sete lados. Cada uma é uma forma de perguntar à rede o que ela guarda, o que está fazendo e quão bem está fazendo.
+Suas oito abas mostram a rede por oito lados. Cada uma é uma forma de perguntar à rede o que ela guarda, o que está fazendo e quão bem está fazendo.
 
-Table: As sete abas
+Acima das abas fica a linha da rede: o seu nome, o seu id e quantos nós ela tem. Renomear... dá um nome à rede, pelo qual o Network Interactor, o BorderLink e o Wi-Fi a chamam; digitar net name "um nome" no shell do Mainframe faz o mesmo.
+
+Table: As oito abas
 
 | Aba | O que mostra |
 | --- | --- |
@@ -20,6 +22,7 @@ Table: As sete abas
 | Log | Duas vistas no topo. Operations: as Operations registradas, filtradas por tipo, por quem pediu e por período. Eventos: o que aconteceu com cada máquina da rede, das mais recentes para as mais antigas. |
 | Estatísticas | Quantas Operations de cada tipo terminaram na última hora, no último dia ou nos últimos 7 dias, quanto tempo esperaram e correram, o pico do dia e a capacidade usada. |
 | Serviços | Os motores e serviços do Mainframe, e os passos para trocar um motor ([](jsc:mainframe_services)). |
+| Sem fio | O Wi-Fi da rede, o seu nome, a sua senha e se ele a pede, e cada access point da rede ([](jsc:wireless)). |
 
 No Mapa, arraste um nó com o mouse para movê-lo, arraste com o botão do meio para deslocar a visão, e gire a roda para dar zoom. A legenda lista as linhas em uso: acesso, backbone, longa distância e alta computação.
 

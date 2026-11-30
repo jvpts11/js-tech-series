@@ -16,6 +16,7 @@ import dev.jstech.core.multiblock.MultiblockPatterns;
 import dev.jstech.core.multiblock.Orientation;
 import dev.jstech.core.multiblock.PatternById;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +54,8 @@ public final class FormedShapes {
             Collections.synchronizedMap(new LinkedHashMap<>());
     private static final Map<ResourceLocation, ResourceLocation> MODELS =
             Collections.synchronizedMap(new LinkedHashMap<>());
+    /* The formed models whose blocks take the shape of their part of the mesh; the others stay whole blocks. */
+    private static final Set<ResourceLocation> MESH_SHAPED = Collections.synchronizedSet(new HashSet<>());
     /* What a kind of block does aboard as a block of a formed model, by the model, then the block. */
     private static final Map<ResourceLocation, Map<ResourceLocation, BlockAboard>> ABOARD =
             Collections.synchronizedMap(new LinkedHashMap<>());
@@ -75,11 +78,12 @@ public final class FormedShapes {
 
     /**
      * Declares the model {@code model} the formed model of the structure of the pattern {@code pattern}, as its
-     * declaration says.
+     * declaration says, its blocks shaped by the mesh when {@code adaptToMesh} and whole otherwise.
      *
      * @throws IllegalStateException when the pattern has a formed model declared already
      */
-    public static void declare(final ResourceLocation model, final ResourceLocation pattern) {
+    public static void declare(final ResourceLocation model, final ResourceLocation pattern,
+                               final boolean adaptToMesh) {
         synchronized (MODELS) {
             final ResourceLocation before = MODELS.get(pattern);
             if (before != null && !before.equals(model)) {
@@ -88,7 +92,21 @@ public final class FormedShapes {
             }
             MODELS.put(pattern, model);
             PATTERNS.put(model, pattern);
+            if (adaptToMesh) {
+                MESH_SHAPED.add(model);
+            } else {
+                MESH_SHAPED.remove(model);
+            }
         }
+    }
+
+    /**
+     * Whether the blocks of the formed model {@code model} take the shape of their part of it, collided with, outlined
+     * and aimed at by its faces: a model declared so, or one a plan lays, whose blocks a ship or a rocket stands as.
+     * The blocks of any other stay whole.
+     */
+    public static boolean adaptsToMesh(final ResourceLocation model) {
+        return MESH_SHAPED.contains(model) || LAID.containsKey(model);
     }
 
     /**

@@ -115,6 +115,7 @@ public record EraNetwork(EraKit kit, MainframeBlockEntity mainframe, ServerRackB
         final Item board = kit.computerBoard();
         hardware.setStackInSlot(CraftingComputerBlockEntity.MOTHERBOARD_SLOT, new ItemStack(board));
         hardware.setStackInSlot(CraftingComputerBlockEntity.CPU_SLOT, new ItemStack(EraParts.cpuFor(board)));
+        hardware.setStackInSlot(computer.hardwareLayout().coolerStart(), new ItemStack(EraParts.coolerFor(kit.era())));
         hardware.setStackInSlot(CraftingComputerBlockEntity.RAM_SLOTS_START, new ItemStack(EraParts.ramFor(board)));
         hardware.setStackInSlot(CraftingComputerBlockEntity.PSU_SLOT, new ItemStack(EraParts.psuFor(kit.era())));
         hardware.setStackInSlot(CraftingComputerBlockEntity.PCIE_SLOTS_START,
@@ -202,6 +203,7 @@ public record EraNetwork(EraKit kit, MainframeBlockEntity mainframe, ServerRackB
         final Item board = kit.mainframeBoard();
         slots.setStackInSlot(MainframeBlockEntity.MOTHERBOARD_SLOT, new ItemStack(board));
         slots.setStackInSlot(MainframeBlockEntity.CPU_SLOTS_START, new ItemStack(EraParts.cpuFor(board)));
+        slots.setStackInSlot(MainframeBlockEntity.COOLER_SLOTS_START, new ItemStack(EraParts.coolerFor(kit.era())));
         slots.setStackInSlot(MainframeBlockEntity.RAM_SLOTS_START, new ItemStack(EraParts.ramFor(board)));
         slots.setStackInSlot(MainframeBlockEntity.PSU_SLOT, new ItemStack(EraParts.psuFor(kit.era())));
         slots.setStackInSlot(MainframeBlockEntity.DISK_SLOTS_START, new ItemStack(EraParts.diskFor(kit.era())));
@@ -252,6 +254,7 @@ public record EraNetwork(EraKit kit, MainframeBlockEntity mainframe, ServerRackB
         final Item board = kit.computerBoard();
         hardware.setStackInSlot(PersonalComputerBlockEntity.MOTHERBOARD_SLOT, new ItemStack(board));
         hardware.setStackInSlot(PersonalComputerBlockEntity.CPU_SLOT, new ItemStack(EraParts.cpuFor(board)));
+        hardware.setStackInSlot(computer.hardwareLayout().coolerStart(), new ItemStack(EraParts.coolerFor(kit.era())));
         hardware.setStackInSlot(PersonalComputerBlockEntity.RAM_SLOTS_START, new ItemStack(EraParts.ramFor(board)));
         hardware.setStackInSlot(PersonalComputerBlockEntity.PSU_SLOT, new ItemStack(EraParts.psuFor(kit.era())));
         hardware.setStackInSlot(PersonalComputerBlockEntity.GPU_SLOTS_START,

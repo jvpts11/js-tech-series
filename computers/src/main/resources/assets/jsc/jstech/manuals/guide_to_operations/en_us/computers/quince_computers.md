@@ -22,6 +22,10 @@ Quince's hardware is closed. Each machine takes only its own Quince Logic Board,
 
 Quince also makes three Crafting Computers, in the cases of the Russet Pro (Transition), the Russet Pro (Standard) and the Russet Studio ([](jsc:crafting_computers)). Make one of the machine, empty, and its era's Crafting Card. Each takes its own Quince Logic Board, the machine's board with four slots for the Crafting Cards: make it of the machine's board and the PCIe x16 Slots it lacks, on that board's jig.
 
+From the Transition on, Quince makes a WAN Gateway Computer too, the gateway in its brushed aluminium ([](jsc:wan_gateways)). It takes Quince's Logic Board for the Mainframe of its era, as the Quince Mainframe does, and runs Quince's systems.
+
+The towers need a monitor, and Quince makes one for each era from the Legacy on: the tube in clear graphite plastic, then the aluminium-framed flat panel, the black glass to its rim, and the hairline bezel. Each is a monitor of its era in every way, and flat ones join into one big screen only with others of their own kind.
+
 An all-in-one carries its screen in its own block. Its glass shows what the machine shows, as a monitor does: use the glass to sit down at it, and use the case anywhere else to open its parts. Its sound comes from its own case.
 
 The all-in-ones and the Studio take their cables only from behind, and their power button is behind them too. A tower takes cables as a Personal Computer does, its power button is on its front, and sneaking as you use it takes its left side off.

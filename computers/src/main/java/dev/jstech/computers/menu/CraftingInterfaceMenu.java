@@ -50,6 +50,8 @@ public class CraftingInterfaceMenu extends CoreMenu {
     private final BlockPos cablePos;
     private final Direction face;
     private final Era era;
+    /* The skin the window opened with, which it wears until its state brings one. */
+    private final Era openingSkin;
     private String interfaceName;
     /* What the window shows: on the client, the last state received; on the server, the last one sent. */
     @Nullable
@@ -73,7 +75,13 @@ public class CraftingInterfaceMenu extends CoreMenu {
         this.cablePos = opening.pos();
         this.face = opening.face();
         this.era = opening.era();
+        this.openingSkin = opening.skin();
         this.interfaceName = opening.name();
+    }
+
+    /** The skin the window opened with, worn until the first state arrives. */
+    public Era openingSkin() {
+        return openingSkin;
     }
 
     /** The menu on the player's game, made from what the server wrote when it opened. */
@@ -87,23 +95,28 @@ public class CraftingInterfaceMenu extends CoreMenu {
         return new CraftingInterfaceMenu(containerId, inventory, part, level, opening);
     }
 
-    /** What an interface's window is opened with, written by the server and read by the client first. */
-    public record Opening(BlockPos pos, Direction face, String name, Era era) {
+    /**
+     * What an interface's window is opened with, written by the server and read by the client first: the skin among
+     * it, the Crafting Computer's era its state will bring, so the first frame wears it.
+     */
+    public record Opening(BlockPos pos, Direction face, String name, Era era, Era skin) {
 
         public void write(final FriendlyByteBuf buf) {
-            new AbstractBusMenu.Opening(pos, face, name, era).write(buf, CraftingInterfacePart.MAX_NAME_LENGTH);
+            new AbstractBusMenu.Opening(pos, face, name, era, skin).write(buf, CraftingInterfacePart.MAX_NAME_LENGTH);
         }
 
         public static Opening read(final FriendlyByteBuf buf) {
             final AbstractBusMenu.Opening read =
                     AbstractBusMenu.Opening.read(buf, CraftingInterfacePart.MAX_NAME_LENGTH);
-            return new Opening(read.pos(), read.face(), read.name(), read.era());
+            return new Opening(read.pos(), read.face(), read.name(), read.era(), read.skin());
         }
 
         /** The opening of the window on {@code part}, on {@code cable}'s face {@code face}. */
         public static Opening of(final CableBlockEntity cable, final Direction face,
                                  final CraftingInterfacePart part) {
-            return new Opening(cable.getBlockPos(), face, part.name(), part.era());
+            final Era skin = cable.getLevel() instanceof ServerLevel server
+                    ? CraftingViews.skinOf(server, cable.getBlockPos()) : part.era();
+            return new Opening(cable.getBlockPos(), face, part.name(), part.era(), skin);
         }
     }
 

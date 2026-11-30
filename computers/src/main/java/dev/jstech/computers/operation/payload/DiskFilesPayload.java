@@ -89,16 +89,28 @@ public record DiskFilesPayload(String dir, List<WireFile> files, List<WireVolume
      * {@code .dat} entry also names the item it projects and how many of it are stored, so the
      * explorer can show the item itself instead of a file name.
      */
+    /**
+     * One entry of a listing.
+     *
+     * @param system whether it is one of the files the system or a program generates on the disk: the player may
+     *               delete it, and is warned first that the system or its programs may stop working without it
+     */
     public record WireFile(String path, String ext, long weight, boolean readOnly, boolean directory,
-                           String itemId, long count) {
+                           String itemId, long count, boolean system) {
 
         /** The plain entry: no projected item. */
         public WireFile(final String path, final String ext, final long weight, final boolean readOnly,
                         final boolean directory) {
-            this(path, ext, weight, readOnly, directory, "", 0L);
+            this(path, ext, weight, readOnly, directory, "", 0L, false);
         }
 
-        // Written by hand: composite() tops out at six pairs, and an entry now carries seven fields.
+        /** An entry that is not one of the system's own files. */
+        public WireFile(final String path, final String ext, final long weight, final boolean readOnly,
+                        final boolean directory, final String itemId, final long count) {
+            this(path, ext, weight, readOnly, directory, itemId, count, false);
+        }
+
+        // Written by hand: composite() tops out at six pairs, and an entry now carries eight fields.
         public static final StreamCodec<RegistryFriendlyByteBuf, WireFile> STREAM_CODEC =
                 StreamCodec.of((buf, f) -> {
                     PayloadCodecs.PATH.encode(buf, f.path());
@@ -108,8 +120,9 @@ public record DiskFilesPayload(String dir, List<WireFile> files, List<WireVolume
                     buf.writeBoolean(f.directory());
                     buf.writeUtf(f.itemId(), 96);
                     buf.writeVarLong(f.count());
+                    buf.writeBoolean(f.system());
                 }, buf -> new WireFile(PayloadCodecs.PATH.decode(buf), buf.readUtf(16), buf.readVarLong(),
-                        buf.readBoolean(), buf.readBoolean(), buf.readUtf(96), buf.readVarLong()));
+                        buf.readBoolean(), buf.readBoolean(), buf.readUtf(96), buf.readVarLong(), buf.readBoolean()));
 
         /** Whether this entry projects a stored item. */
         public boolean projectsItem() {

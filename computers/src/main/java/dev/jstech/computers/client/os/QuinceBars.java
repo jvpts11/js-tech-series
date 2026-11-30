@@ -129,11 +129,11 @@ public final class QuinceBars {
     /**
      * Draws the Dock along the foot: the shelf of the face, Pulp's glass, the flat grey, or quinceOS's floating one,
      * and on it each icon, a gap where an icon is null (the divider before the Trash), and the mark under each one
-     * that is running.
+     * that is running; the icon at {@code leaping} stands {@code leap} pixels up, a starting program's leap.
      */
     public static void dock(final GuiGraphics g, final QuinceLook look, final int x, final int y, final int w,
                             final int h, final List<ResourceLocation> icons, final List<Boolean> running,
-                            final String iconSet, final int hovered) {
+                            final String iconSet, final int hovered, final int leaping, final int leap) {
         final QuinceLook.Colours c = look.colours();
         final int[] origin = dockOrigin(look, x, y, w, h, icons.size());
         final int left = origin[2];
@@ -157,7 +157,8 @@ public final class QuinceBars {
                 g.fill(ix + 8, bottom - 18, ix + 9, bottom - 3, c.dockLine());
                 continue;
             }
-            final int lift = k == hovered ? 2 : 0;
+            // A starting program's icon leaps out of the Dock; the one under the pointer rises a little.
+            final int lift = k == leaping ? leap : k == hovered ? 2 : 0;
             ProgramIcons.draw(g, ix, origin[1] - lift, 16, 16, icon, iconSet);
             if (k < running.size() && running.get(k)) {
                 if (look == QuinceLook.PULP) {

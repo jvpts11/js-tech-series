@@ -12,6 +12,7 @@ import dev.jstech.computers.gui.help.HelpTarget;
 import dev.jstech.computers.gui.help.HelpTexts;
 import dev.jstech.computers.gui.help.HelpWindowTexts;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.PointerShape;
 import dev.jstech.core.client.guide.GuideRecipes;
 import dev.jstech.core.guide.ManualReader;
 import dev.jstech.core.guide.TextTable;
@@ -127,6 +128,9 @@ final class HelpPageView {
                         final boolean over = !text.link().isEmpty() && mouseX >= x + text.x()
                                 && mouseX < x + text.x() + text.w() && mouseY >= y + text.y() - 1
                                 && mouseY < y + text.y() + LINE;
+                        if (over) {
+                            PointerShape.ask(PointerShape.LINK);
+                        }
                         final int colour = over ? linkHover : text.colour();
                         if (text.scale() != 1.0f) {
                             g.pose().pushPose();

@@ -67,7 +67,7 @@ public final class SeriesChemicals {
     public static final Material FERRIC_CHLORIDE = liquid("ferric_chloride", FERRIC_CHLORIDE_NAME, 0x7A4A14,
             "FeCl3", HazardClass.CORROSIVE, HazardClass.HARMFUL);
     /** A resin in its solvent that light hardens, so a mask's pattern can be etched: a mixture, which burns. */
-    public static final Material PHOTORESIST = liquid("photoresist", PHOTORESIST_NAME, 0xD0702C, null,
+    public static final Material PHOTORESIST = mixture("photoresist", PHOTORESIST_NAME, 0xD0702C, "PR",
             HazardClass.FLAMMABLE);
     /** Water with nothing else in it, which a chip is rinsed in between its steps. */
     public static final Material ULTRAPURE_WATER = liquid("ultrapure_water", ULTRAPURE_WATER_NAME, 0xB4D4FF, "H2O");
@@ -118,6 +118,20 @@ public final class SeriesChemicals {
         if (formula != null) {
             builder.with(MaterialProperties.FORMULA, formula);
         }
+        if (hazards.length > 0) {
+            builder.with(MaterialHazards.HAZARDS, List.of(hazards));
+        }
+        return builder.declare();
+    }
+
+    /*
+     * A liquid mixture, which has no formula: marked instead by the letters the trade writes it with, which a
+     * machine's port band and the faces show where a compound shows its formula.
+     */
+    private static Material mixture(final String path, final TextKey name, final int colour, final String letters,
+                                    final HazardClass... hazards) {
+        final Material.Builder builder = Materials.material(id(path), MaterialKind.LIQUID, name).colour(colour)
+                .with(MaterialProperties.SYMBOL, letters);
         if (hazards.length > 0) {
             builder.with(MaterialHazards.HAZARDS, List.of(hazards));
         }

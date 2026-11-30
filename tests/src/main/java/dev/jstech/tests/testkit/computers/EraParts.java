@@ -8,6 +8,7 @@
 package dev.jstech.tests.testkit.computers;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.hardware.CoolerSpec;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
@@ -86,6 +87,17 @@ public final class EraParts {
     public static Item psuFor(final Era era) {
         return best(item -> psu(item) != null && inEra(item, era), item -> psu(item).wattage(),
                 "a supply of the " + era.serializedName() + " era");
+    }
+
+    /**
+     * The stock cooler of {@code era}, which a machine of it is built with over its processor: one under none heats
+     * without end and stops (computers/docs/design/temperature.md).
+     */
+    public static Item coolerFor(final Era era) {
+        return best(item -> HardwareRegistry.cooler(new ItemStack(item)) instanceof CoolerSpec cooler
+                        && cooler.era() == era && cooler.kind() == CoolerSpec.Kind.STOCK,
+                item -> HardwareRegistry.cooler(new ItemStack(item)).takesAwayWatts(), "a stock cooler of the "
+                        + era.serializedName() + " era");
     }
 
     /** The largest disk made for {@code era}. */

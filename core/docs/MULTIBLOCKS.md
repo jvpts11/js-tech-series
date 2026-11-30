@@ -404,17 +404,25 @@ event.registerBlockEntityRenderer(MyContent.TURBINE_ENTITY.get(), context -> Kit
 *Added 2026-10-29.*
 
 A formed part is a whole block unless its model says otherwise. Declare the model formed from the structure's
-pattern and each formed part takes the shape of its own part of the model: what walks on it stands on the model's
-floor, a ray or an arrow stops at the model's wall, a gap in the model is a gap to look through, and the player aims at
-the model's faces and sees each block outlined by the model's own edges.
+pattern, and that it adapts to its mesh, and each formed part takes the shape of its own part of the model: what walks
+on it stands on the model's floor, a ray or an arrow stops at the model's wall, a gap in the model is a gap to look
+through, and the player aims at the model's faces and sees each block outlined by the model's own edges.
 
 ```java
 public static final DeclaredModel TURBINE = CONTENT.model("turbine")
         .file("jsmodels/turbine.bbmodel")
         .texture("textures/model/turbine.png")
         .formedFrom(rl("turbine"))          // the pattern it is the formed model of
+        .adaptToMesh(true)                  // its blocks stand as the model is drawn
         .register();
 ```
+
+- **Whole unless asked** (*added 2026-11-29*): `adaptToMesh` is false by default, and a formed model without it keeps
+  its blocks whole to collide with, outline and aim at, while the model is still drawn over them. A processing
+  machine wants that: a block to stand on and click, whatever its model's curves. Ask for the mesh when the structure
+  is walked through or worked by its pieces, as a ship, a landing pad, a dock or a research centre with doors to open.
+  Models a plan lays ([Built by a plan](#built-by-a-plan)) always adapt. (Until 2026-11-29 every formed model shaped its
+  blocks by its mesh.)
 
 - **The data run works the shapes out**, since a server has no models: it reads the model at rest, shares its faces
   out among the blocks of the pattern, as the structure stands facing north round its terminal, and writes

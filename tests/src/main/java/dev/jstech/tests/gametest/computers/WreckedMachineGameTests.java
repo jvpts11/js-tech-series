@@ -11,9 +11,13 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.boot.SystemIntegrity;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
+import dev.jstech.computers.os.fs.RemovedFiles;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
@@ -74,15 +78,24 @@ public final class WreckedMachineGameTests {
         return computer;
     }
 
-    /** What is installed writes its loader to the disk, or there would be nothing to delete. */
+    /* Whether the system's file at {@code path} is on the machine's disk, as its explorer and its prompt list it. */
+    private static boolean present(final PersonalComputerBlockEntity computer, final String path) {
+        return ProgramFilesProjection.isFile(computer, path);
+    }
+
+    /* Deletes the system's file at {@code path}, as the player's own delete does; true when it was there. */
+    private static boolean delete(final PersonalComputerBlockEntity computer, final String path) {
+        return ProgramFilesProjection.remove(computer, computer.systemDisk(), path);
+    }
+
+    /** What is installed has its loader on the disk, or there would be nothing to delete. */
     @GameTest(template = ARENA)
     public static void installing_writesTheFileThatStartsTheSystem(final GameTestHelper helper) {
         final PersonalComputerBlockEntity computer = machine(helper, FRAMES_XP);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final String loader = SystemIntegrity.loaderOf(computer.installedOs());
-                    helper.assertTrue(DiskFilesystem.exists(computer.systemDisk(), loader),
-                            "the loader is on the disk at " + loader);
+                    helper.assertTrue(present(computer, loader), "the loader is on the disk at " + loader);
                     helper.assertTrue(SystemIntegrity.check(computer).whole(),
                             "and the machine reads its own disk as whole");
                 })
@@ -99,8 +112,8 @@ public final class WreckedMachineGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final String loader = SystemIntegrity.loaderOf(computer.installedOs());
-                    helper.assertTrue(DiskFilesystem.delete(computer.systemDisk(), loader),
-                            "nothing is protected, so it really goes");
+                    helper.assertTrue(delete(computer, loader), "nothing is protected, so it really goes");
+                    helper.assertFalse(present(computer, loader), "and it is gone from the disk");
 
                     final SystemIntegrity.Result health = SystemIntegrity.check(computer);
                     helper.assertTrue(health.state() == SystemIntegrity.State.NO_LOADER,
@@ -120,7 +133,7 @@ public final class WreckedMachineGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final String loader = SystemIntegrity.loaderOf(computer.installedOs());
-                    DiskFilesystem.delete(computer.systemDisk(), loader);
+                    delete(computer, loader);
                     DiskFilesystem.rmdir(computer.systemDisk(),
                             SystemIntegrity.folderOf(computer.installedOs()), FilesystemKind.HIERARCHICAL);
 
@@ -130,17 +143,42 @@ public final class WreckedMachineGameTests {
                 .thenSucceed();
     }
 
-    /** A Linux says it in its own words, over its own file, which is the whole point of asking the system. */
+    /**
+     * A Linux says it in its own words, over its own file, which is the whole point of asking the system: its kernel
+     * gone, GRUB cannot load it and stops at its rescue prompt; the first program gone, the kernel panics.
+     */
     @GameTest(template = ARENA)
     public static void aLinux_complainsTheWayALinuxDoes(final GameTestHelper helper) {
         final PersonalComputerBlockEntity computer = machine(helper, DEBIAN);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    DiskFilesystem.delete(computer.systemDisk(),
-                            SystemIntegrity.loaderOf(computer.installedOs()));
+                    delete(computer, SystemIntegrity.loaderOf(computer.installedOs()));
                     final SystemIntegrity.Result health = SystemIntegrity.check(computer);
-                    helper.assertTrue(health.complaint().english().contains("kernel panic"),
-                            "a Linux panics; got " + health.complaint());
+                    helper.assertTrue(health.complaint().english().contains("grub rescue"),
+                            "GRUB stops at its rescue prompt; got " + health.complaint());
+                    computer.installOs(DEBIAN);
+                    delete(computer, "sbin/init");
+                    helper.assertTrue(SystemIntegrity.check(computer).complaint().english().contains("Kernel panic"),
+                            "a Linux with no init panics; got " + SystemIntegrity.check(computer).complaint());
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A file the system does not need to start takes away only what it does: the shell gone, the machine still
+     * starts, with no desktop; installing over it puts the shell back.
+     */
+    @GameTest(template = ARENA)
+    public static void deletingTheShell_leavesAMachineThatStartsWithNoDesktop(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity computer = machine(helper, FRAMES_XP);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(delete(computer, "Frames/explorer.exe"), "the shell can be deleted");
+                    helper.assertTrue(SystemIntegrity.check(computer).whole(), "the machine still starts");
+                    helper.assertTrue(RemovedFiles.missingRoles(computer.systemDisk(), Platform.FRAMES, false)
+                            .contains(SystemTree.Role.SHELL), "with its shell gone");
+                    computer.installOs(FRAMES_XP);
+                    helper.assertTrue(present(computer, "Frames/explorer.exe"), "installing over it puts it back");
                 })
                 .thenSucceed();
     }
@@ -159,15 +197,14 @@ public final class WreckedMachineGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final String loader = SystemIntegrity.loaderOf(computer.installedOs());
-                    helper.assertTrue(DiskFilesystem.exists(computer.systemDisk(), loader),
-                            "the newest Frames writes its loader too, at " + loader);
+                    helper.assertTrue(present(computer, loader), "the newest Frames has its loader too, at " + loader);
 
                     final List<String> listed = shell(helper, computer, "dir " + dos(loader));
                     helper.assertTrue(listed.stream().anyMatch(line -> line.contains("kickmgr")),
                             "and the player can see it from the prompt; got " + listed);
 
                     final List<String> said = shell(helper, computer, "del " + dos(loader));
-                    helper.assertTrue(!DiskFilesystem.exists(computer.systemDisk(), loader),
+                    helper.assertTrue(!present(computer, loader),
                             "DEL really takes it off the disk; the machine said " + said);
 
                     final SystemIntegrity.Result health = SystemIntegrity.check(computer);
@@ -184,8 +221,7 @@ public final class WreckedMachineGameTests {
         final PersonalComputerBlockEntity computer = machine(helper, FRAMES_11);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    DiskFilesystem.delete(computer.systemDisk(),
-                            SystemIntegrity.loaderOf(computer.installedOs()));
+                    delete(computer, SystemIntegrity.loaderOf(computer.installedOs()));
                     computer.setNeedsPost(true);
                 })
                 .thenExecuteAfter(POST_WAIT, () -> helper.assertTrue(computer.haltedAtPost(),
@@ -206,8 +242,7 @@ public final class WreckedMachineGameTests {
         final PersonalComputerBlockEntity computer = machine(helper, FRAMES_11);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    DiskFilesystem.delete(computer.systemDisk(),
-                            SystemIntegrity.loaderOf(computer.installedOs()));
+                    delete(computer, SystemIntegrity.loaderOf(computer.installedOs()));
                     DiskFilesystem.rmdir(computer.systemDisk(),
                             SystemIntegrity.folderOf(computer.installedOs()), FilesystemKind.HIERARCHICAL);
                     computer.setNeedsPost(true);
@@ -244,8 +279,8 @@ public final class WreckedMachineGameTests {
                     DiskFilesystem.write(computer.systemDisk(), "Users/Public/Desktop/notes.txt",
                             FileType.TXT, "the player's own", Long.MAX_VALUE,
                             FilesystemKind.HIERARCHICAL);
-                    DiskFilesystem.delete(computer.systemDisk(),
-                            SystemIntegrity.loaderOf(computer.installedOs()));
+                    delete(computer, SystemIntegrity.loaderOf(computer.installedOs()));
+                    helper.assertFalse(SystemIntegrity.check(computer).whole(), "the loader gone, it will not start");
 
                     computer.installOs(FRAMES_XP);
 

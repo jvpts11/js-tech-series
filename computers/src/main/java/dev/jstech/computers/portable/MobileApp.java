@@ -35,7 +35,9 @@ public enum MobileApp implements IStableName {
     CAMERA("camera", HardwareEra.TRANSITION, true, true),
     GALLERY("gallery", HardwareEra.TRANSITION, true, true),
     MAPS("maps", HardwareEra.TRANSITION, true, true),
-    PROSPECTING("prospecting", HardwareEra.STANDARD, true, false);
+    PROSPECTING("prospecting", HardwareEra.STANDARD, true, false),
+    /** The system's own Wi-Fi page, opened from its settings: no icon on the home screen, nothing in the store. */
+    WIFI("wifi", HardwareEra.LEGACY, false, false);
 
     private final String serializedName;
     private final Era firstEra;
@@ -79,6 +81,11 @@ public enum MobileApp implements IStableName {
         return fromTheFactory;
     }
 
+    /** Whether the store lists it: every app but the system's own Wi-Fi page, which is part of every system. */
+    public boolean inStore() {
+        return this != WIFI;
+    }
+
     /** Its name, under its icon and in the store. */
     public TextKey word() {
         return switch (this) {
@@ -90,6 +97,7 @@ public enum MobileApp implements IStableName {
             case GALLERY -> PortableTexts.APP_GALLERY;
             case MAPS -> PortableTexts.APP_MAPS;
             case PROSPECTING -> PortableTexts.APP_PROSPECTING;
+            case WIFI -> PortableTexts.APP_WIFI;
         };
     }
 

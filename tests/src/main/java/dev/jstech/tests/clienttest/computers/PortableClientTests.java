@@ -38,6 +38,7 @@ import dev.jstech.core.client.studio.StudioTool;
 import dev.jstech.core.text.GameText;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
+import dev.jstech.tests.testkit.computers.TestWifi;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import dev.jstech.testkit.client.ClientTestHelper;
 import java.util.List;
@@ -144,6 +145,9 @@ public final class PortableClientTests {
                     ctx.selectHotbar(0);
                 })
                 .thenWaitUntil(() -> ready(ctx), WAIT, "the qPhone to finish its start")
+                // Its player picks the Wi-Fi in reach once, as on a phone's Wi-Fi page.
+                .thenWaitUntilServer(level -> TestWifi.pickInReachForAll(ctx.serverPlayer()), WAIT,
+                        "the qPhone to know the Wi-Fi in reach", level -> "the access point gives no network")
                 .then(0, () -> id[0] = Objects.requireNonNull(Portables.id(ctx.player().getMainHandItem())))
                 .thenServer(0, level -> pay(level, id[0]))
                 .then(0, () -> use(ctx))

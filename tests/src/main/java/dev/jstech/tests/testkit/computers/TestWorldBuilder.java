@@ -141,6 +141,9 @@ public final class TestWorldBuilder extends ScenarioBuilder {
                 new ItemStack(ComputingModule.MOTHERBOARD_MTX_S_2011.get()));
         inv.setStackInSlot(AbstractCabinetComputerBlockEntity.CPU_SLOTS_START,
                 new ItemStack(ComputingModule.CPU_SERVO_2620.get()));
+        // Its cooler over the processor, as a cabinet is built: a processor under none heats until it stops.
+        inv.setStackInSlot(AbstractCabinetComputerBlockEntity.COOLER_SLOTS_START,
+                new ItemStack(CoolingItems.STANDARD_STOCK_COOLER.get()));
         inv.setStackInSlot(AbstractCabinetComputerBlockEntity.RAM_SLOTS_START,
                 new ItemStack(ComputingModule.RAM_DDR3_8192.get()));
         inv.setStackInSlot(AbstractCabinetComputerBlockEntity.PSU_SLOT,
@@ -348,6 +351,7 @@ public final class TestWorldBuilder extends ScenarioBuilder {
         hw.setStackInSlot(CraftingComputerBlockEntity.PSU_SLOT, new ItemStack(ComputingModule.PSU_650G.get()));
         hw.setStackInSlot(CraftingComputerBlockEntity.DISK_SLOTS_START,
                 new ItemStack(ComputingModule.disk(StorageTier.HDD, DiskSize.GB_500)));
+        coolStandard(be);
         if (!be.installOs(os)) {
             throw new IllegalStateException("could not install " + os + " on the Crafting Computer");
         }
@@ -432,6 +436,9 @@ public final class TestWorldBuilder extends ScenarioBuilder {
         hw.setStackInSlot(CraftingComputerBlockEntity.PSU_SLOT, new ItemStack(parts.psu()));
         hw.setStackInSlot(CraftingComputerBlockEntity.DISK_SLOTS_START,
                 new ItemStack(ComputingModule.disk(parts.disk(), DiskSize.GB_500)));
+        // Its era's stock cooler over the processor, as the machine is built.
+        hw.setStackInSlot(be.hardwareLayout().coolerStart(),
+                new ItemStack(EraParts.coolerFor(EraParts.board(parts.board()).era())));
         be.installOs(os);
         be.togglePower();
         return be;

@@ -143,6 +143,22 @@ class BundleShapeTest {
     }
 
     @Test
+    void of_endsAWirePluggingAloneOnThePortDrawnOnItsFace() {
+        final BundleShape shape = BundleShape.of(List.of(new Strand(Lane.TOP, 4, bits(NORTH, SOUTH), bits(NORTH),
+                false)), List.of(new BundleShape.Spot(NORTH, 3, -2)));
+
+        assertEquals(List.of(new Plug(0, NORTH, 3, -2)), shape.plugs());
+    }
+
+    @Test
+    void spot_ofTakesThePortsPlaceAcrossItsFaceAndLeavesItsDepth() {
+        final BundleShape.Spot spot = BundleShape.Spot.of(NORTH, 3, -2, -7.5);
+        final BundleShape.Spot deeper = BundleShape.Spot.of(NORTH, 3, -2, -6);
+
+        assertEquals(spot, deeper);
+    }
+
+    @Test
     void of_reachesThroughTheHousingToEachFaceAWireCrosses() {
         final BundleShape shape = BundleShape.of(List.of(strand(Lane.TOP, WEST, EAST),
                 strand(Lane.TOP_LEFT, WEST, NORTH)));

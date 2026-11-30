@@ -21,8 +21,11 @@ import dev.jstech.computers.os.disk.PartitionTable;
 import dev.jstech.computers.os.disk.PartitionView;
 import dev.jstech.computers.os.disk.ZfsMember;
 import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.portable.PortableLink;
+import dev.jstech.computers.wireless.KnownWifi;
 import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.computers.printer.PrintedDocuments;
 import dev.jstech.computers.storage.DiskHealth;
@@ -125,6 +128,15 @@ public final class ComputingComponents {
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>>
             COMPUTER_NAME = saved("computer_name", Codec.STRING, ByteBufCodecs.STRING_UTF8);
+
+    /*
+     * The system's own files a player deleted from the disk, by their paths as SystemTree compares them: the system's
+     * files are generated from the system installed, so deleting one is written down here, and the disk goes without
+     * it until the system is installed again.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<String>>>
+            REMOVED_FILES = saved("removed_files", Codec.STRING.listOf(),
+                    ByteBufCodecs.stringUtf8(FsPaths.MAX_PATH_LENGTH).apply(ByteBufCodecs.list(RemovedFiles.MOST)));
 
     /*
      * How much of a (non-Server) computer disk's storage is public, as a per-mille 0..1000. The
@@ -287,6 +299,14 @@ public final class ComputingComponents {
     /* The link a portable is on, while an access point reaches it: for its tooltip and its system. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PortableLink>>
             PORTABLE_LINK = saved("portable_link", PortableLink.CODEC, PortableLink.STREAM_CODEC);
+
+    /*
+     * The Wi-Fi networks a device was joined to by its player, which it joins again by itself in reach: it rides on
+     * the device, so it remembers them whoever carries it.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<KnownWifi>>>
+            KNOWN_WIFI = saved("known_wifi", KnownWifi.CODEC.listOf(),
+                    KnownWifi.STREAM_CODEC.apply(ByteBufCodecs.list(KnownWifi.MOST)));
 
     /*
      * What a tape holds: its label, where each backup on it lies and where its head stopped. The backups themselves are

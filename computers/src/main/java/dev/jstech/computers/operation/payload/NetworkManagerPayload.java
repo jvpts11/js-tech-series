@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.core.persistence.NetworkNames;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,13 +18,15 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 
 /**
- * Server to client: the snapshot the desktop Network Manager draws: the short network id, every node on
+ * Server to client: the snapshot the desktop Network Manager draws: the short network id and the name its players
+ * gave it (empty for none), every node on
  * it, the hardware totals and the last hour's Operation statistics. The Devices and Map tabs read the node
  * list, Hardware the totals, Stats the statistics; Processes and Log arrive by their own payloads. Sent in
  * reply to {@link RequestNetworkManagerPayload}.
  */
-public record NetworkManagerPayload(BlockPos hostPos, String networkId, List<NetworkNodeInfo> nodes,
-                                   Hardware hardware, Statistics statistics) implements CustomPacketPayload {
+public record NetworkManagerPayload(BlockPos hostPos, String networkId, String networkName,
+                                    List<NetworkNodeInfo> nodes, Hardware hardware, Statistics statistics)
+        implements CustomPacketPayload {
 
     public static final int MAX_NODES = 128;
     public static final int MAX_STAT_TYPES = 16;
@@ -121,6 +124,7 @@ public record NetworkManagerPayload(BlockPos hostPos, String networkId, List<Net
             StreamCodec.composite(
                     BlockPos.STREAM_CODEC, NetworkManagerPayload::hostPos,
                     ByteBufCodecs.stringUtf8(48), NetworkManagerPayload::networkId,
+                    ByteBufCodecs.stringUtf8(NetworkNames.MOST), NetworkManagerPayload::networkName,
                     NetworkNodeInfo.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_NODES)), NetworkManagerPayload::nodes,
                     Hardware.STREAM_CODEC, NetworkManagerPayload::hardware,
                     Statistics.STREAM_CODEC, NetworkManagerPayload::statistics,

@@ -68,6 +68,12 @@ public final class GraphEditor extends UiComponent {
 
     @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
+        // Its nodes and its ground are dragged about: the open hand over it, the closed one while it is held.
+        if (draggingNode != null || panning) {
+            PointerShape.ask(PointerShape.GRABBING);
+        } else if (hovered(ctx)) {
+            PointerShape.ask(PointerShape.GRAB);
+        }
         ctx.skin().chartGround(g, x(), y(), width(), height());
         Draw.pushScissor(g, x() + 1, y() + 1, right() - 1, bottom() - 1);
         try {

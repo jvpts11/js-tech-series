@@ -9,12 +9,14 @@ package dev.jstech.tests.clienttest.computers;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.block.AccessPointBlock;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.NetworkManagerApp;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.wireless.AccessPointMount;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -23,6 +25,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,7 +60,11 @@ public final class NetworkManagerClientTests {
                 .then(SETTLE * 4, () -> ctx.clickDesktop(manager(ctx).tabPoint("devices")))
                 .thenScreenshot(PAGE_WAIT, "devices")
                 .then(0, () -> ctx.clickDesktop(manager(ctx).tabPoint("stats")))
-                .thenScreenshot(PAGE_WAIT, "stats");
+                .thenScreenshot(PAGE_WAIT, "stats")
+                // The network's Wi-Fi, open and named after the network until it is set.
+                .then(0, () -> ctx.clickDesktop(manager(ctx).tabPoint("wireless")))
+                .thenWaitUntil(() -> manager(ctx).wirelessReady(), SCREEN_WAIT, "the Wireless tab to hear its Wi-Fi")
+                .thenScreenshot(PAGE_WAIT, "wireless");
     }
 
     /** A Frames XP Mainframe brought up at its desktop on a monitor. */
@@ -81,6 +88,13 @@ public final class NetworkManagerClientTests {
                     machine.installOs(FRAMES_XP);
                     machine.togglePower();
                     world.placeMonitor(MONITOR, Direction.EAST);
+                    // An access point on the network down a router, so the Wireless tab has a row to show.
+                    world.setBlock(COMPUTER.west(), ComputingModule.HBW_CABLE);
+                    world.setBlock(COMPUTER.west(2), ComputingModule.PERSONAL_ROUTER.get());
+                    world.setBlock(COMPUTER.west(3), ComputingModule.ETHERNET_CABLE);
+                    world.setBlock(COMPUTER.west(4), ComputingModule.TRANSITION_ACCESS_POINT.get().defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST)
+                            .setValue(AccessPointBlock.MOUNT, AccessPointMount.DESK));
                 })
                 .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
                 .thenRightClick(SETTLE, MONITOR)

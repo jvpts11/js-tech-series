@@ -21,7 +21,10 @@ import dev.jstech.computers.os.ProgramLoading;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.DiskTrash;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.fs.SystemLayout;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.fs.TrashFolder;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.os.player.PlayerSystems;
@@ -50,6 +53,8 @@ final class DesktopListings {
 
     /** A pin for a file on the desktop, as opposed to a program's launcher, which is kept whatever happens. */
     private static final String FILE_PIN = "file:";
+    /* The scale a system without its display driver is drawn at: the largest, its fewest pixels. */
+    private static final int BASIC_SCALE = 100;
 
     private DesktopListings() {
     }
@@ -74,14 +79,19 @@ final class DesktopListings {
         final TrashFolder trash = TrashPayloads.trashOf(computer);
         final boolean trashFull = trash != null && !disk.isEmpty() && DiskTrash.holdsAnything(disk, trash);
         final List<DiskFilesPayload.WireFile> files = desktopFiles(computer, disk);
+        // What the system goes without, for files of its own the player deleted, and the programs whose file is gone.
+        final Set<SystemTree.Role> missing = computer.missingRoles();
+        // Without its display driver the picture is the basic one: as large as it is drawn, the fewest pixels.
+        final int scale = missing.contains(SystemTree.Role.VIDEO) ? BASIC_SCALE : settings.guiScale();
         return new DesktopFilesPayload(files, console.desktop().wallpaper(), console.desktop().cdeStyle().encoded(),
                 console.computerName(), installedApps(computer), sourceBuilt(console), iconCells(computer, files),
                 new DesktopFilesPayload.Prefs(settings.accent(), settings.brightness(), settings.clock12h(),
-                        settings.taskbarCentered(), settings.darkMode(), settings.guiScale(),
+                        settings.taskbarCentered(), settings.darkMode(), scale,
                         MachineEffects.of(computer, settings)),
                 community, settings.pinned(), settings.startTiles().encoded(), settings.defaultApps(), trashFull,
                 versions(console),
-                (float) loadRate(computer, disk), partitions(settings));
+                (float) loadRate(computer, disk), partitions(settings), RemovedFiles.names(missing),
+                List.copyOf(ProgramFilesProjection.missingPrograms(computer)));
     }
 
     /** The memory blocks a classic Quince system was told to open its programs in. */

@@ -21,6 +21,8 @@ import dev.jstech.computers.os.boot.IBootingMachine;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPage;
 import dev.jstech.computers.os.crash.CrashPages;
+import dev.jstech.computers.os.fs.RemovedFiles;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.install.IInstallingMachine;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.os.player.SystemRun;
@@ -31,6 +33,7 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -157,6 +160,25 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
 
     /** The disk the firmware boots (the preferred slot when it holds a system), or EMPTY. */
     ItemStack systemDisk();
+
+    /**
+     * What the installed system goes without, for files of its own a player deleted (SystemTree): its shell, a
+     * driver and the device with it, its fonts, its sounds. None while nothing of it is gone.
+     */
+    default Set<SystemTree.Role> missingRoles() {
+        final OsDef os = this.installedOs();
+        final ItemStack disk = this.systemDisk();
+        if (os == null || disk == null || disk.isEmpty()) {
+            return Set.of();
+        }
+        return RemovedFiles.missingRoles(disk, os.platform(),
+                os.platform() == Platform.QUINCE && QuinceFamily.classic(os.familyRank()));
+    }
+
+    /** Whether the installed system goes without {@code role}, a file of it having been deleted. */
+    default boolean lacks(final SystemTree.Role role) {
+        return this.missingRoles().contains(role);
+    }
 
     /**
      * The slot of the disk the firmware boots, the one {@link #systemDisk()} answers with, or {@code -1} when no disk

@@ -7,9 +7,11 @@ icon: jsc:monitor
 
 The Network Manager is the control room of the network. It is a desktop program, and only the Mainframe runs it: you open it on the Mainframe, and no other computer can.
 
-Its seven tabs show the network from seven sides. Each one is a way of asking the network what it holds, what it is doing, and how well it is doing it.
+Its eight tabs show the network from eight sides. Each one is a way of asking the network what it holds, what it is doing, and how well it is doing it.
 
-Table: The seven tabs
+Over the tabs stands the network's line: its name, its id, and how many nodes it has. Rename... gives the network a name, which the Network Interactor, BorderLink and the Wi-Fi go by; typing net name "a name" in the Mainframe's shell does the same.
+
+Table: The eight tabs
 
 | Tab | What it shows |
 | --- | --- |
@@ -20,6 +22,7 @@ Table: The seven tabs
 | Log | Two views along its top. Operations: the Operations logged, filtered by kind, by who asked and by period. Events: what happened to every machine on the network, newest first. |
 | Stats | How many Operations of each kind settled in the last hour, day or 7 days, how long they waited and ran, the day's peak, and the capacity used. |
 | Services | The engines and services of the Mainframe, and the steps to replace an engine ([](jsc:mainframe_services)). |
+| Wireless | The network's Wi-Fi, its name, its password and whether it asks for it, and every access point of the network ([](jsc:wireless)). |
 
 On the Map, drag a node with the mouse to move it, drag with the middle button to pan, and turn the wheel to zoom. The legend lists the lines in use: access, backbone, long distance and high compute.
 

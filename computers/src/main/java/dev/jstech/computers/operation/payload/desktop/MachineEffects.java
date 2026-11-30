@@ -11,6 +11,7 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ExperienceIndex;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -53,6 +54,10 @@ public final class MachineEffects {
      * weak.
      */
     private static boolean basic(final IOsHost computer) {
+        // Without its display driver a system has no use of the card at all: the basic picture, whatever the card.
+        if (computer.lacks(SystemTree.Role.VIDEO)) {
+            return true;
+        }
         final ResourceLocation desktop = computer.installedDesktopId();
         if (desktop == null || computer.currentBuild() == null || !needsGraphics(desktop, computer.displayEra())) {
             return false;

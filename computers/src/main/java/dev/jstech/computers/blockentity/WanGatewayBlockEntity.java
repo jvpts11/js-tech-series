@@ -90,6 +90,14 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
                 CaseCooling.MAINFRAME);
     }
 
+    /**
+     * What Quince's WAN Gateway Computer of {@code era} is (computers/docs/design/quince.md): a gateway that takes
+     * Quince's logic board for the Mainframe of its era, {@code board}, and no other.
+     */
+    public static ComputerDef quince(final Era era, final FormFactor board) {
+        return new ComputerDef(era, Set.of(board), HostScope.WAN_GATEWAY_COMPUTER, PARTS, CaseCooling.MAINFRAME);
+    }
+
     public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
                                   final WanGatewayBlockEntity be) {
         if (level instanceof ServerLevel serverLevel) {

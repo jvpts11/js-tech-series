@@ -8,6 +8,7 @@
 package dev.jstech.computers.hardware;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -84,6 +85,12 @@ class CaseCoolingTest {
                 Arrays.asList(FAN, null, null, FAN, FAN, FAN)));
         // No cooler and no fans: the case's own 200 W.
         assertEquals(200, CaseCooling.NEUTRAL.budgetWatts(Arrays.asList((CoolerSpec) null), List.of()));
+    }
+
+    @Test
+    void builtIn_isOnlyWhereTheMakerBuiltTheCoolingIn() {
+        assertFalse(CaseCooling.NEUTRAL.builtIn(), "a tower's processors want their coolers");
+        assertTrue(new CaseCooling(120, 0, 0, 0, true).builtIn(), "an all-in-one's are cooled by its maker");
     }
 
     @Test

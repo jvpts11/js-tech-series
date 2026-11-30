@@ -14,6 +14,8 @@ import dev.jstech.computers.block.WanGatewayStructure;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
+import dev.jstech.computers.operation.payload.NetworkNodeInfo;
+import dev.jstech.computers.operation.payload.network.NetworkPayloads;
 import dev.jstech.core.cable.Cables;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.TextKey;
@@ -191,6 +193,12 @@ public final class WanGatewayGameTests {
                             "it is on its network as a computer, not an orchestrator");
                     helper.assertFalse(mainframe.hasNetworkConflict(), "and the network has no conflict");
                     helper.assertTrue(gateway.machineId().startsWith("WAN-"), "the log calls it WAN-...");
+                    // The Network Manager lists it for what it is, by the name the far network calls it.
+                    final List<NetworkNodeInfo> nodes = NetworkPayloads.collectNetworkManager(helper.getLevel(),
+                            mainframe).nodes();
+                    helper.assertTrue(nodes.stream().anyMatch(n -> n.kind() == NetworkNodeInfo.KIND_WAN_GATEWAY
+                                    && n.displayName().equals(gateway.machineId())),
+                            "the Network Manager lists it as a WAN gateway named " + gateway.machineId());
                 })
                 .thenSucceed();
     }

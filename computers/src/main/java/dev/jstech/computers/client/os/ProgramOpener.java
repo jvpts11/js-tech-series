@@ -148,6 +148,12 @@ final class ProgramOpener {
             DesktopRequests.open(new OpenRequest.RunAtTerminal(launcher.runs()));
             return;
         }
+        // Its executable deleted, a program no longer opens: its icon says it cannot find the file, as a system did.
+        if (launcher.programId() != null && desktop.programGone(launcher.programId())) {
+            desktop.notices().showError(launcher.label(), GameText.resolve(DesktopTexts.CANNOT_FIND.with(
+                    launcher.label())));
+            return;
+        }
         if (desktop.memory().allowOpen(launcher.key())) {
             // A program with no window of its own (the live medium's installer, which hands the machine over) is none.
             final IDesktopApp app = launcher.factory().get();

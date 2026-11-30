@@ -17,6 +17,7 @@ import dev.jstech.computers.operation.payload.wan.FederationStatePayload;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import java.util.List;
 import java.util.Locale;
@@ -126,14 +127,15 @@ final class FederatedTerminalTab extends AbstractTerminalTab {
             }
             return;
         }
-        Draw.text(g, font(), GameText.resolve(InteractorFederation.CAPTION.with(
-                peer.name().toUpperCase(Locale.ROOT))), cx, HEADING_Y, ACCENT());
         final String count = GameText.resolve(InteractorFederation.COUNT.with(peer.types(),
                 DiskSpec.sizeLabel(peer.usedMb())));
+        // The caption stops short of the count, cut with an ellipsis: a long network's name ran over it.
+        Draw.text(g, font(), Texts.clip(font(), GameText.resolve(InteractorFederation.CAPTION.with(
+                peer.shownName().toUpperCase(Locale.ROOT))), cw - font().width(count) - 6), cx, HEADING_Y, ACCENT());
         Draw.text(g, font(), count, cx + cw - font().width(count), HEADING_Y, DIM());
         if (entries().isEmpty()) {
             Draw.text(g, font(), font().plainSubstrByWidth(GameText.resolve((peer.allows(WanRight.SEE)
-                    ? InteractorFederation.HOLDS_NOTHING : InteractorFederation.NOT_SEEN).with(peer.name())),
+                    ? InteractorFederation.HOLDS_NOTHING : InteractorFederation.NOT_SEEN).with(peer.shownName())),
                     COLS * SLOT - 4), GRID_X + 2, GRID_Y + 4, DIM());
         }
         pane(g, peer);
@@ -193,13 +195,15 @@ final class FederatedTerminalTab extends AbstractTerminalTab {
         final int px = PANE_X + 6;
         final int edge = PANE_X + PANE_W - 6;
         final boolean several = state != null && state.peers().size() > 1;
-        Draw.text(g, font(), font().plainSubstrByWidth(peer.name(), PANE_W - 12 - (several ? NEXT_W : 0)), px,
+        Draw.text(g, font(), font().plainSubstrByWidth(peer.shownName(), PANE_W - 12 - (several ? NEXT_W : 0)), px,
                 PANE_Y + 6, ACCENT());
         if (several) {
             final String next = state.shownIndex() + "/" + state.peers().size() + " >";
             Draw.text(g, font(), next, edge - font().width(next), PANE_Y + 6, ACCENT2());
         }
-        Draw.text(g, font(), InteractorFederation.idOf(peer), px, PANE_Y + 17, DIM());
+        // The two gateways the federation goes through, ours and theirs; the line's row names the network's id.
+        Draw.text(g, font(), font().plainSubstrByWidth(InteractorFederation.gatewaysOf(peer), PANE_W - 12), px,
+                PANE_Y + 17, DIM());
         Draw.text(g, font(), font().plainSubstrByWidth(InteractorFederation.reachOf(peer), PANE_W - 12), px,
                 PANE_Y + 30, GREEN());
         Draw.text(g, font(), font().plainSubstrByWidth(InteractorFederation.lineOf(peer), PANE_W - 12), px,

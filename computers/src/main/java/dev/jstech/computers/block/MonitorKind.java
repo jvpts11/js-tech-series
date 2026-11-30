@@ -41,7 +41,19 @@ public enum MonitorKind implements StringRepresentable {
     TOUCH_STANDARD("touch_standard", HardwareEra.STANDARD, Tube.COLOUR, true, new int[] {3, 3, 61, 42},
             new int[] {53, 52, 58, 57}),
     TOUCH_ADVANCED("touch_advanced", HardwareEra.ADVANCED, Tube.COLOUR, true, new int[] {1, 1, 63, 42},
-            new int[] {29, 57, 35, 62});
+            new int[] {29, 57, 35, 62}),
+    /*
+     * Quince's displays, one an era from the Legacy on, for the towers that have no screen of their own: the tube in
+     * clear graphite plastic, then the aluminium-framed flat panel, the black glass to its rim and the hairline bezel.
+     */
+    QUINCE_LEGACY("quince_legacy", HardwareEra.LEGACY, Tube.COLOUR, false, new int[] {8, 7, 56, 39},
+            new int[] {50, 52, 56, 57}),
+    QUINCE_TRANSITION("quince_transition", HardwareEra.TRANSITION, Tube.COLOUR, true, new int[] {4, 4, 60, 41},
+            new int[] {55, 50, 59, 54}),
+    QUINCE_STANDARD("quince_standard", HardwareEra.STANDARD, Tube.COLOUR, true, new int[] {4, 5, 60, 42},
+            new int[] {55, 55, 59, 59}),
+    QUINCE_ADVANCED("quince_advanced", HardwareEra.ADVANCED, Tube.COLOUR, true, new int[] {3, 4, 61, 43},
+            new int[] {55, 55, 59, 59});
 
     private final String id;
     private final Era era;

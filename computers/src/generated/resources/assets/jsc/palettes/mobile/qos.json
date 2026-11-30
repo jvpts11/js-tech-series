@@ -3,6 +3,7 @@
   "alertBox": "#AA000000",
   "alertBoxEdge": "#5AFFFFFF",
   "appBar": "#FFF7F7F7",
+  "banner": "#E61E1E22",
   "batteryFill": "#FF4CD964",
   "black": "#FF000000",
   "bootTrough": "#FF4A4A4E",

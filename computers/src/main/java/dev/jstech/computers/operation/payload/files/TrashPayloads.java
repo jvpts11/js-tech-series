@@ -28,6 +28,7 @@ import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.fs.CopyTiming;
 import dev.jstech.computers.os.fs.DiskTrash;
 import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.fs.TrashFolder;
 import dev.jstech.computers.os.fs.TrashKind;
 import dev.jstech.core.text.Text;
@@ -130,6 +131,8 @@ public final class TrashPayloads {
         }
         final DiskTrash.Outcome outcome = DiskTrash.put(disk, trash, path, computer.systemDiskFreeWeight(), now);
         if (outcome == DiskTrash.Outcome.DONE) {
+            // A stored copy of one of the system's own files (an older install's loader) takes the system's with it.
+            ProgramFilesProjection.remove(computer, disk, path);
             computer.setChanged();
         }
         final Text refusal = outcome.refusal(FsPaths.fileName(path), trash.kind().titleText());

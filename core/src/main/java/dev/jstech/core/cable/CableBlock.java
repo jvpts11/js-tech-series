@@ -202,6 +202,11 @@ public final class CableBlock extends Block implements EntityBlock, SimpleWaterl
     protected ItemInteractionResult useItemOn(final ItemStack stack, final BlockState state, final Level level,
                                               final BlockPos pos, final Player player, final InteractionHand hand,
                                               final BlockHitResult hit) {
+        // A cable in hand lays cable: a click on a wire never goes on through its arm into the block behind it
+        // (throughTheArm is for an empty hand), or laying against a machine's port would open the machine instead.
+        if (stack.getItem() instanceof CableItem && aimOf(level, pos, player).part() == null) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
         if (!(stack.getItem() instanceof DyeItem dye)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

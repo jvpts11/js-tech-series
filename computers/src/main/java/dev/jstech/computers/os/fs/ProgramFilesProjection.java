@@ -22,12 +22,15 @@ import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.program.ComputerConsoleState;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -36,7 +39,9 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Nothing here is stored. A program's folder is generated from the fact that it is installed, the
  * way an install disc's files are generated from what it installs, so it appears when the program is
- * set up and goes when it is removed, and nobody can delete the kernel. On Frames the layout is the
+ * set up and goes when it is removed; the system's own tree is {@link SystemTree}'s. A player may delete any
+ * of these files, which {@link RemovedFiles} writes down, and the disk goes without it, and without what it
+ * does, until the system or the program is installed again. On Frames the layout is the
  * one everybody knows: the system under {@code Frames}, programs under {@code Program Files}, and
  * programs of an older generation than the system under {@code Program Files (x86)}. On Linux it is
  * {@code /usr/bin} and {@code /usr/share}.
@@ -46,8 +51,8 @@ public final class ProgramFilesProjection {
     public static final String PROGRAM_FILES = "Program Files";
     public static final String PROGRAM_FILES_X86 = "Program Files (x86)";
     public static final String SYSTEM = SystemLayout.SYSTEM_DIR + "/System";
-    public static final String FONTS = SystemLayout.SYSTEM_DIR + "/Fonts";
-    public static final String HELP = SystemLayout.SYSTEM_DIR + "/Help";
+    /* The system's help folder, whose readme says what the system folder holds. */
+    private static final String HELP = SystemLayout.SYSTEM_DIR + "/Help";
 
     /**
      * The program ids a desktop environment bundles rather than the base system itself: on a platform with
@@ -65,6 +70,7 @@ public final class ProgramFilesProjection {
     private static final String SYSV_SHARE = "usr/lib/";
     private static final String FREEBSD_SHARE = "usr/local/share/";
     private static final String LINUX_SHARE = "usr/share/";
+    private static final long KB_PER_MB = 1_024L;
 
     private ProgramFilesProjection() {
     }
@@ -91,7 +97,50 @@ public final class ProgramFilesProjection {
         } else if (os.platform() == Platform.QUINCE) {
             quince(host, os, out);
         }
+        systemTree(os, out);
+        // A generated file the player deleted stays gone until what generates it is installed again.
+        final ItemStack disk = host.systemDisk();
+        if (disk != null && !disk.isEmpty()) {
+            final Set<String> gone = RemovedFiles.of(disk);
+            if (!gone.isEmpty()) {
+                out.removeIf(entry -> !entry.directory() && gone.contains(SystemTree.key(entry.path())));
+            }
+        }
         return out;
+    }
+
+    /**
+     * The size the system's own file at {@code path} is shown at, in the listing's megabytes, never under one; none
+     * for anything else generated.
+     */
+    public static long weightOf(final IOsHost host, final String path) {
+        final OsDef os = host.installedOs();
+        final SystemTree.SystemFile file = os == null ? null : SystemTree.at(os.platform(), classic(os), path);
+        return file == null ? 0L : Math.max(1L, (file.sizeKb() + KB_PER_MB - 1) / KB_PER_MB);
+    }
+
+    /* Every folder and file of the system's own tree, but those the family's own listing already has. */
+    private static void systemTree(final OsDef os, final List<InstallerLayout.Entry> out) {
+        final Set<String> have = new HashSet<>();
+        for (final InstallerLayout.Entry entry : out) {
+            have.add(SystemTree.key(entry.path()));
+        }
+        final boolean classic = classic(os);
+        for (final String folder : SystemTree.dirs(os.platform(), classic)) {
+            if (have.add(SystemTree.key(folder))) {
+                out.add(dir(folder));
+            }
+        }
+        for (final SystemTree.SystemFile file : SystemTree.files(os.platform(), classic)) {
+            if (have.add(SystemTree.key(file.path()))) {
+                out.add(file(file.path(), file.type()));
+            }
+        }
+    }
+
+    /* Whether it is one of Quince's classic systems, whose own tree is its System Folder. */
+    private static boolean classic(final OsDef os) {
+        return os.platform() == Platform.QUINCE && QuinceFamily.classic(os.familyRank());
     }
 
     /*
@@ -209,14 +258,8 @@ public final class ProgramFilesProjection {
     }
 
     private static void frames(final IOsHost host, final OsDef os, final List<InstallerLayout.Entry> out) {
+        // The system's own folders and files are SystemTree's, added after; its programs are here.
         out.add(dir(SYSTEM));
-        out.add(dir(FONTS));
-        out.add(dir(HELP));
-        out.add(file(SYSTEM + "/kernel.sys", FileType.SYS));
-        out.add(file(SYSTEM + "/frames.ini", FileType.INI));
-        out.add(file(SYSTEM + "/boot.log", FileType.LOG));
-        out.add(file(FONTS + "/system.fon", FileType.FON));
-        out.add(file(HELP + "/readme.txt", FileType.TXT));
         // What every edition ships with lives with the system, the way notepad always has.
         for (final ProgramSpec spec : OsRegistry.programs()) {
             if (spec.preinstalled() && spec.platforms().contains(Platform.FRAMES)) {
@@ -342,6 +385,74 @@ public final class ProgramFilesProjection {
     /** Whether {@code path} is a projected file. */
     public static boolean isFile(final IOsHost host, final String path) {
         return fileAt(host, path) != null;
+    }
+
+    /**
+     * The programs whose executable the player deleted from the host's system disk, by their ids: such a program no
+     * longer opens, and its icon says it cannot find its file, until it or the system is installed again.
+     */
+    public static Set<String> missingPrograms(final IOsHost host) {
+        final ItemStack disk = host.systemDisk();
+        if (host.installedOs() == null || disk == null || disk.isEmpty()) {
+            return Set.of();
+        }
+        final Set<String> gone = RemovedFiles.of(disk);
+        if (gone.isEmpty()) {
+            return Set.of();
+        }
+        final Set<String> names = new HashSet<>();
+        for (final String path : gone) {
+            final String name = path.substring(path.lastIndexOf('/') + 1);
+            // An executable: a program's .exe or .com, or a Unix one, which has no extension.
+            final int dot = name.lastIndexOf('.');
+            final String extension = dot < 0 ? "" : name.substring(dot + 1);
+            if (extension.isEmpty() || "exe".equals(extension) || "com".equals(extension)) {
+                names.add(dot < 0 ? name : name.substring(0, dot));
+            }
+        }
+        final Set<String> out = new HashSet<>();
+        for (final ProgramSpec spec : OsRegistry.programs()) {
+            final String command = spec.commandName().toLowerCase(Locale.ROOT);
+            if (names.contains(command) || names.contains(McDosTree.nameOf(spec.commandName()).toLowerCase(Locale.ROOT))
+                    || names.contains(spec.displayName().toLowerCase(Locale.ROOT))) {
+                out.add(spec.id().toString());
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Puts back the files of {@code spec} the player deleted from the host's system disk, as installing the program
+     * again does: its executable and everything in its own folder; true when one was gone.
+     */
+    public static boolean restoreProgram(final IOsHost host, final ProgramSpec spec) {
+        final ItemStack disk = host.systemDisk();
+        if (disk == null || disk.isEmpty()) {
+            return false;
+        }
+        // A command's DOS name and its shown name are often the command itself: the same name once.
+        final Set<String> names = Set.copyOf(List.of(spec.commandName().toLowerCase(Locale.ROOT),
+                McDosTree.nameOf(spec.commandName()).toLowerCase(Locale.ROOT),
+                spec.displayName().toLowerCase(Locale.ROOT)));
+        // A file of the program is named after it, or lies in a folder that is: its notes and its uninstaller too.
+        return RemovedFiles.restoreWhere(disk, path -> {
+            for (final String part : path.split("/")) {
+                final int dot = part.lastIndexOf('.');
+                if (names.contains(part) || dot > 0 && names.contains(part.substring(0, dot))) {
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    /**
+     * Deletes the generated file at {@code path} from {@code disk}, the host's system disk: written down, it stays
+     * gone, and what it does with it. False when no generated file is there.
+     */
+    public static boolean remove(final IOsHost host, final ItemStack disk, final String path) {
+        final InstallerLayout.Entry found = fileAt(host, path);
+        return found != null && RemovedFiles.remove(disk, found.path());
     }
 
     /** The text of a projected file, or empty for one that is not text or not there. */

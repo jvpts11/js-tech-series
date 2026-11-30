@@ -15,11 +15,13 @@ import dev.jstech.computers.portable.MobileFamily;
 import dev.jstech.computers.portable.MobileSystem;
 import dev.jstech.computers.portable.PortableAlert;
 import dev.jstech.computers.portable.PortableModel;
+import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -38,6 +40,11 @@ public final class QosLook implements IMobileLook {
     private static final int ICON = 22;
     private static final int ROW_PITCH = 34;
     private static final int DOCK_H = 30;
+    /* An alert's banner: its height, where it stands down from the top, its slide and how long it stays. */
+    private static final float BANNER_H = 30;
+    private static final float BANNER_TOP = 10;
+    private static final double BANNER_SLIDE_MS = 150;
+    private static final double BANNER_STAYS_MS = 4000;
     /* The apps the dock keeps from 2013 on, and the 2007 dock's, by name; the home grid shows the rest. */
     private static final List<String> DOCK = List.of("network", "alerts", "messenger", "camera");
     private static final List<String> DOCK_2007 = List.of("network", "alerts", "camera", "settings");
@@ -51,7 +58,7 @@ public final class QosLook implements IMobileLook {
                     0xFF9A9AA0, 0xC8FFFFFF, 0xAAFFFFFF, 0xDCFFFFFF, 0x5A000000, 0xBEFFFFFF, 0xA0FFFFFF, 0x6E000000,
                     0x28FFFFFF, 0x46FFFFFF, 0x14FFFFFF, 0x78FFFFFF, 0x32FFFFFF, 0x2DFFFFFF, 0xD2FFFFFF, 0xFFFFCC60,
                     0xE10C0C10, 0x8CFFFFFF, 0xFFC8C7CC, 0xFF6D6D72, 0xFF101010, 0xFFC7C7CC, 0xFFE8E8ED, 0xFFF0F0F6,
-                    0xFFE8E8EC, 0xFFF7F7F7, 0xFF4CD964, 0x55FFFFFF, 0x55101010, 0x3CFFFFFF));
+                    0xFFE8E8EC, 0xFFF7F7F7, 0xFF4CD964, 0x55FFFFFF, 0x55101010, 0x3CFFFFFF, 0xE61E1E22));
 
     QosLook(final MobileSystem system) {
         this.system = system;
@@ -73,6 +80,33 @@ public final class QosLook implements IMobileLook {
             case APP -> app(c, f);
             case HOME, START, PROGRAMS -> home(c, f);
         }
+        if (balloons() && f.page() != MobilePage.LOCK && f.balloon() != null && f.session() != null) {
+            banner(c, f.balloon(), MotionClock.now() - f.session().balloonAt());
+        }
+    }
+
+    /*
+     * An alert just come in, as a banner sliding down from the top over the page, standing a few seconds and going
+     * back up; a tap on it opens the alerts.
+     */
+    private void banner(final MobileCanvas c, final PortableAlert alert, final double since) {
+        final double shown = BANNER_SLIDE_MS + BANNER_STAYS_MS;
+        if (since < 0 || since >= shown + BANNER_SLIDE_MS) {
+            return;
+        }
+        final double t = MotionClock.reduced() ? 1.0
+                : since < BANNER_SLIDE_MS ? since / BANNER_SLIDE_MS
+                : since < shown ? 1.0 : 1.0 - (since - shown) / BANNER_SLIDE_MS;
+        final float eased = (float) (1.0 - Math.pow(1.0 - t, 3));
+        final float y = -BANNER_H + (BANNER_H + BANNER_TOP) * eased;
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        c.rounded(4, y, w - 8, BANNER_H, 6, k.banner(), null);
+        icon(c, MobileArt.glyph(MobileApp.ALERTS), 8, y + 4, 12);
+        c.text(MobileParts.name(MobileApp.ALERTS).toUpperCase(Locale.ROOT), 24, y + 5, k.whenBright(),
+                MobileCanvas.SMALL);
+        c.text(c.fit(MobileParts.title(alert), w - 16, MobileCanvas.SMALL), 8, y + 18, k.white(), MobileCanvas.SMALL);
+        c.press(4, y, w - 8, BANNER_H, MobileTap.open(MobileApp.ALERTS));
     }
 
     /** Its start: the fruit, and the bar filling under it. */
@@ -97,6 +131,18 @@ public final class QosLook implements IMobileLook {
     @Override
     public boolean pullsAlerts() {
         return system != MobileSystem.QOS_2007;
+    }
+
+    /** From the system that pulls its alerts down, an alert slides a banner down from the top for a moment. */
+    @Override
+    public boolean balloons() {
+        return system != MobileSystem.QOS_2007;
+    }
+
+    /** An app grows out of its icon over the home, which sinks back a little, and goes back into it. */
+    @Override
+    public AppMotion appMotion() {
+        return AppMotion.GROW_OVER_SINKING_HOME;
     }
 
     /* The lock: the clock and the day, the newest alerts, and how it lets go. */
@@ -306,7 +352,9 @@ public final class QosLook implements IMobileLook {
         c.rect(0, 25, w, 1, k.settingsLine());
         float y = 30;
         y = group(c, y, new SettingRow[] {
-            new SettingRow("network", MobileTexts.say(MobileTexts.WIFI), MobileParts.accessPoint(f), null),
+            // The Wi-Fi row opens the Wi-Fi page, where a network in reach is picked by its name.
+            new SettingRow("network", MobileTexts.say(MobileTexts.WIFI), MobileParts.accessPoint(f),
+                    MobileTap.open(MobileApp.WIFI)),
             new SettingRow("alerts", MobileTexts.say(MobileTexts.ALERTS_ROW), "", MobileTap.open(MobileApp.ALERTS)),
             new SettingRow("settings", MobileTexts.say(MobileTexts.BATTERY_WORD), MobileParts.say(
                     MobileTexts.PERCENT.with(f.battery())), null)});
@@ -475,6 +523,6 @@ public final class QosLook implements IMobileLook {
                            int dockTop, int dockBottom, int dockLine, int dock, int tabletWidget, int tabletCaps,
                            int widgetAlerts, int centreGround, int handle, int settingsLine, int aboutWords,
                            int darkInk, int chevron, int search, int openFill, int storeLine, int appBar,
-                           int batteryFill, int dimWhite, int dimDark, int card) {
+                           int batteryFill, int dimWhite, int dimDark, int card, int banner) {
     }
 }

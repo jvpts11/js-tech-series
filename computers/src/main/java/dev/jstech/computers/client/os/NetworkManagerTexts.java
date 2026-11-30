@@ -28,7 +28,16 @@ final class NetworkManagerTexts {
     static final TextKey STATS = TextKey.of("jsc.network_manager.stats", "Stats");
     static final TextKey LOADING = TextKey.of("jsc.network_manager.loading", "Loading network...");
     static final TextKey NETWORK_LINE = TextKey.of("jsc.network_manager.network_line", "Network %s   -   %s node(s)");
+    static final TextKey NAMED_LINE = TextKey.of("jsc.network_manager.named_line",
+            "   -   network %s   -   %s node(s)");
     static final TextKey NO_NETWORK = TextKey.of("jsc.network_manager.no_network", "(none)");
+    // Naming the network.
+    static final TextKey RENAME = TextKey.of("jsc.network_manager.rename", "Rename...");
+    static final TextKey RENAME_TITLE = TextKey.of("jsc.network_manager.rename_title", "Rename network");
+    static final TextKey RENAME_LABEL = TextKey.of("jsc.network_manager.rename_label", "Network name");
+    static final TextKey RENAME_HINT = TextKey.of("jsc.network_manager.rename_hint",
+            "Federated networks see this name, in their BorderLink and in their Network window. Up to 32 letters.");
+    static final TextKey OK = TextKey.of("jsc.network_manager.ok", "OK");
 
     // Devices.
     static final TextKey NODE_COLUMN = TextKey.of("jsc.network_manager.node_column", "NODE");

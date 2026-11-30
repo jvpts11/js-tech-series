@@ -43,7 +43,7 @@ public record ThermalState(boolean known, int celsius, int clockPercent, boolean
 
     /** What it settles at once it has run long enough with what it holds: how its cooling suits its parts. */
     public ThermalModel.Reading settled() {
-        return ThermalModel.read(ambient, ThermalModel.raw(ambient, heatWatts, budgetWatts));
+        return ThermalModel.read(ambient, ThermalModel.raw(ambient, heatWatts, budgetWatts, bareProcessors));
     }
 
     /**

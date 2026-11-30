@@ -52,6 +52,7 @@ import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.computers.os.defrag.DefragRunner;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.teracoin.MinerRunner;
 import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.machine.NetworkListening;
@@ -281,6 +282,12 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
         SetupRunner.tick(this, level, worldPosition);
         DefragRunner.tick(this, level);
         MinerRunner.tick(this, level, worldPosition, false);
+        // Without its network driver the cabinet has no use of its card: it is off its network, as one switched off.
+        if (lacks(SystemTree.Role.NETWORK)) {
+            networking.leave(level);
+            closeDispatch();
+            return;
+        }
         networking.update(level);
         if (networking.conflicted()) {
             // A contested network collapses: discard every in-flight Operation (its progress is
@@ -817,7 +824,7 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     public NetworkProcessingOperation submitNetworkProcessing(
             final ProcessingPattern pattern, final long demand,
             final String requesterLabel) {
-        return crafts.machineRun(pattern, demand, requesterLabel, null);
+        return crafts.machineRun(pattern, demand, requesterLabel, null, null);
     }
 
     /**
@@ -829,7 +836,18 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
             final ProcessingPattern pattern, final long demand,
             final String requesterLabel,
             @Nullable final ICraftIo io) {
-        return crafts.machineRun(pattern, demand, requesterLabel, io);
+        return crafts.machineRun(pattern, demand, requesterLabel, io, null);
+    }
+
+    /**
+     * As above, the step counting {@code demand} of {@code counted}, an output its pattern gives only by chance: a
+     * craft that runs a crusher for the gallium it gives one run in four feeds it until the gallium is there.
+     */
+    public NetworkProcessingOperation submitNetworkProcessing(
+            final ProcessingPattern pattern, final long demand,
+            final String requesterLabel,
+            @Nullable final ICraftIo io, @Nullable final StorageKey counted) {
+        return crafts.machineRun(pattern, demand, requesterLabel, io, counted);
     }
 
     /** Runs a multi-stage recipe: an ordered pipeline of bench/processing stages, one at a time. */

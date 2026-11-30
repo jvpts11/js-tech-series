@@ -11,6 +11,7 @@ import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.blockentity.IWatchedConsole;
 import dev.jstech.computers.gui.layout.NetworkInteractorLayout;
 import dev.jstech.computers.monitor.IScreen;
+import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.menu.CoreMenu;
@@ -63,6 +64,9 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
     /** The host's era, which says what each window it opens holds; null when the machine has none to tell. */
     @Nullable
     private final Era era;
+    /* The machine's open windows as the desktop opened, read from the open buffer on the player's game. */
+    @Nullable
+    private DesktopWindowsPayload openingWindows;
 
     /** Whether the 36 inventory slots are live this frame (true only while a Network Interactor window is focused). */
     private boolean slotsActive;
@@ -196,19 +200,30 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         final int ramTotalMb = buf.readVarInt();
         final int ramReservedMb = buf.readVarInt();
         final Era era = EraCodecs.orNone(buf.readVarInt());
-        return new DesktopMenu(containerId, playerInventory, monitor, host, os, desktop, machineName,
-                ramTotalMb, ramReservedMb, era);
+        final DesktopMenu menu = new DesktopMenu(containerId, playerInventory, monitor, host, os, desktop,
+                machineName, ramTotalMb, ramReservedMb, era);
+        menu.openingWindows = DesktopWindowsPayload.STREAM_CODEC.decode(buf);
+        return menu;
     }
 
     /**
-     * The full open buffer: positions, OS id, desktop environment id, name, the RAM, what is already held of it, and
-     * the machine's era, which says what each window holds.
+     * The machine's open windows as the desktop opened, on the player's game: laid out before the first frame, which
+     * showed the bare wallpaper until the machine answered. Null on the server.
+     */
+    @Nullable
+    public DesktopWindowsPayload openingWindows() {
+        return openingWindows;
+    }
+
+    /**
+     * The full open buffer: positions, OS id, desktop environment id, name, the RAM, what is already held of it, the
+     * machine's era, which says what each window holds, and the windows it has open.
      */
     public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final BlockPos monitorPos,
                                        final BlockPos hostPos, final ResourceLocation osId,
                                        final ResourceLocation desktopId, final String name,
                                        final int ramTotalMb, final int ramReservedMb,
-                                       @Nullable final Era era) {
+                                       @Nullable final Era era, final DesktopWindowsPayload windows) {
         buf.writeBlockPos(monitorPos);
         buf.writeBlockPos(hostPos);
         buf.writeResourceLocation(osId);
@@ -217,6 +232,7 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         buf.writeVarInt(ramTotalMb);
         buf.writeVarInt(ramReservedMb);
         buf.writeVarInt(EraCodecs.placeOf(era));
+        DesktopWindowsPayload.STREAM_CODEC.encode(buf, windows);
     }
 
     /** The desktop environment the screen draws (equals the OS id for the Frames editions). */

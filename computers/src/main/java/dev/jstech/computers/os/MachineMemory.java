@@ -9,6 +9,7 @@ package dev.jstech.computers.os;
 
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.monitor.VideoMemory;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.ArrayList;
@@ -31,6 +32,8 @@ public final class MachineMemory {
 
     /** What a window no program owns (a system's welcome) holds on a Legacy machine: a tool the system ships. */
     private static final int OWNERLESS_WINDOW_MB = 16;
+    /** The memory a DOS reaches without its memory manager: the first megabyte, no more. */
+    private static final int CONVENTIONAL_MB = 1;
 
     private MachineMemory() {
     }
@@ -39,7 +42,10 @@ public final class MachineMemory {
     public static RamLedger ledgerOf(final IOsHost host) {
         // Behind the memory, the swap its system keeps (computers/docs/design/hardware.md).
         final MachineSwap.Swap swap = MachineSwap.of(host);
-        final RamLedger ledger = new RamLedger(host.ramTotalMb(), swap.sizeMb(), swap.speedPercent());
+        // MC-DOS without its memory manager reaches only the memory below the first megabyte.
+        final int total = host.lacks(SystemTree.Role.MEMORY) ? Math.min(host.ramTotalMb(), CONVENTIONAL_MB)
+                : host.ramTotalMb();
+        final RamLedger ledger = new RamLedger(total, swap.sizeMb(), swap.speedPercent());
         final OsDef os = host.installedOs();
         if (os == null || !host.isRunning()) {
             return ledger;

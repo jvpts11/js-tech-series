@@ -713,6 +713,16 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   an empty item inlet. `PortBuckets.use` moves a liquid container's liquid through a machine's port, a full one into an
   inlet and an empty one from an outlet, and takes the click so the container is never used on the world beside the
   port; `MultiblockPortBlock` uses it. Experimental.
+- (Core) Pointers, the genie, ports where they are drawn and network names: J's Core's API is at version 108.
+  `PointerShape` is the shape a desktop's pointer takes over what is under it, asked for by what draws hovered (a
+  text field, a graph that is dragged about, a link) and read once the frame is drawn; `TextField.setMasked` shows a
+  field's text as dots, as a password's. `MotionStyles.GENIE` pours a window into the place that stands for it, foot
+  first, and `MotionKinds.DOCK_BOUNCE` is a starting program's icon leaping in a dock. A formed model's ports are
+  data: `FormedPort`, read from the file beside the model, with `FormedShape.ports` and `portsOn`,
+  `IMultiblockPortHost.portSpot` and `MachineBlockEntity.portMeets`, say which faces of which block meet a port and
+  where on the face it is drawn; `BundleShape.Spot` and `CableDrawing.spots` end a lone wire on that port.
+  `ModelBuilder.adaptToMesh`, taken by `FormedShapes.declare`, and `FormedShapes.adaptsToMesh` say whether a formed
+  model's blocks take its mesh's shapes. `NetworkNames` keeps the names players give their networks. Experimental.
 - (Core) What a multiblock asks as it forms: J's Core's API is at version 107. `MachineStructure.formsOnlyWhen` gives
   a multiblock a check its shape cannot make, asked as it forms and never again once formed, as a room that must be
   clear then and may fill afterwards; what it finds wrong shows as the shape's own failures do. Experimental.
@@ -807,6 +817,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core) A model's faces still: J's Core's API is at version 67. `ModelTriangles.still(ModelData, BakedGeometry,
   Set<String>, double)` gives a model's faces at rest but for the bones named and every bone hanging from them, as a
   formed model's doors' leaves are left out of its blocks' shapes. Experimental.
+- (Computers) Cooling built in: J's Computers' API is at version 22. `CaseCooling` carries `builtIn`, whether its
+  maker built its processors' cooling in, so none of them is ever bare; the form with four figures builds none in.
+  Experimental.
 - (Computers) The Mining Computer: J's Computers' API is at version 21. `HostScope.MINING_COMPUTER` is the Mining
   Computer's own scope, for a program or a command that runs only on a mining rig. Experimental.
 - (Computers) Media in bytes: J's Computers' API is at version 20. `MediaFormat.capacityBytes()` is what a medium of
@@ -4459,6 +4472,39 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   its left key; the ship's next way down into that world comes out over it, at the height every way down arrives at,
   and the choice is spent. CLEAR, or choosing under the ship, lets it go; away from a world's low orbit the page says
   a place is picked there.
+- (Computers) Network names: a network takes the name its players give it, with Rename... in the Network Manager on
+  its Mainframe or `net name "<name>"` in the Mainframe's shell. The Network Manager heads its window with it, and the
+  Network Interactor's Federated tab, its status card and BorderLink name each network, and the WAN gateway it is
+  federated through, by it.
+- (Computers) Wi-Fi by name and password: the Network Manager's Wireless tab sets the network's Wi-Fi, which every
+  access point of it carries (its name, a password and whether it asks for it), and lists those access points, with
+  where each stands, its era, its reach, the devices on the network through it and whether it is on. A phone, a PDA
+  or a tablet joins only a Wi-Fi its player picked on its Wi-Fi page, opened from its settings on Frames Pocket, qOS
+  and Droidix alike, giving the password once; from then on it joins it by itself whenever it is in reach, until the
+  password changes. Its settings name the Wi-Fi it is on.
+- (Computers) Quince's WAN Gateway Computer, from the Transition on: the gateway in Quince's brushed aluminium, taking
+  Quince's logic board for the Mainframe of its era. And Quince's displays, one for each era from the Legacy on: the
+  tube in clear graphite plastic, the aluminium-framed panel, the black glass to its rim and the hairline bezel. Each
+  is made at its era's bench with a bezel moulded for it.
+- (Computers) Quince's pointers: the arrow black with its white edge, the I-beam over text that can be typed into and
+  the pointing hand over a link; Quince OS X and quinceOS add the open hand over what can be dragged about and the
+  closed one while it is.
+- (Computers) Quince OS X and quinceOS move as the real ones did: a window minimised pours into its place in the Dock
+  in the genie, foot first, and back out the same way; a window opens from a little smaller as it comes clear and
+  closes shrinking a little as it fades; a starting program's icon leaps in the Dock until its window is up.
+- (Computers) The portables move: on qOS an app grows out of its icon over the home, which sinks back a little, and
+  goes back into it; on Droidix a tap ripples where it lands, then the app grows out of its icon; on qOS from 2013 an
+  alert comes in as a banner sliding down from the top for a few seconds, a tap on it opening the alerts. Frames
+  Pocket keeps only its busy wheel, as the real one had.
+- (Computers) System files: every system's folders hold the files a real one of its kind does (Frames' boot manager,
+  kernel, drivers and registry, Linux's and BSD's kernel, loader, libraries and configuration, MC-DOS's IO.SYS,
+  MCDOS.SYS and COMMAND.COM, Quince's boot.efi, kernel and launchd), and each of them can be deleted, after the
+  warning the system gave. A file deleted takes away what it did: without one the system needs to start, the machine
+  says at its next start which file it wanted, in its system's own words, and does not run; without its shell there
+  is no desktop, without the network driver no network, without the video driver only the basic display, without the
+  sound files no sound, without a drive's driver no drive, without a program's files the program does not open, and
+  without the pointers, the sounds or the wallpaper the plain ones. Installing the system or the program again puts
+  them back.
 
 ### Changed
 - (Computers) The Electrolytic Cell gives chlorine and oxygen by outlets of their own, so a cell given no salt no
@@ -6136,6 +6182,39 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core) A machine's gas outlet shows what its outputs hold alone, and its gas inlet what its inputs hold: the
   Chemical Reactor's outlet showed the gas waiting in its input too, which it cannot give, so an Import Bus on it would
   ask for that gas and take nothing.
+- (Core) Holding a cable, a click on a wire lays cable: it no longer went on through a port piece's arm into the
+  machine behind it and opened the machine.
+- (Core) A pipe whose end was let go joins the pipe beside it from both sides at once, where one side took the join
+  and the other stayed half joined until it was touched.
+- (Core) A cable bending through a block draws its corner mitred, where its two arms ran into each other.
+- (Core) A pipe or a cable meets a machine only at a face where the machine's model draws a port, and ends on the
+  port where it is drawn, off the middle of the face when the port is; it no longer joined a block beside the port. A
+  bucket held to a port still pours on any face of it.
+- (Core) A machine's slots keep the number its kind declares when it loads, where a packaging line's terminal lost
+  slots and threw an error.
+- (Core) A multiblock's blocks are whole blocks unless its declaration asks for its mesh's shapes, which only the
+  structures walked through or worked by their pieces do (the ships, the landing pads, the CRC, the shipyard): a
+  production machine is aimed at and hit as whole blocks again.
+- (Computers) A chain machine's port labels stand inside their panel's frame, at the depth of its wall, where they
+  floated off it; photoresist is labelled PR, where its name ran into the arrow.
+- (Computers) A processor under no cooler heats by itself while it works, slowing from 90 °C and stopping at 100 °C,
+  whatever its case or its cabinet cools; the assembly screen says so over a bare seat. Quince's all-in-ones, whose
+  maker built their cooling in, are the exception.
+- (Computers) An access point fixed to a ceiling or a wall hangs from a cable block that brings it a line it takes,
+  bare or behind a facade, as well as from a solid face.
+- (Computers) A plan feeds a recipe's byproduct that comes only by chance from what it expects to get, planning those
+  ways after the ones that make it for sure, and runs them again when they come out short.
+- (Computers) A bus's screen and the Crafting Interface's open in their era's look from the first frame, where they
+  showed the Standard's for a tick; a computer's screen opens with its windows already open, where its desktop showed
+  bare for a tick.
+- (Computers) A desktop's hints stay up while the pointer moves over the same thing, where they came up again at
+  every move.
+- (Computers) Installing Quince OS X on a Standard machine no longer disconnects its player: the installer carries
+  every file system's name to the screen.
+- (Computers) The Network Manager lists a WAN Gateway Computer as a WAN gateway, by its name, where it said a PC,
+  unnamed; and the Network Interactor's Federated tab cuts a long caption before its count and fits each card's lines.
+- (Computers) The Mainframe's Operations columns take the room their figures need, so DONE no longer runs into its
+  count past 1,000; a failed start's box grows to hold its last line.
 
 ## [0.5.3a] - 2026-11-04
 

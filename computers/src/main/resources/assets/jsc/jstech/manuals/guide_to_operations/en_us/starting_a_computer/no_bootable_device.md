@@ -15,7 +15,9 @@ Table: What the screen says
 | Legacy and Transition | "DISK BOOT FAILURE, INSERT SYSTEM DISK AND PRESS ENTER". |
 | Standard and Advanced | "No bootable device found", then "Press any key to enter Setup". |
 
-When a disk holds a system whose boot loader was deleted, that system's own complaint replaces the firmware's text. The screen then adds "Put in an installation medium and install over it to repair."
+When a disk holds a system missing a file it needs to start (its boot loader, its kernel, or another of the files the real system could not start without), that system's own complaint replaces the firmware's text and names the file. The screen then adds "Put in an installation medium and install over it to repair."
+
+A system's files can all be deleted, after the warning the system gives. One the system does not need to start takes away what it did: without the shell there is no desktop, without the network driver no network, without the video driver only the basic display, without the sound files no sound, without a drive's driver no drive, and without a program's files the program does not open. Installing the system or the program again puts the files back.
 
 The screen lists each disk and drive it knows. When there are more than it can show, the last line says how many more there are. An empty list says "No disk and no drive is attached to this computer."
 

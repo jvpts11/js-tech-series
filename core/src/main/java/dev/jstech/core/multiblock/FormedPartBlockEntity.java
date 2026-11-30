@@ -247,6 +247,12 @@ public final class FormedPartBlockEntity extends SyncedBlockEntity implements IF
         VoxelShape out = Shapes.empty();
         boolean known = false;
         for (final FormedPlace at : all) {
+            // A model declared whole leaves its blocks whole, however its faces fall in them.
+            if (!FormedShapes.adaptsToMesh(at.model())) {
+                out = Shapes.block();
+                known = true;
+                continue;
+            }
             final Optional<FormedShape> file = FormedShapes.get(this.level, at.model());
             if (file.isPresent()) {
                 // A block a strike reached takes its shape from its faces as the strike left them, but never fills
@@ -364,7 +370,10 @@ public final class FormedPartBlockEntity extends SyncedBlockEntity implements IF
             boolean known = false;
             for (final FormedPlace at : all) {
                 final Optional<FormedShape> file = FormedShapes.get(this.level, at.model());
-                if (file.isPresent()) {
+                if (!FormedShapes.adaptsToMesh(at.model())) {
+                    out = Shapes.block();
+                    known = true;
+                } else if (file.isPresent()) {
                     out = Shapes.joinUnoptimized(out, file.get().shape(at), BooleanOp.OR);
                     known = true;
                 }

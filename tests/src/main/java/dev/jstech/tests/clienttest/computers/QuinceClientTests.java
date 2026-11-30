@@ -27,6 +27,7 @@ import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPages;
+import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.EraParts;
@@ -90,6 +91,10 @@ public final class QuinceClientTests {
     /* The Quince Mainframe and the monitor beside it. */
     private static final BlockPos QUINCE_MAINFRAME = new BlockPos(3, 2, 2);
     private static final BlockPos SERVER_MONITOR = QUINCE_MAINFRAME.east();
+    /* Half of Quince OS X's 500 ms genie, in ticks. */
+    private static final int GENIE_HALF = 5;
+    /* How long one of the Dock's leaps takes, in milliseconds; its icon stands highest half way. */
+    private static final int DOCK_LEAP_MS = 600;
     private static final String SERVER_ADMIN = "jsc:server_admin";
     private static final String FORCE_QUIT = "quince_memory";
     /* What was running when a system went down, and the part pulled from the Russet 128K. */
@@ -181,6 +186,42 @@ public final class QuinceClientTests {
         atDesktop(ctx, ComputingModule.QRUSSET_WHITE.get(), QuinceItems.BOARD_QRUSSET_WHITE.get(), "quince_os_x")
                 .thenWaitUntil(() -> seekerOnTheDisk(ctx), WINDOW_WAIT, "the Seeker on Quince HD")
                 .thenScreenshot(SETTLE, "osx-desktop");
+    }
+
+    /*
+     * Quince OS X's pointer turns to its I-beam over a page of text, and a window it minimises pours into the Dock
+     * like a genie: shot half way, then gone from the desktop.
+     */
+    @ClientTest(timeoutTicks = 2400)
+    public static void quinceOsX_pointsAtTextAndMinimisesLikeAGenie(final ClientTestContext ctx) {
+        ctx.afterTest(() -> MotionClock.setReduced(true));
+        atDesktop(ctx, ComputingModule.QRUSSET_WHITE.get(), QuinceItems.BOARD_QRUSSET_WHITE.get(), "quince_os_x")
+                .thenWaitUntil(() -> seekerOnTheDisk(ctx), WINDOW_WAIT, "the Seeker on Quince HD")
+                // TextPad's icon leaps in the Dock while it starts, its motion on for the shot.
+                .then(SETTLE, () -> {
+                    MotionClock.setReduced(false);
+                    DesktopScreen.requestOpen(TEXTPAD);
+                })
+                .thenWaitUntil(() -> Math.abs(MotionClock.loopMs() % DOCK_LEAP_MS - DOCK_LEAP_MS / 2) < 60,
+                        DOCK_LEAP_MS / 50 + 2, "the top of a leap")
+                .thenScreenshot(0, "osx-dock-leap")
+                .then(0, () -> MotionClock.setReduced(true))
+                .thenWaitUntil(() -> desktop(ctx).windowFor(TEXTPAD) != null, WINDOW_WAIT, "TextPad to open")
+                .then(SETTLE, () -> {
+                    final DesktopWindow pad = desktop(ctx).windowFor(TEXTPAD);
+                    ctx.pointAtDesktop(new int[] {pad.x() + pad.width() / 2, pad.y() + pad.height() / 2});
+                })
+                // Once TextPad has started, the spinning disc gives way to the I-beam over its page.
+                .thenWaitUntil(() -> "text".equals(desktop(ctx).pointerState()), WINDOW_WAIT,
+                        "the I-beam over TextPad's page", () -> "the pointer is " + desktop(ctx).pointerState())
+                .thenScreenshot(SETTLE, "osx-ibeam")
+                .then(0, () -> MotionClock.setReduced(false))
+                .then(0, () -> ctx.clickDesktop(desktop(ctx).windowFor(TEXTPAD)
+                        .buttonCentre(DesktopWindow.BUTTON_MINIMIZE)))
+                .thenScreenshot(GENIE_HALF, "osx-genie")
+                .thenAssert(SETTLE * 4, () -> desktop(ctx).windowFor(TEXTPAD).minimized(),
+                        "TextPad is minimised into the Dock once its genie is done")
+                .then(0, () -> MotionClock.setReduced(true));
     }
 
     @ClientTest(timeoutTicks = 2400)

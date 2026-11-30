@@ -10,6 +10,8 @@ package dev.jstech.core.multiblock;
 import dev.jstech.core.energy.IEnergyPort;
 import dev.jstech.core.heat.IHeatPort;
 import dev.jstech.core.matter.IMatterHandler;
+import dev.jstech.core.multiblock.shape.FormedPort;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.capabilities.BlockCapability;
@@ -75,5 +77,14 @@ public interface IMultiblockPortHost {
     default <T> T otherPort(final BlockCapability<T, ?> capability, final BlockPos part,
                             @Nullable final Direction side) {
         return null;
+    }
+
+    /**
+     * Where the port at {@code part} is drawn on its face {@code side}, as its structure's formed model declares it
+     * ({@code FormedPort}): its middle as a point of that block, from 0 to 1 along each axis, which a cable's arm ends
+     * on. None where nothing says, so the arm meets the face's middle.
+     */
+    default Optional<FormedPort.Spot> portSpot(final BlockPos part, final Direction side) {
+        return Optional.empty();
     }
 }

@@ -273,13 +273,14 @@ final class MainframeCrafts {
      */
     @Nullable
     NetworkProcessingOperation machineRun(final ProcessingPattern pattern, final long demand,
-                                          final String requesterLabel, @Nullable final ICraftIo io) {
+                                          final String requesterLabel, @Nullable final ICraftIo io,
+                                          @Nullable final StorageKey counted) {
         if (!canCraft(demand) || !(mainframe.getLevel() instanceof ServerLevel serverLevel)) {
             return null;
         }
         final NetworkProcessingOperation operation = new NetworkProcessingOperation(
                 serverLevel, mainframe.networkUuid(), pattern, demand, craftingComputers(),
-                UUID.randomUUID(), requesterLabel, io);
+                UUID.randomUUID(), requesterLabel, io, counted);
         mainframe.takeOn(operation);
         return operation;
     }
@@ -415,7 +416,8 @@ final class MainframeCrafts {
                                             final boolean partial, final String label, final boolean picked) {
         if (inputsInStock(machine, demand)) {
             if (!sharedAmongMachines(machine, demand)) {
-                return machineRun(machine, demand, label, null);
+                // It counts what was asked for, which may be what the machine gives beside its result, or by chance.
+                return machineRun(machine, demand, label, null, key);
             }
             return planAsync(key, demand, partial, label, null, machine);
         }

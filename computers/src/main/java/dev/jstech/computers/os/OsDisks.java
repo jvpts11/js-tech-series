@@ -21,8 +21,10 @@ import dev.jstech.computers.os.disk.PartitionTable;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.fs.SystemLayout;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.os.player.PlayerSystem;
 import dev.jstech.computers.os.player.PlayerSystems;
@@ -324,6 +326,8 @@ public final class OsDisks {
      * nothing at all. Installing again writes this back, which is how such a machine is repaired.
      */
     private static void writeLoader(final ItemStack disk, final OsDef def) {
+        // Whatever the player deleted of the system and its programs comes back with it, as a repair does.
+        RemovedFiles.restoreAll(disk);
         final String loader = SystemIntegrity.loaderOf(def);
         final String folder = SystemIntegrity.folderOf(def);
         if (loader.isEmpty()) {
@@ -334,6 +338,10 @@ public final class OsDisks {
             fs = fs.withDir(folder);
         }
         disk.set(ComputingComponents.FILESYSTEM.get(), fs);
+        // A family with a tree of its own has its loader in it (SystemTree), generated and deletable as the rest.
+        if (!SystemTree.essential(def.platform(), QuinceFamily.classic(def.familyRank())).isEmpty()) {
+            return;
+        }
         /*
          * Written in the kind of filesystem the system's own kernel gives it, not in the one every system
          * used to have. A flat disk keeps its loader at the root because it has no folder to keep it in.

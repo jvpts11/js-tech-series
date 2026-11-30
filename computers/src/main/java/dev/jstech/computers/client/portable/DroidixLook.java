@@ -99,6 +99,12 @@ public final class DroidixLook implements IMobileLook {
         return true;
     }
 
+    /** A tap ripples out where it landed, then the app grows out of its icon's card. */
+    @Override
+    public AppMotion appMotion() {
+        return AppMotion.RIPPLE_THEN_GROW;
+    }
+
     /* The lock: the clock and the day, the alerts waiting, and how it lets go. */
     private void lock(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
@@ -277,9 +283,11 @@ public final class DroidixLook implements IMobileLook {
         c.text(MobileTexts.say(MobileTexts.SETTINGS), 8, 34, k.darkInk(), MobileCanvas.BIG);
         float y = 60;
         y = card(c, y, new SettingRow[] {
+            // The connections row opens the Wi-Fi page, where a network in reach is picked by its name.
             new SettingRow("network", MobileTexts.say(MobileTexts.CONNECTIONS), f.link() == null
                     ? MobileTexts.say(MobileTexts.NOT_CONNECTED)
-                    : MobileParts.say(MobileTexts.WIFI_THROUGH.with(f.link().accessPoint())), null),
+                    : MobileParts.say(MobileTexts.WIFI_THROUGH.with(f.link().shownName())),
+                    MobileTap.open(MobileApp.WIFI)),
             new SettingRow("alerts", MobileTexts.say(MobileTexts.NOTIFICATIONS),
                     MobileParts.say(MobileTexts.KINDS_ON.with(AlertKind.values().length)),
                     MobileTap.open(MobileApp.ALERTS))});

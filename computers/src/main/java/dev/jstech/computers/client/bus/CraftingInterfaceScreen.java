@@ -25,7 +25,6 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -130,7 +129,8 @@ public class CraftingInterfaceScreen extends AbstractComputerScreen<CraftingInte
     @Nullable
     protected Era screenEra() {
         final InterfaceView state = menu.state();
-        return state == null ? HardwareEra.STANDARD : state.skin();
+        // The skin the window opened with, until the state brings one; the first frame was the Standard's.
+        return state == null ? menu.openingSkin() : state.skin();
     }
 
     @Override

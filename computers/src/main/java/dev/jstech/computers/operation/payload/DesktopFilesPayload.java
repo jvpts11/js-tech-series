@@ -49,8 +49,28 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
                                   List<WireIconCell> iconCells, Prefs prefs,
                                   List<WireCommunity> community, List<String> pinned, List<String> startTiles,
                                   Map<String, String> defaultApps, boolean trashFull, Map<String, String> versions,
-                                  float loadMbPerSecond, List<WirePartition> partitions)
+                                  float loadMbPerSecond, List<WirePartition> partitions, List<String> missingRoles,
+                                  List<String> missingPrograms)
         implements CustomPacketPayload {
+
+    /** How many of the system's roles, and of the programs whose file is gone, a listing names at most. */
+    public static final int MAX_MISSING = 32;
+
+    /**
+     * A listing of a system nothing of which was deleted: {@code missingRoles} names what the system goes without
+     * for files of its own a player deleted (shell, network and the rest), {@code missingPrograms} the programs,
+     * by id, whose executable is gone.
+     */
+    public DesktopFilesPayload(final List<DiskFilesPayload.WireFile> files, final String wallpaper,
+                               final String cdeStyle, final String computerName, final List<String> programs,
+                               final List<String> sourceBuilt, final List<WireIconCell> iconCells, final Prefs prefs,
+                               final List<WireCommunity> community, final List<String> pinned,
+                               final List<String> startTiles, final Map<String, String> defaultApps,
+                               final boolean trashFull, final Map<String, String> versions,
+                               final float loadMbPerSecond, final List<WirePartition> partitions) {
+        this(files, wallpaper, cdeStyle, computerName, programs, sourceBuilt, iconCells, prefs, community, pinned,
+                startTiles, defaultApps, trashFull, versions, loadMbPerSecond, partitions, List.of(), List.of());
+    }
 
     /**
      * The memory block a classic Quince system was told to open a program in, by its Get Info.
@@ -185,6 +205,12 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
         WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PROGRAMS)).encode(buf,
                 payload.partitions.size() > MAX_PROGRAMS ? payload.partitions.subList(0, MAX_PROGRAMS)
                         : payload.partitions);
+        ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(MAX_MISSING)).encode(buf,
+                payload.missingRoles.size() > MAX_MISSING ? payload.missingRoles.subList(0, MAX_MISSING)
+                        : payload.missingRoles);
+        ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(MAX_MISSING)).encode(buf,
+                payload.missingPrograms.size() > MAX_MISSING ? payload.missingPrograms.subList(0, MAX_MISSING)
+                        : payload.missingPrograms);
     }
 
     private static DesktopFilesPayload decode(final RegistryFriendlyByteBuf buf) {
@@ -220,9 +246,15 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
             versions.put(buf.readUtf(32), buf.readUtf(16));
         }
         final float loadMbPerSecond = buf.readFloat();
+        final List<WirePartition> partitions =
+                WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PROGRAMS)).decode(buf);
+        final List<String> missingRoles =
+                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(MAX_MISSING)).decode(buf);
+        final List<String> missingPrograms =
+                ByteBufCodecs.stringUtf8(64).apply(ByteBufCodecs.list(MAX_MISSING)).decode(buf);
         return new DesktopFilesPayload(files, wallpaper, cdeStyle, computerName, programs, sourceBuilt, cells, prefs,
-                community, pinned, startTiles, defaultApps, trashFull, versions, loadMbPerSecond,
-                WirePartition.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_PROGRAMS)).decode(buf));
+                community, pinned, startTiles, defaultApps, trashFull, versions, loadMbPerSecond, partitions,
+                missingRoles, missingPrograms);
     }
 
     /*
@@ -240,6 +272,8 @@ public record DesktopFilesPayload(List<DiskFilesPayload.WireFile> files, String 
         defaultApps = Map.copyOf(defaultApps);
         versions = Map.copyOf(versions);
         partitions = List.copyOf(partitions);
+        missingRoles = List.copyOf(missingRoles);
+        missingPrograms = List.copyOf(missingPrograms);
     }
 
     @Override

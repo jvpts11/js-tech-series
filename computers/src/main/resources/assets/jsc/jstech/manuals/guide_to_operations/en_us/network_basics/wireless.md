@@ -27,9 +27,15 @@ Table: The access points
 
 An access point takes two lines: the access cable of its era or an older one, and the energy cable. Both come in through one face. The Legacy's and the Transition's stand on a desk, facing you, and take their cables from behind. The Standard's and the Advanced's are fixed to a ceiling or a wall on their mounting plate, and take their cables through the face they are fixed to; take that block away and the access point comes off with it.
 
-So a fixed access point's cables run inside the ceiling or the wall it is fixed to. Lay them in a cable block there, and close the cable's face where the access point goes with a facade of the wall's own block: the facade looks like the wall around it, holds the access point as a solid face does, and leaves the cables linked through it. A bare cable, with nothing closing its face, holds no access point.
+So a fixed access point's cables run inside the ceiling or the wall it is fixed to. Lay them in a cable block there: a cable block that brings the access point a line it takes holds it, bare or behind a facade of the wall's own block, which looks like the wall around it and leaves the cables linked through it.
 
 Its lamps tell how it stands: the power lamp while it has its energy, and the two traffic lamps blinking while it is on a network. Several access points in one place do not conflict: each computer joins the nearest one that reaches it, and an access point takes any number of computers.
+
+## The network's Wi-Fi
+
+Every access point of a network carries the same Wi-Fi, which the Network Manager on the network's Mainframe sets in its Wireless tab: its name, a password, and whether it asks for that password. Untouched, it is open and named after the network. The tab also lists every access point of the network, where it stands, its era, its reach, how many devices are on the network through it, and whether it is on.
+
+A phone, a PDA or a tablet joins only a Wi-Fi you picked for it, as a real one does. Open its settings and its Wi-Fi page: it lists the networks in reach by name, the strongest first, with a lock on those that ask for a password. Tap one to join it, typing the password when it asks. From then on the device joins it by itself whenever it is in reach, until the network's password changes; its settings name the Wi-Fi it is on.
 
 ## The cards
 
@@ -42,7 +48,10 @@ A link goes at the speed of the older of its two ends, as real Wi-Fi does: a Sta
 > [!PROBLEM] A computer with a card does not join the network.
 > Move it within the access point's reach, or check that the access point has its energy and its cable: its power lamp is lit and its traffic lamps blink.
 
+> [!PROBLEM] A phone in reach of an access point is on no network.
+> It joins only a Wi-Fi you picked for it: open its settings, then its Wi-Fi page, and tap the network. If it joined before and stopped, the network's password changed: pick it again and type the new one.
+
 > [!PROBLEM] A fixed access point will not go where you click.
-> It says why over your hotbar. It goes under a ceiling or on a wall, never on a floor: for a desk, take the Legacy's or the Transition's. The face it is fixed to must be solid: a cable in the wall is, once a facade closes its face.
+> It says why over your hotbar. It goes under a ceiling or on a wall, never on a floor: for a desk, take the Legacy's or the Transition's. What it is fixed to must be a solid face, or a cable block that brings it a line it takes.
 
 > [!SEE] jsc:routers, jsc:data_cables, jsc:network_manager

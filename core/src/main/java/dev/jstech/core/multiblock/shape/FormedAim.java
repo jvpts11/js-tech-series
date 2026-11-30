@@ -80,7 +80,9 @@ public final class FormedAim {
         if (!level.isClientSide() || state.isAir() || !(level.getBlockEntity(pos) instanceof IFormedPlaced part)) {
             return List.of();
         }
-        return part.places().stream().filter(place -> FormedShapes.triangles(level, place).isPresent()).toList();
+        // A model declared whole is aimed at as whole blocks, so only those adapting to their mesh are aimed by faces.
+        return part.places().stream().filter(place -> FormedShapes.adaptsToMesh(place.model())
+                && FormedShapes.triangles(level, place).isPresent()).toList();
     }
 
     /**

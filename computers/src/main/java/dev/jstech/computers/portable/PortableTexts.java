@@ -36,6 +36,7 @@ public final class PortableTexts {
     public static final TextKey APP_GALLERY = TextKey.of("jsc.portable.app.gallery", "Gallery");
     public static final TextKey APP_MAPS = TextKey.of("jsc.portable.app.maps", "Maps");
     public static final TextKey APP_PROSPECTING = TextKey.of("jsc.portable.app.prospecting", "Prospecting");
+    public static final TextKey APP_WIFI = TextKey.of("jsc.portable.app.wifi", "Wi-Fi");
     public static final TextKey LABEL_WALLET = TextKey.of("jsc.portable.app.wallet_label", "Wallet");
     public static final TextKey LABEL_PROSPECT = TextKey.of("jsc.portable.app.prospect_label", "Prospect");
     /** What a portable is, in its tooltip: its era, its kind and its system. */

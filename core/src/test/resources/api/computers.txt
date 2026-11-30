@@ -246,7 +246,7 @@ stable 7
 8 dev.jstech.computers.engine.EngineDef  String versionFor(Era)
 8 dev.jstech.computers.engine.EngineDef  boolean madeFor(Era)
 3 dev.jstech.computers.engine.EngineDef  boolean offers(EngineCapability)
-11 dev.jstech.computers.hardware.CaseCooling  type record(int caseWatts, int rearFans, int topFans, int frontFans)
+22 dev.jstech.computers.hardware.CaseCooling  type record(int caseWatts, int rearFans, int topFans, int frontFans, boolean builtIn)
 11 dev.jstech.computers.hardware.CaseCooling  List<Integer> radiatorPairs()
 11 dev.jstech.computers.hardware.CaseCooling  Set<Integer> radiatorSeats(List<CoolerSpec>)
 11 dev.jstech.computers.hardware.CaseCooling  Side radiatorSide(List<CoolerSpec>, int)
@@ -254,6 +254,7 @@ stable 7
 11 dev.jstech.computers.hardware.CaseCooling  int budgetWatts(List<CoolerSpec>, List<CaseFanSpec>)
 11 dev.jstech.computers.hardware.CaseCooling  int fanSlots()
 11 dev.jstech.computers.hardware.CaseCooling  int fans()
+22 dev.jstech.computers.hardware.CaseCooling  new(int, int, int, int)
 11 dev.jstech.computers.hardware.CaseCooling  static final CaseCooling AESTHETIC
 11 dev.jstech.computers.hardware.CaseCooling  static final CaseCooling HIGH_PERFORMANCE
 11 dev.jstech.computers.hardware.CaseCooling  static final CaseCooling LEGACY

@@ -72,8 +72,11 @@ public record QuinceCase(String model, Era era, FormFactor board, Kind kind, Fro
         return new CaseFrontLayout(powerBehind() ? FrontArea.NOWHERE : power, List.of(), List.of());
     }
 
-    /** What its case cools. */
+    /**
+     * What its case cools. An all-in-one and the Studio are closed, their processors' cooling built in by Quince, so
+     * none of them is ever bare; a tower takes Quince's heat sinks as any tower takes coolers.
+     */
     public CaseCooling cooling() {
-        return new CaseCooling(coolWatt, 0, 0, 0);
+        return new CaseCooling(coolWatt, 0, 0, 0, kind != Kind.TOWER);
     }
 }

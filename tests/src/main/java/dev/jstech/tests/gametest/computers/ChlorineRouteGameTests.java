@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.formed;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machine;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machineAt;
+import static dev.jstech.tests.testkit.computers.ChainMachineSite.portSide;
 
 import com.mojang.authlib.GameProfile;
 import dev.jstech.computers.ComputingModule;
@@ -76,19 +77,23 @@ public final class ChlorineRouteGameTests {
     private static final BlockPos CHLORINE_OUTLET = CELL.offset(0, 1, 1);
     private static final BlockPos SALT_INLET = CELL.offset(2, 1, 1);
     private static final BlockPos WATER_INLET = CELL.offset(2, 0, 1);
-    /* The cable the Import Bus sits on, west of the chlorine outlet; the hydrogen's pipe, up and north to its vent. */
+    /*
+     * The cable the Import Bus sits on, west of the chlorine outlet; the hydrogen's pipe, from its outlet's west face,
+     * where the cell draws the port, then up and north to its vent, the data cable passing under it.
+     */
     private static final BlockPos IMPORT_CABLE = CHLORINE_OUTLET.west();
-    private static final List<BlockPos> HYDROGEN_PIPE = List.of(HYDROGEN_OUTLET.above(),
-            HYDROGEN_OUTLET.above().north());
-    private static final BlockPos VENT = HYDROGEN_OUTLET.above().north(2);
-    /* The Etcher's two gas inlets, east on its back row; the cable east of each. */
+    private static final List<BlockPos> HYDROGEN_PIPE = List.of(HYDROGEN_OUTLET.west(),
+            HYDROGEN_OUTLET.west().above(), HYDROGEN_OUTLET.west().above().north());
+    private static final BlockPos VENT = HYDROGEN_OUTLET.west().above().north(2);
+    /* The Etcher's two gas inlets, east on its back row; the cable south of each, where it draws their ports. */
     private static final List<BlockPos> ETCHER_INLETS = List.of(ETCHER.offset(1, 0, 1), ETCHER.offset(1, 1, 1));
     /* The data cable from the crafting network's router out to the cell's and the Etcher's sides. */
     private static final List<BlockPos> CABLE = List.of(new BlockPos(4, 2, 3), new BlockPos(4, 2, 4),
             new BlockPos(4, 2, 5), new BlockPos(3, 2, 5), new BlockPos(2, 2, 5), new BlockPos(1, 2, 5),
-            new BlockPos(0, 2, 5), new BlockPos(0, 2, 6), IMPORT_CABLE, new BlockPos(5, 2, 5),
+            new BlockPos(0, 2, 5), new BlockPos(0, 1, 5), new BlockPos(0, 1, 6), new BlockPos(0, 1, 7), IMPORT_CABLE,
+            new BlockPos(5, 2, 5),
             new BlockPos(6, 2, 5), new BlockPos(7, 2, 5), new BlockPos(8, 2, 5), new BlockPos(8, 2, 6),
-            ETCHER_INLETS.get(1).east(), ETCHER_INLETS.get(0).east());
+            new BlockPos(8, 2, 7), new BlockPos(8, 2, 8), ETCHER_INLETS.get(1).south(), ETCHER_INLETS.get(0).south());
     /* The salt a player brings, twelve splittings of 500 mB of each gas; the water the cell's inlet holds. */
     private static final int SALT = 12;
     private static final int WATER = 4_000;
@@ -118,7 +123,7 @@ public final class ChlorineRouteGameTests {
                         .isEmpty(), "the cell takes the salt"))
                 .thenWaitUntil(() -> {
                     water(helper);
-                    helper.assertTrue(held(gas(helper, CHLORINE_OUTLET, Direction.WEST), chlorine) > 0,
+                    helper.assertTrue(held(gas(helper, CHLORINE_OUTLET), chlorine) > 0,
                             "the cell makes chlorine: " + said(helper, cellTerminal));
                 })
                 .thenExecute(() -> lay(helper, cellTerminal, etcherTerminal, chlorine))
@@ -126,10 +131,10 @@ public final class ChlorineRouteGameTests {
                     water(helper);
                     helper.assertTrue(saltLeft(helper) == 0, "the cell works all its salt: " + said(helper,
                             cellTerminal));
-                    helper.assertTrue(held(gas(helper, HYDROGEN_OUTLET, Direction.UP), hydrogen) <= KEPT,
+                    helper.assertTrue(held(gas(helper, HYDROGEN_OUTLET), hydrogen) <= KEPT,
                             "its hydrogen goes down the pipe to the vent: " + said(helper, cellTerminal));
-                    final long reached = ETCHER_INLETS.stream().mapToLong(inlet -> held(gas(helper, inlet,
-                            Direction.EAST), chlorine)).sum();
+                    final long reached = ETCHER_INLETS.stream().mapToLong(inlet -> held(gas(helper, inlet),
+                            chlorine)).sum();
                     helper.assertTrue(reached >= REACHED, "the chlorine reaches the Etcher: " + reached + " mB; "
                             + said(helper, cellTerminal));
                 })
@@ -163,9 +168,9 @@ public final class ChlorineRouteGameTests {
         final BlockPos inlet = ETCHER_INLETS.stream().filter(at -> etcher.portProducts(helper.absolutePos(at))
                 .contains(chlorine.id())).findFirst().orElse(null);
         helper.assertTrue(inlet != null, "one of the Etcher's gas inlets is the chlorine's");
-        if (TestCables.cable(helper, inlet.east()) instanceof CableBlockEntity cable) {
+        if (TestCables.cable(helper, inlet.south()) instanceof CableBlockEntity cable) {
             final var bus = ComputingParts.EXPORT.get().create();
-            cable.addPart(Direction.WEST, bus);
+            cable.addPart(Direction.NORTH, bus);
             bus.setFilter(cylinder);
         }
     }
@@ -191,8 +196,9 @@ public final class ChlorineRouteGameTests {
 
     /* Keeps the cell's water inlet full, as a pipe from a spring would. */
     private static void water(final GameTestHelper helper) {
-        final IFluidHandler inlet = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
-                helper.absolutePos(WATER_INLET), Direction.EAST);
+        final BlockPos at = helper.absolutePos(WATER_INLET);
+        final IFluidHandler inlet = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, at,
+                portSide(helper, at, Capabilities.FluidHandler.BLOCK));
         helper.assertTrue(inlet != null, "the cell's water inlet takes water");
         inlet.fill(new FluidStack(Fluids.WATER, WATER), IFluidHandler.FluidAction.EXECUTE);
     }
@@ -207,12 +213,16 @@ public final class ChlorineRouteGameTests {
     }
 
     private static IItemHandler items(final GameTestHelper helper, final BlockPos relative) {
-        return helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, helper.absolutePos(relative),
-                Direction.EAST);
+        final BlockPos at = helper.absolutePos(relative);
+        return helper.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, at,
+                portSide(helper, at, Capabilities.ItemHandler.BLOCK));
     }
 
-    private static IMatterHandler gas(final GameTestHelper helper, final BlockPos relative, final Direction face) {
-        return helper.getLevel().getCapability(MatterCapabilities.GAS, helper.absolutePos(relative), face);
+    /* The gas the port at {@code relative} holds, asked on the face its model draws it on. */
+    private static IMatterHandler gas(final GameTestHelper helper, final BlockPos relative) {
+        final BlockPos at = helper.absolutePos(relative);
+        return helper.getLevel().getCapability(MatterCapabilities.GAS, at,
+                portSide(helper, at, MatterCapabilities.GAS));
     }
 
     /* How much of {@code gas} {@code handler} holds, in every tank; none for no handler. */

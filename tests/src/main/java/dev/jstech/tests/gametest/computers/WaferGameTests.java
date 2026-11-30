@@ -13,6 +13,7 @@ import static dev.jstech.tests.testkit.computers.ChainMachineSite.machine;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.machineAt;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.made;
 import static dev.jstech.tests.testkit.computers.ChainMachineSite.place;
+import static dev.jstech.tests.testkit.computers.ChainMachineSite.portSide;
 
 import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.chain.machine.ChainMachine;
@@ -39,7 +40,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -398,8 +398,9 @@ public final class WaferGameTests {
 
     /* A bucket of {@code liquid} poured in through the machine's liquid inlet. */
     private static void pour(final GameTestHelper helper, final ChainMachine machine, final Material liquid) {
-        final IFluidHandler inlet = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK,
-                helper.absolutePos(place(machine, "liquid_inlet")), Direction.UP);
+        final BlockPos at = helper.absolutePos(place(machine, "liquid_inlet"));
+        final IFluidHandler inlet = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, at,
+                portSide(helper, at, Capabilities.FluidHandler.BLOCK));
         helper.assertTrue(inlet != null, "the liquid inlet opens onto the machine");
         inlet.fill(new FluidStack(MaterialLiquids.fluid(liquid).get(), BUCKET), IFluidHandler.FluidAction.EXECUTE);
     }

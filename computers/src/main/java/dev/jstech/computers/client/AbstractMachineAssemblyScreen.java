@@ -158,6 +158,8 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
     private static final double[] LOAD_MARKS = {0.5, HIGH_LOAD};
     private static final int PERCENT = 100;
     private static final int TICKS_A_SECOND = 20;
+    /* Between an operations label and its count. */
+    private static final int OPERATIONS_GAP = 4;
     /* The temperature gauge starts at the plains' surroundings. */
     private static final double GAUGE_FROM = 20.0;
     /* How the cooling face dims the board behind it, and the depth it is drawn at, over the board's parts. */
@@ -220,7 +222,36 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
                 return;
             }
         }
+        final Seat bare = slot == null || slot.hasItem() || !menu.getCarried().isEmpty() ? null : bareSeat(slot);
+        if (bare != null) {
+            g.renderComponentTooltip(font, List.of(
+                    GameText.component(AssemblyTexts.BARE_SEAT.with(bare.index() + 1)).withStyle(ChatFormatting.WHITE),
+                    GameText.component(AssemblyTexts.BARE_HEATS).withStyle(ChatFormatting.GRAY),
+                    GameText.component(AssemblyTexts.BARE_WHATEVER).withStyle(ChatFormatting.GRAY),
+                    GameText.component(AssemblyTexts.BARE_LIMITS).withStyle(ChatFormatting.GRAY),
+                    GameText.component(AssemblyTexts.BARE_STOPS).withStyle(ChatFormatting.GRAY),
+                    GameText.component(AssemblyTexts.SEAT_COOLER).withStyle(ChatFormatting.GOLD)), mouseX, mouseY);
+            return;
+        }
         super.renderTooltip(g, mouseX, mouseY);
+    }
+
+    /*
+     * The cooler seat {@code slot} is, when it is empty over a processor that heats by itself for want of it; null
+     * for any other slot, and on a machine whose maker built its processors' cooling in.
+     */
+    @Nullable
+    private Seat bareSeat(final Slot slot) {
+        final Seat seat = seatOf(slot);
+        if (seat == null || seat.kind() != SeatKind.COOLER || thermal().bareProcessors() == 0) {
+            return null;
+        }
+        for (final Map.Entry<Seat, Slot> entry : seatSlots.entrySet()) {
+            if (entry.getKey().kind() == SeatKind.CPU && entry.getKey().index() == seat.index()) {
+                return entry.getValue().hasItem() ? seat : null;
+            }
+        }
+        return null;
     }
 
     @Override
@@ -931,14 +962,24 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         final int top = y + box.y();
         JsTechTheme.panel(g, left, top, box.w(), box.h());
         JsTechTheme.textS(g, font, GameText.resolve(AssemblyTexts.OPERATIONS), left + 4, top + 6, JsTechTheme.dim());
-        final int column = (box.w() - 60) / 3;
         final String[] keys = {GameText.resolve(AssemblyTexts.QUEUED), GameText.resolve(AssemblyTexts.RUNNING),
                 GameText.resolve(AssemblyTexts.DONE)};
         final String[] values = {ops.queued(), ops.running(), ops.done()};
+        // Each column as wide as its label and its count need, the room left shared out: a count in the thousands
+        // ran into its label when the three were cut equal.
+        final int[] need = new int[keys.length];
+        int used = 0;
         for (int i = 0; i < keys.length; i++) {
-            final int cx = left + 60 + i * column;
+            need[i] = JsTechTheme.widthS(font, keys[i]) + OPERATIONS_GAP + font.width(values[i]);
+            used += need[i];
+        }
+        final int spare = Math.max(0, box.w() - 60 - 6 - used) / keys.length;
+        int cx = left + 60;
+        for (int i = 0; i < keys.length; i++) {
             JsTechTheme.textS(g, font, keys[i], cx, top + 6, JsTechTheme.dim());
-            JsTechTheme.textRight(g, font, values[i], cx + column - 6, top + 5, JsTechTheme.text());
+            JsTechTheme.textRight(g, font, values[i], cx + need[i] + spare - OPERATIONS_GAP, top + 5,
+                    JsTechTheme.text());
+            cx += need[i] + spare;
         }
     }
 

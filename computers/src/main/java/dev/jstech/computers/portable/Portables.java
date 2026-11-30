@@ -15,7 +15,7 @@ import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableViewPayload;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.computers.wireless.AccessPoints;
+import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.computers.wireless.WirelessLink;
 import dev.jstech.computers.wireless.WirelessStandard;
 import dev.jstech.core.text.Text;
@@ -153,6 +153,8 @@ public final class Portables {
         if (now % LOOK_EVERY == 0) {
             final NetworkUuid network = join(level, player, stack, model, id, now);
             tell(player, id, state, MirrorService.servingOn(level, network));
+            // The Wi-Fi networks in reach, as its Wi-Fi page lists them, when they changed.
+            PortableWifi.tell(player, level, stack, id, false);
         }
     }
 
@@ -181,10 +183,13 @@ public final class Portables {
         switch (payload.action()) {
             case INSTALL -> {
                 final MobileApp app = MobileApp.byName(payload.named());
-                if (app != null && mirror) {
+                if (app != null && app.inStore() && mirror) {
                     devices.install(device, app);
                 }
             }
+            case WIFI -> PortableWifi.tell(player, level, held, device, true);
+            case WIFI_JOIN -> PortableWifi.join(player, level, held, item.model(), device, payload.named(),
+                    payload.text());
             case SEE_ALERTS -> devices.seeAll(device);
             case UNLOCK -> JscEvents.award(player, JscEvents.PORTABLE_UNLOCKED);
             case CLEAR_ALERTS -> devices.clearAlerts(device);
@@ -268,13 +273,14 @@ public final class Portables {
     }
 
     /*
-     * Joins the device to the network of the nearest access point reaching its player, at the older end's speed, or
-     * takes it off every network when none does; the network it is on, or null.
+     * Joins the device to the Wi-Fi it knows of those in reach of its player, through the nearest access point of
+     * it, at the older end's speed, as a phone joins the networks it was joined to before; or takes it off every
+     * network when it knows none in reach (computers/docs/design/wireless.md). The network it is on, or null.
      */
     @Nullable
-    private static NetworkUuid join(final ServerLevel level, final ServerPlayer player, final ItemStack stack,
-                                    final PortableModel model, final UUID id, final long now) {
-        final AccessPointBlockEntity point = AccessPoints.nearest(level, player.blockPosition());
+    static NetworkUuid join(final ServerLevel level, final ServerPlayer player, final ItemStack stack,
+                            final PortableModel model, final UUID id, final long now) {
+        final AccessPointBlockEntity point = PortableWifi.knownInReach(level, player.blockPosition(), stack);
         final NetworkUuid network = point == null ? null : point.serving();
         if (point == null || network == null) {
             stack.remove(ComputingComponents.PORTABLE_LINK.get());
@@ -283,7 +289,8 @@ public final class Portables {
         }
         final WirelessStandard speed = WirelessStandard.older(model.wifi(), point.standard());
         final PortableLink link = new PortableLink(ShortId.of(network.asString()),
-                AccessPointBlockEntity.hostname(point.nodeUuid()), speed);
+                AccessPointBlockEntity.hostname(point.nodeUuid()), speed,
+                NetworkWifi.of(level.getServer(), network).name());
         final PortableLink was = stack.get(ComputingComponents.PORTABLE_LINK.get());
         if (!link.equals(was)) {
             stack.set(ComputingComponents.PORTABLE_LINK.get(), link);
@@ -314,6 +321,8 @@ public final class Portables {
             case MAP -> MobileApp.MAPS;
             case PROSPECT -> MobileApp.PROSPECTING;
             case WALLET, WALLET_CREATE, WALLET_SEND -> MobileApp.CRYPTO_WALLET;
+            // The system's own Wi-Fi page, which every device has.
+            case WIFI, WIFI_JOIN -> null;
         };
     }
 

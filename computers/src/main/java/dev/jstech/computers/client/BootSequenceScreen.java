@@ -730,7 +730,9 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         final List<FirmwareStatePayload.Entry> entries = state == null ? List.of() : state.entries();
         final int listed = Math.min(entries.size(), PostWall.MOST_DRIVES);
         final int boxW = BootSequenceLayout.NO_BOOT_BOX_W;
-        final int boxH = BootSequenceLayout.noBootBoxH(listed);
+        // What to do now, broken to the box's width: on one row it ran out past the box's edge.
+        final List<String> media = wallWrap(of(INSERT_MEDIA), boxW - 2 * BootSequenceLayout.NO_BOOT_LIST_X);
+        final int boxH = BootSequenceLayout.noBootBoxH(listed, media.size());
         final int bx = x + BootSequenceLayout.noBootBoxX();
         final int by = y + BootSequenceLayout.noBootBoxY(boxH);
         final Post look = post();
@@ -759,8 +761,10 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
                     bx + BootSequenceLayout.NO_BOOT_LIST_X, ly, text);
             ly += BootSequenceLayout.NO_BOOT_LIST_STEP;
         }
-        wall(g, of(INSERT_MEDIA), bx + BootSequenceLayout.NO_BOOT_LIST_X,
-                ly + BootSequenceLayout.NO_BOOT_INSERT_MEDIA_GAP, dim);
+        for (int i = 0; i < media.size(); i++) {
+            wall(g, media.get(i), bx + BootSequenceLayout.NO_BOOT_LIST_X,
+                    ly + BootSequenceLayout.NO_BOOT_INSERT_MEDIA_GAP + i * BootSequenceLayout.NO_BOOT_LIST_STEP, dim);
+        }
     }
 
     /*

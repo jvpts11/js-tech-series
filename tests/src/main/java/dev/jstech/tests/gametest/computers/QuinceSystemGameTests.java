@@ -14,8 +14,10 @@ import dev.jstech.computers.blockentity.ComputerHardwareLayout;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.ProgramLauncher;
+import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
+import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -26,8 +28,11 @@ import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPage;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.crash.CrashStyle;
+import dev.jstech.computers.os.disk.PartitionScheme;
+import dev.jstech.computers.os.install.InstallPlan;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
+import dev.jstech.computers.os.install.InstallerStyle;
 import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
@@ -40,9 +45,12 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraParts;
 import dev.jstech.tests.testkit.computers.TerminalHand;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -107,6 +115,32 @@ public final class QuinceSystemGameTests {
         helper.assertFalse(white.installOs(rl("quince_os_9")), "an Integra machine takes no PowerPC system");
         final PersonalComputerBlockEntity colour = qRussetColour(helper, new BlockPos(11, 2, 2));
         assertInstalls(helper, colour, "quinceos", PanelStyle.QUINCE_X);
+        helper.succeed();
+    }
+
+    /**
+     * Quince OS X's installer reaches the player's screen: it formats with "hfs_plus_journaled", and the packet that
+     * carries the installer to the monitor held a file system's name in 16 letters, threw on encoding and dropped the
+     * player. Every file system goes over the wire and comes back whole.
+     */
+    @GameTest(template = ARENA)
+    public static void installer_carriesEveryFileSystemsNameToTheScreen(final GameTestHelper helper) {
+        final InstallerFlow flow = InstallerFlow.quoted(InstallerStyle.QUINCE_OS_X, "jsc:quince_os_x", "Quince OS X",
+                2048, 100, List.of(), "Quince", List.of(), "");
+        final List<FileSystemType> every = List.copyOf(EnumSet.allOf(FileSystemType.class));
+        flow.setFacts(new InstallPlan.Facts(FileSystemType.HFS_PLUS_JOURNALED, every, 0, PartitionScheme.GPT));
+        final RegistryFriendlyByteBuf wire = new RegistryFriendlyByteBuf(Unpooled.buffer(),
+                helper.getLevel().registryAccess());
+        try {
+            OpenInstallerPayload.STREAM_CODEC.encode(wire, OpenInstallerPayload.of(BlockPos.ZERO, BlockPos.ZERO, flow,
+                    0));
+            final InstallPlan.Facts back = OpenInstallerPayload.STREAM_CODEC.decode(wire).facts();
+            helper.assertTrue(back.fileSystem() == FileSystemType.HFS_PLUS_JOURNALED,
+                    "Quince OS X's own format comes back whole: " + back.fileSystem());
+            helper.assertTrue(back.carriers().equals(every), "and so does every other: " + back.carriers());
+        } finally {
+            wire.release();
+        }
         helper.succeed();
     }
 

@@ -334,7 +334,8 @@ final class ComputerHardware {
             final CoolerSpec cooler = cpu != null && cpu.design().heatSinkWatts() > 0
                     ? new CoolerSpec(cpu.era(), CoolerSpec.Kind.STOCK, cpu.design().heatSinkWatts()) : cooler(i);
             coolers.add(cooler);
-            if (cooler == null && cpu != null) {
+            // A closed machine's maker built its processors' cooling in: none of them is bare.
+            if (cooler == null && cpu != null && !cooling.builtIn()) {
                 bare++;
             }
         }
