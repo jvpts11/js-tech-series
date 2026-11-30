@@ -246,8 +246,10 @@ final class MainframeNetworking {
         /*
          * A Mainframe beyond a long-distance line stands in another place, which a WAN link joined to this one
          * (computers/docs/design/network.md): it contests nothing here. When the network this one would take is that
-         * Mainframe's, the link is extending its network over this place, and this one holds off for the tick the
-         * gateways take to make the link a federation of two networks instead.
+         * Mainframe's and a link extends it over this place, this one holds off for the tick the gateways take to make
+         * the link a federation of two networks instead. When no link extends it here, its id on these cables is left
+         * over, as a place that took the network up while its owner was off is left with once the owner runs it again:
+         * this one lets it go and runs its own.
          */
         if (!peers.isEmpty() || adopted != null && !mainframe.getBlockPos().equals(ownerOf(system, adopted))) {
             final Set<Long> thisSide = thisSide(index, cables);
@@ -256,8 +258,14 @@ final class MainframeNetworking {
             if (owner != null && !owner.equals(mainframe.getBlockPos()) && !thisSide.contains(owner.asLong())
                     && Loaded.blockEntity(level, owner) instanceof MainframeBlockEntity across
                     && across.ownsANetwork()) {
-                standBy(system, null);
-                return;
+                if (reaches(index, cables, owner)) {
+                    standBy(system, null);
+                    return;
+                }
+                for (final long cable : cables) {
+                    index.forgetNetworkOf(cable);
+                }
+                adopted = null;
             }
         }
         // A Subframe owns nothing and a standby only stands by, so only another owner contests the network.
@@ -642,6 +650,22 @@ final class MainframeNetworking {
     @Nullable
     private static BlockPos ownerOf(final NetworkSystem system, final NetworkUuid network) {
         return system.mainframePositionOf(network).map(BlockPos::of).orElse(null);
+    }
+
+    /*
+     * Whether the cables a Mainframe touches reach the ones the Mainframe at {@code owner} touches: across a
+     * long-distance line they do only while the link extends one place's network over the other.
+     */
+    private static boolean reaches(final ConnectivityIndex index, final Set<Long> cables, final BlockPos owner) {
+        final Set<Long> theirs = index.bridgedBy(owner.asLong());
+        for (final long ours : cables) {
+            for (final long their : theirs) {
+                if (index.inSameNetwork(ours, their)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** The Mainframe at that position, whether the block there is the cabinet itself or one of its parts. */

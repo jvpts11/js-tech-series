@@ -1377,6 +1377,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   for stays in it however busy the buses are.
 
 ### Fixed
+- A Mainframe that took up another place's network while that place's Mainframe was off no longer stands by
+  for good once the other runs it again across a federated WAN line: with no line extending that network over
+  its place, it lets the network's id go and runs its own network, so its Operations, its machines and the
+  Network Interactor on its computers come back.
 - Pattern Studio: an output's amount popup takes, under its amount, any chance from 1 to 100 percent,
   as the 5 of a rare byproduct needs, and a recipe sent from JEI keeps the chance of each byproduct. Right-click only
   stepped through 100, 75, 50, 25 and 10, and a transfer made every byproduct sure, so the network planned too few

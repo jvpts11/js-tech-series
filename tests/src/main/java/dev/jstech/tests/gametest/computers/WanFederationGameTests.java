@@ -27,6 +27,8 @@ import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.computers.wan.WanMode;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.computers.wan.WanTexts;
+import dev.jstech.core.jstechseries.network.ConnectivityIndex;
+import dev.jstech.core.jstechseries.network.FailoverRole;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.operation.OperationStatus;
@@ -67,6 +69,8 @@ public final class WanFederationGameTests {
 
     private static final String ARENA = "wan";
     private static final StorageKey COBBLE = StorageKey.of(Items.COBBLESTONE);
+    /* Ticks enough for a Mainframe and the gateways to settle what one tick changed. */
+    private static final int SETTLE = 20;
 
     private WanFederationGameTests() {
     }
@@ -129,6 +133,66 @@ public final class WanFederationGameTests {
                         "then a federation, the far Mainframe running a network of its own"))
                 .thenExecute(() -> helper.assertFalse(near.hasNetworkConflict() || far[0].hasNetworkConflict(),
                         "with no conflict on either side"))
+                .thenSucceed();
+    }
+
+    /*
+     * The far Mainframe's network, left over the near place by the extension while it was off, is the one the near
+     * Mainframe takes up; once the far one runs its own network again, the near one must not wait on it for good.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void networkTakenWhileItsOwnerWasOff_eachRunsItsOwnOnceBothAreUp(final GameTestHelper helper) {
+        final WanGatewayBlockEntity nearGateway = nearGateway(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        line(helper);
+        final NetworkUuid farOwn = far.nativeNetworkUuid();
+        final MainframeBlockEntity[] near = new MainframeBlockEntity[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(farGateway.links().mode(FAR_PORT) == WanMode.EXTENSION
+                        && farOwn.equals(nearGateway.networkUuid()), "the far network over the near place"))
+                .thenExecute(() -> far.setPowered(false))
+                .thenWaitUntil(() -> helper.assertFalse(far.isRunning(), "the far Mainframe off"))
+                .thenExecute(() -> near[0] = nearMainframe(helper))
+                .thenWaitUntil(() -> helper.assertTrue(farOwn.equals(near[0].networkUuid()),
+                        "the near Mainframe up on the network the line left over its place"))
+                .thenExecute(() -> far.setPowered(true))
+                .thenWaitUntil(() -> helper.assertTrue(nearGateway.links().mode(NEAR_PORT) == WanMode.FEDERATION
+                        && farOwn.equals(far.networkUuid()), "federated, the far Mainframe on its own network"))
+                .thenIdle(SETTLE)
+                .thenExecute(() -> helper.assertTrue(near[0].networkUuid() != null
+                        && !near[0].networkUuid().equals(far.networkUuid())
+                        && near[0].failoverRole() != FailoverRole.PASSIVE,
+                        "and the near one on a network of its own, not standing by"))
+                .thenSucceed();
+    }
+
+    /*
+     * The far network's id on the near place's cables after the line has become a federation, which is what a place
+     * that took that network up while its owner was off is left with when the owner lays it again: no line extends
+     * it over the near place, so the near Mainframe lets it go and runs its own rather than standing by for good.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void farNetworksIdLeftOverAFederation_isLetGoOf(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        final WanGatewayBlockEntity nearGateway = nearGateway(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        line(helper);
+        final NetworkUuid nearOwn = near.nativeNetworkUuid();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(nearGateway.links().mode(NEAR_PORT) == WanMode.FEDERATION
+                        && farGateway.links().mode(FAR_PORT) == WanMode.FEDERATION
+                        && nearOwn.equals(near.networkUuid()), "federated, each on its own network"))
+                .thenExecute(() -> {
+                    final ConnectivityIndex index = NetworkSystem.get(helper.getLevel()).connectivity();
+                    index.assignUuid(index.bridgedBy(near.getBlockPos().asLong()).iterator().next(),
+                            far.networkUuid());
+                })
+                .thenIdle(SETTLE)
+                .thenExecute(() -> helper.assertTrue(nearOwn.equals(near.networkUuid())
+                        && near.failoverRole() != FailoverRole.PASSIVE && far.networkUuid() != null
+                        && !nearOwn.equals(far.networkUuid()), "the near Mainframe back on its own network"))
                 .thenSucceed();
     }
 
