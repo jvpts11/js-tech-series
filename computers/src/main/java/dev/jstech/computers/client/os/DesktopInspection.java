@@ -14,6 +14,7 @@ import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
 import dev.jstech.computers.gui.layout.CdeWindowIconLayout;
 import dev.jstech.computers.gui.layout.TransitionPanelLayout;
 import dev.jstech.computers.gui.layout.VolumePopupLayout;
+import dev.jstech.computers.gui.layout.WifiPopupLayout;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.os.OsMotions;
 import dev.jstech.computers.os.PanelStyle;
@@ -640,6 +641,76 @@ interface DesktopInspection {
     default String volumeLook() {
         final VolumePopupLayout.Look look = desktop().volume().look();
         return look == null ? "" : look.name();
+    }
+
+    /**
+     * The desktop-local middle of what opens the Wi-Fi picker: the network icon on the panel or on GNOME 2's top
+     * panel, or the fan in Quince's menu bar; null where none does (Quince OS 9 keeps its AirPort in the Apple menu).
+     */
+    @Nullable
+    default int[] wifiIconPoint() {
+        final DesktopState d = desktop();
+        if (!d.wifi().offered()) {
+            return null;
+        }
+        final DesktopViewport view = d.view();
+        if (d.quince()) {
+            return d.quinceShell().fanBars(d.quinceShell().look()) == QuinceBars.NO_FAN ? null
+                    : new int[] {QuinceBars.fanX(d.textFont(), 0, view.width(), QuinceBars.clock())
+                            + QuinceBars.FAN_W / 2, QuinceBars.BAR_H / 2};
+        }
+        if (d.gnome2()) {
+            return d.transitionPanels().networkPoint();
+        }
+        final boolean top = view.panelOnTop();
+        final int panelY = top ? 0 : view.height() - view.panelBand();
+        return new int[] {d.tray().networkX(view.width(), top) + PanelTray.speakerWidth() / 2,
+                panelY + DesktopScreen.TASKBAR_H / 2};
+    }
+
+    /**
+     * The desktop-local middle of a part of the open Wi-Fi picker: {@code row}, {@code connect}, {@code field} or
+     * {@code ok} of network {@code index}, or its {@code radio}, {@code settings} or {@code select}; null when none
+     * is up.
+     */
+    @Nullable
+    default int[] wifiPoint(final String part, final int index) {
+        return desktop().wifi().pointOf(part, index);
+    }
+
+    default boolean wifiPickerOpen() {
+        return desktop().wifi().isOpen();
+    }
+
+    /** Whether the machine has a Wi-Fi picker: a Wi-Fi card, on a system that had Wi-Fi of its own. */
+    default boolean wifiOffered() {
+        return desktop().wifi().offered();
+    }
+
+    /** Whether the open picker is asking a password again, the machine having refused the last one. */
+    default boolean wifiRefused() {
+        return desktop().wifi().refused();
+    }
+
+    /** The signal the network icon shows, in percent, or -1 while the machine is on no Wi-Fi. */
+    default int wifiSignalShown() {
+        return desktop().wifiSignal();
+    }
+
+    /** The picker this desktop opens, by the name of its form, or empty on a desktop with none. */
+    default String wifiLook() {
+        final WifiPopupLayout.Look look = desktop().wifi().look();
+        return look == null ? "" : look.name();
+    }
+
+    /** Where the open picker stands: its list, GNOME 3's menu, or a password being asked; by name. */
+    default String wifiStage() {
+        return desktop().wifi().stage().name();
+    }
+
+    /** How many networks the open picker lists. */
+    default int wifiNetworksShown() {
+        return desktop().wifi().shown().size();
     }
 
     /** Screen coordinates of the Start button's centre. */

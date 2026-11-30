@@ -1,0 +1,267 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.program.cli;
+
+import dev.jstech.computers.os.Platform;
+import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * FreeBSD's Wi-Fi at the prompt (computers/docs/design/wireless.md): {@code ifconfig} shows the interfaces, scans with
+ * the card and switches it, and joins an open network by its name; {@code service netif} starts wpa_supplicant on what
+ * {@code /etc/wpa_supplicant.conf} names, which {@code wpa_passphrase} writes.
+ */
+public final class WifiBsdCommands {
+
+    private static final String WLAN = WifiLinuxCommands.WLAN;
+    private static final String WIRED = "em0";
+
+    private WifiBsdCommands() {
+    }
+
+    /** FreeBSD's tools. */
+    public static List<ICliCommand> all() {
+        return List.of(new Ifconfig(), new Service());
+    }
+
+    /** The interfaces, and the card's scan, switch and network name. */
+    @TextHolder
+    static final class Ifconfig implements ICliCommand {
+
+        private static final TextKey SUMMARY = TextKey.of("jsc.cli.wifi.ifconfig.summary",
+                "show the network interfaces, or scan and set the Wi-Fi card");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.wifi.ifconfig.usage",
+                "[interface [up|down] [list scan] [ssid <name>]]");
+        private static final TextKey SHOW = TextKey.of("jsc.cli.wifi.ifconfig.show", "every interface and its state");
+        private static final TextKey SCAN = TextKey.of("jsc.cli.wifi.ifconfig.scan",
+                "bring the card up and list the networks it hears");
+        private static final TextKey NO_INTERFACE = TextKey.of("jsc.cli.wifi.ifconfig.no_interface",
+                "ifconfig: interface %s does not exist");
+        private static final TextKey STATUS = TextKey.of("jsc.cli.wifi.ifconfig.status", "\tstatus: %s");
+        private static final TextKey ACTIVE = TextKey.of("jsc.cli.wifi.ifconfig.active", "active");
+        private static final TextKey NO_CARRIER = TextKey.of("jsc.cli.wifi.ifconfig.no_carrier", "no carrier");
+        private static final TextKey ASSOCIATED = TextKey.of("jsc.cli.wifi.ifconfig.associated", "associated");
+        private static final TextKey SSID = TextKey.of("jsc.cli.wifi.ifconfig.ssid",
+                "\tssid %s channel %s (%s MHz 11g) bssid %s");
+        private static final TextKey NO_SSID = TextKey.of("jsc.cli.wifi.ifconfig.no_ssid",
+                "\tssid \"\" channel 1 (2412 MHz 11g)");
+        private static final String SCAN_ROW = "%-16s %-18s %4s %4s %7s %5s %s";
+
+        @Override public String name() {
+            return "ifconfig";
+        }
+
+        @Override public Text summary() {
+            return SUMMARY.text();
+        }
+
+        @Override public Text usage() {
+            return USAGE.text();
+        }
+
+        @Override public List<Example> examples() {
+            return List.of(new Example("ifconfig", SHOW), new Example("ifconfig wlan0 up list scan", SCAN));
+        }
+
+        @Override public List<String> seeAlso() {
+            return List.of("service", "wpa_passphrase");
+        }
+
+        @Override public CommandGroup group() {
+            return CommandGroup.NETWORK;
+        }
+
+        @Override public CommandScope scope() {
+            return CommandScope.on(Platform.FREEBSD);
+        }
+
+        @Override public void run(final CliContext ctx) {
+            final ICliComputer c = ctx.computer();
+            if (!ctx.hasArgs()) {
+                wired(ctx, c);
+                loopback(ctx);
+                if (c.wifiCard()) {
+                    wireless(ctx, c);
+                }
+                return;
+            }
+            final String device = ctx.arg(0);
+            if (WIRED.equals(device)) {
+                wired(ctx, c);
+                return;
+            }
+            if ("lo0".equals(device)) {
+                loopback(ctx);
+                return;
+            }
+            if (!WLAN.equals(device) || !c.wifiCard()) {
+                ctx.out().error(NO_INTERFACE.with(device));
+                return;
+            }
+            if (ctx.argCount() == 1) {
+                wireless(ctx, c);
+                return;
+            }
+            boolean scan = false;
+            for (int i = 1; i < ctx.argCount(); i++) {
+                switch (ctx.arg(i)) {
+                    case "up" -> c.setWifiRadio(true);
+                    case "down" -> c.setWifiRadio(false);
+                    case "scan" -> scan = true;
+                    case "ssid" -> {
+                        if (i + 1 < ctx.argCount()) {
+                            // An open network joins by its name; one with a key joins through wpa_supplicant.
+                            c.joinWifi(ctx.arg(++i), "");
+                        }
+                    }
+                    default -> {
+                    }
+                }
+            }
+            if (scan && c.wifiRadio()) {
+                ctx.out().line(Text.literal(String.format(Locale.ROOT, SCAN_ROW, "SSID/MESH ID", "BSSID", "CHAN",
+                        "RATE", "S:N", "INT", "CAPS")));
+                for (final ICliWifi.Wifi network : c.wifiInReach()) {
+                    ctx.out().line(Text.literal(String.format(Locale.ROOT, SCAN_ROW, network.name(), network.bssid(),
+                            network.channel(), "54M", WifiLinuxCommands.dbm(network.signal()) + ":-95", "100",
+                            network.secured() ? "EPS  RSN WPA" : "ES")));
+                }
+            }
+        }
+
+        private static void wired(final CliContext ctx, final ICliComputer c) {
+            ctx.out().line(flags(WIRED, true));
+            ctx.out().line(Text.literal("\tether " + ether(c.nodeId(), 0)));
+            final boolean cabled = c.onNetwork() && c.wifiOn() == null;
+            ctx.out().line(STATUS.with(cabled ? ACTIVE.text() : NO_CARRIER.text()));
+        }
+
+        private static void loopback(final CliContext ctx) {
+            ctx.out().line(Text.literal("lo0: flags=8049<UP,LOOPBACK,RUNNING,MULTICAST> metric 0 mtu 16384"));
+            ctx.out().line(Text.literal("\tinet 127.0.0.1 netmask 0xff000000"));
+        }
+
+        private static void wireless(final CliContext ctx, final ICliComputer c) {
+            ctx.out().line(flags(WLAN, c.wifiRadio()));
+            ctx.out().line(Text.literal("\tether " + ether(c.nodeId(), 1)));
+            final ICliWifi.Wifi on = c.wifiOn();
+            if (on == null) {
+                ctx.out().line(NO_SSID);
+            } else {
+                ctx.out().line(SSID.with(on.name(), on.channel(), 2407 + 5 * on.channel(), on.bssid()));
+            }
+            ctx.out().line(STATUS.with(on == null ? NO_CARRIER.text() : ASSOCIATED.text()));
+        }
+
+        /* The line ifconfig opens an interface with: its flags, up or down, as the real one prints them. */
+        private static Text flags(final String name, final boolean up) {
+            return Text.literal(name + ": "
+                    + (up ? "flags=8843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST> metric 0 mtu 1500"
+                    : "flags=8802<BROADCAST,SIMPLEX,MULTICAST> metric 0 mtu 1500"));
+        }
+
+        /* An interface's hardware address, made from the machine's node id: a locally administered one. */
+        private static String ether(final String node, final int index) {
+            final int hash = (node + index).hashCode();
+            return String.format(Locale.ROOT, "02:1a:%02x:%02x:%02x:%02x", hash >>> 24 & 0xFF, hash >>> 16 & 0xFF,
+                    hash >>> 8 & 0xFF, hash & 0xFF);
+        }
+    }
+
+    /** The rc system's scripts, of which this machine keeps netif: the interfaces and wpa_supplicant on them. */
+    @TextHolder
+    static final class Service implements ICliCommand {
+
+        private static final TextKey SUMMARY = TextKey.of("jsc.cli.wifi.service.summary",
+                "start, stop or restart a system service");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.wifi.service.usage",
+                "-l | <script> start|stop|restart [interface]");
+        private static final TextKey LIST = TextKey.of("jsc.cli.wifi.service.list", "the scripts there are");
+        private static final TextKey RESTART = TextKey.of("jsc.cli.wifi.service.restart",
+                "start wpa_supplicant again on what its configuration names");
+        private static final TextKey MISSING = TextKey.of("jsc.cli.wifi.service.missing",
+                "%s does not exist in /etc/rc.d or the local startup directories (/usr/local/etc/rc.d), or is not"
+                        + " executable");
+        private static final TextKey STOPPING = TextKey.of("jsc.cli.wifi.service.stopping",
+                "Stopping wpa_supplicant.");
+        private static final TextKey STARTING = TextKey.of("jsc.cli.wifi.service.starting",
+                "Starting wpa_supplicant.");
+        private static final TextKey NETWORK = TextKey.of("jsc.cli.wifi.service.network",
+                "Starting Network: lo0 em0.");
+        private static final TextKey LINK_UP = TextKey.of("jsc.cli.wifi.service.link_up",
+                "wlan0: link state changed to UP");
+        private static final String NETIF = "netif";
+
+        @Override public String name() {
+            return "service";
+        }
+
+        @Override public Text summary() {
+            return SUMMARY.text();
+        }
+
+        @Override public Text usage() {
+            return USAGE.text();
+        }
+
+        @Override public List<Example> examples() {
+            return List.of(new Example("service -l", LIST), new Example("service netif restart wlan0", RESTART));
+        }
+
+        @Override public List<String> seeAlso() {
+            return List.of("ifconfig", "wpa_passphrase");
+        }
+
+        @Override public CommandGroup group() {
+            return CommandGroup.NETWORK;
+        }
+
+        @Override public CommandScope scope() {
+            return CommandScope.on(Platform.FREEBSD);
+        }
+
+        @Override public void run(final CliContext ctx) {
+            if (ctx.hasArgs() && "-l".equals(ctx.arg(0))) {
+                ctx.out().line(Text.literal(NETIF));
+                return;
+            }
+            if (ctx.argCount() < 2) {
+                ctx.out().error(CliTexts.USAGE.with(name(), USAGE.text()));
+                return;
+            }
+            if (!NETIF.equals(ctx.arg(0))) {
+                ctx.out().error(MISSING.with(ctx.arg(0)));
+                return;
+            }
+            final ICliComputer c = ctx.computer();
+            final String verb = ctx.arg(1);
+            if (!c.wifiCard()) {
+                if (!"stop".equals(verb)) {
+                    ctx.out().line(NETWORK);
+                }
+                return;
+            }
+            if (!"start".equals(verb)) {
+                ctx.out().line(STOPPING);
+                c.setWifiRadio(false);
+            }
+            if ("stop".equals(verb)) {
+                return;
+            }
+            c.setWifiRadio(true);
+            ctx.out().line(STARTING);
+            final ICliComputer.FsResult read = c.readFile(WpaConf.PATH);
+            if (read.ok() && WifiLinuxCommands.joinFromConf(c, read.message().english())) {
+                ctx.out().line(LINK_UP);
+            }
+        }
+    }
+}

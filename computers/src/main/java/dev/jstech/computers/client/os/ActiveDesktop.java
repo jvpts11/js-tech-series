@@ -14,6 +14,7 @@ import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
+import dev.jstech.computers.operation.payload.network.ComputerWifiPayload;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.core.text.GameText;
@@ -289,6 +290,14 @@ public final class ActiveDesktop {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null) {
             desktop.takeVolumes(payload);
+        }
+    }
+
+    /** Routes what the machine's Wi-Fi card has in reach to the open desktop's Wi-Fi picker. */
+    public static void acceptWifi(final ComputerWifiPayload payload) {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null && desktop.host().equals(payload.hostPos())) {
+            desktop.wifi().accept(payload);
         }
     }
 

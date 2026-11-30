@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.audio.SoundOutput;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.client.MonitorFrame;
@@ -120,6 +121,8 @@ final class DesktopState {
     private final PanelTray tray = new PanelTray(this);
     /** The volume control the speaker in that corner opens, in the form this desktop gives it. */
     private final VolumePopup volumePopup = new VolumePopup(this);
+    /** The Wi-Fi picker its network icon, or Quince's AirPort, opens, in the form this desktop gives it. */
+    private final WifiPopup wifiPopup = new WifiPopup(this);
     /** The bars the Linux desktops put their open windows on, and the period panel drawn out of relief. */
     private final LinuxPanels linuxPanels = new LinuxPanels(this);
     /** The Frames systems' two: the classic bottom taskbar, and Frames 11's centered band of icons. */
@@ -649,6 +652,24 @@ final class DesktopState {
         return hostNetworked(host);
     }
 
+    /** Whether the host has a Wi-Fi card, which makes its network icon the Wi-Fi's and opens its picker. */
+    boolean hasWifiCard() {
+        final AbstractComputerBlockEntity computer = hostComputer();
+        return computer != null && computer.clientWifiCard();
+    }
+
+    /** How strong the host's Wi-Fi is, in whole percent, as its block entity tells the client; -1 off Wi-Fi. */
+    int wifiSignal() {
+        final AbstractComputerBlockEntity computer = hostComputer();
+        return computer == null ? -1 : computer.clientWifiSignal();
+    }
+
+    /** Whether the host's Wi-Fi radio is on. */
+    boolean wifiRadio() {
+        final AbstractComputerBlockEntity computer = hostComputer();
+        return computer != null && computer.clientWifiRadio();
+    }
+
     /** The machine's memory as the desktop weighs it, for the meter and its tooltip. */
     DesktopMemory memory() {
         return memory;
@@ -766,6 +787,11 @@ final class DesktopState {
     /** The volume control the speaker on the panel opens. */
     VolumePopup volume() {
         return volumePopup;
+    }
+
+    /** The Wi-Fi picker the network icon on the panel opens. */
+    WifiPopup wifi() {
+        return wifiPopup;
     }
 
     /** The panel's own menu. */
@@ -892,7 +918,7 @@ final class DesktopState {
     boolean menuOrDialogOpen() {
         return start.isOpen() || panelMenu.isOpen() || taskbar.menu().isOpen() || cdeWindowMenu.isOpen()
                 || actionCenter.isOpen() || taskView.isOpen() || notices.popupUp() || power.isOpen()
-                || quinceShell.menuOpen();
+                || quinceShell.menuOpen() || wifiPopup.isOpen();
     }
 
     /** The program whose windows the panel's popup is showing, or null while none is up. */
@@ -1334,6 +1360,14 @@ final class DesktopState {
     void cyclePower(final int action) {
         layouts.powerCycling();
         PacketDistributor.sendToServer(new MachinePowerPayload(host, monitorPos, action));
+    }
+
+    /* The host's block entity on the client, or null when it is not a computer or not loaded. */
+    @Nullable
+    private AbstractComputerBlockEntity hostComputer() {
+        final Level level = Minecraft.getInstance().level;
+        return level != null && level.getBlockEntity(host) instanceof AbstractComputerBlockEntity computer
+                ? computer : null;
     }
 
     /** Whether the computer at {@code pos} is on a data network, as its block entity tells the client. */

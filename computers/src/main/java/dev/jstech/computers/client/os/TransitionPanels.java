@@ -188,6 +188,12 @@ final class TransitionPanels {
         return new int[] {menu[0] + menu[1] / 2, TransitionPanelLayout.BAR_H / 2};
     }
 
+    /** The desktop-local middle of nm-applet's icon on GNOME 2's top panel, just before the speaker. */
+    int[] networkPoint() {
+        final int x = gnome2StatusX(desktop.view().width()) + desktop.tray().networkOffset();
+        return new int[] {x + PanelTray.speakerWidth() / 2, TransitionPanelLayout.BAR_H / 2};
+    }
+
     /** The desktop-local middle of KDE 4's cashew. */
     int[] cashewPoint() {
         final int[] box = cashewBox(desktop.view().width());
@@ -273,7 +279,14 @@ final class TransitionPanels {
             }
         }
         final int speaker = gnome2SpeakerX(sw);
+        // nm-applet's icon stands just before the speaker, and drops its menu of the networks in reach.
+        final int network = gnome2StatusX(sw) + desktop.tray().networkOffset();
+        if (desktop.wifi().offered() && mx >= network - 2 && mx < network + PanelTray.speakerWidth() + 2) {
+            desktop.wifi().toggle(network);
+            return;
+        }
         if (mx >= speaker - 2 && mx < speaker + PanelTray.speakerWidth() + 2) {
+            desktop.wifi().close();
             desktop.volume().toggle();
             return;
         }

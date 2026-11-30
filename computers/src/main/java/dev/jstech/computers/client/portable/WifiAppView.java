@@ -11,6 +11,7 @@ import dev.jstech.computers.operation.payload.portable.PortableActionPayload;
 import dev.jstech.computers.operation.payload.portable.PortableActionPayload.Action;
 import dev.jstech.computers.operation.payload.portable.PortableWifiPayload;
 import dev.jstech.computers.portable.MobileApp;
+import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
@@ -74,13 +75,13 @@ final class WifiAppView implements IMobileAppView {
             return;
         }
         float row = kit.section(c, y + 2, MobileTexts.say(IN_REACH));
-        for (final PortableWifiPayload.Network network : wifi.networks()) {
+        for (final WifiInReach network : wifi.networks()) {
             if (row + kit.rowPitch() > page.bottom() - 12) {
                 break;
             }
             // Its name; what it is, the one it is on said so, and its signal in bars.
             final String said = (network.connected() ? MobileTexts.say(CONNECTED)
-                    : MobileTexts.say(network.secured() ? SECURED : OPEN)) + "  " + bars(network);
+                    : MobileTexts.say(network.secured() ? SECURED : OPEN)) + "  " + "|".repeat(network.bars());
             row = kit.row(c, row, null, network.name(), said,
                     network.connected() ? IAppKit.Tone.GOOD : IAppKit.Tone.DIM,
                     MobileTap.run(() -> pick(page, network)), network.connected());
@@ -93,7 +94,7 @@ final class WifiAppView implements IMobileAppView {
     }
 
     /* A tap on a network: joined at once when it is open or known, its password asked otherwise. */
-    private static void pick(final AppPage page, final PortableWifiPayload.Network network) {
+    private static void pick(final AppPage page, final WifiInReach network) {
         if (network.connected()) {
             return;
         }
@@ -113,7 +114,7 @@ final class WifiAppView implements IMobileAppView {
         final MobileAppState state = page.state();
         final float w = c.width();
         String name = state.wifiAsked();
-        for (final PortableWifiPayload.Network network : wifi.networks()) {
+        for (final WifiInReach network : wifi.networks()) {
             if (network.network().equals(state.wifiAsked())) {
                 name = network.name();
             }
@@ -133,11 +134,5 @@ final class WifiAppView implements IMobileAppView {
             state.closeWifi();
             state.askSoon();
         }));
-    }
-
-    /* The signal as bars, one to four, as a phone draws it. */
-    private static String bars(final PortableWifiPayload.Network network) {
-        final int bars = Math.max(1, Math.min(4, 1 + network.signal() / 26));
-        return "|".repeat(bars);
     }
 }

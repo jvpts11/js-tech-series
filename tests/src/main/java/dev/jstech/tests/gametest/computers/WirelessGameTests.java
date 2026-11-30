@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.AccessPointBlock;
 import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
@@ -19,6 +20,8 @@ import dev.jstech.computers.operation.payload.NodeLink;
 import dev.jstech.computers.operation.payload.network.NetworkPayloads;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.wireless.AccessPointMount;
+import dev.jstech.computers.wireless.NetworkWifi;
+import dev.jstech.computers.wireless.WifiJoin;
 import dev.jstech.computers.wireless.WirelessLink;
 import dev.jstech.computers.wireless.WirelessStandard;
 import dev.jstech.core.cable.CableBlockEntity;
@@ -27,15 +30,20 @@ import dev.jstech.core.jstechseries.energy.SharedEnergy;
 import dev.jstech.core.multipart.MicroShape;
 import dev.jstech.core.multipart.Microblock;
 import dev.jstech.core.multipart.SpaceSlots;
+import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.TestComputerEnergy;
+import dev.jstech.tests.testkit.computers.TestShell;
+import dev.jstech.tests.testkit.computers.TestWifi;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -66,6 +74,12 @@ public final class WirelessGameTests {
     /* The slot after the graphics card's, where a test machine's second card goes. */
     private static final int CARD_SLOT = PersonalComputerBlockEntity.GPU_SLOTS_START + 1;
     private static final int SETTLE = 60;
+    /* A Wi-Fi its Network Manager named and gave a password. */
+    private static final String LAB = "Lab";
+    private static final String KEY = "tin-roof-7";
+    private static final ResourceLocation UBUNTU = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ubuntu");
+    private static final ResourceLocation FREEBSD = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID,
+            "freebsd");
 
     private WirelessGameTests() {
     }
@@ -82,6 +96,7 @@ public final class WirelessGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null
                         && mainframe.networkUuid().equals(point.serving()), "the access point gives the network"))
+                .thenWaitUntil(() -> pick(helper, pc))
                 .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid().equals(pc.networkUuid()),
                         "the computer joins it by Wi-Fi"))
                 .thenExecute(() -> {
@@ -104,6 +119,7 @@ public final class WirelessGameTests {
         final AccessPointBlockEntity point = deskAccessPoint(helper, ComputingModule.LEGACY_ACCESS_POINT.get());
         final PersonalComputerBlockEntity pc = withCard(helper, PC, ComputingModule.WIFI_CARD_STANDARD.get());
         helper.startSequence()
+                .thenWaitUntil(() -> pick(helper, pc))
                 .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null
                         && mainframe.networkUuid().equals(pc.networkUuid()), "the computer joins by Wi-Fi"))
                 .thenExecute(() -> {
@@ -125,6 +141,7 @@ public final class WirelessGameTests {
         deskAccessPoint(helper, ComputingModule.TRANSITION_ACCESS_POINT.get());
         final PersonalComputerBlockEntity pc = withCard(helper, PC, ComputingModule.WIFI_CARD_STANDARD.get());
         helper.startSequence()
+                .thenWaitUntil(() -> pick(helper, pc))
                 .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null
                         && mainframe.networkUuid().equals(pc.networkUuid()), "the computer joins by Wi-Fi"))
                 .thenExecute(() -> {
@@ -141,6 +158,156 @@ public final class WirelessGameTests {
                     helper.assertTrue(wifi != null && wifi.card().equals("standard")
                                     && wifi.accessPoint().equals("transition") && wifi.through().equals(point.name()),
                             "the computer's link is Wi-Fi through it; got " + wifi);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A computer with a card joins only a Wi-Fi picked for it, as a phone does: in reach of an open one it stays off
+     * until its player picks it, and then joins at once.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void computer_joinsOnlyAWifiPickedForIt(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        deskAccessPoint(helper, ComputingModule.TRANSITION_ACCESS_POINT.get());
+        final PersonalComputerBlockEntity pc = withCard(helper, PC, ComputingModule.WIFI_CARD_STANDARD.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!pc.wifiInReach(helper.getLevel()).isEmpty(),
+                        "the card hears the access point's Wi-Fi"))
+                .thenIdle(SETTLE)
+                .thenExecute(() -> helper.assertTrue(pc.networkUuid() == null && pc.knownWifi().isEmpty(),
+                        "an open Wi-Fi nobody picked is not joined"))
+                .thenWaitUntil(() -> pick(helper, pc))
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid().equals(pc.networkUuid()),
+                        "picked, it is joined"))
+                .thenSucceed();
+    }
+
+    /**
+     * A Wi-Fi that asks for its password is joined only with that password; a wrong one is refused and leaves nothing
+     * remembered. Left unticked, Connect automatically joins it for this run alone, keeping nothing.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void computer_joinsASecuredWifiOnlyWithItsPassword(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        deskAccessPoint(helper, ComputingModule.TRANSITION_ACCESS_POINT.get());
+        final PersonalComputerBlockEntity pc = withCard(helper, PC, ComputingModule.WIFI_CARD_STANDARD.get());
+        final ServerLevel level = helper.getLevel();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null
+                        && !pc.wifiInReach(level).isEmpty(), "the card hears the Wi-Fi"))
+                .thenExecute(() -> {
+                    final NetworkUuid network = mainframe.networkUuid();
+                    NetworkWifi.set(level.getServer(), network, LAB, KEY, true);
+                    helper.assertTrue(pc.joinWifi(level, network, "wrong", true) == WifiJoin.REFUSED
+                            && pc.knownWifi().isEmpty(), "a wrong password is refused and nothing is kept");
+                    helper.assertTrue(pc.joinWifi(level, network, KEY, false) == WifiJoin.JOINED
+                            && pc.knownWifi().isEmpty(), "unticked, it joins with nothing kept");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid().equals(pc.networkUuid()),
+                        "it is on the network for this run"))
+                .thenExecute(() -> helper.assertTrue(pc.joinWifi(level, mainframe.networkUuid(), KEY, true)
+                        == WifiJoin.JOINED && pc.knownWifi().size() == 1, "ticked, the network is kept"))
+                .thenSucceed();
+    }
+
+    /** Its radio switched off, a computer leaves its Wi-Fi and hears none; on again, it joins it by itself. */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void computer_radioOffLeavesItsWifi(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        deskAccessPoint(helper, ComputingModule.TRANSITION_ACCESS_POINT.get());
+        final PersonalComputerBlockEntity pc = withCard(helper, PC, ComputingModule.WIFI_CARD_STANDARD.get());
+        helper.startSequence()
+                .thenWaitUntil(() -> pick(helper, pc))
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid().equals(pc.networkUuid()),
+                        "it joins"))
+                .thenExecute(() -> pc.setWifiRadio(false))
+                .thenWaitUntil(() -> helper.assertTrue(pc.networkUuid() == null
+                        && pc.wifiInReach(helper.getLevel()).isEmpty(), "off, it leaves and hears nothing"))
+                .thenExecute(() -> pc.setWifiRadio(true))
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid().equals(pc.networkUuid()),
+                        "on again, it joins the network it knows by itself"))
+                .thenSucceed();
+    }
+
+    /** Linux's nmcli lists the Wi-Fi in reach by its name and joins it with its password, refusing a wrong one. */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void nmcli_listsTheWifiAndJoinsItWithItsPassword(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        deskAccessPoint(helper, ComputingModule.TRANSITION_ACCESS_POINT.get());
+        final PersonalComputerBlockEntity pc = withCard(helper, PC, ComputingModule.WIFI_CARD_STANDARD.get(), UBUNTU);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null && pc.isRunning()
+                        && !pc.wifiInReach(helper.getLevel()).isEmpty(), "the card hears the Wi-Fi"))
+                .thenExecute(() -> {
+                    NetworkWifi.set(helper.getLevel().getServer(), mainframe.networkUuid(), LAB, KEY, true);
+                    helper.assertTrue(TestShell.says(TestShell.shell(helper, pc, "nmcli dev wifi list"), LAB),
+                            "nmcli lists the Wi-Fi by its name");
+                    helper.assertTrue(TestShell.says(TestShell.shell(helper, pc,
+                            "nmcli dev wifi connect " + LAB + " password wrong"), "Secrets were required"),
+                            "a wrong password is refused as NetworkManager refuses it");
+                    helper.assertTrue(TestShell.says(TestShell.shell(helper, pc,
+                            "nmcli dev wifi connect " + LAB + " password " + KEY), "successfully activated"),
+                            "the right one joins it");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid().equals(pc.networkUuid()),
+                        "the computer is on the network"))
+                .thenSucceed();
+    }
+
+    /**
+     * FreeBSD joins as the real one does: wpa_passphrase writes the network's key into /etc/wpa_supplicant.conf, and
+     * service netif starts wpa_supplicant on what the file names.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void freebsd_netifJoinsWhatWpaPassphraseWrote(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        deskAccessPoint(helper, ComputingModule.TRANSITION_ACCESS_POINT.get());
+        final PersonalComputerBlockEntity pc = withCard(helper, PC, ComputingModule.WIFI_CARD_STANDARD.get(), FREEBSD);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null && pc.isRunning()
+                        && !pc.wifiInReach(helper.getLevel()).isEmpty(), "the card hears the Wi-Fi"))
+                .thenExecute(() -> {
+                    NetworkWifi.set(helper.getLevel().getServer(), mainframe.networkUuid(), LAB, KEY, true);
+                    TestShell.shell(helper, pc, "wpa_passphrase " + LAB + " " + KEY + " >> /etc/wpa_supplicant.conf");
+                    helper.assertTrue(TestShell.says(TestShell.shell(helper, pc, "service netif restart wlan0"),
+                            "link state changed to UP"), "netif joins the network the file names");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid().equals(pc.networkUuid()),
+                        "the computer is on the network"))
+                .thenSucceed();
+    }
+
+    /**
+     * Frames' netsh joins only a network the machine keeps a profile of, as the real one does; Frames XP's netsh has
+     * no wlan context at all.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void netsh_joinsOnlyANetworkTheMachineKeeps(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = network(helper);
+        deskAccessPoint(helper, ComputingModule.TRANSITION_ACCESS_POINT.get());
+        final PersonalComputerBlockEntity pc = withCard(helper, PC, ComputingModule.WIFI_CARD_STANDARD.get());
+        final PersonalComputerBlockEntity xp = withCard(helper, new BlockPos(7, 2, 8),
+                ComputingModule.WIFI_CARD_STANDARD.get(), TestWorldBuilder.LEGACY_DESKTOP_OS);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null && pc.isRunning()
+                        && xp.isRunning() && !pc.wifiInReach(helper.getLevel()).isEmpty(), "the card hears the Wi-Fi"))
+                .thenExecute(() -> {
+                    final String name = pc.wifiInReach(helper.getLevel()).getFirst().name();
+                    helper.assertTrue(TestShell.says(TestShell.shell(helper, pc, "netsh wlan connect name=" + name),
+                            "There is no profile"), "a network new to the machine has no profile");
+                    helper.assertTrue(TestShell.says(TestShell.shell(helper, xp, "netsh wlan show networks"),
+                            "was not found"), "Frames XP's netsh has no wlan");
+                })
+                .thenWaitUntil(() -> pick(helper, pc))
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid().equals(pc.networkUuid()),
+                        "picked from the tray, it is joined"))
+                .thenExecute(() -> {
+                    final String name = pc.wifiInReach(helper.getLevel()).getFirst().name();
+                    helper.assertTrue(TestShell.says(TestShell.shell(helper, pc, "netsh wlan show profiles"), name),
+                            "the machine now keeps its profile");
+                    helper.assertTrue(TestShell.says(TestShell.shell(helper, pc, "netsh wlan connect name=" + name),
+                            "completed successfully"), "and netsh joins it");
                 })
                 .thenSucceed();
     }
@@ -296,10 +463,23 @@ public final class WirelessGameTests {
         return TestWorldBuilder.forGameTest(helper).blockEntity(ACCESS_POINT, AccessPointBlockEntity.class);
     }
 
+    /* Its player picks the Wi-Fi in reach once, as on its system's network icon; fails until there is one. */
+    private static void pick(final GameTestHelper helper, final PersonalComputerBlockEntity pc) {
+        helper.assertTrue(TestWifi.pickInReach(helper.getLevel(), pc),
+                "the computer's player picks the Wi-Fi in reach");
+    }
+
     /* A running Personal Computer with {@code card} in its slot after the graphics card's. */
     private static PersonalComputerBlockEntity withCard(final GameTestHelper helper, final BlockPos at,
                                                         final Item card) {
-        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(at);
+        return withCard(helper, at, card, TestWorldBuilder.DESKTOP_OS);
+    }
+
+    /* The same, running {@code os}. */
+    private static PersonalComputerBlockEntity withCard(final GameTestHelper helper, final BlockPos at,
+                                                        final Item card, final ResourceLocation os) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(at,
+                os);
         pc.getHardware().setStackInSlot(CARD_SLOT, new ItemStack(card));
         return pc;
     }

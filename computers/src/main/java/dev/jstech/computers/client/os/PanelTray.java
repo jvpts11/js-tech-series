@@ -13,6 +13,7 @@ import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.power.UpsRating;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.power.UpsTexts;
+import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -222,7 +223,11 @@ final class PanelTray {
             drawBattery(g, x, iconY, ups, textColor);
         }
         final int at = x + batteryRoom();
-        drawNetworkIcon(g, at, iconY, desktop.onNetwork(), textColor);
+        if (desktop.hasWifiCard() && (desktop.wifiSignal() >= 0 || !desktop.onNetwork())) {
+            drawWifiIcon(g, at, iconY, desktop.wifiSignal(), textColor);
+        } else {
+            drawNetworkIcon(g, at, iconY, desktop.onNetwork(), textColor);
+        }
         speaker(g, at + ICON + GAP, iconY, textColor, desktop.soundMuted());
         drawRamBar(g, at + 2 * (ICON + GAP), panelY + (DesktopScreen.TASKBAR_H - RAM_BAR_H) / 2);
         int next = at + 2 * (ICON + GAP) + RAM_BAR_W + GAP;
@@ -289,6 +294,11 @@ final class PanelTray {
         return batteryRoom() + ICON + GAP;
     }
 
+    /** How far into the status group the network icon stands: after the UPS's battery, when there is one. */
+    int networkOffset() {
+        return batteryRoom();
+    }
+
     /** How wide the speaker is. */
     static int speakerWidth() {
         return ICON;
@@ -302,6 +312,17 @@ final class PanelTray {
     /** Whether a desktop-local point is on the speaker of the panel whose band starts at {@code panelY}. */
     boolean onSpeaker(final double mx, final double my, final int sw, final int panelY, final boolean topBar) {
         final int x = speakerX(sw, topBar);
+        return mx >= x - 2 && mx < x + ICON + 2 && my >= panelY && my < panelY + DesktopScreen.TASKBAR_H;
+    }
+
+    /** Where the network icon stands: just before the speaker. */
+    int networkX(final int sw, final boolean topBar) {
+        return speakerX(sw, topBar) - speakerOffset() + networkOffset();
+    }
+
+    /** Whether a desktop-local point is on the network icon of the panel whose band starts at {@code panelY}. */
+    boolean onNetwork(final double mx, final double my, final int sw, final int panelY, final boolean topBar) {
+        final int x = networkX(sw, topBar);
         return mx >= x - 2 && mx < x + ICON + 2 && my >= panelY && my < panelY + DesktopScreen.TASKBAR_H;
     }
 
@@ -350,6 +371,25 @@ final class PanelTray {
     private static void drawNetworkIcon(final GuiGraphics g, final int x, final int y, final boolean up,
                                         final int textColor) {
         tinted(g, NETWORK, x, y, up ? textColor : faded(textColor));
+        if (!up) {
+            Draw.blended(() -> g.blit(OFFLINE, x + ICON - BADGE, y + ICON - BADGE, 0.0F, 0.0F, BADGE, BADGE, BADGE,
+                    BADGE));
+        }
+    }
+
+    /**
+     * The network icon of a machine off a cable with a Wi-Fi card (computers/docs/design/wireless.md): four bars
+     * rising, as many lit as its signal reaches; faded and badged while it is on no Wi-Fi, which a click on it lets it
+     * pick.
+     */
+    private static void drawWifiIcon(final GuiGraphics g, final int x, final int y, final int signal,
+                                     final int textColor) {
+        final boolean up = signal >= 0;
+        final int lit = up ? WifiInReach.barsOf(signal) : 0;
+        for (int i = 0; i < 4; i++) {
+            final int h = 3 + i * 2;
+            g.fill(x + 1 + i * 2, y + ICON - h, x + 2 + i * 2, y + ICON, i < lit ? textColor : faded(textColor));
+        }
         if (!up) {
             Draw.blended(() -> g.blit(OFFLINE, x + ICON - BADGE, y + ICON - BADGE, 0.0F, 0.0F, BADGE, BADGE, BADGE,
                     BADGE));

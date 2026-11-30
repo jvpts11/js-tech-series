@@ -22,7 +22,7 @@ import java.util.Locale;
  * commands reach. Every effecting call returns an {@link OpResult} describing what happened, never throwing for an
  * ordinary failure (unknown item, no network), so commands can print a clean message.
  */
-public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliOperations, ICliPackages,
+public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliWifi, ICliOperations, ICliPackages,
         ICliInstallation, ICliConfig, ICliRemote, ICliProcesses, ICliSystems {
 
     /**

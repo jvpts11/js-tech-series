@@ -10,20 +10,17 @@ package dev.jstech.computers.portable;
 import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.operation.payload.portable.PortableWifiPayload;
 import dev.jstech.computers.registry.ComputingComponents;
-import dev.jstech.computers.wireless.AccessPoints;
 import dev.jstech.computers.wireless.KnownWifi;
-import dev.jstech.computers.wireless.NetworkWifi;
+import dev.jstech.computers.wireless.WifiInReach;
+import dev.jstech.computers.wireless.WifiReach;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -50,16 +47,7 @@ public final class PortableWifi {
     @Nullable
     public static AccessPointBlockEntity knownInReach(final ServerLevel level, final BlockPos pos,
                                                       final ItemStack stack) {
-        final List<KnownWifi> known = stack.getOrDefault(ComputingComponents.KNOWN_WIFI.get(), List.of());
-        if (known.isEmpty()) {
-            return null;
-        }
-        for (final AccessPointBlockEntity point : AccessPoints.reaching(level, pos)) {
-            if (knows(level.getServer(), known, point.serving())) {
-                return point;
-            }
-        }
-        return null;
+        return WifiReach.knownInReach(level, pos, known(stack));
     }
 
     /** Tells the player's game the Wi-Fi networks in reach of the device, when that changed or {@code always}. */
@@ -76,73 +64,30 @@ public final class PortableWifi {
     static void join(final ServerPlayer player, final ServerLevel level, final ItemStack stack,
                      final PortableModel model, final UUID device, final String network, final String password) {
         final NetworkUuid wanted = NetworkUuid.parse(network).orElse(null);
-        if (wanted == null || AccessPoints.reaching(level, player.blockPosition()).stream()
-                .noneMatch(point -> wanted.equals(point.serving()))) {
+        if (wanted == null || !WifiReach.reachable(level, player.blockPosition(), wanted)) {
             return;
         }
-        final MinecraftServer server = level.getServer();
-        final List<KnownWifi> known = new ArrayList<>(stack.getOrDefault(ComputingComponents.KNOWN_WIFI.get(),
-                List.of()));
-        final String given = password.isEmpty() ? keptPassword(known, network) : password;
-        if (!NetworkWifi.of(server, wanted).lets(given)) {
+        final List<KnownWifi> known = known(stack);
+        final String opening = WifiReach.opening(level.getServer(), known, wanted, password);
+        if (opening == null) {
             send(player, new PortableWifiPayload(device, inReach(level, player.blockPosition(), stack), network),
                     true);
             return;
         }
-        // The one picked last comes first: it is the one joined when several known ones are in reach.
-        known.removeIf(one -> one.network().equals(network));
-        known.addFirst(new KnownWifi(network, given));
-        while (known.size() > KnownWifi.MOST) {
-            known.removeLast();
-        }
-        stack.set(ComputingComponents.KNOWN_WIFI.get(), List.copyOf(known));
+        stack.set(ComputingComponents.KNOWN_WIFI.get(), WifiReach.remembered(known, network, opening));
         Portables.join(level, player, stack, model, device, level.getGameTime());
         tell(player, level, stack, device, true);
     }
 
     /* Every Wi-Fi network in reach of {@code pos}, once each, the strongest first. */
-    private static List<PortableWifiPayload.Network> inReach(final ServerLevel level, final BlockPos pos,
-                                                            final ItemStack stack) {
-        final MinecraftServer server = level.getServer();
-        final List<KnownWifi> known = stack.getOrDefault(ComputingComponents.KNOWN_WIFI.get(), List.of());
+    private static List<WifiInReach> inReach(final ServerLevel level, final BlockPos pos, final ItemStack stack) {
         final PortableLink link = stack.get(ComputingComponents.PORTABLE_LINK.get());
-        final Map<NetworkUuid, PortableWifiPayload.Network> out = new LinkedHashMap<>();
-        for (final AccessPointBlockEntity point : AccessPoints.reaching(level, pos)) {
-            final NetworkUuid network = point.serving();
-            if (network == null || out.containsKey(network)) {
-                continue;
-            }
-            final NetworkWifi.Wifi wifi = NetworkWifi.of(server, network);
-            final boolean connected = link != null && link.network().equals(ShortId.of(network.asString()));
-            out.put(network, new PortableWifiPayload.Network(network.asString(), wifi.name(), wifi.asks(),
-                    point.signalPercent(pos), knows(server, known, network), connected));
-        }
-        return List.copyOf(out.values());
+        return WifiReach.inReach(level, pos, known(stack),
+                network -> link != null && link.network().equals(ShortId.of(network.asString())));
     }
 
-    /* Whether the device knows the Wi-Fi of {@code network} with a password that still opens it. */
-    private static boolean knows(final MinecraftServer server, final List<KnownWifi> known,
-                                 @Nullable final NetworkUuid network) {
-        if (network == null) {
-            return false;
-        }
-        final String id = network.asString();
-        for (final KnownWifi one : known) {
-            if (one.network().equals(id)) {
-                return NetworkWifi.of(server, network).lets(one.password());
-            }
-        }
-        return false;
-    }
-
-    /* The password the device keeps for {@code network}; empty for none. */
-    private static String keptPassword(final List<KnownWifi> known, final String network) {
-        for (final KnownWifi one : known) {
-            if (one.network().equals(network)) {
-                return one.password();
-            }
-        }
-        return "";
+    private static List<KnownWifi> known(final ItemStack stack) {
+        return stack.getOrDefault(ComputingComponents.KNOWN_WIFI.get(), List.of());
     }
 
     private static void send(final ServerPlayer player, final PortableWifiPayload payload, final boolean always) {

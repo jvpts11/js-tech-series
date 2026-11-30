@@ -109,6 +109,9 @@ import dev.jstech.computers.storage.DiskCorruption;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.wireless.KnownWifi;
+import dev.jstech.computers.wireless.WifiInReach;
+import dev.jstech.computers.wireless.WifiJoin;
 import dev.jstech.computers.wireless.WirelessLink;
 import dev.jstech.core.audio.IAudioHost;
 import dev.jstech.core.audio.LoopRequest;
@@ -1683,6 +1686,60 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             }
         }
         return null;
+    }
+
+    /**
+     * Every Wi-Fi network in reach of its Wi-Fi card, the strongest first, the one it is on marked, as its system's
+     * Wi-Fi picker lists them (computers/docs/design/wireless.md); none without a card.
+     */
+    public List<WifiInReach> wifiInReach(final ServerLevel level) {
+        return wifiCard() == null ? List.of() : attachment.wifiInReach(level);
+    }
+
+    /**
+     * Joins its Wi-Fi card to the Wi-Fi of {@code network} with {@code password}, as its system's picker or a command
+     * does. When {@code remember} it joins that network by itself from then on whenever it is in reach; otherwise for
+     * as long as it stays loaded.
+     */
+    public WifiJoin joinWifi(final ServerLevel level, final NetworkUuid network, final String password,
+                             final boolean remember) {
+        return attachment.joinWifi(level, network, password, remember);
+    }
+
+    /** The Wi-Fi networks its system was joined to and remembers, the one picked last first. */
+    public List<KnownWifi> knownWifi() {
+        return attachment.knownWifi();
+    }
+
+    /** The Wi-Fi network it is on, by its id, or null when it is on none or on a cable. */
+    @Nullable
+    public NetworkUuid wifiNetwork() {
+        return attachment.wifiNetwork();
+    }
+
+    /** Whether its Wi-Fi radio is on, which its system's picker or a command switches. */
+    public boolean wifiRadio() {
+        return attachment.wifiRadio();
+    }
+
+    /** Switches its Wi-Fi radio on or off; off, it leaves its Wi-Fi at once and joins none. */
+    public void setWifiRadio(final boolean on) {
+        attachment.setWifiRadio(on);
+    }
+
+    /** On the client: whether its Wi-Fi radio is on. */
+    public boolean clientWifiRadio() {
+        return attachment.clientWifiRadio();
+    }
+
+    /** On the client: how strong its Wi-Fi is, in whole percent, which its network icon shows; -1 off Wi-Fi. */
+    public int clientWifiSignal() {
+        return attachment.clientWifiSignal();
+    }
+
+    /** On the client: whether it has a Wi-Fi card, whose icon its network icon becomes off a cable. */
+    public boolean clientWifiCard() {
+        return attachment.clientWifiCard();
     }
 
     /** How it is on its network by Wi-Fi, or null when it is on a cable or on none. */

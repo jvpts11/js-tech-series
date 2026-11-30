@@ -21,6 +21,7 @@ import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.computers.os.boot.BootMenu;
 import dev.jstech.computers.os.defrag.DefragLook;
 import dev.jstech.computers.printer.PrintLayout;
+import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -67,6 +68,7 @@ class LayoutAuditTest {
             "InstallerLayout",
             "BootSequenceLayout", "QuinceStartLayout", "FirmwareLayout", "SettingsLayout", "StudioPropertiesLayout",
             "NetworkServicesLayout", "NetworkWirelessLayout", "NetworkLinksLayout", "NetworkEventLogLayout",
+            "WifiPopupLayout",
             "PrinterLayout", "DockLayout",
             "PrintedPaperLayout", "ScannerLayout", "ExtendedCdDriveLayout",
             "WorkshopLayout", "UpdateWindowLayout", "NextgreStudioLayout", "ProphetConsoleLayout",
@@ -91,6 +93,12 @@ class LayoutAuditTest {
 
         static AuditCase onTheGlass(final String label, final GuiLayout layout) {
             return new AuditCase(label, layout, true, MonitorGlass.WIDTH, MonitorGlass.HEIGHT);
+        }
+
+        /* Drawn on a desktop: held to the desktop as big as the glass shows it at {@code scalePercent}. */
+        static AuditCase onTheDesktop(final String label, final GuiLayout layout, final int scalePercent) {
+            return new AuditCase(label, layout, true, MonitorGlass.WIDTH * 100 / scalePercent,
+                    MonitorGlass.HEIGHT * 100 / scalePercent);
         }
     }
 
@@ -448,6 +456,27 @@ class LayoutAuditTest {
                 NetworkServicesLayout.DEFAULT_CONTENT_W, 16, 32, 2, new int[] {84, 44, 72}, 64), false));
         c.add(new AuditCase("NetworkServicesLayout(narrowest)", NetworkServicesLayout.layout(
                 NetworkServicesLayout.MIN_CONTENT_W, 3, 2, 2, new int[] {84, 44, 72}, 64), false));
+        // Every system's Wi-Fi picker, on its desktop at the size the system draws it: none listed, the most, a row
+        // opened and the password asked in it.
+        for (final WifiPopupLayout.Look look : WifiPopupLayout.Look.values()) {
+            final int scale = look == WifiPopupLayout.Look.AIRPORT_CLASSIC || look == WifiPopupLayout.Look.MENU_EXTRA
+                    || look == WifiPopupLayout.Look.QUINCEOS ? ComputerSettings.QUINCE_SCALE
+                    : ComputerSettings.DEFAULT_SCALE;
+            for (final int networks : new int[] {0, WifiPopupLayout.MOST_SHOWN}) {
+                c.add(AuditCase.onTheDesktop("WifiPopupLayout(" + look + ", " + networks + ")",
+                        WifiPopupLayout.list(look, networks, -1, false).toGuiLayout(), scale));
+            }
+            c.add(AuditCase.onTheDesktop("WifiPopupLayout(" + look + ", opened)",
+                    WifiPopupLayout.list(look, WifiPopupLayout.MOST_SHOWN, 0, false).toGuiLayout(), scale));
+            c.add(AuditCase.onTheDesktop("WifiPopupLayout(" + look + ", keying)",
+                    WifiPopupLayout.list(look, WifiPopupLayout.MOST_SHOWN, 0, true).toGuiLayout(), scale));
+            if (!look.inlineKey()) {
+                c.add(AuditCase.onTheDesktop("WifiPopupLayout(" + look + ", dialog)",
+                        WifiPopupLayout.dialog(look).toGuiLayout(), scale));
+            }
+        }
+        c.add(AuditCase.onTheDesktop("WifiPopupLayout(system menu)", WifiPopupLayout.systemMenu().toGuiLayout(),
+                ComputerSettings.DEFAULT_SCALE));
         c.add(new AuditCase("NetworkWirelessLayout(default)", NetworkWirelessLayout.layout(
                 NetworkServicesLayout.DEFAULT_CONTENT_W, 64, 56, 130), false));
         c.add(new AuditCase("NetworkWirelessLayout(narrowest)", NetworkWirelessLayout.layout(

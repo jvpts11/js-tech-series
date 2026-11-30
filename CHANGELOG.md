@@ -2837,8 +2837,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   take their cables through it, and come off with the block they are fixed to.
 - (Computers) The Wi-Fi cards, one for each era from the Legacy on (PCI, then PCI Express), for the Personal, Crafting
   and Cluster Management Computers alone, their antennas standing out of the computer's back. A computer with one and
-  no cable joins the network through the nearest access point that reaches it, at the speed of the older of the card
-  and the access point (4, 16, 64 and 128 items a tick), and its copies of files and songs go no faster. The Network
+  no cable joins the network through an access point that reaches it, on the Wi-Fi picked for it in its system, at the
+  speed of the older of the card and the access point (4, 16, 64 and 128 items a tick), and its copies of files and
+  songs go no faster. The Network
   Manager lists each access point as an ACCESS POINT node on its cable and counts them on its Hardware tab, shows a
   computer's link as Wi-Fi, in a colour and dashes of its own on the Map, and says which end sets its speed for the
   computer picked.
@@ -4482,6 +4483,19 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   or a tablet joins only a Wi-Fi its player picked on its Wi-Fi page, opened from its settings on Frames Pocket, qOS
   and Droidix alike, giving the password once; from then on it joins it by itself whenever it is in reach, until the
   password changes. Its settings name the Wi-Fi it is on.
+- (Computers) Each system's own Wi-Fi picker: a computer with a Wi-Fi card joins only a Wi-Fi picked in its system,
+  as a phone does, and from then on by itself whenever it is in reach. Its network icon opens the picker its real
+  system had: Frames XP's Wireless Network Connection with the key asked twice, Frames 7's list over the tray and its
+  Connect to a Network, Frames 10's dark flyout with its quick tiles and Frames 11's list, both asking the key in the
+  network's row; GNOME 2's nm-applet menu and its dialog, GNOME 3's system menu, Wi-Fi Networks and its dialogs over
+  the dimmed screen, KDE 4's Network Management, Plasma's Networks applet and Cinnamon's network applet; a fan in
+  Quince OS X's menu bar opens its AirPort menu, called Wi-Fi on the flat face and on quinceOS, and Quince OS 9's
+  AirPort, with its Choose network pop-up and its signal meter, is in the Apple menu. Each switches the radio, and a
+  box such as Connect automatically, left unticked, joins for this time only. On a Wi-Fi, the network icon shows the
+  signal in bars. At the prompt: nmcli on Linux from the Transition on; iwlist, iwconfig, wpa_passphrase and
+  wpa_supplicant on the Legacy's Linux, the key written into /etc/wpa_supplicant.conf; ifconfig, wpa_passphrase and
+  service netif on FreeBSD; and netsh wlan on Frames from 7 on, which joins a network the machine keeps a profile of.
+  Frames 95, KDE 2, GNOME 1, CDE, MC-DOS and the Quince System, which had no Wi-Fi of their own, leave a card unused.
 - (Computers) Quince's WAN Gateway Computer, from the Transition on: the gateway in Quince's brushed aluminium, taking
   Quince's logic board for the Mainframe of its era. And Quince's displays, one for each era from the Legacy on: the
   tube in clear graphite plastic, the aluminium-framed panel, the black glass to its rim and the hairline bezel. Each

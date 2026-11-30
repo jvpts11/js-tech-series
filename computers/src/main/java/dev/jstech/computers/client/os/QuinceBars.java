@@ -34,11 +34,25 @@ public final class QuinceBars {
     public static final int DOCK_H = 21;
     /** How far apart the Dock's icons are. */
     public static final int DOCK_PITCH = 20;
+    /** How wide the Wi-Fi fan in the bar is. */
+    public static final int FAN_W = 9;
+    /** No Wi-Fi fan in the bar: a machine with no card, or a face without one. */
+    public static final int NO_FAN = -1;
     /** How wide the fruit's menu title is, from the bar's left. */
     private static final int FRUIT_W = 20;
     private static final int TEXT_Y = 2;
+    /* The room around the fan that lights while its menu is down. */
+    private static final int FAN_PAD = 4;
 
     private QuinceBars() {
+    }
+
+    /** The menu bar with no Wi-Fi fan in it: the installer's, the recovery's, a machine with no Wi-Fi card. */
+    public static List<int[]> menuBar(final GuiGraphics g, final Font font, final QuinceLook look, final int x,
+                                      final int y, final int w, final String app,
+                                      @Nullable final ResourceLocation appIcon, final String iconSet,
+                                      final List<String> menus, final String clock, final int open) {
+        return menuBar(g, font, look, x, y, w, app, appIcon, iconSet, menus, clock, open, NO_FAN, false);
     }
 
     /**
@@ -52,11 +66,15 @@ public final class QuinceBars {
      * @param iconSet  the set the icon is drawn from
      * @param clock    the time at the right, empty on the Quince System, which had no clock there
      * @param open     which title is open, its index in the answer, or -1 for none
+     * @param fanBars  the Wi-Fi fan left of the clock (computers/docs/design/wireless.md): {@link #NO_FAN} for none,
+     *                 0 while the machine is on no Wi-Fi, or the bars its signal lights
+     * @param fanOpen  whether the fan's menu is down, which lights it
      */
     public static List<int[]> menuBar(final GuiGraphics g, final Font font, final QuinceLook look, final int x,
                                       final int y, final int w, final String app,
                                       @Nullable final ResourceLocation appIcon, final String iconSet,
-                                      final List<String> menus, final String clock, final int open) {
+                                      final List<String> menus, final String clock, final int open,
+                                      final int fanBars, final boolean fanOpen) {
         final QuinceLook.Colours c = look.colours();
         final List<int[]> titles = new ArrayList<>();
         switch (look) {
@@ -95,7 +113,9 @@ public final class QuinceBars {
             at += aw + 12;
         }
         // The menus stop short of the clock and what stands at the right, as many as fit before them.
-        final int limit = rightStart(font, look, x, w, app, appIcon, clock) - gap;
+        final boolean fan = fanBars != NO_FAN && look.lights();
+        final int limit = (fan ? fanX(font, x, w, clock) - FAN_PAD : rightStart(font, look, x, w, app, appIcon, clock))
+                - gap;
         for (final String menu : menus) {
             final int mw = font.width(menu);
             if (at + mw > limit) {
@@ -111,7 +131,27 @@ public final class QuinceBars {
             at += mw + gap;
         }
         right(g, font, look, x, y, w, app, appIcon, iconSet, clock);
+        if (fan) {
+            final int fx = fanX(font, x, w, clock);
+            if (fanOpen) {
+                g.fill(fx - FAN_PAD, y, fx + FAN_W + FAN_PAD, y + BAR_H - 1, c.hot());
+            }
+            final int ink = fanOpen ? c.hotInk() : c.barInk();
+            WifiArt.fan(g, fx, y + 3, Math.max(1, fanBars), ink, fanBars == 0 ? c.dim() : fanOpen ? ink : c.dim());
+        }
         return titles;
+    }
+
+    /** Where the Wi-Fi fan stands in a bar {@code w} wide from {@code x}: just left of the clock. */
+    public static int fanX(final Font font, final int x, final int w, final String clock) {
+        return x + w - 22 - font.width(clock) - 2 * FAN_PAD - FAN_W;
+    }
+
+    /** Whether {@code (mx, my)} is on the Wi-Fi fan of a bar {@code w} wide from {@code x}. */
+    public static boolean onFan(final Font font, final int x, final int w, final String clock, final double mx,
+                                final double my) {
+        final int fx = fanX(font, x, w, clock);
+        return my >= 0 && my < BAR_H && mx >= fx - FAN_PAD && mx < fx + FAN_W + FAN_PAD;
     }
 
     /**

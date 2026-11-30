@@ -54,6 +54,7 @@ import dev.jstech.computers.operation.payload.interactor.ItemInfoPayloads;
 import dev.jstech.computers.operation.payload.interactor.NetworkInteractorPayloads;
 import dev.jstech.computers.operation.payload.iql.IqlPayloads;
 import dev.jstech.computers.operation.payload.machine.MachinePayloads;
+import dev.jstech.computers.operation.payload.network.ComputerWifiPayloads;
 import dev.jstech.computers.operation.payload.network.NetworkEventPayloads;
 import dev.jstech.computers.operation.payload.network.NetworkPayloads;
 import dev.jstech.computers.operation.payload.network.NetworkServicesPayloads;
@@ -134,6 +135,7 @@ public final class ComputingPayloads {
         NetworkPayloads.register(registrar);
         NetworkServicesPayloads.register(registrar);
         NetworkWirelessPayloads.register(registrar);
+        ComputerWifiPayloads.register(registrar);
         NetworkEventPayloads.register(registrar);
         MachinePayloads.register(registrar);
         FirmwarePayloads.register(registrar);

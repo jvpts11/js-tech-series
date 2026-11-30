@@ -206,6 +206,10 @@ final class DesktopInput {
         if (desktop.notices().popupUp()) {
             return true;
         }
+        // The Wi-Fi picker takes the typing while it asks a password, or while Plasma's search has it.
+        if (desktop.wifi().isOpen() && desktop.wifi().typed(c)) {
+            return true;
+        }
         final DeskFiles files = desktop.fileActions();
         // A desktop-icon rename captures typing before any window, until the name is as long as it may be.
         if (files.isRenaming() && c >= 32 && c != 127 && c != '/' && c != '\\' && files.type(c)) {
@@ -233,7 +237,7 @@ final class DesktopInput {
             return true;
         }
         if (notices.popupUp() || power.isOpen() || desktop.deskMenu().isOpen() || desktop.taskbar().menu().isOpen()
-                || desktop.fileActions().isRenaming() || desktop.start().isOpen()) {
+                || desktop.fileActions().isRenaming() || desktop.start().isOpen() || desktop.wifi().isOpen()) {
             return screen.keyPressed(key, scanCode, modifiers);
         }
         final DesktopWindow w = desktop.wm().focused();
@@ -244,6 +248,9 @@ final class DesktopInput {
     Click key(final int key, final int scanCode, final int modifiers) {
         // A modal dialog swallows every key; Enter or Escape dismisses it, and nothing leaks behind it.
         if (desktop.notices().keyPopup(key, scanCode, modifiers)) {
+            return Click.TAKEN;
+        }
+        if (desktop.wifi().isOpen() && desktop.wifi().keyPressed(key)) {
             return Click.TAKEN;
         }
         final VolumePopup volume = desktop.volume();
@@ -351,6 +358,11 @@ final class DesktopInput {
         if (desktop.player() != null && desktop.playerShell().menuOpen()) {
             return desktop.playerShell().click(x, y, view.height());
         }
+        // The Wi-Fi picker takes the next click like a menu; a dialog of it asking a password keeps every click.
+        if (desktop.wifi().isOpen()) {
+            desktop.wifi().mouseClicked(x, y, button);
+            return true;
+        }
         // The volume control takes the next click like a menu: on it, it turns what it lands on; anywhere else it goes.
         final VolumePopup volume = desktop.volume();
         if (volume.isOpen()) {
@@ -435,9 +447,16 @@ final class DesktopInput {
             desktop.opener().openOrFocus(WindowKeys.of(UPDATE_MANAGER));
             return true;
         }
+        // The network icon on the panel opens the Wi-Fi picker, on a machine with a card and a system that had one.
+        if (!cde && !desktop.gnome2() && button == 0 && desktop.wifi().offered() && desktop.tray().onNetwork(mouseX,
+                mouseY, view.width(), view.panelOnTop() ? 0 : tbY, view.panelOnTop())) {
+            desktop.wifi().toggle(desktop.tray().networkX(view.width(), view.panelOnTop()));
+            return true;
+        }
         // The speaker on the panel: the left button opens the volume control, the right one its menu.
         if (!cde && !desktop.gnome2() && desktop.tray().onSpeaker(mouseX, mouseY, view.width(),
                 view.panelOnTop() ? 0 : tbY, view.panelOnTop())) {
+            desktop.wifi().close();
             if (button == 1) {
                 desktop.volume().openMenu((int) mouseX, tbY, view.panelOnTop());
             } else if (button == 0) {

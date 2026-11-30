@@ -29,13 +29,17 @@ An access point takes two lines: the access cable of its era or an older one, an
 
 So a fixed access point's cables run inside the ceiling or the wall it is fixed to. Lay them in a cable block there: a cable block that brings the access point a line it takes holds it, bare or behind a facade of the wall's own block, which looks like the wall around it and leaves the cables linked through it.
 
-Its lamps tell how it stands: the power lamp while it has its energy, and the two traffic lamps blinking while it is on a network. Several access points in one place do not conflict: each computer joins the nearest one that reaches it, and an access point takes any number of computers.
+Its lamps tell how it stands: the power lamp while it has its energy, and the two traffic lamps blinking while it is on a network. Several access points in one place do not conflict: each computer joins the nearest one of a Wi-Fi it knows, and an access point takes any number of computers.
 
 ## The network's Wi-Fi
 
 Every access point of a network carries the same Wi-Fi, which the Network Manager on the network's Mainframe sets in its Wireless tab: its name, a password, and whether it asks for that password. Untouched, it is open and named after the network. The tab also lists every access point of the network, where it stands, its era, its reach, how many devices are on the network through it, and whether it is on.
 
 A phone, a PDA or a tablet joins only a Wi-Fi you picked for it, as a real one does. Open its settings and its Wi-Fi page: it lists the networks in reach by name, the strongest first, with a lock on those that ask for a password. Tap one to join it, typing the password when it asks. From then on the device joins it by itself whenever it is in reach, until the network's password changes; its settings name the Wi-Fi it is on.
+
+A computer with a Wi-Fi card does the same: it joins only a Wi-Fi you picked in its system. On a desktop, click the network icon of the panel, and the system shows its own list, as the real one did: Frames XP's Wireless Network Connection window, Frames 7's list over the tray, the flyouts of Frames 10 and Frames 11, the network menus and applets of GNOME, KDE and Cinnamon. On Quince OS X and quinceOS, the fan in the menu bar opens the AirPort menu, which the newer faces call Wi-Fi; on Quince OS 9, AirPort is in the Apple menu. Each asks the password where its system asked it. A box such as Connect automatically or Remember this network, left unticked, joins the network for this time only. Once the computer is on a Wi-Fi, its network icon shows the signal in bars.
+
+At the prompt, the system's own tools do it: nmcli on Linux ([](jsc:wifi_commands)), the wireless tools and wpa_supplicant on the Legacy's Linux, ifconfig and the netif service on FreeBSD ([](jsc:freebsd_wifi)), and netsh on Frames from 7 on ([](jsc:wifi_verbs)). Frames 95, KDE 2, GNOME 1, CDE, MC-DOS and the Quince System had no Wi-Fi of their own, so a card in a computer running them stays unused.
 
 ## The cards
 
@@ -46,7 +50,10 @@ A link goes at the speed of the older of its two ends, as real Wi-Fi does: a Sta
 ## If something goes wrong
 
 > [!PROBLEM] A computer with a card does not join the network.
-> Move it within the access point's reach, or check that the access point has its energy and its cable: its power lamp is lit and its traffic lamps blink.
+> It joins only a Wi-Fi you picked: click the network icon of its panel and pick the network. If it is in the list but does not join, move it within the access point's reach, or check that the access point has its energy and its cable: its power lamp is lit and its traffic lamps blink.
+
+> [!PROBLEM] A computer's panel shows no Wi-Fi list.
+> Its system had no Wi-Fi of its own (Frames 95, KDE 2, GNOME 1, CDE, MC-DOS, the Quince System). Install a later one, or give the computer a cable.
 
 > [!PROBLEM] A phone in reach of an access point is on no network.
 > It joins only a Wi-Fi you picked for it: open its settings, then its Wi-Fi page, and tap the network. If it joined before and stopped, the network's password changed: pick it again and type the new one.

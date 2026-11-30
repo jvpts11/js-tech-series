@@ -12,8 +12,10 @@ import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlRedstoneStatement;
 import dev.jstech.computers.program.iql.IqlTable;
+import dev.jstech.computers.program.cli.ICliWifi;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.wireless.WifiJoin;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwnerSupport;
 import dev.jstech.core.text.Text;
@@ -51,6 +53,52 @@ abstract class ServerCliNetwork extends ServerCliFiles {
     @Override
     public boolean isMainframe() {
         return networkReads().isMainframe();
+    }
+
+    @Override
+    public boolean wifiCard() {
+        return ServerCliWifi.card(hostBlock);
+    }
+
+    @Override
+    public String wifiStandard() {
+        return ServerCliWifi.standard(hostBlock);
+    }
+
+    @Override
+    public List<ICliWifi.Wifi> wifiInReach() {
+        return ServerCliWifi.inReach(hostBlock, level);
+    }
+
+    @Override
+    public WifiJoin joinWifi(final String name, final String password) {
+        return ServerCliWifi.join(hostBlock, level, name, password);
+    }
+
+    @Override
+    public WifiJoin joinWifiByKey(final String name, final String psk) {
+        return ServerCliWifi.joinByKey(hostBlock, level, name, psk);
+    }
+
+    @Override
+    public boolean wifiRadio() {
+        return ServerCliWifi.radio(hostBlock);
+    }
+
+    @Override
+    public void setWifiRadio(final boolean on) {
+        ServerCliWifi.setRadio(hostBlock, on);
+    }
+
+    @Override
+    @Nullable
+    public ICliWifi.Wifi wifiOn() {
+        return ServerCliWifi.on(hostBlock, level);
+    }
+
+    @Override
+    public List<String> wifiRemembered() {
+        return ServerCliWifi.remembered(hostBlock, level);
     }
 
     /**

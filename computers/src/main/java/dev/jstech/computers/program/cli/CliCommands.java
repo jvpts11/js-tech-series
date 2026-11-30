@@ -68,6 +68,8 @@ public final class CliCommands {
         final List<ICliCommand> commands = all();
         // screenfetch is a Frames package as well as a Unix one, and says for itself it is not MC-DOS's.
         commands.add(new ScreenfetchCommand());
+        // So is netsh a Frames tool, from XP on, and no MC-DOS one.
+        commands.add(new NetshCommand());
         return commands;
     }
 

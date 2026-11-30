@@ -418,6 +418,14 @@ final class DesktopPainter {
                     view.barOnTop());
             g.pose().popPose();
         }
+        final WifiPopup wifi = desktop.wifi();
+        if (wifi.isOpen()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.MENU);
+            wifi.render(g, new UiContext(prefs.skin(), font, lmx, lmy, partialTick), view.width(), view.height(),
+                    tbY, view.barOnTop());
+            g.pose().popPose();
+        }
         // Frames 10's Task View over the windows, and its Action Center down the edge.
         if (desktop.taskView().isOpen() || desktop.actionCenter().isOpen()) {
             g.pose().pushPose();

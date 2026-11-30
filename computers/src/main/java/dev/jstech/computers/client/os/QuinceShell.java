@@ -14,6 +14,7 @@ import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.disk.DiskReport;
 import dev.jstech.computers.os.disk.DiskTexts;
 import dev.jstech.computers.os.fs.SystemTree;
+import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -157,6 +158,18 @@ final class QuinceShell {
         return null;
     }
 
+    /**
+     * The Wi-Fi fan the bar shows left of its clock (computers/docs/design/wireless.md): none on a face without one or
+     * a machine with no card, 0 while it is on no Wi-Fi, the bars its signal lights otherwise.
+     */
+    int fanBars(final QuinceLook look) {
+        if (!look.lights() || !desktop.wifi().offered()) {
+            return QuinceBars.NO_FAN;
+        }
+        final int signal = desktop.wifiSignal();
+        return signal < 0 ? 0 : WifiInReach.barsOf(signal);
+    }
+
     /** The bar along the top and, from Quince OS X on, the Dock along the foot. */
     void render(final GuiGraphics g, final int sw, final int sh, final int lmx, final int lmy) {
         // The question of what to force quit stands while the machine asks it: closed, it comes back.
@@ -176,8 +189,10 @@ final class QuinceShell {
             names.add(menu.title());
         }
         final ResourceLocation front = frontProgram();
-        this.titles = QuinceBars.menuBar(g, font, look, 0, 0, sw, appName(), front, desktop.icons(), names.subList(look.lights() ? 2 : 1, names.size()),
-                look == QuinceLook.ONE_BIT ? "" : QuinceBars.clock(), this.open);
+        this.titles = QuinceBars.menuBar(g, font, look, 0, 0, sw, appName(), front, desktop.icons(),
+                names.subList(look.lights() ? 2 : 1, names.size()),
+                look == QuinceLook.ONE_BIT ? "" : QuinceBars.clock(), this.open, fanBars(look),
+                desktop.wifi().isOpen());
         // Without its Dock.app the system has no Dock along the foot.
         if (look.lights() && !desktop.lacks(SystemTree.Role.DOCK)) {
             final List<ResourceLocation> icons = new ArrayList<>();
@@ -272,6 +287,12 @@ final class QuinceShell {
             return true;
         }
         if (my < QuinceBars.BAR_H) {
+            // The Wi-Fi fan left of the clock drops the AirPort menu, Wi-Fi on the newer faces.
+            final String clock = QuinceBars.clock();
+            if (fanBars(look) != QuinceBars.NO_FAN && QuinceBars.onFan(desktop.textFont(), 0, sw, clock, mx, my)) {
+                desktop.wifi().toggle(QuinceBars.fanX(desktop.textFont(), 0, sw, clock));
+                return true;
+            }
             final int title = titleAt(mx, my);
             if (title >= 0) {
                 desktop.closeMenus();
@@ -386,6 +407,10 @@ final class QuinceShell {
         items.add(Item.of(GameText.resolve(ABOUT), () -> open("this_pc")));
         items.add(Item.RULE);
         if (look.classic()) {
+            // Quince OS 9's AirPort stood among the Apple menu's items, where a machine with a card finds it.
+            if (look == QuinceLook.PLATINUM && desktop.wifi().offered()) {
+                items.add(Item.of(GameText.resolve(WifiTexts.AIRPORT), () -> desktop.wifi().toggle(0)));
+            }
             for (final String path : List.of("calculator", "settings", "qtunes", "expedition")) {
                 if (bundled(path)) {
                     items.add(Item.of(nameOf(path), () -> open(path)));
