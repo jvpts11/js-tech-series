@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import static dev.jstech.tests.testkit.computers.WanFixtures.FAR_PORT;
+import static dev.jstech.tests.testkit.computers.WanFixtures.farCraftingComputer;
 import static dev.jstech.tests.testkit.computers.WanFixtures.farGateway;
 import static dev.jstech.tests.testkit.computers.WanFixtures.farMainframe;
 import static dev.jstech.tests.testkit.computers.WanFixtures.farRack;
@@ -16,6 +17,7 @@ import static dev.jstech.tests.testkit.computers.WanFixtures.middleOfLine;
 import static dev.jstech.tests.testkit.computers.WanFixtures.nearGateway;
 import static dev.jstech.tests.testkit.computers.WanFixtures.nearMainframe;
 
+import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
@@ -64,6 +66,8 @@ import org.jetbrains.annotations.Nullable;
 public final class FederatedOrdersGameTests {
 
     private static final String ARENA = "empty";
+    /* Room past the far Mainframe for a Crafting Computer of its own. */
+    private static final String WAN_ARENA = "wan";
     private static final StorageKey COBBLE = StorageKey.of(Items.COBBLESTONE);
     private static final StorageKey LOG = StorageKey.of(Items.OAK_LOG);
     private static final StorageKey PLANKS = StorageKey.of(Items.OAK_PLANKS);
@@ -197,6 +201,41 @@ public final class FederatedOrdersGameTests {
                             "one log made there; got " + (made == null ? null : made.imports()));
                     helper.assertTrue(FederatedSupply.plan(PLANKS, 4, List.of(CraftFiles.oakPlanks()), List.of(),
                             Map.of(LOG, 1L), held) == null, "nothing is planned far when the order is not short");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A craft had made on a far network is followed to its end: to the craft the far plan becomes, and not to the
+     * request that stood for it while it was planned, which steps aside a few ticks in. It settles once all is made.
+     */
+    @GameTest(template = WAN_ARENA, timeoutTicks = 600)
+    public static void craftThere_followsTheFarCraftToItsEnd(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.CRAFT, true));
+        final ServerRackBlockEntity rack = farRack(helper);
+        final CraftingComputerBlockEntity cc = farCraftingComputer(helper);
+        line(helper);
+        final FederatedOperation[] op = new FederatedOperation[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> {
+                    rack.getServerStorage(0).insert(Items.OAK_LOG, 1);
+                    cc.loadPattern(CraftFiles.oakPlanks());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(LOG) == 1L
+                        && !far.networkPatterns().isEmpty(), "the far network holds a log and knows the planks"))
+                .thenExecute(() -> op[0] = near.submitFederated(FederatedOperation.craft(helper.getLevel(),
+                        path(helper, near, far), PLANKS, 4), OperationPriority.DEFAULT))
+                .thenWaitUntil(() -> helper.assertTrue(op[0].isDone(), "the craft there settles"))
+                .thenExecute(() -> {
+                    final OperationRecord record = op[0].toRecord();
+                    helper.assertTrue(record.status() == OperationStatus.COMPLETED.id() && record.moved() == 4L,
+                            "settled once all 4 were made there; moved " + record.moved() + ", " + op[0].note());
+                    helper.assertTrue(far.networkIndex().available(PLANKS) == 4L, "and the 4 stay there");
                 })
                 .thenSucceed();
     }

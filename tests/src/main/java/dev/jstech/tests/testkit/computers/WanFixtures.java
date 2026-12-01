@@ -9,6 +9,7 @@ package dev.jstech.tests.testkit.computers;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.AbstractCabinetComputerBlockEntity;
+import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
@@ -75,6 +76,18 @@ public final class WanFixtures {
     public static ServerRackBlockEntity farRack(final GameTestHelper helper) {
         TestCables.lay(helper, new BlockPos(8, 2, 8), ComputingModule.HBW_CABLE);
         return TestWorldBuilder.forGameTest(helper).placeSeededRack(FAR_RACK, Direction.SOUTH);
+    }
+
+    /**
+     * A running Crafting Computer on the far place's network, east of its Mainframe: the backbone on to a Personal
+     * Router, and an Ethernet cable from it to the computer's rear. What a test has crafted there, it makes.
+     */
+    public static CraftingComputerBlockEntity farCraftingComputer(final GameTestHelper helper) {
+        TestCables.lay(helper, new BlockPos(9, 2, 7), ComputingModule.HBW_CABLE);
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        world.setBlock(new BlockPos(10, 2, 7), ComputingModule.PERSONAL_ROUTER.get());
+        TestCables.lay(helper, new BlockPos(11, 2, 7), ComputingModule.ETHERNET_CABLE);
+        return world.placeRunningCraftingComputer(new BlockPos(12, 2, 7));
     }
 
     /** The long-distance line between the two ports, of the Standard's VLDC. */

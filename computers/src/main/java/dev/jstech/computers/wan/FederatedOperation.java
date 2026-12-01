@@ -11,6 +11,7 @@ import dev.jstech.computers.block.DataLinkNames;
 import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.operation.DataHandoff;
 import dev.jstech.computers.operation.INetworkOperation;
@@ -330,6 +331,7 @@ public final class FederatedOperation implements INetworkOperation {
                 return;
             }
         }
+        followHandOver();
         status = OperationStatus.PROCESSING;
         note = path.hops() > 1 ? through(path) : OperationFailure.of(WanTexts.CRAFTING_THERE, targetName);
         if (farHalf.isDone()) {
@@ -382,7 +384,19 @@ public final class FederatedOperation implements INetworkOperation {
         }
     }
 
+    /*
+     * A far craft still being planned is a stand-in that steps aside a few ticks in, once its plan lands and the craft
+     * it became takes over: from then on that craft is the far half, waited on to its end and cancelled with this one.
+     * Followed past the stand-in, a craft there read as done having made nothing, and an order asked again and again.
+     */
+    private void followHandOver() {
+        if (farHalf instanceof PendingCraftOperation pending && pending.delivered() != null) {
+            farHalf = pending.delivered();
+        }
+    }
+
     private void cancelFarHalf() {
+        followHandOver();
         if (farHalf == null || farHalf.isDone()) {
             return;
         }
