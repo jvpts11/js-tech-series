@@ -149,7 +149,8 @@ public final class NextgreEngine implements INetworkEngine {
                     final NextgrePlanner.Weighed w = NextgrePlanner.weigh(in);
                     weighed.set(w);
                     final NextgrePlanner.Candidate best = w.best();
-                    return best == null ? new CraftPlanning.Routed(null, CraftRouting.NONE)
+                    return best == null ? CraftPlanning.Routed.none(CraftPlanning.lacking(in.key(), in.quantity(),
+                                    in.patterns(), in.machines(), in.stock()))
                             : new CraftPlanning.Routed(new CraftPlanning.Planned(best.plan(), best.target()),
                                     best.routing());
                 }, craft -> {

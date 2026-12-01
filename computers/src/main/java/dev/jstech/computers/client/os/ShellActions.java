@@ -52,6 +52,11 @@ final class ShellActions implements ShellViews.IListener {
         return this.session;
     }
 
+    @Override
+    public BlockPos host() {
+        return this.host;
+    }
+
     /** Runs {@code line}, after whatever is already running; {@code done} is handed what it printed. */
     void run(final String line, final Consumer<List<CliLine>> done) {
         this.queue.add(new Pending(line, done));

@@ -48,13 +48,14 @@ final class BorderLinkPortsTab extends AbstractTerminalTab {
     private static final int[] COLUMNS = {4, 30, 125, 210, 280};
     /* The panel of the port picked, and the hint under it. */
     private static final int PANEL_Y = 93;
-    private static final int PANEL_H = 109;
+    private static final int PANEL_H = 133;
     private static final int NAME_Y = PANEL_Y + 5;
     private static final int INFO_Y = PANEL_Y + 16;
     private static final int RIGHTS_Y = PANEL_Y + 29;
     private static final int CHECKS_Y = PANEL_Y + 41;
     private static final int CHECK_ROW = 12;
-    private static final int SWITCHES_Y = PANEL_Y + 71;
+    /* The rights, two to a row: seven, on four rows, and the port's own switches under them. */
+    private static final int SWITCHES_Y = PANEL_Y + 95;
     private static final int CHECK_X = 5;
     private static final int CHECK_COLUMN = 150;
     private static final int BOX = 8;
@@ -117,7 +118,7 @@ final class BorderLinkPortsTab extends AbstractTerminalTab {
             return false;
         }
         final PortSettings now = state.ports().get(selected - 1).settings();
-        // The four rights in two rows of two, in the order they are declared.
+        // The rights two to a row, in the order they are declared.
         int k = 0;
         for (final WanRight right : WanRight.values()) {
             if (onCheck(mouseX, mouseY, CHECK_X + k % 2 * CHECK_COLUMN, CHECKS_Y + k / 2 * CHECK_ROW)) {

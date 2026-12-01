@@ -19,7 +19,7 @@ public final class BorderLinkLayout {
 
     /** How wide the window is, and how tall: Frames 7's is taller by its status bar. */
     public static final int W = 300;
-    public static final int H = 192;
+    public static final int H = 218;
     public static final int STATUS_H = 12;
     public static final int H_WITH_STATUS = H + STATUS_H;
 
@@ -41,13 +41,15 @@ public final class BorderLinkLayout {
     public static final int DETAIL_Y = LIST_Y + LIST_H + 8;
     public static final int INFO_Y = DETAIL_Y + 11;
     public static final int RIGHTS_Y = INFO_Y + 15;
+    /** The rights, two to a row in the order they are declared: seven, on four rows. */
+    public static final int RIGHTS = 7;
     public static final int[] CHECK_X = {10, 160};
-    public static final int[] CHECK_Y = {RIGHTS_Y + 13, RIGHTS_Y + 26};
+    public static final int[] CHECK_Y = {RIGHTS_Y + 13, RIGHTS_Y + 26, RIGHTS_Y + 39, RIGHTS_Y + 52};
     public static final int CHECK_W = 130;
     public static final int CHECK_H = 11;
     public static final int CHECK_BOX = 9;
-    /** The port's own two switches, under the four rights. */
-    public static final int SWITCHES_Y = RIGHTS_Y + 43;
+    /** The port's own two switches, under the rights. */
+    public static final int SWITCHES_Y = RIGHTS_Y + 69;
     public static final int RELAY_W = 145;
     public static final int ON_W = 80;
 
@@ -75,7 +77,7 @@ public final class BorderLinkLayout {
         l.text("detail", LIST_X, DETAIL_Y, 48, 1.0f);
         l.text("info", LIST_X, INFO_Y, 48, 1.0f);
         l.text("rights", LIST_X, RIGHTS_Y, 40, 1.0f);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < RIGHTS; i++) {
             l.box("right" + i, CHECK_X[i % 2], CHECK_Y[i / 2], CHECK_W, CHECK_H);
         }
         l.box("relay", CHECK_X[0], SWITCHES_Y, RELAY_W, CHECK_H);

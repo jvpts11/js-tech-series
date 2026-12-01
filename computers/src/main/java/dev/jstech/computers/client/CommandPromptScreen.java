@@ -353,7 +353,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             identityShown = true;
             final Text machine = menu.hostname().isBlank() ? CommandPromptTexts.UNNAMED.text()
                     : Text.literal(menu.hostname());
-            final int count = payload.devices().size();
+            final int count = payload.drives();
             final Text drives = count == 0 ? CommandPromptTexts.NO_DRIVES.text()
                     : (count == 1 ? CommandPromptTexts.ONE_DRIVE : CommandPromptTexts.DRIVES).with(count);
             push(CommandPromptTexts.MACHINE.with(machine, drives), CliStyle.DIM);

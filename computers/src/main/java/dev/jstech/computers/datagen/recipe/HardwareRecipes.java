@@ -18,6 +18,7 @@ import static dev.jstech.computers.datagen.recipe.BenchItems.plating;
 import static dev.jstech.computers.datagen.recipe.BenchItems.populated;
 import static dev.jstech.computers.datagen.recipe.BenchRecipes.bench;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.of;
+import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.product;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.recipe;
 
 import dev.jstech.computers.HardwareItems;
@@ -418,7 +419,7 @@ final class HardwareRecipes {
         if (tool != null) {
             made.builder().catalyst(Ingredient.of(tool), 1);
         }
-        made.builder().output(result, 1);
+        made.builder().output(product(result, 1));
         made.save(output);
     }
 

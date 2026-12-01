@@ -10,13 +10,16 @@ package dev.jstech.computers.storage;
 import dev.jstech.core.chemical.ChemicalBridges;
 import dev.jstech.core.chemical.IChemicalPort;
 import dev.jstech.core.item.ItemGasTank;
+import dev.jstech.core.jstechseries.cylinder.GasCylinders;
 import dev.jstech.core.material.Material;
 import dev.jstech.core.material.MatterState;
 import dev.jstech.core.matter.IMatterHandler;
 import dev.jstech.core.matter.MatterCapabilities;
 import dev.jstech.core.matter.MatterStack;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -89,6 +92,22 @@ public final class DataContainers {
             return Optional.of(StorageKey.matter(MatterState.GAS, marked.get()));
         }
         return ChemicalBridges.chemicalOf(one).map(StorageKey::chemical);
+    }
+
+    /**
+     * What names {@code key} in a filter cell, the other way round from {@link #named}: the item itself, a fluid's
+     * bucket, an empty Gas Cylinder marked for a gas; empty for what nothing carried names, such as a plasma.
+     */
+    public static ItemStack naming(final StorageKey key) {
+        return switch (key.kind()) {
+            case ITEM -> key.stack(1);
+            case FLUID -> {
+                final Item bucket = key.fluidPrototype().getFluid().getBucket();
+                yield bucket == Items.AIR ? ItemStack.EMPTY : new ItemStack(bucket);
+            }
+            case GAS -> key.material().map(GasCylinders::marked).orElse(ItemStack.EMPTY);
+            default -> ItemStack.EMPTY;
+        };
     }
 
     /* J's Core's stores of matter on an item, one for each state it keeps. */

@@ -42,6 +42,12 @@
   ],
   "outputs": [
     {
+      "components": {
+        "jsc:no_firmware": {
+          "SaveVersion": 1,
+          "Value": {}
+        }
+      },
       "count": 1,
       "id": "jsc:motherboard_eatx_legacy_s940"
     }

@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.LongConsumer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
@@ -45,9 +46,14 @@ import org.jetbrains.annotations.Nullable;
  *   <li>Craft: the far network makes them with its own storage, and they stay there.</li>
  * </ul>
  *
- * <p>While the far network's Mainframe is not loaded the Operation waits for it. While the way is down it waits for the
- * line, unless items were on it: those are lost, by the rule for a network that splits, when the server says so.
- * Cancelling it cancels the far half, and what was on the line goes back to the far network's storage.
+ * <p>The right the far network has to grant is apart from the way the items go: an order filled from the far
+ * network's stock is a take under the right to fill its orders, what is made there for an order is a craft and then a
+ * take under the right to craft for them, and what a network with no room keeps there is a send under the right to
+ * keep its overflow, what does not fit coming back to the write that had no room.
+ *
+ * <p>While the far network's Mainframe is not loaded the Operation waits for it. When the way goes down it is
+ * interrupted: what was on the line goes back where it came from, or is lost, by the rule for a network that splits,
+ * when the server says so. Cancelling it cancels the far half, and what was on the line goes back the same way.
  */
 public final class FederatedOperation implements INetworkOperation {
 
@@ -56,12 +62,13 @@ public final class FederatedOperation implements INetworkOperation {
     private final NetworkUuid home;
     private final NetworkUuid target;
     private final WanRight ask;
+    private final Movement movement;
     private final StorageKey key;
     private final long requested;
     @Nullable
     private final IDataSink to;
-    @Nullable
-    private final Player sender;
+    /* Where what was sent and did not go is given back, by how much. */
+    private final LongConsumer back;
     private final String homeName;
     private final String targetName;
     private final List<NetworkUuid> relays;
@@ -82,18 +89,21 @@ public final class FederatedOperation implements INetworkOperation {
     public static final String KIND = "wan";
     /* Ticks with nothing delivered, the far half done, before what is left on the line goes back. */
     private static final int STALL_LIMIT = 40;
+    /* Where nothing goes back to: what an Operation takes or has made sends nothing of its own. */
+    private static final LongConsumer NOWHERE = left -> { };
 
     private FederatedOperation(final ServerLevel level, final FederationPath path, final WanRight ask,
-                               final StorageKey key, final long requested, @Nullable final IDataSink to,
-                               @Nullable final Player sender) {
+                               final Movement movement, final StorageKey key, final long requested,
+                               @Nullable final IDataSink to, final LongConsumer back) {
         this.level = level;
         this.home = path.networks().getFirst();
         this.target = path.target();
         this.ask = ask;
+        this.movement = movement;
         this.key = Objects.requireNonNull(key, "key");
         this.requested = requested;
         this.to = to;
-        this.sender = sender;
+        this.back = back;
         this.homeName = WanFederation.gatewayName(level, path.out().getFirst().gateway());
         this.targetName = WanFederation.farName(level, path);
         this.relays = path.relays();
@@ -102,19 +112,47 @@ public final class FederatedOperation implements INetworkOperation {
     /** Takes {@code amount} of {@code key} from the far end of {@code path} into {@code to}. */
     public static FederatedOperation take(final ServerLevel level, final FederationPath path, final StorageKey key,
                                           final long amount, final IDataSink to) {
-        return new FederatedOperation(level, path, WanRight.TAKE, key, amount, to, null);
+        return new FederatedOperation(level, path, WanRight.TAKE, Movement.TAKE, key, amount, to, NOWHERE);
     }
 
     /** Sends {@code amount} of {@code key}, already taken from {@code sender}, to the far end of {@code path}. */
     public static FederatedOperation send(final ServerLevel level, final FederationPath path, final StorageKey key,
                                           final long amount, final Player sender) {
-        return new FederatedOperation(level, path, WanRight.SEND, key, amount, null, sender);
+        return new FederatedOperation(level, path, WanRight.SEND, Movement.SEND, key, amount, null,
+                left -> returnTo(sender, key, left));
     }
 
     /** Has {@code amount} of {@code key} crafted at the far end of {@code path}, where it stays. */
     public static FederatedOperation craft(final ServerLevel level, final FederationPath path, final StorageKey key,
                                            final long amount) {
-        return new FederatedOperation(level, path, WanRight.CRAFT, key, amount, null, null);
+        return new FederatedOperation(level, path, WanRight.CRAFT, Movement.CRAFT, key, amount, null, NOWHERE);
+    }
+
+    /** Takes {@code amount} of {@code key} an order lacks from the far end's stock into {@code to}. */
+    public static FederatedOperation fill(final ServerLevel level, final FederationPath path, final StorageKey key,
+                                          final long amount, final IDataSink to) {
+        return new FederatedOperation(level, path, WanRight.FILL, Movement.TAKE, key, amount, to, NOWHERE);
+    }
+
+    /** Has the far end make {@code amount} of {@code key} an order lacks and none holds, kept there till fetched. */
+    public static FederatedOperation craftFor(final ServerLevel level, final FederationPath path, final StorageKey key,
+                                              final long amount) {
+        return new FederatedOperation(level, path, WanRight.CRAFT_FOR, Movement.CRAFT, key, amount, null, NOWHERE);
+    }
+
+    /** Takes {@code amount} of {@code key} the far end made for an order into {@code to}. */
+    public static FederatedOperation fetchMade(final ServerLevel level, final FederationPath path,
+                                               final StorageKey key, final long amount, final IDataSink to) {
+        return new FederatedOperation(level, path, WanRight.CRAFT_FOR, Movement.TAKE, key, amount, to, NOWHERE);
+    }
+
+    /**
+     * Keeps on the far end {@code amount} of {@code key} this network has no room for; {@code back} hears how much the
+     * far end had no room for either, which goes back to the write that could not put it away.
+     */
+    public static FederatedOperation store(final ServerLevel level, final FederationPath path, final StorageKey key,
+                                           final long amount, final LongConsumer back) {
+        return new FederatedOperation(level, path, WanRight.STORE, Movement.SEND, key, amount, null, back);
     }
 
     /** The network it reaches. */
@@ -159,11 +197,10 @@ public final class FederatedOperation implements INetworkOperation {
             return;
         }
         final long speed = Math.max(0L, Math.min(path.speed(), throughputBudget));
-        switch (ask) {
+        switch (movement) {
             case TAKE -> take(far, path, speed);
             case SEND -> send(far, path, speed);
             case CRAFT -> craft(far, path);
-            default -> give(OperationStatus.FAILED, OperationFailure.NONE);
         }
     }
 
@@ -212,11 +249,14 @@ public final class FederatedOperation implements INetworkOperation {
 
     @Override
     public OperationRecord toRecord() {
-        final byte type = switch (ask) {
-            case SEND -> OperationRecord.TYPE_INSERT;
-            case CRAFT -> OperationRecord.TYPE_CRAFT;
-            default -> OperationRecord.TYPE_SELECT;
-        };
+        // What it does for an order or for room is named so; what a player asked for, by the way the items go.
+        final byte type = ask == WanRight.STORE ? OperationRecord.TYPE_STORE
+                : movement == Movement.TAKE && ask != WanRight.TAKE ? OperationRecord.TYPE_FETCH
+                : switch (movement) {
+                    case SEND -> OperationRecord.TYPE_INSERT;
+                    case CRAFT -> OperationRecord.TYPE_CRAFT;
+                    case TAKE -> OperationRecord.TYPE_SELECT;
+                };
         return new OperationRecord(operationId, type, key, requested, moved, (byte) status.id(), priority,
                 List.of(), List.of(), 0L, 0L, note, KIND, targetName, "");
     }
@@ -261,9 +301,10 @@ public final class FederatedOperation implements INetworkOperation {
             if (crossed < requested) {
                 return;
             }
-            farHalf = far.networkOperations().push(key, requested, WanTexts.from(homeName));
+            // Put away there and nowhere further: two networks with no room never hand the same items on and on.
+            farHalf = far.networkOperations().pushHere(key, requested, WanTexts.from(homeName));
             if (farHalf == null) {
-                returnToSender(requested);
+                giveBackHere(requested);
                 give(OperationStatus.FAILED, OperationFailure.of(WanTexts.FAR_REFUSED, targetName));
             }
             return;
@@ -273,7 +314,7 @@ public final class FederatedOperation implements INetworkOperation {
         }
         final long leftover = farHalf instanceof NetworkInsertOperation insert ? insert.leftover() : 0L;
         moved = requested - leftover;
-        returnToSender(leftover);
+        giveBackHere(leftover);
         give(leftover == 0L ? OperationStatus.COMPLETED
                         : moved > 0L ? OperationStatus.COMPLETED_PARTIAL : OperationStatus.FAILED,
                 OperationFailure.of(WanTexts.TOOK, targetName, String.valueOf(moved), String.valueOf(requested)));
@@ -300,8 +341,8 @@ public final class FederatedOperation implements INetworkOperation {
     }
 
     /*
-     * The way is down: what was on the line is lost when the server says a network that splits loses it, else the
-     * Operation waits for the line to come back.
+     * The way is down, and the Operation with it: what was on the line is lost when the server says a network that
+     * splits loses it, else it goes back where it came from.
      */
     private void lineDown() {
         final Map<StorageKey, Long> onIt = onTheLine();
@@ -312,8 +353,8 @@ public final class FederatedOperation implements INetworkOperation {
             give(OperationStatus.FAILED, OperationFailure.of(WanTexts.LINE_FELL, String.valueOf(total(onIt))));
             return;
         }
-        status = OperationStatus.WAITING;
-        note = OperationFailure.of(WanTexts.LINE_DOWN, targetName);
+        unwind();
+        give(OperationStatus.FAILED, OperationFailure.of(WanTexts.LINE_DOWN, targetName));
     }
 
     /* Cancelled or let go of: the far half is cancelled and what was on its way goes back where it came from. */
@@ -321,17 +362,24 @@ public final class FederatedOperation implements INetworkOperation {
         if (settled) {
             return;
         }
+        unwind();
+        give(ending, OperationFailure.of(WanTexts.CANCELLED_BOTH, targetName));
+    }
+
+    /* Stops the far half and gives what was on its way back: to the far network when taken, here when sent. */
+    private void unwind() {
         cancelFarHalf();
-        final MainframeBlockEntity far = DataWires.mainframeOf(level, target);
-        if (ask == WanRight.TAKE) {
+        if (movement == Movement.TAKE) {
             final Map<StorageKey, Long> onIt = line.empty();
+            final MainframeBlockEntity far = DataWires.mainframeOf(level, target);
             if (far != null) {
                 giveBack(far, onIt);
             }
-        } else if (ask == WanRight.SEND && farHalf == null) {
-            returnToSender(requested);
+        } else if (movement == Movement.SEND) {
+            // Not over yet, all of it; part way into the far network's storage, what it had not put away.
+            giveBackHere(farHalf == null ? requested
+                    : farHalf instanceof NetworkInsertOperation insert ? insert.leftover() : 0L);
         }
-        give(ending, OperationFailure.of(WanTexts.CANCELLED_BOTH, targetName));
     }
 
     private void cancelFarHalf() {
@@ -378,28 +426,40 @@ public final class FederatedOperation implements INetworkOperation {
 
     /* What is on its way and not yet where it goes: what the line holds, or what was sent and not yet put away. */
     private Map<StorageKey, Long> onTheLine() {
-        if (ask == WanRight.TAKE) {
+        if (movement == Movement.TAKE) {
             return line.held();
         }
-        return ask == WanRight.SEND && farHalf == null ? Map.of(key, requested) : Map.of();
+        return movement == Movement.SEND && farHalf == null ? Map.of(key, requested) : Map.of();
     }
 
     private void giveBack(final MainframeBlockEntity far, final Map<StorageKey, Long> items) {
         for (final Map.Entry<StorageKey, Long> item : items.entrySet()) {
-            far.networkOperations().push(item.getKey(), item.getValue(), WanTexts.from(homeName));
+            far.networkOperations().pushHere(item.getKey(), item.getValue(), WanTexts.from(homeName));
         }
     }
 
-    private void returnToSender(final long amount) {
-        if (sender == null || amount <= 0L) {
-            return;
+    /* What was sent and did not go, back to whoever sent it. */
+    private void giveBackHere(final long amount) {
+        if (amount > 0L) {
+            back.accept(amount);
         }
+    }
+
+    /* What a player sent and the far network did not take, back in the player's hands. */
+    private static void returnTo(final Player sender, final StorageKey key, final long amount) {
         long left = amount;
         while (left > 0L) {
             final int count = (int) Math.min(left, key.prototype().getMaxStackSize());
             DataHandoff.returnToPlayer(sender, key.stack(count));
             left -= count;
         }
+    }
+
+    /* How the items go: from the far network to here, from here to it, or made there and kept there. */
+    private enum Movement {
+        TAKE,
+        SEND,
+        CRAFT
     }
 
     private static long total(final Map<StorageKey, Long> items) {

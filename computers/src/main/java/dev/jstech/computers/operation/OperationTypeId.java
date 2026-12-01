@@ -45,7 +45,11 @@ public enum OperationTypeId implements IStableId {
      * Work of another mod's kind, given to a machine of the network: registered under that mod's id, never this one,
      * so the row says which kind it was beside its number.
      */
-    RUN(11, "run");
+    RUN(11, "run"),
+    /* What an order brings in from a network this one is federated with, in its stock or made there for it. */
+    FETCH(12, "fetch"),
+    /* What a network with no room keeps on a network it is federated with. */
+    STORE(13, "store");
 
     /** A kind this version does not know, which is what a row from a later one reads as. */
     public static final byte UNKNOWN = 0;

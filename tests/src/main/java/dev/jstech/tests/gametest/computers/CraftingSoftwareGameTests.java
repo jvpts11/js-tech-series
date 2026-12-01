@@ -17,6 +17,8 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.material.Materials;
+import dev.jstech.core.material.MatterState;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestMachines;
 import dev.jstech.tests.testkit.computers.CraftingRig;
@@ -24,6 +26,7 @@ import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -84,6 +87,12 @@ public final class CraftingSoftwareGameTests {
                             .get(StorageKey.of(Items.GRAVEL).id())), "the gravel is routed through the north router");
                     ok(helper, mainframe, "SET INTERFACE 'Mixer' ROUTE 'Coarse dirt' INPUT gravel AUTO");
                     helper.assertTrue(part.patterns().get(0).routes().isEmpty(), "and back to the filters");
+                    // A gas is set as the router's window takes it, by its marked cylinder, rather than as nothing.
+                    final StorageKey chlorine = StorageKey.matter(MatterState.GAS,
+                            Materials.byId(ResourceLocation.fromNamespaceAndPath("jscore", "chlorine")).orElseThrow());
+                    ok(helper, mainframe, "SET ROUTER 'West' FILTER ONLY jscore:chlorine");
+                    helper.assertTrue(rig.router(0).filterKeys().equals(List.of(chlorine)),
+                            "the west router carries chlorine; got " + rig.router(0).filterKeys());
                     ok(helper, mainframe, "SET ROUTER 'West' FILTER ONLY dirt");
                     helper.assertTrue(rig.router(0).filterKeys().equals(List.of(StorageKey.of(Items.DIRT))),
                             "the west router carries dirt; got " + rig.router(0).filterKeys());

@@ -326,6 +326,11 @@ public abstract sealed class AbstractBusPart implements IFacePart
         return keys;
     }
 
+    /** The filter slot listing {@code key}, as the bus matches it (a container by what it holds), or -1. */
+    public int slotListing(final StorageKey key) {
+        return listedSlot(key);
+    }
+
     /** The first filter slot that lists nothing, or -1 when every one lists something. */
     public int firstEmptyFilterSlot() {
         for (int slot = 0; slot < filter.getSlots(); slot++) {

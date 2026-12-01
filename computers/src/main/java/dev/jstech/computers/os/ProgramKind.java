@@ -61,4 +61,12 @@ public enum ProgramKind implements IStableName {
     public boolean runsInBackground() {
         return this == SERVICE || this == NETWORK_ENGINE;
     }
+
+    /**
+     * Whether a desktop gives it a launcher: an app, and a hybrid, whose panel would otherwise never open. The server
+     * listing a machine's programs and the desktop building its launchers both ask this, so they never disagree.
+     */
+    public boolean launchedFromDesktop() {
+        return this == APP || this == HYBRID;
+    }
 }

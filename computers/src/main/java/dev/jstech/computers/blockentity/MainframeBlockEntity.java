@@ -61,6 +61,7 @@ import dev.jstech.computers.program.iql.IqlCatalog;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedOperation;
+import dev.jstech.computers.wan.FederatedOverflow;
 import dev.jstech.computers.trace.TracePoints;
 import dev.jstech.computers.workshop.UpdateRequest;
 import dev.jstech.core.blockentity.DerivedInt;
@@ -668,6 +669,16 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
     public NetworkInsertOperation submitNetworkInsert(
             final StorageKey key, final long demand,
             final String sourceLabel) {
+        return submitNetworkInsert(key, demand, sourceLabel, true);
+    }
+
+    /**
+     * The same; with {@code overflow}, what no storage of the network has room for is kept on a federated network that
+     * lets it. Without, it stays here or not at all: what another network sends, or gives back, is never passed on.
+     */
+    @Nullable
+    public NetworkInsertOperation submitNetworkInsert(final StorageKey key, final long demand,
+                                                      final String sourceLabel, final boolean overflow) {
         /*
          * Without a booted OS the dispatcher never ticks (see tick()), so an Operation submitted here would
          * sit forever in activeOperations holding items the caller already took out of the world. Refuse it so
@@ -676,8 +687,8 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
         if (!isRunning() || !hasOs() || !(level instanceof ServerLevel serverLevel) || networkUuid() == null) {
             return null;
         }
-        final var operation = new NetworkInsertOperation(
-                serverLevel, networkUuid(), key, demand, sourceLabel, networkIndex, ensureDispatch());
+        final var operation = new NetworkInsertOperation(serverLevel, networkUuid(), key, demand, sourceLabel,
+                networkIndex, ensureDispatch(), null, overflow ? FederatedOverflow.of(this) : null);
         track(operation);
         return operation;
     }

@@ -53,6 +53,7 @@ public final class CraftingFloor {
     private final ServerLevel level;
     private final Set<BlockPos> cables;
     private final List<BlockPos> computers;
+    private final boolean cut;
     private final List<Site> interfaces = new ArrayList<>();
     private final List<Site> receivers = new ArrayList<>();
     private final List<Site> looseRouters = new ArrayList<>();
@@ -64,10 +65,12 @@ public final class CraftingFloor {
     /** The most cable blocks an interface's own cable is followed through. */
     public static final int MOST_OWN_BLOCKS = 128;
 
-    private CraftingFloor(final ServerLevel level, final Set<BlockPos> cables, final List<BlockPos> computers) {
+    private CraftingFloor(final ServerLevel level, final Set<BlockPos> cables, final List<BlockPos> computers,
+                          final boolean cut) {
         this.level = level;
         this.cables = cables;
         this.computers = computers;
+        this.cut = cut;
     }
 
     /** The crafting network the crafting cable beside {@code device} (a Crafting Computer) belongs to. */
@@ -88,6 +91,14 @@ public final class CraftingFloor {
     /** The Crafting Computers touching the network, by position. */
     public List<BlockPos> computers() {
         return computers;
+    }
+
+    /**
+     * Whether the cable runs on past the {@link #MOST_BLOCKS} it is followed through, so whatever stands beyond is out
+     * of every computer's reach: what the Crafting Manager warns of, since those machines drop out without a word.
+     */
+    public boolean cut() {
+        return cut;
     }
 
     /** Every Crafting Interface on the network, in the order the cable reaches them. */
@@ -208,7 +219,7 @@ public final class CraftingFloor {
         final List<BlockPos> computers = new ArrayList<>(found.computers());
         computers.sort(Comparator.comparingLong(BlockPos::asLong));
         final Followed ordered = computers.isEmpty() ? found : follow(level, cablesBeside(level, computers));
-        final CraftingFloor floor = new CraftingFloor(level, ordered.cables(), computers);
+        final CraftingFloor floor = new CraftingFloor(level, ordered.cables(), computers, ordered.cut());
         floor.gatherParts();
         floor.drive();
         return floor;
@@ -254,7 +265,7 @@ public final class CraftingFloor {
                 }
             }
         }
-        return new Followed(visited, computers);
+        return new Followed(visited, computers, !queue.isEmpty());
     }
 
     /* The crafting cable blocks beside each of {@code devices}, in their order and then the game's order of faces. */
@@ -276,8 +287,11 @@ public final class CraftingFloor {
         return level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof RepeaterBlock;
     }
 
-    /* The cable blocks followed, in the order reached (a Repeater passed through among them), and the computers. */
-    private record Followed(Set<BlockPos> cables, Set<BlockPos> computers) {
+    /*
+     * The cable blocks followed, in the order reached (a Repeater passed through among them), the computers, and
+     * whether the cable ran on past the most blocks followed.
+     */
+    private record Followed(Set<BlockPos> cables, Set<BlockPos> computers, boolean cut) {
     }
 
     private void gatherParts() {

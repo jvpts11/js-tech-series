@@ -24,6 +24,7 @@ import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.wan.FederationEdge;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanFederation;
+import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -382,7 +383,7 @@ public final class SocialServiceGameTests {
                             helper.getLevel().getGameTime());
                     computer.console().install(Programs.KNOT.toString());
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
-                    federate(helper, base.mainframe(), far, new PortSettings(true, false, false, false, false, true));
+                    federate(helper, base.mainframe(), far, PortSettings.NEW);
                     final String status = said(cli, "knot status");
                     helper.assertTrue(status.contains("oplog.sgs   1 revision"),
                             "the other network sees what the hub keeps; got " + status);
@@ -390,7 +391,7 @@ public final class SocialServiceGameTests {
                     final String refused = said(cli, "knot push oplog.sgs -m mine");
                     helper.assertTrue(refused.contains("does not let this one send to it"),
                             "and may not push without the right to send; got " + refused);
-                    federate(helper, base.mainframe(), far, new PortSettings(true, false, true, false, false, true));
+                    federate(helper, base.mainframe(), far, PortSettings.NEW.with(WanRight.SEND, true));
                     final String pushed = said(cli, "knot push oplog.sgs -m mine");
                     helper.assertTrue(pushed.contains(" of oplog.sgs, by "),
                             "with it, the push is made; got " + pushed);

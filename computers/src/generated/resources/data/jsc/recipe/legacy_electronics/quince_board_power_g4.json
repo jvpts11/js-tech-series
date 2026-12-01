@@ -42,6 +42,12 @@
   ],
   "outputs": [
     {
+      "components": {
+        "jsc:no_firmware": {
+          "SaveVersion": 1,
+          "Value": {}
+        }
+      },
       "count": 1,
       "id": "jsc:quince_board_power_g4"
     }

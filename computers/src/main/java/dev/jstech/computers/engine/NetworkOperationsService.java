@@ -115,6 +115,15 @@ public final class NetworkOperationsService {
                 : CORE_VERBS.push(core, key, amount, label);
     }
 
+    /**
+     * The same, kept here or not at all, never handed on to a federated network: what another network sends or gives
+     * back, so two networks with no room never pass the same items between them.
+     */
+    @Nullable
+    public NetworkInsertOperation pushHere(final StorageKey key, final long amount, final String label) {
+        return core.submitNetworkInsert(key, amount, label, false);
+    }
+
     /** Moves {@code demand} of {@code key} from the servers in {@code from} into {@code to}. */
     @Nullable
     public NetworkSelectOperation move(final StorageKey key, final long demand, final IDataSink to,

@@ -16,7 +16,6 @@ import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
-import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramLoading;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.fs.DiskFilesystem;
@@ -195,7 +194,7 @@ final class DesktopListings {
         final OsDef os = computer.installedOs();
         // A package, or a program its system's install put on the machine (Linux Mint's own two).
         for (final ProgramSpec spec : OsRegistry.programs()) {
-            if (spec.kind() == ProgramKind.APP && os != null
+            if (spec.kind().launchedFromDesktop() && os != null
                     && spec.platforms().contains(os.platform()) && installedAndAllowed(computer, spec)) {
                 apps.add(spec.id().getPath());
             }

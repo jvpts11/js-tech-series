@@ -11,6 +11,8 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.chain.MouldedParts;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachines;
+import dev.jstech.computers.os.BoardFirmware;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.Elements;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -25,6 +27,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
@@ -84,6 +87,15 @@ final class ChainRecipeItems {
     /** The kind of recipe of the chain machine {@code id}, which serves no single era. */
     static ProcessingKind kind(final String id) {
         return ChainMachines.workedBy(machine(id)).getFirst().kind();
+    }
+
+    /**
+     * What a chain recipe makes of {@code item}: {@code count} of it, and a motherboard blank, since a board leaves the
+     * chain with no firmware and the Preinstaller writes it (computers/docs/design/survival.md).
+     */
+    static ItemStack product(final ItemLike item, final int count) {
+        final ItemStack made = new ItemStack(item, count);
+        return HardwareRegistry.board(made) == null ? made : BoardFirmware.blanked(made);
     }
 
     /** A recipe of {@code kind}, to be saved as {@code name} under the machine that works it. */

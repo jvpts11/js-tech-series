@@ -46,11 +46,12 @@ import java.util.List;
  * @param interfaces     the interfaces the computer drives, as the Interfaces tab lists them
  * @param budget         how many interfaces the computer's cards drive together
  * @param waiting        how many interfaces on its crafting cable wait, driven by none, for another card
+ * @param cableCut       whether its crafting cable runs past the blocks a computer follows, the rest out of reach
  */
 public record CraftManagerStatePayload(int view, List<WireSource> sources, String mediaVolumeKey, Text mediaLabel,
                                        String folder, List<String> folders, List<String> mediaFiles,
                                        List<WirePlace> places, boolean hasCard, Text status, boolean statusWarns,
-                                       List<WireInterface> interfaces, int budget, int waiting)
+                                       List<WireInterface> interfaces, int budget, int waiting, boolean cableCut)
         implements CustomPacketPayload {
 
     /** The key of the computer's own disk among the sources. */
@@ -103,7 +104,7 @@ public record CraftManagerStatePayload(int view, List<WireSource> sources, Strin
     public CraftManagerStatePayload withListingOf(final CraftManagerStatePayload shown) {
         return new CraftManagerStatePayload(shown.view, shown.sources, shown.mediaVolumeKey, shown.mediaLabel,
                 shown.folder, shown.folders, shown.mediaFiles, places, hasCard, status, statusWarns, interfaces,
-                budget, waiting);
+                budget, waiting, cableCut);
     }
 
     /** Every entry of every place, in listing order. */
@@ -220,6 +221,7 @@ public record CraftManagerStatePayload(int view, List<WireSource> sources, Strin
         }
         buf.writeVarInt(p.budget);
         buf.writeVarInt(p.waiting);
+        buf.writeBoolean(p.cableCut);
     }
 
     private static CraftManagerStatePayload read(final RegistryFriendlyByteBuf buf) {
@@ -263,8 +265,9 @@ public record CraftManagerStatePayload(int view, List<WireSource> sources, Strin
         }
         final int budget = buf.readVarInt();
         final int waiting = buf.readVarInt();
+        final boolean cableCut = buf.readBoolean();
         return new CraftManagerStatePayload(view, sources, key, label, folder, folders, files, places, hasCard,
-                status, warns, interfaces, budget, waiting);
+                status, warns, interfaces, budget, waiting, cableCut);
     }
 
     /* A list of names, as many as one field carries, each as long as a filesystem name may be. */

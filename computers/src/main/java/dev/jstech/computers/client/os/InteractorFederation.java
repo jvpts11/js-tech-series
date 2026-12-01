@@ -19,6 +19,7 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.ShortId;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -78,15 +79,33 @@ public final class InteractorFederation {
     public static final TextKey TAKE = TextKey.of("jsc.interactor.federated.take", "Take items");
     public static final TextKey SEND = TextKey.of("jsc.interactor.federated.send", "Send items");
     public static final TextKey CRAFT = TextKey.of("jsc.interactor.federated.craft", "Craft there");
+    public static final TextKey FILL = TextKey.of("jsc.interactor.federated.fill", "Fill our orders");
+    public static final TextKey CRAFT_FOR = TextKey.of("jsc.interactor.federated.craft_for", "Craft for our orders");
+    public static final TextKey STORE = TextKey.of("jsc.interactor.federated.store", "Store our overflow");
+    /* The three for orders and overflow as one word each, where a terminal's pane has room for one line of them. */
+    private static final TextKey FILL_WORD = TextKey.of("jsc.interactor.federated.fill_word", "Fill");
+    private static final TextKey CRAFT_FOR_WORD = TextKey.of("jsc.interactor.federated.craft_for_word", "Craft for");
+    private static final TextKey STORE_WORD = TextKey.of("jsc.interactor.federated.store_word", "Store");
     public static final TextKey YES = TextKey.of("jsc.interactor.federated.yes", "yes");
     public static final TextKey NO = TextKey.of("jsc.interactor.federated.no", "no");
     public static final TextKey ON_THAT = TextKey.of("jsc.interactor.federated.on_that", "ON THAT NETWORK");
     public static final TextKey CROSSING = TextKey.of("jsc.interactor.federated.crossing", "CROSSING");
     public static final TextKey HINT = TextKey.of("jsc.interactor.federated.hint", "Select an item to ask for it");
-    public static final TextKey NEXT = TextKey.of("jsc.interactor.federated.next", "Next network");
     public static final TextKey FEDERATED = TextKey.of("jsc.interactor.federated.status", "%s federated");
-    public static final TextKey OF_NETWORKS = TextKey.of("jsc.interactor.federated.of_networks",
-            "%s of %s networks");
+    /* Every federated network together: the picker's first choice, the grid's caption and the card's words. */
+    public static final TextKey ALL_NETWORKS = TextKey.of("jsc.interactor.federated.all_networks", "All networks");
+    public static final TextKey CAPTION_ALL = TextKey.of("jsc.interactor.federated.caption_all",
+            "ALL FEDERATED NETWORKS");
+    public static final TextKey HOW_MANY = TextKey.of("jsc.interactor.federated.how_many", "+ %s networks federated");
+    public static final TextKey STATUS_ALL = TextKey.of("jsc.interactor.federated.status_all", "%s networks federated");
+    public static final TextKey NETWORKS = TextKey.of("jsc.interactor.federated.networks", "NETWORKS");
+    public static final TextKey PEER_ROW = TextKey.of("jsc.interactor.federated.peer_row", "port %s · %s types");
+    public static final TextKey TOGETHER = TextKey.of("jsc.interactor.federated.together", "TOGETHER");
+    public static final TextKey WHERE_IT_IS = TextKey.of("jsc.interactor.federated.where_it_is", "WHERE IT IS");
+    public static final TextKey IN_PORT_ORDER = TextKey.of("jsc.interactor.federated.in_port_order",
+            "Taken in port order, port 1 first");
+    public static final TextKey HINT_ALL = TextKey.of("jsc.interactor.federated.hint_all",
+            "Select an item to see where it is");
     /* How often the tab asks again: a federation's numbers change no faster than its lines do. */
     private static final long ASK_MS = 1_000L;
 
@@ -150,6 +169,19 @@ public final class InteractorFederation {
             case TAKE -> TAKE;
             case SEND -> SEND;
             case CRAFT -> CRAFT;
+            case FILL -> FILL;
+            case CRAFT_FOR -> CRAFT_FOR;
+            case STORE -> STORE;
+        };
+    }
+
+    /** What a right is called in one or two words, where its full name has no room. */
+    public static TextKey shortLabel(final WanRight right) {
+        return switch (right) {
+            case FILL -> FILL_WORD;
+            case CRAFT_FOR -> CRAFT_FOR_WORD;
+            case STORE -> STORE_WORD;
+            default -> rightLabel(right);
         };
     }
 
@@ -179,34 +211,72 @@ public final class InteractorFederation {
         return now == null ? null : now.shownPeer();
     }
 
-    /** How many networks this one is federated with. */
-    int peerCount() {
-        return state == null ? 0 : state.peers().size();
+    /** The networks this one is federated with, the nearest first. */
+    List<FederationStatePayload.Peer> peers() {
+        return state == null ? List.of() : state.peers();
     }
 
-    /** Which of them is shown, counted from one. */
-    int peerIndex() {
-        return state == null ? 0 : state.shownIndex();
+    /** Whether every federated network is shown together. */
+    boolean all() {
+        return state != null && state.all();
     }
 
-    /** Shows the next network this one is federated with. */
-    void next() {
-        final FederationStatePayload now = state;
-        if (now != null && now.peers().size() > 1) {
-            shown = now.nextNetwork();
-            ask(true);
-        }
+    /** Shows {@code network} by its id, or every one together with {@link FederationStatePayload#ALL}. */
+    void show(final String network) {
+        shown = network;
+        ask(true);
+    }
+
+    /** What the picker in the toolbar says is shown. */
+    String shownLabel() {
+        final FederationStatePayload.Peer peer = peer();
+        return all() || peer == null ? GameText.resolve(ALL_NETWORKS) : peer.shownName();
     }
 
     /** The caption over the grid: whose items these are. */
     String caption() {
+        if (all()) {
+            return GameText.resolve(CAPTION_ALL);
+        }
         final FederationStatePayload.Peer peer = peer();
         return GameText.resolve(peer == null ? CAPTION_NONE.text()
                 : CAPTION.with(peer.shownName().toUpperCase(Locale.ROOT)));
     }
 
-    /** The caption's count: how many types the network shown holds, and how much. */
+    /** How many types the networks shown together hold: what they can only craft, held by none, is not counted. */
+    int heldTypes() {
+        int held = 0;
+        for (final NetworkItemEntry entry : entries) {
+            held += entry.total() > 0L ? 1 : 0;
+        }
+        return held;
+    }
+
+    /** The networks this one is federated with in the order of its ports, and on one port the nearest first. */
+    List<FederationStatePayload.Peer> inPortOrder() {
+        return peers().stream().sorted(Comparator.comparingInt(FederationStatePayload.Peer::port)
+                .thenComparingInt(FederationStatePayload.Peer::hops)).toList();
+    }
+
+    /** How many things the networks shown can craft for this one, each counted once. */
+    int craftableCount() {
+        return craftable.size();
+    }
+
+    /** The networks that let this one see their items: what they hold is what the grid of all of them sums. */
+    List<FederationStatePayload.Peer> seen() {
+        return peers().stream().filter(peer -> peer.allows(WanRight.SEE)).toList();
+    }
+
+    /** The caption's count: how many types the network shown holds, and how much; all of them together. */
     String count() {
+        if (all()) {
+            long used = 0L;
+            for (final FederationStatePayload.Peer each : seen()) {
+                used += each.usedMb();
+            }
+            return GameText.resolve(COUNT.with(heldTypes(), DiskSpec.sizeLabel(used)));
+        }
         final FederationStatePayload.Peer peer = peer();
         return peer == null ? "" : GameText.resolve(COUNT.with(peer.types(), DiskSpec.sizeLabel(peer.usedMb())));
     }
@@ -214,6 +284,9 @@ public final class InteractorFederation {
     /** What the empty grid says, or null when it lists something. */
     @Nullable
     String emptyMessage() {
+        if (all()) {
+            return entries.isEmpty() ? GameText.resolve(NONE) : null;
+        }
         final FederationStatePayload.Peer peer = peer();
         if (peer == null) {
             return GameText.resolve(NONE);
@@ -224,8 +297,16 @@ public final class InteractorFederation {
         return GameText.resolve((peer.allows(WanRight.SEE) ? HOLDS_NOTHING : NOT_SEEN).with(peer.shownName()));
     }
 
-    /** Whether the network shown lets this one do {@code right}. */
+    /** Whether the network shown lets this one do {@code right}; all together, whether one of them does. */
     boolean allows(final WanRight right) {
+        if (all()) {
+            for (final FederationStatePayload.Peer each : peers()) {
+                if (each.allows(right)) {
+                    return true;
+                }
+            }
+            return false;
+        }
         final FederationStatePayload.Peer peer = peer();
         return peer != null && peer.allows(right);
     }
@@ -247,14 +328,14 @@ public final class InteractorFederation {
 
     /** Sends the stack on the cursor to the network shown. */
     void sendCursor() {
-        if (peer() != null) {
+        if (peer() != null || all()) {
             PacketDistributor.sendToServer(new FederationRequestPayload(host, monitorPos, shown,
                     FederationRequestPayload.SEND, Optional.empty(), 0L));
         }
     }
 
     private void act(final byte action, final StorageKey key, final long amount) {
-        if (peer() != null && amount > 0L) {
+        if ((peer() != null || all()) && amount > 0L) {
             PacketDistributor.sendToServer(new FederationRequestPayload(host, monitorPos, shown, action,
                     Optional.of(key), amount));
         }

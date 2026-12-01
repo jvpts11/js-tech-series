@@ -20,10 +20,11 @@ import java.util.List;
 
 /**
  * Server to client when the Command Prompt opens: this computer's persisted command history (so the prompt remembers across closes and reloads) and the names + usages of every registered command (so the client can offer Tab completion and usage hints without knowing the server's command set).
+ * Also how many drives the shell sees, of every family, for the line that says which machine this is.
  */
 public record ConsoleInitPayload(BlockPos hostPos, List<String> history,
                                  List<WireCommand> commands,
-                                 List<String> devices) implements CustomPacketPayload {
+                                 List<String> devices, int drives) implements CustomPacketPayload {
 
     public static final int MAX_HISTORY = 128;
     /* Far over what one shell has: its commands grow with the programs a mod adds, and those past it go unhinted. */
@@ -43,6 +44,7 @@ public record ConsoleInitPayload(BlockPos hostPos, List<String> history,
                     ConsoleInitPayload::commands,
                     ByteBufCodecs.stringUtf8(16).apply(ByteBufCodecs.list(MAX_DEVICES)),
                     ConsoleInitPayload::devices,
+                    ByteBufCodecs.VAR_INT, ConsoleInitPayload::drives,
                     ConsoleInitPayload::new);
 
     /* Copied on the way in, so what the terminal is handed cannot change under it after it arrives. */

@@ -22,7 +22,7 @@ public final class WanTexts {
     public static final TextKey THROUGH = TextKey.of("jsc.wan.op.through", "Through %s, which relays it: %s lines");
     public static final TextKey NOT_LOADED = TextKey.of("jsc.wan.op.not_loaded",
             "%s is not loaded: waits for its chunks");
-    public static final TextKey LINE_DOWN = TextKey.of("jsc.wan.op.line_down", "The line to %s is down: waits for it");
+    public static final TextKey LINE_DOWN = TextKey.of("jsc.wan.op.line_down", "The line to %s went down: interrupted");
     public static final TextKey LINE_FELL = TextKey.of("jsc.wan.op.line_fell",
             "The line fell: %s items in transit were lost");
     public static final TextKey NOT_ALLOWED = TextKey.of("jsc.wan.op.not_allowed",
@@ -37,11 +37,16 @@ public final class WanTexts {
     public static final TextKey CANCELLED_BOTH = TextKey.of("jsc.wan.op.cancelled_both",
             "Cancelled here and on %s");
     public static final TextKey RELAYED = TextKey.of("jsc.wan.op.relayed", "Relayed from %s to %s");
+    /** A federated network by its name and the port of this one it is reached by. */
+    public static final TextKey ON_PORT = TextKey.of("jsc.wan.on_port", "%s (port %s)");
     private static final TextKey FROM = TextKey.of("jsc.wan.op.from", "WAN: %s");
     private static final TextKey SEE = TextKey.of("jsc.wan.right.see", "see its items");
     private static final TextKey TAKE = TextKey.of("jsc.wan.right.take", "take items");
     private static final TextKey SEND = TextKey.of("jsc.wan.right.send", "send items");
     private static final TextKey CRAFT = TextKey.of("jsc.wan.right.craft", "craft there");
+    private static final TextKey FILL = TextKey.of("jsc.wan.right.fill", "fill its orders there");
+    private static final TextKey CRAFT_FOR = TextKey.of("jsc.wan.right.craft_for", "craft there for its orders");
+    private static final TextKey STORE = TextKey.of("jsc.wan.right.store", "store its overflow there");
 
     private WanTexts() {
     }
@@ -53,6 +58,9 @@ public final class WanTexts {
             case TAKE -> TAKE;
             case SEND -> SEND;
             case CRAFT -> CRAFT;
+            case FILL -> FILL;
+            case CRAFT_FOR -> CRAFT_FOR;
+            case STORE -> STORE;
         };
     }
 

@@ -14,17 +14,20 @@ import dev.jstech.computers.item.AssembledTooltip;
 import dev.jstech.computers.item.PartTooltips;
 import dev.jstech.computers.os.BoardFirmware;
 import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -66,6 +69,21 @@ public final class AssembledComputerGameTests {
         helper.assertTrue(!BoardFirmware.blank(BoardFirmware.written(blank)), "written, it has its era's again");
         helper.assertTrue(keys(PartTooltips.lines(blank)).contains(BoardFirmware.WRITTEN_BY.key()),
                 "a blank board's tooltip says where its firmware comes from");
+        helper.succeed();
+    }
+
+    @GameTest(template = ARENA)
+    public static void recipes_makeEveryBoardBlank(final GameTestHelper helper) {
+        final RegistryAccess registries = helper.getLevel().registryAccess();
+        int boards = 0;
+        for (final RecipeHolder<?> recipe : helper.getLevel().getRecipeManager().getRecipes()) {
+            final ItemStack made = recipe.value().getResultItem(registries);
+            if (HardwareRegistry.board(made) != null) {
+                boards++;
+                helper.assertTrue(BoardFirmware.blank(made), recipe.id() + " makes its board with firmware");
+            }
+        }
+        helper.assertTrue(boards > 0, "some recipe makes a board");
         helper.succeed();
     }
 

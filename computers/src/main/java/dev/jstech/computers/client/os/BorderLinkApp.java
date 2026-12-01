@@ -52,7 +52,7 @@ public final class BorderLinkApp implements IDesktopApp {
     private final BlockPos host;
     private final boolean statusBar;
     private final Panel root = new Panel();
-    /* The four rights' switches, in the order the window lays them out: two rows of two. */
+    /* The rights' switches, in the order the window lays them out: two to a row. */
     private final List<Checkbox> rights = new ArrayList<>();
     private final Checkbox relay;
     private final Checkbox on;
@@ -116,24 +116,25 @@ public final class BorderLinkApp implements IDesktopApp {
         return this.state == null ? name : name + " " + this.state.version();
     }
 
+    /* The window's own size is the layout's with the frame round it, or OK, Cancel and Apply fall under its edge. */
     @Override
     public int defaultWidth() {
-        return BorderLinkLayout.W;
+        return DesktopWindow.windowWidthFor(BorderLinkLayout.W);
     }
 
     @Override
     public int defaultHeight() {
-        return BorderLinkLayout.height(this.statusBar);
+        return DesktopWindow.windowHeightFor(BorderLinkLayout.height(this.statusBar));
     }
 
     @Override
     public int minWidth() {
-        return BorderLinkLayout.W;
+        return DesktopWindow.windowWidthFor(BorderLinkLayout.W);
     }
 
     @Override
     public int minHeight() {
-        return BorderLinkLayout.height(this.statusBar);
+        return DesktopWindow.windowHeightFor(BorderLinkLayout.height(this.statusBar));
     }
 
     @Override

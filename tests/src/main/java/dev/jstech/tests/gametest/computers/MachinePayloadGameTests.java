@@ -79,7 +79,7 @@ public final class MachinePayloadGameTests {
                 new CraftManagerStatePayload.WireSource("media:42", Text.literal("Floppy"), true));
         final CraftManagerStatePayload payload = new CraftManagerStatePayload(3, sources, "media:42",
                 Text.literal("Floppy"), "Recipes/Furnace", List.of("Old", "New"), List.of("alpha.craft", "beta.craft"),
-                places, true, Text.literal("Loaded 2"), true, interfaces, 5, 1);
+                places, true, Text.literal("Loaded 2"), true, interfaces, 5, 1, true);
         assertRoundTrip(helper, CraftManagerStatePayload.STREAM_CODEC, payload);
         helper.succeed();
     }
@@ -114,7 +114,7 @@ public final class MachinePayloadGameTests {
     public static void craftManagerState_emptyListsRoundTrip(final GameTestHelper helper) {
         final CraftManagerStatePayload payload = new CraftManagerStatePayload(CraftManagerStatePayload.NO_LISTING,
                 List.of(), "", Text.EMPTY, "", List.of(), List.of(), List.of(), false, Text.EMPTY, false, List.of(), 0,
-                0);
+                0, false);
         assertRoundTrip(helper, CraftManagerStatePayload.STREAM_CODEC, payload);
         helper.succeed();
     }
@@ -138,7 +138,8 @@ public final class MachinePayloadGameTests {
                     i % 2 == 0, (byte) (i % 5), Text.literal("d" + i), i % 4));
         }
         final CraftManagerStatePayload payload = new CraftManagerStatePayload(0, List.of(), "media:1",
-                Text.literal("Disc"), "", List.of(), List.of(), places, true, Text.EMPTY, false, interfaces, 36, 3);
+                Text.literal("Disc"), "", List.of(), List.of(), places, true, Text.EMPTY, false, interfaces, 36, 3,
+                false);
         assertRoundTrip(helper, CraftManagerStatePayload.STREAM_CODEC, payload);
         helper.succeed();
     }

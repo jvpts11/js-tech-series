@@ -12,7 +12,9 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.CraftRouting;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
+import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.crafting.ProcessingPattern;
+import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.INetworkEngine;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.nextgre.NextgreEngine;
@@ -22,6 +24,7 @@ import dev.jstech.computers.engine.nextgre.NextgreStatement;
 import dev.jstech.computers.engine.nextgre.NextgreTexts;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.payload.NextgreActionPayload;
+import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.operation.payload.NextgreStudioPayload;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.operation.payload.nextgre.NextgrePayloads;
@@ -43,6 +46,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -449,6 +453,34 @@ public final class NextgreGameTests {
                     final List<NextgrePlanView> history = engine(net).history(net.mainframe());
                     helper.assertTrue(!history.isEmpty() && history.get(0).state() == NextgrePlanView.DONE,
                             "the craft's plan is kept and settles done");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A craft the engine weighs and finds no plan for says what the network is short of, as the core planner's does,
+     * rather than that nothing knows how to make it.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void craft_withNoPlanNamesWhatItIsShortOf(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = planksNetwork(helper, 0);
+        final AtomicReference<INetworkOperation> asked = new AtomicReference<>();
+        helper.startSequence()
+                .thenWaitUntil(() -> ready(helper, net, 0L))
+                .thenExecute(() -> {
+                    final INetworkOperation op = net.mainframe().networkOperations().craft(
+                            CraftRequest.of(StorageKey.of(Items.OAK_PLANKS), 4, false, "test", null));
+                    helper.assertTrue(op instanceof PendingCraftOperation, "the engine plans it; got " + op);
+                    asked.set(op);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(asked.get().isDone(), "the request settles"))
+                .thenExecute(() -> {
+                    final OperationRecord record = asked.get().toRecord();
+                    helper.assertTrue(record.status() == OperationRecord.STATUS_FAILED,
+                            "it fails; status " + record.status());
+                    helper.assertTrue(record.cause().key().equals("jsc.operation.failure.short_of")
+                                    && record.cause().arguments().contains("Oak Log"),
+                            "it says it is short of an oak log, which nothing makes; cause " + record.cause());
                 })
                 .thenSucceed();
     }

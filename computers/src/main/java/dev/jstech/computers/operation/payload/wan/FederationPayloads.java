@@ -29,13 +29,19 @@ import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.computers.wan.FederationPath;
 import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.computers.wan.WanRight;
+import dev.jstech.computers.wan.WanTexts;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.persistence.NetworkNames;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -85,6 +91,12 @@ public final class FederationPayloads {
             }
             peers.add(peer(level, path, live));
         }
+        if (FederationStatePayload.ALL.equals(shown)) {
+            // Every network together, in the order of this one's ports: what each lets be seen, and crafted.
+            final List<FederationPath> ways = WanFederation.of(level).inPortOrder(home, level.getGameTime());
+            return new FederationStatePayload(hostPos, peers, FederationStatePayload.ALL, together(level, ways),
+                    craftableTogether(level, ways));
+        }
         final FederationPath picked = pathTo(level, home, shown);
         if (picked == null) {
             return new FederationStatePayload(hostPos, peers, "", List.of(), List.of());
@@ -112,13 +124,20 @@ public final class FederationPayloads {
                             final IComputerTerminalHost host) {
         final NetworkUuid home = host.networkUuid();
         final MainframeBlockEntity mainframe = home == null ? null : resolveMainframe(level, home);
+        if (mainframe == null) {
+            return;
+        }
+        final long amount = Math.max(1L, Math.min(payload.amount(), MOST));
+        if (FederationStatePayload.ALL.equals(payload.network())) {
+            actOnAll(payload, player, level, host, mainframe, amount);
+            return;
+        }
         // Only the network asked for: one no longer reached is acted on nowhere, never on another.
-        final FederationPath path = mainframe == null ? null : NetworkUuid.parse(payload.network())
+        final FederationPath path = NetworkUuid.parse(payload.network())
                 .flatMap(target -> WanFederation.of(level).path(home, target, level.getGameTime())).orElse(null);
         if (path == null) {
             return;
         }
-        final long amount = Math.max(1L, Math.min(payload.amount(), MOST));
         switch (payload.action()) {
             case FederationRequestPayload.TAKE -> {
                 final MoveDestinations.Dest dest = MoveDestinations.resolveDest(host, level, home,
@@ -131,6 +150,47 @@ public final class FederationPayloads {
             case FederationRequestPayload.SEND -> send(player, level, mainframe, path);
             case FederationRequestPayload.CRAFT -> payload.key().ifPresent(key -> mainframe.submitFederated(
                     FederatedOperation.craft(level, path, key, amount), OperationPriority.DEFAULT));
+            default -> { }
+        }
+    }
+
+    /*
+     * Acts on every network together: a take draws on those that let it, in the order of the ports, each for what it
+     * holds; a craft goes to the first that lets it and can make it, a send to the first that lets it.
+     */
+    private static void actOnAll(final FederationRequestPayload payload, final ServerPlayer player,
+                                 final ServerLevel level, final IComputerTerminalHost host,
+                                 final MainframeBlockEntity mainframe, final long amount) {
+        final NetworkUuid home = host.networkUuid();
+        final List<FederationPath> ways = WanFederation.of(level).inPortOrder(home, level.getGameTime());
+        switch (payload.action()) {
+            case FederationRequestPayload.TAKE -> {
+                final MoveDestinations.Dest dest = MoveDestinations.resolveDest(host, level, home,
+                        TerminalSelectPayload.DEST_LOCAL, "");
+                if (dest == null || payload.key().isEmpty()) {
+                    return;
+                }
+                final StorageKey key = payload.key().get();
+                long left = amount;
+                for (final FederationPath path : ways) {
+                    final long there = path.allows(WanRight.TAKE)
+                            ? Math.min(left, NetworkStorage.of(level, path.target()).count(key)) : 0L;
+                    if (there > 0L) {
+                        mainframe.submitFederated(FederatedOperation.take(level, path, key, there, dest.handler()),
+                                OperationPriority.DEFAULT);
+                        left -= there;
+                    }
+                    if (left <= 0L) {
+                        break;
+                    }
+                }
+            }
+            case FederationRequestPayload.SEND -> ways.stream().filter(path -> path.allows(WanRight.SEND)).findFirst()
+                    .ifPresent(path -> send(player, level, mainframe, path));
+            case FederationRequestPayload.CRAFT -> payload.key().flatMap(key -> ways.stream()
+                    .filter(path -> path.allows(WanRight.CRAFT) && craftable(level, path.target()).contains(key))
+                    .findFirst().map(path -> FederatedOperation.craft(level, path, key, amount)))
+                    .ifPresent(op -> mainframe.submitFederated(op, OperationPriority.DEFAULT));
             default -> { }
         }
     }
@@ -200,6 +260,54 @@ public final class FederationPayloads {
             out.add(new NetworkItemEntry(entry.getKey(), entry.getValue()));
         }
         return out;
+    }
+
+    /*
+     * What every network in {@code ways} that lets this one see its items holds, summed, each entry's shares saying
+     * which network holds how much, in the order of the ports.
+     */
+    private static List<NetworkItemEntry> together(final ServerLevel level, final List<FederationPath> ways) {
+        final Map<StorageKey, Long> totals = new LinkedHashMap<>();
+        final Map<StorageKey, List<NetworkItemEntry.StorageShare>> shares = new HashMap<>();
+        for (final FederationPath path : ways) {
+            if (!path.allows(WanRight.SEE)) {
+                continue;
+            }
+            // Called as the picker and the card call it: the name its players gave it, else its id.
+            final String name = NetworkNames.of(level.getServer(), path.target()).orElse(path.target().asString());
+            final Text where = WanTexts.ON_PORT.with(name, path.out().getFirst().port());
+            for (final Map.Entry<StorageKey, Long> held : NetworkStorage.of(level, path.target()).query().entrySet()) {
+                totals.merge(held.getKey(), held.getValue(), Long::sum);
+                final List<NetworkItemEntry.StorageShare> on = shares.computeIfAbsent(held.getKey(),
+                        key -> new ArrayList<>());
+                if (on.size() < NetworkItemEntry.MAX_SHARES) {
+                    on.add(new NetworkItemEntry.StorageShare(where, held.getValue()));
+                }
+            }
+        }
+        final List<NetworkItemEntry> out = new ArrayList<>();
+        for (final Map.Entry<StorageKey, Long> total : totals.entrySet()) {
+            if (out.size() >= NetworkInteractorPayload.MAX_ENTRIES) {
+                break;
+            }
+            out.add(new NetworkItemEntry(total.getKey(), total.getValue(), shares.get(total.getKey())));
+        }
+        return out;
+    }
+
+    /* What the networks in {@code ways} that let this one craft there can make, each once. */
+    private static List<StorageKey> craftableTogether(final ServerLevel level, final List<FederationPath> ways) {
+        final Set<StorageKey> out = new LinkedHashSet<>();
+        for (final FederationPath path : ways) {
+            if (path.allows(WanRight.CRAFT)) {
+                for (final StorageKey key : craftable(level, path.target())) {
+                    if (out.size() < FederationStatePayload.MOST_CRAFTABLE) {
+                        out.add(key);
+                    }
+                }
+            }
+        }
+        return List.copyOf(out);
     }
 
     /* What {@code network} can craft, by the data each recipe gives. */

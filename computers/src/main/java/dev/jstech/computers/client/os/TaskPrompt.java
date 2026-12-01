@@ -122,6 +122,11 @@ final class TaskPrompt implements ShellViews.IListener {
         return this.session;
     }
 
+    @Override
+    public BlockPos host() {
+        return this.host;
+    }
+
     /** Whether the task is over: EXIT was typed, or its program is done and a key was pressed. */
     boolean ended() {
         return this.ended;

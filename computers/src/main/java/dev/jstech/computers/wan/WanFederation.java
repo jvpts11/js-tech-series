@@ -11,6 +11,7 @@ import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +81,28 @@ public final class WanFederation {
     /** Every network {@code from} reaches at {@code now}, the nearest first. */
     public List<FederationPath> reachable(final NetworkUuid from, final long now) {
         return graph(now).reachable(from);
+    }
+
+    /**
+     * Every network {@code from} reaches at {@code now} that lets it do {@code right}, in the order of this network's
+     * ports, port 1 first, and on one port the nearest first: the order in which its orders take and keep things.
+     */
+    public List<FederationPath> granting(final NetworkUuid from, final WanRight right, final long now) {
+        final List<FederationPath> out = new ArrayList<>();
+        for (final FederationPath path : inPortOrder(from, now)) {
+            if (path.allows(right)) {
+                out.add(path);
+            }
+        }
+        return out;
+    }
+
+    /** Every network {@code from} reaches at {@code now}, in the order of its ports; on one port the nearest first. */
+    public List<FederationPath> inPortOrder(final NetworkUuid from, final long now) {
+        final List<FederationPath> out = new ArrayList<>(reachable(from, now));
+        out.sort(Comparator.comparingInt((FederationPath path) -> path.out().getFirst().port())
+                .thenComparingInt(FederationPath::hops));
+        return out;
     }
 
     /**

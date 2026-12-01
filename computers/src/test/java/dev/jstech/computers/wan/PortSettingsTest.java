@@ -19,20 +19,44 @@ class PortSettingsTest {
     void newPort_isOnAndOnlyLetsTheFarNetworkSee() {
         assertTrue(PortSettings.NEW.on());
         assertTrue(PortSettings.NEW.allows(WanRight.SEE));
-        assertFalse(PortSettings.NEW.allows(WanRight.TAKE));
-        assertFalse(PortSettings.NEW.allows(WanRight.SEND));
-        assertFalse(PortSettings.NEW.allows(WanRight.CRAFT));
+        for (final WanRight right : WanRight.values()) {
+            if (right != WanRight.SEE) {
+                assertFalse(PortSettings.NEW.allows(right), right + " is off on a new port");
+            }
+        }
         assertFalse(PortSettings.NEW.relay());
     }
 
     @Test
     void ofPort_readsBackEachPortSetOnItsOwn() {
-        final int packed = PortSettings.newPorts(4);
-        final PortSettings changed = PortSettings.NEW.with(WanRight.CRAFT, true).withRelay(true).withOn(false);
-        final int after = changed.into(packed, 3);
-        assertEquals(changed, PortSettings.ofPort(after, 3));
-        assertEquals(PortSettings.NEW, PortSettings.ofPort(after, 2), "its neighbours keep theirs");
-        assertEquals(PortSettings.NEW, PortSettings.ofPort(after, 4));
+        final int first = PortSettings.newPorts(4);
+        final PortSettings changed = PortSettings.NEW.with(WanRight.CRAFT, true).with(WanRight.FILL, true)
+                .with(WanRight.STORE, true).withRelay(true).withOn(false);
+        final int firstAfter = changed.intoFirst(first, 3);
+        final int laterAfter = changed.intoLater(0, 3);
+        assertEquals(changed, PortSettings.ofPort(firstAfter, laterAfter, 3));
+        assertEquals(PortSettings.NEW, PortSettings.ofPort(firstAfter, laterAfter, 2), "its neighbours keep theirs");
+        assertEquals(PortSettings.NEW, PortSettings.ofPort(firstAfter, laterAfter, 4));
+    }
+
+    @Test
+    void ofPort_readsAGatewaySavedBeforeTheLaterSwitchesWithThemOff() {
+        // Six bits a port, as every gateway was saved before the switches for orders and overflow came.
+        final int saved = 0b111111 << 6 | 0b100001;
+        final PortSettings second = PortSettings.ofPort(saved, 0, 2);
+        assertTrue(second.see() && second.take() && second.send() && second.craft() && second.relay() && second.on());
+        assertFalse(second.fill() || second.craftFor() || second.store());
+        assertEquals(PortSettings.NEW, PortSettings.ofPort(saved, 0, 1));
+    }
+
+    @Test
+    void with_setsEveryRightAloneAndBack() {
+        for (final WanRight right : WanRight.values()) {
+            final PortSettings granted = PortSettings.NEW.with(right, true);
+            assertTrue(granted.allows(right));
+            // Taken back off, the port is new again; a new port lets the far network see.
+            assertEquals(PortSettings.NEW, granted.with(right, right == WanRight.SEE));
+        }
     }
 
     @Test

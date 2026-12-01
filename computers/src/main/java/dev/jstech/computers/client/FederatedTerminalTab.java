@@ -210,13 +210,21 @@ final class FederatedTerminalTab extends AbstractTerminalTab {
                 PANE_Y + 41, DIM());
         g.fill(px, PANE_Y + 52, edge, PANE_Y + 53, LINE());
         Draw.text(g, font(), GameText.resolve(InteractorFederation.MAY), px, PANE_Y + 56, DIM());
-        int ry = PANE_Y + 67;
-        for (final WanRight right : WanRight.values()) {
+        // A row a line under the heading, so the last line of words clears the buttons under it by two pixels.
+        int ry = PANE_Y + 65;
+        for (final WanRight right : List.of(WanRight.SEE, WanRight.TAKE, WanRight.SEND, WanRight.CRAFT)) {
             final boolean may = peer.allows(right);
             Draw.text(g, font(), GameText.resolve(InteractorFederation.rightLabel(right)), px, ry, TEXT());
             final String word = GameText.resolve(may ? InteractorFederation.YES : InteractorFederation.NO);
             Draw.text(g, font(), word, edge - font().width(word), ry, may ? GREEN() : DIM());
             ry += 9;
+        }
+        // The three for its orders and its overflow on one line, a word each, lit when granted: no room for rows.
+        int wx = px;
+        for (final WanRight right : List.of(WanRight.FILL, WanRight.CRAFT_FOR, WanRight.STORE)) {
+            final String word = GameText.resolve(InteractorFederation.shortLabel(right));
+            Draw.text(g, font(), word, wx, ry, peer.allows(right) ? GREEN() : DIM());
+            wx += font().width(word) + 6;
         }
         Draw.textCentered(g, font(), GameText.resolve(TerminalGridTexts.GET), TAKE_X + BTN_W / 2, BTN_Y + 2,
                 takeable() ? ACCENT() : DIM());

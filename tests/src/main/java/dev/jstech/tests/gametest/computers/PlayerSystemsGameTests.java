@@ -29,6 +29,7 @@ import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.os.player.PlayerSystem;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.sigma.SystemFacts;
+import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
@@ -131,6 +132,28 @@ public final class PlayerSystemsGameTests {
                             .contains("PXE"), "the Legacy firmware has Network (PXE)");
                     helper.assertTrue(NetworkBoot.listing(helper.getLevel(), computer) == null,
                             "no Mirror answers on a network whose Mainframe serves none");
+                })
+                .thenSucceed();
+    }
+
+    /** A guided installer booted from the Mirror comes up at once, as from a medium, with no self-test before it. */
+    @GameTest(template = BENCH, timeoutTicks = TIMEOUT)
+    public static void networkBoot_guidedInstallerComesUpAtOnce(final GameTestHelper helper) {
+        final EraNetwork network = EraNetwork.lay(TestWorldBuilder.forGameTest(helper), EraKit.STANDARD);
+        final PersonalComputerBlockEntity computer = network.computer();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(computer.isRunning() && computer.networkUuid() != null,
+                        "the computer is up on the network"))
+                .thenExecute(() -> {
+                    network.mainframe().installMirror();
+                    // At the firmware's setup, as a player choosing the network is: its self-test behind it.
+                    computer.setNeedsPost(false);
+                    final Text failure = NetworkBoot.boot(helper.getLevel(), computer, "jsc:fedora");
+                    helper.assertTrue(failure == null, "the Mirror boots Fedora's installer; got "
+                            + (failure == null ? "" : failure.english()));
+                    helper.assertTrue(!computer.needsPost(), "no self-test stands before the installer");
+                    helper.assertTrue(computer.installer() != null && computer.installing() != null,
+                            "the installer and its copy are the machine's at once");
                 })
                 .thenSucceed();
     }

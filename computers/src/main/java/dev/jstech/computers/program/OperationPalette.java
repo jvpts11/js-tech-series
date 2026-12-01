@@ -26,7 +26,8 @@ import dev.jstech.core.palette.Palettes;
 public final class OperationPalette {
 
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "operation/types",
-            new Colours(0xFFE0A020, 0xFFD1495B, 0xFF2EA043, 0xFF9098A8, 0xFF3A6AE0, 0xFF9A5CD0, 0xFF1F9E9E));
+            new Colours(0xFFE0A020, 0xFFD1495B, 0xFF2EA043, 0xFF9098A8, 0xFF3A6AE0, 0xFF9A5CD0, 0xFF1F9E9E,
+                    0xFF186EAA));
 
     private OperationPalette() {
     }
@@ -39,6 +40,7 @@ public final class OperationPalette {
             case OperationRecord.TYPE_INSERT, OperationRecord.TYPE_UPDATE -> c.write();
             case OperationRecord.TYPE_CRAFT -> c.craft();
             case OperationRecord.TYPE_RUN -> c.run();
+            case OperationRecord.TYPE_FETCH, OperationRecord.TYPE_STORE -> c.federated();
             case OperationRecord.TYPE_DELETE, OperationRecord.TYPE_DROP -> c.destroy();
             case OperationRecord.TYPE_MOVE -> c.move();
             case OperationRecord.TYPE_ANALYZE, OperationRecord.TYPE_REINDEX, OperationRecord.TYPE_VACUUM -> c.upkeep();
@@ -60,14 +62,17 @@ public final class OperationPalette {
             case OperationRecord.TYPE_CRAFT -> "CRAFT";
             case OperationRecord.TYPE_UPDATE -> "UPDATE";
             case OperationRecord.TYPE_RUN -> "RUN";
+            case OperationRecord.TYPE_FETCH -> "FETCH";
+            case OperationRecord.TYPE_STORE -> "STORE";
             default -> "OP";
         };
     }
 
     /**
-     * The colour of a write, of what destroys, of a move, of upkeep, of a read or anything else, of a craft, and of
-     * a machine's own kind of work.
+     * The colour of a write, of what destroys, of a move, of upkeep, of a read or anything else, of a craft, of
+     * a machine's own kind of work, and of what crosses to a federated network for an order or for room.
      */
-    private record Colours(int write, int destroy, int move, int upkeep, int read, int craft, int run) {
+    private record Colours(int write, int destroy, int move, int upkeep, int read, int craft, int run,
+                           int federated) {
     }
 }

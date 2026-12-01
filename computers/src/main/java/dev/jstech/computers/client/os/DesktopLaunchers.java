@@ -16,7 +16,6 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.Platform;
-import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.core.text.GameText;
@@ -120,8 +119,8 @@ final class DesktopLaunchers {
         for (final ProgramSpec spec : OsRegistry.programs()) {
             // A hybrid runs headless and has its panel where there is a desktop (BorderLink, Lithography): it is
             // launched as an app is, or its window could never be opened.
-            if (spec.kind() != ProgramKind.APP && spec.kind() != ProgramKind.HYBRID
-                    || !spec.platforms().contains(platform) || !ProgramClient.hasWindow(spec.id())) {
+            if (!spec.kind().launchedFromDesktop() || !spec.platforms().contains(platform)
+                    || !ProgramClient.hasWindow(spec.id())) {
                 continue;
             }
             if (spec.preinstalled()) {

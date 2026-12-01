@@ -43,7 +43,7 @@ public final class BorderLinkCommand implements ICliCommand {
     private static final TextKey SUMMARY = TextKey.of("jsc.cli.borderlink.summary",
             "run this gateway's long-distance lines: its ports, what each far side may do here, and its log");
     private static final TextKey USAGE = TextKey.of("jsc.cli.borderlink.usage",
-            "[ports] | port <1-4> | port <1-4> see|take|send|craft|relay|on on|off | log");
+            "[ports] | port <1-4> | port <1-4> see|take|send|craft|fill|craftfor|store|relay|on on|off | log");
     private static final TextKey EXAMPLE_PORTS = TextKey.of("jsc.cli.borderlink.example_ports",
             "list the four ports and how their lines stand");
     private static final TextKey EXAMPLE_RELAY = TextKey.of("jsc.cli.borderlink.example_relay",
@@ -75,6 +75,8 @@ public final class BorderLinkCommand implements ICliCommand {
     private static final TextKey FAR_NETWORK = TextKey.of("jsc.cli.borderlink.far_network", "far network: %s");
     private static final TextKey MAY = TextKey.of("jsc.cli.borderlink.may",
             "the far side may: see %s, take %s, send %s, craft %s");
+    private static final TextKey ORDERS = TextKey.of("jsc.cli.borderlink.orders",
+            "for its orders: fill %s, craft %s; keep its overflow %s");
     private static final TextKey SWITCHES = TextKey.of("jsc.cli.borderlink.switches", "relay %s, port %s");
     private static final TextKey ON = TextKey.of("jsc.cli.borderlink.on", "on");
     private static final TextKey OFF = TextKey.of("jsc.cli.borderlink.off", "off");
@@ -185,6 +187,9 @@ public final class BorderLinkCommand implements ICliCommand {
             case "take" -> now.with(WanRight.TAKE, on);
             case "send" -> now.with(WanRight.SEND, on);
             case "craft" -> now.with(WanRight.CRAFT, on);
+            case "fill" -> now.with(WanRight.FILL, on);
+            case "craftfor" -> now.with(WanRight.CRAFT_FOR, on);
+            case "store" -> now.with(WanRight.STORE, on);
             case "relay" -> now.withRelay(on);
             case "on" -> now.withOn(on);
             default -> null;
@@ -209,6 +214,7 @@ public final class BorderLinkCommand implements ICliCommand {
         final PortSettings settings = port.settings();
         indented(ctx, MAY.with(onOff(settings.see()), onOff(settings.take()), onOff(settings.send()),
                 onOff(settings.craft())));
+        indented(ctx, ORDERS.with(onOff(settings.fill()), onOff(settings.craftFor()), onOff(settings.store())));
         indented(ctx, SWITCHES.with(onOff(settings.relay()), onOff(settings.on())));
     }
 

@@ -8,6 +8,7 @@
 package dev.jstech.computers.crafting;
 
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedSupply;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -33,8 +34,26 @@ public final class CraftPlanning {
      *
      * @param planned the plan, or null when there is none to run
      * @param routing where its raw materials come from and how much of it runs at once
+     * @param lacking with no plan, the raw things the request comes down to that the network lacks and nothing
+     *                makes, for the failure to name; empty otherwise
+     * @param imports what the plan brings in from federated networks, while it waits for its ingredients
      */
-    public record Routed(@Nullable Planned planned, CraftRouting routing) {
+    public record Routed(@Nullable Planned planned, CraftRouting routing, Map<StorageKey, Long> lacking,
+                         List<FederatedSupply.Import> imports) {
+
+        public Routed(@Nullable final Planned planned, final CraftRouting routing) {
+            this(planned, routing, Map.of(), List.of());
+        }
+
+        /** No plan, falling short of {@code lacking}. */
+        public static Routed none(final Map<StorageKey, Long> lacking) {
+            return new Routed(null, CraftRouting.NONE, lacking, List.of());
+        }
+
+        /** A plan that draws on federated networks, carried out as any is. */
+        public static Routed supplied(final FederatedSupply.Supplied supplied) {
+            return new Routed(supplied.planned(), CraftRouting.NONE, Map.of(), supplied.imports());
+        }
     }
 
     /**
@@ -61,6 +80,14 @@ public final class CraftPlanning {
             plan = CraftPlanner.plan(key, target, patterns, machines, stock);
         }
         return new Planned(plan, target);
+    }
+
+    /** The raw things {@code demand} of {@code key} comes down to that {@code stock} lacks and nothing makes. */
+    public static Map<StorageKey, Long> lacking(final StorageKey key, final long demand,
+                                                final List<CraftingPattern> patterns,
+                                                final List<ProcessingPattern> machines,
+                                                final Map<StorageKey, Long> stock) {
+        return CraftPlanner.plan(key, demand, patterns, machines, stock).unmakeable();
     }
 
     /**

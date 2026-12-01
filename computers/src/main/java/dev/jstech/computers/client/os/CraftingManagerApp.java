@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.crafting.CraftingFloor;
 import dev.jstech.computers.operation.payload.CraftManagerStatePayload;
 import dev.jstech.computers.operation.payload.CraftManagerStatePayload.WireInterface;
 import dev.jstech.computers.operation.payload.CraftManagerStatePayload.WirePlace;
@@ -48,6 +49,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import static dev.jstech.computers.client.os.CraftingManagerTexts.BENCH_RECIPES;
+import static dev.jstech.computers.client.os.CraftingManagerTexts.CABLE_CUT;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.CARDS;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.CARD_LINE;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.CARD_REQUIRED;
@@ -116,6 +118,8 @@ public final class CraftingManagerApp implements IDesktopApp {
     private String status = "";
     /** Whether the status line reports something the player has to act on, which is drawn as a warning. */
     private boolean statusWarns;
+    /* Whether the crafting cable runs on past what the computer follows, which the status line warns of. */
+    private boolean cableCut;
     private int tab;
     /* Where Load puts what it loads: a place's number, or -1 for the first with room. */
     private int into = -1;
@@ -214,8 +218,7 @@ public final class CraftingManagerApp implements IDesktopApp {
                 .setOnClick(this::placeRowClicked));
         placesEmpty = root.add(new Label(GameText.resolve(NO_RECIPES), Label.Tone.DIM));
         statusLabel = root.add(new Label(this::statusText)
-                .setColor(() -> statusWarns && !status.isEmpty() && source.picked().isEmpty() ? PALETTE.get().warnText()
-                        : skin.dim()));
+                .setColor(() -> statusWarnsNow() ? PALETTE.get().warnText() : skin.dim()));
         loadButton = root.add(new Button(GameText.resolve(LOAD), this::loadSelected));
         intoButton = root.add(new Button(this::intoLabel, () -> openPicker(false)));
         loadAllButton = root.add(new Button(GameText.resolve(LOAD_ALL), this::loadAll));
@@ -257,6 +260,7 @@ public final class CraftingManagerApp implements IDesktopApp {
         active.budget = payload.budget();
         active.waiting = payload.waiting();
         active.hasCard = payload.hasCard();
+        active.cableCut = payload.cableCut();
         final String status = GameText.resolve(payload.status());
         if (!status.isEmpty()) {
             active.status = status;
@@ -580,7 +584,18 @@ public final class CraftingManagerApp implements IDesktopApp {
         if (picked > 0) {
             return GameText.resolve(PICKED_NOTE.with(picked));
         }
-        return status.isEmpty() ? GameText.resolve(KIND_NOTE) : status;
+        if (!status.isEmpty()) {
+            return status;
+        }
+        return cableCut ? GameText.resolve(CABLE_CUT.with(CraftingFloor.MOST_BLOCKS)) : GameText.resolve(KIND_NOTE);
+    }
+
+    /* Whether the line warns now: the status, when it warns; with none, a crafting cable cut short. */
+    private boolean statusWarnsNow() {
+        if (!source.picked().isEmpty()) {
+            return false;
+        }
+        return status.isEmpty() ? cableCut : statusWarns;
     }
 
     /** Places the tab's components from the content rectangle; the other tab's are hidden. */

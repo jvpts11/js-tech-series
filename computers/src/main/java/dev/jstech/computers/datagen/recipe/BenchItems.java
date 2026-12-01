@@ -11,6 +11,7 @@ import static dev.jstech.computers.datagen.recipe.BenchRecipes.bench;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.idOf;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.nugget;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.of;
+import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.product;
 import static dev.jstech.computers.datagen.recipe.ChainRecipeItems.recipe;
 
 import dev.jstech.computers.CoolingItems;
@@ -59,7 +60,7 @@ final class BenchItems {
     static void made(final RecipeOutput output, final Era era, final String name, final ItemLike result,
                      final int count, final Object... ingredients) {
         final ChainRecipeItems.Saved made = withInputs(recipe(bench(era), name), ingredients);
-        made.builder().output(result, count);
+        made.builder().output(product(result, count));
         made.save(output);
     }
 
@@ -70,7 +71,7 @@ final class BenchItems {
     static void madeOn(final RecipeOutput output, final Era era, final ItemLike result, final Item tool,
                        final Object... ingredients) {
         final ChainRecipeItems.Saved made = withInputs(recipe(bench(era), idOf(result).getPath()), ingredients);
-        made.builder().catalyst(Ingredient.of(tool), 1).output(result, 1);
+        made.builder().catalyst(Ingredient.of(tool), 1).output(product(result, 1));
         made.save(output);
     }
 

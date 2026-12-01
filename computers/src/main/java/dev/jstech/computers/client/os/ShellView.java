@@ -238,6 +238,11 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         return this.session;
     }
 
+    @Override
+    public BlockPos host() {
+        return this.host;
+    }
+
     /** Asks the program in front to stop, the way Ctrl+C at the terminal does. */
     public void interrupt() {
         if (this.busy) {

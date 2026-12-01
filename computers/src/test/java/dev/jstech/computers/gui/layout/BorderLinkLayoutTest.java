@@ -7,8 +7,10 @@
  */
 package dev.jstech.computers.gui.layout;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.gui.layout.GuiLayout;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +22,12 @@ class BorderLinkLayoutTest {
             final GuiLayout layout = BorderLinkLayout.layout(statusBar);
             assertTrue(layout.isClean(), statusBar + ": " + layout.overlaps() + " " + layout.outOfBounds());
         }
+    }
+
+    @Test
+    void layout_hasACheckboxForEveryRight() {
+        assertEquals(WanRight.values().length, BorderLinkLayout.RIGHTS);
+        assertTrue(BorderLinkLayout.RIGHTS <= BorderLinkLayout.CHECK_Y.length * BorderLinkLayout.CHECK_X.length);
     }
 
     @Test

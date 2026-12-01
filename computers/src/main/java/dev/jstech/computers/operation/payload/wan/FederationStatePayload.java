@@ -38,6 +38,8 @@ import org.jetbrains.annotations.Nullable;
 public record FederationStatePayload(BlockPos hostPos, List<Peer> peers, String shown, List<NetworkItemEntry> items,
                                      List<StorageKey> craftable) implements CustomPacketPayload {
 
+    /** What {@code shown} says when the tab shows every federated network together. */
+    public static final String ALL = "*";
     /** How many federated networks are listed at most, and how many of one's craftable items. */
     public static final int MOST_PEERS = 16;
     public static final int MOST_CRAFTABLE = 512;
@@ -87,7 +89,12 @@ public record FederationStatePayload(BlockPos hostPos, List<Peer> peers, String 
         return out;
     }
 
-    /** The network shown, or null when none is. */
+    /** Whether it shows every federated network together, each item's shares saying which holds how much. */
+    public boolean all() {
+        return ALL.equals(this.shown);
+    }
+
+    /** The network shown, or null when none is, or all are. */
     @Nullable
     public Peer shownPeer() {
         for (final Peer peer : this.peers) {

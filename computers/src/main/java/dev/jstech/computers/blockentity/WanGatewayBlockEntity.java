@@ -53,8 +53,13 @@ import org.jetbrains.annotations.Nullable;
  */
 public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
 
-    /* Each port's switches, as BorderLink sets them, six bits a port. */
+    /* Each port's first six switches, as BorderLink sets them, six bits a port. */
     private final IntField ports = fields().integer("Ports", PortSettings.newPorts(WanGatewayStructure.PORTS)).save();
+    /*
+     * Each port's three switches for orders and overflow, three bits a port, kept apart from the six so a gateway
+     * saved before them reads its ports as they were, with these off.
+     */
+    private final IntField orders = fields().integer("PortOrders", 0).save();
     /* What the lines do between the places they join, worked out once a tick on the server. */
     private final GatewayLinks links = new GatewayLinks(this);
     /* What each port's line is doing, two bits a port, for the cabinet's line modules and the screen's lamps. */
@@ -113,12 +118,13 @@ public class WanGatewayBlockEntity extends AbstractCabinetComputerBlockEntity {
 
     /** Port {@code port}'s switches, 1 to 4. */
     public PortSettings portSettings(final int port) {
-        return PortSettings.ofPort(ports.get(), port);
+        return PortSettings.ofPort(ports.get(), orders.get(), port);
     }
 
     /** Sets port {@code port}'s switches. */
     public void setPortSettings(final int port, final PortSettings settings) {
-        ports.set(settings.into(ports.get(), port));
+        ports.set(settings.intoFirst(ports.get(), port));
+        orders.set(settings.intoLater(orders.get(), port));
     }
 
     /** What the gateway is called on the far side of its lines: the name a player gave it, else its id. */

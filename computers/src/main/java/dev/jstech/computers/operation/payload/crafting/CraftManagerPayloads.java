@@ -402,14 +402,15 @@ public final class CraftManagerPayloads {
         }
         final int waiting = floor == null ? 0 : floor.interfaces().size() - floor.driven().size();
         final boolean hasCard = cc.craftingCardFactor() > 0.0;
+        final boolean cut = floor != null && floor.cut();
         if (listing == null) {
             return new CraftManagerStatePayload(CraftManagerStatePayload.NO_LISTING, List.of(), "", Text.EMPTY, "",
                     List.of(), List.of(), wirePlaces, hasCard, status, warns, interfaces, cc.interfaceBudget(),
-                    Math.max(0, waiting));
+                    Math.max(0, waiting), cut);
         }
         return new CraftManagerStatePayload(view, listing.sources(), listing.key(), listing.label(), listing.folder(),
                 listing.folders(), listing.files(), wirePlaces, hasCard, status, warns, interfaces,
-                cc.interfaceBudget(), Math.max(0, waiting));
+                cc.interfaceBudget(), Math.max(0, waiting), cut);
     }
 
     /* One interface as the Interfaces tab lists it: its machine, how full it is, its mode and what it is doing. */

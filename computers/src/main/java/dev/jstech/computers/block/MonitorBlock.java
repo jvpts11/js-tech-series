@@ -714,8 +714,9 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                         && host instanceof IComputerTerminalHost terminalHost
                         && level instanceof ServerLevel serverLevel
                         ? new ServerCliComputer(terminalHost, serverLevel) : null;
+                // Every family has a machine's name for the line that says which machine this is, DOS's too.
                 console = new ConsoleIdentity(posix && os != null ? os.shell() : null, false,
-                        facade == null ? "" : facade.hostname(),
+                        host instanceof IComputerTerminalHost named ? named.hostname() : "",
                         os == null ? "" : os.displayName(), os == null ? null : os.platform(),
                         host.processorBits(), facade == null || facade.hasManual());
             }

@@ -15,6 +15,7 @@ import dev.jstech.computers.bus.BusAbilities;
 import dev.jstech.computers.bus.BusCondition;
 import dev.jstech.computers.bus.BusFeature;
 import dev.jstech.computers.program.iql.IqlBusStatement;
+import dev.jstech.computers.storage.DataContainers;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -23,7 +24,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -47,7 +50,7 @@ public final class IqlBusSetter {
             "the bus %s cannot be set so: its era or its kind has no such setting");
     private static final TextKey NOT_LISTED = TextKey.of("jsc.service.iql.bus_not_listed",
             "%s is not in the filter of the bus %s");
-    private static final TextKey NO_ITEM = TextKey.of("jsc.service.iql.bus_no_item", "no item or fluid named %s");
+    private static final TextKey NO_ITEM = TextKey.of("jsc.service.iql.bus_no_item", "no item, fluid or gas named %s");
 
     private IqlBusSetter() {
     }
@@ -162,45 +165,40 @@ public final class IqlBusSetter {
         return bus.addCondition(BusCondition.hours(from, to), by);
     }
 
-    /* The filter slot listing {@code item}, or -1. */
+    /* The filter slot listing {@code item}, matched as the bus matches it, or -1. */
     private static int slotListing(final AbstractBusPart bus, final String item) {
-        final List<ItemStack> stacks = stacks(List.of(item));
-        if (stacks == null) {
-            return -1;
-        }
-        final StorageKey wanted = StorageKey.of(stacks.get(0));
-        for (int slot = 0; slot < BusAbilities.FILTER_SLOTS; slot++) {
-            final ItemStack inSlot = bus.getFilterHandler().getStackInSlot(slot);
-            if (!inSlot.isEmpty() && StorageKey.of(inSlot).equals(wanted)) {
-                return slot;
-            }
-        }
-        return -1;
+        final StorageKey key = key(item);
+        return key == null ? -1 : bus.slotListing(key);
     }
 
-    /* What the ids name, an item each or a fluid's bucket, or null when one names nothing. */
+    /*
+     * What the ids name in filter cells, as the bus's window takes them: an item, a fluid's bucket, a gas's marked
+     * Gas Cylinder; null when one names nothing a cell can hold, so the statement fails instead of setting nothing.
+     */
     @Nullable
     private static List<ItemStack> stacks(final List<String> ids) {
         final List<ItemStack> stacks = new ArrayList<>();
         for (final String id : ids) {
-            final String upper = id.toUpperCase(Locale.ROOT);
-            if (upper.startsWith("FLUID ")) {
-                final ResourceLocation location = ResourceLocation.tryParse(qualified(id.substring(6).strip()));
-                final var fluid = location == null ? Fluids.EMPTY
-                        : BuiltInRegistries.FLUID.getOptional(location).orElse(Fluids.EMPTY);
-                if (fluid == Fluids.EMPTY || fluid.getBucket() == null) {
-                    return null;
-                }
-                stacks.add(new ItemStack(fluid.getBucket()));
-                continue;
-            }
-            final StorageKey key = StorageKey.byName(id);
-            if (key == null) {
+            final StorageKey key = key(id);
+            final ItemStack naming = key == null ? ItemStack.EMPTY : DataContainers.naming(key);
+            if (naming.isEmpty()) {
                 return null;
             }
-            stacks.add(key.stack(1));
+            stacks.add(naming);
         }
         return stacks;
+    }
+
+    /* What {@code id} names: an item, a fluid (also typed "FLUID id"), a material of J's Core; or null. */
+    @Nullable
+    private static StorageKey key(final String id) {
+        if (id.toUpperCase(Locale.ROOT).startsWith("FLUID ")) {
+            final ResourceLocation location = ResourceLocation.tryParse(qualified(id.substring(6).strip()));
+            final Fluid fluid = location == null ? Fluids.EMPTY
+                    : BuiltInRegistries.FLUID.getOptional(location).orElse(Fluids.EMPTY);
+            return fluid == Fluids.EMPTY ? null : StorageKey.of(new FluidStack(fluid, 1));
+        }
+        return StorageKey.byName(id);
     }
 
     /* A stock condition's subject as the bus keeps it: an item by its full id, a tag after its #. */

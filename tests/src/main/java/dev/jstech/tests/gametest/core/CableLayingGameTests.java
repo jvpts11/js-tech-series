@@ -100,6 +100,31 @@ public final class CableLayingGameTests {
         helper.succeed();
     }
 
+    /**
+     * A pipe aimed at a face whose spot holds a cable block of pipes already goes into that block, as a click on it
+     * does: it laid nothing at all there, the block counting as one in the way.
+     */
+    @GameTest(template = ARENA)
+    public static void click_againstAFaceWhoseSpotHoldsACableJoinsIt(final GameTestHelper helper) {
+        final BlockPos beside = GROUND.above();
+        helper.setBlock(GROUND, Blocks.STONE);
+        CableItem.lay(helper.getLevel(), helper.absolutePos(beside), SharedPipes.IRON_GAS_PIPE.get());
+        final FakePlayer player = player(helper, "lay_beside");
+        final BlockPos ground = helper.absolutePos(GROUND);
+        final BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(ground).add(0.0, 0.5, 0.0), Direction.UP,
+                ground, false);
+        final Optional<BlockPos> landing = CableItem.landing(helper.getLevel(), player, InteractionHand.MAIN_HAND,
+                hit, SharedPipes.COPPER_PIPE.get());
+        helper.assertTrue(landing.equals(Optional.of(helper.absolutePos(beside))),
+                "the pipe goes into the cable block against the face: " + landing);
+        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        helper.assertTrue(helper.getBlockEntity(beside) instanceof CableBlockEntity cable
+                && cable.holds(SharedPipes.COPPER_PIPE.get())
+                && cable.holds(SharedPipes.IRON_GAS_PIPE.get()), "the block holds the gas pipe and the copper one");
+        helper.assertTrue(player.getMainHandItem().getCount() == STACK - 1, "one pipe spent");
+        helper.succeed();
+    }
+
     @GameTest(template = ARENA)
     public static void laying_joinsTheCableBesideAtOnce(final GameTestHelper helper) {
         final CableType pipe = SharedPipes.COPPER_PIPE.get();

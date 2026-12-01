@@ -89,7 +89,8 @@ public final class OsCliGameTests {
                 for (final ICliCommand command : CliCommands.commandsFor(family, live)) {
                     commands.add(new ConsoleInitPayload.WireCommand(command.name(), command.usage()));
                 }
-                final ConsoleInitPayload payload = new ConsoleInitPayload(BlockPos.ZERO, List.of(), commands, List.of());
+                final ConsoleInitPayload payload = new ConsoleInitPayload(BlockPos.ZERO, List.of(), commands, List.of(),
+                        0);
                 final RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(),
                         helper.getLevel().registryAccess());
                 try {

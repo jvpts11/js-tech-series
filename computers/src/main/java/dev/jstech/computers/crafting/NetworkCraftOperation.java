@@ -21,6 +21,7 @@ import dev.jstech.computers.operation.index.ItemLocation;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.operation.OperationBalance;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
@@ -345,6 +346,12 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     private boolean paused;
     private byte status = OperationRecord.STATUS_FAILED;
     private OperationFailure cause = OperationFailure.NONE;
+    /* What it brings in from federated networks while it waits for its ingredients, or none. */
+    @Nullable
+    private FederatedSupply.Run supply;
+    /* Why what it brought in failed, which it fails for; none while nothing did. */
+    @Nullable
+    private OperationFailure supplyFailure;
     /*
      * The first machine step that settled short and the machine it ran on, empty when it had none: what the craft
      * says it failed on, rather than that its ingredients ran out.
@@ -458,6 +465,15 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         if (done) {
             return;
         }
+        // What it brings in from federated networks goes on; when some of it cannot come, the craft fails with it.
+        if (supply != null) {
+            supply.tick();
+            supplyFailure = supply.failure();
+            if (supplyFailure != null) {
+                finish();
+                return;
+            }
+        }
         /*
          * Collect the finished shares of machine steps: their output was delivered to the network, so count what each
          * made. A share that fell short (its machine broke or timed out) is not retried; it adds what it managed.
@@ -502,7 +518,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
              * gated by executor availability (a lone Crafting Computer serves one at a time; a Supercomputer
              * cluster unlocks parallel crafts), not by the Mainframe's operation queues, because crafting is a subnet.
              */
-            if (++waitTicks > OperationBalance.waitingTimeoutTicks()) {
+            // What is still coming from a federated network is not waited on another's account: it does not count.
+            if ((supply == null || supply.over()) && ++waitTicks > OperationBalance.waitingTimeoutTicks()) {
                 timedOut = true;
                 finish();
                 return;
@@ -1121,6 +1138,10 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
         done = true;
         waiting = false;
+        // Over for any reason, what was still coming from a federated network is stopped and goes back.
+        if (supply != null) {
+            supply.cancel();
+        }
         index.unlock(operationId);
         if (orchestrator != null) {
             orchestrator.releaseCraftSlot(operationId);
@@ -1154,7 +1175,10 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 : cancelled ? OperationRecord.STATUS_DISCARDED
                 : timedOut ? OperationRecord.STATUS_RESOURCE_LOCKED
                 : deliveredResult > 0 ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED;
-        if (timedOut) {
+        if (supplyFailure != null) {
+            // What it needed from a federated network did not come, and says why.
+            cause = supplyFailure;
+        } else if (timedOut) {
             // Waited as long as it was allowed to for ingredients another Operation was holding.
             cause = OperationFailure.of(NetworkSelectOperation.HELD_BY_ANOTHER, resultKey.displayName().getString());
         } else if ((status == OperationRecord.STATUS_PARTIAL || status == OperationRecord.STATUS_FAILED)
@@ -1436,6 +1460,14 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
     }
 
+    /**
+     * Has it wait for its ingredients while {@code run} brings in from federated networks what this network lacks,
+     * showing that as its first rows, and fail when some of it cannot come.
+     */
+    public void supplyFrom(final FederatedSupply.Run run) {
+        this.supply = run;
+    }
+
     /** Whether one of its machine steps made something: then the craft passed through a machine. */
     public boolean madeOnAMachine() {
         for (int i = 0; i < plan.steps().size(); i++) {
@@ -1457,6 +1489,14 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     private List<OperationRecord.SubRow> subRows() {
         final List<OperationRecord.SubRow> subs = new ArrayList<>(Math.min(plan.steps().size(),
                 OperationRecord.MAX_SUBS));
+        // What it brings in from federated networks first: it is what the steps after it wait for.
+        if (supply != null) {
+            for (final OperationRecord.SubRow row : supply.rows()) {
+                if (subs.size() < OperationRecord.MAX_SUBS) {
+                    subs.add(row);
+                }
+            }
+        }
         for (int i = 0; i < plan.steps().size() && subs.size() < OperationRecord.MAX_SUBS; i++) {
             final CraftPlanner.Step step = plan.steps().get(i);
             /*

@@ -127,7 +127,8 @@ public final class CableItem extends Item {
      * Where a click on {@code hit} with a cable of {@code type} in {@code hand} lays its wire, the same on the player's
      * side as on the server's: into the cable block clicked, when it takes the wire and the player is not sneaking;
      * otherwise where a block would be placed, the clicked block itself when it gives way (a snow layer, grass), the
-     * one against the clicked face when not. None where nothing can be laid.
+     * one against the clicked face when not, and the cable block already standing there when it takes the wire, as a
+     * click on that cable would. None where nothing can be laid.
      */
     public static Optional<BlockPos> landing(final Level level, final @Nullable Player player,
                                              final InteractionHand hand, final BlockHitResult hit,
@@ -140,7 +141,13 @@ public final class CableItem extends Item {
         }
         final BlockPlaceContext place = new BlockPlaceContext(level, player, hand,
                 player == null ? ItemStack.EMPTY : player.getItemInHand(hand), hit);
-        return place.canPlace() ? Optional.of(place.getClickedPos()) : Optional.empty();
+        if (place.canPlace()) {
+            return Optional.of(place.getClickedPos());
+        }
+        // A cable already against the face is no block in the way: the wire joins it, the only place it can go.
+        final BlockPos against = place.getClickedPos();
+        return level.getBlockEntity(against) instanceof CableBlockEntity there && there.takes(Wire.of(type))
+                ? Optional.of(against) : Optional.empty();
     }
 
     @Override

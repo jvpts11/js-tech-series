@@ -13,6 +13,7 @@ import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.operation.OperationDispatch;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
@@ -65,12 +66,13 @@ public final class PendingCraftOperation implements INetworkOperation {
     private boolean abandoned;
     private boolean failed;
     private OperationFailure cause = OperationFailure.NONE;
-    /* What the request fell short of and nothing makes, worked out where planning found no way; read on delivery. */
-    private volatile Map<StorageKey, Long> shortage = Map.of();
     @Nullable
     private NetworkCraftOperation delivered;
     @Nullable
     private Consumer<NetworkCraftOperation> onDelivered;
+    /* What it plans from, with what federated networks offer, when its own network leaves it short; or none. */
+    @Nullable
+    private FederatedSupply.Fallback fallback;
 
     public PendingCraftOperation(final MainframeBlockEntity mainframe, final StorageKey key, final long demand,
                                  final boolean partial, final String label) {
@@ -82,6 +84,14 @@ public final class PendingCraftOperation implements INetworkOperation {
     }
 
     /**
+     * Lets it draw, when its own network leaves it short, on what {@code fallback} captured of the networks this one
+     * is federated with. Given before it starts; none, and it plans on its own network only.
+     */
+    public void fallBackOn(@Nullable final FederatedSupply.Fallback fallback) {
+        this.fallback = fallback;
+    }
+
+    /**
      * Plans on a virtual thread from the inputs captured on the main thread, then hands the plan back to the
      * main thread, where the real craft is submitted. Nothing here touches the world off the main thread.
      */
@@ -89,11 +99,9 @@ public final class PendingCraftOperation implements INetworkOperation {
                       final List<ProcessingPattern> machines, final Map<StorageKey, Long> stock) {
         start(dispatch, () -> {
             final CraftPlanning.Planned planned = CraftPlanning.plan(key, demand, partial, patterns, machines, stock);
-            if (planned == null) {
-                // Why not, for the failure to say: the raw things the whole request comes down to and nothing makes.
-                shortage = CraftPlanner.plan(key, demand, patterns, machines, stock).unmakeable();
-            }
-            return new CraftPlanning.Routed(planned, CraftRouting.NONE);
+            // Why not, for the failure to say: the raw things the whole request comes down to and nothing makes.
+            return planned != null ? new CraftPlanning.Routed(planned, CraftRouting.NONE)
+                    : CraftPlanning.Routed.none(CraftPlanning.lacking(key, demand, patterns, machines, stock));
         }, null);
     }
 
@@ -105,10 +113,17 @@ public final class PendingCraftOperation implements INetworkOperation {
     public void start(final OperationDispatch dispatch, final Supplier<CraftPlanning.Routed> planning,
                       @Nullable final Consumer<NetworkCraftOperation> delivered) {
         this.onDelivered = delivered;
+        final FederatedSupply.Fallback federated = this.fallback;
         dispatch.submit(context -> {
             CraftPlanning.Routed routed;
             try {
                 routed = planning.get();
+                // Short on its own network: what it lacks may come from the networks it is federated with.
+                final FederatedSupply.Supplied supplied = routed.planned() != null || federated == null ? null
+                        : federated.plan(key, demand);
+                if (supplied != null) {
+                    routed = CraftPlanning.Routed.supplied(supplied);
+                }
             } catch (final RuntimeException planningFailed) {
                 /*
                  * A plan that could not be made is a craft with no way to make it. Thrown out of here it was only
@@ -131,7 +146,7 @@ public final class PendingCraftOperation implements INetworkOperation {
         final CraftRouting routing = routed.routing();
         if (planned == null) {
             failed = true;
-            final Map<StorageKey, Long> lacking = shortage;
+            final Map<StorageKey, Long> lacking = routed.lacking();
             if (lacking.isEmpty()) {
                 cause = OperationFailure.of(NO_WAY_TO_MAKE_IT, key.displayName().getString());
             } else {
@@ -151,6 +166,10 @@ public final class PendingCraftOperation implements INetworkOperation {
             return;
         }
         craft.setPriority(priority);
+        if (!routed.imports().isEmpty()) {
+            // It waits for its ingredients while what it lacks comes in from the federated networks.
+            craft.supplyFrom(new FederatedSupply.Run(mainframe, routed.imports()));
+        }
         if (onSettle != null) {
             craft.onSettle(onSettle);
         }

@@ -55,6 +55,9 @@ public final class BorderLinkTexts {
     public static final TextKey TAKE = TextKey.of("jsc.borderlink.take", "Take items");
     public static final TextKey SEND = TextKey.of("jsc.borderlink.send", "Send items");
     public static final TextKey CRAFT = TextKey.of("jsc.borderlink.craft", "Craft here");
+    public static final TextKey FILL = TextKey.of("jsc.borderlink.fill", "Fill its orders");
+    public static final TextKey CRAFT_FOR = TextKey.of("jsc.borderlink.craft_for", "Craft for its orders");
+    public static final TextKey STORE = TextKey.of("jsc.borderlink.store", "Store its overflow");
     public static final TextKey RELAY = TextKey.of("jsc.borderlink.relay", "Relay for other networks");
     public static final TextKey PORT_ON = TextKey.of("jsc.borderlink.port_on", "Port on");
     public static final TextKey OK = TextKey.of("jsc.borderlink.ok", "OK");
@@ -119,6 +122,9 @@ public final class BorderLinkTexts {
             case TAKE -> TAKE;
             case SEND -> SEND;
             case CRAFT -> CRAFT;
+            case FILL -> FILL;
+            case CRAFT_FOR -> CRAFT_FOR;
+            case STORE -> STORE;
         };
     }
 

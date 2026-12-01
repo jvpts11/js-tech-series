@@ -1172,6 +1172,8 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
             case OperationRecord.TYPE_CRAFT -> "CRAFT";
             case OperationRecord.TYPE_UPDATE -> "UPDATE";
             case OperationRecord.TYPE_RUN -> "RUN";
+            case OperationRecord.TYPE_FETCH -> "FETCH";
+            case OperationRecord.TYPE_STORE -> "STORE";
             default -> "SELECT";
         };
     }

@@ -120,11 +120,16 @@ public final class NetworkBoot {
             machine.setChanged();
             return null;
         }
-        // The self-test first, which clears what the machine held, and the copy after it, so the copy survives it.
-        machine.setNeedsPost(true);
-        final Text failure = install(level, machine, os, machine.defaultInstallSlot());
-        if (failure != null) {
-            machine.setNeedsPost(false);
+        /*
+         * A guided installer comes up at once, as one started from a medium does. A self-test before it ended at
+         * the disk, which holds no system yet: the monitor stood at "no bootable device" and the installer it had
+         * begun never showed, its copy waiting for a page nobody could reach.
+         */
+        final int target = machine.defaultInstallSlot();
+        final Text failure = install(level, machine, os, target);
+        if (failure == null && !machine.keepsInstalls()) {
+            // Only a host that wrote the system on the spot boots from the target, as from a medium.
+            machine.setBootDiskSlot(target);
         }
         return failure;
     }

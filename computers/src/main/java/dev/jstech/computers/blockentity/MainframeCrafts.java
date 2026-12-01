@@ -24,6 +24,7 @@ import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.Sizes;
@@ -252,6 +253,13 @@ final class MainframeCrafts {
             return null;
         }
         final PendingCraftOperation pending = new PendingCraftOperation(mainframe, key, demand, partial, label);
+        // Short where the engine finds no plan, the core plans on what the federated networks give its orders too.
+        final FederatedSupply.Offer offer = FederatedSupply.offer(mainframe);
+        if (!offer.isEmpty()) {
+            final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
+            pending.fallBackOn(new FederatedSupply.Fallback(AnyTagResolver.resolveAll(patterns(), stock),
+                    CraftPlanning.machinesFor(key, null, null, processingPatterns()), stock, offer));
+        }
         mainframe.takeOn(pending);
         pending.start(mainframe.dispatch(), planning, delivered);
         return pending;
@@ -397,9 +405,22 @@ final class MainframeCrafts {
         final List<CraftingPattern> patterns = AnyTagResolver.resolveAll(
                 CraftPlanning.benchesFor(key, bench, machine, patterns()), stock);
         final PendingCraftOperation pending = new PendingCraftOperation(mainframe, key, demand, partial, label);
+        pending.fallBackOn(fallback(patterns, machines, stock));
         mainframe.takeOn(pending);
         pending.start(mainframe.dispatch(), patterns, machines, stock);
         return pending;
+    }
+
+    /*
+     * What a craft that falls short here plans from with what the federated networks give its orders, captured now;
+     * none when no network lets this one fill or craft for its orders.
+     */
+    @Nullable
+    private FederatedSupply.Fallback fallback(final List<CraftingPattern> patterns,
+                                              final List<ProcessingPattern> machines,
+                                              final Map<StorageKey, Long> stock) {
+        final FederatedSupply.Offer offer = FederatedSupply.offer(mainframe);
+        return offer.isEmpty() ? null : new FederatedSupply.Fallback(patterns, machines, stock, offer);
     }
 
     /**

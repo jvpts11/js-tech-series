@@ -128,8 +128,9 @@ public final class NetworkManagerApp implements IDesktopApp {
     /* The kinds the type filter offers, in the order the prompt lists them. */
     private static final byte[] LOG_TYPES = {OperationRecord.TYPE_SELECT, OperationRecord.TYPE_INSERT,
         OperationRecord.TYPE_UPDATE, OperationRecord.TYPE_DELETE, OperationRecord.TYPE_MOVE,
-        OperationRecord.TYPE_CRAFT, OperationRecord.TYPE_RUN, OperationRecord.TYPE_ANALYZE,
-        OperationRecord.TYPE_REINDEX, OperationRecord.TYPE_VACUUM, OperationRecord.TYPE_DROP};
+        OperationRecord.TYPE_CRAFT, OperationRecord.TYPE_RUN, OperationRecord.TYPE_FETCH, OperationRecord.TYPE_STORE,
+        OperationRecord.TYPE_ANALYZE, OperationRecord.TYPE_REINDEX, OperationRecord.TYPE_VACUUM,
+        OperationRecord.TYPE_DROP};
     /** The width of the Print button under the log. */
     private static final int PRINT_W = 40;
     /** The manager's own id, whose name on the desktop its printouts say they came from. */

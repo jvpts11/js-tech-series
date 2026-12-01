@@ -197,6 +197,34 @@ public final class CraftingInterfaceGameTests {
     }
 
     /**
+     * A crafting cable longer than a computer follows is marked cut, which the Crafting Manager warns of: the machines
+     * past the cut used to drop out of the network without a word. A short one is not.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void floor_aCableLongerThanFollowedIsCut(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final List<BlockPos> block = new ArrayList<>();
+        // Eleven by ten by ten, a solid block of crafting cable: more blocks than a computer follows.
+        for (int x = 0; x < 11; x++) {
+            for (int y = 2; y < 12; y++) {
+                for (int z = 0; z < 10; z++) {
+                    block.add(new BlockPos(x, y, z));
+                }
+            }
+        }
+        CraftingRig.lay(world, block.toArray(BlockPos[]::new));
+        final BlockPos shortRun = new BlockPos(14, 2, 14);
+        CraftingRig.lay(world, shortRun, shortRun.east(), shortRun.east(2));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(block.size() > CraftingFloor.MOST_BLOCKS
+                    && CraftingFloor.through(world.level(), world.absolute(block.get(0))).cut(),
+                    "a cable of " + block.size() + " blocks is cut");
+            helper.assertFalse(CraftingFloor.through(world.level(), world.absolute(shortRun)).cut(),
+                    "a cable of three blocks is not");
+        });
+    }
+
+    /**
      * A bus against a formed machine's item outlet ties itself to the interface against the same machine's item inlet:
      * the two ports are different blocks of one machine.
      */

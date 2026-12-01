@@ -398,7 +398,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         if (this.partitionAsk != null) {
             return this.partitionKey(key);
         }
-        if (this.diskStepKey(key)) {
+        if (this.diskStepKey(key) || this.anacondaKey(key)) {
             return true;
         }
         switch (key) {
@@ -824,6 +824,31 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
                     InstallerActionPayload.ACTION_QUIT));
         }
+    }
+
+    /*
+     * Anaconda's text mode answers the letters its footers offer: c leaves a page for the list, as Enter does,
+     * q quits and r redraws, which here changes nothing since the page is always current. Never on a page
+     * taking a name, where they are letters of it.
+     */
+    private boolean anacondaKey(final int key) {
+        if (!this.flow.style().gathersQuestions() || this.naming()) {
+            return false;
+        }
+        return switch (key) {
+            case GLFW.GLFW_KEY_C -> {
+                if (this.flow.page() != InstallerPage.HUB) {
+                    this.confirm();
+                }
+                yield true;
+            }
+            case GLFW.GLFW_KEY_Q -> {
+                this.quit();
+                yield true;
+            }
+            case GLFW.GLFW_KEY_R -> true;
+            default -> false;
+        };
     }
 
     /** Puts the erase question up, if the page is one where a disk can be erased at all. */

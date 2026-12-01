@@ -316,9 +316,11 @@ public final class ConsolePayloads {
                 }
             }
         }
+        // The drives the shell sees, in any family (a DOS machine's A: and C: too), which the banner counts.
+        final int drives = live || cli == null ? devices.size() : cli.mounts().size();
         PacketDistributor.sendToPlayer(player, new ConsoleInitPayload(
                 ((BlockEntity) host).getBlockPos(),
-                List.copyOf(history), commands, devices));
+                List.copyOf(history), commands, devices, drives));
         /*
          * A monitor opened while a tool is in front has to be told so, or it would show a prompt the machine
          * is not going to read from: the fetch would go on scrolling past a terminal that looked idle. One

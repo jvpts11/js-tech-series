@@ -245,8 +245,6 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
      */
     private static final int TAB_H = NetworkInteractorLayout.TAB_H;
     private static final int SEARCH_H = NetworkInteractorLayout.SEARCH_H;
-    /** The Print button's width at the header's right end. */
-    private static final int PRINT_W = 30;
     /** The room a drop-down keeps at its right end for its caret, which its label never runs under. */
     private static final int CARET_ROOM = 9;
     /** The Interactor's own id, whose name on the desktop its printouts say they came from. */
@@ -445,7 +443,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     @Nullable
     private UUID opButtonsFor;
     private boolean opButtonsPaused;
-    private final Button federationNext;
+    /* The Federated tab's picker of what it shows: every federated network together, or one of them. */
+    private final Button networkButton;
     private final Button printButton;
     private final PrintDialog printDialog;
     private final ContextMenu filterMenu = new ContextMenu(72, 10);
@@ -495,8 +494,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         opCancel = root.add(new Button(GameText.resolve(NetworkInteractorTexts.CANCEL_OPERATION),
                 this::opCancelPressed).setLabelScale(Texts.SMALL));
         federation = new InteractorFederation(host, monitorPos);
-        federationNext = root.add(new Button(GameText.resolve(InteractorFederation.NEXT), federation::next)
-                .setLabelScale(Texts.SMALL));
+        networkButton = root.add(new Button(this::networkLabel, this::openNetworkPicker)
+                .setLabelScale(Texts.SMALL).setLabelInsetRight(CARET_ROOM));
         printDialog = new PrintDialog(host, this);
         printButton = root.add(new Button(GameText.resolve(PrintTexts.PRINT), this::printList)
                 .setLabelScale(Texts.SMALL));
@@ -854,9 +853,12 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         categoryButton.setPrimary(!categoryFilter.isEmpty());
         sortButton.setBounds(x + z.sortX(), y + z.searchY(), z.sortW(), SEARCH_H);
         sortButton.setVisible(onGrid);
+        // On the Federated tab the header row over the details panel picks what it shows: all, or one network.
+        networkButton.setBounds(x + z.pickX(), y + z.searchY(), z.pickW(), SEARCH_H);
+        networkButton.setVisible(tab == TAB_FEDERATED && z.pickW() > 0 && !federation.peers().isEmpty());
         // The list prints from the header's right end, over the details panel, where the row is free.
-        printButton.setBounds(x + width - NetworkInteractorLayout.INSET - PRINT_W, y + z.searchY(), PRINT_W,
-                SEARCH_H);
+        printButton.setBounds(x + width - NetworkInteractorLayout.INSET - NetworkInteractorLayout.PRINT_W,
+                y + z.searchY(), NetworkInteractorLayout.PRINT_W, SEARCH_H);
         printButton.setVisible(onGrid);
 
         /*
@@ -907,7 +909,6 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         detailUpdate.setVisible(false);
         opPause.setVisible(false);
         opCancel.setVisible(false);
-        federationNext.setVisible(false);
         cardShown = false;
         if (tab == TAB_OPS) {
             renderOpDetails(g, font, x, y, z);
@@ -1044,6 +1045,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                                         final int width) {
         final int h = NetworkInteractorLayout.STATUS_H;
         final int ty = y + 2;
+        if (federation.all()) {
+            renderAllNetworksStatus(g, font, x, y, width);
+            return;
+        }
         final FederationStatePayload.Peer peer = federation.peer();
         if (peer == null) {
             statusSegment(g, font, x + 3, ty, federation.caption(), skin.dim(), y, h);
@@ -1057,6 +1062,30 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         final String figures = GameText.resolve(peer.capacityMb() > 0
                 ? USED_OF.with(DiskSpec.sizeLabel(peer.usedMb()), DiskSpec.sizeLabel(peer.capacityMb()))
                 : STORED.with(DiskSpec.sizeLabel(peer.usedMb())));
+        Texts.small(g, font, figures, x + width - 3 - Texts.smallWidth(font, figures), ty, skin.dim());
+    }
+
+    /* The status bar of every federated network together: how many, the types they hold, their servers and storage. */
+    private void renderAllNetworksStatus(final GuiGraphics g, final Font font, final int x, final int y,
+                                         final int width) {
+        final int h = NetworkInteractorLayout.STATUS_H;
+        final int ty = y + 2;
+        int servers = 0;
+        long used = 0L;
+        long capacity = 0L;
+        for (final FederationStatePayload.Peer peer : federation.seen()) {
+            servers += peer.servers();
+            used += peer.usedMb();
+            capacity += peer.capacityMb();
+        }
+        int sx = statusSegment(g, font, x + 3, ty, GameText.resolve(InteractorFederation.STATUS_ALL
+                .with(federation.peers().size())), InteractorPalette.get().online(), y, h);
+        sx = statusSegment(g, font, sx, ty, GameText.resolve(TYPES.with(federation.heldTypes())), skin.text(), y, h);
+        statusSegment(g, font, sx, ty, GameText.resolve((servers == 1 ? ONE_SERVER : SERVERS_COUNT).with(servers)),
+                skin.text(), y, h);
+        final String figures = GameText.resolve(capacity > 0
+                ? USED_OF.with(DiskSpec.sizeLabel(used), DiskSpec.sizeLabel(capacity))
+                : STORED.with(DiskSpec.sizeLabel(used)));
         Texts.small(g, font, figures, x + width - 3 - Texts.smallWidth(font, figures), ty, skin.dim());
     }
 
@@ -1099,6 +1128,9 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
         caret(g, modButton);
         caret(g, categoryButton);
+        if (networkButton.visible()) {
+            caret(g, networkButton);
+        }
     }
 
     /** A small downward caret at a drop-down button's right end. */
@@ -1177,6 +1209,13 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                 : ItemCategories.label(categoryFilter));
         return lastFont == null ? text
                 : Texts.clip(lastFont, text, Texts.smallFits(NetworkInteractorLayout.CAT_W - 4 - CARET_ROOM));
+    }
+
+    /* What the Federated tab's picker reads, cut short of its caret at the width the toolbar gives it. */
+    private String networkLabel() {
+        final String text = federation.shownLabel();
+        return lastFont == null ? text
+                : Texts.clip(lastFont, text, Texts.smallFits(Math.max(0, networkButton.width() - 4 - CARET_ROOM)));
     }
 
     /** The mods that made what the active tab lists, as namespaces, sorted by their readable names. */
@@ -1731,8 +1770,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private void renderFederationCard(final GuiGraphics g, final Font font, final int dx, final int dy, final int dw,
                                       final int dh) {
         final int px = dx + 5;
+        if (federation.all()) {
+            renderAllNetworksCard(g, font, dx, dy, dw, dh);
+            return;
+        }
         final FederationStatePayload.Peer peer = federation.peer();
-        federationNext.setVisible(false);
         if (peer == null) {
             Texts.small(g, font, federation.caption(), px, dy + 5, skin.dim());
             return;
@@ -1762,17 +1804,50 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         py = cardRow(g, font, px, py, dw, GameText.resolve(CRAFTABLE), Integer.toString(peer.craftables()));
         py = sectionRule(g, font, px, py + 2, dw, GameText.resolve(InteractorFederation.CROSSING));
         py = cardRow(g, font, px, py, dw, GameText.resolve(OPERATIONS), GameText.resolve(LIVE.with(peer.live())));
-        if (federation.peerCount() > 1) {
-            // More than one network is federated with this one: the card shows one, and steps to the next.
-            Texts.small(g, font, GameText.resolve(InteractorFederation.OF_NETWORKS.with(federation.peerIndex(),
-                    federation.peerCount())), px, py + 3, skin.dim());
-            federationNext.setBounds(px, py + 12, dw - 10, 12);
-            federationNext.setVisible(true);
-            py += 26;
-        }
         if (py + 10 < dy + dh) {
             Texts.small(g, font, GameText.resolve(InteractorFederation.HINT), px, py + 4, skin.dim());
         }
+    }
+
+    /*
+     * The card of every federated network together: how many there are, each with the port it is reached by and what
+     * it lets this one see, and what they hold and can craft between them.
+     */
+    private void renderAllNetworksCard(final GuiGraphics g, final Font font, final int dx, final int dy,
+                                       final int dw, final int dh) {
+        final int px = dx + 5;
+        final List<FederationStatePayload.Peer> peers = federation.peers();
+        Texts.small(g, font, GameText.resolve(InteractorFederation.ALL_NETWORKS), px, dy + 5, skin.text());
+        Texts.small(g, font, GameText.resolve(InteractorFederation.HOW_MANY.with(peers.size())), px, dy + 14,
+                InteractorPalette.get().online());
+        int py = sectionRule(g, font, px, dy + 26, dw, GameText.resolve(InteractorFederation.NETWORKS));
+        for (final FederationStatePayload.Peer peer : federation.inPortOrder()) {
+            py = cardRow(g, font, px, py, dw, peer.shownName(),
+                    GameText.resolve(InteractorFederation.PEER_ROW.with(peer.port(), peer.types())));
+        }
+        py = sectionRule(g, font, px, py + 2, dw, GameText.resolve(InteractorFederation.TOGETHER));
+        py = cardRow(g, font, px, py, dw, GameText.resolve(ITEM_TYPES), Integer.toString(federation.heldTypes()));
+        py = cardRow(g, font, px, py, dw, GameText.resolve(CRAFTABLE), Integer.toString(federation.craftableCount()));
+        if (py + 10 < dy + dh) {
+            Texts.small(g, font, GameText.resolve(InteractorFederation.HINT_ALL), px, py + 4, skin.dim());
+        }
+    }
+
+    /* The picker of what the Federated tab shows: every network together first, then each in the order of the ports. */
+    private void openNetworkPicker() {
+        final List<ContextMenu.Item> items = new ArrayList<>();
+        items.add(new ContextMenu.Item(GameText.resolve(InteractorFederation.ALL_NETWORKS), true,
+                () -> showNetwork(FederationStatePayload.ALL)));
+        for (final FederationStatePayload.Peer peer : federation.inPortOrder()) {
+            items.add(new ContextMenu.Item(peer.shownName(), true, () -> showNetwork(peer.network())));
+        }
+        filterMenu.open(items, networkButton.x(), networkButton.bottom(), lastX, lastY, contentW, contentH);
+    }
+
+    private void showNetwork(final String network) {
+        federation.show(network);
+        grid.setScroll(0);
+        keyCell = -1;
     }
 
     /** A caption with a thin rule under it; returns the y of the first line below. */
@@ -1855,9 +1930,20 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         final boolean starred = favourites.contains(key.id());
         int py = panelHeader(g, font, dx, dy, dw, key, e.name().getString(), modName(id.getNamespace()),
                 InteractorPalette.get().link(), starred);
-        // Where it is: the network total and the servers that hold it, on one line.
-        Texts.small(g, font, Texts.clip(font, storedLine(e), Texts.smallFits(dw - 10)), px, py, skin.dim());
-        py += 10;
+        if (tab == TAB_FEDERATED && federation.all()) {
+            // Every federated network that holds it and how much, in the order of the ports a take draws on.
+            py = sectionRule(g, font, px, py, dw, GameText.resolve(InteractorFederation.WHERE_IT_IS));
+            for (final NetworkItemEntry.StorageShare share : e.shares()) {
+                py = cardRow(g, font, px, py, dw, GameText.resolve(share.label()), amountLabel(key, share.qty()));
+            }
+            Texts.small(g, font, Texts.clip(font, GameText.resolve(InteractorFederation.IN_PORT_ORDER),
+                    Texts.smallFits(dw - 10)), px, py + 2, skin.dim());
+            py += 12;
+        } else {
+            // Where it is: the network total and the servers that hold it, on one line.
+            Texts.small(g, font, Texts.clip(font, storedLine(e), Texts.smallFits(dw - 10)), px, py, skin.dim());
+            py += 10;
+        }
         final ItemRecipesPayload known = recipesFor(key);
         py = fixedList(g, font, px, py, dw, GameText.resolve(MADE_BY), known == null ? List.of("...")
                 : resolveAll(known.madeBy()));

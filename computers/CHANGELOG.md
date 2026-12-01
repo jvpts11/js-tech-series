@@ -360,8 +360,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   over the other place, whose computers, racks and cables join it as if one cable ran between them; with a Mainframe on
   each side, the two networks federate and stay two, each with its own storage, index and Operations, and a Mainframe
   put across an extension makes a federation, never a network conflict. Each port says what the network at its far end
-  may do here: see this network's items, take items, send items and craft here (a new port lets it see and nothing
-  more), and whether it relays for the networks behind it, up to three lines away. A line coming up, with what it
+  may do here: see this network's items, take items, send items, craft here, fill its orders from this network's
+  stock, have things crafted here for its orders and keep here what finds no room on its own (a new port lets it see
+  and nothing more), and whether it relays for the networks behind it, up to three lines away. A line coming up, with what it
   does, and going down are lines in the network's log, and the first federation earns Information Superhighway.
 - Nouvell BorderLink, the WAN Gateway Computer's service, a version for each era (1.0, 2.1, 3.8, 4.6 and
   5.2): without it a gateway's lines stay down. On the Frames desktops it is a window with the four ports (the line,
@@ -373,9 +374,18 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   is federated with, in a view of its own, with its card (over which port and line, at what speed, what this network
   may do there, its item types, servers and craftable items, and what crosses to it now). From it, Request takes items
   into this computer, Craft there has it craft something that stays there, and a stack dropped on its grid is sent to
-  it. Each crosses the line as an Operation that runs on both networks: the line holds what is on its way at the speed
-  of the slowest line on the way, it waits while the far side is not loaded, loses what is on the line when the line
-  goes down (or waits for it, with `item_loss.network_split` off), and cancelling it cancels the far half too.
+  it. A picker on its toolbar shows one network or all of them together: their grid sums what each lets be seen, an
+  item's card says how much of it each network holds, and a take draws on them in the order of the ports, port 1
+  first. Each crosses the line as an Operation that runs on both networks: the line holds what is on its way at the
+  speed of the slowest line on the way, it waits while the far side is not loaded, a line going down interrupts it,
+  losing what is on the line (or sending it back where it came from, with `item_loss.network_split` off), and
+  cancelling it cancels the far half too.
+- Orders and federated networks: an order its own network is short for fills what it lacks from the stock
+  of the networks that let it fill its orders there, in the order of the ports, and has what none holds made on one
+  that crafts for its orders, then fetched; it starts at once and waits for what comes in, each fetch and far craft a
+  line of its own under it, and fails with the reason when a network drops out. What a network has no room for, when
+  none of its storage has any left, is kept on the first network that lets it keep its overflow there. They run as
+  the Operations FETCH and STORE, and `borderlink port 2 fill on`, `craftfor` and `store` set the new rights.
 - The advancement Information Superhighway, a goal: join two networks through their WAN Gateways.
 - Quince, the third maker of computers, and its twenty computers from the Vintage to the Advanced. The
   Russet 128K, the qRusset G3 in six flavours, the white qRusset of the Transition, the thin one of the Standard and
@@ -560,9 +570,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   work too: a computer comes out of its housing on the cradle and docks while its console's screen fills the firmware's
   bar and the system's, a loose board rises in the fixture under its pin head, a loose disk rises into the dock, and
   the disc in the console's window turns while a system is read off it.
-- A motherboard can come with no firmware on it, and its tooltip says so: a computer built on it powers up
-  and turns its fans and nothing more, its assembly screen says NO FIRMWARE and its monitor that its board has none,
-  until a Preinstaller writes it. A board's tooltip names its firmware: a text BIOS, a blue BIOS or a UEFI.
+- A motherboard made at an electronics bench or on an assembly line comes with no firmware on it, and its
+  tooltip says so: a computer built on it powers up and turns its fans and nothing more, its assembly screen says NO
+  FIRMWARE and its monitor that its board has none, until a Preinstaller writes it. Boards from the creative tab, from
+  loot and from trades carry theirs. A board's tooltip names its firmware: a text BIOS, a blue BIOS or a UEFI.
 - Recipes for everything the mod has: every part, computer, server, rack, peripheral, medium, cable,
   router, bus, card, cooler, UPS and rack unit is made at the Electronics Workbench of its era, or by that era's
   Electronics Assembly Line, from the chain's parts, by the rule its kind has in the design: a motherboard from its
@@ -1386,6 +1397,24 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   for stays in it however busy the buses are.
 
 ### Fixed
+- Nouvell BorderLink and the Lithography program, installed on a computer with a desktop, get their
+  launcher in the start menu and its search, where their windows could not be opened there; BorderLink's window
+  opens whole, its OK, Cancel and Apply inside its frame.
+- Crafting Manager: when the crafting cable runs on past the 1,024 blocks a network follows, its status
+  line says so, where the machines beyond that point dropped out with no word.
+- Starting through the network: a guided installer chosen from the Mirror's list, Fedora's among them,
+  comes up at once, where the monitor went back to "No bootable device" and the installation never moved.
+- Fedora's installer: on its pages that ask, the keys its foot names do what it says, c continuing, q
+  quitting and r drawing the page again, where only Enter went on; never while a name is being typed.
+- MC-DOS greets with the computer's name and the drives it can reach, where it said "machine" and "no
+  drives" on a computer with a name and a floppy drive.
+- A computer's terminal shows only its own programs' lines, where an installation's lines on other
+  computers of the network appeared in every open terminal.
+- IQL: `SET` on a router or bus sets a filter by a gas, a liquid or any kind of data by its id, as it
+  did by an item, where it said it was set and stored nothing; one named that does not exist is answered "no item,
+  fluid or gas named".
+- Autocrafting: an order short of something with no recipe and none held says what it is short of and
+  how much, where it said there was no way to make it.
 - Quince OS: a program's bundle in Applications opened in the Seeker starts the program, where it opened
   an empty folder.
 - A Mainframe that took up another place's network while that place's Mainframe was off no longer

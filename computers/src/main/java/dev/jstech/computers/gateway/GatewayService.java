@@ -745,6 +745,8 @@ public final class GatewayService {
             case OperationRecord.TYPE_DROP -> "drop";
             case OperationRecord.TYPE_UPDATE -> "update";
             case OperationRecord.TYPE_RUN -> "run";
+            case OperationRecord.TYPE_FETCH -> "fetch";
+            case OperationRecord.TYPE_STORE -> "store";
             default -> "operation";
         };
     }

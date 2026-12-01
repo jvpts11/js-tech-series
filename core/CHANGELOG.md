@@ -2586,6 +2586,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   one.
 
 ### Fixed
+- Cable blocks: a cable or pipe aimed at a block's face where a cable block already stands in front of it joins
+  that cable block, where it was laid nowhere.
 - A machine whose recipes are made only from exactly what they take is no longer stopped by a liquid or a gas
   left over in its tanks from other recipes, which nothing draws back out: only what its slots hold stops a recipe.
 - Models drawn many at once: a model whose parts are tinted, as a chain machine tints the parts that show the
