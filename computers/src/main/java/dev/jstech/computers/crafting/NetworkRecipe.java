@@ -44,6 +44,14 @@ public record NetworkRecipe(Optional<CraftingPattern> bench, Optional<Processing
         return proc.isPresent() || multi.isPresent();
     }
 
+    /** The name its author gave it; empty when it has none and goes by its result. */
+    public String name() {
+        return bench.map(CraftingPattern::name)
+                .or(() -> proc.map(ProcessingPattern::name))
+                .or(() -> multi.map(MultiStagePattern::name))
+                .orElse("");
+    }
+
     /* Read whole: a pattern that cannot be read is no recipe at all, never one with nothing in it. */
     public static final Codec<NetworkRecipe> CODEC = WholeReads.of(RecordCodecBuilder.create(i -> i.group(
             CraftingPattern.CODEC.optionalFieldOf("bench").forGetter(NetworkRecipe::bench),

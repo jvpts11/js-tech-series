@@ -669,7 +669,9 @@ public final class IqlService {
         return switch (op.verb()) {
             case SELECT -> this.select(op);
             case INSERT -> this.insert(op);
-            case CRAFT -> this.operations.craft(op.item(), op.quantity(), op.priority(), MoveLabels.IQL);
+            case CRAFT -> op.byPattern()
+                    ? this.operations.craftPattern(op.pattern(), op.quantity(), op.priority(), MoveLabels.IQL)
+                    : this.operations.craft(op.item(), op.quantity(), op.priority(), MoveLabels.IQL);
             case DELETE -> this.destroy(op, "DELETE");
             case DROP -> this.destroy(op, "DROP");
             case MOVE -> this.move(op);

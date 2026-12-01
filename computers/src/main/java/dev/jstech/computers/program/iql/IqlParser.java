@@ -161,12 +161,20 @@ public final class IqlParser {
 
     private IqlOperation parseAction(final IqlVerb verb) {
         final long quantity = parseOptionalQuantity();
-        final String item = expect(Type.WORD, IqlError.AN_ITEM).text();
+        // A CRAFT may name a pattern instead of an item: what that pattern makes, kinds an id cannot tell apart.
+        String pattern = "";
+        String item = "";
+        if (verb == IqlVerb.CRAFT && peekKeyword("PATTERN")) {
+            pos++;
+            pattern = expect(Type.STRING, IqlError.A_PATTERN_NAME).text();
+        } else {
+            item = expect(Type.WORD, IqlError.AN_ITEM).text();
+        }
         final Clauses clauses = new Clauses();
         parseClauses(clauses, true);
         validateFlow(verb, clauses.from, clauses.to);
         return new IqlOperation(verb, quantity, item, clauses.from, clauses.to, clauses.where,
-                clauses.guard, clauses.orderBy, clauses.descending, clauses.limit, clauses.priority, null);
+                clauses.guard, clauses.orderBy, clauses.descending, clauses.limit, clauses.priority, null, pattern);
     }
 
     /*
@@ -198,7 +206,7 @@ public final class IqlParser {
             from = clauses.from;
         }
         return new IqlOperation(verb, quantity, item, from, "", clauses.where, clauses.guard, clauses.orderBy,
-                clauses.descending, clauses.limit, clauses.priority, update);
+                clauses.descending, clauses.limit, clauses.priority, update, "");
     }
 
     /** What the card is to do: the action, what it needs said, and the second item when it takes one. */
@@ -251,7 +259,7 @@ public final class IqlParser {
         final Clauses clauses = new Clauses();
         parseClauses(clauses, false);
         return new IqlOperation(verb, IqlOperation.NONE, object, "", "", clauses.where, null,
-                clauses.orderBy, clauses.descending, clauses.limit, OperationPriority.DEFAULT, null);
+                clauses.orderBy, clauses.descending, clauses.limit, OperationPriority.DEFAULT, null, "");
     }
 
     private IqlOperation parseMaintenance(final IqlVerb verb) {
@@ -263,7 +271,7 @@ public final class IqlParser {
             throw unexpected(tokens.get(pos));
         }
         return new IqlOperation(verb, IqlOperation.NONE, object, "", "", null, null, "", false,
-                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null);
+                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null, "");
     }
 
     /* BACKUP and the name of the job, a word or written in quotes, and nothing after it. */
@@ -276,7 +284,7 @@ public final class IqlParser {
             throw unexpected(tokens.get(pos));
         }
         return new IqlOperation(verb, IqlOperation.NONE, job, "", "", null, null, "", false,
-                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null);
+                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null, "");
     }
 
     /** Reads {@code qty} when the next token is a number or {@code ALL}; otherwise leaves it unset. */

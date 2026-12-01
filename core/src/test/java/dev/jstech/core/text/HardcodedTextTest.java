@@ -140,7 +140,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "client/DesktopSplashArt.java", 2, LOGO),
             data(COMPUTERS + "client/os/CdeSplashArt.java", 1, LOGO),
             data(COMPUTERS + "client/MaintenanceTerminalTab.java", 3, QUERY),
-            data(COMPUTERS + "client/os/IsmsTemplates.java", 32,
+            data(COMPUTERS + "client/os/IsmsTemplates.java", 33,
                     QUERY + ": the studio's templates, the statements its explorer writes, and its reference"),
             data(COMPUTERS + "operation/payload/terminal/TerminalPayloads.java", 3, QUERY),
             data(COMPUTERS + "engine/nextgre/NextgreStatement.java", 5, QUERY + ": the hints of NextgreIQL's dialect"),

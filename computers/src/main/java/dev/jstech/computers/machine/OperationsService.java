@@ -9,6 +9,7 @@ package dev.jstech.computers.machine;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.crafting.PatternsByName;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.EngineVerb;
 import dev.jstech.computers.operation.DataHandoff;
@@ -253,6 +254,29 @@ public final class OperationsService {
         if (key == null) {
             return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(item));
         }
+        return this.craft(key, quantity, priority, origin);
+    }
+
+    /**
+     * Asks the network to make what its pattern named {@code pattern} makes, at the priority given: the way to ask for
+     * one kind of an item when its id names several (an empty server, and one built and given its firmware). The name
+     * is matched whatever its case; refused when no pattern of the network has it, or patterns that make different
+     * things share it.
+     */
+    public ICliComputer.OpResult craftPattern(final String pattern, final long quantity,
+                                              final OperationPriority priority, final String origin) {
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null) {
+            return ICliComputer.OpResult.fail(NO_MAINFRAME);
+        }
+        final PatternsByName.Found found = PatternsByName.find(mainframe, pattern);
+        return found.key() == null ? ICliComputer.OpResult.fail(found.reason())
+                : this.craft(found.key(), quantity, priority, origin);
+    }
+
+    /* Asks the network to make the item {@code key} names, components and all. */
+    private ICliComputer.OpResult craft(final StorageKey key, final long quantity, final OperationPriority priority,
+                                        final String origin) {
         final MainframeBlockEntity mainframe = this.mainframe();
         if (mainframe == null) {
             return ICliComputer.OpResult.fail(NO_MAINFRAME);

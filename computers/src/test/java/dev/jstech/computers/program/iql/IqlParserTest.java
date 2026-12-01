@@ -415,4 +415,36 @@ class IqlParserTest {
         assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("QUERY items LIMIT 0"));
         assertEquals(1, IqlParser.parse("QUERY items LIMIT 1").limit());
     }
+
+    @Test
+    void parse_craftByPattern_namesThePatternAndNoItem() {
+        final IqlOperation op = IqlParser.parse("CRAFT 2 PATTERN 'rk_firmware_server' PRIORITY HIGH");
+        assertEquals(IqlVerb.CRAFT, op.verb());
+        assertEquals(2L, op.quantity());
+        assertTrue(op.byPattern());
+        assertEquals("rk_firmware_server", op.pattern());
+        assertEquals("", op.item());
+        assertEquals(OperationPriority.HIGH, op.priority());
+    }
+
+    @Test
+    void parse_craftOfAnItem_namesNoPattern() {
+        final IqlOperation op = IqlParser.parse("CRAFT 4 stick");
+        assertFalse(op.byPattern());
+        assertEquals("stick", op.item());
+    }
+
+    @Test
+    void parse_craftByPattern_wantsTheNameInQuotes() {
+        final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> IqlParser.parse("CRAFT 2 PATTERN rk_firmware_server"));
+        assertTrue(error.getMessage().contains("PATTERN"), error.getMessage());
+    }
+
+    @Test
+    void parse_patternIsOnlyACraftsWord_elsewhereItIsAnItem() {
+        final IqlOperation op = IqlParser.parse("SELECT 1 pattern");
+        assertFalse(op.byPattern());
+        assertEquals("pattern", op.item());
+    }
 }

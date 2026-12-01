@@ -295,6 +295,8 @@ final class IsmsTexts {
     static final TextKey REF_MOVE = TextKey.of("jsc.isms_app.ref_move", "moves an item between servers");
     static final TextKey REF_DROP = TextKey.of("jsc.isms_app.ref_drop", "destroys an item, for good");
     static final TextKey REF_CRAFT = TextKey.of("jsc.isms_app.ref_craft", "makes an item from its recipes");
+    static final TextKey REF_CRAFT_PATTERN = TextKey.of("jsc.isms_app.ref_craft_pattern",
+            "makes what the pattern of that name makes, a kind of an item its id alone cannot name");
     static final TextKey REF_UPDATE = TextKey.of("jsc.isms_app.ref_update",
             "changes an item with a personal-use card");
     static final TextKey REF_LOCK = TextKey.of("jsc.isms_app.ref_lock", "holds an item, or lets it go");

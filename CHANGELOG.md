@@ -844,6 +844,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Experimental.
 
 ### Added
+- (Computers) IQL: `CRAFT n PATTERN 'name'` orders what the network's pattern of that name makes, the way to ask for
+  one kind of an item when its id names several (an empty server, one built, one given its firmware). The name is
+  matched whatever its case; a name no pattern has, or one shared by patterns that make different things, is refused
+  saying so. It works in procedures and on every network engine, and the IQL Reference in ISMS lists it.
 - (Computers) 67ark at the command prompt, with 7-Zip's letters: `67ark a` packs files into an archive, adding to one
   that is there, `67ark x` takes them out where the prompt stands or into a folder, leaving a file already there as it
   is, and `67ark l` lists what an archive holds.

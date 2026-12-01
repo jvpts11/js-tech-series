@@ -18,6 +18,7 @@ import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftRouting;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
+import dev.jstech.computers.crafting.PatternsByName;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.EngineDef;
@@ -304,7 +305,13 @@ public final class NextgreEngine implements INetworkEngine {
     /* A CRAFT with its hints, explained, run, or both. */
     private IqlEngine.Outcome craftStatement(final MainframeBlockEntity core, final String statement,
                                              final NextgreStatement parsed, final IqlOperation operation) {
-        final StorageKey key = StorageKey.byName(operation.item());
+        // CRAFT ... PATTERN 'name' asks for what that pattern makes, a kind of an item its id alone cannot name.
+        final PatternsByName.Found byPattern = operation.byPattern()
+                ? PatternsByName.find(core, operation.pattern()) : null;
+        if (byPattern != null && byPattern.key() == null) {
+            return fail(byPattern.reason());
+        }
+        final StorageKey key = byPattern != null ? byPattern.key() : StorageKey.byName(operation.item());
         if (key == null) {
             return fail(NextgreTexts.UNKNOWN_ITEM.with(operation.item()));
         }

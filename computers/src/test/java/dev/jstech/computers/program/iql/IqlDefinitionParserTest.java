@@ -151,6 +151,17 @@ class IqlDefinitionParserTest {
     }
 
     @Test
+    void splitBody_aProcedureCraftingByPatternReadsEachStatement() {
+        final List<String> statements = IqlDefinitionParser.splitBody(
+                "{ CRAFT 2 PATTERN 'rk_firmware_server'; CRAFT 10 disk_nvme_8t; CRAFT 1 advanced_server_rack }");
+        assertEquals(3, statements.size());
+        final IqlOperation first = IqlParser.parse(statements.getFirst());
+        assertTrue(first.byPattern());
+        assertEquals("rk_firmware_server", first.pattern());
+        assertEquals("disk_nvme_8t", IqlParser.parse(statements.get(1)).item());
+    }
+
+    @Test
     void splitBody_keepsASemicolonInsideQuotesInOneStatement() {
         assertEquals(List.of("UPDATE 1 stone SET NAME 'Hot; cold'", "QUERY items"),
                 IqlDefinitionParser.splitBody("{ UPDATE 1 stone SET NAME 'Hot; cold'; QUERY items }"));
