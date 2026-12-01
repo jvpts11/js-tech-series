@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.StorageKey;
@@ -68,6 +69,11 @@ final class MemberSupply {
         if (inbox.isEmpty()) {
             return;
         }
+        /*
+         * A craft still being planned stands in for a few ticks and is done once its plan lands: from then on it is the
+         * craft the plan became that is waited on, or the item was asked for again every look while that craft ran.
+         */
+        this.crafting.replaceAll((key, craft) -> PendingCraftOperation.following(craft));
         this.crafting.values().removeIf(INetworkOperation::isDone);
         final NetworkStorage storage = NetworkStorage.of(this.level, this.network);
         final long now = this.level.getGameTime();

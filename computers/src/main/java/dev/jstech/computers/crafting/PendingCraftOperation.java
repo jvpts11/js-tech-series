@@ -209,6 +209,16 @@ public final class PendingCraftOperation implements INetworkOperation {
         return delivered;
     }
 
+    /**
+     * What stands for {@code operation} now: the craft a craft still being planned became once its plan landed, else
+     * {@code operation} itself. The stand-in is done the moment it hands over, so whoever waits on a craft follows it
+     * here, or reads it done having made nothing and asks for it again.
+     */
+    public static INetworkOperation following(final INetworkOperation operation) {
+        return operation instanceof PendingCraftOperation pending && pending.delivered() != null
+                ? pending.delivered() : operation;
+    }
+
     @Override
     public UUID operationId() {
         return operationId;

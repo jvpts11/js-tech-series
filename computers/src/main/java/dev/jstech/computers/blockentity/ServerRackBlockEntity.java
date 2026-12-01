@@ -3449,6 +3449,10 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             DiskChecks.markUnclean(unitHost(slot));
         }
         bayDark(slot);
+        // What it stored left the network with it, and the orders that need it wait: the log says so.
+        if (level instanceof ServerLevel server && bayStorageMb(slot) > 0L) {
+            logBay(server, slot, EventLevel.WARN, NetworkEvents.STORAGE_DARK.text());
+        }
     }
 
     /* The machine in {@code slot} goes dark at once: its switch off, whatever it ran ended, with no goodbye. */

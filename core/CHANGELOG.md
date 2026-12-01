@@ -3010,7 +3010,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - A cable bending through a block draws its corner mitred, where its two arms ran into each other.
 - A pipe or a cable meets a machine only at a face where the machine's model draws a port, and ends on the
   port where it is drawn, off the middle of the face when the port is; it no longer joined a block beside the port. A
-  bucket held to a port still pours on any face of it.
+  bucket held to a port still pours on any face of it. In a world from an earlier version, a machine fed, emptied or
+  powered through a face with no port drawn on it stops there: move the pipe, the cable or the Crafting Interface to
+  the face the model draws the port on.
 - A machine's slots keep the number its kind declares when it loads, where a packaging line's terminal lost
   slots and threw an error.
 - A multiblock's blocks are whole blocks unless its declaration asks for its mesh's shapes, which only the

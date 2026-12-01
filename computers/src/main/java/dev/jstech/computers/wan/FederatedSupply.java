@@ -12,10 +12,10 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftingPattern;
+import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.operation.NetworkStorageSink;
 import dev.jstech.computers.operation.payload.OperationRecord;
-import dev.jstech.computers.operation.payload.crafting.CraftingPayloads;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
@@ -41,8 +41,8 @@ import org.jetbrains.annotations.Nullable;
 @TextHolder
 public final class FederatedSupply {
 
-    private static final TextKey FETCH_ROW = TextKey.of("jsc.wan.supply.fetch", "FETCH %s from %s");
-    private static final TextKey CRAFT_ROW = TextKey.of("jsc.wan.supply.craft", "CRAFT %s at %s");
+    private static final TextKey FETCH_ROW = TextKey.of("jsc.wan.supply.fetch", "%s from %s");
+    private static final TextKey CRAFT_ROW = TextKey.of("jsc.wan.supply.craft", "%s at %s");
     private static final TextKey NOT_REACHED = TextKey.of("jsc.wan.supply.not_reached",
             "%s is not reached now: what the order needed from it did not come");
     private static final TextKey SHORT = TextKey.of("jsc.wan.supply.short",
@@ -68,12 +68,8 @@ public final class FederatedSupply {
             if (far == null) {
                 continue;
             }
-            final Set<StorageKey> makes = new HashSet<>();
-            if (craftFor) {
-                CraftingPayloads.buildCraftCatalog(level, path.target()).forEach(entry -> makes.add(entry.result()));
-            }
             sources.add(new Source(path, WanFederation.farName(level, path),
-                    fill ? Map.copyOf(far.networkIndex().snapshot()) : Map.of(), Set.copyOf(makes)));
+                    fill ? Map.copyOf(far.networkIndex().snapshot()) : Map.of(), craftFor ? madeOn(far) : Set.of()));
         }
         return new Offer(List.copyOf(sources));
     }
@@ -116,6 +112,29 @@ public final class FederatedSupply {
         final List<Import> imports = imports(plan, stock, offer);
         return imports == null || imports.isEmpty() ? null
                 : new Supplied(new CraftPlanning.Planned(plan, demand), imports);
+    }
+
+    /*
+     * What {@code far}'s network can make for an order: what each of its recipes makes, and all else a machine recipe
+     * gives each run beside its result, as a Packaging Line gives a chip's plain dies and each class of them, which its
+     * planner makes the same way. Nothing where no engine runs there to make anything.
+     */
+    private static Set<StorageKey> madeOn(final MainframeBlockEntity far) {
+        if (far.networkOperations().planner() == null) {
+            return Set.of();
+        }
+        final Set<StorageKey> made = new HashSet<>();
+        for (final CraftingPattern bench : far.networkPatterns()) {
+            made.add(StorageKey.of(bench.result()));
+        }
+        for (final NetworkRecipe recipe : far.networkMachineRecipes()) {
+            final StorageKey result = recipe.resultKey();
+            if (result != null) {
+                made.add(result);
+            }
+            recipe.proc().ifPresent(machine -> machine.outputs().forEach(output -> made.add(output.key())));
+        }
+        return Set.copyOf(made);
     }
 
     /* How much of {@code key} the networks that let it fill its orders hold. */
@@ -373,10 +392,11 @@ public final class FederatedSupply {
             final String there = wanted.source().name();
             if (wanted.made()) {
                 rows.add(new OperationRecord.SubRow(GameText.resolve(CRAFT_ROW.with(item, there)), wanted.amount(),
-                        crafting == null ? 0L : crafting.toRecord().moved(), state(crafting)));
+                        crafting == null ? 0L : crafting.toRecord().moved(), state(crafting),
+                        OperationRecord.TYPE_CRAFT));
             }
             rows.add(new OperationRecord.SubRow(GameText.resolve(FETCH_ROW.with(item, there)), wanted.amount(),
-                    fetching == null ? 0L : fetching.toRecord().moved(), state(fetching)));
+                    fetching == null ? 0L : fetching.toRecord().moved(), state(fetching), OperationRecord.TYPE_FETCH));
         }
 
         /* How a stage stands: not begun, going, done, or failed. */

@@ -64,6 +64,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -374,8 +375,9 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private int bandY;
 
     /** What makes and uses each item, as the server answered, for the details panel. */
-    private final Map<StorageKey, ItemRecipesPayload> recipes = new HashMap<>();
-    private final Set<StorageKey> recipesAsked = new HashSet<>();
+    /* What makes each item and what uses it, by the network asked about: this one's, or a federated one's. */
+    private final Map<RecipesOf, ItemRecipesPayload> recipes = new HashMap<>();
+    private final Set<RecipesOf> recipesAsked = new HashSet<>();
 
     private int contentW = 280;
     private int contentH = 188;
@@ -673,7 +675,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** Delivers what makes an item and what uses it, for the open NI's details panel. */
     public static void acceptItemRecipes(final ItemRecipesPayload payload) {
         if (active != null) {
-            active.recipes.put(payload.key(), payload);
+            active.recipes.put(new RecipesOf(payload.network(), payload.key()), payload);
         }
     }
 
@@ -2067,11 +2069,31 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** What the server said makes and uses the key, asking once per snapshot when it has not said yet. */
     @Nullable
     private ItemRecipesPayload recipesFor(final StorageKey key) {
-        final ItemRecipesPayload known = recipes.get(key);
-        if (known == null && recipesAsked.add(key)) {
-            PacketDistributor.sendToServer(new RequestItemRecipesPayload(host, monitorPos, key));
+        final RecipesOf of = new RecipesOf(recipesNetwork(), key);
+        final ItemRecipesPayload known = recipes.get(of);
+        if (known == null && recipesAsked.add(of)) {
+            PacketDistributor.sendToServer(new RequestItemRecipesPayload(host, monitorPos, key, of.network()));
         }
         return known;
+    }
+
+    /*
+     * Whose recipes the details panel lists: on the Federated tab the network it shows, or the first of them that
+     * makes the item when it shows them all; this one's anywhere else (empty).
+     */
+    private String recipesNetwork() {
+        if (tab != TAB_FEDERATED) {
+            return "";
+        }
+        if (federation.all()) {
+            return FederationStatePayload.ALL;
+        }
+        final FederationStatePayload.Peer peer = federation.peer();
+        return peer == null ? "" : peer.network();
+    }
+
+    /* An item's recipes as asked of one network: empty for this one, a federated one's id, or all of them. */
+    private record RecipesOf(String network, StorageKey key) {
     }
 
     private void detailRequestPressed() {
@@ -3532,10 +3554,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             }
             final boolean choice = craftHasChoice();
             final int pitch = choice ? 10 : 12;
-            final int coverLines = Math.min(craftPlan.cover().size(), choice ? 1 : 2);
-            final int room = Math.max(1, (h - coverLines * 8) / pitch);
-            final int shown = Math.min(room, craftPlan.rows().size());
             final int w = craftPopup.width();
+            final List<String> cover = coverText(font, w - 12, Math.min(craftPlan.cover().size(), choice ? 1 : 2));
+            final int room = Math.max(1, (h - cover.size() * 8) / pitch);
+            final int shown = Math.min(room, craftPlan.rows().size());
             for (int i = 0; i < shown; i++) {
                 final CraftPlanPayload.Row row = craftPlan.rows().get(i);
                 final int color = row.satisfied() ? ctx.skin().text() : InteractorPalette.get().shortage();
@@ -3552,12 +3574,35 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                         ctx.skin().dim());
                 ry += 8;
             }
-            for (int i = 0; i < coverLines; i++) {
-                Texts.small(g, font,
-                        Texts.clip(font, GameText.resolve(craftPlan.cover().get(i)), Texts.smallFits(w - 12)),
-                        px + 1, ry, InteractorPalette.get().shortage());
+            for (final String line : cover) {
+                Texts.small(g, font, line, px + 1, ry, InteractorPalette.get().shortage());
                 ry += 8;
             }
+        }
+
+        /*
+         * The first {@code count} lines of what covers a shortfall, each broken onto at most two rows {@code width}
+         * wide, the second cut only where more is left: on one row a line stopped mid-word, before it said how.
+         */
+        private List<String> coverText(final Font font, final int width, final int count) {
+            final List<String> rows = new ArrayList<>();
+            final int fits = Texts.smallFits(width);
+            for (int i = 0; i < count; i++) {
+                final List<FormattedText> split = font.getSplitter().splitLines(
+                        GameText.resolve(craftPlan.cover().get(i)), fits, Style.EMPTY);
+                if (split.isEmpty()) {
+                    continue;
+                }
+                rows.add(split.getFirst().getString());
+                if (split.size() > 1) {
+                    final StringBuilder rest = new StringBuilder();
+                    for (final FormattedText part : split.subList(1, split.size())) {
+                        rest.append(rest.isEmpty() ? "" : " ").append(part.getString().strip());
+                    }
+                    rows.add(Texts.clip(font, rest.toString(), fits));
+                }
+            }
+            return rows;
         }
 
         private String estimateText() {
@@ -4015,14 +4060,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** What the details panel lists as making the item in view, or empty before the server answered. */
     public List<String> detailsMadeBy() {
         final NetworkItemEntry e = detailEntry(lastMouseX, lastMouseY);
-        final ItemRecipesPayload known = e == null ? null : recipes.get(e.key());
+        final ItemRecipesPayload known = e == null ? null : recipes.get(new RecipesOf(recipesNetwork(), e.key()));
         return known == null ? List.of() : resolveAll(known.madeBy());
     }
 
     /** What the details panel lists the item in view as used in, or empty before the server answered. */
     public List<String> detailsUsedIn() {
         final NetworkItemEntry e = detailEntry(lastMouseX, lastMouseY);
-        final ItemRecipesPayload known = e == null ? null : recipes.get(e.key());
+        final ItemRecipesPayload known = e == null ? null : recipes.get(new RecipesOf(recipesNetwork(), e.key()));
         return known == null ? List.of() : resolveAll(known.usedIn());
     }
 

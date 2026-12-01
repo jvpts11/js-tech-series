@@ -48,6 +48,14 @@ public final class OperationPalette {
         };
     }
 
+    /**
+     * What a SubOperation row reads where it is shown as text alone: its kind's label before what it names, as the
+     * Operations list shows an Operation's; what it names alone for a row with no kind of its own.
+     */
+    public static String rowText(final OperationRecord.SubRow row) {
+        return row.type() == 0 ? row.server() : labelFor(row.type()) + " " + row.server();
+    }
+
     /** The short upper-case label for an Operation type, matching the network terminal. */
     public static String labelFor(final byte type) {
         return switch (type) {

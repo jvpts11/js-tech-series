@@ -35,6 +35,19 @@ class InstallerStyleTest {
     }
 
     @Test
+    void heading_noPageBeforeTheLast_saysTheInstallIsOver() {
+        for (final InstallerStyle style : InstallerStyle.values()) {
+            final String done = style.heading(InstallerPage.DONE, "System").english();
+            for (final InstallerStyle.Stage stage : style.stages()) {
+                if (stage.page() != InstallerPage.DONE && !done.isEmpty()) {
+                    assertFalse(done.equals(style.heading(stage.page(), "System").english()),
+                            style.name() + " " + stage.page());
+                }
+            }
+        }
+    }
+
+    @Test
     void stages_everyInstaller_asksBeforeItWorks() {
         for (final InstallerStyle style : InstallerStyle.values()) {
             final List<InstallerStyle.Stage> stages = style.stages();

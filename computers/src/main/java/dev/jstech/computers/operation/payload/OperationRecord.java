@@ -340,9 +340,11 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
     }
 
     /**
-     * One live SubOperation row: a server's share of the Operation and how far along it is.
+     * One live SubOperation row: a server's share of the Operation, or a step of it, how far along it is, and the kind
+     * of Operation it is ({@code TYPE_*}, 0 where it has none of its own), shown beside it as the Operations list shows
+     * an Operation's.
      */
-    public record SubRow(String server, long planned, long moved, byte state) {
+    public record SubRow(String server, long planned, long moved, byte state, byte type) {
 
         public static final byte SUB_PENDING = 0;
         public static final byte SUB_READING = 1;
@@ -359,7 +361,13 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
                         ByteBufCodecs.VAR_LONG, SubRow::planned,
                         ByteBufCodecs.VAR_LONG, SubRow::moved,
                         ByteBufCodecs.BYTE, SubRow::state,
+                        ByteBufCodecs.BYTE, SubRow::type,
                         SubRow::new);
+
+        /** A row with no kind of its own, a server's share of the Operation it is part of. */
+        public SubRow(final String server, final long planned, final long moved, final byte state) {
+            this(server, planned, moved, state, (byte) 0);
+        }
     }
 
     private static final StreamCodec<RegistryFriendlyByteBuf, List<MoveRow>> MOVES_CODEC =
@@ -470,6 +478,9 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
             s.putLong("planned", row.planned());
             s.putLong("moved", row.moved());
             s.putByte("state", row.state());
+            if (row.type() != 0) {
+                s.putByte("type", row.type());
+            }
             subList.add(s);
         }
         tag.put("subs", subList);
@@ -517,7 +528,8 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
         final ListTag subList = tag.getList("subs", Tag.TAG_COMPOUND);
         for (int i = 0; i < subList.size(); i++) {
             final CompoundTag s = subList.getCompound(i);
-            subs.add(new SubRow(s.getString("server"), s.getLong("planned"), s.getLong("moved"), s.getByte("state")));
+            subs.add(new SubRow(s.getString("server"), s.getLong("planned"), s.getLong("moved"), s.getByte("state"),
+                    s.getByte("type")));
         }
         final UUID id = tag.hasUUID("id") ? tag.getUUID("id") : NO_ID;
         final OperationPriority priority = tag.contains("priority")

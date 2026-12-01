@@ -8,11 +8,19 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.crafting.CraftPlanner;
+import dev.jstech.computers.crafting.NetworkCraftOperation;
+import dev.jstech.computers.operation.NetworkIndex;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.jstechseries.operation.OperationBalance;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.CraftFiles;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.Items;
@@ -35,6 +43,8 @@ public final class OperationQueueAndLockGameTests {
 
     private static final String ARENA = "empty";
     private static final int SETTLE = 4;
+    /* What a craft says when its network has no storage to take its ingredients from. */
+    private static final String NO_STORAGE = "jsc.operation.failure.no_storage";
 
     private OperationQueueAndLockGameTests() {
     }
@@ -138,5 +148,29 @@ public final class OperationQueueAndLockGameTests {
                             "timeout settles as RESOURCE_LOCKED; got " + contender.status());
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * A craft on a network whose storage is gone (its only server went dark) says so while it waits, and when it gives
+     * up fails for that reason, not as one held up by another Operation's lock.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void craft_withNoStorageSaysSoWhileItWaitsAndWhenItGivesUp(final GameTestHelper helper) {
+        final StorageKey planks = StorageKey.of(Items.OAK_PLANKS);
+        final CraftPlanner.Plan plan = CraftPlanner.plan(planks, 4, List.of(CraftFiles.oakPlanks()), List.of(),
+                Map.of(StorageKey.of(Items.OAK_LOG), 1L));
+        final NetworkCraftOperation craft = new NetworkCraftOperation(helper.getLevel(), NetworkUuid.random(), planks,
+                4, plan, new NetworkIndex(), UUID.randomUUID(), List.of(), List.of(), "test");
+        craft.tick(1_000L);
+        helper.assertTrue(!craft.isDone() && craft.toRecord().cause().key().equals(NO_STORAGE),
+                "while it waits it says the network has no storage; got " + craft.toRecord().cause());
+        for (int i = 0; i <= OperationBalance.waitingTimeoutTicks() && !craft.isDone(); i++) {
+            craft.tick(1_000L);
+        }
+        final OperationRecord record = craft.toRecord();
+        helper.assertTrue(craft.isDone() && record.status() == OperationRecord.STATUS_FAILED,
+                "it gives up and fails; got " + record.status());
+        helper.assertTrue(record.cause().key().equals(NO_STORAGE), "for want of storage; got " + record.cause());
+        helper.succeed();
     }
 }

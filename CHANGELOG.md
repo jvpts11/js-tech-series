@@ -5150,6 +5150,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   waiting or failed; an Advanced chip's thirty-three steps all read "Wafer in Process (Advanced) x1" before, and the
   list kept thirty-two of them. The log of recent Operations lets go of the oldest a bus ran first, so a craft asked
   for stays in it however busy the buses are.
+- (Computers) Each step of an Operation shows its kind beside it (CRAFT, FETCH), in its colour in the Network
+  Interactor, as the Operations list shows an Operation's; in the Network Manager and the network terminal too.
 
 ### Fixed
 - (Computers) Nouvell BorderLink and the Lithography program, installed on a computer with a desktop, get their
@@ -6262,7 +6264,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core) A cable bending through a block draws its corner mitred, where its two arms ran into each other.
 - (Core) A pipe or a cable meets a machine only at a face where the machine's model draws a port, and ends on the
   port where it is drawn, off the middle of the face when the port is; it no longer joined a block beside the port. A
-  bucket held to a port still pours on any face of it.
+  bucket held to a port still pours on any face of it. In a world from an earlier version, a machine fed, emptied or
+  powered through a face with no port drawn on it stops there: move the pipe, the cable or the Crafting Interface to
+  the face the model draws the port on.
 - (Core) A machine's slots keep the number its kind declares when it loads, where a packaging line's terminal lost
   slots and threw an error.
 - (Core) A multiblock's blocks are whole blocks unless its declaration asks for its mesh's shapes, which only the
@@ -6288,6 +6292,17 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   unnamed; and the Network Interactor's Federated tab cuts a long caption before its count and fits each card's lines.
 - (Computers) The Mainframe's Operations columns take the room their figures need, so DONE no longer runs into its
   count past 1,000; a failed start's box grows to hold its last line.
+- (Computers) A craft on a network whose storage has gone dark says so while it waits, and fails for that reason,
+  where it waited without a word and then blamed a lock another Operation held; the network's log says that the
+  storage of a server that stops suddenly left with it, and that orders needing it wait.
+- (Computers) A machine step whose Crafting Interface feeds no machine says so on its order while it waits, where it
+  waited without a word for good.
+- (Computers) A Prophet KEEP whose craft makes nothing waits twice as long each time before it tries again, up to
+  sixteen times as long, and starts over once a craft makes something: one that failed every half minute filled
+  the Mainframe's log and hid everything else.
+- (Computers) The Network Interactor's craft window breaks a missing item's line onto two rows where it cut it
+  mid-word, and says the item is crafted first rather than "before the stages start" for a recipe with no stages.
+- (Computers) The Frames 11 installer opens on its welcome page, where its first page said "Setup is finished."
 
 ## [0.5.3a] - 2026-11-04
 

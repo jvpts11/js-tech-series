@@ -752,6 +752,7 @@ public enum InstallerStyle implements IStableName {
                 default -> SETUP_FINISHED.text();
             };
             case FRAMES_11 -> switch (page) {
+                case WELCOME -> TITLE_INSTALL.with(systemName);
                 case DISK -> FRAMES_11_DISK.with(systemName);
                 case NAME -> FRAMES_11_NAME.text();
                 case COPY -> INSTALLING_SYSTEM.with(systemName);

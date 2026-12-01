@@ -37,6 +37,11 @@ public final class ProphetStates {
 
     /** How many samples of a state's level are kept for its graph. */
     public static final int SAMPLES = 48;
+    /*
+     * How many times a state that keeps failing waits twice as long before it tries again: a craft nothing can make
+     * asked every half minute for good filled the Mainframe's log with its failures and hid everything else.
+     */
+    private static final int MOST_DOUBLINGS = 4;
 
     /** What the network holds of an item, by its id. */
     @FunctionalInterface
@@ -191,23 +196,34 @@ public final class ProphetStates {
             state.inFlight -= settled;
             state.arriving += Math.min(Math.max(0L, made), settled);
             state.arrivedAt = version;
+            if (made > 0L) {
+                state.failedInARow = 0;
+            }
             dirty = true;
         }
     }
 
-    /** Nothing could be set going for {@code item}'s state: it cannot hold until something changes. */
-    public void cannotHold(final String item) {
+    /**
+     * Nothing could be set going for {@code item}'s state at {@code now}: it cannot hold until something changes, and
+     * tries again {@code every} ticks on, twice as long on for each time in a row it failed, up to a few doublings.
+     */
+    public void cannotHold(final String item, final long now, final long every) {
         final KeepState state = keepOf(item);
         if (state != null) {
             state.cannotHold = true;
             state.status = Status.CANNOT_HOLD;
+            state.failedInARow++;
+            state.retryAt = now + (every << Math.min(state.failedInARow - 1, MOST_DOUBLINGS));
         }
     }
 
-    /** Has every state that could not hold try again at the next evaluation, as something may have changed since. */
-    public void retry() {
+    /**
+     * Has every state that could not hold and whose wait is over at {@code now} try again at the next evaluation, as
+     * something may have changed since.
+     */
+    public void retry(final long now) {
         for (final KeepState state : keeps) {
-            if (state.cannotHold) {
+            if (state.cannotHold && now >= state.retryAt) {
                 state.cannotHold = false;
                 state.evaluated = false;
                 dirty = true;
@@ -293,6 +309,9 @@ public final class ProphetStates {
         private long arrivedAt;
         private boolean evaluated;
         private boolean cannotHold;
+        /* How many times in a row its craft made nothing, and the tick it may try again at. */
+        private int failedInARow;
+        private long retryAt;
         private int reactions;
         private Status status = Status.NEW;
 

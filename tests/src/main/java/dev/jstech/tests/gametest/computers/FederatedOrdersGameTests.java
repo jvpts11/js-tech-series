@@ -17,8 +17,12 @@ import static dev.jstech.tests.testkit.computers.WanFixtures.middleOfLine;
 import static dev.jstech.tests.testkit.computers.WanFixtures.nearGateway;
 import static dev.jstech.tests.testkit.computers.WanFixtures.nearMainframe;
 
+import dev.jstech.computers.block.part.CraftingInterfacePart;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.crafting.CraftingFloor;
+import dev.jstech.computers.crafting.NetworkRecipe;
+import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.operation.NetworkInsertOperation;
@@ -37,13 +41,20 @@ import dev.jstech.computers.wan.WanRight;
 import dev.jstech.computers.wan.WanTexts;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.operation.OperationStatus;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.TestMachines;
 import dev.jstech.tests.testkit.computers.CraftFiles;
+import dev.jstech.tests.testkit.computers.CraftingRig;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
@@ -71,6 +82,8 @@ public final class FederatedOrdersGameTests {
     private static final StorageKey COBBLE = StorageKey.of(Items.COBBLESTONE);
     private static final StorageKey LOG = StorageKey.of(Items.OAK_LOG);
     private static final StorageKey PLANKS = StorageKey.of(Items.OAK_PLANKS);
+    private static final StorageKey IRON = StorageKey.of(Items.IRON_INGOT);
+    private static final StorageKey GOLD = StorageKey.of(Items.GOLD_INGOT);
 
     private FederatedOrdersGameTests() {
     }
@@ -201,6 +214,46 @@ public final class FederatedOrdersGameTests {
                             "one log made there; got " + (made == null ? null : made.imports()));
                     helper.assertTrue(FederatedSupply.plan(PLANKS, 4, List.of(CraftFiles.oakPlanks()), List.of(),
                             Map.of(LOG, 1L), held) == null, "nothing is planned far when the order is not short");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * What a far network offers to make for an order counts all a machine of it gives each run, not only its result:
+     * a Packaging Line gives a chip's plain dies as its result and each class of them beside, and an order asking for
+     * one class found nobody to make it.
+     */
+    @GameTest(template = WAN_ARENA, timeoutTicks = 400)
+    public static void supply_offersWhatAFarMachineGivesBesideItsResult(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.CRAFT_FOR, true));
+        final CraftingComputerBlockEntity cc = farCraftingComputer(helper);
+        line(helper);
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        CraftingRig.addCards(cc, 1);
+        CraftingRig.lay(world, new BlockPos(12, 2, 8), new BlockPos(12, 2, 9));
+        world.setBlock(new BlockPos(12, 2, 10), TestMachines.KILN.get());
+        final CraftingInterfacePart part = CraftingRig.addPart(world,
+                new CraftingFloor.Site(new BlockPos(12, 2, 9), Direction.SOUTH),
+                new CraftingInterfacePart(HardwareEra.STANDARD));
+        part.place(NetworkRecipe.ofProcessing(new ProcessingPattern(
+                List.of(new ProcessingPattern.ProcessingInput(StorageKey.of(Items.RAW_IRON), 1L)),
+                List.of(new ProcessingPattern.ProcessingOutput(IRON, 8L, ProcessingPattern.FULL_CHANCE),
+                        new ProcessingPattern.ProcessingOutput(GOLD, 8L, ProcessingPattern.FULL_CHANCE)),
+                ProcessingPattern.DEFAULT_TIMEOUT_TICKS)));
+        cc.forgetFloor();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenWaitUntil(() -> helper.assertTrue(!far.networkMachineRecipes().isEmpty(),
+                        "the far network holds the machine's recipe"))
+                .thenExecute(() -> {
+                    final Set<StorageKey> makes = new HashSet<>();
+                    FederatedSupply.offer(near).sources().forEach(source -> makes.addAll(source.makes()));
+                    helper.assertTrue(makes.contains(IRON), "the result is offered; got " + makes);
+                    helper.assertTrue(makes.contains(GOLD), "and what the machine gives beside it; got " + makes);
                 })
                 .thenSucceed();
     }

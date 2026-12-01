@@ -290,6 +290,9 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     /** A machine step no Crafting Interface held: the step's number of all, its recipe. */
     private static final TextKey STEP_UNHELD = TextKey.of("jsc.operation.failure.step_unheld",
             "no Crafting Interface held step %s of %s, %s");
+    /** The network has no storage left to take the ingredients from: its servers went dark, or are gone. */
+    private static final TextKey NO_STORAGE = TextKey.of("jsc.operation.failure.no_storage",
+            "the network has no storage online for the %s: its servers are dark or gone");
 
     private static final int STALL_LIMIT = 100;
 
@@ -525,8 +528,10 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 return;
             }
             if (!locked && !tryLockIngredients()) {
+                noteStorage(storageGone());
                 return;
             }
+            noteStorage(false);
             if (!tryClaimExecutors()) {
                 return;
             }
@@ -1171,13 +1176,18 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
         pool.clear();
 
+        // With the network's storage gone, nothing held what it waited for: it failed, and says that.
+        noteStorage(false);
+        final boolean noStorage = storageGone();
         status = deliveredResult >= requested ? OperationRecord.STATUS_COMPLETED
                 : cancelled ? OperationRecord.STATUS_DISCARDED
-                : timedOut ? OperationRecord.STATUS_RESOURCE_LOCKED
+                : timedOut && !noStorage ? OperationRecord.STATUS_RESOURCE_LOCKED
                 : deliveredResult > 0 ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED;
         if (supplyFailure != null) {
             // What it needed from a federated network did not come, and says why.
             cause = supplyFailure;
+        } else if (noStorage && status != OperationRecord.STATUS_COMPLETED && !cancelled) {
+            cause = OperationFailure.of(NO_STORAGE, resultKey.displayName().getString());
         } else if (timedOut) {
             // Waited as long as it was allowed to for ingredients another Operation was holding.
             cause = OperationFailure.of(NetworkSelectOperation.HELD_BY_ANOTHER, resultKey.displayName().getString());
@@ -1198,6 +1208,20 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
         for (final Consumer<NetworkCraftOperation> observer : List.copyOf(observers)) {
             observer.accept(this);
+        }
+    }
+
+    /* Whether the network has no storage online at all: no server, computer or external store the index reads. */
+    private boolean storageGone() {
+        return index.indexedServerCount() == 0;
+    }
+
+    /* Says while it waits that the network has no storage to take its ingredients from, or stops saying it. */
+    private void noteStorage(final boolean gone) {
+        if (gone) {
+            cause = OperationFailure.of(NO_STORAGE, resultKey.displayName().getString());
+        } else if (cause.key().equals(NO_STORAGE.key())) {
+            cause = OperationFailure.NONE;
         }
     }
 
@@ -1443,7 +1467,21 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
         final List<OperationRecord.SubRow> subs = includeSubs ? subRows() : List.of();
         return new OperationRecord(operationId, OperationRecord.TYPE_CRAFT, resultKey, requested, produced,
-                recordStatus, priority, List.copyOf(moves), subs).withCause(cause);
+                recordStatus, priority, List.copyOf(moves), subs).withCause(done ? cause : liveCause());
+    }
+
+    /* Why it is held up while it runs: its own reason, else that of a machine step of it that is waiting on one. */
+    private OperationFailure liveCause() {
+        if (!cause.key().isEmpty()) {
+            return cause;
+        }
+        for (final MachineRun run : machineRuns) {
+            final OperationFailure step = run.op.toRecord().cause();
+            if (!step.key().isEmpty()) {
+                return step;
+            }
+        }
+        return cause;
     }
 
     @Override
@@ -1511,7 +1549,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                         ? paused() ? OperationRecord.SubRow.SUB_PAUSED : OperationRecord.SubRow.SUB_STREAMING
                     : OperationRecord.SubRow.SUB_PENDING;
             // Each step by its recipe's name, which tells apart two steps that make the same item.
-            subs.add(new OperationRecord.SubRow(step.name(), step.runs(), runsDone[i], state));
+            subs.add(new OperationRecord.SubRow(step.name(), step.runs(), runsDone[i], state,
+                    OperationRecord.TYPE_CRAFT));
         }
         return subs;
     }

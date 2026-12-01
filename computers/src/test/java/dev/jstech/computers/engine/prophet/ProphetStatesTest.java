@@ -23,6 +23,9 @@ class ProphetStatesTest {
     private final AtomicInteger reads = new AtomicInteger();
     private ProphetStates states;
 
+    /** How long a state that could not hold waits before it tries again, as the engine has it, in ticks. */
+    private static final long RETRY = 600L;
+
     @BeforeEach
     void setUp() {
         states = new ProphetStates();
@@ -73,7 +76,7 @@ class ProphetStatesTest {
         states.started("steel", 212);
         // The work settled having made nothing: no count changed, and nothing is on its way.
         states.settled("steel", 212, 0, 1);
-        states.cannotHold("steel");
+        states.cannotHold("steel", 1, RETRY);
         states.evaluate(2, 1, this::held);
 
         assertEquals(0L, states.keepOf("steel").inFlight());
@@ -122,12 +125,33 @@ class ProphetStatesTest {
         stock.put("wire", 10L);
         states.keep("wire", 100, IProphetStatement.UNBOUNDED);
         states.evaluate(1, 0, this::held);
-        states.cannotHold("wire");
+        states.cannotHold("wire", 0, RETRY);
 
         assertTrue(states.evaluate(2, 1, this::held).isEmpty());
         assertEquals(ProphetStates.Status.CANNOT_HOLD, states.keepOf("wire").status());
-        states.retry();
+        states.retry(RETRY);
         assertEquals(1, states.evaluate(2, 2, this::held).size(), "a retry asks again");
+    }
+
+    @Test
+    void retry_waitsTwiceAsLongEachTimeInARowUntilSomethingIsMade() {
+        stock.put("wire", 10L);
+        states.keep("wire", 100, IProphetStatement.UNBOUNDED);
+        states.evaluate(1, 0, this::held);
+        states.cannotHold("wire", 0, RETRY);
+        states.retry(RETRY);
+        states.evaluate(2, 1, this::held);
+        states.cannotHold("wire", RETRY, RETRY);
+
+        states.retry(2 * RETRY);
+        assertTrue(states.evaluate(3, 2, this::held).isEmpty(), "the second failure waits twice as long");
+        states.retry(3 * RETRY);
+        assertEquals(1, states.evaluate(4, 3, this::held).size(), "and then asks again");
+        states.started("wire", 90);
+        states.settled("wire", 90, 90, 4);
+        states.cannotHold("wire", 3 * RETRY, RETRY);
+        states.retry(4 * RETRY);
+        assertEquals(1, states.evaluate(5, 4, this::held).size(), "a craft that made something starts the waits over");
     }
 
     @Test

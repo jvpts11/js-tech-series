@@ -382,7 +382,7 @@ public final class CraftingPayloads {
             if (plan.feasible() && !plan.steps().isEmpty()) {
                 if (lines.size() < CraftPlanPayload.MAX_COVER) {
                     lines.add(treeCovers
-                            ? CraftTexts.CRAFTED_BEFORE_STAGES.with(shortfall, name, rawSummary(plan),
+                            ? CraftTexts.CRAFTED_FIRST.with(shortfall, name, rawSummary(plan),
                                     firstStepName(plan))
                             : CraftTexts.CRAFT_IT_FIRST.with(shortfall, name, firstStepName(plan)));
                 }

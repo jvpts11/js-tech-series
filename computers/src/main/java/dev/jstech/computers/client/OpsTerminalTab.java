@@ -10,6 +10,7 @@ package dev.jstech.computers.client;
 import dev.jstech.computers.gui.layout.ComputerTerminalLayout;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.program.OperationPalette;
 import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.text.GameText;
@@ -137,7 +138,7 @@ final class OpsTerminalTab extends AbstractTerminalTab {
         final int show = Math.min(2, subs.size());
         for (int i = 0; i < show; i++) {
             final OperationRecord.SubRow s = subs.get(i);
-            final String name = font().plainSubstrByWidth(s.server(), 90);
+            final String name = font().plainSubstrByWidth(OperationPalette.rowText(s), 90);
             final String prog = s.moved() + "/" + s.planned();
             Draw.text(g, font(), name, cx + 6, ry + i * 10, TEXT());
             Draw.text(g, font(), prog, cx + 100, ry + i * 10, subStateColor(s.state()));

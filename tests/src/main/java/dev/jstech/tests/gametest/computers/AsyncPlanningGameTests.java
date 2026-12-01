@@ -78,6 +78,15 @@ public final class AsyncPlanningGameTests {
                                     && live.get(0).id().equals(request[0].operationId())
                                     && live.get(0).status() == OperationRecord.STATUS_PENDING,
                             "the request stays pending while the plan is made; got " + live);
+                    helper.assertTrue(PendingCraftOperation.following(request[0]) == request[0],
+                            "while it plans, the request stands for itself");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(((PendingCraftOperation) request[0]).delivered() != null,
+                        "the plan lands"))
+                .thenExecute(() -> {
+                    final PendingCraftOperation pending = (PendingCraftOperation) request[0];
+                    helper.assertTrue(PendingCraftOperation.following(pending) == pending.delivered(),
+                            "once the plan lands, the craft it became stands for it, and is what is waited on");
                 })
                 // A two-run bench craft is over in a couple of ticks, so the outcome is checked from the log.
                 .thenExecuteAfter(40, () -> {

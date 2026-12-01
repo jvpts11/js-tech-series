@@ -298,7 +298,7 @@ final class InteractorOps {
                 if (py > dy + dh - 9) {
                     break;
                 }
-                final String line = GameText.resolve(NetworkInteractorTexts.SUB_LINE.with(sub.server(),
+                final String line = GameText.resolve(NetworkInteractorTexts.SUB_LINE.with(OperationPalette.rowText(sub),
                         sub.moved(), sub.planned(), subStateLabel(sub.state())));
                 Texts.small(g, font, Texts.trim(font, line, Texts.smallFits(dw - 10)), px, py,
                         app.panelSkin().text());
@@ -341,8 +341,15 @@ final class InteractorOps {
                 default -> app.panelSkin().dim();
             };
             Texts.small(g, font, String.valueOf(i + 1), px, py, app.panelSkin().dim());
-            Texts.small(g, font, Texts.trim(font, step.server(), Texts.smallFits(dw - 14 - numberW - stateW)),
-                    px + numberW, py, step.state() == OperationRecord.SubRow.SUB_FAILED ? c.opFailed()
+            // Its kind in its colour before its name, as the Operations list shows an Operation's.
+            int nameX = px + numberW;
+            if (step.type() != 0) {
+                final String kind = OperationPalette.labelFor(step.type());
+                Texts.small(g, font, kind, nameX, py, OperationPalette.colorFor(step.type()));
+                nameX += Texts.smallWidth(font, kind + " ");
+            }
+            Texts.small(g, font, Texts.trim(font, step.server(), Texts.smallFits(dw - 14 - (nameX - px) - stateW)),
+                    nameX, py, step.state() == OperationRecord.SubRow.SUB_FAILED ? c.opFailed()
                             : app.panelSkin().text());
             Texts.small(g, font, state, px + dw - 10 - stateW, py, colour);
             py += 9;

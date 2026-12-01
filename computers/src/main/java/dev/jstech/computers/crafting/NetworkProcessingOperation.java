@@ -118,6 +118,9 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     /** No Crafting Interface on the network holds the recipe, so there was no machine to run it on. */
     private static final TextKey NO_INTERFACE = TextKey.of("jsc.operation.failure.no_interface",
             "no Crafting Interface holds the recipe for the %s");
+    /** The Crafting Interfaces that hold the recipe feed no machine: none stands against one, nor reaches one. */
+    private static final TextKey FEEDS_NO_MACHINE = TextKey.of("jsc.operation.failure.feeds_no_machine",
+            "the Crafting Interface holding the recipe for the %s feeds no machine");
     private static final int FEED_INTERVAL = 4;
     /** How long a machine that has run dry of a gas or a fluid sits still before it is given another lot of it. */
     private static final int STARVED_TICKS = 2 * FEED_INTERVAL;
@@ -302,18 +305,27 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         executor = by;
         blocked = false;
         placed = true;
+        if (cause.key().equals(FEEDS_NO_MACHINE.key())) {
+            cause = OperationFailure.NONE;
+        }
     }
 
     /**
      * The dispatcher found no interface this job may use now. {@code anyHolds} is whether some interface holds its
-     * recipe (busy, paused or full), in which case it waits without a timeout.
+     * recipe (busy, paused or full), in which case it waits without a timeout; {@code feedsNothing}, whether the only
+     * ones that hold it feed no machine, which the job says while it waits, as it would wait for good otherwise.
      */
-    public void unplace(final boolean anyHolds) {
+    public void unplace(final boolean anyHolds, final boolean feedsNothing) {
         site = null;
         floor = null;
         executor = null;
         placed = anyHolds;
         blocked = anyHolds;
+        if (feedsNothing) {
+            cause = OperationFailure.of(FEEDS_NO_MACHINE, resultName());
+        } else if (cause.key().equals(FEEDS_NO_MACHINE.key())) {
+            cause = OperationFailure.NONE;
+        }
     }
 
     /** The Crafting Computer driving this job's interface, whose card sets its feed rate; null without one. */

@@ -390,9 +390,7 @@ public final class FederatedOperation implements INetworkOperation {
      * Followed past the stand-in, a craft there read as done having made nothing, and an order asked again and again.
      */
     private void followHandOver() {
-        if (farHalf instanceof PendingCraftOperation pending && pending.delivered() != null) {
-            farHalf = pending.delivered();
-        }
+        farHalf = PendingCraftOperation.following(farHalf);
     }
 
     private void cancelFarHalf() {

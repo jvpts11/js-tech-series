@@ -1792,7 +1792,8 @@ public final class NetworkManagerApp implements IDesktopApp {
                     : op.asked(), "", skin.dim()));
         } else if (!op.subs().isEmpty()) {
             for (final OperationRecord.SubRow s : op.subs()) {
-                rows.add(new DetailRow(s.server(), s.moved() + "/" + s.planned(), subStateColor(s.state())));
+                rows.add(new DetailRow(OperationPalette.rowText(s), s.moved() + "/" + s.planned(),
+                        subStateColor(s.state())));
             }
         } else {
             for (final OperationRecord.MoveRow m : op.moves()) {

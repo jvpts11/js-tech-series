@@ -1399,6 +1399,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   waiting or failed; an Advanced chip's thirty-three steps all read "Wafer in Process (Advanced) x1" before, and the
   list kept thirty-two of them. The log of recent Operations lets go of the oldest a bus ran first, so a craft asked
   for stays in it however busy the buses are.
+- Each step of an Operation shows its kind beside it (CRAFT, FETCH), in its colour in the Network
+  Interactor, as the Operations list shows an Operation's; in the Network Manager and the network terminal too.
 
 ### Fixed
 - Nouvell BorderLink and the Lithography program, installed on a computer with a desktop, get their
@@ -1913,6 +1915,17 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   unnamed; and the Network Interactor's Federated tab cuts a long caption before its count and fits each card's lines.
 - The Mainframe's Operations columns take the room their figures need, so DONE no longer runs into its
   count past 1,000; a failed start's box grows to hold its last line.
+- A craft on a network whose storage has gone dark says so while it waits, and fails for that reason,
+  where it waited without a word and then blamed a lock another Operation held; the network's log says that the
+  storage of a server that stops suddenly left with it, and that orders needing it wait.
+- A machine step whose Crafting Interface feeds no machine says so on its order while it waits, where it
+  waited without a word for good.
+- A Prophet KEEP whose craft makes nothing waits twice as long each time before it tries again, up to
+  sixteen times as long, and starts over once a craft makes something: one that failed every half minute filled
+  the Mainframe's log and hid everything else.
+- The Network Interactor's craft window breaks a missing item's line onto two rows where it cut it
+  mid-word, and says the item is crafted first rather than "before the stages start" for a recipe with no stages.
+- The Frames 11 installer opens on its welcome page, where its first page said "Setup is finished."
 
 ## [0.5.3a] - 2026-11-04
 

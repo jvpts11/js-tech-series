@@ -360,10 +360,17 @@ public final class PayloadRoundTripGameTests {
              */
             records.add(new OperationRecord(new UUID(7L, priority.id()), (byte) 0, logs(), 64L, 32L, (byte) 1,
                     priority, List.of(new OperationRecord.MoveRow("rack-1", 32L, "Σ#: Programs.Restock")),
-                    List.of(new OperationRecord.SubRow("rack-1", 64L, 32L, OperationRecord.SubRow.SUB_STREAMING)),
+                    List.of(new OperationRecord.SubRow("rack-1", 64L, 32L, OperationRecord.SubRow.SUB_STREAMING),
+                            new OperationRecord.SubRow("Logs from far", 8L, 8L, OperationRecord.SubRow.SUB_COMPLETED,
+                                    OperationRecord.TYPE_FETCH)),
                     4, 12, OperationFailure.of("jsc.operation.failure.no_room", "Smelter Ω 𝚫")));
         }
         roundTrip(helper, OperationsLogPayload.STREAM_CODEC, new OperationsLogPayload(records));
+        // As the Mainframe saves its log: each row keeps its kind, and one with none reads back with none.
+        final OperationRecord saved = OperationRecord.fromNbt(records.getFirst().toNbt(
+                helper.getLevel().registryAccess()), helper.getLevel().registryAccess());
+        helper.assertTrue(saved.subs().equals(records.getFirst().subs()), "the rows save with their kinds; got "
+                + saved.subs());
         helper.succeed();
     }
 

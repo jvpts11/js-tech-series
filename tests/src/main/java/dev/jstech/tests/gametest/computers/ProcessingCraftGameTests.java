@@ -577,11 +577,17 @@ public final class ProcessingCraftGameTests {
                 .thenExecuteAfter(40, () -> {
                     helper.assertFalse(op.get().isDone(), "the job outlives its timeout while the machine is gone");
                     helper.assertTrue(op.get().isWaiting(), "the job waits for its machine");
+                    helper.assertTrue(op.get().toRecord().cause().key()
+                                    .equals("jsc.operation.failure.feeds_no_machine"),
+                            "and says its interface feeds no machine; got " + op.get().toRecord().cause());
                     helper.setBlock(rig.machinePos(), TestMachines.KILN.get());
                     net.cc().forgetFloor();
                 })
-                .thenExecuteAfter(80, () -> helper.assertTrue(op.get().isDone(),
-                        "once the machine is back the job settles instead of hanging"))
+                .thenExecuteAfter(80, () -> {
+                    helper.assertTrue(op.get().isDone(), "once the machine is back the job settles instead of hanging");
+                    helper.assertFalse(op.get().toRecord().cause().key()
+                            .equals("jsc.operation.failure.feeds_no_machine"), "and no longer says it feeds nothing");
+                })
                 .thenSucceed();
     }
 

@@ -17,8 +17,8 @@ import dev.jstech.core.text.TextKey;
 @TextHolder
 final class CraftTexts {
 
-    static final TextKey CRAFTED_BEFORE_STAGES = TextKey.of("jsc.craft.cover.crafted_before_stages",
-            "Missing %s %s · will be crafted from %s (%s pattern) before the stages start");
+    static final TextKey CRAFTED_FIRST = TextKey.of("jsc.craft.cover.crafted_first",
+            "Missing %s %s · crafted first from %s (%s pattern)");
     static final TextKey CRAFT_IT_FIRST = TextKey.of("jsc.craft.cover.craft_it_first",
             "Missing %s %s · a pipeline runs on stock, craft it first (%s pattern)");
     static final TextKey NOTHING_MAKES_IT = TextKey.of("jsc.craft.cover.nothing_makes_it",

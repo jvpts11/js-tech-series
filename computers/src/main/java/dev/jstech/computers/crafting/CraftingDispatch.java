@@ -186,8 +186,11 @@ public final class CraftingDispatch {
         for (final NetworkProcessingOperation job : waiting) {
             Slot best = null;
             boolean anyHolds = false;
+            boolean feedsNothing = false;
             for (final Slot slot : slots.values()) {
                 if (!runs(level, slot, job.pattern())) {
+                    // An interface that holds the recipe but feeds no machine: the job, waiting, says so.
+                    feedsNothing |= slot.reach.machine() == null && slot.part.holding(job.pattern()) != null;
                     continue;
                 }
                 anyHolds = true;
@@ -201,7 +204,7 @@ public final class CraftingDispatch {
             } else {
                 // What the interfaces hold does not change within this pass, so each recipe is searched for once.
                 job.unplace(anyHolds || held.computeIfAbsent(job.pattern().identity(),
-                        recipe -> heldByAny(level, floors, job.pattern())));
+                        recipe -> heldByAny(level, floors, job.pattern())), !anyHolds && feedsNothing);
             }
         }
     }

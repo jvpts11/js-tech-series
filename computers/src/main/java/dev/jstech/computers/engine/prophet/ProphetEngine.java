@@ -147,7 +147,7 @@ public final class ProphetEngine implements INetworkEngine {
             return;
         }
         if (mind.retryDue(now, RETRY_TICKS)) {
-            mind.states().retry();
+            mind.states().retry(now);
         }
         final boolean landed = landResumed(core, mind);
         final List<ProphetStates.Reaction> reactions = mind.states().evaluate(core.networkIndex().version(), now,
@@ -233,7 +233,7 @@ public final class ProphetEngine implements INetworkEngine {
                 }));
         started.set(operation);
         if (operation == null) {
-            mind.states().cannotHold(item);
+            mind.states().cannotHold(item, now, RETRY_TICKS);
             mind.reacted(now, item, ProphetTexts.NOTHING_MAKES.with(key == null ? Text.literal(item)
                     : GameText.of(key.displayName())));
             return;
@@ -267,7 +267,8 @@ public final class ProphetEngine implements INetworkEngine {
             mind.landed(operation.operationId());
         }
         if (made <= 0) {
-            mind.states().cannotHold(item);
+            mind.states().cannotHold(item, core.getLevel() == null ? 0L : core.getLevel().getGameTime(),
+                    RETRY_TICKS);
         }
     }
 
