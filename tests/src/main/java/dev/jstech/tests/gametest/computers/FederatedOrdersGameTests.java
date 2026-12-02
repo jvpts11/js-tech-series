@@ -48,6 +48,7 @@ import dev.jstech.tests.TestMachines;
 import dev.jstech.tests.testkit.computers.CraftFiles;
 import dev.jstech.tests.testkit.computers.CraftingRig;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -289,6 +290,49 @@ public final class FederatedOrdersGameTests {
                     helper.assertTrue(record.status() == OperationStatus.COMPLETED.id() && record.moved() == 4L,
                             "settled once all 4 were made there; moved " + record.moved() + ", " + op[0].note());
                     helper.assertTrue(far.networkIndex().available(PLANKS) == 4L, "and the 4 stay there");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A craft had made on a far network holds none of this network's queues while it is made there: more of them than
+     * the Mainframe has queues are all followed at once, none left pending. Held, they kept the fetches a far craft
+     * itself waited on from ever starting, and two networks stood still waiting on each other.
+     */
+    @GameTest(template = WAN_ARENA, timeoutTicks = 400)
+    public static void craftThere_holdsNoQueueOfThisNetwork(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.CRAFT, true));
+        final ServerRackBlockEntity rack = farRack(helper);
+        final CraftingComputerBlockEntity cc = farCraftingComputer(helper);
+        line(helper);
+        final List<FederatedOperation> crafts = new ArrayList<>();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> {
+                    rack.getServerStorage(0).insert(Items.OAK_LOG, 1);
+                    cc.loadPattern(CraftFiles.oakPlanks());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(!far.networkPatterns().isEmpty(),
+                        "the far network knows planks"))
+                .thenExecute(() -> {
+                    for (int i = 0; i <= Math.max(1, near.pooledQueues()); i++) {
+                        crafts.add(near.submitFederated(FederatedOperation.craft(helper.getLevel(),
+                                path(helper, near, far), PLANKS, 4), OperationPriority.DEFAULT));
+                    }
+                })
+                .thenExecuteAfter(2, () -> {
+                    helper.assertTrue(crafts.stream().noneMatch(FederatedOperation::isDone),
+                            "the crafts there are still being made");
+                    helper.assertTrue(crafts.stream().allMatch(FederatedOperation::followsFarWork),
+                            "each only follows a craft made there");
+                    helper.assertTrue(near.runningOps() == 0, "none runs on a queue here; " + near.runningOps());
+                    helper.assertTrue(near.activeOperationRecords().stream().noneMatch(record ->
+                                    record.status() == OperationRecord.STATUS_PENDING),
+                            "and none is left pending for a queue");
                 })
                 .thenSucceed();
     }

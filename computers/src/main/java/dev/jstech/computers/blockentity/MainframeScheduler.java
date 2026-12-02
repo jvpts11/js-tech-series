@@ -17,6 +17,7 @@ import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MemberOperation;
 import dev.jstech.computers.operation.NetworkStatistics;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.core.JsCore;
 import dev.jstech.core.event.IOperationLifecycleEvent;
 import dev.jstech.core.jstechseries.operation.OperationBalance;
@@ -542,12 +543,15 @@ final class MainframeScheduler {
      * orchestrated by its Crafting Computer and gated by that computer's crafting threads, not by the
      * Mainframe, so it never occupies a Mainframe queue: the queues gate distinct operations (a craft, a
      * SELECT, an INSERT), the crafting threads gate one craft's concurrent stages. A request of another mod's
-     * kind holds a queue only until it is given to its machine: from then on the work is the machine's. Every
+     * kind holds a queue only until it is given to its machine: from then on the work is the machine's. A craft
+     * made on a federated network holds none either: the far network's queues and computers make it, this side
+     * only follows it, and held here it kept the fetches the far craft itself waits on from ever starting. Every
      * other operation occupies a queue.
      */
     private static boolean occupiesQueue(final INetworkOperation operation) {
         return !(operation instanceof NetworkProcessingOperation proc && proc.isNested())
-                && !(operation instanceof MemberOperation member && member.handedOff());
+                && !(operation instanceof MemberOperation member && member.handedOff())
+                && !(operation instanceof FederatedOperation federated && federated.followsFarWork());
     }
 
     private void countTick(final INetworkOperation operation, final int slot) {

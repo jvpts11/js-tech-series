@@ -166,6 +166,14 @@ public final class FederatedOperation implements INetworkOperation {
         return note;
     }
 
+    /**
+     * Whether it only follows work the far network does on its own queues and computers, a craft made there: nothing
+     * crosses the line until a fetch of what it made, so it holds none of this network's queues.
+     */
+    public boolean followsFarWork() {
+        return movement == Movement.CRAFT;
+    }
+
     @Override
     public UUID operationId() {
         return operationId;
