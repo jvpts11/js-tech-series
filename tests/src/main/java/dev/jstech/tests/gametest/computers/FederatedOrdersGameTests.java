@@ -342,6 +342,43 @@ public final class FederatedOrdersGameTests {
     }
 
     /**
+     * An order of something nothing on this network makes is made on the first federated network that crafts for its
+     * orders and makes it, and brought over; what this network has no room for goes back to the far network's storage
+     * rather than staying on the line for ever. Nothing is asked of a network that makes none of it.
+     */
+    @GameTest(template = WAN_ARENA, timeoutTicks = 600)
+    public static void craftThere_makesOnAFederatedNetworkWhatNothingHereMakes(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.CRAFT_FOR, true));
+        final ServerRackBlockEntity rack = farRack(helper);
+        final CraftingComputerBlockEntity cc = farCraftingComputer(helper);
+        line(helper);
+        final FederatedOperation[] op = new FederatedOperation[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> {
+                    rack.getServerStorage(0).insert(Items.OAK_LOG, 1);
+                    cc.loadPattern(CraftFiles.oakPlanks());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(LOG) == 1L
+                        && !far.networkPatterns().isEmpty(), "the far network holds a log and knows the planks"))
+                .thenExecute(() -> {
+                    helper.assertTrue(FederatedSupply.craftThere(near, COBBLE, 1) == null,
+                            "nothing is asked of a network that makes none of it");
+                    op[0] = FederatedSupply.craftThere(near, PLANKS, 4);
+                    helper.assertTrue(op[0] != null, "the far network that makes planks is asked");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(op[0].isDone(), "it settles, never held on the line"))
+                .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(PLANKS) == 4L,
+                        "the 4 made there went back to its storage, this network having none; "
+                                + far.networkIndex().available(PLANKS)))
+                .thenSucceed();
+    }
+
+    /**
      * A craft had made on a far network holds none of this network's queues while it is made there: more of them than
      * the Mainframe has queues are all followed at once, none left pending. Held, they kept the fetches a far craft
      * itself waited on from ever starting, and two networks stood still waiting on each other.

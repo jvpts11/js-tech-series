@@ -22,6 +22,7 @@ import dev.jstech.computers.program.cli.ICliNetwork;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.GameText;
@@ -289,8 +290,12 @@ public final class OperationsService {
          * Route through the shared entry point so the CLI and IQL craft a machine or multi-stage recipe
          * directly (not only a bench-planned tree), exactly as the terminal and Network Interactor do.
          */
-        final var op = mainframe.networkOperations().craft(CraftRequest.of(key, demand(quantity), true,
+        INetworkOperation op = mainframe.networkOperations().craft(CraftRequest.of(key, demand(quantity), true,
                 this.terminal.originLabel(origin), null));
+        if (op == null) {
+            // Nothing on this network makes it: a federated network that crafts for its orders makes it and sends it.
+            op = FederatedSupply.craftThere(mainframe, key, demand(quantity));
+        }
         if (op == null) {
             return ICliComputer.OpResult.fail(NO_PATTERN.with(key.displayName().getString()));
         }

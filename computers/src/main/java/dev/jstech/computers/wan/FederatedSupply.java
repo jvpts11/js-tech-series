@@ -14,6 +14,7 @@ import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.ProcessingPattern;
+import dev.jstech.computers.operation.NetworkStorageSink;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
@@ -49,6 +50,26 @@ public final class FederatedSupply {
             "%s made %s of the %s the order needed");
 
     private FederatedSupply() {
+    }
+
+    /**
+     * Has the first network {@code home}'s is federated with, in the order of the ports, that crafts for its orders and
+     * makes {@code key} make {@code amount} of it, brought over into {@code home}'s storage as it is made: an order of
+     * something nothing on {@code home}'s network makes. Null when no such network makes it.
+     */
+    @Nullable
+    public static FederatedOperation craftThere(final MainframeBlockEntity home, final StorageKey key,
+                                                final long amount) {
+        if (!(home.getLevel() instanceof ServerLevel level) || home.networkUuid() == null) {
+            return null;
+        }
+        for (final Source source : offer(home).sources()) {
+            if (source.makes().contains(key)) {
+                return home.submitFederated(FederatedOperation.craftFor(level, source.path(), key, amount,
+                        new NetworkStorageSink(level, home.networkUuid())), OperationPriority.DEFAULT);
+            }
+        }
+        return null;
     }
 
     /**

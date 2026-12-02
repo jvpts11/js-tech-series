@@ -362,8 +362,12 @@ public final class FederatedOperation implements INetworkOperation {
         followHandOver();
         status = OperationStatus.PROCESSING;
         note = path.hops() > 1 ? through(path) : OperationFailure.of(WanTexts.CRAFTING_THERE, targetName);
-        if (bringsOver) {
-            moved += line.deliver(to, speed);
+        final long delivered = bringsOver ? line.deliver(to, speed) : 0L;
+        moved += delivered;
+        // What this side has no room for goes back to the far network's storage, as a take's does.
+        stalled = bringsOver && farHalf.isDone() && delivered == 0L ? stalled + 1 : 0;
+        if (stalled >= STALL_LIMIT) {
+            giveBack(far, line.empty());
         }
         if (farHalf.isDone() && line.count() == 0L) {
             final OperationRecord there = farHalf.toRecord();

@@ -2771,7 +2771,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   that crafts for its orders, then fetched; it starts at once and waits for what comes in, each fetch and far craft a
   line of its own under it, and fails with the reason when a network drops out. What a network has no room for, when
   none of its storage has any left, is kept on the first network that lets it keep its overflow there. They run as
-  the Operations FETCH and STORE, and `borderlink port 2 fill on`, `craftfor` and `store` set the new rights.
+  the Operations FETCH and STORE, and `borderlink port 2 fill on`, `craftfor` and `store` set the new rights. A
+  CRAFT typed at a prompt or written in IQL of something nothing on the network makes is made on the first federated
+  network that crafts for its orders and makes it, and brought over as it is made.
 - (Computers) The advancement Information Superhighway, a goal: join two networks through their WAN Gateways.
 - (Computers) Quince, the third maker of computers, and its twenty computers from the Vintage to the Advanced. The
   Russet 128K, the qRusset G3 in six flavours, the white qRusset of the Transition, the thin one of the Standard and
