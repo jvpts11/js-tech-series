@@ -69,6 +69,24 @@ public final class McpSchema {
         return this.add(name, property, needed);
     }
 
+    /**
+     * A point of a block: an object of its x, y and z from 0 to {@code most}, each a number that may have decimals, as
+     * a model's coordinates do. None of them is needed by the schema: a face named beside it may give one.
+     */
+    public McpSchema point(final String name, final String about, final long most, final boolean needed) {
+        final JsonObject property = property("object", about);
+        final JsonObject axes = new JsonObject();
+        for (final String axis : List.of("x", "y", "z")) {
+            final JsonObject one = new JsonObject();
+            one.addProperty("type", "number");
+            one.addProperty("minimum", 0);
+            one.addProperty("maximum", most);
+            axes.add(axis, one);
+        }
+        property.add("properties", axes);
+        return this.add(name, property, needed);
+    }
+
     /** The schema. */
     public JsonObject build() {
         final JsonObject out = new JsonObject();

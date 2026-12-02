@@ -89,6 +89,7 @@ import static dev.jstech.computers.client.InstallerScreenTexts.PREPARES;
 import static dev.jstech.computers.client.InstallerScreenTexts.PROCESSOR;
 import static dev.jstech.computers.client.InstallerScreenTexts.READING;
 import static dev.jstech.computers.client.InstallerScreenTexts.READING_MEDIUM;
+import static dev.jstech.computers.client.InstallerScreenTexts.READING_NETWORK;
 import static dev.jstech.computers.client.InstallerScreenTexts.RESTARTS_WHEN_FINISHED;
 import static dev.jstech.computers.client.InstallerScreenTexts.RESTART_TO_START;
 import static dev.jstech.computers.client.InstallerScreenTexts.SECONDS_LEFT;
@@ -1932,7 +1933,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         this.say(g, of(COMPLETE.with(percent)), f.x(), ty, p.text());
         this.sayRight(g, of(SECONDS_LEFT.with(this.secondsLeft())), f.x() + f.w(), ty, p.dim());
         ty += step;
-        this.say(g, of(READING_MEDIUM.with(this.mediumName())), f.x(), ty, p.dim());
+        this.say(g, of(this.overTheNetwork() ? READING_NETWORK.text() : READING_MEDIUM.with(this.mediumName())),
+                f.x(), ty, p.dim());
     }
 
     /**
@@ -2102,9 +2104,29 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         }
         this.say(g, of(INSTALLED.with(this.flow.systemName())), f.x(), ty, p.bright());
         ty += step * 2;
-        this.say(g, of(TAKE_OUT_FIRST), f.x(), ty, p.text());
-        this.say(g, of(TAKE_OUT_SECOND), f.x(), ty + step, p.text());
-        this.say(g, of(RESTART_TO_START.with(this.flow.systemName())), f.x(), ty + step * 3, p.accent());
+        // A system that came over the network left nothing in a drive to take out.
+        if (!this.overTheNetwork()) {
+            this.say(g, of(TAKE_OUT_FIRST), f.x(), ty, p.text());
+            this.say(g, of(TAKE_OUT_SECOND), f.x(), ty + step, p.text());
+            ty += step * 3;
+        }
+        this.say(g, of(RESTART_TO_START.with(this.flow.systemName())), f.x(), ty, p.accent());
+    }
+
+    /*
+     * Whether the system comes over the network, an HTTP Boot from the Mirror, rather than from a medium in a drive:
+     * the machine names no drive that holds a system. Until the machine has said what it holds, a medium is assumed.
+     */
+    private boolean overTheNetwork() {
+        if (this.state == null) {
+            return false;
+        }
+        for (final FirmwareStatePayload.Entry entry : this.state.entries()) {
+            if (entry.kind() == FirmwareStatePayload.KIND_MEDIA && !entry.osId().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The question before a partition is deleted or formatted, in the same dialog an erase asks in. */

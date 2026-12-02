@@ -193,6 +193,8 @@ final class InstallerScreenTexts {
     static final TextKey COMPLETE = TextKey.of("jsc.installer.screen.complete", "%s%% complete");
     static final TextKey SECONDS_LEFT = TextKey.of("jsc.installer.screen.seconds_left", "About %s seconds left");
     static final TextKey READING_MEDIUM = TextKey.of("jsc.installer.screen.reading_medium", "Reading %s. Leave it in.");
+    static final TextKey READING_NETWORK = TextKey.of("jsc.installer.screen.reading_network",
+            "Reading the system from the network's Mirror.");
     static final TextKey DONE = TextKey.of("jsc.installer.screen.done", "done");
     static final TextKey SECONDS_LEFT_MEDIUM = TextKey.of("jsc.installer.screen.seconds_left_medium",
             "About %s seconds left. Leave the medium in.");

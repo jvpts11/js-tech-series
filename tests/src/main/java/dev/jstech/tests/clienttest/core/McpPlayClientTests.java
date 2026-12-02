@@ -379,6 +379,13 @@ public final class McpPlayClientTests {
         ctx.thenAssert(SETTLE, () -> ctx.mc().hitResult instanceof BlockHitResult hit
                 && hit.getBlockPos().equals(wall) && hit.getLocation().distanceTo(aimed) < AIMED,
                 "the player looks at that point of the face, not at its middle");
+        // A point between whole sixteenths, as a model's coordinates are, the face's own axis left out.
+        run(ctx, sent, key, port, new Step("player_look_at", "{\"place\":" + place(wall) + ",\"face\":\"south\","
+                + "\"at\":{\"x\":12.5,\"y\":3.75}}", result -> { }));
+        final Vec3 between = new Vec3(wall.getX() + 12.5 / 16.0, wall.getY() + 3.75 / 16.0, wall.getZ() + 1.0);
+        ctx.thenAssert(SETTLE, () -> ctx.mc().hitResult instanceof BlockHitResult hit
+                && hit.getBlockPos().equals(wall) && hit.getLocation().distanceTo(between) < AIMED,
+                "a point between whole sixteenths is looked at where it is, not dropped for the face's middle");
     }
 
     /*

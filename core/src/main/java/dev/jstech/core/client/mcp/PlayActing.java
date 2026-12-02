@@ -96,9 +96,9 @@ public final class PlayActing {
     private static final int LET_GO_TICKS = 5;
     /* The ticks a wheel turned by an agent waits after its pointer moved, for the screen to be drawn with it there. */
     private static final int SCROLL_AFTER = 2;
-    private static final String AT_ABOUT = "A point of the block to look at, in sixteenths of it from its lowest "
-            + "corner, as a model's coordinates count (0 to 16 each): a port or a button on a face; with a face, the "
-            + "point is on that face. Its middle, or the face's, when left out.";
+    private static final String AT_ABOUT = "A point of the block to look at, in sixteenths from its lowest corner as "
+            + "a model counts (0 to 16, decimals too): a port or a button on a face; with a face, on it, its own axis "
+            + "left out or not. Its middle, or the face's, when left out; a point off the block is refused.";
 
     private PlayActing() {
     }
@@ -131,7 +131,7 @@ public final class PlayActing {
                         + "at a point of it the look meets it at, or at the nearest entity of a type.",
                         McpSchema.object()
                         .place(Play.PLACE, "The block.", false).oneOf("face", "Which face of it.", faces(), false)
-                        .place(Play.AT, AT_ABOUT, false)
+                        .point(Play.AT, AT_ABOUT, Play.SIXTEENTHS, false)
                         .whole("entity", "An entity's id, as player_state gives it.", 0, Integer.MAX_VALUE, false)
                         .words(PIECE, "A piece of a formed model, by the name its model gives it.", false)
                         .words(ENTITY_TYPE, "A type of entity, as minecraft:pig.", false)
@@ -146,15 +146,17 @@ public final class PlayActing {
                         + "used when the look lands on nothing (out of reach, off the block's shape). The same holds "
                         + "for player_place and block_open.", McpSchema.object().place(Play.PLACE,
                         "What to look at first.", false)
-                        .oneOf("face", "Which face of it.", faces(), false).place(Play.AT, AT_ABOUT, false)
+                        .oneOf("face", "Which face of it.", faces(), false)
+                        .point(Play.AT, AT_ABOUT, Play.SIXTEENTHS, false)
                         .build(), McpPermission.ACT, call -> use(call, false)),
                 new McpTool("player_place", "Places the block the player holds against a face of a block, as the use "
                         + "key does.", McpSchema.object().place(Play.PLACE, "The block to place against.", true)
-                        .oneOf("face", "Which face of it.", faces(), true).place(Play.AT, AT_ABOUT, false)
+                        .oneOf("face", "Which face of it.", faces(), true)
+                        .point(Play.AT, AT_ABOUT, Play.SIXTEENTHS, false)
                         .build(), McpPermission.ACT, call -> use(call, false)),
                 new McpTool("block_open", "Uses a block, as the use key does, and answers with the screen it opens.",
                         McpSchema.object().place(Play.PLACE, "The block.", true).oneOf("face", "Which face of it.",
-                        faces(), false).place(Play.AT, AT_ABOUT, false).build(), McpPermission.ACT,
+                        faces(), false).point(Play.AT, AT_ABOUT, Play.SIXTEENTHS, false).build(), McpPermission.ACT,
                         call -> use(call, true)),
                 new McpTool("player_break", "Breaks a block as the attack key held on it does, and answers once it is "
                         + "gone; or why it cannot: out of reach, a block nothing breaks, or the game mode keeping the "

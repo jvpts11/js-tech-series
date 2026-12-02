@@ -35,6 +35,7 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,12 +50,14 @@ import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -478,7 +481,7 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
         }
         this.formed = false;
         if (wasFormed) {
-            MultiblockPorts.tellNeighbours(level, this.places);
+            tellNeighbours(level, this.places);
         }
     }
 
@@ -655,7 +658,7 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
         }
         // Formed or let go just now, and standing as it does: the blocks beside it see its ports as they now are.
         if (wasFormed != this.formed) {
-            MultiblockPorts.tellNeighbours(level, this.formed ? this.places : placesBefore);
+            tellNeighbours(level, this.formed ? this.places : placesBefore);
         }
     }
 
@@ -724,6 +727,27 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
         kept.addAll(FormedParts.merge(level, pos, fresh, at -> FormedShapes.place(shape(), this.orientation, pos,
                 at)));
         this.merged = List.copyOf(kept);
+    }
+
+    /*
+     * Tells each block beside {@code places} that lies outside them that the structure there formed or let go, as a
+     * block placed or broken beside it would: a cable laid beside a port before its structure formed joins the port
+     * then, where it had found nothing to join and never looked again, and leaves it as the structure lets go.
+     */
+    private static void tellNeighbours(final ServerLevel level, final List<Long> places) {
+        final Set<BlockPos> inside = new HashSet<>();
+        for (final long encoded : places) {
+            inside.add(MultiblockPatterns.decode(encoded));
+        }
+        for (final BlockPos at : inside) {
+            final Block block = level.getBlockState(at).getBlock();
+            for (final Direction side : Direction.values()) {
+                final BlockPos beside = at.relative(side);
+                if (!inside.contains(beside) && Loaded.at(level, beside)) {
+                    level.neighborChanged(beside, block, at);
+                }
+            }
+        }
     }
 
     /* It has just formed: its sound, and its model's animation of forming for everyone who sees it. */

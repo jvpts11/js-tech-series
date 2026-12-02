@@ -43,6 +43,8 @@ final class MiningPanelTexts {
     static final TextKey REWARD = TextKey.of("jsc.mining_panel.column.reward", "Reward");
     static final TextKey ASKING = TextKey.of("jsc.mining_panel.asking", "asking");
     static final TextKey NO_MINERS = TextKey.of("jsc.mining_panel.no_miners", "No miner mines for this pool now");
+    static final TextKey MORE_MINERS = TextKey.of("jsc.mining_panel.more_miners",
+            "and %s more, on the Miners tab");
     static final TextKey NO_BLOCKS = TextKey.of("jsc.mining_panel.no_blocks", "The pool has not found a block yet");
     static final TextKey EVERY = TextKey.of("jsc.mining_panel.every",
             "The pool finds a block about every %s; the difficulty adjusts in %s blocks.");

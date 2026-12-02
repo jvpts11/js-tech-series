@@ -184,6 +184,8 @@ public final class TeracoinWindowsClientTests {
                 .thenWaitUntil(() -> app(ctx, PROMPT) instanceof ShellApp shell
                                 && shell.scrollbackText().contains("hashing"), BOOT_WAIT,
                         "the miner to say what it hashes")
+                .thenAssert(0, () -> ((ShellApp) app(ctx, PROMPT)).scrollbackText().contains("On no network"),
+                        "off any network, the miner says it is on none, not that its network has no pool")
                 .then(SETTLE, () -> ctx.mc().getToasts().clear())
                 .thenScreenshot(TAB_WAIT, "miner-alone-frames-7");
     }

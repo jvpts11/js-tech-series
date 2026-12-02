@@ -75,6 +75,8 @@ public final class MiningPanelApp implements IDesktopApp {
     private long lastRequestMillis;
     private int lastMouseX;
     private int lastMouseY;
+    /* How many miners the Pool tab's table has no room for, said under it. */
+    private int poolHidden;
 
     private final Panel root = new Panel();
     private final TabStrip tabs;
@@ -109,7 +111,6 @@ public final class MiningPanelApp implements IDesktopApp {
     private static final int CHART_H = 57;
     private static final int SHARE_PITCH = 23;
     private static final int POOL_TABLE_TOP = 135;
-    private static final int POOL_ROWS = 4;
     /* The Settings tab: its fields after their labels, the fee's slider and the buttons that answer a miner. */
     private static final int LABEL_W = 72;
     private static final int SLIDER_W = 200;
@@ -426,8 +427,14 @@ public final class MiningPanelApp implements IDesktopApp {
         final int minerTop = pool ? top + POOL_TABLE_TOP : top + 8;
         minerColumns.setBounds(px, minerTop, pw, HEADER_H);
         final int minerRoom = bottom - 4 - (minerTop + HEADER_H);
-        minerList.setBounds(px, minerTop + HEADER_H, pw, pool ? Math.min(POOL_ROWS * ROW_H, minerRoom - 13)
-                : Math.max(ROW_H, minerRoom));
+        /*
+         * The Pool tab shows as many miners as fit above its footnote; with more than that, a line under them says
+         * how many more the Miners tab lists. It stopped at four, with nothing to say a fifth was there.
+         */
+        final int poolRows = Math.max(1, (minerRoom - 13) / ROW_H);
+        final int poolShown = miners().size() > poolRows ? Math.max(1, poolRows - 1) : poolRows;
+        poolHidden = pool ? Math.max(0, miners().size() - poolShown) : 0;
+        minerList.setBounds(px, minerTop + HEADER_H, pw, pool ? poolShown * ROW_H : Math.max(ROW_H, minerRoom));
         blockColumns.setVisible(blocksTab);
         blockList.setVisible(blocksTab);
         if (blocksTab) {
@@ -505,6 +512,10 @@ public final class MiningPanelApp implements IDesktopApp {
         if (miners().isEmpty()) {
             Draw.text(g, font, GameText.resolve(MiningPanelTexts.NO_MINERS), minerList.x() + 5, minerList.y() + 3,
                     skin.dim());
+        }
+        if (poolHidden > 0) {
+            Draw.text(g, font, GameText.resolve(MiningPanelTexts.MORE_MINERS.with(poolHidden)), minerList.x() + 5,
+                    minerList.y() + minerList.height() + 2, skin.dim());
         }
     }
 

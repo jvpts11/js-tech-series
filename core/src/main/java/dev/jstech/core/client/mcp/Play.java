@@ -71,33 +71,36 @@ final class Play {
 
     /**
      * The point of the block at {@code pos} the call asks to look at: its {@link #AT} point, in sixteenths of the
-     * block, put on {@code face} when one is named; else the face's middle, or the block's. None when the point asked
-     * is outside the block.
+     * block and as fine as a model's coordinates go, put on {@code face} when one is named; else the face's middle,
+     * or the block's. With a face named, the point may leave out the face's own axis. None when the point asked is
+     * no point of the block: an axis left out, one that is no number, or one outside the block. Read as whole
+     * numbers only, a point such as a riser's 3.575 was dropped without a word and the look went to the block's
+     * middle instead.
      */
     static Optional<Vec3> pointOf(final McpCall call, final BlockPos pos, final Optional<Direction> face) {
-        final Optional<BlockPos> at = place(call, AT);
+        final Optional<JsonObject> at = call.object(AT);
         if (at.isEmpty()) {
             return Optional.of(face.map(side -> faceOf(pos, side)).orElse(Vec3.atCenterOf(pos)));
         }
-        final BlockPos in = at.get();
-        if (Math.min(in.getX(), Math.min(in.getY(), in.getZ())) < 0
-                || Math.max(in.getX(), Math.max(in.getY(), in.getZ())) > SIXTEENTHS) {
-            return Optional.empty();
-        }
-        double x = in.getX() / (double) SIXTEENTHS;
-        double y = in.getY() / (double) SIXTEENTHS;
-        double z = in.getZ() / (double) SIXTEENTHS;
-        if (face.isPresent()) {
-            // On the face named: its own axis at the face's plane, the other two where the point says.
-            final Direction side = face.get();
-            final double plane = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0 : 0.0;
-            switch (side.getAxis()) {
-                case X -> x = plane;
-                case Y -> y = plane;
-                case Z -> z = plane;
+        final Direction.Axis[] axes = {Direction.Axis.X, Direction.Axis.Y, Direction.Axis.Z};
+        final double[] point = new double[axes.length];
+        for (int index = 0; index < axes.length; index++) {
+            final Direction.Axis axis = axes[index];
+            if (face.isPresent() && face.get().getAxis() == axis) {
+                // On the face named: its own axis at the face's plane, the other two where the point says.
+                point[index] = face.get().getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0 : 0.0;
+                continue;
             }
+            if (!(at.get().get(axis.getName()) instanceof JsonPrimitive number) || !number.isNumber()) {
+                return Optional.empty();
+            }
+            final double sixteenths = number.getAsDouble();
+            if (sixteenths < 0.0 || sixteenths > SIXTEENTHS) {
+                return Optional.empty();
+            }
+            point[index] = sixteenths / SIXTEENTHS;
         }
-        return Optional.of(new Vec3(pos.getX() + x, pos.getY() + y, pos.getZ() + z));
+        return Optional.of(new Vec3(pos.getX() + point[0], pos.getY() + point[1], pos.getZ() + point[2]));
     }
 
     /** A place as JSON. */

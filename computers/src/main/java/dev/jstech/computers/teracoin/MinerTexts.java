@@ -38,6 +38,8 @@ public final class MinerTexts {
     public static final TextKey BANNER = TextKey.of("jsc.miner.banner", "Blockwright miner %s, Teracoin");
     public static final TextKey ALONE_NO_POOL = TextKey.of("jsc.miner.alone_no_pool",
             "No pool on this network: mining alone, paying %s");
+    public static final TextKey ALONE_NO_NETWORK = TextKey.of("jsc.miner.alone_no_network",
+            "On no network: mining alone, paying %s; a pool needs a network");
     public static final TextKey ALONE_CHOSEN = TextKey.of("jsc.miner.alone_chosen", "Mining alone, paying %s");
     public static final TextKey FOR_POOL = TextKey.of("jsc.miner.for_pool", "Mining for %s on %s, fee %s, paying %s");
     public static final TextKey CPU_ROW = TextKey.of("jsc.miner.cpu_row", "CPU   %s");
@@ -88,6 +90,8 @@ public final class MinerTexts {
     public static final TextKey LABEL_EXPECTED = TextKey.of("jsc.miner.label.expected", "Expected");
     public static final TextKey STATUS_POOL = TextKey.of("jsc.miner.status.pool", "%s on %s, fee %s");
     public static final TextKey STATUS_ALONE = TextKey.of("jsc.miner.status.alone", "none: mining alone");
+    public static final TextKey STATUS_NO_NETWORK = TextKey.of("jsc.miner.status.no_network",
+            "none: on no network, mining alone");
     public static final TextKey STATUS_EACH = TextKey.of("jsc.miner.status.each", "%s each, %s");
     public static final TextKey STATUS_TOTAL = TextKey.of("jsc.miner.status.total", "%s, %s W");
     public static final TextKey STATUS_ROUND = TextKey.of("jsc.miner.status.round",

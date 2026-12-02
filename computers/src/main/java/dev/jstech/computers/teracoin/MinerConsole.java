@@ -97,9 +97,16 @@ public final class MinerConsole {
             return new CliLine(MinerTexts.ALONE_CHOSEN.with(pays), CliStyle.PLAIN);
         }
         final ServerServices.Host pool = pool();
+        if (pool == null && miner.pool().isEmpty()) {
+            /*
+             * On no network at all it says so, and warns: a machine cut off by a cable run too long said there was no
+             * pool on its network and mined alone, and nothing told its player it had left the network.
+             */
+            return host.networkUuid() == null ? new CliLine(MinerTexts.ALONE_NO_NETWORK.with(pays), CliStyle.WARN)
+                    : new CliLine(MinerTexts.ALONE_NO_POOL.with(pays), CliStyle.PLAIN);
+        }
         if (pool == null) {
-            return miner.pool().isEmpty() ? new CliLine(MinerTexts.ALONE_NO_POOL.with(pays), CliStyle.PLAIN)
-                    : new CliLine(MinerTexts.NO_POOL.with(miner.pool()), CliStyle.ERROR);
+            return new CliLine(MinerTexts.NO_POOL.with(miner.pool()), CliStyle.ERROR);
         }
         return new CliLine(MinerTexts.FOR_POOL.with(MiningPools.name(pool), MiningPools.server(pool),
                 percent(MiningPools.state(pool).feePermille()), pays), CliStyle.PLAIN);
@@ -136,7 +143,9 @@ public final class MinerConsole {
         switch (miner.status()) {
             case POOL -> out.add(labelled(MinerTexts.LABEL_POOL, MinerTexts.STATUS_POOL.with(now.pool(),
                     now.poolHost(), percent(now.feePermille())), CliStyle.INFO));
-            case ALONE -> out.add(labelled(MinerTexts.LABEL_POOL, MinerTexts.STATUS_ALONE.text(), CliStyle.INFO));
+            case ALONE -> out.add(host.networkUuid() == null && !miner.alone()
+                    ? labelled(MinerTexts.LABEL_POOL, MinerTexts.STATUS_NO_NETWORK.text(), CliStyle.WARN)
+                    : labelled(MinerTexts.LABEL_POOL, MinerTexts.STATUS_ALONE.text(), CliStyle.INFO));
             default -> out.add(stall(miner.status(), now.pool()));
         }
         out.add(labelled(MinerTexts.LABEL_PAYS, Text.literal(TeracoinAddress.shortForm(miner.address())),
