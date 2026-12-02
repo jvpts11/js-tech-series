@@ -1192,6 +1192,25 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
         track(craft);
     }
 
+    /** Whether craft work of this network other than {@code besides} is moving now: it may free what that waits for. */
+    public boolean craftingAtWork(final INetworkOperation besides) {
+        return scheduler.craftingAtWork(besides);
+    }
+
+    /**
+     * Plans again a craft restored after the world loaded, the way an order is planned: off the tick, with what the
+     * federated networks give it; null when nothing makes it.
+     */
+    @Nullable
+    public INetworkOperation resumeCraft(final StorageKey key, final long demand, final String label,
+                                         final OperationPriority priority) {
+        final INetworkOperation pending = crafts.planAsync(key, demand, true, label, null);
+        if (pending != null) {
+            pending.setPriority(priority);
+        }
+        return pending;
+    }
+
     /** Takes an Operation on: the scheduler holds it, ticks it and writes it down when it settles. */
     private void track(final INetworkOperation operation) {
         scheduler.track(operation);

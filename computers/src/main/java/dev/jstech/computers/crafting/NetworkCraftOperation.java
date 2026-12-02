@@ -19,6 +19,7 @@ import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.index.Allocation;
 import dev.jstech.computers.operation.index.ItemLocation;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedSupply;
@@ -229,7 +230,12 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             }
         }
         final boolean paused = tag.getBoolean(PAUSED_KEY);
-        if (running.isEmpty()) {
+        /*
+         * A pipeline's bench stage is planned again at once, for its pipeline finds it by id as it is restored. Any
+         * other craft waits to resume as one with steps running does: planned on the spot, before the network's
+         * federated lines were up, an order that needed them found nothing to plan with and was lost without a word.
+         */
+        if (running.isEmpty() && embedded != null) {
             final NetworkCraftOperation craft = withPriority(
                     mainframe.submitNetworkCraft(result, remaining, true, label, embedded), priority);
             if (craft != null && paused) {
@@ -238,8 +244,9 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             return new Restored(craft, false);
         }
         /*
-         * It plans again once the last step it had running settles, from what the network then holds; meanwhile it
-         * stands in the list as an order waiting to resume, which can be paused or cancelled, and is saved again.
+         * It plans again once the last step it had running settles, if it had any, from what the network and its
+         * federated ones then hold; meanwhile it stands in the list as an order waiting to resume, which can be paused
+         * or cancelled, and is saved again.
          */
         final ResumingCraft resuming = new ResumingCraft(tag.hasUUID(ID_KEY) ? tag.getUUID(ID_KEY) : UUID.randomUUID(),
                 mainframe, result, tag.getLong("Requested"), delivered, label, embedded, priority, running);
@@ -293,6 +300,9 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     /** The network has no storage left to take the ingredients from: its servers went dark, or are gone. */
     private static final TextKey NO_STORAGE = TextKey.of("jsc.operation.failure.no_storage",
             "the network has no storage online for the %s: its servers are dark or gone");
+    /** A craft restored after the world loaded that nothing on the network, or a federated one, makes any more. */
+    static final TextKey CANNOT_RESUME = TextKey.of("jsc.operation.failure.cannot_resume",
+            "the %s could not be planned again once the world loaded: nothing makes it now");
 
     private static final int STALL_LIMIT = 100;
 
@@ -521,11 +531,19 @@ public final class NetworkCraftOperation implements IPersistentOperation {
              * gated by executor availability (a lone Crafting Computer serves one at a time; a Supercomputer
              * cluster unlocks parallel crafts), not by the Mainframe's operation queues, because crafting is a subnet.
              */
-            // What is still coming from a federated network is not waited on another's account: it does not count.
-            if ((supply == null || supply.over()) && ++waitTicks > OperationBalance.waitingTimeoutTicks()) {
-                timedOut = true;
-                finish();
-                return;
+            /*
+             * What is still coming from a federated network is not waited on another's account: it does not count.
+             * Nor does a wait behind other crafts that are at work, for what they hold or the computer they run on:
+             * it times out only after a whole wait in which no craft of the network moved, as when the crafts
+             * holding what it needs wait on it in turn.
+             */
+            if (supply == null || supply.over()) {
+                waitTicks = othersAtWork() ? 0 : waitTicks + 1;
+                if (waitTicks > OperationBalance.waitingTimeoutTicks()) {
+                    timedOut = true;
+                    finish();
+                    return;
+                }
             }
             if (!locked && !tryLockIngredients()) {
                 noteStorage(storageGone());
@@ -634,7 +652,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 }
                 op.setPriority(priority); // a stage of this craft reports the craft's level
                 final int index = i;
-                op.awaits(() -> earlierStepAtWork(index));
+                op.awaits(() -> earlierStepAtWork(index) || otherShareAtWork(index, op));
                 machineRuns.add(new MachineRun(i, shareRuns, op));
                 runsLaunched[i] += shareRuns;
                 if (stepStarted[i] < 0) {
@@ -656,6 +674,23 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
         for (final MachineRun run : machineRuns) {
             if (run.step < index && !run.op.isDone()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /*
+     * Whether another share of step {@code index}, on another machine, is at work: the shares draw on the same pool,
+     * the first fed in a tick taking what it is owed, so a share left with nothing meanwhile waits its turn. It is at
+     * work by what its machine does, so two shares each waiting on the other are not, and time out.
+     */
+    private boolean otherShareAtWork(final int index, final NetworkProcessingOperation share) {
+        if (done) {
+            return false;
+        }
+        for (final MachineRun run : machineRuns) {
+            if (run.step == index && run.op != share && run.op.atWork()) {
                 return true;
             }
         }
@@ -1211,6 +1246,12 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
     }
 
+    /* Whether any other craft work of its network is moving now, which may yet free what it waits for. */
+    private boolean othersAtWork() {
+        final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
+        return mainframe != null && mainframe.craftingAtWork(this);
+    }
+
     /* Whether the network has no storage online at all: no server, computer or external store the index reads. */
     private boolean storageGone() {
         return index.indexedServerCount() == 0;
@@ -1241,6 +1282,11 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     @Override
     public boolean paused() {
         return paused && !done;
+    }
+
+    /** Whether it is at work: past its wait for its ingredients and a computer, neither paused nor done. */
+    public boolean atWork() {
+        return !done && !waiting && !paused;
     }
 
     @Override

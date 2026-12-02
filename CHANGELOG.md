@@ -6307,6 +6307,15 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) The Frames 11 installer opens on its welcome page, where its first page said "Setup is finished."
 - (Computers) A machine step whose machine stops for a fault of its own says which on its order ("stopped: No
   energy", a blown fuse, overheating), where it said the machine had stopped taking anything.
+- (Computers) A craft's machine step shared among several machines waits while another of its machines is at work,
+  where the one fed first took all its craft had and the others, given nothing, were given up on as machines that
+  stopped taking anything, failing the whole order; one given up on for an input that never came says so.
+- (Computers) A craft waiting for what another craft holds, or for a Crafting Computer another uses, waits while
+  the network's other crafts are at work, and gives up only after a whole wait in which none moved: a large order of
+  many crafts failed after a minute, its crafts given up on one after another while the others worked.
+- (Computers) An order in progress when the world was saved is planned again a few seconds after it loads, the way
+  an order is planned, with what federated networks give it, and is written down as failed, saying why, when nothing
+  makes it any more: one that could not be planned at the very moment the world loaded was lost without a word.
 
 ## [0.5.3a] - 2026-11-04
 

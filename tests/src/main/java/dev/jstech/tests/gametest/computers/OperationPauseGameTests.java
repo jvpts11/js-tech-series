@@ -162,6 +162,43 @@ public final class OperationPauseGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * An order restored after a restart that nothing on the network makes any more is written down as failed, saying
+     * why, once the network has had its moment to come up after the load. It was lost without a word.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void restart_anOrderNothingMakesNowIsWrittenDownAsFailed(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
+        final CraftingRig rig = CraftingRig.direct(world, net.cc(), TestMachines.KILN.get());
+        final ProcessingPattern cobble = CraftingRig.pattern(Items.COBBLESTONE, Items.STONE, 200);
+        final AtomicReference<NetworkCraftOperation> craft = new AtomicReference<>();
+        final CompoundTag[] snapshot = new CompoundTag[1];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 2, () -> {
+                    net.seed(Items.COBBLESTONE, 64);
+                    rig.hold(cobble);
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    craft.set(net.mainframe().submitNetworkCraft(StorageKey.of(Items.STONE), ORDER, false,
+                            "restart"));
+                    snapshot[0] = net.mainframe().saveWithoutMetadata(helper.getLevel().registryAccess());
+                    world.setBlock(MAINFRAME, Blocks.AIR);
+                    rig.part().take(0);
+                    rig.computer().forgetFloor();
+                })
+                .thenExecuteAfter(SETTLE, () -> {
+                    world.setBlock(MAINFRAME, ComputingModule.MAINFRAME.get());
+                    mainframe(world).loadWithComponents(snapshot[0], helper.getLevel().registryAccess());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(mainframe(world).recentOperations().stream().anyMatch(
+                        record -> record.id().equals(craft.get().operationId())
+                                && record.status() == OperationRecord.STATUS_FAILED
+                                && record.cause().key().equals("jsc.operation.failure.cannot_resume")),
+                        "the order is written down as failed, and why: " + mainframe(world).recentOperations()))
+                .thenSucceed();
+    }
+
     /* Whether one of the order's steps is running now. */
     private static boolean stepRunning(final OperationRecord record) {
         return record.subs().stream().anyMatch(step -> step.state() == OperationRecord.SubRow.SUB_STREAMING);

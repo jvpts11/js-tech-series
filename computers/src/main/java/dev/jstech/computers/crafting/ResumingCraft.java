@@ -9,9 +9,11 @@ package dev.jstech.computers.crafting;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.ComputingOperations;
+import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,10 +24,11 @@ import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A craft restored after a restart while some of its machine steps were running: they go on, and when the last of them
- * settles the craft plans the rest of the order from what the network then holds. Until then it stands in the list of
- * Operations as the order, waiting to resume, which can be paused or cancelled and is saved again as it is; it had
- * vanished from the list meanwhile, and a second save before it planned again lost it.
+ * A craft restored after a restart: the machine steps it had running go on, and when the last of them settles, and the
+ * network's federated lines have had a few seconds to come up, the craft plans the rest of the order the way an order
+ * is planned, from what the network and its federated ones then hold. Until then it stands in the list of Operations
+ * as the order, waiting to resume, which can be paused or cancelled and is saved again as it is. An order nothing
+ * makes any more is written down as failed, and why, rather than lost without a word.
  */
 public final class ResumingCraft implements IPersistentOperation {
 
@@ -38,12 +41,20 @@ public final class ResumingCraft implements IPersistentOperation {
     @Nullable
     private final CraftingPattern embedded;
     private final List<NetworkProcessingOperation> steps;
+    /* The tick before which it does not plan: a federated network's line comes up a few seconds after a load. */
+    private final long resumeAt;
     private OperationPriority priority;
     private boolean paused;
     private boolean done;
+    /* Whether its plan is being made, on the next operations tick. */
+    private boolean replanning;
     /* Whether it became the craft that plans the rest: then the craft carries the record, and this leaves none. */
     private boolean replanned;
     private byte status = OperationRecord.STATUS_DISCARDED;
+    private OperationFailure cause = OperationFailure.NONE;
+
+    /* How long after the world loads a restored craft waits before it plans again. */
+    private static final int RESUME_AFTER_TICKS = 100;
 
     /**
      * The order {@code operationId}, of {@code requested} of {@code result} of which {@code delivered} came back with
@@ -62,6 +73,7 @@ public final class ResumingCraft implements IPersistentOperation {
         this.embedded = embedded;
         this.priority = Objects.requireNonNull(priority, "priority");
         this.steps = List.copyOf(steps);
+        this.resumeAt = mainframe.getLevel() == null ? 0L : mainframe.getLevel().getGameTime() + RESUME_AFTER_TICKS;
     }
 
     @Override
@@ -74,19 +86,30 @@ public final class ResumingCraft implements IPersistentOperation {
         return ComputingOperations.CRAFT;
     }
 
-    /** It plans the rest once every step it waits for has settled, unless it is paused. */
+    /** It plans the rest once every step it waits for has settled and its wait after the load is over, unpaused. */
     @Override
     public void tick(final long throughputBudget) {
-        if (done || paused || steps.stream().anyMatch(step -> !step.isDone())) {
+        if (done || replanning || paused || steps.stream().anyMatch(step -> !step.isDone())
+                || mainframe.getLevel() == null || mainframe.getLevel().getGameTime() < resumeAt) {
             return;
         }
-        done = true;
-        replanned = true;
-        status = OperationRecord.STATUS_COMPLETED;
+        replanning = true;
         // A tick later, once the storage index has seen what the steps made.
         final long remaining = requested - delivered;
-        mainframe.runNextTick(() -> NetworkCraftOperation.replan(mainframe, result, remaining, label, embedded,
-                priority));
+        mainframe.runNextTick(() -> {
+            if (done) {
+                return; // cancelled meanwhile
+            }
+            final INetworkOperation craft = embedded == null
+                    ? mainframe.resumeCraft(result, remaining, label, priority)
+                    : NetworkCraftOperation.replan(mainframe, result, remaining, label, embedded, priority);
+            replanned = craft != null;
+            status = replanned ? OperationRecord.STATUS_COMPLETED : OperationRecord.STATUS_FAILED;
+            if (!replanned) {
+                cause = OperationFailure.of(NetworkCraftOperation.CANNOT_RESUME, result.displayName().getString());
+            }
+            done = true;
+        });
     }
 
     @Override
@@ -192,6 +215,6 @@ public final class ResumingCraft implements IPersistentOperation {
                     state));
         }
         return new OperationRecord(operationId, OperationRecord.TYPE_CRAFT, result, requested, delivered,
-                recordStatus, priority, List.of(), subs);
+                recordStatus, priority, List.of(), subs).withCause(cause);
     }
 }

@@ -111,6 +111,8 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     private Runnable onSettle;
     /* Whether what this step still owes its machine may yet be made by an earlier step of its craft; see awaits(). */
     private BooleanSupplier stillComing = () -> false;
+    /* The tick its machine was last fed, which tells the steps sharing its craft's pool that it is at work. */
+    private long fedAt = Long.MIN_VALUE;
 
     public static final String KIND = "processing";
 
@@ -120,6 +122,9 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     /** The machine stopped for a fault of its own, which its lamp shows: no energy, a blown fuse, overheating. */
     private static final TextKey MACHINE_FAULT = TextKey.of("jsc.operation.failure.machine_fault",
             "the machine making the %s stopped: %s");
+    /** The machine had room for an input that never came: the network or the craft had no more of it. */
+    private static final TextKey MACHINE_STARVED = TextKey.of("jsc.operation.failure.machine_starved",
+            "the machine making the %s got no more %s");
     /** No Crafting Interface on the network holds the recipe, so there was no machine to run it on. */
     private static final TextKey NO_INTERFACE = TextKey.of("jsc.operation.failure.no_interface",
             "no Crafting Interface holds the recipe for the %s");
@@ -254,15 +259,15 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
          * it is working is moving too, however long one step of its recipe takes. Nor is a step of a craft that has
          * not fed its machine everything yet while an earlier step is still making the rest.
          */
+        if (progressed) {
+            fedAt = now;
+        }
         if (progressed || part.workedAt() >= now - 1 || machineWorking()
                 || !fullyDelivered() && stillComing.getAsBoolean()) {
             idleTicks = 0;
         } else if (++idleTicks > pattern.timeoutTicks()) {
             status = produced > 0 ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED;
-            final Optional<MachineStatus> fault = machineFault();
-            cause = fault.isPresent()
-                    ? OperationFailure.of(MACHINE_FAULT, resultName(), fault.get().text().english())
-                    : OperationFailure.of(MACHINE_STOPPED, resultName());
+            cause = stopCause(part, now);
             finish();
         }
     }
@@ -409,6 +414,17 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
      */
     public void awaits(final BooleanSupplier coming) {
         this.stillComing = Objects.requireNonNull(coming, "coming");
+    }
+
+    /**
+     * Whether its machine is at work on it now, by what it does rather than by what it waits for: working a step of
+     * the recipe, or fed within the last couple of feeds. Two steps each waiting on the other are not at work.
+     */
+    public boolean atWork() {
+        if (done || waiting || floor == null || site == null) {
+            return false;
+        }
+        return fedAt >= level.getGameTime() - 2L * FEED_INTERVAL || machineWorking();
     }
 
     public long produced() {
@@ -603,6 +619,26 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     private boolean machineWorking() {
         return CraftingDispatch.machineAt(level, floor.reach(site).machine())
                 .map(machine -> machine.status() == MachineStatus.WORKING).orElse(false);
+    }
+
+    /*
+     * Why the machine stood still so long it was given up on: a fault its lamp shows; else an input it had room for
+     * that never came; else it took nothing at all.
+     */
+    private OperationFailure stopCause(final CraftingInterfacePart part, final long now) {
+        final Optional<MachineStatus> fault = machineFault();
+        if (fault.isPresent()) {
+            return OperationFailure.of(MACHINE_FAULT, resultName(), fault.get().text().english());
+        }
+        final IDataPort[] ports = inputPorts(part, now);
+        final List<ProcessingPattern.ProcessingInput> inputs = pattern.inputs();
+        for (int i = 0; ports != null && i < inputs.size(); i++) {
+            final ProcessingPattern.ProcessingInput in = inputs.get(i);
+            if (!in.kept() && delivered[i] < lotsFed * in.amount() && ports[i].insert(in.key(), 1L, true) > 0) {
+                return OperationFailure.of(MACHINE_STARVED, resultName(), in.key().displayName().getString());
+            }
+        }
+        return OperationFailure.of(MACHINE_STOPPED, resultName());
     }
 
     /* The fault the machine this job feeds shows on its lamp (no energy, a blown fuse), if any. */

@@ -246,6 +246,17 @@ final class MainframeScheduler {
         return false;
     }
 
+    /**
+     * Whether craft work other than {@code besides} is moving now: a machine at work on a step, a craft past its wait,
+     * or something made or fetched on a federated network for one.
+     */
+    boolean craftingAtWork(final INetworkOperation besides) {
+        return anyLive(operation -> operation != besides && !operation.isDone()
+                && (operation instanceof NetworkProcessingOperation step && step.atWork()
+                || operation instanceof NetworkCraftOperation craft && craft.atWork()
+                || operation instanceof FederatedOperation));
+    }
+
     /** The in-flight Operation with this id, or null when it has settled or never existed. */
     @Nullable
     INetworkOperation find(final UUID id) {
