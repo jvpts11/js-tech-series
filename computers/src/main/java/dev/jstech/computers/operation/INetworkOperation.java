@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation;
 
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.uuid.NodeUuid;
@@ -39,6 +40,15 @@ public interface INetworkOperation {
     boolean isDone();
 
     default boolean isWaiting() {
+        return false;
+    }
+
+    /**
+     * Has what it makes handed to {@code to} as it is made, rather than put in its network's storage, where any other
+     * Operation could take it: what a craft made for a federated network's order is that order's. Answers whether it
+     * will; an Operation that makes nothing, or makes it no way it can hand on, answers false and stores it as ever.
+     */
+    default boolean deliverResultTo(final IDataSink to) {
         return false;
     }
 

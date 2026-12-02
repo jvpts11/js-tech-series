@@ -365,6 +365,9 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     /* Why what it brought in failed, which it fails for; none while nothing did. */
     @Nullable
     private OperationFailure supplyFailure;
+    /* Where what it makes goes rather than its network's storage: a federated network's order it was made for. */
+    @Nullable
+    private IDataSink resultTo;
     /*
      * The first machine step that settled short and the machine it ran on, empty when it had none: what the craft
      * says it failed on, rather than that its ingredients ran out.
@@ -537,13 +540,15 @@ public final class NetworkCraftOperation implements IPersistentOperation {
              * it times out only after a whole wait in which no craft of the network moved, as when the crafts
              * holding what it needs wait on it in turn.
              */
-            if (supply == null || supply.over()) {
-                waitTicks = othersAtWork() ? 0 : waitTicks + 1;
-                if (waitTicks > OperationBalance.waitingTimeoutTicks()) {
-                    timedOut = true;
-                    finish();
-                    return;
-                }
+            // What it brings in comes into its pool: it reserves the rest of what it needs once all of that is here.
+            if (supply != null && !supply.over()) {
+                return;
+            }
+            waitTicks = othersAtWork() ? 0 : waitTicks + 1;
+            if (waitTicks > OperationBalance.waitingTimeoutTicks()) {
+                timedOut = true;
+                finish();
+                return;
             }
             if (!locked && !tryLockIngredients()) {
                 noteStorage(storageGone());
@@ -712,6 +717,25 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             }
         }
         return true;
+    }
+
+    /*
+     * Where what it brings in from federated networks comes: its pool, which its steps draw on first and which goes
+     * back to its network's storage when it ends; once it has ended, that storage itself.
+     */
+    private IDataSink intoPool() {
+        return (key, amount, simulate) -> {
+            if (amount <= 0L) {
+                return 0L;
+            }
+            if (done) {
+                return simulate ? amount : NetworkStorage.of(level, network).insert(key, amount);
+            }
+            if (!simulate) {
+                pool.merge(key, amount, Long::sum);
+            }
+            return amount;
+        };
     }
 
     /**
@@ -887,10 +911,15 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         lockedServers.clear();
         boolean covered = true;
         for (final Map.Entry<StorageKey, Long> entry : plan.rawConsumption().entrySet()) {
+            // What came in from a federated network is in its pool already, its own: only the rest is reserved.
+            final long need = entry.getValue() - pool.getOrDefault(entry.getKey(), 0L);
+            if (need <= 0L) {
+                continue;
+            }
             final Set<NodeUuid> servers = new HashSet<>();
-            final long held = lockRouted(entry.getKey(), entry.getValue(), servers);
+            final long held = lockRouted(entry.getKey(), need, servers);
             lockedServers.put(entry.getKey(), servers);
-            if (held < entry.getValue()) {
+            if (held < need) {
                 covered = false;
                 break;
             }
@@ -1202,7 +1231,11 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         deliveredResult = Math.min(pool.getOrDefault(resultKey, 0L), requested);
         if (deliveredResult > 0) {
             pool.merge(resultKey, -deliveredResult, Long::sum);
-            writeBack(resultKey, deliveredResult);
+            // Made for another network's order, it goes to that order; what it cannot take is stored here.
+            final long handed = resultTo == null ? 0L : resultTo.insert(resultKey, deliveredResult, false);
+            if (deliveredResult > handed) {
+                writeBack(resultKey, deliveredResult - handed);
+            }
         }
         for (final Map.Entry<StorageKey, Long> leftover : new LinkedHashMap<>(pool).entrySet()) {
             if (leftover.getValue() > 0) {
@@ -1545,11 +1578,22 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     }
 
     /**
-     * Has it wait for its ingredients while {@code run} brings in from federated networks what this network lacks,
-     * showing that as its first rows, and fail when some of it cannot come.
+     * Has it wait for its ingredients while {@code imports} come in from federated networks, through the network
+     * {@code home}'s Mainframe runs, what this network lacks: straight into its own pool, where no other Operation can
+     * take them, as other orders took them from its network's storage. It shows them as its first rows, reserves the
+     * rest of what it needs once all of them are here, and fails when some of them cannot come.
      */
-    public void supplyFrom(final FederatedSupply.Run run) {
-        this.supply = run;
+    public void supplyFrom(final MainframeBlockEntity home, final List<FederatedSupply.Import> imports) {
+        this.supply = new FederatedSupply.Run(home, imports, intoPool());
+    }
+
+    @Override
+    public boolean deliverResultTo(final IDataSink to) {
+        if (done) {
+            return false;
+        }
+        this.resultTo = to;
+        return true;
     }
 
     /** Whether one of its machine steps made something: then the craft passed through a machine. */

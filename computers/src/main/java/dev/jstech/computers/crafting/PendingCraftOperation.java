@@ -12,6 +12,7 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.operation.OperationDispatch;
@@ -73,6 +74,9 @@ public final class PendingCraftOperation implements INetworkOperation {
     /* What it plans from, with what federated networks offer, when its own network leaves it short; or none. */
     @Nullable
     private FederatedSupply.Fallback fallback;
+    /* Where the craft it becomes hands what it makes, when it is made for a federated network's order; or none. */
+    @Nullable
+    private IDataSink resultTo;
 
     public PendingCraftOperation(final MainframeBlockEntity mainframe, final StorageKey key, final long demand,
                                  final boolean partial, final String label) {
@@ -173,7 +177,10 @@ public final class PendingCraftOperation implements INetworkOperation {
         craft.setPriority(priority);
         if (!routed.imports().isEmpty()) {
             // It waits for its ingredients while what it lacks comes in from the federated networks.
-            craft.supplyFrom(new FederatedSupply.Run(mainframe, routed.imports()));
+            craft.supplyFrom(mainframe, routed.imports());
+        }
+        if (resultTo != null) {
+            craft.deliverResultTo(resultTo);
         }
         if (onSettle != null) {
             craft.onSettle(onSettle);
@@ -194,6 +201,18 @@ public final class PendingCraftOperation implements INetworkOperation {
         if (delivered == null && onSettle != null) {
             onSettle.run();
         }
+    }
+
+    @Override
+    public boolean deliverResultTo(final IDataSink to) {
+        if (delivered != null) {
+            return delivered.deliverResultTo(to);
+        }
+        if (done) {
+            return false;
+        }
+        this.resultTo = to;
+        return true;
     }
 
     /** Fires when the request settles, or when the craft it turned into does. */

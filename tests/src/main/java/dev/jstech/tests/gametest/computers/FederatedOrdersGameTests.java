@@ -296,6 +296,52 @@ public final class FederatedOrdersGameTests {
     }
 
     /**
+     * An import planned from a far network's stock that is gone by the time it is fetched, another order having taken
+     * it, is made there instead, and what is made comes straight to the order, never into the far network's storage:
+     * there, and in this network's storage, other orders took what an order had brought in for itself.
+     */
+    @GameTest(template = WAN_ARENA, timeoutTicks = 600)
+    public static void supply_makesThereWhatIsGoneAndBringsItStraightToTheOrder(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.FILL, true)
+                .with(WanRight.CRAFT_FOR, true));
+        final ServerRackBlockEntity rack = farRack(helper);
+        final CraftingComputerBlockEntity cc = farCraftingComputer(helper);
+        line(helper);
+        final Map<StorageKey, Long> got = new HashMap<>();
+        final FederatedSupply.Run[] run = new FederatedSupply.Run[1];
+        final boolean[] storedThere = new boolean[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> {
+                    rack.getServerStorage(0).insert(Items.OAK_LOG, 1);
+                    cc.loadPattern(CraftFiles.oakPlanks());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(LOG) == 1L
+                        && !far.networkPatterns().isEmpty(), "the far network holds a log and knows the planks"))
+                .thenExecute(() -> {
+                    final FederatedSupply.Source there = new FederatedSupply.Source(path(helper, near, far), "far",
+                            Map.of(PLANKS, 4L), Set.of(PLANKS));
+                    run[0] = new FederatedSupply.Run(near, List.of(new FederatedSupply.Import(there, PLANKS, 4L,
+                            false)), collecting(got));
+                })
+                .thenWaitUntil(() -> {
+                    run[0].tick();
+                    storedThere[0] |= rack.getServerStorage(0).view().getOrDefault(PLANKS, 0L) > 0L;
+                    helper.assertTrue(run[0].over() || run[0].failure() != null, "the import settles");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(run[0].failure() == null, "it came; " + run[0].failure());
+                    helper.assertTrue(got.getOrDefault(PLANKS, 0L) == 4L, "all 4 came to the order; got " + got);
+                    helper.assertFalse(storedThere[0], "and none was ever put in the far storage");
+                })
+                .thenSucceed();
+    }
+
+    /**
      * A craft had made on a far network holds none of this network's queues while it is made there: more of them than
      * the Mainframe has queues are all followed at once, none left pending. Held, they kept the fetches a far craft
      * itself waited on from ever starting, and two networks stood still waiting on each other.

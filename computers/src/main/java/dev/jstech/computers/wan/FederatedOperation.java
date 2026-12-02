@@ -83,6 +83,8 @@ public final class FederatedOperation implements INetworkOperation {
     private long crossed;
     private int stalled;
     private boolean settled;
+    /* A craft there whose result comes over the line as it is made, rather than staying in the far storage. */
+    private boolean bringsOver;
 
     /** How many ticks of its speed a line holds: how long an item takes to cross. */
     public static final int TRANSIT_TICKS = 20;
@@ -135,10 +137,13 @@ public final class FederatedOperation implements INetworkOperation {
         return new FederatedOperation(level, path, WanRight.FILL, Movement.TAKE, key, amount, to, NOWHERE);
     }
 
-    /** Has the far end make {@code amount} of {@code key} an order lacks and none holds, kept there till fetched. */
+    /**
+     * Has the far end make {@code amount} of {@code key} an order lacks and none holds, and brings what it makes over
+     * into {@code to} as it is made, never into the far network's storage, where its own orders took it first.
+     */
     public static FederatedOperation craftFor(final ServerLevel level, final FederationPath path, final StorageKey key,
-                                              final long amount) {
-        return new FederatedOperation(level, path, WanRight.CRAFT_FOR, Movement.CRAFT, key, amount, null, NOWHERE);
+                                              final long amount, final IDataSink to) {
+        return new FederatedOperation(level, path, WanRight.CRAFT_FOR, Movement.CRAFT, key, amount, to, NOWHERE);
     }
 
     /** Takes {@code amount} of {@code key} the far end made for an order into {@code to}. */
@@ -167,8 +172,8 @@ public final class FederatedOperation implements INetworkOperation {
     }
 
     /**
-     * Whether it only follows work the far network does on its own queues and computers, a craft made there: nothing
-     * crosses the line until a fetch of what it made, so it holds none of this network's queues.
+     * Whether it only follows work the far network does on its own queues and computers, a craft made there: it holds
+     * none of this network's queues, and what it brings over as it is made crosses at the line's speed.
      */
     public boolean followsFarWork() {
         return movement == Movement.CRAFT;
@@ -209,7 +214,7 @@ public final class FederatedOperation implements INetworkOperation {
         switch (movement) {
             case TAKE -> take(far, path, speed);
             case SEND -> send(far, path, speed);
-            case CRAFT -> craft(far, path);
+            case CRAFT -> craft(far, path, speed);
         }
     }
 
@@ -334,8 +339,11 @@ public final class FederatedOperation implements INetworkOperation {
                 OperationFailure.of(WanTexts.TOOK, targetName, String.valueOf(moved), String.valueOf(requested)));
     }
 
-    /* Craft: the far network makes them its own way; this side follows it to the end. */
-    private void craft(final MainframeBlockEntity far, final FederationPath path) {
+    /*
+     * Craft: the far network makes them its own way; this side follows it to the end. Made for an order here, what it
+     * makes goes onto the line as it is made and crosses at the line's speed, the line holding all of it meanwhile.
+     */
+    private void craft(final MainframeBlockEntity far, final FederationPath path, final long speed) {
         if (farHalf == null) {
             farHalf = far.networkOperations().craft(CraftRequest.of(key, requested, true, WanTexts.from(homeName),
                     null));
@@ -346,16 +354,38 @@ public final class FederatedOperation implements INetworkOperation {
                         : OperationFailure.of(WanTexts.FAR_MAKES_NONE, targetName, key.displayName().getString()));
                 return;
             }
+            if (to != null) {
+                line.holdAtMost(Long.MAX_VALUE);
+                bringsOver = farHalf.deliverResultTo(line);
+            }
         }
         followHandOver();
         status = OperationStatus.PROCESSING;
         note = path.hops() > 1 ? through(path) : OperationFailure.of(WanTexts.CRAFTING_THERE, targetName);
-        if (farHalf.isDone()) {
-            final OperationRecord there = farHalf.toRecord();
-            moved = there.moved();
-            give(OperationStatus.of(there.status()).orElse(OperationStatus.FAILED),
-                    OperationFailure.of(WanTexts.CRAFTED_THERE, targetName, String.valueOf(moved)));
+        if (bringsOver) {
+            moved += line.deliver(to, speed);
         }
+        if (farHalf.isDone() && line.count() == 0L) {
+            final OperationRecord there = farHalf.toRecord();
+            if (!bringsOver) {
+                moved = there.moved();
+            }
+            give(!bringsOver ? OperationStatus.of(there.status()).orElse(OperationStatus.FAILED)
+                            : moved >= requested ? OperationStatus.COMPLETED
+                            : moved > 0L ? OperationStatus.COMPLETED_PARTIAL : OperationStatus.FAILED,
+                    OperationFailure.of(WanTexts.CRAFTED_THERE, targetName, String.valueOf(there.moved())));
+        }
+    }
+
+    /** How much of what was made there it brought over: none when it was left in the far network's storage. */
+    public long broughtOver() {
+        return bringsOver ? moved : 0L;
+    }
+
+    /** How much the far network made of what it was asked to: brought over, or left in its storage. */
+    public long madeThere() {
+        final INetworkOperation there = PendingCraftOperation.following(farHalf);
+        return there == null ? 0L : there.toRecord().moved();
     }
 
     /*
@@ -387,7 +417,7 @@ public final class FederatedOperation implements INetworkOperation {
     /* Stops the far half and gives what was on its way back: to the far network when taken, here when sent. */
     private void unwind() {
         cancelFarHalf();
-        if (movement == Movement.TAKE) {
+        if (movement == Movement.TAKE || movement == Movement.CRAFT) {
             final Map<StorageKey, Long> onIt = line.empty();
             final MainframeBlockEntity far = DataWires.mainframeOf(level, target);
             if (far != null) {
@@ -425,6 +455,8 @@ public final class FederatedOperation implements INetworkOperation {
         status = ending;
         note = why;
         settled = true;
+        // Over, its line takes nothing more: what its far half still hands it stays in the far network's storage.
+        line.holdAtMost(0L);
         for (final NetworkUuid relay : relays) {
             final MainframeBlockEntity between = DataWires.mainframeOf(level, relay);
             if (between != null) {
@@ -454,7 +486,7 @@ public final class FederatedOperation implements INetworkOperation {
 
     /* What is on its way and not yet where it goes: what the line holds, or what was sent and not yet put away. */
     private Map<StorageKey, Long> onTheLine() {
-        if (movement == Movement.TAKE) {
+        if (movement == Movement.TAKE || movement == Movement.CRAFT) {
             return line.held();
         }
         return movement == Movement.SEND && farHalf == null ? Map.of(key, requested) : Map.of();

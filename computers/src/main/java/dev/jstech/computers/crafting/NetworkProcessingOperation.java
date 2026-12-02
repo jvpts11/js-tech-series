@@ -18,6 +18,7 @@ import dev.jstech.computers.operation.payload.crafting.InterfaceNames;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.IDataPort;
+import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.storage.WatchedDataPort;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
@@ -113,6 +114,11 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     private BooleanSupplier stillComing = () -> false;
     /* The tick its machine was last fed, which tells the steps sharing its craft's pool that it is at work. */
     private long fedAt = Long.MIN_VALUE;
+    /* Where its result goes rather than {@code io}, for a federated network's order, and the io that sends it there. */
+    @Nullable
+    private IDataSink resultTo;
+    @Nullable
+    private ICraftIo handingOn;
 
     public static final String KIND = "processing";
 
@@ -367,7 +373,30 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
 
     /** Where this job's inputs come from and its outputs go: the network, or the craft it is a step of. */
     public ICraftIo io() {
-        return io;
+        return resultTo == null ? io : handingOn;
+    }
+
+    @Override
+    public boolean deliverResultTo(final IDataSink to) {
+        if (done || resultKey == null) {
+            return false;
+        }
+        this.resultTo = to;
+        final ICraftIo stored = io;
+        // Its result goes where it was made for; what that cannot take, and all else it makes, goes where it did.
+        this.handingOn = new ICraftIo() {
+            @Override
+            public long select(final StorageKey key, final long amount, final IDataSink into) {
+                return stored.select(key, amount, into);
+            }
+
+            @Override
+            public long insert(final StorageKey key, final long amount) {
+                final long handed = key.equals(resultKey) ? to.insert(key, amount, false) : 0L;
+                return handed + (amount > handed ? stored.insert(key, amount - handed) : 0L);
+            }
+        };
+        return true;
     }
 
     /** Whether it has fed its machine anything. */
