@@ -220,7 +220,12 @@ public final class FederatedOperation implements INetworkOperation {
 
     @Override
     public boolean isWaiting() {
-        return status == OperationStatus.WAITING;
+        /*
+         * A take with nothing on its line waits on the far network, whose own queues serve it: it holds none here
+         * until there is something to bring in. Holding one, a fetch whose far end waited kept every queue of a small
+         * Mainframe, and the takes the far network had asked of this one, which its far end waited on, never ran.
+         */
+        return status == OperationStatus.WAITING || movement == Movement.TAKE && !settled && line.count() == 0L;
     }
 
     @Override

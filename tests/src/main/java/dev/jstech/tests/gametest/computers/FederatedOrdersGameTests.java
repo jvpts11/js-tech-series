@@ -54,6 +54,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -334,6 +335,52 @@ public final class FederatedOrdersGameTests {
                                     record.status() == OperationRecord.STATUS_PENDING),
                             "and none is left pending for a queue");
                 })
+                .thenSucceed();
+    }
+
+    /**
+     * A take waiting on its far end, the far network's stock held by another Operation there, holds none of this
+     * network's queues: more of them than the Mainframe has queues all wait at once, none left pending, and each
+     * brings its log in once the far network lets go. Held, a fetch whose far end waited kept every queue of a small
+     * Mainframe, and what the far network had asked of this one never ran.
+     */
+    @GameTest(template = WAN_ARENA, timeoutTicks = 600)
+    public static void take_waitingOnItsFarEndHoldsNoQueueOfThisNetwork(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.TAKE, true));
+        final ServerRackBlockEntity rack = farRack(helper);
+        line(helper);
+        final UUID holder = UUID.randomUUID();
+        final List<FederatedOperation> takes = new ArrayList<>();
+        final Map<StorageKey, Long> got = new HashMap<>();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> rack.getServerStorage(0).insert(Items.OAK_LOG, 8))
+                .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(LOG) == 8L,
+                        "the far network holds 8 logs"))
+                .thenExecute(() -> {
+                    far.networkIndex().lock(holder, LOG, 8L);
+                    for (int i = 0; i <= Math.max(1, near.pooledQueues()); i++) {
+                        takes.add(near.submitFederated(FederatedOperation.take(helper.getLevel(),
+                                path(helper, near, far), LOG, 1, collecting(got)), OperationPriority.DEFAULT));
+                    }
+                })
+                .thenExecuteAfter(4, () -> {
+                    helper.assertTrue(takes.stream().noneMatch(FederatedOperation::isDone),
+                            "the takes wait on their far end");
+                    helper.assertTrue(near.runningOps() == 0, "none holds a queue here; " + near.runningOps());
+                    helper.assertTrue(near.activeOperationRecords().stream().noneMatch(record ->
+                                    record.status() == OperationRecord.STATUS_PENDING),
+                            "and none is left pending for a queue");
+                    far.networkIndex().unlock(holder);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(takes.stream().allMatch(FederatedOperation::isDone),
+                        "each settles once the far network lets go"))
+                .thenExecute(() -> helper.assertTrue(got.getOrDefault(LOG, 0L) == takes.size(),
+                        "each brought its log in; got " + got))
                 .thenSucceed();
     }
 
