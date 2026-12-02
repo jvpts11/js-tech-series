@@ -3013,6 +3013,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   bucket held to a port still pours on any face of it. In a world from an earlier version, a machine fed, emptied or
   powered through a face with no port drawn on it stops there: move the pipe, the cable or the Crafting Interface to
   the face the model draws the port on.
+- A cable or a pipe laid beside a machine's port before the machine was built meets the port once the
+  machine forms, and leaves it as the machine comes apart: it stayed apart, and a machine powered only through it
+  never had any energy.
 - A machine's slots keep the number its kind declares when it loads, where a packaging line's terminal lost
   slots and threw an error.
 - A multiblock's blocks are whole blocks unless its declaration asks for its mesh's shapes, which only the

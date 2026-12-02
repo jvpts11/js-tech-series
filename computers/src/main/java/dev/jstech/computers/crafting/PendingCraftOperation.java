@@ -118,8 +118,13 @@ public final class PendingCraftOperation implements INetworkOperation {
             CraftPlanning.Routed routed;
             try {
                 routed = planning.get();
-                // Short on its own network: what it lacks may come from the networks it is federated with.
-                final FederatedSupply.Supplied supplied = routed.planned() != null || federated == null ? null
+                /*
+                 * Short on its own network, or able to make only part of the order there: what it lacks may come from
+                 * the networks it is federated with, for the whole order. Only when they cannot either does a partial
+                 * order make what its own network can: it made that much and never asked them.
+                 */
+                final boolean whole = routed.planned() != null && routed.planned().target() >= demand;
+                final FederatedSupply.Supplied supplied = whole || federated == null ? null
                         : federated.plan(key, demand);
                 if (supplied != null) {
                     routed = CraftPlanning.Routed.supplied(supplied);

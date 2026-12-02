@@ -12,7 +12,11 @@ import dev.jstech.core.energy.EnergyPorts;
 import dev.jstech.core.heat.HeatPorts;
 import dev.jstech.core.material.MatterState;
 import dev.jstech.core.matter.MatterCapabilities;
+import dev.jstech.core.util.Loaded;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -128,6 +132,27 @@ public final class MultiblockPorts {
                 part.setPort(formed.ports().get(encoded));
             }
             level.invalidateCapabilities(at);
+        }
+    }
+
+    /**
+     * Tells each block beside {@code places} that lies outside them that the structure there formed or let go, as a
+     * block placed or broken beside it would: a cable laid beside a port before its structure formed joins the port
+     * then, where it had found nothing to join and never looked again, and leaves it as the structure lets go.
+     */
+    public static void tellNeighbours(final Level level, final Collection<Long> places) {
+        final Set<BlockPos> inside = new HashSet<>();
+        for (final long encoded : places) {
+            inside.add(MultiblockPatterns.decode(encoded));
+        }
+        for (final BlockPos at : inside) {
+            final Block block = level.getBlockState(at).getBlock();
+            for (final Direction side : Direction.values()) {
+                final BlockPos beside = at.relative(side);
+                if (!inside.contains(beside) && Loaded.at(level, beside)) {
+                    level.neighborChanged(beside, block, at);
+                }
+            }
         }
     }
 

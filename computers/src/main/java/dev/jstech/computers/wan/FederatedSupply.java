@@ -313,7 +313,11 @@ public final class FederatedSupply {
         }
     }
 
-    /* One import on its way: made there first when it is made, then fetched. */
+    /*
+     * One import on its way: made there first when it is made, then fetched. One fetched from what the network held
+     * that comes short of it, another order having taken some of it meanwhile, has the rest made there when that
+     * network makes it, as it would have had it held none.
+     */
     private static final class Step {
 
         private final MainframeBlockEntity home;
@@ -324,6 +328,9 @@ public final class FederatedSupply {
         private FederatedOperation fetching;
         private long madeThere;
         private boolean fetched;
+        /* What came of it before a fetch fell short and the rest was had made there. */
+        private long fetchedBefore;
+        private boolean madeForShortfall;
         @Nullable
         private OperationFailure why;
 
@@ -336,14 +343,14 @@ public final class FederatedSupply {
             if (fetched || why != null || !(home.getLevel() instanceof ServerLevel level)) {
                 return;
             }
-            if (wanted.made() && madeThere < wanted.amount()) {
+            if (made() && madeThere < amount()) {
                 if (crafting == null) {
                     crafting = start(level, true);
                 } else if (crafting.isDone()) {
                     madeThere = crafting.toRecord().moved();
-                    if (madeThere < wanted.amount()) {
+                    if (madeThere < amount()) {
                         why = OperationFailure.of(SHORT, wanted.source().name(), String.valueOf(madeThere),
-                                String.valueOf(wanted.amount()));
+                                String.valueOf(amount()));
                     }
                 }
                 return;
@@ -351,12 +358,27 @@ public final class FederatedSupply {
             if (fetching == null) {
                 fetching = start(level, false);
             } else if (fetching.isDone()) {
-                if (fetching.toRecord().moved() >= wanted.amount()) {
+                final long got = fetching.toRecord().moved();
+                if (got >= amount()) {
                     fetched = true;
+                } else if (!made() && wanted.source().makes().contains(wanted.key())) {
+                    fetchedBefore += got;
+                    madeForShortfall = true;
+                    fetching = null;
                 } else {
                     why = fetching.note();
                 }
             }
+        }
+
+        /* Whether it is made there before it is fetched: as planned, or for what the network no longer held. */
+        private boolean made() {
+            return wanted.made() || madeForShortfall;
+        }
+
+        /* How much of it is still to come, made and fetched from now on. */
+        private long amount() {
+            return wanted.amount() - fetchedBefore;
         }
 
         /* The Operation of its next stage, started; null, and the import failed, when its network is not reached. */
@@ -365,11 +387,11 @@ public final class FederatedSupply {
             final FederationPath path = WanFederation.of(level).path(home.networkUuid(),
                     wanted.source().path().target(), level.getGameTime()).orElse(null);
             final FederatedOperation op = path == null ? null : craft
-                    ? FederatedOperation.craftFor(level, path, wanted.key(), wanted.amount())
-                    : wanted.made()
-                    ? FederatedOperation.fetchMade(level, path, wanted.key(), wanted.amount(),
+                    ? FederatedOperation.craftFor(level, path, wanted.key(), amount())
+                    : made()
+                    ? FederatedOperation.fetchMade(level, path, wanted.key(), amount(),
                             new NetworkStorageSink(level, home.networkUuid()))
-                    : FederatedOperation.fill(level, path, wanted.key(), wanted.amount(),
+                    : FederatedOperation.fill(level, path, wanted.key(), amount(),
                             new NetworkStorageSink(level, home.networkUuid()));
             final FederatedOperation started = op == null ? null
                     : home.submitFederated(op, OperationPriority.DEFAULT);
@@ -390,13 +412,14 @@ public final class FederatedSupply {
         private void rows(final List<OperationRecord.SubRow> rows) {
             final String item = wanted.key().displayName().getString();
             final String there = wanted.source().name();
-            if (wanted.made()) {
-                rows.add(new OperationRecord.SubRow(GameText.resolve(CRAFT_ROW.with(item, there)), wanted.amount(),
+            if (made()) {
+                rows.add(new OperationRecord.SubRow(GameText.resolve(CRAFT_ROW.with(item, there)), amount(),
                         crafting == null ? 0L : crafting.toRecord().moved(), state(crafting),
                         OperationRecord.TYPE_CRAFT));
             }
             rows.add(new OperationRecord.SubRow(GameText.resolve(FETCH_ROW.with(item, there)), wanted.amount(),
-                    fetching == null ? 0L : fetching.toRecord().moved(), state(fetching), OperationRecord.TYPE_FETCH));
+                    fetchedBefore + (fetching == null ? 0L : fetching.toRecord().moved()), state(fetching),
+                    OperationRecord.TYPE_FETCH));
         }
 
         /* How a stage stands: not begun, going, done, or failed. */

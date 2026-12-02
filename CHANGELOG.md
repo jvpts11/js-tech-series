@@ -6269,6 +6269,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   bucket held to a port still pours on any face of it. In a world from an earlier version, a machine fed, emptied or
   powered through a face with no port drawn on it stops there: move the pipe, the cable or the Crafting Interface to
   the face the model draws the port on.
+- (Core) A cable or a pipe laid beside a machine's port before the machine was built meets the port once the
+  machine forms, and leaves it as the machine comes apart: it stayed apart, and a machine powered only through it
+  never had any energy.
 - (Core) A machine's slots keep the number its kind declares when it loads, where a packaging line's terminal lost
   slots and threw an error.
 - (Core) A multiblock's blocks are whole blocks unless its declaration asks for its mesh's shapes, which only the

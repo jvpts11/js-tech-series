@@ -468,7 +468,8 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
      * is gone with it, so its ports let go and its merged blocks come back in the same tick.
      */
     void broken(final ServerLevel level) {
-        if (this.formed) {
+        final boolean wasFormed = this.formed;
+        if (wasFormed) {
             MultiblockPorts.release(level, this.places);
         }
         if (!this.merged.isEmpty()) {
@@ -476,6 +477,9 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
             this.merged = List.of();
         }
         this.formed = false;
+        if (wasFormed) {
+            MultiblockPorts.tellNeighbours(level, this.places);
+        }
     }
 
     /* The machine left the level, broken or its chunk unloaded: it watches nothing more. */
@@ -579,6 +583,7 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
 
     private void apply(final ServerLevel level, final BlockPos pos, final ShapeMatch result) {
         final boolean wasFormed = this.formed;
+        final List<Long> placesBefore = this.places;
         switch (result) {
             case ShapeMatch.Formed found -> {
                 final List<Long> now = new ArrayList<>(found.parts());
@@ -647,6 +652,10 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
         if (this.machine != null) {
             this.machine.wake();
             this.machine.structureChecked(level);
+        }
+        // Formed or let go just now, and standing as it does: the blocks beside it see its ports as they now are.
+        if (wasFormed != this.formed) {
+            MultiblockPorts.tellNeighbours(level, this.formed ? this.places : placesBefore);
         }
     }
 
