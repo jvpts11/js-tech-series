@@ -29,6 +29,7 @@ public final class ChemicalLinks {
         link(Elements.of(Element.HYDROGEN), MEKANISM, "hydrogen");
         link(Elements.of(Element.OXYGEN), MEKANISM, "oxygen");
         link(Elements.of(Element.CHLORINE), MEKANISM, "chlorine");
+        link(SeriesChemicals.HYDROGEN_CHLORIDE, MEKANISM, "hydrogen_chloride");
         link(Isotopes.DEUTERIUM, MEKANISM, "deuterium");
         link(Isotopes.TRITIUM, MEKANISM, "tritium");
     }

@@ -327,7 +327,10 @@ public final class FederatedOperation implements INetworkOperation {
             farHalf = far.networkOperations().craft(CraftRequest.of(key, requested, true, WanTexts.from(homeName),
                     null));
             if (farHalf == null) {
-                give(OperationStatus.FAILED, OperationFailure.of(WanTexts.FAR_REFUSED, targetName));
+                // A far network whose engine runs refuses a craft only when nothing there makes the thing asked for.
+                give(OperationStatus.FAILED, far.networkOperations().engine() == null
+                        ? OperationFailure.of(WanTexts.FAR_REFUSED, targetName)
+                        : OperationFailure.of(WanTexts.FAR_MAKES_NONE, targetName, key.displayName().getString()));
                 return;
             }
         }

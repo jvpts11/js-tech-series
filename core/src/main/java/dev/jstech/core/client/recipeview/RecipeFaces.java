@@ -239,11 +239,11 @@ public final class RecipeFaces {
         for (final FacePicture.Glass glass : face.get().picture().glasses()) {
             final MatterStack held = laid.get().matter().get(glass.tank());
             if (held != null) {
-                final TextKey says = tanks.get(glass.tank()).taking() ? MachineTexts.RECIPE_MATTER_IN
-                        : MachineTexts.RECIPE_MATTER_OUT;
+                final boolean taking = tanks.get(glass.tank()).taking();
+                final TextKey says = taking ? MachineTexts.RECIPE_MATTER_IN : MachineTexts.RECIPE_MATTER_OUT;
                 notes.add(new Note(glass.x() - GLASS_REACH_X, glass.y() - GLASS_REACH_Y, glass.w() + 2 * GLASS_REACH_X,
                         glass.h() + 2 * GLASS_REACH_Y, List.of(GameText.component(says.with(Text.literal(
-                        String.valueOf(held.amount())), held.material().name())))));
+                        String.valueOf(held.amount())), held.material().name()))), held, taking));
             }
         }
         return notes;
@@ -441,11 +441,15 @@ public final class RecipeFaces {
      * @param width  how wide it reaches
      * @param height how tall it reaches
      * @param lines  what it says
+     * @param matter the matter of the sight glass it is over, which a viewer can make an ingredient of
+     * @param taking whether the recipe takes that matter rather than makes it
      */
-    public record Note(int x, int y, int width, int height, List<Component> lines) {
+    public record Note(int x, int y, int width, int height, List<Component> lines, MatterStack matter,
+                       boolean taking) {
 
         public Note {
             lines = List.copyOf(lines);
+            Objects.requireNonNull(matter, "matter");
         }
 
         /** Whether ({@code atX}, {@code atY}) is within it. */

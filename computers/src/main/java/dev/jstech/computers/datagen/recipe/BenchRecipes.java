@@ -87,6 +87,12 @@ final class BenchRecipes {
         // Film the computer's printer prints a Layout or a phototool on: a PVC base under a silver halide emulsion.
         made(output, HardwareEra.VINTAGE, "blank_film", ChainChips.BLANK_FILM.get(), 2, pvc(), 1,
                 dust(Element.SILVER), 1);
+        /*
+         * The Vintage's phototool is laid out by hand on a Blank Film, its traces taped on as early boards' artwork
+         * was, so the first etched board needs no printer; the later eras' come off a computer's printer.
+         */
+        made(output, HardwareEra.VINTAGE, "phototool_vintage", ChainParts.PHOTOTOOLS.getFirst().get(), 1,
+                ChainChips.BLANK_FILM.get(), 1);
     }
 
     /*

@@ -335,8 +335,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   bad sectors took hatched at its end, and a dead disk crossed out, "This disk has failed".
 - Every state of matter is data: gases, plasmas, supercritical fluids, slurries and exotic matter of J's
   Core are stored, indexed, moved by buses and requested like items and liquids, each weighing as a liquid does, from
-  J's Core's own stores and a chemical mod's tanks alike; Mekanism's hydrogen, oxygen, chlorine, deuterium and tritium
-  are J's Core's gases. The Network Interactor draws each with a swatch of its own (a gas a translucent cloud, a plasma
+  J's Core's own stores and a chemical mod's tanks alike; Mekanism's hydrogen, oxygen, chlorine, hydrogen chloride,
+  deuterium and tritium are J's Core's gases. The Network Interactor draws each with a swatch of its own (a gas a translucent cloud, a plasma
   glowing from its centre, a supercritical fluid half liquid and half gas, a slurry grainy, exotic matter changing
   colour), names its kind, and its category filter lists Liquids, Gases, Plasmas, Supercritical, Slurries and Exotic
   matter, with Chemicals for what has no state.
@@ -1086,8 +1086,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   of a PVC sheet at the Vintage's bench. The Lithography program shows a printer linked to its computer as it shows a
   station, with its tray and a Layouts and a Phototools list, and Print Film (W on MC-DOS) prints the film picked; the
   printer waits for Blank Film in its tray as it waits for paper. A Layout is no longer made at a bench, and each
-  era's etched board is etched through its phototool, which a job lends the Board Etcher and never uses up. The
-  recipe viewer has a Film Printing page for each film, and the Guide to Operations a page on printing one.
+  era's etched board is etched through its phototool, which a job lends the Board Etcher and never uses up; the
+  Vintage's phototool is also laid out by hand on a Blank Film at the Vintage's bench, so the first etched board needs
+  no printer. The recipe viewer has a Film Printing page for each film, and the Guide to Operations a page on
+  printing one.
 - Seven small parts each take the material that makes them what they are, so a bigger part's lot never
   makes one of them: the Vintage stock cooler its clip (a steel rod), the hot-swap drive bay its rails (a steel rod),
   the copper coil its bobbin (a PVC sheet), the inductor its tinned leads (a tin nugget), the glass lens its
@@ -1926,6 +1928,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - The Network Interactor's craft window breaks a missing item's line onto two rows where it cut it
   mid-word, and says the item is crafted first rather than "before the stages start" for a recipe with no stages.
 - The Frames 11 installer opens on its welcome page, where its first page said "Setup is finished."
+- A machine step whose machine stops for a fault of its own says which on its order ("stopped: No
+  energy", a blown fuse, overheating), where it said the machine had stopped taking anything.
 
 ## [0.5.3a] - 2026-11-04
 

@@ -941,7 +941,7 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Space) The Sun is round: a disc in pixels, white at its middle and warmer to its limb, with a faint corona round
   it, in every world's sky, the Overworld's too, and in space, where the game drew a square. In the sky it gives the
   light of the game's square, no larger, and in space it stands at its true size.
-- (Core) The machines' recipes on their own faces in JEI, EMI and REI: a kind of processing whose machine is drawn on a face of its own has each recipe shown on that face at work, its loop playing, its RUN lamp lit and its LCD saying how long the recipe takes, the recipe's items in the face's ports and its fluids and matter in its sight glasses, each glass named as what it holds and saying on its tooltip how much the recipe takes or makes. A mod registers a kind's face with `RecipeFaces.register`; a recipe its face cannot hold keeps the plain page (core/docs/RECIPE_VIEWERS.md).
+- (Core) The machines' recipes on their own faces in JEI, EMI and REI: a kind of processing whose machine is drawn on a face of its own has each recipe shown on that face at work, its loop playing, its RUN lamp lit and its LCD saying how long the recipe takes, the recipe's items in the face's ports and its fluids and matter in its sight glasses, each glass named as what it holds and saying on its tooltip how much the recipe takes or makes; in JEI a glass of a gas finds its recipes and its uses as a slot does. A mod registers a kind's face with `RecipeFaces.register`; a recipe its face cannot hold keeps the plain page (core/docs/RECIPE_VIEWERS.md).
 - (Computers) Every chain machine's recipes are shown on its own face in the recipe viewers, the Crusher's byproduct chance on its counter and the Optical Polisher's fibres on its drawing tower; a bench's kinds keep their pages.
 - (Computers) The CDU: placed whole as the Supercomputer Rack is, the rack's own cabinet with two pumps and a plate exchanger in its bay, it stands between the racks and the Chiller, taking the racks' Hot Water back and sending them Cold Water, up to 64 mB/s for eight racks, and heating the Chiller's water a millibucket for a millibucket. Its four water ports are in its roof, its energy at its back, and it has its own screen, the names under its sight glasses kept inside their dark bank. Its item shows the CDU, in a slot, a hand and the recipe viewers.
 - (Computers) Liquid cooling for the datacenter: Cold Water and Hot Water go round two loops through the pipes, 1 mB a second carrying 1 kW. The Supercomputer Rack takes Cold Water at a port in its roof and gives Hot Water at another, and sheds up to 8,000 W more; its window shows a drop, blue while it gets all it asks and amber when short, its tooltip the watts and the flow. The Chiller cools the racks' water, up to 120 mB/s for 30 kW, heating the tower's; the Cooling Tower cools the Chiller's, up to 200 mB/s, evaporating plain water from its FILL inlet. Both are built of the chain's kit and parts of their own (the tower's Basin, Louvres, Fills and Fan, the Chiller's Evaporator, Condenser and Compressor), each with its own screen. Plain water piped into a COLD inlet counts as Cold Water, to fill a loop. The Guide to Operations has a page on it.
@@ -2717,8 +2717,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   bad sectors took hatched at its end, and a dead disk crossed out, "This disk has failed".
 - (Computers) Every state of matter is data: gases, plasmas, supercritical fluids, slurries and exotic matter of J's
   Core are stored, indexed, moved by buses and requested like items and liquids, each weighing as a liquid does, from
-  J's Core's own stores and a chemical mod's tanks alike; Mekanism's hydrogen, oxygen, chlorine, deuterium and tritium
-  are J's Core's gases. The Network Interactor draws each with a swatch of its own (a gas a translucent cloud, a plasma
+  J's Core's own stores and a chemical mod's tanks alike; Mekanism's hydrogen, oxygen, chlorine, hydrogen chloride,
+  deuterium and tritium are J's Core's gases. The Network Interactor draws each with a swatch of its own (a gas a translucent cloud, a plasma
   glowing from its centre, a supercritical fluid half liquid and half gas, a slurry grainy, exotic matter changing
   colour), names its kind, and its category filter lists Liquids, Gases, Plasmas, Supercritical, Slurries and Exotic
   matter, with Chemicals for what has no state.
@@ -4602,8 +4602,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   of a PVC sheet at the Vintage's bench. The Lithography program shows a printer linked to its computer as it shows a
   station, with its tray and a Layouts and a Phototools list, and Print Film (W on MC-DOS) prints the film picked; the
   printer waits for Blank Film in its tray as it waits for paper. A Layout is no longer made at a bench, and each
-  era's etched board is etched through its phototool, which a job lends the Board Etcher and never uses up. The
-  recipe viewer has a Film Printing page for each film, and the Guide to Operations a page on printing one.
+  era's etched board is etched through its phototool, which a job lends the Board Etcher and never uses up; the
+  Vintage's phototool is also laid out by hand on a Blank Film at the Vintage's bench, so the first etched board needs
+  no printer. The recipe viewer has a Film Printing page for each film, and the Guide to Operations a page on
+  printing one.
 - (Computers) Seven small parts each take the material that makes them what they are, so a bigger part's lot never
   makes one of them: the Vintage stock cooler its clip (a steel rod), the hot-swap drive bay its rails (a steel rod),
   the copper coil its bobbin (a PVC sheet), the inductor its tinned leads (a tin nugget), the glass lens its
@@ -6303,6 +6305,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) The Network Interactor's craft window breaks a missing item's line onto two rows where it cut it
   mid-word, and says the item is crafted first rather than "before the stages start" for a recipe with no stages.
 - (Computers) The Frames 11 installer opens on its welcome page, where its first page said "Setup is finished."
+- (Computers) A machine step whose machine stops for a fault of its own says which on its order ("stopped: No
+  energy", a blown fuse, overheating), where it said the machine had stopped taking anything.
 
 ## [0.5.3a] - 2026-11-04
 

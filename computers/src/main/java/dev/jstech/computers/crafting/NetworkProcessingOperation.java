@@ -22,6 +22,7 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.storage.WatchedDataPort;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.machine.MachineBlockEntity;
 import dev.jstech.core.machine.MachineStatus;
 import dev.jstech.core.machine.ProcessingMachineBlockEntity;
 import dev.jstech.core.persistence.SavedValue;
@@ -33,6 +34,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
@@ -115,6 +117,9 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     /** The machine stopped taking what it was being fed, so the run was given up on where it stood. */
     private static final TextKey MACHINE_STOPPED = TextKey.of("jsc.operation.failure.machine_stopped",
             "the machine making the %s stopped taking anything");
+    /** The machine stopped for a fault of its own, which its lamp shows: no energy, a blown fuse, overheating. */
+    private static final TextKey MACHINE_FAULT = TextKey.of("jsc.operation.failure.machine_fault",
+            "the machine making the %s stopped: %s");
     /** No Crafting Interface on the network holds the recipe, so there was no machine to run it on. */
     private static final TextKey NO_INTERFACE = TextKey.of("jsc.operation.failure.no_interface",
             "no Crafting Interface holds the recipe for the %s");
@@ -254,7 +259,10 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
             idleTicks = 0;
         } else if (++idleTicks > pattern.timeoutTicks()) {
             status = produced > 0 ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED;
-            cause = OperationFailure.of(MACHINE_STOPPED, resultName());
+            final Optional<MachineStatus> fault = machineFault();
+            cause = fault.isPresent()
+                    ? OperationFailure.of(MACHINE_FAULT, resultName(), fault.get().text().english())
+                    : OperationFailure.of(MACHINE_STOPPED, resultName());
             finish();
         }
     }
@@ -595,6 +603,15 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     private boolean machineWorking() {
         return CraftingDispatch.machineAt(level, floor.reach(site).machine())
                 .map(machine -> machine.status() == MachineStatus.WORKING).orElse(false);
+    }
+
+    /* The fault the machine this job feeds shows on its lamp (no energy, a blown fuse), if any. */
+    private Optional<MachineStatus> machineFault() {
+        if (floor == null || site == null) {
+            return Optional.empty();
+        }
+        return CraftingDispatch.machineAt(level, floor.reach(site).machine()).map(MachineBlockEntity::status)
+                .filter(found -> found.lamp() == MachineStatus.Lamp.FAULT);
     }
 
     /* Whether its recipe lends its machine a tool, a kept input the machine never uses up. */

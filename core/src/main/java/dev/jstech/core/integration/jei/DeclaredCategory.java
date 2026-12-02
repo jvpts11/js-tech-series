@@ -10,12 +10,15 @@ package dev.jstech.core.integration.jei;
 import dev.jstech.core.client.recipeview.RecipeFaces;
 import dev.jstech.core.client.recipeview.ViewKinds;
 import dev.jstech.core.material.MatterState;
+import dev.jstech.core.matter.MatterStack;
 import dev.jstech.core.recipeview.RecipeView;
 import dev.jstech.core.recipeview.RecipeViewKind;
 import dev.jstech.core.text.GameText;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
@@ -24,6 +27,7 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -33,6 +37,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
@@ -136,9 +141,23 @@ final class DeclaredCategory<T> implements IRecipeCategory<T> {
                 made.addRichTooltipCallback((view, tooltip) -> lines.forEach(tooltip::add));
             }
         }
-        // The gases it takes and makes, drawn in its sight glasses or written in its lines, are found as JEI's own.
+        /*
+         * A gas in one of its sight glasses is a slot over the glass, which the face draws: hovered, it names the gas
+         * and finds its recipes and its uses, as a fluid's slot does.
+         */
+        final Set<ResourceLocation> inGlasses = new HashSet<>();
+        for (final RecipeFaces.Note note : RecipeFaces.notes(page)) {
+            if (isGas(note.matter())) {
+                builder.addSlot(note.taking() ? RecipeIngredientRole.INPUT : RecipeIngredientRole.OUTPUT, note.x(),
+                                note.y()).addIngredient(GasIngredients.TYPE, note.matter())
+                        .setCustomRenderer(GasIngredients.TYPE, new GlassRenderer(note.width(), note.height()))
+                        .addRichTooltipCallback((view, tooltip) -> tooltip.addAll(note.lines()));
+                inGlasses.add(note.matter().material().id());
+            }
+        }
+        // The gases written in its lines are found as JEI's own too.
         for (final RecipeView.Matter matter : page.matter()) {
-            if (matter.stack().material().roomState() == MatterState.GAS) {
+            if (isGas(matter.stack()) && !inGlasses.contains(matter.stack().material().id())) {
                 builder.addInvisibleIngredients(matter.role() == RecipeView.Role.OUTPUT ? RecipeIngredientRole.OUTPUT
                         : RecipeIngredientRole.INPUT).addIngredient(GasIngredients.TYPE, matter.stack());
             }
@@ -177,8 +196,9 @@ final class DeclaredCategory<T> implements IRecipeCategory<T> {
     @Override
     public void getTooltip(final ITooltipBuilder tooltip, final T recipe, final IRecipeSlotsView slots,
                            final double mouseX, final double mouseY) {
+        // A gas's glass is a slot that says it; the other states of matter have no ingredient in JEI.
         for (final RecipeFaces.Note note : RecipeFaces.notes(pageOf(recipe))) {
-            if (note.covers(mouseX, mouseY)) {
+            if (!isGas(note.matter()) && note.covers(mouseX, mouseY)) {
                 tooltip.addAll(note.lines());
             }
         }
@@ -191,5 +211,39 @@ final class DeclaredCategory<T> implements IRecipeCategory<T> {
 
     private RecipeView pageOf(final T recipe) {
         return this.pages.computeIfAbsent(recipe, this.kind::view);
+    }
+
+    private static boolean isGas(final MatterStack matter) {
+        return matter.material().roomState() == MatterState.GAS;
+    }
+
+    /**
+     * A gas in a machine face's sight glass, the size of the glass: the face draws it, and JEI names it as it names the
+     * gas anywhere.
+     */
+    private record GlassRenderer(int width, int height) implements IIngredientRenderer<MatterStack> {
+
+        /* How JEI names a gas of the Core everywhere else. */
+        private static final GasIngredients.Renderer NAMED = new GasIngredients.Renderer();
+
+        @Override
+        public void render(final GuiGraphics graphics, final MatterStack gas) {
+            // The face has drawn the glass, filled as a working machine's stands.
+        }
+
+        @Override
+        public List<Component> getTooltip(final MatterStack gas, final TooltipFlag flag) {
+            return NAMED.getTooltip(gas, flag);
+        }
+
+        @Override
+        public int getWidth() {
+            return this.width;
+        }
+
+        @Override
+        public int getHeight() {
+            return this.height;
+        }
     }
 }

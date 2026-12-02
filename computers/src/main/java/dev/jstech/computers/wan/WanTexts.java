@@ -29,6 +29,8 @@ public final class WanTexts {
             "%s does not let this network %s");
     public static final TextKey FAR_REFUSED = TextKey.of("jsc.wan.op.far_refused",
             "%s could not start it: its Mainframe runs no engine");
+    public static final TextKey FAR_MAKES_NONE = TextKey.of("jsc.wan.op.far_makes_none",
+            "%s could not start it: nothing there makes the %s");
     public static final TextKey ALL_HERE = TextKey.of("jsc.wan.op.all_here", "All %s here");
     public static final TextKey SOME_HERE = TextKey.of("jsc.wan.op.some_here", "%s of %s here");
     public static final TextKey TOOK = TextKey.of("jsc.wan.op.took", "%s took %s of %s");

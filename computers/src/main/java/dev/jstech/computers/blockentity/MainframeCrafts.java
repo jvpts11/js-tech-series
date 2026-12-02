@@ -153,7 +153,8 @@ final class MainframeCrafts {
 
     /**
      * Whether anything on the network produces {@code key}: a bench pattern in a card's ROM, or a machine
-     * recipe in a Crafting Interface. The cheap answer a prompt needs at once, before the plan itself is made.
+     * recipe in a Crafting Interface, by its result or by anything else its machine gives (a chip of one class off a
+     * Packaging Line), as the planner makes it. The cheap answer a prompt needs at once, before the plan is made.
      */
     boolean anythingMakes(final StorageKey key) {
         for (final CraftingPattern pattern : patterns()) {
@@ -162,7 +163,8 @@ final class MainframeCrafts {
             }
         }
         for (final NetworkRecipe recipe : machineRecipes()) {
-            if (key.equals(recipe.resultKey())) {
+            if (key.equals(recipe.resultKey()) || recipe.proc().map(machine -> machine.outputs().stream()
+                    .anyMatch(output -> key.equals(output.key()))).orElse(false)) {
                 return true;
             }
         }
