@@ -297,7 +297,7 @@ public final class CraftingDispatch {
                 }
                 if (live.isEmpty() && !owes) {
                     bus.stopWatching();
-                    sendOn(level, now, bus, busSite, toNetwork);
+                    sendOn(level, now, bus, busSite, toNetwork, madeBy(parts));
                     continue;
                 }
                 final ExternalDataPort face = ExternalDataPort.at(level, busSite.faced(),
@@ -414,17 +414,20 @@ public final class CraftingDispatch {
 
     /*
      * The bus's interfaces idle and owing nothing: what stands at the machine's outlet was made outside any job, by a
-     * player's hand or a hopper, and goes to the network. A tank stays, as the machine's own buffer.
+     * player's hand or a hopper, or by a job that ended before it came out, and goes to the network. A tank stays, as
+     * the machine's own buffer, unless it holds what the machine makes ({@code made}): left there, a fluid a job no
+     * longer waited for filled the tank, and the machine stopped for good with nowhere to put what it makes.
      */
     private static void sendOn(final ServerLevel level, final long now, final ReceivingBusPart bus,
-                               final CraftingFloor.Site busSite, final ICraftIo toNetwork) {
+                               final CraftingFloor.Site busSite, final ICraftIo toNetwork,
+                               final Set<StorageKey> made) {
         final ExternalDataPort face = ExternalDataPort.at(level, busSite.faced(), busSite.face().getOpposite());
         if (face.isEmpty()) {
             return;
         }
         final IDataPort port = new FilteredDataPort(face, bus.filterKeys());
         for (final StorageKey key : port.available()) {
-            if (!key.isItem()) {
+            if (!key.isItem() && !made.contains(key)) {
                 continue;
             }
             final long moved = move(port, key, port.count(key), toNetwork);
@@ -433,6 +436,21 @@ public final class CraftingDispatch {
                 bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.OUTSIDE, ""));
             }
         }
+    }
+
+    /* Everything the machine patterns on {@code parts} give, each run: what the machine makes. */
+    private static Set<StorageKey> madeBy(final List<CraftingInterfacePart> parts) {
+        final Set<StorageKey> made = new HashSet<>();
+        for (final CraftingInterfacePart part : parts) {
+            for (final CraftingInterfacePart.HeldPattern held : part.patterns()) {
+                held.recipe().proc().ifPresent(machine -> {
+                    for (final ProcessingPattern.ProcessingOutput output : machine.outputs()) {
+                        made.add(output.key());
+                    }
+                });
+            }
+        }
+        return made;
     }
 
     /* What the bus sees now, key by key. */

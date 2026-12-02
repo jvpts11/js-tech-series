@@ -1040,7 +1040,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   carries and what a rack sheds follow it. The power supply a build needs still counts every watt of its parts.
 - A Crafting Receiving Bus whose interfaces are idle sends whatever comes out of its machine to the
   network, as an Import Bus does: an ore put into a crusher by hand comes out crushed and goes to the network. While
-  a job of its interfaces runs it still moves nothing on its own, so the job is credited what it fed for.
+  a job of its interfaces runs it still moves nothing on its own, so the job is credited what it fed for. A fluid or
+  a gas the machine makes, left in the tank at its outlet when a job ended before it came out, goes to the network
+  too, where it stayed, filled the tank and stopped the machine for good; a tank of anything the machine does not
+  make stays, as the machine's own.
 - The Electrolytic Cell gives chlorine and oxygen by outlets of their own, so a cell given no salt no
   longer fills the chlorine's pipe with oxygen: its service end has the hydrogen's and the chlorine's outlets up top
   and the oxygen's under the chlorine's, where its power entry was; the power entry moves to its head's end, in the

@@ -71,6 +71,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -1086,6 +1087,39 @@ public final class CraftingInterfaceGameTests {
                     helper.assertTrue(stored(helper, Items.STONE) == 4, "the four stone reached the network");
                     helper.assertTrue(world.blockEntity(chest, ChestBlockEntity.class).isEmpty(),
                             "the chest is empty");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A fluid the machine makes, left in the tank at its outlet with no job owed it, goes to the network once the
+     * machine's interfaces idle, as an item there does: left there, a by-product filled the tank, and the machine
+     * stopped for good with nowhere to put what it makes.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void credit_aFluidTheMachineMakesLeftInItsTankGoesToTheNetwork(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final TestWorldBuilder.CraftingNetwork net = world.buildCraftingNetwork();
+        final CraftingRig rig = CraftingRig.direct(world, net.cc(), TestMachines.KILN.get());
+        final StorageKey water = StorageKey.of(new FluidStack(Fluids.WATER, 1));
+        final ProcessingPattern withWater = new ProcessingPattern(
+                List.of(new ProcessingPattern.ProcessingInput(StorageKey.of(Items.COBBLESTONE), 1L)),
+                List.of(new ProcessingPattern.ProcessingOutput(StorageKey.of(Items.STONE), 1L,
+                                ProcessingPattern.FULL_CHANCE),
+                        new ProcessingPattern.ProcessingOutput(water, 250L, ProcessingPattern.FULL_CHANCE)), 200);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 2, () -> {
+                    rig.hold(withWater);
+                    rig.machine().setTankSide(Direction.EAST);
+                    rig.machine().tank(Direction.EAST).fill(new FluidStack(Fluids.WATER, 1_000),
+                            IFluidHandler.FluidAction.EXECUTE);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rig.machine().tank(Direction.EAST).getFluidInTank(0).isEmpty(),
+                        "the tank at the outlet empties"))
+                .thenExecute(() -> {
+                    final long stored = NetworkStorage.of(helper.getLevel(), net.mainframe().networkUuid())
+                            .count(water);
+                    helper.assertTrue(stored == 1_000L, "all the water is on the network; " + stored);
                 })
                 .thenSucceed();
     }
