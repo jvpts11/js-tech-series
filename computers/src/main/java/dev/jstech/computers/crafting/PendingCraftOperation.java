@@ -46,7 +46,7 @@ public final class PendingCraftOperation implements INetworkOperation {
             "nothing on the network knows how to make %s");
 
     /** The way to make it comes down to a raw thing the network lacks and nothing on it makes. */
-    static final TextKey SHORT_OF = TextKey.of("jsc.operation.failure.short_of",
+    private static final TextKey SHORT_OF = TextKey.of("jsc.operation.failure.short_of",
             "short of %s %s, which nothing on the network makes");
 
     /** There is a way to make it, but no computer on the network free to carry the plan out. */

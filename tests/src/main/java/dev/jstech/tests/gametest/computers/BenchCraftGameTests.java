@@ -115,6 +115,35 @@ public final class BenchCraftGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A craft planned on stock that is gone, which nothing on its network makes, waits for it as ever rather than
+     * failing at once, and makes all it was asked for once it is back: a tool lent to a machine comes back, and a
+     * thing only a federated network makes comes from there.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void craft_waitsForWhatIsGoneThatNothingHereMakes(final GameTestHelper helper) {
+        final Network net = buildCraftingNetwork(helper);
+        final AtomicReference<NetworkCraftOperation> craft = new AtomicReference<>();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 2, () -> net.cc().loadPattern(sticksPattern()))
+                .thenExecuteAfter(SETTLE + 2, () -> {
+                    final CraftPlanner.Plan plan = CraftPlanner.plan(storageKey(Items.STICK), 4,
+                            List.of(sticksPattern()), Map.of(storageKey(Items.OAK_PLANKS), 2L));
+                    craft.set(net.mainframe().submitPlannedCraft(storageKey(Items.STICK), 4, plan, "test", null));
+                })
+                .thenExecuteAfter(40, () -> {
+                    helper.assertFalse(craft.get().isDone(), "it waits for the planks; "
+                            + craft.get().toRecord().cause());
+                    net.seed(Items.OAK_PLANKS, 2);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(craft.get().isDone(), "it settles once they are back"))
+                .thenExecute(() -> helper.assertTrue(
+                        craft.get().toRecord().status() == OperationRecord.STATUS_COMPLETED
+                                && net.storage(helper).count(Items.STICK) == 4,
+                        "and makes the 4 sticks; " + net.storage(helper).count(Items.STICK)))
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void craft_recursesAndReturnsSurplus(final GameTestHelper helper) {
         final Network net = buildCraftingNetwork(helper);

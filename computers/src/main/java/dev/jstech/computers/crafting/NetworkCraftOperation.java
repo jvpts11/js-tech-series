@@ -364,7 +364,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     /* What it brings in from federated networks while it waits for its ingredients, or none. */
     @Nullable
     private FederatedSupply.Run supply;
-    /* Why what it brought in, or what it lacked of stock, failed it; none while nothing did. */
+    /* Why what it brought in failed, which it fails for; none while nothing did. */
     @Nullable
     private OperationFailure supplyFailure;
     /* Where what it makes goes rather than its network's storage: a federated network's order it was made for. */
@@ -931,9 +931,10 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     /*
      * Short of a raw thing it planned to take from stock that its network no longer holds at all, other orders planned
      * at the same time having used it, it has the network make what it lacks, straight into its pool, once for each
-     * thing; what nothing makes, it fails for. What another Operation only holds reserved it waits for, as ever.
-     * Answers whether it settled or now waits on what is being made. Before, every order planned at once on the same
-     * stock waited on what was gone, none could start, and all of them timed out together.
+     * thing. What nothing here makes, a tool a machine has on loan, and what another Operation only holds reserved it
+     * waits for, as ever: they come back, or come from a federated network. Answers whether it now waits on what is
+     * being made. Before, every order planned at once on the same stock waited on what was gone, none could start,
+     * and all of them timed out together.
      */
     private boolean makeUpWhatIsGone() {
         if (mainframe == null) {
@@ -943,22 +944,33 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         for (final Map.Entry<StorageKey, Long> entry : plan.rawConsumption().entrySet()) {
             final StorageKey key = entry.getKey();
             final long lacking = entry.getValue() - pool.getOrDefault(key, 0L) - index.grossAvailable(key, null);
-            if (lacking <= 0L || !madeUp.add(key)) {
+            if (lacking <= 0L || lentToMachines(key) || !madeUp.add(key)) {
                 continue;
             }
             final INetworkOperation craft = mainframe.networkOperations().craft(CraftRequest.of(key, lacking, true,
                     requesterLabel, null));
-            if (craft == null) {
-                supplyFailure = OperationFailure.of(PendingCraftOperation.SHORT_OF, String.valueOf(lacking),
-                        key.displayName().getString());
-                finish();
-                return true;
+            if (craft != null) {
+                craft.deliverResultTo(intoPool());
+                makingUp.add(craft);
+                making = true;
             }
-            craft.deliverResultTo(intoPool());
-            makingUp.add(craft);
-            making = true;
         }
         return making;
+    }
+
+    /* Whether {@code key} is a tool one of its machine steps lends its machine, which comes back when the step ends. */
+    private boolean lentToMachines(final StorageKey key) {
+        for (final CraftPlanner.Step step : plan.steps()) {
+            if (step.machine() == null) {
+                continue;
+            }
+            for (final ProcessingPattern.ProcessingInput in : step.machine().inputs()) {
+                if (in.kept() && in.key().equals(key)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean tryLockIngredients() {
