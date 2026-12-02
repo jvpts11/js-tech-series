@@ -6210,6 +6210,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   faced, so it never credited the job, the output stayed in the machine and the craft failed on its timeout. Two
   interfaces, or two routers, on ports of one formed machine count as one machine too.
 - (Computers) Pattern Studio: a cell's tooltip says "1 item per run", not "1 items".
+- (Computers) Autocrafting: a craft planned on stock that other orders used before it could reserve it has its network
+  make what it lacks, straight into the craft, and goes on; what nothing on the network makes it fails for, saying
+  which. It waited on what was gone until it timed out, and so did every order planned at the same time on the same
+  stock, none of them able to start.
 - (Computers) Autocrafting: a craft is planned however many steps deep it goes, up to 64. The planner stopped at 16 and
   called the rest missing, so a part whose materials lie many steps deep, as a chip's from its ores, could never be
   asked for.

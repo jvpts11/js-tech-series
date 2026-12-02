@@ -11,7 +11,9 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.operation.ComputingOperations;
+import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkIndex;
 import dev.jstech.computers.operation.NetworkSelectOperation;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -362,12 +364,18 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     /* What it brings in from federated networks while it waits for its ingredients, or none. */
     @Nullable
     private FederatedSupply.Run supply;
-    /* Why what it brought in failed, which it fails for; none while nothing did. */
+    /* Why what it brought in, or what it lacked of stock, failed it; none while nothing did. */
     @Nullable
     private OperationFailure supplyFailure;
     /* Where what it makes goes rather than its network's storage: a federated network's order it was made for. */
     @Nullable
     private IDataSink resultTo;
+    /*
+     * The crafts it had its network make, into its pool, of raw things gone from stock since it was planned, and the
+     * things it asked for, each once.
+     */
+    private final List<INetworkOperation> makingUp = new ArrayList<>();
+    private final Set<StorageKey> madeUp = new HashSet<>();
     /*
      * The first machine step that settled short and the machine it ran on, empty when it had none: what the craft
      * says it failed on, rather than that its ingredients ran out.
@@ -541,7 +549,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
              * holding what it needs wait on it in turn.
              */
             // What it brings in comes into its pool: it reserves the rest of what it needs once all of that is here.
-            if (supply != null && !supply.over()) {
+            if (supply != null && !supply.over() || stillMakingUp()) {
                 return;
             }
             waitTicks = othersAtWork() ? 0 : waitTicks + 1;
@@ -551,6 +559,9 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 return;
             }
             if (!locked && !tryLockIngredients()) {
+                if (makeUpWhatIsGone()) {
+                    return;
+                }
                 noteStorage(storageGone());
                 return;
             }
@@ -907,6 +918,49 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         executorsParked = true;
     }
 
+    /* Whether a craft it had made of what was gone from stock is still at it. */
+    private boolean stillMakingUp() {
+        for (final INetworkOperation making : makingUp) {
+            if (!PendingCraftOperation.following(making).isDone()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /*
+     * Short of a raw thing it planned to take from stock that its network no longer holds at all, other orders planned
+     * at the same time having used it, it has the network make what it lacks, straight into its pool, once for each
+     * thing; what nothing makes, it fails for. What another Operation only holds reserved it waits for, as ever.
+     * Answers whether it settled or now waits on what is being made. Before, every order planned at once on the same
+     * stock waited on what was gone, none could start, and all of them timed out together.
+     */
+    private boolean makeUpWhatIsGone() {
+        if (mainframe == null) {
+            return false;
+        }
+        boolean making = false;
+        for (final Map.Entry<StorageKey, Long> entry : plan.rawConsumption().entrySet()) {
+            final StorageKey key = entry.getKey();
+            final long lacking = entry.getValue() - pool.getOrDefault(key, 0L) - index.grossAvailable(key, null);
+            if (lacking <= 0L || !madeUp.add(key)) {
+                continue;
+            }
+            final INetworkOperation craft = mainframe.networkOperations().craft(CraftRequest.of(key, lacking, true,
+                    requesterLabel, null));
+            if (craft == null) {
+                supplyFailure = OperationFailure.of(PendingCraftOperation.SHORT_OF, String.valueOf(lacking),
+                        key.displayName().getString());
+                finish();
+                return true;
+            }
+            craft.deliverResultTo(intoPool());
+            makingUp.add(craft);
+            making = true;
+        }
+        return making;
+    }
+
     private boolean tryLockIngredients() {
         lockedServers.clear();
         boolean covered = true;
@@ -1210,6 +1264,13 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         // Over for any reason, what was still coming from a federated network is stopped and goes back.
         if (supply != null) {
             supply.cancel();
+        }
+        // So is what it had made of what was gone from stock; what is made of it already goes to storage.
+        for (final INetworkOperation making : makingUp) {
+            final INetworkOperation now = PendingCraftOperation.following(making);
+            if (!now.isDone() && (mainframe == null || !mainframe.cancelOperation(now.operationId()))) {
+                now.cancel();
+            }
         }
         index.unlock(operationId);
         if (orchestrator != null) {
