@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -52,6 +53,20 @@ final class BlockMover {
      */
     static BlockMove move(final ServerLevel from, final ServerLevel to, final Map<BlockPos, BlockPos> moves,
                           final Rotation rotation, final boolean fromWorld, final boolean toWorld) {
+        return move(from, to, moves, rotation, (at, state) -> rotation == Rotation.NONE ? state
+                : state.rotate(to, at, rotation), fromWorld, toWorld);
+    }
+
+    /**
+     * Moves the blocks of {@code moves} as {@link #move(ServerLevel, ServerLevel, Map, Rotation, boolean, boolean)}
+     * does, each laid as {@code turn} turns its state at the place it goes to: as another mod turns its own blocks, on
+     * any axis. {@code rotation} is the turn about the up axis the block entities that keep places are told of.
+     */
+    static BlockMove move(final ServerLevel from, final ServerLevel to, final Map<BlockPos, BlockPos> moves,
+                          final Rotation rotation, final BiFunction<BlockPos, BlockState, BlockState> turn,
+                          final boolean fromWorld, final boolean toWorld) {
+        // What is tied to where a block stands is finished there before the block goes.
+        NeoForge.EVENT_BUS.post(new StructureBlocksMovingEvent(from, moves.keySet()));
         final List<Lifted> lifted = new ArrayList<>(moves.size());
         for (final Map.Entry<BlockPos, BlockPos> each : moves.entrySet()) {
             final BlockPos at = each.getKey();
@@ -69,12 +84,41 @@ final class BlockMover {
         }
         final Map<BlockPos, BlockPos> moved = new LinkedHashMap<>();
         for (final Lifted block : lifted) {
-            final BlockState turned = rotation == Rotation.NONE ? block.state : block.state.rotate(to, block.to,
-                    rotation);
-            to.setBlock(block.to, turned, QUIETLY);
+            to.setBlock(block.to, turn.apply(block.to, block.state), QUIETLY);
             moved.put(block.from, block.to);
         }
         final BlockMove move = new BlockMove(from, to, moved, rotation);
+        settle(to, lifted, move);
+        if (fromWorld) {
+            tellNeighbours(from, lifted, true);
+        }
+        if (toWorld) {
+            tellNeighbours(to, lifted, false);
+        }
+        return move;
+    }
+
+    /**
+     * Lays blocks that stood in no level, kept meanwhile by another mod's moving structure, into {@code to}, as a move
+     * from where each once stood in {@code from}: each laid quietly as the yard's blocks are, its block entity whole,
+     * the places it saved following the blocks they name, and every mod told as of any move.
+     */
+    static BlockMove lay(final ServerLevel from, final ServerLevel to, final List<Lifted> blocks) {
+        final Map<BlockPos, BlockPos> moved = new LinkedHashMap<>();
+        for (final Lifted block : blocks) {
+            to.setBlock(block.to, block.state, QUIETLY);
+            moved.put(block.from, block.to);
+        }
+        final BlockMove move = new BlockMove(from, to, moved, Rotation.NONE);
+        settle(to, blocks, move);
+        return move;
+    }
+
+    /*
+     * The blocks of {@code move} stand where they go: each block entity takes what it kept, the places it saved follow
+     * the blocks they name, the ones that keep places themselves are told, and every mod is told.
+     */
+    private static void settle(final ServerLevel to, final List<Lifted> lifted, final BlockMove move) {
         for (final Lifted block : lifted) {
             if (block.kept == null) {
                 continue;
@@ -106,13 +150,6 @@ final class BlockMover {
             }
         }
         NeoForge.EVENT_BUS.post(new StructureBlocksMovedEvent(move));
-        if (fromWorld) {
-            tellNeighbours(from, lifted, true);
-        }
-        if (toWorld) {
-            tellNeighbours(to, lifted, false);
-        }
-        return move;
     }
 
     /*
@@ -156,6 +193,6 @@ final class BlockMover {
     }
 
     /* A block lifted: where it was, where it goes, its state, and what its block entity kept. */
-    private record Lifted(BlockPos from, BlockPos to, BlockState state, @Nullable CompoundTag kept) {
+    record Lifted(BlockPos from, BlockPos to, BlockState state, @Nullable CompoundTag kept) {
     }
 }

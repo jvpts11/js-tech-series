@@ -1183,19 +1183,6 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     }
 
     /**
-     * A moving contraption set the cabinet down where it stands now: its machines rode out of the world with it, so
-     * each comes down shut down cleanly, its bay switched off as a player switches it, and stays off until someone
-     * switches it on.
-     */
-    public void setDownByContraption() {
-        for (int slot = 0; slot < CAPACITY_U; slot++) {
-            if (buildAt(slot) != null) {
-                setBayPower(slot, false);
-            }
-        }
-    }
-
-    /**
      * Throws the power switch of the bay at {@code slot} to {@code on}, as its PDU does for the network; answers
      * whether the bay is now as asked, which a machine the cabinet has no energy for, or whose supply failed, does not
      * come to.

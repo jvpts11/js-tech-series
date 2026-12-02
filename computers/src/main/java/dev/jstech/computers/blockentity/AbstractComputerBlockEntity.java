@@ -48,7 +48,6 @@ import dev.jstech.computers.hardware.PsuTexts;
 import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.SoundCardSpec;
 import dev.jstech.computers.hardware.WorkshopCardSpec;
-import dev.jstech.computers.integration.create.CreateTexts;
 import dev.jstech.computers.item.BayDriveItem;
 import dev.jstech.computers.machine.FileCopyJobs;
 import dev.jstech.computers.machine.MachinePrograms;
@@ -832,18 +831,6 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      */
     public boolean heldInPlace(final ServerLevel level) {
         return FileCopyJobs.runningOn(level, worldPosition) > 0 || installing() != null;
-    }
-
-    /**
-     * A moving contraption set the machine down where it stands now: it rode out of the world with the contraption's
-     * blocks, so it comes down shut down cleanly, as switching it off leaves it, keeping everything, and stays off
-     * until someone turns it on.
-     */
-    public void setDownByContraption(final ServerLevel level) {
-        if (power.on()) {
-            setPowered(false);
-            logEvent(level, EventLevel.INFO, CreateTexts.CARRIED_OFF.text());
-        }
     }
 
     /** The machine used its disk: a turning hard drive is heard seeking for a moment. */

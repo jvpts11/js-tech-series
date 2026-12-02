@@ -28,20 +28,19 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The side of J's Computers' work with Create that names Create's classes, loaded only when Create is met: the checks
- * Create asks before it moves a block, what is done to J's Computers' block entities it sets down, and the machine
- * parameters every kinetic block of Create's, or of a mod built on it, gives the industrial control cable.
+ * Create asks before it moves a block, what is done to J's Computers' block entities it sets down itself, and the
+ * machine parameters every kinetic block of Create's, or of a mod built on it, gives the industrial control cable.
  */
 final class CreateHooks {
 
     /*
-     * What is done to one of J's Computers' block entities when a contraption sets it down, whichever way it turned on
-     * the way: a part of a big machine turns its way to the origin as its blocks turned, and a computer comes down off.
+     * What is done to one of J's Computers' block entities a contraption carried itself and sets down, whichever way it
+     * turned on the way: a part of a big machine turns its way to the origin as its blocks turned.
      */
     private static final BlockEntityTransformer SET_DOWN = (block, transform) -> {
         if (block instanceof BigBlockPartBlockEntity part) {
             part.turn(way -> turned(transform, way));
         }
-        Contraptions.setDown(block);
     };
 
     private CreateHooks() {
@@ -66,12 +65,12 @@ final class CreateHooks {
     }
 
     /*
-     * A computer's kind, any mod's, and J's Computers' own: none of these is a block entity Create turns itself, so the
-     * transformer takes nothing from it, and every other kind Create turns as it always does.
+     * J's Computers' own kinds: none of these is a block entity Create turns itself, so the transformer takes nothing
+     * from it, and every other kind Create turns as it always does.
      */
     @Nullable
     private static BlockEntityTransformer transformerOf(final BlockEntityType<?> kind) {
-        return Contraptions.setsDown(kind) ? SET_DOWN : null;
+        return Contraptions.turnsParts(kind) ? SET_DOWN : null;
     }
 
     /*

@@ -100,6 +100,7 @@ public final class MovingStructures {
     /** Hands the game's bus what the kit answers, and its payloads to the mod's, once, from the Core's constructor. */
     public static void listen(final IEventBus modBus) {
         StructureYard.listen();
+        StructureRides.listen();
         StructureJoints.listen();
         StructureSeating.listen();
         StructureSleeping.listen();
@@ -179,9 +180,14 @@ public final class MovingStructures {
         return templates.save(id);
     }
 
-    /** Sets the rule that moves {@code structure} from the next tick, or null to bring it to rest. */
+    /**
+     * Sets the rule that moves {@code structure} from the next tick, or null to bring it to rest. One riding another
+     * mod's structure goes where that one has it, and keeps its rule ({@link StructureRides}).
+     */
     public static void move(final MovingStructure structure, @Nullable final IStructureMotion motion) {
-        structure.move(motion);
+        if (!structure.rides()) {
+            structure.move(motion);
+        }
     }
 
     /**
@@ -260,10 +266,14 @@ public final class MovingStructures {
     /**
      * Pushes {@code structure} by {@code impulse}, in newton seconds, at the world's place {@code at}: one moving by
      * its physics changes its speed and its spin at once, as at a blow; one at rest or moved by a rule is let go to
-     * its physics first, as anything pushed hard is. One held by another pushes what holds it.
+     * its physics first, as anything pushed hard is. One held by another pushes what holds it; one riding another mod's
+     * structure goes only where that one has it, and is not pushed.
      */
     public static void push(final MovingStructure structure, final Vec3 impulse, final Vec3 at) {
         final MovingStructure root = StructureMounts.rootOf(structure);
+        if (root.rides()) {
+            return;
+        }
         if (!(root.motion() instanceof PhysicsMotion)) {
             root.move(PhysicsMotion.AT_REST);
         }
@@ -273,10 +283,14 @@ public final class MovingStructures {
     /**
      * Shoves {@code structure} at the world's place {@code at} with a blow that changes its speed by {@code change}, in
      * metres a second, whatever it weighs: a cart and a full ship alike, as the physics tool shoves. One at rest or
-     * moved by a rule is let go to its physics first; one held by another shoves what holds it.
+     * moved by a rule is let go to its physics first; one held by another shoves what holds it; one riding another
+     * mod's structure is not shoved.
      */
     public static void shove(final MovingStructure structure, final Vec3 change, final Vec3 at) {
         final MovingStructure root = StructureMounts.rootOf(structure);
+        if (root.rides()) {
+            return;
+        }
         if (!(root.motion() instanceof PhysicsMotion)) {
             root.move(PhysicsMotion.AT_REST);
         }
@@ -285,10 +299,14 @@ public final class MovingStructures {
 
     /**
      * Freezes {@code structure} where it stands, in the air too, its physics stopped, or, {@code frozen} false, lets
-     * it go to its physics again; one held by another freezes or frees what holds it.
+     * it go to its physics again; one held by another freezes or frees what holds it; one riding another mod's
+     * structure goes on riding it.
      */
     public static void freeze(final MovingStructure structure, final boolean frozen) {
         final MovingStructure root = StructureMounts.rootOf(structure);
+        if (root.rides()) {
+            return;
+        }
         if (frozen) {
             root.move(null);
         } else if (!(root.motion() instanceof PhysicsMotion)) {
@@ -305,10 +323,14 @@ public final class MovingStructures {
      * Holds the place {@code place} of {@code structure}'s yard towards the world's place {@code target}, as a stiff
      * spring damped to stop it swinging, bearing its whole weight however heavy it is, until the game's tick
      * {@code until}: a grip from outside, as the physics tool's, renewed each tick it holds, with no limit to how hard
-     * it pulls. One at rest or moved by a rule is let go to its physics first; one held by another pulls what holds it.
+     * it pulls. One at rest or moved by a rule is let go to its physics first; one held by another pulls what holds it;
+     * one riding another mod's structure is not pulled.
      */
     public static void hold(final MovingStructure structure, final Vec3 place, final Vec3 target, final long until) {
         final MovingStructure root = StructureMounts.rootOf(structure);
+        if (root.rides()) {
+            return;
+        }
         if (!(root.motion() instanceof PhysicsMotion)) {
             root.move(PhysicsMotion.AT_REST);
         }

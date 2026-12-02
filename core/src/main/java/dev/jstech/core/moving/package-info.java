@@ -25,6 +25,8 @@
  * of other blocks follows them through {@link IMovesWithStructures}, and a mod that cannot change its block entities
  * listens for {@link StructureBlocksMovedEvent}; what happens to a structure, a blow, a parting, a docking, is posted
  * as a {@link MovingStructureEvent}. How a structure moves by its physics is in {@code dev.jstech.core.moving.physics}.
+ * Another mod's moving structures are met through {@link ForeignMovers}, and the series' blocks one of them takes ride
+ * it running through {@link StructureRides}.
  *
  * <p>How to use it, from zero, is in {@code core/docs/MOVING_STRUCTURES.md}. An example that compiles is the Core's
  * game tests of moving structures

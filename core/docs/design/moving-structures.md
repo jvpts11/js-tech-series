@@ -175,3 +175,10 @@ conflict or crash the game where they meet:
 - **Behind a guard,** isolated, pinned to the versions its tests cover, with GameTests for each place they meet; a
   version outside that range turns the layer off with a warning in the log, and the kit then refuses every meeting
   with that mod's structures.
+- **Riding:** the blocks of the series a Create contraption takes ride it running, as if they were not carried. They
+  go into the yard as a structure of the kit's that stands each tick where the contraption has them and is drawn with
+  it; the contraption keeps an invisible placeholder in place of each, and nothing of what they hold. A network aboard
+  works through its own cables and power, and a computer's Wi-Fi reaches from where the contraption is. The structure
+  is kept in the level's ride book, not with the chunks, made again wherever the contraption comes back, waiting
+  while it is out of every player's reach as a chunk not loaded waits, and set down exactly where Create lays its own
+  blocks; a contraption killed sets them down where they stand. Another mod's adapter carries them the same way.

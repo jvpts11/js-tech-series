@@ -10,13 +10,10 @@ package dev.jstech.computers.integration.create;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
-/** What J's Computers says about Create: a computer a contraption carried, and the kinetic networks' values. */
+/** What J's Computers says about Create: the kinetic networks' values. */
 @TextHolder
 public final class CreateTexts {
 
-    /** A computer a contraption carried and set down, shut down. */
-    public static final TextKey CARRIED_OFF = TextKey.of("jsc.create.carried_off",
-            "Shut down: a Create contraption carried it here");
     static final TextKey SPEED = TextKey.of("jsc.create.parameter.speed", "Speed");
     static final TextKey STRESS = TextKey.of("jsc.create.parameter.stress", "Stress");
     static final TextKey CAPACITY = TextKey.of("jsc.create.parameter.capacity", "Capacity");

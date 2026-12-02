@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.operation.payload.CopyProgressPayload;
+import dev.jstech.core.moving.StructureBlocksMovingEvent;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,6 +52,7 @@ public final class FileCopyJobs {
     public static void listen() {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, FileCopyJobs::onServerTick);
         NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, FileCopyJobs::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(StructureBlocksMovingEvent.class, FileCopyJobs::onMoving);
     }
 
     /**
@@ -194,6 +196,31 @@ public final class FileCopyJobs {
             job.carryOut().run();
         }
         nextId = 1L;
+    }
+
+    /*
+     * Machines are about to move together, made into a moving structure, set down, or carried on: the copies under way
+     * on them are carried out where they stand first, as the server stopping carries them out, so no file is lost to a
+     * copy whose machine is no longer where it began.
+     */
+    private static void onMoving(final StructureBlocksMovingEvent event) {
+        if (JOBS.isEmpty()) {
+            return;
+        }
+        final ResourceKey<Level> dimension = event.level().dimension();
+        final List<Job> moving = new ArrayList<>();
+        final Iterator<Job> each = JOBS.values().iterator();
+        while (each.hasNext()) {
+            final Job job = each.next();
+            if (job.dimension().equals(dimension) && event.places().contains(job.told().hostPos())) {
+                moving.add(job);
+                each.remove();
+            }
+        }
+        for (final Job job : moving) {
+            PAUSED.remove(job.host());
+            finish(event.level().getServer(), job);
+        }
     }
 
     /* The game time the copies on a machine are at: now, or where they stood when they were paused. */

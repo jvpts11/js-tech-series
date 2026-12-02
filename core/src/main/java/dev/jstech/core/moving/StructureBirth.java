@@ -7,12 +7,15 @@
  */
 package dev.jstech.core.moving;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -23,18 +26,25 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import org.jetbrains.annotations.Nullable;
 
 /*
- * The blocks of a structure born as one, as the template they come from, to be laid into its plot once the plot's
- * chunks have loaded, the template's corner at {@code corner}: they never stand in the world. Nothing reads or writes a
- * chunk that is not loaded, so a structure born where the yard's chunks are not loaded yet waits for them a few ticks;
- * it is saved so, too.
+ * The blocks of a structure born as one, to be laid into its plot once the plot's chunks have loaded: they never stand
+ * in the world as it is made. Either the template they come from, its corner at {@code corner}, or the blocks another
+ * mod's moving structure carried, each with where it once stood in the world, laid as a move from there so what they
+ * kept of other blocks' places follows them ({@link StructureRides}). Nothing reads or writes a chunk that is not
+ * loaded, so a structure born where the yard's chunks are not loaded yet waits for them a few ticks; it is saved so,
+ * too.
  */
 final class StructureBirth {
 
-    private final StructureTemplate template;
+    private final @Nullable StructureTemplate template;
     private final BlockPos corner;
+    private final List<BlockMover.Lifted> carried;
 
     private static final String TEMPLATE = "template";
     private static final String CORNER = "corner";
+    private static final String CARRIED = "carried";
+    private static final String FROM = "from";
+    private static final String TO = "to";
+    private static final String KEPT = "kept";
     private static final String PALETTE = "palette";
     private static final String PALETTES = "palettes";
     private static final String BLOCKS = "blocks";
@@ -44,10 +54,22 @@ final class StructureBirth {
     StructureBirth(final StructureTemplate template, final BlockPos corner) {
         this.template = template;
         this.corner = corner.immutable();
+        this.carried = List.of();
+    }
+
+    /* A birth of the blocks another mod's structure carried, each laid where it goes from where it once stood. */
+    StructureBirth(final List<BlockMover.Lifted> carried) {
+        this.template = null;
+        this.corner = BlockPos.ZERO;
+        this.carried = List.copyOf(carried);
     }
 
     /* Lays its blocks into the plot quietly, as a structure's blocks come in; its template's creatures stay out. */
     void lay(final ServerLevel level) {
+        if (this.template == null) {
+            BlockMover.lay(level, level, this.carried);
+            return;
+        }
         final StructurePlaceSettings settings = new StructurePlaceSettings().setIgnoreEntities(true);
         this.template.placeInWorld(level, this.corner, this.corner, settings, level.getRandom(),
                 Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
@@ -56,6 +78,21 @@ final class StructureBirth {
     /* It as its structure's save holds it. */
     CompoundTag save() {
         final CompoundTag tag = new CompoundTag();
+        if (this.template == null) {
+            final ListTag blocks = new ListTag();
+            for (final BlockMover.Lifted block : this.carried) {
+                final CompoundTag one = new CompoundTag();
+                one.putLong(FROM, block.from().asLong());
+                one.putLong(TO, block.to().asLong());
+                one.put(STATE, NbtUtils.writeBlockState(block.state()));
+                if (block.kept() != null) {
+                    one.put(KEPT, block.kept());
+                }
+                blocks.add(one);
+            }
+            tag.put(CARRIED, blocks);
+            return tag;
+        }
         tag.put(TEMPLATE, this.template.save(new CompoundTag()));
         tag.putLong(CORNER, this.corner.asLong());
         return tag;
@@ -63,6 +100,16 @@ final class StructureBirth {
 
     /* The birth a save holds, its blocks read by {@code blocks}. */
     static StructureBirth read(final CompoundTag tag, final HolderGetter<Block> blocks) {
+        if (tag.contains(CARRIED, Tag.TAG_LIST)) {
+            final List<BlockMover.Lifted> carried = new ArrayList<>();
+            for (final Tag one : tag.getList(CARRIED, Tag.TAG_COMPOUND)) {
+                final CompoundTag block = (CompoundTag) one;
+                carried.add(new BlockMover.Lifted(BlockPos.of(block.getLong(FROM)), BlockPos.of(block.getLong(TO)),
+                        NbtUtils.readBlockState(blocks, block.getCompound(STATE)),
+                        block.contains(KEPT, Tag.TAG_COMPOUND) ? block.getCompound(KEPT) : null));
+            }
+            return new StructureBirth(carried);
+        }
         final StructureTemplate template = new StructureTemplate();
         template.load(blocks, tag.getCompound(TEMPLATE));
         return new StructureBirth(template, BlockPos.of(tag.getLong(CORNER)));

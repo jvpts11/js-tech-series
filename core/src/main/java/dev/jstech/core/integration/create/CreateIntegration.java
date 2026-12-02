@@ -13,7 +13,8 @@ import dev.jstech.core.optional.OptionalMod;
 /**
  * Soft integration with Create: the Core's moving structures meet Create's contraptions as obstacles that move, and
  * Create moves none of the blocks the kit keeps for its structures, so a bearing, a piston or an assembler of a mod
- * built on Create's contraptions, as Create Aeronautics is, never takes a block out of a structure of the kit's. It
+ * built on Create's contraptions, as Create Aeronautics is, never takes a block out of a structure of the kit's. The
+ * blocks of the series a contraption takes ride it running, in a structure of the kit's ({@link CreateRiding}). It
  * reaches Create only through Create's own published API and its contraption entity, and starts only on the versions of
  * Create it is tested against; on another it is left off, with a warning in the log.
  */
@@ -49,5 +50,6 @@ public final class CreateIntegration {
     // Kept in its own method so the contraptions' kind (and Create's API behind it) is only loaded here.
     private static void meet() {
         CreateContraptions.start();
+        CreateRiding.start();
     }
 }

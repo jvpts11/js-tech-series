@@ -7,9 +7,18 @@ and the log says so. Without Create, nothing here is there, and nothing else abo
 
 ## Computers on contraptions
 
-A contraption takes its blocks out of the world while it moves, so a computer cannot run on one. It rides, and comes
-down where the contraption sets it **switched off**: shut down cleanly, as switching it off does, with its system,
-its parts, its files and its node on the network. It stays off until someone turns it on.
+A computer rides a contraption **running**, as if it were not carried at all: on a bearing, a piston, a pulley, a
+gantry, a minecart or a train. Its system goes on, its programs and its open windows with it, and you use it aboard as
+on the ground, at its keyboard or through a monitor aboard, which shows its screen as it moves. Every block of J's
+Computers the contraption takes rides so, and so do the blocks of J's Core and of the other mods built on it: a whole
+network aboard, a Mainframe with its cables, its disks and its power, works while the contraption moves, and its
+[Wi-Fi](NETWORK.md#wi-fi) reaches from where the contraption is now, so a train talks to the ground as it passes. Where
+the contraption is set down, each block comes down where and as Create lays its own, still running.
+
+While a contraption is out of every player's reach, a train running far away, what it carries waits as a machine waits
+in a chunk that is not loaded, and goes on as it comes back into reach. Only the blocks of those mods ride so: a chest
+or a block of another mod beside a computer stays among the contraption's own blocks, so a bus aboard reaches only what
+rides with it.
 
 A computer doing what it cannot lose is not carried: one copying files, or installing a system. When the contraption
 starts from that computer, or moves into it, Create says the block cannot be moved and the contraption does not
@@ -17,9 +26,8 @@ assemble; the computer's own screens show what it is doing. Glued on beside, it 
 leaves any block it may not move.
 
 The big machines ride whole: the Mainframe, the Server Rack, the Mining Computer and the WAN Gateway. Each of their
-blocks holds on to the others, so a contraption that takes one takes them all, and each part keeps the way to the
-machine's origin from itself, turned as the contraption turned it, so the machine works where it is set down. The
-Mainframe, the Mining Computer and the WAN Gateway come down switched off, and a rack with its bays switched off.
+blocks holds on to the others, so a contraption that takes one takes them all, and they come down working, each part
+still bound to the machine however the contraption turned it.
 
 ## Computers on ships
 

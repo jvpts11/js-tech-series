@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -112,6 +113,24 @@ final class CreateContraptions implements IForeignKind {
     @Override
     public boolean isMover(final Entity entity) {
         return entity instanceof AbstractContraptionEntity;
+    }
+
+    /*
+     * Where the contraption has the origin of its own places, turned as it turns them, between where its entity stood
+     * a tick ago and where it stands now as Create draws it: a structure riding it is drawn with it, never apart.
+     */
+    @Override
+    public @Nullable StructurePose poseOf(final Entity mover, final float partialTick) {
+        if (!(mover instanceof AbstractContraptionEntity entity) || entity.getContraption() == null) {
+            return null;
+        }
+        final StructurePose now = frameOf(entity, partialTick, false).pose();
+        if (partialTick >= 1f) {
+            return now;
+        }
+        final StructurePose was = frameOf(entity, partialTick, true).pose();
+        return now.movedTo(Mth.lerp(partialTick, was.x(), now.x()), Mth.lerp(partialTick, was.y(), now.y()),
+                Mth.lerp(partialTick, was.z(), now.z()));
     }
 
     /*

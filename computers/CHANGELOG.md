@@ -877,13 +877,15 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   window shows the item at work, the queue and the output. The Crypto Wallet's Print tab chooses the printer and the
   copies from the server's price list, and its Auto print prints one item by itself whenever the balance passes what
   the wallet keeps by its price.
-- Create, from 6.0.11 on the 6.0 line: a contraption carries a small computer and sets it down switched
-  off, shut down cleanly with its system, parts, files and node; a computer copying files or installing a system is a
-  block Create may not move. The Mainframe, the Server Rack, the Mining Computer and the WAN Gateway ride whole, each
-  of their blocks holding on to the others, and come down working, each part still bound to the machine however the
-  contraption turned it, the computers switched off and a rack's bays too. A computer aboard a ship of Create Aeronautics keeps running in flight, and Wi-Fi reaches from where the ship flies
-  now, so a ship talks to the ground. With J's Industrial too, the industrial control cable reads Create's turning
-  blocks into the `create_kinetics` table (speed, stress, capacity, overstressed, and a Rotation Speed Controller's
+- Create, from 6.0.11 on the 6.0 line: a computer rides a contraption running, as if it were not carried,
+  on a bearing, a piston, a minecart or a train: its system, programs and open windows go on, it is used aboard as on
+  the ground, a monitor aboard shows its screen as it moves, and a whole network aboard works through its own cables
+  and power; a computer copying files or installing a system is a block Create may not move. The Mainframe, the Server
+  Rack, the Mining Computer and the WAN Gateway ride whole, each of their blocks holding on to the others, and come
+  down working, each part still bound to the machine however the contraption turned it. Wi-Fi reaches from where a
+  contraption is, or a ship of Create Aeronautics flies, so a train or a ship talks to the ground as it passes; a
+  computer aboard a ship keeps running in flight. With J's Industrial too, the industrial control cable reads Create's
+  turning blocks into the `create_kinetics` table (speed, stress, capacity, overstressed, and a Rotation Speed Controller's
   target speed), and `UPDATE create_kinetics SET target_speed = ...` sets the Rotation Speed Controllers its WHERE
   keeps. On another version of Create this work stays off, with a warning in the log.
 - Partitions and file systems: a disk holds a partition table, the Master Boot Record from the Vintage to

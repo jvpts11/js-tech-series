@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A kind of moving structure of another mod, a contraption or a ship of its own, as an adapter behind that mod's
@@ -41,5 +42,15 @@ public interface IForeignKind {
      */
     default boolean isMover(final Entity entity) {
         return false;
+    }
+
+    /**
+     * Where {@code mover}, one of these structures, has the origin of its own places {@code partialTick} of the way
+     * through this tick, turned as it turns them: the pose a structure of the kit riding it stands at, its pivot
+     * at that origin ({@link StructureRides}). Null for an entity not of this kind, and for a kind whose blocks stay
+     * in the world, which no structure of the kit has to ride.
+     */
+    default @Nullable StructurePose poseOf(final Entity mover, final float partialTick) {
+        return null;
     }
 }

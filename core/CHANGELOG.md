@@ -590,6 +590,13 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   where on the face it is drawn; `BundleShape.Spot` and `CableDrawing.spots` end a lone wire on that port.
   `ModelBuilder.adaptToMesh`, taken by `FormedShapes.declare`, and `FormedShapes.adaptsToMesh` say whether a formed
   model's blocks take its mesh's shapes. `NetworkNames` keeps the names players give their networks. Experimental.
+- Riding other mods' moving structures: J's Core's API is at version 109. `StructureRides` carries the blocks of
+  the series another mod's moving structure takes as a structure of the kit's riding it (`ride`, `again`, `left`,
+  `setDown`, `fall`, with `Carried` and `Landing`), moved by `RideMotion` where `IForeignKind.poseOf` and
+  `ForeignMovers.poseOf` say that one has its origin; `RideBook` keeps the riding structures of a dimension, and
+  `RidePlaceholderBlock` and its block entity stand in their places among the other mod's blocks.
+  `MovingStructure.rides` and `MovingStructureEntity.ridden` say which structure rides, and `StructureBlocksMovingEvent`
+  is posted just before blocks move together. Experimental.
 - What a multiblock asks as it forms: J's Core's API is at version 107. `MachineStructure.formsOnlyWhen` gives
   a multiblock a check its shape cannot make, asked as it forms and never again once formed, as a room that must be
   clear then and may fill afterwards; what it finds wrong shows as the shape's own failures do. Experimental.
@@ -1683,7 +1690,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   keeps, so a bearing or a ship's assembler never takes one out of it; a moving structure is never made of a ship's
   blocks; and a place aboard a ship is asked of the world where the ship has it. The work starts only on the versions
   of Create and Sable it is tested against, and says in the log when it is left off. Another mod tells the kit of its
-  own moving structures through `ForeignMovers`.
+  own moving structures through `ForeignMovers`. The blocks of J's Core and of the mods built on it that a contraption
+  takes ride it running, as a structure of the kit's in the yard standing where the contraption has them and drawn
+  with it: machines work, networks aboard work through their own cables and power, and Wi-Fi reaches from where the
+  contraption is. They are kept in the level's ride book, made again wherever the contraption comes back, and set down
+  exactly where Create lays its own blocks.
 - Vehicles as data: a vehicle is a kind, its seats, the places of its parts, its boot, its cargo tanks, its
   paints, its shapes and its key, and the parts fitted in it, engines, wheels, tanks, batteries, gearboxes, lights,
   horns, rotors and propellers; kinds, parts and fuels are declared by a mod or written by a data pack, with no code.

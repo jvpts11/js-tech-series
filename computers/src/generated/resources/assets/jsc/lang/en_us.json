@@ -5358,7 +5358,6 @@
   "jsc.crash.xp.contact": "Contact your system administrator or technical support group for further assistance.",
   "jsc.crash.xp.dump_begin": "Beginning dump of physical memory",
   "jsc.crash.xp.dump_done": "Physical memory dump complete.",
-  "jsc.create.carried_off": "Shut down: a Create contraption carried it here",
   "jsc.create.column.block": "Block",
   "jsc.create.column.overstressed": "Overstressed",
   "jsc.create.parameter.capacity": "Capacity",

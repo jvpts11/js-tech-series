@@ -18,6 +18,7 @@
   "block.jscore.lead_acid_battery_bank": "Lead-Acid Battery Bank",
   "block.jscore.light": "Light",
   "block.jscore.multipart": "Parts",
+  "block.jscore.ride_placeholder": "Ride placeholder",
   "block.jscore.smoke_detector": "Smoke Detector",
   "block.jscore.space_persistor": "Space Persistor",
   "block.jscore.sprinkler": "Sprinkler",

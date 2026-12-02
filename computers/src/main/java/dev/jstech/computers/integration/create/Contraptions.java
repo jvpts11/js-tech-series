@@ -8,35 +8,28 @@
 package dev.jstech.computers.integration.create;
 
 import dev.jstech.computers.JsComputers;
-import dev.jstech.computers.block.AbstractSmallComputerBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.core.bigblock.AbstractBigBlock;
 import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
-import java.util.HashSet;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * How J's Computers' machines ride Create's contraptions, whose blocks leave the world (computers/docs/design/
- * implementation.md, "Create"). A computer rides and comes down shut down cleanly, keeping everything, and stays off
- * where it is set down; one doing what it cannot lose, a copy or an install, is a block Create may not move. The big
- * machines (the Mainframe, the Server Rack, the Mining Computer and the WAN Gateway) ride whole: each of their blocks
- * holds on to the others, so a contraption that takes one takes them all, and each part turns its way to the origin
- * as the contraption turned it. A rack comes down with its bays switched off. It names no class of Create's.
+ * How J's Computers' machines ride Create's contraptions (computers/docs/design/implementation.md, "Create"). They ride
+ * running, as J's Core carries every block of the series a contraption takes, in its yard, standing where the
+ * contraption has them; here is what is the machines' own. One doing what it cannot lose, a copy or an install, is a
+ * block Create may not move. The big machines (the Mainframe, the Server Rack, the Mining Computer and the WAN Gateway)
+ * ride whole: each of their blocks holds on to the others, so a contraption that takes one takes them all. And where
+ * Create carries their blocks itself, as when there are more than the Core's structures may have, each part turns its
+ * way to the origin as the contraption turned it. It names no class of Create's.
  */
 public final class Contraptions {
-
-    /* The kinds of block entity a small computer keeps, any mod's, found once the game has registered them. */
-    private static volatile @Nullable Set<BlockEntityType<?>> computerKinds;
 
     private Contraptions() {
     }
@@ -61,36 +54,11 @@ public final class Contraptions {
     }
 
     /**
-     * Whether a contraption sets down a block entity of that kind through {@link #setDown}: a computer's, any mod's,
-     * or one of J's Computers' own, its big machines and their parts among them.
+     * Whether a block entity of that kind is one of J's Computers' own, whose big machines' parts turn their way to
+     * the origin as a contraption that carried them itself turned them.
      */
-    public static boolean setsDown(final BlockEntityType<?> kind) {
-        if (JsComputers.MODID.equals(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(kind).getNamespace())) {
-            return true;
-        }
-        Set<BlockEntityType<?>> known = computerKinds;
-        if (known == null) {
-            known = new HashSet<>();
-            for (final Block block : BuiltInRegistries.BLOCK) {
-                if (block instanceof AbstractSmallComputerBlock<?> computer) {
-                    known.add(computer.blockEntityType());
-                }
-            }
-            computerKinds = known;
-        }
-        return known.contains(kind);
-    }
-
-    /** A contraption set the block entity down where it stands now: a computer, or a rack's bays, come down off. */
-    public static void setDown(final BlockEntity block) {
-        if (!(block.getLevel() instanceof ServerLevel server)) {
-            return;
-        }
-        if (block instanceof AbstractComputerBlockEntity computer) {
-            computer.setDownByContraption(server);
-        } else if (block instanceof ServerRackBlockEntity rack) {
-            rack.setDownByContraption();
-        }
+    public static boolean turnsParts(final BlockEntityType<?> kind) {
+        return JsComputers.MODID.equals(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(kind).getNamespace());
     }
 
     /* The origin of the J's Computers big machine whose block stands at {@code pos}; none for any other block. */

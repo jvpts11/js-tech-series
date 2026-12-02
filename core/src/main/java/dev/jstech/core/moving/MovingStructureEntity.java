@@ -57,6 +57,9 @@ public final class MovingStructureEntity extends Entity {
             SynchedEntityData.defineId(MovingStructureEntity.class, EntityDataSerializers.BLOCK_POS);
     private static final EntityDataAccessor<Boolean> DATA_DECK_GRAVITY =
             SynchedEntityData.defineId(MovingStructureEntity.class, EntityDataSerializers.BOOLEAN);
+    /* The entity of another mod's moving structure it rides, by the id the players' games know it by; -1 for none. */
+    private static final EntityDataAccessor<Integer> DATA_RIDES =
+            SynchedEntityData.defineId(MovingStructureEntity.class, EntityDataSerializers.INT);
     private static final Logger LOGGER = CoreLogs.MOVING.logger();
 
     public MovingStructureEntity(final EntityType<? extends MovingStructureEntity> type, final Level level) {
@@ -90,6 +93,23 @@ public final class MovingStructureEntity extends Entity {
     /** Whether its structure pulls what stands in it towards its own floor, on both sides. */
     public boolean deckGravity() {
         return entityData.get(DATA_DECK_GRAVITY);
+    }
+
+    /**
+     * The entity of another mod's moving structure its structure rides ({@link StructureRides}), by its id in this
+     * level, on both sides: a player's game draws it where that one is drawn. -1 for one that rides none.
+     */
+    public int ridden() {
+        return entityData.get(DATA_RIDES);
+    }
+
+    /*
+     * A structure riding another mod's is kept in its level's ride book, not with the chunk it stands over: that one
+     * says when it is, and makes it again wherever it comes back into the level.
+     */
+    @Override
+    public boolean shouldBeSaved() {
+        return (structure == null || !structure.rides()) && super.shouldBeSaved();
     }
 
     /** The pivot its pose stands at, a place of the yard, as {@code {x, y, z}}, on both sides. */
@@ -306,6 +326,11 @@ public final class MovingStructureEntity extends Entity {
         entityData.set(DATA_MAX, new BlockPos(box.maxX(), box.maxY(), box.maxZ()));
     }
 
+    /* Tells the players' games the entity its structure rides, by its id in this level, after it changed. */
+    void rides(final int entityId) {
+        entityData.set(DATA_RIDES, entityId);
+    }
+
     /** Tells the players' games whether its structure pulls towards its own floor, after that changed. */
     void deckGravityChanged() {
         if (structure != null) {
@@ -341,6 +366,7 @@ public final class MovingStructureEntity extends Entity {
         builder.define(DATA_PIVOT_REST, new Vector3f());
         builder.define(DATA_MIN, BlockPos.ZERO);
         builder.define(DATA_MAX, BlockPos.ZERO);
+        builder.define(DATA_RIDES, -1);
         builder.define(DATA_DECK_GRAVITY, false);
     }
 

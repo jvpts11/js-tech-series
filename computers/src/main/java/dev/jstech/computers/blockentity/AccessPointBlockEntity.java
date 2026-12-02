@@ -19,7 +19,7 @@ import dev.jstech.core.energy.EnergyStore;
 import dev.jstech.core.energy.IEnergyPort;
 import dev.jstech.core.jstechseries.energy.JsEnergy;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
-import dev.jstech.core.moving.ForeignMovers;
+import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -149,9 +149,12 @@ public class AccessPointBlockEntity extends SyncedBlockEntity {
         return (int) Math.max(0L, Math.min(WHOLE_SIGNAL, Math.round(WHOLE_SIGNAL * (1.0 - distance / reach))));
     }
 
-    /** Where {@code pos} is in the world: a place aboard a moving ship, where the ship is now; any other, itself. */
+    /**
+     * Where {@code pos} is in the world: a place aboard a moving structure, J's Core's own or one riding a contraption
+     * or a ship of another mod, where the structure has it now; any other, itself.
+     */
     public static Vec3 inWorld(final Level level, final BlockPos pos) {
-        return ForeignMovers.inWorld(level, Vec3.atCenterOf(pos));
+        return MovingStructures.inWorld(level, Vec3.atCenterOf(pos));
     }
 
     /**

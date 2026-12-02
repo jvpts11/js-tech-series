@@ -118,13 +118,16 @@ integrations are decided when there is a concrete reason, always behind a guard.
 
 **Create**, behind a guard and isolated in an adapter like every optional mod:
 
-- **On Create's contraptions** (lifts, bearings, trains), whose blocks leave the world: a computer shuts down cleanly
-  when the contraption is assembled, as `shutdown` does, keeps everything, and stays off when it is taken apart. It
-  refuses to be assembled while it does what it cannot lose (a copy, an install, Operations under way on a Mainframe or
-  a server): the contraption doesn't assemble; Create says the block cannot be moved, and the computer's screens say
-  why. The big machines (the Mainframe, the Server Rack, the Mining Computer, the WAN Gateway) ride too: their parts
-  keep their origin relative to themselves and turn with the contraption, as they do on J's Core's moving
-  structures.
+- **On Create's contraptions** (lifts, bearings, trains), whose blocks leave the world: a computer rides running, as
+  if it were not carried. J's Core carries every block of the series a contraption takes in its yard, standing where
+  the contraption has it, so its system, programs and windows go on, a network aboard works through its own cables
+  and power, a monitor aboard shows its screen, and its Wi-Fi reaches from where the contraption is; set down, each
+  block comes down where Create lays its own, still running. Out of every player's reach, a train far away, it waits
+  as in a chunk not loaded, and goes on as the contraption comes back. It refuses to be assembled while it does what
+  it cannot lose (a copy, an install): the contraption doesn't assemble; Create says the block cannot be moved, and
+  the computer's screens say why. The big machines (the Mainframe, the Server Rack, the Mining Computer, the WAN
+  Gateway) ride whole and running: their parts keep their origin relative to themselves and turn with the
+  contraption, as they do on J's Core's moving structures.
 - **On Create Aeronautics' ships**, whose blocks stay real on Sable's sub-levels, the computers and the peripherals
   aboard keep working in flight.
 - **To the ground** a ship talks by wireless: an Access Point aboard reaches one on the ground within its reach, and a

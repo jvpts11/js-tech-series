@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.client.moving;
 
+import dev.jstech.core.moving.ForeignMovers;
 import dev.jstech.core.moving.IStructureBody;
 import dev.jstech.core.moving.MovingStructureEntity;
 import dev.jstech.core.moving.SendRate;
@@ -22,6 +23,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
@@ -170,6 +172,12 @@ public final class ClientStructure implements IStructureBody {
      * is drawn where its parent is drawn, at its place on it then, so the two never part between ticks.
      */
     public StructurePose drawnAt(final float partialTick) {
+        // Riding another mod's structure, it is drawn where that one is drawn this very frame.
+        final Entity ridden = ridden();
+        final StructurePose riding = ridden == null ? null : ForeignMovers.poseOf(ridden, partialTick);
+        if (riding != null && !landed) {
+            return riding;
+        }
         final ClientStructure holding = parent();
         if (holding != null && local != null && previousLocal != null) {
             final StructureFrame drawn = new StructureFrame(holding.drawnAt(partialTick), holding.pivotX(),
@@ -195,6 +203,12 @@ public final class ClientStructure implements IStructureBody {
     /** The structure holding it, as the player's game has it, or null. */
     public @Nullable ClientStructure parent() {
         return parentEntity < 0 ? null : ClientMovingStructures.byEntity(parentEntity);
+    }
+
+    /** The other mod's moving structure it rides, as the player's game has it, or null. */
+    public @Nullable Entity ridden() {
+        final int ridden = entity.ridden();
+        return ridden < 0 ? null : entity.level().getEntity(ridden);
     }
 
     /** How many structures hold it, one inside another: none for one held by none. */
@@ -302,6 +316,19 @@ public final class ClientStructure implements IStructureBody {
         previousFrame = frame;
         previousLocal = local;
         drawnFrom = drawnTo;
+        final Entity ridden = landed ? null : ridden();
+        final StructurePose riding = ridden == null ? null : ForeignMovers.poseOf(ridden, 1f);
+        if (riding != null) {
+            /*
+             * Riding another mod's structure, it stands where that one's entity stands this tick, not a little behind
+             * as the told poses are, so the two never part; what stands on it is where the game has it.
+             */
+            frame = new StructureFrame(riding, pivotX, pivotY, pivotZ);
+            worldBox = boxOf(frame);
+            previousRiders.clear();
+            riders.clear();
+            return;
+        }
         if (landed || told.isEmpty()) {
             return;
         }

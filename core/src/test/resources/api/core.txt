@@ -10097,6 +10097,7 @@ stable 4
 10 dev.jstech.core.moving.ForeignMovers  type final class
 10 dev.jstech.core.moving.ForeignMovers  static IForeignKind holding(Level, BlockPos)
 10 dev.jstech.core.moving.ForeignMovers  static List<ForeignMover> near(Level, AABB)
+109 dev.jstech.core.moving.ForeignMovers  static StructurePose poseOf(Entity, float)
 10 dev.jstech.core.moving.ForeignMovers  static Vec3 inWorld(Level, Vec3)
 10 dev.jstech.core.moving.ForeignMovers  static boolean any()
 10 dev.jstech.core.moving.ForeignMovers  static boolean goingIn(Level, AABB)
@@ -10107,6 +10108,7 @@ stable 4
 10 dev.jstech.core.moving.IForeignKind  abstract Vec3 inWorld(Level, Vec3)
 10 dev.jstech.core.moving.IForeignKind  abstract boolean holds(Level, BlockPos)
 10 dev.jstech.core.moving.IForeignKind  abstract void near(Level, AABB, Consumer<ForeignMover>)
+109 dev.jstech.core.moving.IForeignKind  default StructurePose poseOf(Entity, float)
 10 dev.jstech.core.moving.IForeignKind  default boolean isMover(Entity)
 10 dev.jstech.core.moving.IMovesWithStructures  type interface
 10 dev.jstech.core.moving.IMovesWithStructures  abstract void moved(BlockPos, BlockMove)
@@ -10173,6 +10175,7 @@ stable 4
 59 dev.jstech.core.moving.MovingStructure  boolean parts(StructureUuid)
 10 dev.jstech.core.moving.MovingStructure  boolean ready()
 10 dev.jstech.core.moving.MovingStructure  boolean resting()
+109 dev.jstech.core.moving.MovingStructure  boolean rides()
 10 dev.jstech.core.moving.MovingStructure  double pivotX()
 10 dev.jstech.core.moving.MovingStructure  double pivotY()
 10 dev.jstech.core.moving.MovingStructure  double pivotZ()
@@ -10206,9 +10209,11 @@ stable 4
 10 dev.jstech.core.moving.MovingStructureEntity  boolean isNoGravity()
 10 dev.jstech.core.moving.MovingStructureEntity  boolean isPickable()
 10 dev.jstech.core.moving.MovingStructureEntity  boolean isPushable()
+109 dev.jstech.core.moving.MovingStructureEntity  boolean shouldBeSaved()
 10 dev.jstech.core.moving.MovingStructureEntity  boolean shouldRenderAtSqrDistance(double)
 10 dev.jstech.core.moving.MovingStructureEntity  double[] pivot()
 10 dev.jstech.core.moving.MovingStructureEntity  int plot()
+109 dev.jstech.core.moving.MovingStructureEntity  int ridden()
 10 dev.jstech.core.moving.MovingStructureEntity  new(EntityType<? extends MovingStructureEntity>, Level)
 10 dev.jstech.core.moving.MovingStructureEntity  void kill()
 10 dev.jstech.core.moving.MovingStructureEntity  void lerpTo(double, double, double, float, float, int)
@@ -10309,6 +10314,25 @@ stable 4
 10 dev.jstech.core.moving.RailsMotion  static RailsMotion onRails(Level, StructurePose, Direction, double)
 10 dev.jstech.core.moving.RailsMotion  static final MapCodec<RailsMotion> CODEC
 10 dev.jstech.core.moving.RailsMotion  static final ResourceLocation TYPE
+109 dev.jstech.core.moving.RideBook  type record(Map<StructureUuid, CompoundTag> riders)
+109 dev.jstech.core.moving.RideBook  RideBook kept(StructureUuid, CompoundTag)
+109 dev.jstech.core.moving.RideBook  RideBook without(StructureUuid)
+109 dev.jstech.core.moving.RideBook  static final Codec<RideBook> CODEC
+109 dev.jstech.core.moving.RideBook  static final RideBook EMPTY
+109 dev.jstech.core.moving.RideMotion  type record(UUID mover) implements IStructureMotion
+109 dev.jstech.core.moving.RideMotion  ResourceLocation type()
+109 dev.jstech.core.moving.RideMotion  Step step(StructurePose, Context)
+109 dev.jstech.core.moving.RideMotion  boolean readsWorld()
+109 dev.jstech.core.moving.RideMotion  static final MapCodec<RideMotion> CODEC
+109 dev.jstech.core.moving.RideMotion  static final ResourceLocation TYPE
+109 dev.jstech.core.moving.RidePlaceholderBlock  type final class extends Block implements EntityBlock
+109 dev.jstech.core.moving.RidePlaceholderBlock  BlockEntity newBlockEntity(BlockPos, BlockState)
+109 dev.jstech.core.moving.RidePlaceholderBlock  new(Properties)
+109 dev.jstech.core.moving.RidePlaceholderBlockEntity  type final class extends BlockEntity
+109 dev.jstech.core.moving.RidePlaceholderBlockEntity  StructureUuid structure()
+109 dev.jstech.core.moving.RidePlaceholderBlockEntity  new(BlockPos, BlockState)
+109 dev.jstech.core.moving.RidePlaceholderBlockEntity  static CompoundTag keeping(StructureUuid)
+109 dev.jstech.core.moving.RidePlaceholderBlockEntity  static final String STRUCTURE
 10 dev.jstech.core.moving.SendRate  type final class
 10 dev.jstech.core.moving.SendRate  static final double NEAR
 10 dev.jstech.core.moving.SendRate  static final int LONGEST
@@ -10387,6 +10411,10 @@ stable 4
 10 dev.jstech.core.moving.StructureBlocksMovedEvent  type final class extends Event
 10 dev.jstech.core.moving.StructureBlocksMovedEvent  BlockMove move()
 10 dev.jstech.core.moving.StructureBlocksMovedEvent  new(BlockMove)
+109 dev.jstech.core.moving.StructureBlocksMovingEvent  type final class extends Event
+109 dev.jstech.core.moving.StructureBlocksMovingEvent  ServerLevel level()
+109 dev.jstech.core.moving.StructureBlocksMovingEvent  Set<BlockPos> places()
+109 dev.jstech.core.moving.StructureBlocksMovingEvent  new(ServerLevel, Set<BlockPos>)
 10 dev.jstech.core.moving.StructureClientHooks  type final class
 10 dev.jstech.core.moving.StructureClientHooks  static IHooks get()
 10 dev.jstech.core.moving.StructureClientHooks  static void set(IHooks)
@@ -10577,6 +10605,21 @@ stable 4
 10 dev.jstech.core.moving.StructureResult  boolean ok()
 10 dev.jstech.core.moving.StructureResult  static StructureResult done(MovingStructure, int)
 10 dev.jstech.core.moving.StructureResult  static StructureResult refused(Text)
+109 dev.jstech.core.moving.StructureRides  type final class
+109 dev.jstech.core.moving.StructureRides  static Optional<StructureUuid> ride(ServerLevel, Entity, List<Carried>)
+109 dev.jstech.core.moving.StructureRides  static boolean kept(ServerLevel, StructureUuid)
+109 dev.jstech.core.moving.StructureRides  static final BlockEntry<RidePlaceholderBlock> PLACEHOLDER
+109 dev.jstech.core.moving.StructureRides  static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RidePlaceholderBlockEntity>> PLACEHOLDER_ENTITY
+109 dev.jstech.core.moving.StructureRides  static void again(ServerLevel, Entity, StructureUuid)
+109 dev.jstech.core.moving.StructureRides  static void fall(ServerLevel, StructureUuid)
+109 dev.jstech.core.moving.StructureRides  static void left(ServerLevel, StructureUuid)
+109 dev.jstech.core.moving.StructureRides  static void listen()
+109 dev.jstech.core.moving.StructureRides  static void setDown(ServerLevel, StructureUuid, Landing)
+109 dev.jstech.core.moving.StructureRides.Carried  type record(BlockPos was, BlockPos place, BlockState state, CompoundTag kept)
+109 dev.jstech.core.moving.StructureRides.Landing  type interface
+109 dev.jstech.core.moving.StructureRides.Landing  abstract BlockPos where(BlockPos)
+109 dev.jstech.core.moving.StructureRides.Landing  abstract BlockState turned(BlockState)
+109 dev.jstech.core.moving.StructureRides.Landing  abstract Rotation rotation()
 10 dev.jstech.core.moving.StructureSeatEntity  type final class extends Entity
 10 dev.jstech.core.moving.StructureSeatEntity  BlockPos seat()
 20 dev.jstech.core.moving.StructureSeatEntity  Direction lyingHead()

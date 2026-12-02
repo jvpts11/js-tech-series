@@ -723,6 +723,13 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   where on the face it is drawn; `BundleShape.Spot` and `CableDrawing.spots` end a lone wire on that port.
   `ModelBuilder.adaptToMesh`, taken by `FormedShapes.declare`, and `FormedShapes.adaptsToMesh` say whether a formed
   model's blocks take its mesh's shapes. `NetworkNames` keeps the names players give their networks. Experimental.
+- (Core) Riding other mods' moving structures: J's Core's API is at version 109. `StructureRides` carries the blocks of
+  the series another mod's moving structure takes as a structure of the kit's riding it (`ride`, `again`, `left`,
+  `setDown`, `fall`, with `Carried` and `Landing`), moved by `RideMotion` where `IForeignKind.poseOf` and
+  `ForeignMovers.poseOf` say that one has its origin; `RideBook` keeps the riding structures of a dimension, and
+  `RidePlaceholderBlock` and its block entity stand in their places among the other mod's blocks.
+  `MovingStructure.rides` and `MovingStructureEntity.ridden` say which structure rides, and `StructureBlocksMovingEvent`
+  is posted just before blocks move together. Experimental.
 - (Core) What a multiblock asks as it forms: J's Core's API is at version 107. `MachineStructure.formsOnlyWhen` gives
   a multiblock a check its shape cannot make, asked as it forms and never again once formed, as a room that must be
   clear then and may fill afterwards; what it finds wrong shows as the shape's own failures do. Experimental.
@@ -1968,7 +1975,11 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   keeps, so a bearing or a ship's assembler never takes one out of it; a moving structure is never made of a ship's
   blocks; and a place aboard a ship is asked of the world where the ship has it. The work starts only on the versions
   of Create and Sable it is tested against, and says in the log when it is left off. Another mod tells the kit of its
-  own moving structures through `ForeignMovers`.
+  own moving structures through `ForeignMovers`. The blocks of J's Core and of the mods built on it that a contraption
+  takes ride it running, as a structure of the kit's in the yard standing where the contraption has them and drawn
+  with it: machines work, networks aboard work through their own cables and power, and Wi-Fi reaches from where the
+  contraption is. They are kept in the level's ride book, made again wherever the contraption comes back, and set down
+  exactly where Create lays its own blocks.
 - (Core) Vehicles as data: a vehicle is a kind, its seats, the places of its parts, its boot, its cargo tanks, its
   paints, its shapes and its key, and the parts fitted in it, engines, wheels, tanks, batteries, gearboxes, lights,
   horns, rotors and propellers; kinds, parts and fuels are declared by a mod or written by a data pack, with no code.
@@ -4312,13 +4323,15 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   window shows the item at work, the queue and the output. The Crypto Wallet's Print tab chooses the printer and the
   copies from the server's price list, and its Auto print prints one item by itself whenever the balance passes what
   the wallet keeps by its price.
-- (Computers) Create, from 6.0.11 on the 6.0 line: a contraption carries a small computer and sets it down switched
-  off, shut down cleanly with its system, parts, files and node; a computer copying files or installing a system is a
-  block Create may not move. The Mainframe, the Server Rack, the Mining Computer and the WAN Gateway ride whole, each
-  of their blocks holding on to the others, and come down working, each part still bound to the machine however the
-  contraption turned it, the computers switched off and a rack's bays too. A computer aboard a ship of Create Aeronautics keeps running in flight, and Wi-Fi reaches from where the ship flies
-  now, so a ship talks to the ground. With J's Industrial too, the industrial control cable reads Create's turning
-  blocks into the `create_kinetics` table (speed, stress, capacity, overstressed, and a Rotation Speed Controller's
+- (Computers) Create, from 6.0.11 on the 6.0 line: a computer rides a contraption running, as if it were not carried,
+  on a bearing, a piston, a minecart or a train: its system, programs and open windows go on, it is used aboard as on
+  the ground, a monitor aboard shows its screen as it moves, and a whole network aboard works through its own cables
+  and power; a computer copying files or installing a system is a block Create may not move. The Mainframe, the Server
+  Rack, the Mining Computer and the WAN Gateway ride whole, each of their blocks holding on to the others, and come
+  down working, each part still bound to the machine however the contraption turned it. Wi-Fi reaches from where a
+  contraption is, or a ship of Create Aeronautics flies, so a train or a ship talks to the ground as it passes; a
+  computer aboard a ship keeps running in flight. With J's Industrial too, the industrial control cable reads Create's
+  turning blocks into the `create_kinetics` table (speed, stress, capacity, overstressed, and a Rotation Speed Controller's
   target speed), and `UPDATE create_kinetics SET target_speed = ...` sets the Rotation Speed Controllers its WHERE
   keeps. On another version of Create this work stays off, with a warning in the log.
 - (Computers) Partitions and file systems: a disk holds a partition table, the Master Boot Record from the Vintage to

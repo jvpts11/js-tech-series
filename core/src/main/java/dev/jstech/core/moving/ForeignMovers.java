@@ -91,6 +91,20 @@ public final class ForeignMovers {
         return false;
     }
 
+    /**
+     * Where {@code mover}, a moving structure of another mod, has the origin of its own places {@code partialTick} of
+     * the way through this tick, as its kind says ({@link IForeignKind#poseOf}); null when no kind knows it.
+     */
+    public static @Nullable StructurePose poseOf(final Entity mover, final float partialTick) {
+        for (final IForeignKind kind : KINDS) {
+            final StructurePose pose = kind.poseOf(mover, partialTick);
+            if (pose != null) {
+                return pose;
+            }
+        }
+        return null;
+    }
+
     /** Where {@code place} is in the world now: a place of another mod's region where its structure has it. */
     public static Vec3 inWorld(final Level level, final Vec3 place) {
         for (final IForeignKind kind : KINDS) {

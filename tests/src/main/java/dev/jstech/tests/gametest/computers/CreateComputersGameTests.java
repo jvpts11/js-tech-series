@@ -22,6 +22,9 @@ import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
 import dev.jstech.core.integration.sable.SableIntegration;
 import dev.jstech.core.moving.ForeignMover;
 import dev.jstech.core.moving.ForeignMovers;
+import dev.jstech.core.moving.IStructureBody;
+import dev.jstech.core.moving.MovingStructure;
+import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.region.Box;
 import dev.jstech.core.uuid.NodeUuid;
 import dev.jstech.tests.JsTests;
@@ -53,6 +56,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -60,12 +64,13 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * J's Computers with Create (computers/docs/design/implementation.md, "Create"): the work is on exactly when Create
- * is; a bearing's contraption carries a running computer and sets it down switched off, keeping its system, its parts
- * and its node, while a running computer beside it is only asked and goes on running; a computer installing a system
- * stays where it is, so the bearing does not assemble; a big machine rides whole, comes down switched off and each of
- * its parts still finds its origin, however the bearing turned it; and, with Sable, a
- * computer aboard a sub-level goes on running and joins the network by Wi-Fi from where the sub-level stands. Each
+ * J's Computers with Create (computers/docs/CREATE.md): the work is on exactly when Create is; a bearing's contraption
+ * carries a running computer running, in the yard, and sets it down still running, with its system, its parts and its
+ * node, while a running computer beside it is only asked and goes on running; a computer installing a system stays
+ * where it is, so the bearing does not assemble; a big machine rides whole and running, and each of its parts still
+ * finds its origin however the bearing turned it; a computer aboard joins the ground's network by Wi-Fi from where the
+ * contraption has it; and, with Sable, a computer aboard a sub-level goes on running and joins the network by Wi-Fi
+ * from where the sub-level stands. Each
  * test with a mod absent checks only that the work is off; run them with {@code -PwithCreate}, and with
  * {@code -PwithSable} for the ship. The classes of the mods are reached only from the nested classes, which load only
  * when their mod is present.
@@ -101,7 +106,7 @@ public final class CreateComputersGameTests {
     }
 
     @GameTest(template = ARENA, timeoutTicks = 400)
-    public static void contraption_carriesAComputerAndSetsItDownSwitchedOff(final GameTestHelper helper) {
+    public static void contraption_carriesAComputerRunningAndSetsItDownRunning(final GameTestHelper helper) {
         if (!create()) {
             helper.assertFalse(CreateComputers.on(), "without Create the work is off");
             helper.succeed();
@@ -117,10 +122,21 @@ public final class CreateComputersGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(WithCreate.isContraption(helper, BEARING),
                         "the bearing, turned, takes the computer into its contraption"))
+                .thenWaitUntil(() -> helper.assertTrue(riding(helper, PersonalComputerBlockEntity.class) != null,
+                        "the computer rides it, running in the yard"))
                 .thenExecute(() -> {
-                    helper.assertTrue(helper.getBlockState(ON_THE_BEARING).isAir(), "the computer rides it");
+                    helper.assertTrue(helper.getBlockState(ON_THE_BEARING).isAir(), "it is no longer in the world");
+                    final PersonalComputerBlockEntity riding = riding(helper, PersonalComputerBlockEntity.class);
+                    helper.assertTrue(riding.isManualOn() && !riding.needsPost() && !riding.booting(),
+                            "it goes on running as it turns, its system up");
+                    helper.assertTrue(node.equals(riding.nodeUuid()), "as the same node: " + riding.nodeUuid());
                     helper.assertTrue(helper.getBlockEntity(BESIDE) == beside && beside.isManualOn(),
                             "the one beside, only asked, stays where it is and goes on running");
+                })
+                .thenIdle(10)
+                .thenExecute(() -> {
+                    helper.assertTrue(riding(helper, PersonalComputerBlockEntity.class).isManualOn(),
+                            "still running a moment later");
                     // Stopped, the bearing sets down what it turned.
                     helper.setBlock(BEARING.below(), Blocks.AIR);
                 })
@@ -130,7 +146,7 @@ public final class CreateComputersGameTests {
                 .thenIdle(5)
                 .thenExecute(() -> {
                     final PersonalComputerBlockEntity set = helper.getBlockEntity(ON_THE_BEARING);
-                    helper.assertFalse(set.isManualOn(), "it comes down switched off, and stays off");
+                    helper.assertTrue(set.isManualOn() && !set.needsPost(), "it comes down still running");
                     helper.assertTrue(set.installedOs() != null, "with its system");
                     helper.assertFalse(set.getHardware().getStackInSlot(PersonalComputerBlockEntity.MOTHERBOARD_SLOT)
                             .isEmpty(), "its parts");
@@ -191,6 +207,8 @@ public final class CreateComputersGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(WithCreate.isContraption(helper, BEARING),
                         "the bearing, turned, takes the Mainframe into its contraption"))
+                .thenWaitUntil(() -> helper.assertTrue(riding(helper, MainframeBlockEntity.class) != null
+                        && riding(helper, MainframeBlockEntity.class).isManualOn(), "it rides, running in the yard"))
                 .thenExecute(() -> {
                     for (final BlockPos cell : MainframeStructure.allPositions(origin, Direction.NORTH)) {
                         helper.assertTrue(level.getBlockState(cell).isAir(), "every block of it rides: " + cell);
@@ -210,13 +228,55 @@ public final class CreateComputersGameTests {
                         helper.assertTrue(level.getBlockState(cell).getValue(HorizontalDirectionalBlock.FACING)
                                 == facing, "and faces as it does: " + cell);
                     }
-                    helper.assertFalse(set.isManualOn(), "it comes down switched off");
+                    helper.assertTrue(set.isManualOn(), "it comes down still running");
                     level.destroyBlock(parts.get(0), false);
                     for (final BlockPos cell : MainframeStructure.allPositions(origin, facing)) {
                         helper.assertTrue(level.getBlockState(cell).isAir(), "broken at a part, it goes whole: "
                                 + cell);
                     }
                 })
+                .thenSucceed();
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = 800)
+    public static void contraption_aComputerAboardJoinsByWiFiFromWhereItIs(final GameTestHelper helper) {
+        if (!create()) {
+            helper.assertFalse(CreateComputers.on(), "without Create the work is off");
+            helper.succeed();
+            return;
+        }
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final MainframeBlockEntity mainframe = world.placeRunningMainframe(MAINFRAME);
+        world.setBlock(new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        world.setBlock(new BlockPos(3, 2, 2), ComputingModule.PERSONAL_ROUTER.get());
+        world.setBlock(new BlockPos(4, 2, 2), ComputingModule.ETHERNET_CABLE);
+        helper.setBlock(ACCESS_POINT, ComputingModule.STANDARD_ACCESS_POINT.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.EAST)
+                .setValue(AccessPointBlock.MOUNT, AccessPointMount.DESK));
+        final PersonalComputerBlockEntity carried = world.placeRunningPersonalComputer(ON_THE_BEARING);
+        carried.getHardware().setStackInSlot(CARD_SLOT, new ItemStack(ComputingModule.WIFI_CARD_STANDARD.get()));
+        WithCreate.motor(helper, BEARING.below());
+        WithCreate.bearing(helper, BEARING);
+        final ServerLevel level = helper.getLevel();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(riding(helper, PersonalComputerBlockEntity.class) != null,
+                        "the computer rides the bearing's contraption"))
+                // Its player picks the ground's Wi-Fi once, as on its system's network icon.
+                .thenWaitUntil(() -> helper.assertTrue(mainframe.networkUuid() != null && TestWifi.pick(level,
+                        riding(helper, PersonalComputerBlockEntity.class), mainframe.networkUuid()),
+                        "its player picks the ground's Wi-Fi"))
+                .thenWaitUntil(() -> {
+                    final PersonalComputerBlockEntity riding = riding(helper, PersonalComputerBlockEntity.class);
+                    helper.assertTrue(mainframe.networkUuid().equals(riding.networkUuid())
+                            && riding.wirelessLink(level) != null,
+                            "and joins the ground's network by Wi-Fi, reached from where the contraption has it");
+                })
+                .thenExecute(() -> helper.setBlock(BEARING.below(), Blocks.AIR))
+                .thenWaitUntil(() -> helper.assertTrue(level.getBlockEntity(helper.absolutePos(ON_THE_BEARING))
+                        instanceof PersonalComputerBlockEntity set && set.isManualOn()
+                        && mainframe.networkUuid().equals(set.networkUuid()),
+                        "set down, it runs on, still on the network"))
+                .thenExecute(() -> helper.setBlock(BEARING, Blocks.AIR))
                 .thenSucceed();
     }
 
@@ -277,6 +337,27 @@ public final class CreateComputersGameTests {
 
     private static boolean sable() {
         return "present".equals(System.getProperty("jsc.gametests.sable"));
+    }
+
+    /*
+     * The block entity of {@code kind} riding a contraption round the arena, among the blocks of its structure in the
+     * yard; null until one is made and ready.
+     */
+    @Nullable
+    private static <T extends BlockEntity> T riding(final GameTestHelper helper, final Class<T> kind) {
+        for (final IStructureBody body : MovingStructures.near(helper.getLevel(), helper.getBounds().inflate(4))) {
+            if (!(body instanceof MovingStructure structure) || !structure.rides() || !structure.ready()) {
+                continue;
+            }
+            final Box box = structure.bounds();
+            for (final BlockPos at : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(),
+                    box.maxY(), box.maxZ())) {
+                if (kind.isInstance(helper.getLevel().getBlockEntity(at))) {
+                    return kind.cast(helper.getLevel().getBlockEntity(at));
+                }
+            }
+        }
+        return null;
     }
 
     /* The computer aboard the one sub-level of the arena, where its plot keeps it; null until it is met. */

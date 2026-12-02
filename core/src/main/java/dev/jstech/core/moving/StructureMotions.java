@@ -46,6 +46,7 @@ public final class StructureMotions {
         register(FaceMotion.TYPE, FaceMotion.CODEC);
         register(RailsMotion.TYPE, RailsMotion.CODEC);
         register(PhysicsMotion.TYPE, PhysicsMotion.CODEC);
+        register(RideMotion.TYPE, RideMotion.CODEC);
     }
 
     private StructureMotions() {

@@ -758,6 +758,7 @@ With either mod installed, the kit's structures and theirs share the world this 
 | One meets a structure of the kit's | no: Create's contraptions meet no other mod's moving blocks | no: Sable's physics meets only the world and its own |
 | Blocks a structure of the kit's keeps | Create moves none of them, so a bearing, a piston or an assembler built on Create's contraptions never takes a block out of one | Sable's assembly is built on Create's contraptions, so it takes none of them either |
 | Their blocks | the kit takes none of a contraption's blocks, which are in no place of the world | the kit makes no structure of a block of Sable's plots, and says so (`jscore.moving.refused.foreign`) |
+| Blocks of the series a contraption takes | ride it running, in a structure of the kit's, as the next section says | stay real on the sub-level, where they run as on the ground |
 | A place of theirs | | `MovingStructures.inWorld` gives where Sable has a place of a plot in the world, as it does for the yard |
 
 A structure resting on one of theirs stays awake while that one moves, since nothing of the other mod tells it when it
@@ -782,6 +783,39 @@ frame, the box of its blocks, what reads them, how fast it goes and turns), the 
 The tests of this layer run with the mods: `-PwithCreate`, `-PwithSable` (Create beside it), and `-PwithAeronautics`
 (both, and Create Aeronautics) on `runGameTestServer`, `runClient` or `runServer`. None of the three is ever shipped
 with the series: they are development dependencies, there only to test against.
+
+### Riding another mod's structures
+
+*Added 2026-12-02.*
+
+A Create contraption takes its blocks out of the world while it moves. The blocks of J's Core, and of every mod built on
+it, that a contraption takes ride it **running**: as it comes into a level they go into a plot of the yard as a
+structure of the kit's, and stand each tick where the contraption has them, so a machine aboard works, a network aboard
+works through its own cables and power, and a computer's Wi-Fi reaches from where the contraption is. A player sees
+them where the contraption is drawn, in the same frame, and uses them there as any block aboard. The contraption keeps
+an invisible placeholder in place of each (`jscore:ride_placeholder`), and what Create would have mounted from them for
+its own storage is left with them. When Create sets the contraption down, each block comes down exactly where and as
+Create lays its own, still running; a block whose place is taken drops there, as Create drops its own.
+
+A riding structure is not saved with the chunk it stands over: the level's ride book keeps it, and it is made again
+wherever the contraption comes back into the level, from a chunk loading or from a train's run out of the players'
+reach, in this dimension or another. While the contraption is away its blocks wait, as a machine waits in a chunk that
+is not loaded. A contraption killed with its blocks sets them down on the grid where they stand, or drops them where
+it cannot. A riding structure is moved by nothing else: no push, no physics, no other rule.
+
+Another mod's adapter carries the series' blocks the same way through `StructureRides`, with its kind's
+`IForeignKind.poseOf`, where that mod has the origin of its own places at a moment of a tick:
+
+| Call | When |
+| --- | --- |
+| `StructureRides.ride(level, mover, blocks)` | its structure came into a level carrying blocks of the series: they ride it from the end of the tick; it keeps a placeholder of the answered id in place of each |
+| `StructureRides.again(level, mover, id)` | it came into a level again, carrying placeholders of `id` |
+| `StructureRides.left(level, id)` | it left the level without being set down |
+| `StructureRides.setDown(level, id, landing)` | it was set down: `landing` says where and as what each block lands |
+| `StructureRides.fall(level, id)` | it was taken away for good, with nothing set down |
+
+`StructureBlocksMovingEvent` is posted just before blocks move together, as `StructureBlocksMovedEvent` is after: a mod
+with work under way tied to where a block stands finishes it there first.
 
 ## Finding structures
 

@@ -762,6 +762,33 @@ public final class MovingStructure implements IStructureBody {
         StructureSync.forget(this);
     }
 
+    /**
+     * Whether it rides another mod's moving structure ({@link RideMotion}): it stands where that one has it, nothing
+     * else moves it, and it is kept in its level's ride book, not with the world's chunks ({@link StructureRides}).
+     */
+    public boolean rides() {
+        return motion instanceof RideMotion;
+    }
+
+    /*
+     * Stands it at {@code pose} before its entity is in a level: as it is made again where the structure it rides is
+     * now, not where it stood when that one went away.
+     */
+    void standAt(final StructurePose pose) {
+        frame = new StructureFrame(pose, pivotX, pivotY, pivotZ);
+        previousFrame = frame;
+        worldBox = boxOf(frame, bounds);
+        entity.follow(frame);
+    }
+
+    /* Rides {@code mover} from now on, the entity its player's game knows as {@code entityId}. */
+    void rideOn(final UUID mover, final int entityId) {
+        if (!(motion instanceof RideMotion riding) || !riding.mover().equals(mover)) {
+            move(new RideMotion(mover));
+        }
+        entity.rides(entityId);
+    }
+
     /** Whether it keeps the world's chunks under it loaded, for a chunk loader aboard. */
     public boolean keepsItsPlace() {
         return keeping.keeping();
@@ -795,8 +822,11 @@ public final class MovingStructure implements IStructureBody {
         if (!parting) {
             StructureMounts.anchorChanged(this, at, !is);
         }
-        if (was && !parting) {
-            // The blocks beside one lost are looked at next tick: they may no longer be joined.
+        if (was && !parting && !rides()) {
+            /*
+             * The blocks beside one lost are looked at next tick: they may no longer be joined. A structure riding
+             * another mod's is joined through that one's blocks, which are not in its plot, so it never comes apart.
+             */
             for (final Direction side : Direction.values()) {
                 splitSeeds.add(BlockPos.asLong(at.getX() + side.getStepX(), at.getY() + side.getStepY(),
                         at.getZ() + side.getStepZ()));
