@@ -15,6 +15,7 @@ import dev.jstech.core.cable.FlowSight;
 import dev.jstech.core.cable.Wire;
 import dev.jstech.core.cable.WireFlow;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.moving.StructureAim;
 import dev.jstech.core.format.UnitFormatter;
 import dev.jstech.core.grid.GridKind;
 import dev.jstech.core.material.Materials;
@@ -102,7 +103,8 @@ public final class FlowSightClient {
             return;
         }
         final WireFlow flow = cable.flow(wire.slot());
-        final Direction face = CableEnds.facing(hit.getBlockPos(), hit.getLocation(), hit.getDirection());
+        final Direction face = CableEnds.facing(hit.getBlockPos(), StructureAim.onBlock(hit).getLocation(),
+                hit.getDirection());
         final Optional<Text> name = flow.isEmpty() ? Optional.empty() : nameOf(wire.type().grid(), flow.what());
         final String first = name.map(what -> GameText.resolve(FlowSight.FLOW.with(what,
                 EndTexts.face(flow.toward()).text(), amount(wire.type().grid(), flow.perTick()))))

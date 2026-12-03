@@ -17,6 +17,7 @@ import dev.jstech.core.client.model.kit.KitRenderer;
 import dev.jstech.core.model.IAnimationListener;
 import dev.jstech.core.model.ModelDefinition;
 import dev.jstech.core.model.ModelPose;
+import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.multiblock.Orientation;
 import dev.jstech.core.multiblock.shape.CellSpace;
 import dev.jstech.core.multiblock.shape.FormedDoors;
@@ -139,7 +140,10 @@ public final class ShipPartsRenderer {
             KitRenderer.draw(instance, ModelDefinition.Variant.NONE, owner, poses, buffers, light, overlay, null,
                     owner.getLevel(), true);
             if (cabin.isPresent()) {
-                final double distance = eye.distanceToSqr(Vec3.atCenterOf(owner.getBlockPos()).add(0, 0, part.z()));
+                // A ship in flight has its cabins where the ship stands in the world now.
+                final Vec3 cabinAt = Vec3.atCenterOf(owner.getBlockPos()).add(0, 0, part.z());
+                final double distance = eye.distanceToSqr(owner.getLevel() == null ? cabinAt
+                        : MovingStructures.inWorld(owner.getLevel(), cabinAt));
                 ShipCabinRenderer.draw(owner, name, instance, cabin.get(), readings,
                         part.model().getPath().contains(BLACK_DIALS), poses, buffers, light, distance);
             }

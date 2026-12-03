@@ -8,6 +8,7 @@
 package dev.jstech.core.client.live;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.jstech.core.client.moving.StructureAim;
 import dev.jstech.core.live.ScreenFace;
 import dev.jstech.core.live.ScreenTouchPayload;
 import dev.jstech.core.live.ScreenTouches;
@@ -87,7 +88,8 @@ public final class ScreenTouchClient {
         final BlockPos pos = hit.getBlockPos();
         final Direction face = hit.getDirection();
         return ScreenTouches.at(minecraft.level.getBlockState(pos), face).flatMap(touch -> {
-            final Vec3 local = hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
+            // Aboard a moving structure the place on the screen is read in the yard's places, where its block stands.
+            final Vec3 local = StructureAim.onBlock(hit).getLocation().subtract(pos.getX(), pos.getY(), pos.getZ());
             final double[] point = ScreenFace.point(ScreenTouches.sideOf(face), local.x, local.y, local.z);
             return ScreenFace.pixel(touch.area(), point).map(pixel -> new Pointed(pos, face, pixel[0], pixel[1],
                     touch.area()));

@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.live;
 
+import dev.jstech.core.moving.MovingStructures;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -15,6 +16,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What one thing in the world shows, sent to the players near enough to see it, and only when it changes.
@@ -43,18 +45,17 @@ public final class LiveFeed<T> {
 
     /**
      * Sends what the thing at {@code at} shows to every player near who does not have it yet: {@code describe} works
-     * it out, at most once and only with somebody near, and {@code send} sends it to one player.
+     * it out, at most once and only with somebody near, and {@code send} sends it to one player. A thing aboard a
+     * moving structure is seen from where the structure has it in the world now.
      */
     public void tick(final ServerLevel level, final BlockPos at, final Supplier<T> describe,
                      final BiConsumer<ServerPlayer, T> send) {
-        final double x = at.getX() + 0.5;
-        final double y = at.getY() + 0.5;
-        final double z = at.getZ() + 0.5;
+        final Vec3 seen = MovingStructures.inWorld(level, Vec3.atCenterOf(at));
         T now = null;
         boolean anyNear = false;
         for (final ServerPlayer player : level.players()) {
             final UUID id = player.getUUID();
-            if (player.distanceToSqr(x, y, z) > reachSquared) {
+            if (player.distanceToSqr(seen) > reachSquared) {
                 sent.remove(id);
                 continue;
             }

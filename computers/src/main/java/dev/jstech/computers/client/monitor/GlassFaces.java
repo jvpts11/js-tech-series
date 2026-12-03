@@ -16,6 +16,7 @@ import dev.jstech.computers.monitor.IMonitorPicture;
 import dev.jstech.core.client.live.LiveScreen;
 import dev.jstech.core.client.live.LiveScreens;
 import dev.jstech.core.live.LiveRate;
+import dev.jstech.core.moving.MovingStructures;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -44,8 +45,10 @@ public final class GlassFaces {
      */
     public static void draw(final BlockPos pos, final CaseGlass glass, final PoseStack pose,
                             final MultiBufferSource buffers) {
-        final Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        final double distance = eye.distanceToSqr(Vec3.atCenterOf(pos));
+        final Minecraft game = Minecraft.getInstance();
+        final Vec3 eye = game.gameRenderer.getMainCamera().getPosition();
+        // A machine aboard a moving structure is seen where the structure has it in the world now.
+        final double distance = eye.distanceToSqr(MovingStructures.inWorld(game.level, Vec3.atCenterOf(pos)));
         if (!LiveRate.shows(distance)) {
             return;
         }

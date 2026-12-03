@@ -19,6 +19,7 @@ import dev.jstech.core.developer.mcp.McpTools;
 import dev.jstech.core.developer.mcp.PairedClients;
 import dev.jstech.core.client.moving.ClientMovingStructures;
 import dev.jstech.core.client.moving.ClientStructure;
+import dev.jstech.core.client.moving.StructureAim;
 import dev.jstech.core.moving.MovingStructure;
 import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.moving.StructureSeatEntity;
@@ -155,8 +156,9 @@ public final class ShipSeatClientTests {
         // Its back stands up into the block over the seat: aimed at there, it is the seat that is used.
         ctx.then(SETTLE, () -> {
             ctx.assertTrue(ctx.mc().hitResult instanceof BlockHitResult hit && (hit.getBlockPos().equals(seat[0])
-                    || FormedPieceUses.worksBy(ctx.mc().level, hit.getBlockPos(), hit.getLocation())
-                    .filter(seat[0]::equals).isPresent()), "from the cockpit, the player aims at the seat: "
+                    || FormedPieceUses.worksBy(ctx.mc().level, hit.getBlockPos(),
+                    StructureAim.onBlock(hit).getLocation()).filter(seat[0]::equals).isPresent()),
+                    "from the cockpit, the player aims at the seat: "
                     + ctx.mc().hitResult);
             // What an agent is told of it: the cockpit's seat by name, the box round it, and the ship it is aboard.
             final JsonObject looked = PlaySeeing.lookedAtBlock(ctx.mc(), ctx.player()).orElseThrow();

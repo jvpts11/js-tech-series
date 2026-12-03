@@ -12,6 +12,7 @@ import dev.jstech.computers.operation.DataHandoff;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
+import dev.jstech.core.moving.MovingStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -91,7 +92,8 @@ public final class TerminalHosts {
      */
     public static IComputerTerminalHost niHost(
             final ServerPlayer player, final ServerLevel level, final BlockPos hostPos, final BlockPos monitorPos) {
-        if (player.distanceToSqr(Vec3.atCenterOf(monitorPos)) > 64.0) {
+        // A monitor aboard a moving structure is where the structure has it in the world now.
+        if (player.distanceToSqr(MovingStructures.inWorld(level, Vec3.atCenterOf(monitorPos))) > 64.0) {
             return null;
         }
         if (!(level.getBlockEntity(hostPos)

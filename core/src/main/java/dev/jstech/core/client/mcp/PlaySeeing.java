@@ -16,6 +16,7 @@ import dev.jstech.core.agent.AgentReadings;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.data.IDataScreen;
 import dev.jstech.core.client.gui.screen.ShownPart;
+import dev.jstech.core.client.moving.StructureAim;
 import dev.jstech.core.developer.mcp.McpCall;
 import dev.jstech.core.developer.mcp.McpPermission;
 import dev.jstech.core.developer.mcp.McpResult;
@@ -67,8 +68,6 @@ public final class PlaySeeing {
     private static final int MOST_RADIUS = 8;
     /* How far inside the face met a hit aboard a moving structure is read, for the world's block it stands in. */
     private static final double INSIDE = 0.01;
-    /* Within this of its block's middle, squared, the point a hit met is in that block's own space. */
-    private static final double NEAR_ITS_PLACE = 4.0;
     private static final int MOST_BLOCKS = 4_000;
     private static final int MOST_LINES = 300;
     private static final int PICTURE_WIDTH = 960;
@@ -159,18 +158,14 @@ public final class PlaySeeing {
         final IStructureBody body = LevelMovingStructures.anyLoaded() ? LevelMovingStructures.of(level)
                 .atYard(pos.getX(), pos.getZ()) : null;
         final StructureFrame frame = body == null ? null : body.aimFrame();
-        // Aboard a moving structure the hit is the block's place in its yard, and the point met in the yard's space
-        // or the world's, as the aim found it: the one near the place is the yard's.
-        final Vec3 met = hit.getLocation();
-        final boolean metInYard = frame != null && met.distanceToSqr(Vec3.atCenterOf(pos)) < NEAR_ITS_PLACE;
-        final Vec3 yardAt = frame == null || metInYard ? met : new Vec3(frame.yardX(met.x, met.y, met.z),
-                frame.yardY(met.x, met.y, met.z), frame.yardZ(met.x, met.y, met.z));
+        // Aboard a moving structure the hit is the block's place in its yard, met at a point in the world; the same
+        // point on the block in the yard's places is the one a click names.
+        final Vec3 at = hit.getLocation();
+        final Vec3 yardAt = StructureAim.onBlock(hit).getLocation();
         final JsonObject looked = new JsonObject();
         if (frame == null) {
             looked.add(Play.PLACE, Play.place(pos));
         } else {
-            final Vec3 at = metInYard ? new Vec3(frame.worldX(met.x, met.y, met.z), frame.worldY(met.x, met.y, met.z),
-                    frame.worldZ(met.x, met.y, met.z)) : met;
             // A little inside the face met is the world's block it stands in now.
             final Vec3 in = yardAt.subtract(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(INSIDE));
             looked.add(Play.PLACE, Play.place(BlockPos.containing(frame.worldX(in.x, in.y, in.z), frame.worldY(in.x,

@@ -10,6 +10,7 @@ package dev.jstech.tests.clienttest.space;
 import dev.jstech.core.client.audio.SoundDirector;
 import dev.jstech.core.client.moving.ClientMovingStructures;
 import dev.jstech.core.client.moving.ClientStructure;
+import dev.jstech.core.client.moving.StructureAim;
 import dev.jstech.core.moving.MovingStructure;
 import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.moving.StructureControls;
@@ -248,8 +249,9 @@ public final class ShipFlightClientTests {
                     // On the console's block, or on another block of the console's piece, which works by it.
                     ctx.assertTrue(ctx.mc().hitResult instanceof BlockHitResult hit
                             && hit.getType() == HitResult.Type.BLOCK && (hit.getBlockPos().equals(console[0])
-                            || FormedPieceUses.worksBy(ctx.mc().level, hit.getBlockPos(), hit.getLocation())
-                            .equals(Optional.of(console[0]))), "the pilot's aim is on the flight console at "
+                            || FormedPieceUses.worksBy(ctx.mc().level, hit.getBlockPos(),
+                            StructureAim.onBlock(hit).getLocation()).equals(Optional.of(console[0]))),
+                            "the pilot's aim is on the flight console at "
                             + console[0] + ": " + aimed(ctx));
                     ctx.mc().gameMode.useItemOn(ctx.player(), InteractionHand.MAIN_HAND,
                             (BlockHitResult) ctx.mc().hitResult);
@@ -366,13 +368,16 @@ public final class ShipFlightClientTests {
         return (float) Math.toDegrees(Math.atan2(-east, south));
     }
 
-    /* What the player's aim is on now, as a failure says it. */
+    /* What the player's aim is on now, as a failure says it, at the place on the block where the block stands. */
     private static String aimed(final ClientTestContext ctx) {
-        return ctx.mc().hitResult instanceof BlockHitResult hit ? hit.getType() + " " + hit.getBlockPos() + " "
-                + ctx.mc().level.getBlockState(hit.getBlockPos()) + " at " + hit.getLocation() + ", the piece "
-                + FormedPieceAim.at(ctx.mc().level, hit.getBlockPos(), hit.getLocation()).map(
-                FormedPieceAim.Aimed::piece).orElse("none") + ", working by " + FormedPieceUses.worksBy(
-                ctx.mc().level, hit.getBlockPos(), hit.getLocation()) : String.valueOf(ctx.mc().hitResult);
+        if (!(ctx.mc().hitResult instanceof BlockHitResult hit)) {
+            return String.valueOf(ctx.mc().hitResult);
+        }
+        final Vec3 onBlock = StructureAim.onBlock(hit).getLocation();
+        return hit.getType() + " " + hit.getBlockPos() + " " + ctx.mc().level.getBlockState(hit.getBlockPos())
+                + " at " + onBlock + ", the piece " + FormedPieceAim.at(ctx.mc().level, hit.getBlockPos(), onBlock)
+                .map(FormedPieceAim.Aimed::piece).orElse("none") + ", working by "
+                + FormedPieceUses.worksBy(ctx.mc().level, hit.getBlockPos(), onBlock);
     }
 
     /* Where the ship's pivot is in the world. */

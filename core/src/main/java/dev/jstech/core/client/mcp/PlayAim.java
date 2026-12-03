@@ -68,13 +68,14 @@ final class PlayAim {
 
     /**
      * What a use lands on when it is not the block at {@code pos} asked for: another block or an entity, with whether
-     * it is in the way, nearer than {@code point}, or behind it; none when the use lands on the block asked, or on
-     * nothing.
+     * it is in the way, nearer than {@code point}, or behind it; none when the use lands on the block asked, a block
+     * aboard a moving structure standing at its place now among them, or on nothing.
      */
     static Optional<JsonObject> instead(final Minecraft game, final LocalPlayer player, final BlockPos pos,
                                         final Vec3 point) {
         final JsonElement landed = landedOn(game, player);
-        if (landed.isJsonNull() || game.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos)) {
+        if (landed.isJsonNull() || game.hitResult instanceof BlockHitResult hit && (hit.getBlockPos().equals(pos)
+                || Play.place(pos).equals(landed.getAsJsonObject().get(Play.PLACE)))) {
             return Optional.empty();
         }
         final double eye = player.getEyePosition().distanceTo(game.hitResult.getLocation());

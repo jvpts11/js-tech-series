@@ -14,6 +14,7 @@ import dev.jstech.core.client.multiblock.HandsDriver;
 import dev.jstech.core.content.GeoLook;
 import dev.jstech.core.model.IAnimationListener;
 import dev.jstech.core.model.ModelDefinition;
+import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.multiblock.IStructureTerminal;
 import dev.jstech.core.multiblock.Orientation;
 import dev.jstech.core.multiblock.hands.StructureHands;
@@ -135,7 +136,11 @@ public final class KitBlockEntityRenderer<T extends BlockEntity> implements Bloc
         final double seconds = KitClock.seconds(partialTick);
         final BlockPos pos = entity.getBlockPos();
         final Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        if (camera.distanceToSqr(Vec3.atCenterOf(pos)) <= this.animateDistance * this.animateDistance) {
+        // One aboard a moving structure is seen where the structure has it in the world now; one drawn as an item
+        // stands in no level.
+        final Vec3 seen = entity.getLevel() == null ? Vec3.atCenterOf(pos)
+                : MovingStructures.inWorld(entity.getLevel(), Vec3.atCenterOf(pos));
+        if (camera.distanceToSqr(seen) <= this.animateDistance * this.animateDistance) {
             this.driver.drive(entity, instance.animator(), seconds);
             instance.animate(KitClock.frame(), seconds, driven(entity, standing, partialTick), entity,
                     listener(entity, instance, pos, facing, standing));

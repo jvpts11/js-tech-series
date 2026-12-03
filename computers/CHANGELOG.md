@@ -1985,6 +1985,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - An order in progress when the world was saved is planned again a few seconds after it loads, the way
   an order is planned, with what federated networks give it, and is written down as failed, saying why, when nothing
   makes it any more: one that could not be planned at the very moment the world loaded was lost without a word.
+- Blocks aboard moving structures, a Create train's among them, work as on the ground: a
+  click on one reaches it, where the train took the click for its own carriage behind the block; a menu or a desktop
+  shown on a monitor aboard stays open, where it closed as it opened; a monitor's or a case's screen aboard shows its
+  machine's picture, and a ship's cabin its readings in flight, where they stayed dark; a model of the Core's aboard
+  moves as it does on the ground; and a part standing in the world, a structure's hands or a zipline behind a block
+  aboard no longer take the click meant for it.
 
 ## [0.5.3a] - 2026-11-04
 

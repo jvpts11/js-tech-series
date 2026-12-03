@@ -3036,6 +3036,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - A multiblock's blocks are whole blocks unless its declaration asks for its mesh's shapes, which only the
   structures walked through or worked by their pieces do (the ships, the landing pads, the CRC, the shipyard): a
   production machine is aimed at and hit as whole blocks again.
+- Blocks aboard moving structures, a Create train's among them, work as on the ground: a
+  click on one reaches it, where the train took the click for its own carriage behind the block; a menu or a desktop
+  shown on a monitor aboard stays open, where it closed as it opened; a monitor's or a case's screen aboard shows its
+  machine's picture, and a ship's cabin its readings in flight, where they stayed dark; a model of the Core's aboard
+  moves as it does on the ground; and a part standing in the world, a structure's hands or a zipline behind a block
+  aboard no longer take the click meant for it.
 
 ## [0.5.3a] - 2026-11-04
 

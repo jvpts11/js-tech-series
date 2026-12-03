@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.menu;
 
+import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.multipart.IFacePart;
 import dev.jstech.core.multipart.ISpaceHolder;
 import net.minecraft.core.BlockPos;
@@ -42,11 +43,13 @@ public final class MenuValidity {
 
     /**
      * Valid while the player stands within {@code blocks} of the centre of {@code pos} in the same level, for a menu
-     * that reaches further than the hand does, such as one shown on a monitor read from across a room.
+     * that reaches further than the hand does, such as one shown on a monitor read from across a room. A block aboard
+     * a moving structure is measured from where the structure has it in the world now.
      */
     public static Predicate<Player> near(final Level level, final BlockPos pos, final double blocks) {
         final Vec3 centre = Vec3.atCenterOf(pos);
-        return player -> player.level() == level && player.distanceToSqr(centre) <= blocks * blocks;
+        return player -> player.level() == level
+                && player.distanceToSqr(MovingStructures.inWorld(level, centre)) <= blocks * blocks;
     }
 
     /**

@@ -50,6 +50,7 @@
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",
     "MouseHandlerMixin",
+    "MultiPlayerGameModeMixin",
     "ParticleEngineMixin",
     "ParticleMixin",
     "ReceivingLevelScreenAccessor",

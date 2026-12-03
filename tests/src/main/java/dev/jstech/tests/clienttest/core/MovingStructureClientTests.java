@@ -9,6 +9,7 @@ package dev.jstech.tests.clienttest.core;
 
 import dev.jstech.core.client.moving.ClientMovingStructures;
 import dev.jstech.core.client.moving.ClientStructure;
+import dev.jstech.core.client.moving.StructureAim;
 import dev.jstech.core.moving.IStructureBody;
 import dev.jstech.core.moving.LevelMovingStructures;
 import dev.jstech.core.moving.MovingStructure;
@@ -116,8 +117,11 @@ public final class MovingStructureClientTests {
                     return Minecraft.getInstance().hitResult instanceof BlockHitResult hit
                             && YardLayout.isYardBlock(hit.getBlockPos().getX())
                             && Minecraft.getInstance().level.getBlockState(hit.getBlockPos()).is(Blocks.CHEST)
-                            && YardLayout.isYard(hit.getLocation().x);
-                }, SETTLE * 4, "the aim to rest on the chest, its own block, at a place on it",
+                            && hit.getLocation().distanceTo(ctx.player().getEyePosition())
+                            < ctx.player().blockInteractionRange()
+                            && YardLayout.isYard(StructureAim.onBlock(hit).getLocation().x);
+                }, SETTLE * 4, "the aim to rest on the chest, its own block, met in the world within reach (as"
+                        + " Create reads the aim) and clicked at a place on it",
                         () -> (Minecraft.getInstance().hitResult instanceof BlockHitResult hit ? "aimed at "
                                 + hit.getType() + " " + hit.getBlockPos() + " at " + hit.getLocation() + ", "
                                 + Minecraft.getInstance().level.getBlockState(hit.getBlockPos()) + "; eye "

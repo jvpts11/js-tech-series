@@ -22,6 +22,7 @@ import dev.jstech.core.gui.Tube;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.live.LiveRate;
+import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -73,7 +74,8 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
         }
         final BlockPos pos = monitor.getBlockPos();
         final Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        final double distance = eye.distanceToSqr(Vec3.atCenterOf(pos));
+        // A monitor aboard a moving structure is seen where the structure has it in the world now.
+        final double distance = eye.distanceToSqr(MovingStructures.inWorld(monitor.getLevel(), Vec3.atCenterOf(pos)));
         if (!LiveRate.shows(distance)) {
             return;
         }

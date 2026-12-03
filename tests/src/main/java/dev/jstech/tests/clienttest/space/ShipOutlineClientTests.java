@@ -9,6 +9,7 @@ package dev.jstech.tests.clienttest.space;
 
 import dev.jstech.core.client.moving.ClientMovingStructures;
 import dev.jstech.core.client.moving.ClientStructure;
+import dev.jstech.core.client.moving.StructureAim;
 import dev.jstech.core.client.multiblock.FormedMeshes;
 import dev.jstech.core.moving.MovingStructure;
 import dev.jstech.core.moving.MovingStructures;
@@ -139,7 +140,7 @@ public final class ShipOutlineClientTests {
             final double[] extent = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE, -Double.MAX_VALUE,
                 -Double.MAX_VALUE, -Double.MAX_VALUE};
             final boolean drawn = FormedMeshes.outline(level, hit.getBlockPos(), level.getBlockState(
-                    hit.getBlockPos()), hit.getLocation(), (x1, y1, z1, x2, y2, z2) -> {
+                    hit.getBlockPos()), StructureAim.onBlock(hit).getLocation(), (x1, y1, z1, x2, y2, z2) -> {
                         widen(extent, x1, y1, z1);
                         widen(extent, x2, y2, z2);
                     });

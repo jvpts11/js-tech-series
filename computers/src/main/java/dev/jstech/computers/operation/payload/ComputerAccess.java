@@ -13,6 +13,7 @@ import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.network.payload.ClientPayloads;
 import dev.jstech.core.network.payload.ClientPayloads.IMenuPayloadHandler;
 import dev.jstech.core.network.payload.ClientPayloads.IPayloadRefusal;
@@ -116,10 +117,12 @@ public final class ComputerAccess {
 
     /**
      * Near enough to see the place a payload names, {@code reach} blocks at most: a monitor's face in the world, which
-     * anybody in sight of it may ask after, the way it is drawn for anybody in sight of it.
+     * anybody in sight of it may ask after, the way it is drawn for anybody in sight of it. One aboard a moving
+     * structure is seen where the structure has it in the world now.
      */
     public static <P> IPayloadGate<P> inSightOf(final Function<P, BlockPos> place, final double reach) {
-        return (player, payload) -> player.distanceToSqr(Vec3.atCenterOf(place.apply(payload))) <= reach * reach;
+        return (player, payload) -> player.distanceToSqr(MovingStructures.inWorld(player.level(),
+                Vec3.atCenterOf(place.apply(payload)))) <= reach * reach;
     }
 
     /**

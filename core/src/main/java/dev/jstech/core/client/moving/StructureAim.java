@@ -29,13 +29,16 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
 /**
  * The player aiming at a block of a moving structure: the game's aim hits the block through the rays that see
- * structures, with the place it was hit at in the world; the player's click must name the place on the block itself,
- * as the server checks it, so the aim's place is turned back into the yard's. And the outline round the block aimed at
- * is drawn where the block is, turned as the structure is.
+ * structures, with the place it was hit at in the world, as every reader of the game's aim takes it (how far the aim
+ * reaches, for one, which Create reads to know whether a click is on its contraptions). The player's click must name
+ * the place on the block itself, where the server checks it, so the same place in the yard's places is kept beside
+ * the aim ({@link #onBlock}) and the click is turned to it as the game sends it. And the outline round the block aimed
+ * at is drawn where the block is, turned as the structure is.
  */
 public final class StructureAim {
 
@@ -43,6 +46,13 @@ public final class StructureAim {
     private static final float OUTLINE_ALPHA = 0.4F;
     /* How far into its tick the frame whose aim is being found is drawn; none while no aim is being found. */
     private static float aiming = Float.NaN;
+    /*
+     * The game's aim at a block aboard a moving structure, as the game found it in the world, and the same aim with
+     * its place on the block in the yard's places, read from the frame the aim was found for; none while the game's
+     * aim is on no structure's block.
+     */
+    private static @Nullable BlockHitResult aimInWorld;
+    private static @Nullable BlockHitResult aimOnBlock;
 
     private StructureAim() {
     }
@@ -70,8 +80,13 @@ public final class StructureAim {
         StructureRays.passing(null);
     }
 
-    /** After the game aimed: an aim at a structure's block names the place on it in the yard's places. */
+    /**
+     * After the game aimed: an aim at a structure's block keeps the place it met in the world, and the same place on
+     * the block in the yard's places, read from the frame the aim was found for, is kept beside it.
+     */
     public static void afterPick(final Minecraft game) {
+        aimInWorld = null;
+        aimOnBlock = null;
         if (!(game.hitResult instanceof BlockHitResult hit) || game.level == null) {
             return;
         }
@@ -88,7 +103,18 @@ public final class StructureAim {
         final StructureFrame frame = structure.aimFrame();
         final Vec3 onBlock = new Vec3(frame.yardX(at.x, at.y, at.z), frame.yardY(at.x, at.y, at.z),
                 frame.yardZ(at.x, at.y, at.z));
-        game.hitResult = new BlockHitResult(onBlock, hit.getDirection(), block, hit.isInside());
+        aimInWorld = hit;
+        aimOnBlock = new BlockHitResult(onBlock, hit.getDirection(), block, hit.isInside());
+    }
+
+    /**
+     * {@code hit} as the block it is on names it: the game's aim at a block aboard a moving structure, with its place
+     * on the block in the yard's places, where the block stands and the server checks a click; any other hit as it
+     * is.
+     */
+    public static BlockHitResult onBlock(final BlockHitResult hit) {
+        final BlockHitResult aboard = aimOnBlock;
+        return aboard != null && hit == aimInWorld ? aboard : hit;
     }
 
     /* How far into its tick the frame whose aim is being found is drawn; not a number while none is. */
@@ -125,8 +151,9 @@ public final class StructureAim {
         final PoseStack.Pose at = pose.last();
         final VertexConsumer lines = event.getMultiBufferSource().getBuffer(RenderType.lines());
         // A block of a formed structure aboard is outlined by its model's faces, or the whole piece aimed at, as on
-        // the ground; the aim names the place on it in the yard's places, as the block's.
-        if (FormedMeshes.outline(level, block, state, event.getTarget().getLocation(), (x1, y1, z1, x2, y2, z2) ->
+        // the ground, by the place aimed at on it in the yard's places, as the block's.
+        final Vec3 aimed = onBlock(event.getTarget()).getLocation();
+        if (FormedMeshes.outline(level, block, state, aimed, (x1, y1, z1, x2, y2, z2) ->
                 FormedMeshes.line(lines, at, (float) x1, (float) y1, (float) z1, (float) x2, (float) y2,
                         (float) z2))) {
             pose.popPose();
