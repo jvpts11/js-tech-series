@@ -921,6 +921,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   federated with the uplink's lets it see, and a Packager takes from them what each lets it take, as their BorderLink
   ports say. What it takes of a federated network crosses the line at once, an Operation of the line in both
   networks' logs; it takes from the uplink's own network first, then from the federated ones in its ports' order.
+- AE2 and Refined Storage make what only they make: an order of something neither the network nor one it
+  is federated with makes, in IQL or Sigma, is made on the AE2 or Refined Storage network joined to it and brought
+  into its storage, an Operation of its own in the log that waits on the other mod's job.
 - AE2 and Refined Storage: the ME Computational Interface and the Refined Computational Interface, shown
   and made only with their mod, join that mod's network at their face to ours at their data port behind. Each network
   sees the other's storage as its own, takes from it and stores in it, and has made what the other makes: AE2 and

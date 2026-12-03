@@ -300,6 +300,10 @@ public final class OperationsService {
             op = FederatedSupply.craftThere(mainframe, key, demand(quantity));
         }
         if (op == null) {
+            // Nor on a federated one: AE2, Refined Storage or Create's logistics joined to this network makes it.
+            op = FederatedSupply.craftForeign(mainframe, key, demand(quantity));
+        }
+        if (op == null) {
             return ICliComputer.OpResult.fail(NO_PATTERN.with(key.displayName().getString()));
         }
         this.lastStarted = ShortId.of(op.operationId().toString());

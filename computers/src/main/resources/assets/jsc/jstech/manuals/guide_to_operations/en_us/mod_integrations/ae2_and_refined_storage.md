@@ -18,7 +18,7 @@ In AE2 the interface takes a channel and a little power, as an ME Interface does
 The two networks share their storage and their crafts.
 
 - Storage: the other mod's terminals list what your network holds, take it out and put things in it. Your network lists what the other mod holds, and its Operations take from it and store in it after your own storage. Each network fills its own storage first, and the other's only once its own is full.
-- Crafts: the other mod can have your network make anything your patterns and machine recipes make. Your network, short of something for an order, has the other mod make it.
+- Crafts: the other mod can have your network make anything your patterns and machine recipes make. Your network, short of something for an order, has the other mod make it. You can also order from your network something only the other mod makes: it is made there and brought into your network's storage.
 
 Each network sees only what the other holds of its own, so nothing is counted twice. Items and fluids cross. So do Mekanism's chemicals, its gases among them, when both sides keep them: AE2 with Applied Mekanistics, Refined Storage with its Mekanism integration.
 
@@ -32,5 +32,8 @@ Each network sees only what the other holds of its own, so nothing is counted tw
 
 > [!PROBLEM] An order of your network waits for something the other mod makes.
 > The other mod is making it, or lacks something to make it with. Its own crafting screens say which.
+
+> [!PROBLEM] An order fails, saying Refined Storage has no room of its own.
+> What Refined Storage makes for your network is kept on its own disks first. Give it a disk with room, and order again.
 
 > [!SEE] jsc:create, jsc:mekanism

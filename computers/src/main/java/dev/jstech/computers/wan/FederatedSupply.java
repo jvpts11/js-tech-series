@@ -75,6 +75,27 @@ public final class FederatedSupply {
     }
 
     /**
+     * Has the first of the other mods' networks {@code home}'s is joined to that makes {@code key} make {@code amount}
+     * of it, brought into {@code home}'s storage as it comes: an order of something neither {@code home}'s network nor
+     * one it is federated with makes. Null when none of them makes it.
+     */
+    @Nullable
+    public static ForeignCraftOperation craftForeign(final MainframeBlockEntity home, final StorageKey key,
+                                                     final long amount) {
+        final NetworkUuid network = home.networkUuid();
+        if (!(home.getLevel() instanceof ServerLevel level) || network == null) {
+            return null;
+        }
+        for (final IForeignSupply foreign : ForeignSupplies.of(level).of(network, level.getGameTime())) {
+            if (foreign.makes().contains(key)) {
+                return home.submitForeign(new ForeignCraftOperation(foreign, key, amount,
+                        new NetworkStorageSink(level, network)), OperationPriority.DEFAULT);
+            }
+        }
+        return null;
+    }
+
+    /**
      * What the networks {@code home}'s is federated with give its orders now, each in the order of the ports: the stock
      * of those that let it fill its orders, and what those that craft for its orders can make. Empty when none lets it.
      */

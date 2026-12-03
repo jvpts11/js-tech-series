@@ -33,6 +33,8 @@ public final class NetworkBridgeTexts {
             "Refined Storage cannot make %s now");
     public static final TextKey REFINED_ENDED = TextKey.of("jsc.refined_interface.ended",
             "Refined Storage's crafting task for %s ended short");
+    public static final TextKey REFINED_NO_ROOM = TextKey.of("jsc.refined_interface.no_room",
+            "Refined Storage has no room of its own for %s, so its crafting task could not finish: given up");
 
     private NetworkBridgeTexts() {
     }

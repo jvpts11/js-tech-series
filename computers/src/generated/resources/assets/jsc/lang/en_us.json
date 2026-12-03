@@ -11133,6 +11133,7 @@
   "jsc.redstone_interface.title": "REDSTONE INTERFACE",
   "jsc.refined_interface.cannot": "Refined Storage cannot make %s now",
   "jsc.refined_interface.ended": "Refined Storage's crafting task for %s ended short",
+  "jsc.refined_interface.no_room": "Refined Storage has no room of its own for %s, so its crafting task could not finish: given up",
   "jsc.refined_interface.supply": "Refined Storage",
   "jsc.remote_control.kind_and_system": "%s  -  %s",
   "jsc.remote_control.machines": "Machines on this network",

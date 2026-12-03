@@ -39,6 +39,7 @@ import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.integration.NetworkBridgeBlock;
 import dev.jstech.computers.integration.NetworkBridgeBlockEntity;
+import dev.jstech.computers.integration.NetworkBridgeTexts;
 import dev.jstech.computers.integration.ae2.Ae2Computers;
 import dev.jstech.computers.integration.refined.RefinedComputers;
 import dev.jstech.computers.operation.INetworkOperation;
@@ -191,6 +192,38 @@ public final class NetworkBridgeCraftGameTests {
                 .thenExecuteAfter(OFFERED, () -> craft.set(sticks(net)))
                 .thenWaitUntil(() -> helper.assertTrue(settled(craft.get()), "our order of sticks settles"))
                 .thenExecute(() -> made(helper, net, craft.get(), "Refined Storage"))
+                .thenSucceed();
+    }
+
+    /*
+     * Refined Storage with no disk of its own: the planks it makes for our order have nowhere to go, ours keeping
+     * nothing it waits for, so the order gives up on its task after a while and says why, rather than wait for ever.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 1600)
+    public static void refinedInterface_ourCraftGivesUpWhereRefinedHasNoRoomOfItsOwn(final GameTestHelper helper) {
+        if (!RefinedComputers.on()) {
+            helper.succeed();
+            return;
+        }
+        final CraftingFixtures.Network net = ours(helper, IntegrationBlocks.REFINED_INTERFACE.get());
+        WithRefined.buildWithoutDisks(helper);
+        helper.setBlock(MAKER, block("refinedstorage:autocrafter"));
+        final AtomicReference<INetworkOperation> craft = new AtomicReference<>();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> net.cc().loadPattern(CraftingFixtures.sticksPattern()))
+                .thenExecuteAfter(BOOT, () -> {
+                    WithRefined.put(helper, Items.OAK_LOG, 1);
+                    WithRefined.teachPlanks(helper);
+                })
+                .thenExecuteAfter(OFFERED, () -> craft.set(sticks(net)))
+                .thenWaitUntil(() -> helper.assertTrue(settled(craft.get()), "our order of sticks settles"))
+                .thenExecute(() -> {
+                    final OperationRecord record = PendingCraftOperation.following(craft.get()).toRecord();
+                    helper.assertTrue(record.status() == OperationRecord.STATUS_FAILED,
+                            "it fails: " + record.status());
+                    helper.assertTrue(record.cause().key().equals(NetworkBridgeTexts.REFINED_NO_ROOM.key()),
+                            "and says Refined Storage had no room of its own: " + record.cause());
+                })
                 .thenSucceed();
     }
 
@@ -353,9 +386,14 @@ public final class NetworkBridgeCraftGameTests {
         }
 
         static void build(final GameTestHelper helper) {
+            buildWithoutDisks(helper);
+            helper.runAfterDelay(BOOT / 2, () -> fill(helper, DRIVE, held(helper, "refinedstorage:1k_storage_disk")));
+        }
+
+        /* Its drive, empty, and its controller: a Refined Storage network that keeps nothing of its own. */
+        static void buildWithoutDisks(final GameTestHelper helper) {
             helper.setBlock(DRIVE, lookingEast(block("refinedstorage:disk_drive").defaultBlockState()));
             helper.setBlock(POWER, block("refinedstorage:creative_controller"));
-            helper.runAfterDelay(BOOT / 2, () -> fill(helper, DRIVE, held(helper, "refinedstorage:1k_storage_disk")));
         }
 
         static void put(final GameTestHelper helper, final Item item, final long amount) {

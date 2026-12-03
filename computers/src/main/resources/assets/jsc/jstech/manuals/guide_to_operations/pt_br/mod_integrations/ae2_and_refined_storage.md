@@ -18,7 +18,7 @@ No AE2 a interface ocupa um canal e um pouco de energia, como uma ME Interface. 
 As duas redes compartilham o armazenamento e os crafts.
 
 - Armazenamento: os terminais do outro mod listam o que a sua rede tem, tiram coisas dela e guardam coisas nela. A sua rede lista o que o outro mod tem, e as Operations dela tiram dele e guardam nele depois do seu próprio armazenamento. Cada rede enche primeiro o próprio armazenamento, e só usa o da outra quando o dela fica cheio.
-- Crafts: o outro mod pode pedir à sua rede tudo o que os seus padrões e receitas de máquina fazem. A sua rede, quando falta algo para um pedido, pede ao outro mod que o faça.
+- Crafts: o outro mod pode pedir à sua rede tudo o que os seus padrões e receitas de máquina fazem. A sua rede, quando falta algo para um pedido, pede ao outro mod que o faça. Você também pode pedir à sua rede algo que só o outro mod faz: ele é feito lá e trazido para o armazenamento da sua rede.
 
 Cada rede vê só o que a outra tem de seu, então nada é contado duas vezes. Itens e fluidos passam. Os químicos do Mekanism, os gases entre eles, passam também quando os dois lados os guardam: o AE2 com o Applied Mekanistics, o Refined Storage com a integração com o Mekanism dele.
 
@@ -32,5 +32,8 @@ Cada rede vê só o que a outra tem de seu, então nada é contado duas vezes. I
 
 > [!PROBLEM] Um pedido da sua rede espera por algo que o outro mod faz.
 > O outro mod está fazendo, ou falta algo para fazer. As telas de crafting dele dizem qual.
+
+> [!PROBLEM] Um pedido falha dizendo que o Refined Storage não tem espaço próprio.
+> O que o Refined Storage faz para a sua rede fica primeiro nos discos dele. Dê a ele um disco com espaço e peça de novo.
 
 > [!SEE] jsc:create, jsc:mekanism

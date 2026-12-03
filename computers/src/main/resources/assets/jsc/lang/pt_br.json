@@ -14037,6 +14037,7 @@
   "jsc.me_interface.supply": "AE2",
   "jsc.refined_interface.cannot": "O Refined Storage não consegue fazer %s agora",
   "jsc.refined_interface.ended": "A tarefa de crafting do Refined Storage para %s terminou incompleta",
+  "jsc.refined_interface.no_room": "O Refined Storage não tem espaço próprio para %s, então a tarefa de crafting não podia terminar: o pedido desistiu dela",
   "jsc.refined_interface.supply": "Refined Storage",
   "jsc.rotational_interface.default_name": "Interface Rotacional",
   "jsc.rotational_scanner.default_name": "Scanner Rotacional",

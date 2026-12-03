@@ -107,6 +107,10 @@ final class RefinedBridge implements IBridgeAdapter {
     private static final int OFFER_EVERY = 100;
     /* The name Refined Storage keeps for what our network does in it, as its tasks' owner. */
     private static final String ACTOR = "J's Computers";
+    /* How long a task asked for us may run with no room of Refined Storage's own for its result, in ticks. */
+    private static final long NO_ROOM_WAIT = 20L * 30;
+    /* An asked task whose result has had room all along. */
+    private static final long NOT_ROOMLESS = -1L;
 
     RefinedBridge(final NetworkBridgeBlockEntity bridge) {
         this.bridge = bridge;
@@ -597,6 +601,8 @@ final class RefinedBridge implements IBridgeAdapter {
         private long brought;
         private boolean stopped;
         private @Nullable OperationFailure failure;
+        /* The game time since which its result has had no room of Refined Storage's own, or none. */
+        private long roomlessSince = NOT_ROOMLESS;
 
         private Asked(final StorageKey key, final long amount, final IDataSink into, final @Nullable TaskId task) {
             this.key = key;
@@ -613,7 +619,11 @@ final class RefinedBridge implements IBridgeAdapter {
             final AutocraftingNetworkComponent making = autocrafting();
             final StorageNetworkComponent root = root();
             final ResourceKey theirs = refined(key);
-            if (done() || making == null || root == null || theirs == null || running(making)) {
+            if (done() || making == null || root == null || theirs == null) {
+                return;
+            }
+            if (running(making)) {
+                giveUpWithoutRoom(making, root, theirs);
                 return;
             }
             final long taken = NetworkBridges.read(() -> root.extract(theirs, amount - brought, Action.EXECUTE,
@@ -625,6 +635,34 @@ final class RefinedBridge implements IBridgeAdapter {
             brought += accepted;
             if (brought < amount) {
                 failure = OperationFailure.of(NetworkBridgeTexts.REFINED_ENDED, key.displayName().getString());
+            }
+        }
+
+        /*
+         * While the task runs, what it makes can only go to Refined Storage's own storage: ours keeps nothing an order
+         * waits for from it. With no room there for a while, the task could never end, so the order gives up on it,
+         * says why and stops the task, rather than wait for ever as if it were making something.
+         */
+        private void giveUpWithoutRoom(final AutocraftingNetworkComponent making, final StorageNetworkComponent root,
+                                       final ResourceKey theirs) {
+            final ServerLevel server = level;
+            if (server == null) {
+                return;
+            }
+            // Read with ours out of it, as everything Refined Storage is told of ours while we read it.
+            final long room = NetworkBridges.read(() -> root.insert(theirs, 1L, Action.SIMULATE, actor));
+            if (room > 0L) {
+                roomlessSince = NOT_ROOMLESS;
+                return;
+            }
+            final long now = server.getGameTime();
+            if (roomlessSince == NOT_ROOMLESS) {
+                roomlessSince = now;
+            } else if (now - roomlessSince >= NO_ROOM_WAIT) {
+                failure = OperationFailure.of(NetworkBridgeTexts.REFINED_NO_ROOM, key.displayName().getString());
+                if (task != null) {
+                    making.cancel(task);
+                }
             }
         }
 

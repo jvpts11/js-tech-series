@@ -29,6 +29,11 @@ The two networks share their storage and their crafts both ways:
   network makes them. In Refined Storage they are offered as processing patterns, with our recipes' ingredients: its
   task sends the ingredients to our network, which makes the result and hands it back. Our network, short of something
   for an order, has the other mod make it: an AE2 crafting job or a Refined Storage task brings it into the order.
+  An order of something neither our network nor a network it is federated with makes, `CRAFT 6 cobblestone_slab` with
+  the slabs' pattern only in AE2, is made there whole and brought into our storage: an Operation of its own in the
+  log, waiting on the other mod's job (added 2026-12-03). What a Refined Storage task makes for our network goes to
+  Refined Storage's own storage first, ours keeping nothing an order waits for; with no room there for half a minute,
+  the task is stopped and the order fails, saying so, rather than wait for ever.
 
 Items and fluids cross both ways. So do the chemicals of [Mekanism](https://modrinth.com/mod/mekanism), its gases
 among them, wherever both sides keep them: our network with Mekanism, AE2 with

@@ -62,6 +62,7 @@ import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.computers.wan.FederatedOverflow;
+import dev.jstech.computers.wan.ForeignCraftOperation;
 import dev.jstech.computers.trace.TracePoints;
 import dev.jstech.computers.workshop.UpdateRequest;
 import dev.jstech.core.blockentity.DerivedInt;
@@ -744,6 +745,21 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
      */
     @Nullable
     public FederatedOperation submitFederated(final FederatedOperation operation, final OperationPriority priority) {
+        if (!isRunning() || !hasOs() || networkUuid() == null) {
+            return null;
+        }
+        operation.setPriority(priority);
+        track(operation);
+        return operation;
+    }
+
+    /**
+     * Takes on an order made on another mod's network this one is joined to, waiting here while that network makes
+     * it. Refused, with nothing started, when this Mainframe cannot run Operations.
+     */
+    @Nullable
+    public ForeignCraftOperation submitForeign(final ForeignCraftOperation operation,
+                                               final OperationPriority priority) {
         if (!isRunning() || !hasOs() || networkUuid() == null) {
             return null;
         }
