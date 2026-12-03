@@ -9,6 +9,7 @@ package dev.jstech.computers.integration.create;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.NamedPeripheral;
 import dev.jstech.computers.machine.IqlStateTables;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.network.StateRow;
@@ -18,8 +19,10 @@ import dev.jstech.core.machine.IMachineParameters;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.OptionalDouble;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -27,10 +30,12 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Create's kinetic networks as a table of the network's language (computers/docs/design/implementation.md, "Create"):
- * a row for every Create block a computer of the network reads through the industrial control cable, with its speed,
- * the stress its kinetic network carries and the capacity it has, and, on a Rotation Speed Controller, the speed it
- * aims at, which an {@code UPDATE create_kinetics SET target_speed = ...} sets. It names no class of Create's: the
- * blocks are read through the machine parameters the Create side gives them.
+ * a row for every Create block a computer of the network reads, with its speed, the stress its kinetic network carries
+ * and the capacity it has, and, on a Rotation Speed Controller, the speed it aims at, which an
+ * {@code UPDATE create_kinetics SET target_speed = ...} sets. A computer reads a block linked to it through the
+ * industrial control cable, and every block of the kinetic network a Rotational Scanner of its stands in, each with
+ * the stress it asks of the network itself. It names no class of Create's: the blocks are read through the machine
+ * parameters the Create side gives them, and through the scanners' scans.
  */
 public final class KineticTable {
 
@@ -42,6 +47,7 @@ public final class KineticTable {
     public static final String CAPACITY = "capacity";
     public static final String OVERSTRESSED = "overstressed";
     public static final String TARGET_SPEED = "target_speed";
+    public static final String IMPACT = "impact";
 
     private static volatile @Nullable StateTable table;
 
@@ -58,6 +64,7 @@ public final class KineticTable {
                 .number(CAPACITY, CreateTexts.CAPACITY, "su")
                 .flag(OVERSTRESSED, CreateTexts.COLUMN_OVERSTRESSED)
                 .number(TARGET_SPEED, CreateTexts.TARGET_SPEED, "RPM")
+                .number(IMPACT, CreateTexts.IMPACT, "su")
                 .build());
         table = declared;
         IqlStateTables.rowsFrom(declared, KineticTable::rows);
@@ -115,13 +122,45 @@ public final class KineticTable {
         return row.done(read.computer().nodeUuid(), read.at());
     }
 
-    /* The table's rows: each block read, by the computer that reads it. */
+    /*
+     * The table's rows: each block read, by the computer that reads it; then each block of a network a Rotational
+     * Scanner of a computer of the network stands in, by that computer, unless a row already has it.
+     */
     private static List<StateRow> rows(final ServerLevel level, final NetworkUuid network) {
         final List<StateRow> rows = new ArrayList<>();
+        final Set<Long> listed = new HashSet<>();
         for (final Read read : read(level, network)) {
             rows.add(row(level, read));
+            listed.add(read.at());
+        }
+        final StateTable declared = table;
+        if (declared == null) {
+            return rows;
+        }
+        for (final AbstractComputerBlockEntity computer : computersOf(level, network)) {
+            for (final RotationalScanner scanner : NamedPeripheral.allLinkedTo(level, computer,
+                    RotationalScanner::of)) {
+                final RotationalScanner.Scan scan = scanner.scan();
+                for (final RotationalScanner.Member member : scan.members()) {
+                    if (listed.add(member.pos().asLong())) {
+                        rows.add(new StateRow.Writer(declared)
+                                .set(BLOCK, member.block())
+                                .set(SPEED, member.speed())
+                                .set(STRESS, scan.stress())
+                                .set(CAPACITY, scan.capacity())
+                                .set(OVERSTRESSED, scan.overstressed())
+                                .set(IMPACT, member.stress())
+                                .done(computer.nodeUuid(), member.pos().asLong()));
+                    }
+                }
+            }
         }
         return rows;
+    }
+
+    /** The network's computers that may have devices: its Mainframe, its Personal and its Crafting Computers. */
+    public static List<AbstractComputerBlockEntity> computers(final ServerLevel level, final NetworkUuid network) {
+        return computersOf(level, network);
     }
 
     /* The network's computers that may read machines: its Mainframe, its Personal and its Crafting Computers. */

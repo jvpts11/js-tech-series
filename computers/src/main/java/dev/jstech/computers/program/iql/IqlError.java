@@ -156,6 +156,22 @@ public final class IqlError extends IllegalArgumentException {
     static final TextKey KINETICS_NEEDS_SPEED = TextKey.of("jsc.iql.error.kinetics_needs_speed",
             "UPDATE create_kinetics sets one column, target_speed: SET target_speed = and a speed in RPM");
 
+    // The statements of the blocks for other mods.
+    static final TextKey NOT_A_NUMBER = TextKey.of("jsc.iql.error.not_a_number", "not a whole number: %s");
+    static final TextKey NOT_A_FLAG = TextKey.of("jsc.iql.error.not_a_flag", "not yes or no: %s");
+    static final TextKey NOT_A_SPEED = TextKey.of("jsc.iql.error.not_a_speed",
+            "not a speed from -256 to 256 RPM: %s");
+    static final TextKey ROTATION_NEEDS_MODE = TextKey.of("jsc.iql.error.rotation_needs_mode",
+            "SET ROTATION 'name' takes READ, or DRIVE and a speed in RPM, then its capacity in su if wanted");
+    static final TextKey TRAINS_NEEDS_SET = TextKey.of("jsc.iql.error.trains_needs_set",
+            "UPDATE create_trains sets held = yes or no, or at_platform = no to send a train on");
+    static final TextKey SCHEDULE_NEEDS_WHAT = TextKey.of("jsc.iql.error.schedule_needs_what",
+            "UPDATE create_schedule sets one column, what: SET what = and a station's name in quotes");
+    static final TextKey ORDER_NEEDS_FROM = TextKey.of("jsc.iql.error.order_needs_from",
+            "ORDER takes an amount, an item in quotes and FROM CREATE, then VIA and an uplink's name if wanted");
+    static final TextKey UPLINK_NEEDS_SETTING = TextKey.of("jsc.iql.error.uplink_needs_setting",
+            "SET UPLINK 'name' takes KEEP and a number, ORDERS TAKE or REFUSE, or CRAFTS ON or OFF");
+
     // A duration.
     static final TextKey EMPTY_DURATION = TextKey.of("jsc.iql.error.empty_duration", "empty duration");
     static final TextKey NOT_A_DURATION = TextKey.of("jsc.iql.error.not_a_duration", "not a duration: %s");

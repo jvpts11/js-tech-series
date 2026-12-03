@@ -25,6 +25,7 @@ import dev.jstech.computers.client.monitor.TouchScreens;
 import dev.jstech.computers.client.os.DesktopCopies;
 import dev.jstech.computers.client.os.ParkedEditors;
 import dev.jstech.computers.config.ComputersClientConfig;
+import dev.jstech.computers.integration.create.CreateComputers;
 import dev.jstech.core.client.config.CoreConfigScreen;
 import dev.jstech.core.client.config.IConfigBadge;
 import net.neoforged.api.distmarker.Dist;
@@ -62,6 +63,8 @@ public class JsComputersClient {
         ComputingClientSetup.listen(modEventBus);
         ComputersGuideClient.listen(modEventBus);
         ChipClassesClient.listen(modEventBus);
+        // Create, behind its guard: the shafts of the blocks for it drawn as it draws its own.
+        CreateComputers.clientBootstrap(modEventBus);
         MachineKeyboard.listen();
         StandingPartOutline.listen();
         RigAim.listen();

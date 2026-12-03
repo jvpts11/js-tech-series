@@ -15,6 +15,10 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Sizes;
 import dev.jstech.core.util.Utf8Text;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -161,6 +165,39 @@ public record MultiStagePattern(List<Stage> stages, String name, String note) {
             demand[i] = consumed > 0 ? consumed : demand[i + 1];
         }
         return demand;
+    }
+
+    /** How many of its final result one run of the whole pipeline makes: one run of its last stage. */
+    public long yieldPerRun() {
+        final Stage last = finalStage();
+        return last == null ? 0L : outputPerRun(last);
+    }
+
+    /**
+     * What one run of the whole pipeline takes from outside it: every stage's inputs over the runs it needs to
+     * feed the next, less what an earlier stage makes for it.
+     */
+    public Map<StorageKey, Long> outsideInputs() {
+        final long[] demand = stageDemands(yieldPerRun());
+        final Set<StorageKey> madeInside = new HashSet<>();
+        final Map<StorageKey, Long> takes = new LinkedHashMap<>();
+        for (int i = 0; i < stages.size(); i++) {
+            final Stage stage = stages.get(i);
+            final long runs = Sizes.ceilDiv(demand[i], Math.max(1, outputPerRun(stage)));
+            final Set<StorageKey> inputs = stage.bench().map(bench -> bench.ingredientTotals().keySet())
+                    .orElseGet(() -> stage.proc().map(machine -> Set.copyOf(machine.inputKeys())).orElse(Set.of()));
+            for (final StorageKey key : inputs) {
+                if (!madeInside.contains(key)) {
+                    takes.merge(key, inputOver(stage, key, runs), Sizes::plus);
+                }
+            }
+            final StorageKey made = outputKey(stage);
+            if (made != null) {
+                madeInside.add(made);
+            }
+        }
+        takes.values().removeIf(amount -> amount <= 0L);
+        return takes;
     }
 
     /** The primary result a stage yields per run: the bench result count, or the primary output's amount. */

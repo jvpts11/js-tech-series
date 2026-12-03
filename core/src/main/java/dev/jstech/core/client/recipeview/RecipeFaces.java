@@ -364,9 +364,19 @@ public final class RecipeFaces {
                     matterOutputs.get()));
         }
 
-        /* Its ports of the slots that take, or of those that give, in the order of their slots. */
+        /*
+         * Its ports of the slots that take, or of those that give, in the order of their slots: those drawn on the face
+         * and the bins of its tray, where the page draws them, as a sorting machine gives into its bins.
+         */
         private List<FacePicture.Port> ports(final boolean taking) {
-            return this.picture.ports().stream().filter(port -> taking ? this.layout.isInput(port.slot())
+            final List<FacePicture.Port> all = new ArrayList<>(this.picture.ports());
+            this.picture.tray().ifPresent(tray -> {
+                for (int i = 0; i < tray.slots().size(); i++) {
+                    final GuiLayout.SlotPosition bin = MachineScreenLayout.pageTraySlot(i);
+                    all.add(new FacePicture.Port(bin.x(), bin.y(), tray.slots().get(i)));
+                }
+            });
+            return all.stream().filter(port -> taking ? this.layout.isInput(port.slot())
                     : this.layout.isOutput(port.slot())).sorted(Comparator.comparingInt(FacePicture.Port::slot))
                     .toList();
         }

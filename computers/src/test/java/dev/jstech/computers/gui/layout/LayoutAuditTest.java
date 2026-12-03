@@ -58,6 +58,7 @@ class LayoutAuditTest {
             "CdeFrontPanelLayout", "CdeWindowIconLayout", "CdeExitLayout", "CdeAppManagerLayout",
             "CdeStyleLayout", "WorkstationInfoLayout", "WorkstationDevicesLayout", "TrashLayout", "HelpViewerLayout", "SpeakerLayout",
             "RedstoneInterfaceLayout", "DeviceManagerLayout", "InfoCenterLayout", "PowerStripLayout",
+            "RotationalInterfaceLayout", "RotationalScannerLayout", "StationMonitorLayout", "LogisticsUplinkLayout",
             "VolumePopupLayout", "SoundfoundryLayout", "SoundfoundryShareLayout", "SoundfoundryStandardLayout",
             "PersonalComputerLayout", "MainframeLayout", "WanGatewayLayout", "ServerAssemblyLayout", "KvmChannelLayout",
             "SystemBootLayout", "CrashLayout", "DiskCheckLayout", "DefragLayout", "DiskToolLayout",
@@ -376,6 +377,12 @@ class LayoutAuditTest {
                 TransitionPanelLayout.gnome2Top(512, 60, 40, 40, 2, 220), false));
         c.add(new AuditCase("SpeakerLayout", SpeakerLayout.layout(), true));
         c.add(new AuditCase("RedstoneInterfaceLayout", RedstoneInterfaceLayout.layout(), true));
+        c.add(new AuditCase("RotationalInterfaceLayout", RotationalInterfaceLayout.layout(), true));
+        c.add(new AuditCase("RotationalScannerLayout", RotationalScannerLayout.layout(), true));
+        c.add(new AuditCase("StationMonitorLayout", StationMonitorLayout.layout(), true));
+        for (int tab = 0; tab < LogisticsUplinkLayout.TAB_W.length; tab++) {
+            c.add(new AuditCase("LogisticsUplinkLayout(tab " + tab + ")", LogisticsUplinkLayout.layout(tab), true));
+        }
         c.add(new AuditCase("DeviceManagerLayout(Frames 95)", DeviceManagerLayout.frames95(), true));
         c.add(new AuditCase("DeviceManagerLayout(Frames XP)", DeviceManagerLayout.framesXp(), true));
         c.add(new AuditCase("DeviceManagerLayout(Frames 11)", DeviceManagerLayout.frames11(), true));

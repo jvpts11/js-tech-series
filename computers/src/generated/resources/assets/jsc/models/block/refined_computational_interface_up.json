@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "jsc:block/integration/data_port",
+    "east": "jsc:block/integration/interface_side",
+    "north": "jsc:block/integration/interface_side",
+    "particle": "jsc:block/integration/interface_side",
+    "south": "jsc:block/integration/interface_side",
+    "up": "jsc:block/integration/refined_interface_front",
+    "west": "jsc:block/integration/interface_side"
+  }
+}

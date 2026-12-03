@@ -4,7 +4,7 @@ order: 158
 ---
 # Outros mods
 
-Alguns dos mods com que você joga podem acrescentar recursos ao J's Computers. Seis deles acrescentam um recurso cada um quando estão instalados: ComputerCraft, JEI, EMI, Mekanism, Jade e Create.
+Alguns dos mods com que você joga podem acrescentar recursos ao J's Computers. Oito deles acrescentam um recurso cada um quando estão instalados: ComputerCraft, JEI, EMI, Mekanism, Jade, Create, Applied Energistics 2 e Refined Storage.
 
 Cada um deles é opcional. Sem algum desses mods, o recurso dele fica de fora, e o resto do J's Computers funciona como antes.
 

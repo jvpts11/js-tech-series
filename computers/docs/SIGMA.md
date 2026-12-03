@@ -177,8 +177,8 @@ raw memory, and to Σ# alone exceptions, tuples, extension methods, operators an
 `Network.OnEvent`, the machine's own readings in `System.Machine` (`Power`, `Thermal`, `Wireless`,
 `DiskHealth`, `Settings`, `Sensors` and `Signals`), `System.Text`, `Path`, `Directory` and the file calls
 `File.Size`, `File.Changed` and `File.Watch`, `Queue<T>`, `Stack<T>` and `Set<T>`, `List.Find` and `List.Sort` with
-a function, `Calendar` and `Stopwatch`, `EventLog` and `Channel`, and `System.Navigation` and `System.Teracoin`. A
-version only ever adds: whatever
+a function, `Calendar` and `Stopwatch`, `EventLog` and `Channel`, `System.Navigation` and `System.Teracoin`, and
+Create's blocks, `Rotation`, `Scanner`, `Train` and `Uplink`. A version only ever adds: whatever
 version 1 takes, version 2 takes too and compiles to the same listing, so a newer compiler never breaks an
 older program. The one exception came with version 2 itself, before it shipped: the words of access hold as
 C# holds them, and `try`, `catch`, `finally`, `throw`, `goto`, `const`, `comefrom`, `abstainfrom` and
@@ -525,6 +525,41 @@ also shows the setting written as these calls, and what a program set is marked 
 back and is marked on it with the program's name. A strength outside 0 to 15, or an interface no longer linked
 to the machine, halts the program. At the prompt or in a file of statements, `SET REDSTONE 'Gate' IN` and
 `SET REDSTONE 'Gate' OUT 15` do the same.
+
+## Create's blocks: `Rotation`, `Scanner`, `Train` and `Uplink`
+
+With [Create](CREATE.md#the-blocks-for-create) installed, a program reaches J's Computers' blocks for it, each by the
+name typed into its window, whatever the case of the letters. A Rotational Interface, a Rotational Scanner or a
+Station Monitor belongs to the computer it is linked to, as a Redstone Interface does; a Logistics Uplink belongs to
+the network.
+
+```
+rotation("North lift") -> Rotation            a Rotational Interface linked to the machine, or null
+lift.Drive(64, 2048) -> Rotation              it drives its shaft at 64 RPM, giving 2048 su
+lift.Read() -> Rotation                       it reads its shaft
+lift.Speed / lift.Stress / lift.Capacity      its shaft's RPM, its network's stress and capacity in su
+lift.Overstressed                             whether its network carries more than it can
+
+scanner("Mill") -> Scanner                    a Rotational Scanner linked to the machine, or null
+mill.Blocks                                   how many blocks its network has
+mill.Speed / mill.Stress / mill.Capacity      its shaft's RPM, its network's stress and capacity in su
+mill.Overstressed                             whether its network carries more than it can
+
+train("Ore Express") -> Train                 a train one of the machine's Station Monitors watches, or null
+ore.Hold() -> Train / ore.Release() -> Train  holds it at its platform, or lets it go
+ore.Send() -> bool                            sends it on from its platform now
+ore.Destination(2, "Smeltery") -> bool        points its schedule's second entry's journey at that station
+ore.AtPlatform / ore.Held                     whether it stands at its platform, and is held there
+ore.Eta / ore.Carriages                       seconds until it arrives (-1 when unknown), and its carriages
+
+uplink("Depot uplink") -> Uplink              a Logistics Uplink of the machine's network, or null
+depot.Order("copper_ingot", 64) -> bool       orders from Create, packed for its Packager's address
+depot.Keep(64) -> Uplink                      how many of each it keeps, never sent away
+depot.Stock("copper_ingot") -> long           how many Create's logistics network holds
+```
+
+A block that is no longer linked to the machine, or a speed outside -256 to 256 RPM, halts the program. These came
+with version 3.
 
 ## The machine's own readings: `System.Machine`
 

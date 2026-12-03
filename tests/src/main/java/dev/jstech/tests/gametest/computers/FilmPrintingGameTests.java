@@ -8,6 +8,7 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.block.PrinterBlock;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.PrinterBlockEntity;
 import dev.jstech.computers.chain.ChainChips;
@@ -25,15 +26,22 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -41,8 +49,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Printing a film (computers/docs/design/survival.md): the lithography program has the printer linked to its computer
  * print a phototool on a Blank Film from its tray, and refuses with no Blank Film there; the Vintage's Layouts are
- * printed, no longer made at a bench; the Blank Film is two of a PVC sheet and a silver dust; and each era's etched
- * board is etched through its phototool, which the job lends the etcher.
+ * printed, no longer made at a bench; the Blank Film is two of a PVC sheet and a silver dust; each era's etched
+ * board is etched through its phototool, which the job lends the etcher; and the Vintage's phototool, drawn by hand,
+ * is the way into the loop of printers and boards.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -128,10 +137,85 @@ public final class FilmPrintingGameTests {
         helper.succeed();
     }
 
+    /*
+     * A printed film needs a printer, and every printer an etched board, which is etched through a phototool: the
+     * Vintage's phototool, drawn by hand at the Vintage bench, is the way into that loop, so the Vintage's etched board
+     * is made from raw materials, and without it from nothing.
+     */
+    @GameTest(template = ARENA)
+    public static void vintageEtchedBoard_isMadeFromRawsThroughTheHandDrawnPhototool(final GameTestHelper helper) {
+        final List<Way> ways = ways(helper);
+        final Item phototool = ChainParts.PHOTOTOOLS.getFirst().get();
+        final Item board = ChainParts.ETCHED_BOARDS.getFirst().get();
+        helper.assertTrue(reached(ways).contains(board), "the Vintage's etched board is made from raw materials");
+        final List<Way> printedOnly = ways.stream().filter(way -> way.printed() || !way.gives().contains(phototool))
+                .toList();
+        helper.assertFalse(reached(printedOnly).contains(board),
+                "and only through the hand-drawn phototool: a printed one needs a printer, which needs the board");
+        helper.succeed();
+    }
+
     /* A Vintage printer beside the computer, and its block entity. */
     private static PrinterBlockEntity printer(final GameTestHelper helper) {
         helper.setBlock(PRINTER, ComputingModule.VINTAGE_PRINTER.get());
         return (PrinterBlockEntity) helper.getBlockEntity(PRINTER);
+    }
+
+    /*
+     * Every way to make an item: each recipe, its item inputs and its catalysts against its outputs and byproducts
+     * (liquids and gases taken as at hand), and each film printed on a Blank Film by any printer.
+     */
+    private static List<Way> ways(final GameTestHelper helper) {
+        final HolderLookup.Provider registries = helper.getLevel().registryAccess();
+        final List<Way> ways = new ArrayList<>();
+        for (final RecipeHolder<?> holder : helper.getLevel().getRecipeManager().getRecipes()) {
+            final Recipe<?> recipe = holder.value();
+            final Set<Item> gives = new HashSet<>();
+            if (recipe instanceof ProcessingRecipe processing) {
+                processing.outputs().forEach(out -> gives.add(out.getItem()));
+                processing.byproducts().forEach(byproduct -> gives.add(byproduct.stack().getItem()));
+            } else {
+                gives.add(recipe.getResultItem(registries).getItem());
+            }
+            gives.remove(Items.AIR);
+            ways.add(new Way(recipe.getIngredients().stream().filter(input -> !input.isEmpty()).toList(), gives,
+                    false));
+        }
+        final Ingredient printers = Ingredient.of(BuiltInRegistries.ITEM.stream()
+                .filter(item -> item instanceof BlockItem placed && placed.getBlock() instanceof PrinterBlock)
+                .map(ItemStack::new));
+        for (final FilmPrinting.Offer offer : FilmPrinting.offers()) {
+            ways.add(new Way(List.of(Ingredient.of(ChainChips.BLANK_FILM.get()), printers), Set.of(offer.film()),
+                    true));
+        }
+        return ways;
+    }
+
+    /* What can be had from the raw materials, the items no way makes, following the ways as far as they go. */
+    private static Set<Item> reached(final List<Way> ways) {
+        final Set<Item> made = new HashSet<>();
+        ways.forEach(way -> made.addAll(way.gives()));
+        final Set<Item> reached = new HashSet<>();
+        BuiltInRegistries.ITEM.forEach(item -> {
+            if (!made.contains(item)) {
+                reached.add(item);
+            }
+        });
+        boolean grew = true;
+        while (grew) {
+            grew = false;
+            for (final Way way : ways) {
+                if (!reached.containsAll(way.gives()) && way.takes().stream().allMatch(input ->
+                        Arrays.stream(input.getItems()).anyMatch(stack -> reached.contains(stack.getItem())))) {
+                    grew |= reached.addAll(way.gives());
+                }
+            }
+        }
+        return reached;
+    }
+
+    /* A way to make things: each of its inputs, any one of several items, and what it gives; printed or not. */
+    private record Way(List<Ingredient> takes, Set<Item> gives, boolean printed) {
     }
 
     /* The processing recipes that make {@code item}. */

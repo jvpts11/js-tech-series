@@ -8,6 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.MediaDevices;
 import dev.jstech.computers.PortableItems;
@@ -56,6 +57,7 @@ import dev.jstech.computers.operation.payload.program.IDebugStateSink;
 import dev.jstech.computers.printer.IPrintedPaperReader;
 import dev.jstech.computers.client.bus.ExternalStorageBusScreen;
 import dev.jstech.computers.client.bus.ImportBusScreen;
+import dev.jstech.computers.client.bus.LogisticsUplinkScreen;
 import dev.jstech.computers.client.bus.CraftingInterfaceScreen;
 import dev.jstech.computers.client.bus.CraftingRouterScreen;
 import dev.jstech.computers.client.bus.ReceivingBusScreen;
@@ -235,6 +237,11 @@ public final class ComputingClientSetup {
         event.register(ComputingMenus.SPEAKER_MENU.get(), SpeakerScreen::new);
         event.register(ComputingMenus.REDSTONE_INTERFACE_MENU.get(), RedstoneInterfaceScreen::new);
         event.register(ComputingMenus.SERVER_ASSEMBLY_MENU.get(), ServerAssemblyScreen::new);
+        // The screens of the blocks for Create: none of them names Create's classes.
+        event.register(ComputingMenus.ROTATIONAL_INTERFACE_MENU.get(), RotationalInterfaceScreen::new);
+        event.register(ComputingMenus.ROTATIONAL_SCANNER_MENU.get(), RotationalScannerScreen::new);
+        event.register(ComputingMenus.STATION_MONITOR_MENU.get(), StationMonitorScreen::new);
+        event.register(ComputingMenus.LOGISTICS_UPLINK_MENU.get(), LogisticsUplinkScreen::new);
         /*
          * The one place an operating space is chosen. The mod's own is registered through the same door an
          * addon uses, so it is the API's first client rather than a special case behind it; a machine whose
@@ -263,6 +270,8 @@ public final class ComputingClientSetup {
         event.registerBlockEntityRenderer(ComputingModule.WAN_GATEWAY_BE.get(), WanGatewayRenderer::create);
         // The CDU, a rack's cabinet with pumps in its bay, drawn whole from its origin too.
         event.registerBlockEntityRenderer(CoolingPlant.CDU_BE.get(), CduRenderer::create);
+        // The Portable Computational Interface's connector, out of its face to meet another's.
+        event.registerBlockEntityRenderer(IntegrationBlocks.PCI_BE.get(), PortableComputationalInterfaceRenderer::new);
         // The Mining Computers: each era's open frame, the parts in it, the cards standing on its risers.
         event.registerBlockEntityRenderer(ComputingModule.MINING_COMPUTER_BE.get(), RigRenderer::create);
         // Blockwright's ASICs: each model's chassis, its fans turning while it mines.

@@ -97,6 +97,7 @@ final class MachineCalls {
         SoundCalls.bind(bindings);
         BusCalls.bind(bindings);
         RedstoneCalls.bind(bindings);
+        DeviceCalls.bind(bindings);
         SignalCalls.bind(bindings);
         CraftingCalls.bind(bindings);
         SystemCalls.bind(bindings);

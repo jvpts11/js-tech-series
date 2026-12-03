@@ -8,6 +8,10 @@
 package dev.jstech.computers.registry;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.integration.create.LogisticsUplinkMenu;
+import dev.jstech.computers.integration.create.RotationalInterfaceMenu;
+import dev.jstech.computers.integration.create.RotationalScannerMenu;
+import dev.jstech.computers.integration.create.StationMonitorMenu;
 import dev.jstech.computers.menu.ClusterManagementComputerMenu;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
@@ -137,6 +141,20 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<RedstoneInterfaceMenu>> REDSTONE_INTERFACE_MENU =
             menu("redstone_interface", RedstoneInterfaceMenu::fromNetwork);
+
+    // The blocks for Create
+
+    public static final DeferredHolder<MenuType<?>, MenuType<RotationalInterfaceMenu>> ROTATIONAL_INTERFACE_MENU =
+            menu("rotational_interface", RotationalInterfaceMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<RotationalScannerMenu>> ROTATIONAL_SCANNER_MENU =
+            menu("rotational_scanner", RotationalScannerMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<StationMonitorMenu>> STATION_MONITOR_MENU =
+            menu("station_monitor", StationMonitorMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<LogisticsUplinkMenu>> LOGISTICS_UPLINK_MENU =
+            menu("logistics_uplink", LogisticsUplinkMenu::fromNetwork);
 
     // What a monitor shows
 

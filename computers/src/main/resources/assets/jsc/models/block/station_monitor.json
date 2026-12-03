@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "create:block/railway_casing",
+    "station": "create:block/station",
+    "casing": "create:block/railway_casing",
+    "lens": "jsc:block/integration/station_monitor_lens",
+    "front": "jsc:block/integration/station_monitor_front",
+    "port": "jsc:block/integration/station_monitor_port",
+    "sign": "jsc:block/integration/station_monitor_sign"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 2, 16],
+      "faces": {
+        "down": {"uv": [0, 8, 8, 16], "texture": "#station", "cullface": "down"},
+        "up": {"uv": [0, 8, 8, 16], "texture": "#station"},
+        "north": {"uv": [0, 8, 8, 9], "texture": "#station", "cullface": "north"},
+        "south": {"uv": [0, 8, 8, 9], "texture": "#station", "cullface": "south"},
+        "east": {"uv": [0, 8, 8, 9], "texture": "#station", "cullface": "east"},
+        "west": {"uv": [0, 8, 8, 9], "texture": "#station", "cullface": "west"}
+      }
+    },
+    {
+      "from": [1, 2, 1],
+      "to": [15, 14, 15],
+      "faces": {
+        "up": {"uv": [8.5, 0.5, 15.5, 7.5], "texture": "#station"},
+        "north": {"uv": [1, 2, 15, 14], "texture": "#casing"},
+        "south": {"uv": [1, 2, 15, 14], "texture": "#casing"},
+        "east": {"uv": [1, 2, 15, 14], "texture": "#casing"},
+        "west": {"uv": [1, 2, 15, 14], "texture": "#casing"}
+      }
+    },
+    {
+      "from": [0.99, 1.99, 0.99],
+      "to": [15.01, 14.01, 15.01],
+      "faces": {
+        "north": {"uv": [1, 2, 15, 14], "texture": "#lens"},
+        "east": {"uv": [1, 2, 15, 14], "texture": "#front"},
+        "south": {"uv": [1, 2, 15, 14], "texture": "#port"},
+        "west": {"uv": [1, 2, 15, 14], "texture": "#sign"}
+      }
+    }
+  ]
+}

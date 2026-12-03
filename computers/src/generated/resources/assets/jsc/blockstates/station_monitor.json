@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "jsc:block/station_monitor",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "jsc:block/station_monitor"
+    },
+    "facing=south": {
+      "model": "jsc:block/station_monitor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "jsc:block/station_monitor",
+      "y": 270
+    }
+  }
+}

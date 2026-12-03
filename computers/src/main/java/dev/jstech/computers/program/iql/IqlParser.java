@@ -105,6 +105,14 @@ public final class IqlParser {
                 return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
             }
         }
+        // The blocks for other mods: a Rotational Interface, the trains and schedules, an uplink, an order from Create.
+        if (IqlDeviceStatement.isDevice(input)) {
+            try {
+                return IqlParseResult.okDevice(IqlDeviceStatement.parse(input));
+            } catch (final IllegalArgumentException e) {
+                return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
+            }
+        }
         // The speed a Create Rotation Speed Controller aims at: UPDATE create_kinetics SET target_speed = 64 WHERE ...
         if (IqlKineticsStatement.isKineticsUpdate(input)) {
             try {

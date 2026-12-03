@@ -39,9 +39,10 @@ way. A data cable never crosses between them.
 
 ## Create's machines on the network
 
-With [J's Industrial](../../industrial/README.md) installed as well, its industrial control cable reads Create's
-turning blocks (a motor, a shaft, a gearbox, a Rotation Speed Controller...) for the computer with a fieldbus card it
-is linked to, and the network lists them in the `create_kinetics` table:
+A [Rotational Scanner](#the-rotational-scanner) reads every block of the kinetic network it stands in; with
+[J's Industrial](../../industrial/README.md) installed as well, its industrial control cable reads Create's turning
+blocks (a motor, a shaft, a gearbox, a Rotation Speed Controller...) for the computer with a fieldbus card it is linked
+to. The network lists what both read in the `create_kinetics` table:
 
 | Column | What it holds |
 | --- | --- |
@@ -51,6 +52,7 @@ is linked to, and the network lists them in the `create_kinetics` table:
 | `capacity` | The stress that network can carry, in su. |
 | `overstressed` | Whether it carries more than it can: yes or no. |
 | `target_speed` | On a Rotation Speed Controller, the speed it aims at, in RPM. |
+| `impact` | What the block itself asks of its network, in su; what it gives, for a source. |
 | `at` | Where it stands. |
 
 ```
@@ -61,3 +63,85 @@ UPDATE create_kinetics SET target_speed = 64 WHERE block = 'Rotation Speed Contr
 `UPDATE create_kinetics SET target_speed = ...` aims every Rotation Speed Controller its `WHERE` keeps at that speed,
 from -256 to 256 RPM; a block it keeps that is no Rotation Speed Controller is left as it is, and the reply counts it.
 Clutches and gearshifts are worked by redstone: a [Redstone Interface](SIGMA.md#redstone-redstone) works them.
+
+## The blocks for Create
+
+Five blocks of J's Computers are made for Create. Each is shown in the creative tab and made only when Create is
+installed, from the Vintage era on, and each is a computer's device as the [Redstone Interface](SIGMA.md#redstone-redstone)
+is: a program finds it by the name typed into its screen.
+
+### The Rotational Interface
+
+A peripheral of a computer, on its peripheral cable, with a shaft out of its face. It **drives** its kinetic network,
+as a Creative Motor does, at a speed from -256 to 256 RPM and the capacity it is set to give, or it **reads** it: the
+speed its shaft turns at, the stress its network carries and the capacity it has. Its screen is a steel panel: the
+tachometer and the speed on its LCD, the gearbox with its cog turning, the stress meter, the DRIVE and OVER lamps, the
+rocker between DRIVE and READ, the knob of the speed (a click a notch of 8 RPM, Shift or the wheel a single RPM) and
+the thumbwheels of the capacity (a click on a drum's upper half turns it up, on its lower half down).
+
+```
+SET ROTATION 'North lift' DRIVE 64 2048
+SET ROTATION 'North lift' READ
+```
+
+### The Rotational Scanner
+
+In line on a kinetic network by its shaft, it reads every block of that network: its scope draws them as they stand,
+seen from above, the block picked read out on its LCD, with the network's stress against its capacity. What it reads
+joins the `create_kinetics` table, and every machine of the network that works on something (a press, a mixer and its
+basin, a deployer, a belt, a saw, a millstone, a fan) joins the `create_machines` table:
+
+| Column | What it holds |
+| --- | --- |
+| `block` | The machine's name. |
+| `state` | What it is doing: `running` or `idle`. |
+| `progress` | How far along it is, in percent. |
+| `holds` | What it holds, written out. |
+| `at` | Where it stands. |
+
+### The Station Monitor
+
+Stood against a Train Station, with its lens toward it, it watches the station's trains. Its screen is the station's
+board: the departure board with the station's name and the next two trains, where each goes and when it comes, the
+train standing at the platform, and that train's schedule (or the next one's) as Create's cards, the current one
+marked. The HOLD lever holds that train at the platform or lets it go, SEND sends the train at the platform on, and
+Edit opens its schedule in Create's own editor, with an empty hand. The network lists the trains in `create_trains`
+(`train`, `station`, `at_platform`, `destination`, `eta`, `carriages`, `items`, `fluid`, `cargo`, `passengers`,
+`held`, `waiting`) and their schedules in `create_schedule` (`train`, `step`, `entry`, `kind`, `what`, `current`,
+`done`):
+
+```
+UPDATE create_trains SET held = yes WHERE train = 'Ore Express'
+UPDATE create_trains SET at_platform = no WHERE train = 'Ore Express'
+UPDATE create_schedule SET what = 'Smeltery' WHERE train = 'Ore Express' AND entry = 2
+```
+
+### The Portable Computational Interface
+
+The Portable Storage Interface's kin for J's Computers' cables. In Create's andesite casing, its back takes a data
+cable or a peripheral cable; when a contraption brings one face to face with another, up to two blocks apart, each
+pushes its connector out to meet the other's, and while they stay docked the cables at their backs are joined: two
+data cables join their networks in a federation, everything each may ask of the other allowed, and a peripheral cable
+reaches across to the devices on the other side. A connector carries only the same kind of cable as the other's.
+
+### The Logistics Uplink
+
+The door between the network and Create's logistics. Stand a Create Packager against its item face and put a Stock
+Link on the Packager, as on a chest, and lay a data cable to its back: the network's storage becomes stock of that
+logistics network, so a Stock Keeper orders from it, and the network sees Create's stock in the `create_stock` table
+(`item`, `count`, `uplink`) and orders from it. A craft of the network that lacks something Create holds orders it
+from Create, unless the uplink is told not to. Its window, in the buses' look, has four tabs: CONFIGURE (its name, the
+way it is joined, what Create is shown, how many of each it keeps and never sends away, whether it takes Create's
+orders, whether crafts order from Create), CREATE STOCK (Create's stock, ours left out, and an order), ACTIVITY (each
+package, an Operation of the network) and SOFTWARE.
+
+```
+QUERY create_stock WHERE item = 'Copper Ingot'
+ORDER 64 'Copper Ingot' FROM CREATE VIA 'Depot uplink'
+SET UPLINK 'Depot uplink' KEEP 64
+SET UPLINK 'Depot uplink' ORDERS REFUSE
+SET UPLINK 'Depot uplink' CRAFTS OFF
+```
+
+In [Sigma](SIGMA.md), `rotation("North lift")`, `scanner("Mill")`, `train("Ore Express")` and
+`uplink("Depot uplink")` reach the same blocks.

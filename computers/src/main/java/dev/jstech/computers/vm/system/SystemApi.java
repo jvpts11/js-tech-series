@@ -99,6 +99,7 @@ public final class SystemApi {
             groupBox(), scrollView(), table(), treeView(), menuBar(), contextMenu(), statusBar(), image(), chart(),
             logView(), fileDialog("OpenFileDialog"), fileDialog("SaveFileDialog"), itemSlot(), itemPicker(),
             operationView(), componentAction(), genericComponent(), sound(), speaker(), bus(), busItem(), redstone(),
+            rotation(), scanner(), train(), uplink(),
             craftInterface(), craftRouter(), era(), isa(), kernel(), inputEvent(), screen(), input(), processes(),
             disk(), memory(), services(), device(), drivers(), boot(), panic(), desktop());
 
@@ -1530,6 +1531,87 @@ public final class SystemApi {
         redstone.onObject("Redstone", "Out", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), INT);
         redstone.onObject(INT, "Level", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
         return new TypeSpec(MACHINE, "Redstone", redstone.members);
+    }
+
+    /**
+     * One of the Rotational Interfaces linked to the machine, a block for Create, found by the name it answers to, or
+     * null when none does. {@code Drive(rpm, su)} turns its shaft at {@code rpm} giving {@code su} of stress capacity,
+     * and {@code Read()} makes it read; each hands it back. {@code Speed} is the speed its shaft turns at, in RPM;
+     * {@code Stress} and {@code Capacity} the stress its network carries and the capacity it has, in su; and
+     * {@code Overstressed} whether it is overstressed: {@code rotation("North lift").Drive(64, 2048);}.
+     */
+    private static TypeSpec rotation() {
+        final Members rotation = new Members("Rotation");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        rotation.onType("Rotation", "Named", MemberKind.WORLD, glance, STRING);
+        rotation.recordValue(STRING, "Name");
+        rotation.onObject("Rotation", "Drive", MemberKind.WORLD, glance, INT, LONG);
+        rotation.onObject("Rotation", "Read", MemberKind.WORLD, glance);
+        rotation.valueOnObject(INT, "Speed", MemberKind.WORLD, glance);
+        rotation.valueOnObject(LONG, "Stress", MemberKind.WORLD, glance);
+        rotation.valueOnObject(LONG, "Capacity", MemberKind.WORLD, glance);
+        rotation.valueOnObject(BOOL, "Overstressed", MemberKind.WORLD, glance);
+        return new TypeSpec(MACHINE, "Rotation", rotation.members);
+    }
+
+    /**
+     * One of the Rotational Scanners linked to the machine, found by its name, or null: what it last read of the
+     * kinetic network it stands in. {@code Blocks} is how many blocks the network has, {@code Speed} the speed of its
+     * shaft, {@code Stress} and {@code Capacity} the network's, and {@code Overstressed} whether it is:
+     * {@code scanner("Mill").Stress}.
+     */
+    private static TypeSpec scanner() {
+        final Members scanner = new Members("Scanner");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        scanner.onType("Scanner", "Named", MemberKind.WORLD, glance, STRING);
+        scanner.recordValue(STRING, "Name");
+        scanner.valueOnObject(INT, "Blocks", MemberKind.WORLD, glance);
+        scanner.valueOnObject(INT, "Speed", MemberKind.WORLD, glance);
+        scanner.valueOnObject(LONG, "Stress", MemberKind.WORLD, glance);
+        scanner.valueOnObject(LONG, "Capacity", MemberKind.WORLD, glance);
+        scanner.valueOnObject(BOOL, "Overstressed", MemberKind.WORLD, glance);
+        return new TypeSpec(MACHINE, "Scanner", scanner.members);
+    }
+
+    /**
+     * A train of Create's that a Station Monitor linked to the machine watches, found by its name, or null.
+     * {@code Hold()} keeps it at its platform and {@code Release()} lets it go, each handing it back;
+     * {@code Send()} sends it on now, and {@code Destination(entry, station)} points the journey of its schedule's
+     * entry, counted from 1, at another station, each saying whether it did. {@code AtPlatform}, {@code Held},
+     * {@code Eta} (seconds until it arrives, -1 when unknown) and {@code Carriages} read it:
+     * {@code train("Ore Express").Hold();}.
+     */
+    private static TypeSpec train() {
+        final Members train = new Members("Train");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        train.onType("Train", "Named", MemberKind.WORLD, glance, STRING);
+        train.recordValue(STRING, "Name");
+        train.onObject("Train", "Hold", MemberKind.WORLD, glance);
+        train.onObject("Train", "Release", MemberKind.WORLD, glance);
+        train.onObject(BOOL, "Send", MemberKind.WORLD, glance);
+        train.onObject(BOOL, "Destination", MemberKind.WORLD, glance, INT, STRING);
+        train.valueOnObject(BOOL, "AtPlatform", MemberKind.WORLD, glance);
+        train.valueOnObject(BOOL, "Held", MemberKind.WORLD, glance);
+        train.valueOnObject(INT, "Eta", MemberKind.WORLD, glance);
+        train.valueOnObject(INT, "Carriages", MemberKind.WORLD, glance);
+        return new TypeSpec(MACHINE, "Train", train.members);
+    }
+
+    /**
+     * A Logistics Uplink of the machine's network, found by its name, or null: the door to Create's logistics network.
+     * {@code Order(item, amount)} orders from Create, packed for its Packager's address, saying whether it went out;
+     * {@code Keep(n)} sets how many of each it keeps, handing it back; {@code Stock(item)} is how many Create holds:
+     * {@code uplink("Depot uplink").Order("copper_ingot", 64);}.
+     */
+    private static TypeSpec uplink() {
+        final Members uplink = new Members("Uplink");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        uplink.onType("Uplink", "Named", MemberKind.WORLD, glance, STRING);
+        uplink.recordValue(STRING, "Name");
+        uplink.onObject(BOOL, "Order", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING, LONG);
+        uplink.onObject("Uplink", "Keep", MemberKind.WORLD, glance, LONG);
+        uplink.onObject(LONG, "Stock", MemberKind.WORLD, glance, STRING);
+        return new TypeSpec(MACHINE, "Uplink", uplink.members);
     }
 
     /**

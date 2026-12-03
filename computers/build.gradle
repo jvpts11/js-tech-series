@@ -82,8 +82,17 @@ dependencies {
     // Create: computers on its contraptions and its kinetic networks read and set through the industrial control
     // cable compile against its own classes; nothing loads one unless Create is present, of a tested version.
     compileOnly("com.simibubi.create:create-${minecraft_version}:${create_version}") { transitive = false }
-    // Ponder: a kinetic block entity of Create's is one of its virtual block entities.
+    // Ponder: a kinetic block entity of Create's is one of its virtual block entities; it carries Catnip, whose
+    // buffers Create's renderers draw with.
     compileOnly("net.createmod.ponder:ponder-neoforge:${ponder_version}") { transitive = false }
+    // Flywheel: the shafts of the Rotational Interface and Scanner are drawn by it, as Create draws its own.
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}") {
+        transitive = false
+    }
+    // AE2 and Refined Storage: the ME and the Refined Computational Interfaces join their networks to ours through
+    // their own APIs; nothing loads a class of either unless that mod is present.
+    compileOnly("appeng:appliedenergistics2:${ae2_version}") { transitive = false }
+    compileOnly("maven.modrinth:refined-storage:${refined_storage_version}") { transitive = false }
 
     // The JSON library the game brings, at its version, for the unit tests that read the docs' examples as JSON.
     testImplementation 'com.google.code.gson:gson:2.10.1'

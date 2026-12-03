@@ -69,7 +69,9 @@ public final class SigmaVersions {
             Map.entry("Channel", 3), Map.entry("ChannelMessage", 3),
             // Flying J's Core's moving structures, and Teracoin.
             Map.entry("Navigation", 3), Map.entry("Wallet", 3), Map.entry("Chain", 3), Map.entry("Miner", 3),
-            Map.entry("Pool", 3));
+            Map.entry("Pool", 3),
+            // The blocks for Create.
+            Map.entry("Rotation", 3), Map.entry("Scanner", 3), Map.entry("Train", 3), Map.entry("Uplink", 3));
     /**
      * The members that came after the first version on a type that was already there, each written as its owner,
      * its name and the types it takes, with the version it came in.

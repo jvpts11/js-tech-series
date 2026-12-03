@@ -1,0 +1,49 @@
+using System.*;
+using System.IO.*;
+using System.Machine.*;
+namespace Corpus;
+class CreateCorpus {
+    static void Main() {
+        Rotation lift = rotation("North lift");
+        if (lift != null) {
+            lift.Drive(64, 2048).Read();
+            Console.PrintLine(lift.Name + Convert.ToString(lift.Speed));
+            Console.PrintLine(Convert.ToString(lift.Stress) + "/" + Convert.ToString(lift.Capacity));
+            if (lift.Overstressed) {
+                Console.PrintLine("overstressed");
+            }
+        }
+        Rotation other = Rotation.Named("South lift");
+        Scanner mill = scanner("Mill");
+        if (mill != null && other == null) {
+            Console.PrintLine(mill.Name + Convert.ToString(mill.Blocks) + Convert.ToString(mill.Speed));
+            Console.PrintLine(Convert.ToString(mill.Stress) + "/" + Convert.ToString(mill.Capacity));
+            if (mill.Overstressed) {
+                Console.PrintLine("overstressed");
+            }
+        }
+        Scanner press = Scanner.Named("Press line");
+        Train ore = train("Ore Express");
+        if (ore != null && press == null) {
+            ore.Hold().Release();
+            if (ore.AtPlatform && !ore.Held && ore.Send()) {
+                Console.PrintLine(ore.Name + Convert.ToString(ore.Eta) + Convert.ToString(ore.Carriages));
+            }
+            if (ore.Destination(2, "Smeltery")) {
+                Console.PrintLine("rerouted");
+            }
+        }
+        Train coal = Train.Named("Coal Runner");
+        Uplink depot = uplink("Depot uplink");
+        if (depot != null && coal == null) {
+            depot.Keep(64);
+            if (depot.Order("minecraft:copper_ingot", 64)) {
+                Console.PrintLine(depot.Name + Convert.ToString(depot.Stock("minecraft:copper_ingot")));
+            }
+        }
+        Uplink yard = Uplink.Named("Yard uplink");
+        if (yard != null) {
+            Console.PrintLine(yard.Name);
+        }
+    }
+}

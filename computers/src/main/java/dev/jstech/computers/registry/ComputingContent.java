@@ -10,6 +10,7 @@ package dev.jstech.computers.registry;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.HardwareItems;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.os.OsBootstrap;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.ProgramSpec;
@@ -90,6 +91,10 @@ public final class ComputingContent {
         PERIPHERALS("peripherals"),
         /** The data network: its cables, routers, repeaters and interfaces, and the buses that mount on a cable. */
         NETWORK("network"),
+        /**
+         * The blocks for other mods (Create's, AE2's, Refined Storage's), each shown only while its mod is installed.
+         */
+        INTEGRATIONS("integrations"),
         /** The parts a machine is built from: boards, processors, memory, cards, supplies and disks. */
         COMPONENTS("components"),
         /**
@@ -178,6 +183,9 @@ public final class ComputingContent {
             }
             if (shelf == Shelf.PROGRAMS && era != null) {
                 section.alsoShowing(output -> installers(output, era));
+            }
+            if (shelf == Shelf.INTEGRATIONS) {
+                section.shownIf(IntegrationBlocks::shown);
             }
             shelves.put(shelf, section);
         }

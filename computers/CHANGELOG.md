@@ -888,6 +888,30 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   turning blocks into the `create_kinetics` table (speed, stress, capacity, overstressed, and a Rotation Speed Controller's
   target speed), and `UPDATE create_kinetics SET target_speed = ...` sets the Rotation Speed Controllers its WHERE
   keeps. On another version of Create this work stays off, with a warning in the log.
+- Blocks for Create, each shown and made only with Create, from the Vintage era on. The Rotational
+  Interface, a computer's peripheral with a shaft out of its face, drives its kinetic network at a speed from -256 to
+  256 RPM and the capacity it is set to, or reads it; its steel panel has a tachometer, the gearbox turning, the stress
+  meter, the DRIVE/READ rocker, the speed's knob and the capacity's thumbwheels. The Rotational Scanner, in line on a
+  kinetic network, reads every block of it onto a scope and every machine of it into the `create_machines` table. The
+  Station Monitor stands against a train station: its departure board shows the next trains, the one at the platform
+  stands there with its schedule as Create's cards, its levers hold a train or send it on, and Edit opens the schedule
+  in Create's editor; the `create_trains` and `create_schedule` tables read and change the same. The Portable
+  Computational Interface docks as Create's Portable Storage Interface does, its connector meeting another's across up
+  to two blocks: docked, the data cables at their backs join their networks in a federation, and peripheral cables
+  reach across. The Logistics Uplink, with a Create Packager and a Stock Link against its item face, makes the network's
+  storage stock of Create's logistics network: Create's Stock Keepers order from it, the network orders from Create
+  (`create_stock`), and a craft orders from Create what it lacks, unless told not to; its window shows the way it is
+  joined, what Create may see, how many of each it keeps, Create's stock with an order, and its moves.
+- IQL and Sigma for the blocks for Create: `SET ROTATION 'name' DRIVE rpm [capacity]` or `READ`,
+  `UPDATE create_trains SET held = yes|no` or `at_platform = no`, `UPDATE create_schedule SET what = 'station'`,
+  `ORDER n 'item' FROM CREATE [VIA 'uplink']` and `SET UPLINK 'name' KEEP n`, `ORDERS TAKE|REFUSE` or
+  `CRAFTS ON|OFF`; in Sigma, `rotation("name")`, `scanner("name")`, `train("name")` and `uplink("name")`, each found
+  by its name among the devices of the machine's network.
+- AE2 and Refined Storage: the ME Computational Interface and the Refined Computational Interface, shown
+  and made only with their mod, join that mod's network at their face to ours at their data port behind. Each network
+  sees the other's storage as its own, takes from it and stores in it, and has made what the other makes: AE2 and
+  Refined Storage ask our network for its crafts as for their own, and an order of ours that falls short asks theirs.
+  In AE2 the interface takes a channel. Only items cross.
 - Partitions and file systems: a disk holds a partition table, the Master Boot Record from the Vintage to
   the Transition (four partitions, the first 2 TB) or the GUID Partition Table from the Standard, and each partition
   its own file system: FAT12, FAT16, FAT32, NTFS, exFAT, ext2, ext3, ext4, XFS, btrfs, UFS or ZFS, each from its era,

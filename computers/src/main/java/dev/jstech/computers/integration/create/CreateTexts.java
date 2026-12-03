@@ -23,6 +23,11 @@ public final class CreateTexts {
     static final TextKey KINETICS = TextKey.of("jsc.create.table.kinetics", "Create's kinetic networks");
     static final TextKey COLUMN_BLOCK = TextKey.of("jsc.create.column.block", "Block");
     static final TextKey COLUMN_OVERSTRESSED = TextKey.of("jsc.create.column.overstressed", "Overstressed");
+    static final TextKey IMPACT = TextKey.of("jsc.create.column.impact", "Impact");
+    static final TextKey MACHINES = TextKey.of("jsc.create.table.machines", "Create's machines");
+    static final TextKey COLUMN_STATE = TextKey.of("jsc.create.column.state", "State");
+    static final TextKey COLUMN_PROGRESS = TextKey.of("jsc.create.column.progress", "Progress");
+    static final TextKey COLUMN_HOLDS = TextKey.of("jsc.create.column.holds", "Holds");
 
     private CreateTexts() {
     }

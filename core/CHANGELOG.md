@@ -590,6 +590,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   where on the face it is drawn; `BundleShape.Spot` and `CableDrawing.spots` end a lone wire on that port.
   `ModelBuilder.adaptToMesh`, taken by `FormedShapes.declare`, and `FormedShapes.adaptsToMesh` say whether a formed
   model's blocks take its mesh's shapes. `NetworkNames` keeps the names players give their networks. Experimental.
+- Fields for another mod's block entity: J's Core's API is at version 110. `BlockEntityFields.of` gives fields
+  to a block entity that must extend another mod's base class and so cannot be a `SyncedBlockEntity`; it hands them its
+  life as `SyncedBlockEntity` does, with `attached` and `detached`, `save` and `load`, and `writeClient` and
+  `readClient`. Experimental.
 - Riding other mods' moving structures: J's Core's API is at version 109. `StructureRides` carries the blocks of
   the series another mod's moving structure takes as a structure of the kit's riding it (`ride`, `again`, `left`,
   `setDown`, `fall`, with `Carried` and `Landing`), moved by `RideMotion` where `IForeignKind.poseOf` and

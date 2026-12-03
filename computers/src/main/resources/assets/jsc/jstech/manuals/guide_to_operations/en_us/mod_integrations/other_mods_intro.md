@@ -4,7 +4,7 @@ order: 158
 ---
 # Other mods
 
-Some of the mods you play with can add to J's Computers. Six of them each add a feature when they are installed: ComputerCraft, JEI, EMI, Mekanism, Jade and Create.
+Some of the mods you play with can add to J's Computers. Eight of them each add a feature when they are installed: ComputerCraft, JEI, EMI, Mekanism, Jade, Create, Applied Energistics 2 and Refined Storage.
 
 Each of them is optional. Without one of these mods, its feature is missing, and the rest of J's Computers works as before.
 

@@ -239,6 +239,11 @@ public final class IqlEngine {
         if (parsed.isKinetics()) {
             return IqlKineticsSetter.apply(mainframe, parsed.kinetics());
         }
+        // The blocks for other mods: a Rotational Interface, the trains and schedules, an uplink, an order.
+        if (parsed.isDevice()) {
+            final String job = RUNNING_JOB.get();
+            return IqlDeviceSetter.apply(mainframe, parsed.device(), job == null ? IqlBusSetter.TYPED : job);
+        }
         // Another mod's kind of Operation goes to a machine of the network, through the network's door.
         if (parsed.isRun()) {
             final MemberRuns.Outcome given = mainframe.networkOperations().run(parsed.run());

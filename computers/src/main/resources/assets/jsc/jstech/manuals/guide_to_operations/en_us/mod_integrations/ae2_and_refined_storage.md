@@ -1,0 +1,36 @@
+---
+section: mod_integrations
+order: 162
+covers_family: jsc:ae2_and_refined_storage
+---
+# AE2 and Refined Storage
+
+Applied Energistics 2 and Refined Storage keep their own storage networks. An interface block joins one of them to yours: the ME Computational Interface for AE2, and the Refined Computational Interface for Refined Storage. Each joins the creative tab only when its mod is installed, from the Vintage era on.
+
+## Placing one
+
+One face of the interface belongs to the other mod: its cable meets it there. The face opposite is a data port, where a data cable of your network meets it. The four other faces have the interface's lamps. Place it against the other mod's cable and that face is joined at once.
+
+In AE2 the interface takes a channel and a little power, as an ME Interface does. In Refined Storage it takes a little energy, as its own devices do.
+
+## Both ways
+
+The two networks share their storage and their crafts.
+
+- Storage: the other mod's terminals list what your network holds, take it out and put things in it. Your network lists what the other mod holds, and its Operations take from it and store in it after your own storage. Each network fills its own storage first, and the other's only once its own is full.
+- Crafts: the other mod can have your network make anything your patterns and machine recipes make. Your network, short of something for an order, has the other mod make it.
+
+Each network sees only what the other holds of its own, so nothing is counted twice. Items and fluids cross. So do Mekanism's chemicals, its gases among them, when both sides keep them: AE2 with Applied Mekanistics, Refined Storage with its Mekanism integration.
+
+> [!DEFINE] ME network
+> AE2's storage network: its drives, terminals and crafting CPUs, joined by its cables.
+
+## If something goes wrong
+
+> [!PROBLEM] AE2's terminals show nothing of your network.
+> The interface needs a channel and power from the ME network, and a data cable of a network with a Mainframe at its back.
+
+> [!PROBLEM] An order of your network waits for something the other mod makes.
+> The other mod is making it, or lacks something to make it with. Its own crafting screens say which.
+
+> [!SEE] jsc:create, jsc:mekanism

@@ -8,6 +8,8 @@
 package dev.jstech.computers.guide;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.integration.IntegrationBlocks;
+import dev.jstech.computers.integration.NetworkBridgeBlock;
 import dev.jstech.computers.MediaDevices;
 import dev.jstech.computers.block.AccessPointBlock;
 import dev.jstech.computers.block.ChargingDockBlock;
@@ -151,6 +153,11 @@ final class ComputersFamilies {
         family("crafting_interfaces", partsOf(ComputingParts::isCrafting));
         family("buses", partsOf(kind -> ComputingParts.isImport(kind) || ComputingParts.isExport(kind)
                 || ComputingParts.isExternal(kind)));
+        // The blocks for other mods, each the page of its mod.
+        family("create", () -> List.of(IntegrationBlocks.ROTATIONAL_INTERFACE.get(),
+                IntegrationBlocks.ROTATIONAL_SCANNER.get(), IntegrationBlocks.STATION_MONITOR.get(),
+                IntegrationBlocks.PCI.get(), IntegrationBlocks.LOGISTICS_UPLINK.get()));
+        family("ae2_and_refined_storage", blocksOf(NetworkBridgeBlock.class));
     }
 
     /* Registers the family of the entry {@code entry}: the items of every one of {@code kinds}, in that order. */

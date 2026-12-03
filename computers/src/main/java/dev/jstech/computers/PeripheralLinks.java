@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers;
 
+import dev.jstech.computers.blockentity.IPeripheralPassage;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Wire;
 import dev.jstech.core.grid.GridKind;
@@ -100,13 +101,27 @@ public final class PeripheralLinks {
     }
 
     private static Optional<PeripheralCableType> cableTypeAt(final ServerLevel level, final long pos) {
-        return peripheralWire(level, pos) != null ? Optional.of(PeripheralCableType.COMPUTING) : Optional.empty();
+        return peripheralWire(level, pos) != null || passage(level, pos) != null
+                ? Optional.of(PeripheralCableType.COMPUTING) : Optional.empty();
     }
 
-    /* How far a run of the peripheral cable at {@code pos} reaches, its era's reach; 0 where there is none. */
+    /*
+     * How far a run of the peripheral cable at {@code pos} reaches, its era's reach; a block a run passes through as a
+     * cable, the reach of the cable it carries; 0 where there is none.
+     */
     private static int reachAt(final ServerLevel level, final long pos) {
         final Wire wire = peripheralWire(level, pos);
-        return wire == null ? 0 : wire.type().range();
+        if (wire != null) {
+            return wire.type().range();
+        }
+        final IPeripheralPassage passage = passage(level, pos);
+        return passage == null ? 0 : passage.reach();
+    }
+
+    /* The block at {@code pos} a run passes through as a cable, while it carries one; null otherwise. */
+    private static @Nullable IPeripheralPassage passage(final ServerLevel level, final long pos) {
+        return Loaded.blockEntity(level, BlockPos.of(pos)) instanceof IPeripheralPassage passage
+                && !passage.passesTo().isEmpty() ? passage : null;
     }
 
     private static Optional<IPeripheralOwner> ownerAt(final ServerLevel level, final long pos) {
@@ -121,9 +136,14 @@ public final class PeripheralLinks {
 
     /*
      * Where {@code pos} leads: a cable block with a peripheral wire only across the faces that wire crosses, to the
-     * cables it joins and the blocks it plugs into; any other block to the six beside it.
+     * cables it joins and the blocks it plugs into; a block a run passes through, where it leads; any other block to
+     * the six beside it.
      */
     private static List<Long> neighbors(final ServerLevel level, final long pos) {
+        final IPeripheralPassage passage = passage(level, pos);
+        if (passage != null) {
+            return passage.passesTo();
+        }
         final BlockPos at = BlockPos.of(pos);
         if (level.isLoaded(at) && level.getBlockEntity(at) instanceof CableBlockEntity cable) {
             final Wire wire = peripheralWireOf(cable);

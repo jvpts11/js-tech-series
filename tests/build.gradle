@@ -290,6 +290,10 @@ dependencies {
     // development-only and never released; the mods themselves keep Mekanism a soft, guarded dependency.
     compileOnly "mekanism:Mekanism:${mekanism_version}"
     localRuntime "appeng:appliedenergistics2:${ae2_version}"
+    compileOnly("appeng:appliedenergistics2:${ae2_version}") { transitive = false }
+    // Refined Storage: the network the Refined Computational Interface joins ours to, beside AE2's.
+    localRuntime("maven.modrinth:refined-storage:${refined_storage_version}") { transitive = false }
+    compileOnly("maven.modrinth:refined-storage:${refined_storage_version}") { transitive = false }
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     // CC: Tweaked in the dev runs, so the Network Gateway bridge is tested against real ComputerCraft

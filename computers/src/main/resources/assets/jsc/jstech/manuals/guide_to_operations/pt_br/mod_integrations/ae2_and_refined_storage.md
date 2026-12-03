@@ -1,0 +1,36 @@
+---
+section: mod_integrations
+order: 162
+covers_family: jsc:ae2_and_refined_storage
+---
+# AE2 e Refined Storage
+
+O Applied Energistics 2 e o Refined Storage têm as suas próprias redes de armazenamento. Um bloco de interface une uma delas à sua: a Interface Computacional ME para o AE2, e a Interface Computacional Refined para o Refined Storage. Cada uma só entra na aba criativa quando o mod dela está instalado, da era Vintage em diante.
+
+## Colocando uma
+
+Uma face da interface pertence ao outro mod: o cabo dele encosta ali. A face oposta é uma porta de dados, onde encosta um cabo de dados da sua rede. As outras quatro faces têm as lâmpadas da interface. Coloque-a encostada no cabo do outro mod e essa face se liga na hora.
+
+No AE2 a interface ocupa um canal e um pouco de energia, como uma ME Interface. No Refined Storage ela ocupa um pouco de energia, como os aparelhos dele.
+
+## Nos dois sentidos
+
+As duas redes compartilham o armazenamento e os crafts.
+
+- Armazenamento: os terminais do outro mod listam o que a sua rede tem, tiram coisas dela e guardam coisas nela. A sua rede lista o que o outro mod tem, e as Operations dela tiram dele e guardam nele depois do seu próprio armazenamento. Cada rede enche primeiro o próprio armazenamento, e só usa o da outra quando o dela fica cheio.
+- Crafts: o outro mod pode pedir à sua rede tudo o que os seus padrões e receitas de máquina fazem. A sua rede, quando falta algo para um pedido, pede ao outro mod que o faça.
+
+Cada rede vê só o que a outra tem de seu, então nada é contado duas vezes. Itens e fluidos passam. Os químicos do Mekanism, os gases entre eles, passam também quando os dois lados os guardam: o AE2 com o Applied Mekanistics, o Refined Storage com a integração com o Mekanism dele.
+
+> [!DEFINE] Rede ME
+> A rede de armazenamento do AE2: os drives, os terminais e as CPUs de crafting dele, unidos pelos cabos dele.
+
+## Se algo der errado
+
+> [!PROBLEM] Os terminais do AE2 não mostram nada da sua rede.
+> A interface precisa de um canal e de energia da rede ME, e de um cabo de dados de uma rede com Mainframe nas costas.
+
+> [!PROBLEM] Um pedido da sua rede espera por algo que o outro mod faz.
+> O outro mod está fazendo, ou falta algo para fazer. As telas de crafting dele dizem qual.
+
+> [!SEE] jsc:create, jsc:mekanism

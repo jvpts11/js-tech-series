@@ -112,6 +112,9 @@ public final class MachineServices implements IHost {
     private RedstoneService redstone;
 
     @Nullable
+    private DeviceService devices;
+
+    @Nullable
     private CraftingService crafting;
 
     @Nullable
@@ -459,6 +462,18 @@ public final class MachineServices implements IHost {
     }
 
     /**
+     * J's Computers' blocks for other mods the machine reaches: its Rotational Interfaces and Scanners, the trains its
+     * Station Monitors watch, its network's Logistics Uplinks.
+     *
+     * @return null when the machine has no shell, or is no computer
+     */
+    @Nullable
+    public DeviceService devices() {
+        this.follow();
+        return this.devices;
+    }
+
+    /**
      * The Crafting Interfaces and Crafting Input Routers of the machine's crafting network, which its programs find by
      * name and set.
      *
@@ -520,10 +535,12 @@ public final class MachineServices implements IHost {
                 this.gateways = new GatewayBridgeService(computer, server);
                 this.sound = new SoundService(computer, server);
                 this.redstone = new RedstoneService(computer, server);
+                this.devices = new DeviceService(computer, server);
             } else {
                 this.gateways = null;
                 this.sound = null;
                 this.redstone = null;
+                this.devices = null;
             }
         } else {
             this.shell = null;
@@ -547,6 +564,7 @@ public final class MachineServices implements IHost {
             this.sound = null;
             this.buses = null;
             this.redstone = null;
+            this.devices = null;
             this.crafting = null;
         }
     }

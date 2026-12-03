@@ -179,7 +179,7 @@ public final class ConnectedPacks {
         final List<Direction> sides = new ArrayList<>(List.of(Direction.values()));
         sides.add(null);
         for (final Direction side : sides) {
-            for (final BakedQuad quad : model.getQuads(state, side, random, ModelData.EMPTY, null)) {
+            for (final BakedQuad quad : ModelFaces.of(model, state, side, random)) {
                 final String sprite = quad.getSprite().contents().name().toString();
                 if (rules.byTile().containsKey(sprite) || rules.ctm().containsKey(sprite)) {
                     return true;

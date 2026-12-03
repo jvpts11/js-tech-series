@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "jsc:block/chain/machine/machine_casing",
+    "east": "jsc:block/integration/logistics_uplink_front",
+    "north": "jsc:block/chain/machine/machine_casing",
+    "particle": "jsc:block/chain/machine/machine_casing",
+    "south": "jsc:block/integration/logistics_uplink_side",
+    "up": "jsc:block/chain/machine/machine_casing",
+    "west": "jsc:block/integration/logistics_uplink_back"
+  }
+}

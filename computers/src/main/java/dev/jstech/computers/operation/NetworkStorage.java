@@ -79,6 +79,8 @@ public final class NetworkStorage {
     }
 
     private static final Map<NetworkUuid, TickView> VIEWS = new HashMap<>();
+    /* Another mod's storage network is filled last, after the network's own servers and its buses. */
+    private static final int FOREIGN_PRIORITY = -1;
 
     public static NetworkStorage of(final ServerLevel level, final NetworkUuid network) {
         final long now = level.getGameTime();
@@ -138,6 +140,10 @@ public final class NetworkStorage {
                     bus.fillPriority()));
         }
         complete &= !ExternalStores.anyWaitingToLoad(level, network);
+        // Another mod's storage network a block lends it, filled after the network's own and its buses'.
+        for (final ForeignStores.Mount mount : ForeignStores.of(level).of(network, level.getGameTime())) {
+            entries.add(new Entry(mount.node(), new ForeignNodeStore(mount.store()), true, FOREIGN_PRIORITY));
+        }
         return new NetworkStorage(entries, complete);
     }
 

@@ -13,6 +13,7 @@ import dev.jstech.computers.chain.ChipItem;
 import dev.jstech.computers.client.chain.ChainRecipePages;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.PatternStudioApp;
+import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -69,6 +70,11 @@ public final class JscJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(final IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
+        // The blocks for another mod are shown only with that mod, as in the creative tab.
+        final List<ItemStack> hidden = IntegrationBlocks.hidden().stream().map(ItemStack::new).toList();
+        if (!hidden.isEmpty()) {
+            jeiRuntime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);
+        }
     }
 
     @Override

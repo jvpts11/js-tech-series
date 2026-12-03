@@ -16,7 +16,6 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -55,29 +54,20 @@ public abstract class SyncedBlockEntity extends BlockEntity implements IMovesWit
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel server) {
-            if (fields.polls()) {
-                ClientUpdates.watch(server, this);
-            }
-            fields.loaded(server);
-        }
+        fields.attached(level);
     }
 
     @Override
     public void setRemoved() {
         super.setRemoved();
-        if (level instanceof ServerLevel server) {
-            ClientUpdates.forget(server, this);
-        }
+        fields.detached(level);
     }
 
     /* A block entity whose chunk unloads is no longer checked or sent; loaded again, it is watched again. */
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
-        if (level instanceof ServerLevel server) {
-            ClientUpdates.forget(server, this);
-        }
+        fields.detached(level);
     }
 
     @Override

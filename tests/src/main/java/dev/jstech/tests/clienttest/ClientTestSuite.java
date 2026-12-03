@@ -31,6 +31,7 @@ import dev.jstech.tests.clienttest.computers.ClusterDiagnosticsClientTests;
 import dev.jstech.tests.clienttest.computers.ComputerCaseClientTests;
 import dev.jstech.tests.clienttest.computers.CraftPlannerClientTests;
 import dev.jstech.tests.clienttest.computers.CraftingChainClientTests;
+import dev.jstech.tests.clienttest.computers.CreateDevicesClientTests;
 import dev.jstech.tests.clienttest.computers.CrashPagesClientTests;
 import dev.jstech.tests.clienttest.computers.CreativeTabsClientTests;
 import dev.jstech.tests.clienttest.computers.DefragClientTests;
@@ -559,6 +560,7 @@ public final class ClientTestSuite {
             PeripheralCableClientTests.class,
             PortMarkClientTests.class,
             RedstoneInterfaceClientTests.class,
+            CreateDevicesClientTests.class,
             NetworkInteractorClientTests.class,
             NetworkServicesClientTests.class,
             NetworkEventLogClientTests.class,

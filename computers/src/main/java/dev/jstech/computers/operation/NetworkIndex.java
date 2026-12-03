@@ -67,6 +67,8 @@ public final class NetworkIndex {
 
     /** How much read latency the Predictive Cache service saves its bay, in percent. */
     private static final int PREDICTIVE_CACHE_CUT_PERCENT = 15;
+    /* Another mod's storage network reads as slowly as an External Storage Bus's inventory: ten times a hard disk. */
+    private static final int FOREIGN_LATENCY = StorageTier.HDD.latencyTicks() * 10;
 
     /** The index's own health: what a hot event left unconfirmed and what a mass removal orphaned. */
     public IndexHealth health() {
@@ -137,6 +139,10 @@ public final class NetworkIndex {
             indexExternal(bus);
             indexedModCounts.put(bus.node(), bus.signature());
         }
+        for (final ForeignStores.Mount mount : ForeignStores.of(level).of(network, level.getGameTime())) {
+            indexForeign(mount);
+            indexedModCounts.put(mount.node(), mount.store().signature());
+        }
     }
 
     public void analyzeIncremental(final ServerLevel level, final NetworkUuid network) {
@@ -187,6 +193,15 @@ public final class NetworkIndex {
                 dirty.add(bus.node());
             }
         }
+        // Another mod's storage network lent to it says by its signature when what it holds changed.
+        final Map<NodeUuid, ForeignStores.Mount> liveForeign = new LinkedHashMap<>();
+        for (final ForeignStores.Mount mount : ForeignStores.of(level).of(network, level.getGameTime())) {
+            liveForeign.put(mount.node(), mount);
+            final Long seen = indexedModCounts.get(mount.node());
+            if (seen == null || seen != mount.store().signature()) {
+                dirty.add(mount.node());
+            }
+        }
         /*
          * Nodes no longer on the network leave the catalog entirely, and the Operations that reach them are lost with
          * them. A node still on it whose chunk is not loaded only leaves the catalog until it loads, to be read again
@@ -198,7 +213,8 @@ public final class NetworkIndex {
         final List<NodeUuid> gone = new ArrayList<>();
         final List<NodeUuid> unloaded = new ArrayList<>();
         for (final NodeUuid indexed : indexedModCounts.keySet()) {
-            if (!live.containsKey(indexed) && !livePcs.containsKey(indexed) && !liveExternal.containsKey(indexed)) {
+            if (!live.containsKey(indexed) && !livePcs.containsKey(indexed) && !liveExternal.containsKey(indexed)
+                    && !liveForeign.containsKey(indexed)) {
                 if (registered.contains(indexed) || ExternalStores.waitingToLoad(level, indexed)) {
                     unloaded.add(indexed);
                 } else {
@@ -242,6 +258,10 @@ public final class NetworkIndex {
                 final PersonalComputerBlockEntity pcBe = livePcs.get(node);
                 indexPc(pcBe, node);
                 indexedModCounts.put(node, pcBe.storageModCount());
+            } else if (liveForeign.containsKey(node)) {
+                final ForeignStores.Mount mount = liveForeign.get(node);
+                indexForeign(mount);
+                indexedModCounts.put(node, mount.store().signature());
             } else {
                 final ExternalStorageBusPart bus = liveExternal.get(node);
                 if (bus != null) {
@@ -278,6 +298,9 @@ public final class NetworkIndex {
             }
             for (final ExternalStorageBusPart bus : ExternalStores.of(level, network)) {
                 registered.add(bus.node());
+            }
+            for (final ForeignStores.Mount mount : ForeignStores.of(level).of(network, level.getGameTime())) {
+                registered.add(mount.node());
             }
         }
         int freed = 0;
@@ -405,6 +428,10 @@ public final class NetworkIndex {
             snapshots.add(new NodeSnapshot(bus.node(), StorageTier.HDD, bus.latencyTicks(), bus.visible(),
                     bus.signature()));
         }
+        for (final ForeignStores.Mount mount : ForeignStores.of(level).of(network, level.getGameTime())) {
+            snapshots.add(new NodeSnapshot(mount.node(), StorageTier.HDD, FOREIGN_LATENCY,
+                    new LinkedHashMap<>(mount.store().view()), mount.store().signature()));
+        }
         dispatch.submit(context -> {
             /*
              * Somebody asked again while this was waiting its turn. Building would only be work for an answer
@@ -474,6 +501,19 @@ public final class NetworkIndex {
             if (quantity > 0L) {
                 catalog.computeIfAbsent(key, k -> new ArrayList<>())
                         .add(new ItemLocation(bus.node(), StorageTier.HDD, quantity, bus.latencyTicks()));
+            }
+        });
+    }
+
+    /*
+     * Another mod's storage network lent to it, as slow as an external inventory, so a SELECT reads the network's own
+     * storage first.
+     */
+    private void indexForeign(final ForeignStores.Mount mount) {
+        mount.store().view().forEach((key, quantity) -> {
+            if (quantity > 0L) {
+                catalog.computeIfAbsent(key, k -> new ArrayList<>())
+                        .add(new ItemLocation(mount.node(), StorageTier.HDD, quantity, FOREIGN_LATENCY));
             }
         });
     }

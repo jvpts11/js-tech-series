@@ -1,0 +1,11 @@
+{
+  "values": [
+    "jsc:rotational_interface",
+    "jsc:rotational_scanner",
+    "jsc:station_monitor",
+    "jsc:portable_computational_interface",
+    "jsc:logistics_uplink",
+    "jsc:me_computational_interface",
+    "jsc:refined_computational_interface"
+  ]
+}

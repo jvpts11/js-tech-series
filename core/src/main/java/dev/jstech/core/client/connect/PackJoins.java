@@ -29,7 +29,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * Which neighbours a face joins, by each format's rule: for OptiFine's and Continuity's, the same block, the same state
@@ -183,7 +182,7 @@ final class PackJoins {
         final RandomSource random = RandomSource.create(SEED);
         final Map<Direction, Set<String>> out = new EnumMap<>(Direction.class);
         for (final Direction face : Direction.values()) {
-            final List<BakedQuad> quads = model.getQuads(state, face, random, ModelData.EMPTY, null);
+            final List<BakedQuad> quads = ModelFaces.of(model, state, face, random);
             out.put(face, quads.stream().map(quad -> quad.getSprite().contents().name().toString())
                     .collect(Collectors.toUnmodifiableSet()));
         }

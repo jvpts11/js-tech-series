@@ -39,7 +39,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
 import org.slf4j.Logger;
 
 /**
@@ -162,7 +161,7 @@ public final class PackEmissive {
         final RandomSource random = RandomSource.create(SEED);
         boolean any = false;
         for (final Direction side : sides()) {
-            for (final BakedQuad quad : model.getQuads(state, side, random, ModelData.EMPTY, null)) {
+            for (final BakedQuad quad : ModelFaces.of(model, state, side, random)) {
                 any |= look(quad.getSprite().contents().name(), suffix, textures, found, looked);
             }
         }

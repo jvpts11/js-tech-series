@@ -81,45 +81,47 @@ public final class ClientUpdates {
         }
     }
 
-    static void dirty(final ServerLevel level, final SyncedBlockEntity blockEntity) {
-        PENDING.computeIfAbsent(level, created -> new Pending()).dirty.add(blockEntity);
+    static void dirty(final ServerLevel level, final BlockEntityFields fields) {
+        PENDING.computeIfAbsent(level, created -> new Pending()).dirty.add(fields);
     }
 
-    static void watch(final ServerLevel level, final SyncedBlockEntity blockEntity) {
-        PENDING.computeIfAbsent(level, created -> new Pending()).watched.add(blockEntity);
+    static void watch(final ServerLevel level, final BlockEntityFields fields) {
+        PENDING.computeIfAbsent(level, created -> new Pending()).watched.add(fields);
     }
 
-    static void forget(final ServerLevel level, final SyncedBlockEntity blockEntity) {
+    static void forget(final ServerLevel level, final BlockEntityFields fields) {
         final Pending pending = PENDING.get(level);
         if (pending != null) {
-            pending.watched.remove(blockEntity);
-            pending.dirty.remove(blockEntity);
+            pending.watched.remove(fields);
+            pending.dirty.remove(fields);
         }
     }
 
-    /** What one level has to send at the end of its tick, and what it has to check. */
+    /** What one level has to send at the end of its tick, and what it has to check: the fields of each block entity. */
     private static final class Pending {
 
-        private final Set<SyncedBlockEntity> dirty = new LinkedHashSet<>();
-        private final Set<SyncedBlockEntity> watched = new LinkedHashSet<>();
+        private final Set<BlockEntityFields> dirty = new LinkedHashSet<>();
+        private final Set<BlockEntityFields> watched = new LinkedHashSet<>();
 
         void flush(final ServerLevel level) {
-            final Iterator<SyncedBlockEntity> polled = watched.iterator();
+            final Iterator<BlockEntityFields> polled = watched.iterator();
             while (polled.hasNext()) {
-                final SyncedBlockEntity blockEntity = polled.next();
+                final BlockEntityFields fields = polled.next();
+                final BlockEntity blockEntity = fields.owner();
                 // One whose chunk has gone is not ticked either; it is watched again when the chunk comes back.
                 if (blockEntity.isRemoved() || !level.isLoaded(blockEntity.getBlockPos())) {
                     polled.remove();
                     continue;
                 }
-                blockEntity.fields().poll();
+                fields.poll();
             }
             if (dirty.isEmpty()) {
                 return;
             }
-            final SyncedBlockEntity[] toSend = dirty.toArray(SyncedBlockEntity[]::new);
+            final BlockEntityFields[] toSend = dirty.toArray(BlockEntityFields[]::new);
             dirty.clear();
-            for (final SyncedBlockEntity blockEntity : toSend) {
+            for (final BlockEntityFields fields : toSend) {
+                final BlockEntity blockEntity = fields.owner();
                 final BlockPos pos = blockEntity.getBlockPos();
                 /*
                  * A block entity broken this tick, replaced by another, or whose chunk has gone has nothing left to
@@ -129,7 +131,7 @@ public final class ClientUpdates {
                     continue;
                 }
                 final BlockState state = level.getBlockState(pos);
-                final BlockState wanted = blockEntity.fields().mirrored(state);
+                final BlockState wanted = fields.mirrored(state);
                 if (wanted != state) {
                     // Setting the new state sends it, and the block entity's update with it.
                     level.setBlock(pos, wanted, Block.UPDATE_CLIENTS);

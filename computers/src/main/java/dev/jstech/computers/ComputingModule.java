@@ -81,6 +81,7 @@ import dev.jstech.computers.blockentity.SpeakerBlockEntity;
 import dev.jstech.computers.blockentity.UpsBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayPartBlockEntity;
+import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.hardware.QuinceBoards;
 import dev.jstech.computers.hardware.QuinceCase;
 import dev.jstech.computers.hardware.QuinceMachines;
@@ -1449,6 +1450,7 @@ public final class ComputingModule {
         ComputingSounds.init();
         ChainSounds.init();
         ComputingAudioDevices.init();
+        IntegrationBlocks.declare();
         CONTENT.register(modEventBus);
         ComputingComponents.register(modEventBus);
         ComputingIngredients.register(modEventBus);

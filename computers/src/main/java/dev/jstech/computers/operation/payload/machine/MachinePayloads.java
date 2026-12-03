@@ -19,9 +19,12 @@ import dev.jstech.computers.blockentity.RedstoneInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.SpeakerBlockEntity;
 import dev.jstech.computers.client.os.RemoteControlApp;
+import dev.jstech.computers.integration.create.LogisticsUplinkMenu;
+import dev.jstech.computers.integration.create.UplinkPayload;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.menu.AbstractAssemblyComputerMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.computers.menu.NamedDeviceMenu;
 import dev.jstech.computers.menu.RedstoneInterfaceMenu;
 import dev.jstech.computers.menu.ServerAssemblyMenu;
 import dev.jstech.computers.menu.ServerRackMenu;
@@ -37,6 +40,7 @@ import dev.jstech.computers.operation.payload.OpenKvmPayload;
 import dev.jstech.computers.operation.payload.RackBayPowerPayload;
 import dev.jstech.computers.operation.payload.RemoteControlPayload;
 import dev.jstech.computers.operation.payload.RemoteHostsPayload;
+import dev.jstech.computers.operation.payload.RenameDevicePayload;
 import dev.jstech.computers.operation.payload.RenamePcPayload;
 import dev.jstech.computers.operation.payload.RenameRedstoneInterfacePayload;
 import dev.jstech.computers.operation.payload.RenameServerPayload;
@@ -84,6 +88,12 @@ public final class MachinePayloads {
                 RenameRedstoneInterfacePayload.STREAM_CODEC, RedstoneInterfaceMenu.class,
                 RedstoneInterfaceMenu::sensorPos, RenameRedstoneInterfacePayload::sensorPos,
                 MachinePayloads::handleRenameRedstoneInterface);
+        ComputerAccess.onMenu(registrar, RenameDevicePayload.TYPE, RenameDevicePayload.STREAM_CODEC,
+                NamedDeviceMenu.class, NamedDeviceMenu::devicePos, RenameDevicePayload::pos,
+                (payload, menu, player, level) -> menu.peripheral().ask(level, payload.name()));
+        ComputerAccess.onMenu(registrar, UplinkPayload.TYPE, UplinkPayload.STREAM_CODEC,
+                LogisticsUplinkMenu.class, LogisticsUplinkMenu::uplinkPos, UplinkPayload::pos,
+                (payload, menu, player, level) -> UplinkPayload.handle(payload, menu));
         registrar.playToClient(OpenKvmPayload.TYPE, OpenKvmPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(MachinePayloads::handleOpenKvm));
         registrar.playToClient(MonitorPicturePayload.TYPE, MonitorPicturePayload.STREAM_CODEC,

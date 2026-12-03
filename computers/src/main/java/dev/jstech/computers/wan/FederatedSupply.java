@@ -37,7 +37,9 @@ import org.jetbrains.annotations.Nullable;
  * What an order brings in from the networks its own is federated with (computers/docs/design/network.md): once its own
  * stock and patterns leave it short, what it lacks is filled, in the order of the ports, from the stock of the networks
  * that let it fill its orders there, and what none holds is made on one that lets it have things crafted for its
- * orders, then fetched. The order goes ahead at once and waits for its ingredients while they come.
+ * orders, then fetched. After them come the other mods' networks one of ours is joined to ({@link IForeignSupply}):
+ * Create's logistics, AE2's and Refined Storage's. The order goes ahead at once and waits for its ingredients while
+ * they come.
  */
 @TextHolder
 public final class FederatedSupply {
@@ -64,7 +66,7 @@ public final class FederatedSupply {
             return null;
         }
         for (final Source source : offer(home).sources()) {
-            if (source.makes().contains(key)) {
+            if (source.path() != null && source.makes().contains(key)) {
                 return home.submitFederated(FederatedOperation.craftFor(level, source.path(), key, amount,
                         new NetworkStorageSink(level, home.networkUuid())), OperationPriority.DEFAULT);
             }
@@ -90,7 +92,12 @@ public final class FederatedSupply {
                 continue;
             }
             sources.add(new Source(path, WanFederation.farName(level, path),
-                    fill ? Map.copyOf(far.networkIndex().snapshot()) : Map.of(), craftFor ? madeOn(far) : Set.of()));
+                    fill ? Map.copyOf(far.networkIndex().snapshot()) : Map.of(), craftFor ? madeOn(far) : Set.of(),
+                    null));
+        }
+        for (final IForeignSupply foreign : ForeignSupplies.of(level).of(network, level.getGameTime())) {
+            sources.add(new Source(null, foreign.name(), Map.copyOf(foreign.stock()), Set.copyOf(foreign.makes()),
+                    foreign));
         }
         return new Offer(List.copyOf(sources));
     }
@@ -226,12 +233,20 @@ public final class FederatedSupply {
     /**
      * One network an order may draw on.
      *
-     * @param path  the way there
-     * @param name  what it is called
-     * @param stock what it holds, when it lets this one fill its orders from it; empty when not
-     * @param makes what it can craft, when it lets this one have things crafted there for its orders; empty when not
+     * @param path    the way there; null for another mod's network
+     * @param name    what it is called
+     * @param stock   what it holds, when it lets this one fill its orders from it; empty when not
+     * @param makes   what it can craft, when it lets this one have things crafted there for its orders; empty when not
+     * @param foreign another mod's network, drawn on through the block joining it; null for a federated one
      */
-    public record Source(FederationPath path, String name, Map<StorageKey, Long> stock, Set<StorageKey> makes) {
+    public record Source(@Nullable FederationPath path, String name, Map<StorageKey, Long> stock,
+                         Set<StorageKey> makes, @Nullable IForeignSupply foreign) {
+
+        /** A network of the federation, reached by {@code path}: no other mod's. */
+        public Source(final FederationPath path, final String name, final Map<StorageKey, Long> stock,
+                      final Set<StorageKey> makes) {
+            this(path, name, stock, makes, null);
+        }
     }
 
     /**
@@ -355,6 +370,10 @@ public final class FederatedSupply {
         private FederatedOperation fetching;
         @Nullable
         private FederatedOperation underway;
+        /* What comes from another mod's network, brought by the block joining it, when it is from one. */
+        @Nullable
+        private IForeignSupply.Delivery delivery;
+        private boolean delivering;
         /* What has come of it so far, by the crafts there and by the fetches that are over. */
         private long carried;
         private long fetchedSoFar;
@@ -376,9 +395,15 @@ public final class FederatedSupply {
         }
 
         private void tick() {
-            if (fetched || why != null || !(home.getLevel() instanceof ServerLevel level)) {
+            if (fetched || why != null || !(home.getLevel() instanceof ServerLevel)) {
                 return;
             }
+            final IForeignSupply foreign = wanted.source().foreign();
+            if (foreign != null) {
+                deliver(foreign);
+                return;
+            }
+            final ServerLevel level = (ServerLevel) home.getLevel();
             if (underway == null) {
                 if (rounds >= MOST_ROUNDS) {
                     why = OperationFailure.of(SHORT, wanted.source().name(), String.valueOf(carried + fetchedSoFar),
@@ -419,6 +444,33 @@ public final class FederatedSupply {
             return wanted.amount() - carried - fetchedSoFar;
         }
 
+        /*
+         * Brings it from another mod's network: asked once, then carried on by the block joining it until it is all
+         * here, or that network falls short or goes, when the import fails.
+         */
+        private void deliver(final IForeignSupply foreign) {
+            if (!delivering) {
+                delivering = true;
+                delivery = foreign.bring(wanted.key(), wanted.amount(), wanted.made(), into);
+                if (delivery == null) {
+                    why = OperationFailure.of(NOT_REACHED, wanted.source().name());
+                }
+                return;
+            }
+            final IForeignSupply.Delivery going = delivery;
+            if (going == null) {
+                return;
+            }
+            going.tick();
+            fetchedSoFar = going.brought();
+            if (amount() <= 0L) {
+                fetched = true;
+            } else if (going.done()) {
+                why = going.failure() != null ? going.failure() : OperationFailure.of(SHORT,
+                        wanted.source().name(), String.valueOf(going.brought()), String.valueOf(wanted.amount()));
+            }
+        }
+
         /* The Operation of its next stage, started; null, and the import failed, when its network is not reached. */
         @Nullable
         private FederatedOperation start(final ServerLevel level, final boolean craft) {
@@ -445,11 +497,23 @@ public final class FederatedSupply {
             if (underway != null && !underway.isDone()) {
                 underway.cancel();
             }
+            if (delivery != null && !delivery.done()) {
+                delivery.cancel();
+            }
         }
 
         private void rows(final List<OperationRecord.SubRow> rows) {
             final String item = wanted.key().displayName().getString();
             final String there = wanted.source().name();
+            if (wanted.source().foreign() != null) {
+                final byte state = why != null ? OperationRecord.SubRow.SUB_FAILED : fetched
+                        ? OperationRecord.SubRow.SUB_COMPLETED : delivering ? OperationRecord.SubRow.SUB_STREAMING
+                        : OperationRecord.SubRow.SUB_PENDING;
+                rows.add(new OperationRecord.SubRow(GameText.resolve((wanted.made() ? CRAFT_ROW : FETCH_ROW)
+                        .with(item, there)), wanted.amount(), fetchedSoFar, state, wanted.made()
+                        ? OperationRecord.TYPE_CRAFT : OperationRecord.TYPE_FETCH));
+                return;
+            }
             if (crafting != null || wanted.made()) {
                 rows.add(new OperationRecord.SubRow(GameText.resolve(CRAFT_ROW.with(item, there)), wanted.amount(),
                         carried + (underway != null && underway == crafting ? crafting.broughtOver() : 0L),

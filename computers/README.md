@@ -123,8 +123,10 @@ Everything is explained, from your first computer to building on the mod, in the
 - [Mekanism](https://github.com/mekanism/Mekanism) (optional, its machines and chemicals join the network).
 - [CC: Tweaked](https://tweaked.cc) 1.120 or newer (optional, for the Network Gateway; without it the
   block links and holds items but its ComputerCraft side never comes up).
-- [Create](https://modrinth.com/mod/create) 6.0 (optional, for computers aboard its contraptions and reading its
-  machines; [docs/CREATE.md](docs/CREATE.md)).
+- [Create](https://modrinth.com/mod/create) 6.0 (optional, for computers aboard its contraptions, reading its
+  machines and the blocks for it; [docs/CREATE.md](docs/CREATE.md)).
+- [Applied Energistics 2](https://modrinth.com/mod/ae2) and [Refined Storage](https://modrinth.com/mod/refined-storage)
+  (optional, their networks joined to ours; [docs/AE2_AND_REFINED_STORAGE.md](docs/AE2_AND_REFINED_STORAGE.md)).
 
 It does not need [J's Industrial](../industrial/README.md): the network drives any machine that exposes
 the usual item and energy capabilities, whichever mod it comes from.
