@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.computers.wan.ForeignSupplies;
 import dev.jstech.computers.wan.IForeignSupply;
 import dev.jstech.core.blockentity.BoolField;
@@ -25,6 +26,7 @@ import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.jstechseries.operation.OperationFailure;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.Loaded;
@@ -92,6 +94,7 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
     /* What went out and came in this tick, written down at the next as one move a kind. */
     private final Map<StorageKey, Long> packedNow = new LinkedHashMap<>();
     private final Map<StorageKey, Long> unpackedNow = new LinkedHashMap<>();
+    private final Map<Across, Long> acrossNow = new LinkedHashMap<>();
 
     /** It lets Create see every kind of item. */
     public static final int EVERYTHING = 0;
@@ -117,6 +120,8 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
             "Create's logistics network did not deliver %s in time");
     static final TextKey NO_ORDER = TextKey.of("jsc.logistics_uplink.no_order",
             "Create's logistics network took no order for %s");
+    static final TextKey TAKEN_ACROSS = TextKey.of("jsc.logistics_uplink.taken_across",
+            "Taken across the line for a package of Create's, by %s");
 
     public LogisticsUplinkBlockEntity(final BlockPos pos, final BlockState state) {
         super(IntegrationBlocks.LOGISTICS_UPLINK_BE.get(), pos, state);
@@ -274,6 +279,14 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
         packedNow.merge(key, amount, Long::sum);
     }
 
+    /**
+     * A package went out to Create with {@code amount} of {@code key} taken from the federated network {@code far},
+     * called {@code farName}, across the line between them.
+     */
+    void packedAcross(final StorageKey key, final long amount, final NetworkUuid far, final String farName) {
+        acrossNow.merge(new Across(key, far, farName), amount, Long::sum);
+    }
+
     /** A package from Create was unpacked into the network, with {@code amount} of {@code key}. */
     void unpacked(final StorageKey key, final long amount) {
         unpackedNow.merge(key, amount, Long::sum);
@@ -337,7 +350,7 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
 
     /* The packages of this tick, as moves of its activity and Operations of the network's log. */
     private void writeDown(final ServerLevel level) {
-        if (packedNow.isEmpty() && unpackedNow.isEmpty()) {
+        if (packedNow.isEmpty() && unpackedNow.isEmpty() && acrossNow.isEmpty()) {
             return;
         }
         final MainframeBlockEntity mainframe = DataWires.mainframeOf(level, network);
@@ -355,8 +368,27 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
                         in.getValue(), OperationRecord.STATUS_COMPLETED, List.of());
             }
         }
+        // What came across the line is written down on both sides: crossing in this network's log, taken in the far
+        // network's.
+        for (final Map.Entry<Across, Long> out : acrossNow.entrySet()) {
+            final Across across = out.getKey();
+            final long amount = out.getValue();
+            remember(level, across.key().displayName().getString(), amount, UplinkActivity.PACKED);
+            if (mainframe != null) {
+                mainframe.recordOperation(new OperationRecord(OperationRecord.NO_ID, OperationRecord.TYPE_SELECT,
+                        across.key(), amount, amount, OperationRecord.STATUS_COMPLETED, OperationPriority.DEFAULT,
+                        List.of(), List.of(), 0L, 0L, OperationFailure.of(TAKEN_ACROSS, answersTo()),
+                        FederatedOperation.KIND, across.farName(), ""));
+            }
+            final MainframeBlockEntity far = DataWires.mainframeOf(level, across.far());
+            if (far != null) {
+                far.recordOperation(OperationRecord.TYPE_SELECT, across.key().stack(1), amount, amount,
+                        OperationRecord.STATUS_COMPLETED, List.of());
+            }
+        }
         packedNow.clear();
         unpackedNow.clear();
+        acrossNow.clear();
     }
 
     private void remember(final ServerLevel level, final String shown, final long amount, final byte kind) {
@@ -405,6 +437,10 @@ public final class LogisticsUplinkBlockEntity extends SyncedBlockEntity {
             blank.add(ItemStack.EMPTY);
         }
         return List.copyOf(blank);
+    }
+
+    /** What a package took from a federated network: the kind, the network and what it is called. */
+    private record Across(StorageKey key, NetworkUuid far, String farName) {
     }
 
     /**

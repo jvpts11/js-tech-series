@@ -43,6 +43,8 @@ Cabos de longa distância que saem das portas de dois WAN Gateway Computers, um 
 
 A janela do Uplink Logístico tem quatro abas. CONFIGURAR define o que o Create vê da rede, quantos de cada item ele guarda e nunca envia, se aceita os pedidos do Create, e se um craft da rede pede ao Create o que lhe falta. ESTOQUE CREATE mostra o que o Create tem e faz pedidos. ATIVIDADE lista cada pacote como uma Operation.
 
+O Create também vê o que as redes federadas com a sua deixam a sua rede ver, e um pacote tira delas o que deixam a sua rede tirar, pela linha, na hora. Você define as duas coisas na porta do BorderLink da rede onde os itens estão, como para qualquer Operation federada.
+
 ## O Create na rede
 
 A rede lista o que os blocos do Create lhe dizem em tabelas do IQL ([](jsc:the_network)).

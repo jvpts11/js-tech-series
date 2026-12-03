@@ -301,6 +301,18 @@ public final class NetworkStorage {
         return moved;
     }
 
+    /**
+     * How much of {@code key} the operations of {@code index} leave free, read as {@link #selectUnreserved} reads it:
+     * what it would take into a destination with room for all of it.
+     */
+    public long unreserved(final StorageKey key, final NetworkIndex index) {
+        long free = 0L;
+        for (final Entry entry : entries) {
+            free += Math.max(0L, entry.store().count(key) - index.reservedOn(key, entry.node()));
+        }
+        return free;
+    }
+
     public Map<NodeUuid, Long> selectBreakdown(final StorageKey key, final long amount,
                                                final IDataSink destination,
                                                @Nullable final Set<NodeUuid> allowed) {

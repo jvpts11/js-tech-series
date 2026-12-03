@@ -917,6 +917,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   `Network.SendTo(network, item, amount)` and `Network.SendAllTo(network)`. Each item goes as an Operation of its own
   that takes its items out of storage only as it starts across, never what a craft holds, and puts back what the far
   network had no room for.
+- Create's logistics sees the federation: through a Logistics Uplink, Create sees what each network
+  federated with the uplink's lets it see, and a Packager takes from them what each lets it take, as their BorderLink
+  ports say. What it takes of a federated network crosses the line at once, an Operation of the line in both
+  networks' logs; it takes from the uplink's own network first, then from the federated ones in its ports' order.
 - AE2 and Refined Storage: the ME Computational Interface and the Refined Computational Interface, shown
   and made only with their mod, join that mod's network at their face to ours at their data port behind. Each network
   sees the other's storage as its own, takes from it and stores in it, and has made what the other makes: AE2 and
@@ -1994,6 +1998,8 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Sigma: a program that declares an interface builds, where the compiler failed as such a program became
   whole, taking the game down from the editor; and a call made through the abstract class that declares a method
   runs the method of the object's own class, where the program was refused as it loaded ("nothing answers").
+- Logistics Uplink: a Packager is told it may take only what the network gives it, never what a craft
+  holds reserved, where with a craft holding much of an item it could pack more than left the network.
 
 ## [0.5.3a] - 2026-11-04
 

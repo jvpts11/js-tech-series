@@ -14029,6 +14029,7 @@
   "jsc.logistics_uplink.no_order": "A rede logística do Create não aceitou nenhum pedido de %s",
   "jsc.logistics_uplink.not_delivered": "A rede logística do Create não entregou %s a tempo",
   "jsc.logistics_uplink.supply": "Create (%s)",
+  "jsc.logistics_uplink.taken_across": "Trazido pela linha para um pacote do Create, por %s",
   "jsc.me_interface.cancelled": "O trabalho de crafting do AE2 para %s terminou",
   "jsc.me_interface.missing": "O AE2 não consegue fazer %s agora: falta %s",
   "jsc.me_interface.refused": "O AE2 não aceitou nenhum trabalho de crafting para %s",

@@ -9057,6 +9057,7 @@
   "jsc.logistics_uplink.no_order": "Create's logistics network took no order for %s",
   "jsc.logistics_uplink.not_delivered": "Create's logistics network did not deliver %s in time",
   "jsc.logistics_uplink.supply": "Create (%s)",
+  "jsc.logistics_uplink.taken_across": "Taken across the line for a package of Create's, by %s",
   "jsc.machine.crash.illegal_operation": "This program has performed an illegal operation and will be shut down.",
   "jsc.machine.crash.segmentation_fault": "Segmentation fault (core dumped)",
   "jsc.machine.crash.system_error": "Sorry, a system error occurred.",

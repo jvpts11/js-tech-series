@@ -140,6 +140,12 @@ way it is joined, what Create is shown, how many of each it keeps and never send
 orders, whether crafts order from Create), CREATE STOCK (Create's stock, ours left out, and an order), ACTIVITY (each
 package, an Operation of the network) and SOFTWARE.
 
+Create sees the networks federated with the uplink's too: what each lets the uplink's network see, and a Packager takes
+from them what each lets it take, set on their BorderLink ports as for any federated Operation. A Packager takes at
+once, so what it takes of a federated network crosses the line at once, written down in both networks' logs as an
+Operation of the line. It takes from the uplink's own network first, then from the federated ones in its ports'
+order, and never what a craft holds reserved (added 2026-12-03).
+
 ```
 QUERY create_stock WHERE item = 'Copper Ingot'
 ORDER 64 'Copper Ingot' FROM CREATE VIA 'Depot uplink'

@@ -43,6 +43,8 @@ Long-distance cables from the ports of two WAN Gateway Computers, one at each in
 
 The Logistics Uplink's window has four tabs. CONFIGURE sets what Create sees of the network, how many of each item it keeps and never sends away, whether it takes Create's orders, and whether a craft of the network orders from Create what it lacks. CREATE STOCK shows what Create holds and orders it. ACTIVITY lists each package as an Operation.
 
+Create also sees what the networks federated with yours let your network see, and a package takes from them what they let your network take, across the line at once. You set both on the BorderLink port of the network the items are on, as for any federated Operation.
+
 ## Create on the network
 
 The network lists what Create's blocks tell it in tables of IQL ([](jsc:the_network)).
