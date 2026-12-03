@@ -12,6 +12,7 @@ import dev.jstech.core.dimension.Wind;
 import dev.jstech.core.dimension.Winds;
 import dev.jstech.core.jstechseries.Element;
 import dev.jstech.core.jstechseries.Elements;
+import dev.jstech.core.moving.ForeignMovers;
 import dev.jstech.core.moving.IStructureMotion;
 import dev.jstech.core.moving.MovingStructure;
 import dev.jstech.core.moving.MovingStructures;
@@ -495,8 +496,10 @@ public final class MovingStructurePhysicsGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(asleep(near) && asleep(away[0]), "both come to rest"))
                 .thenExecute(() -> {
-                    helper.assertTrue(PhysicsWorkers.workedBeside() > before,
-                            "lying apart, they were worked beside the server's thread");
+                    // With another mod's moving structures about, as Create's, each is worked in its turn instead.
+                    helper.assertTrue(ForeignMovers.any() ? PhysicsWorkers.workedBeside() == before
+                                    : PhysicsWorkers.workedBeside() > before,
+                            "lying apart, worked beside the server's thread, unless another mod moves things");
                     helper.assertTrue(Math.abs(near.worldBox().minY - y(helper, FLOOR)) < RESTS,
                             "the near one rests on its floor: " + near.worldBox());
                     helper.assertTrue(Math.abs(away[0].worldBox().minY - far.getY()) < RESTS,

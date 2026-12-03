@@ -263,9 +263,11 @@ public final class StudioServicesGameTests {
             helper.assertTrue(tin.getString(StudioKeys.KEPT).equals(coreTin), "the Core's ingot is kept: " + tin);
             helper.assertTrue(tin.getList(StudioKeys.REPLACED, Tag.TAG_STRING).contains(StringTag.valueOf(copy)),
                     "and the test mod's copy replaced: " + tin);
-            helper.assertTrue(tin.getInt(StudioKeys.COUNT) >= 2 && tin.getString(StudioKeys.ID).startsWith(
-                    JsTests.MODID + ":unify/") && tin.getString(StudioKeys.BEFORE).equals(copy),
-                    "the recipes that named the copy, one of them shown with the copy before: " + tin);
+            // The recipe shown is any that named a copy: with Create and Mekanism about, one of Create's comes first.
+            helper.assertTrue(tin.getInt(StudioKeys.COUNT) >= 2 && !tin.getString(StudioKeys.ID).isEmpty()
+                    && tin.getList(StudioKeys.REPLACED, Tag.TAG_STRING).contains(
+                            StringTag.valueOf(tin.getString(StudioKeys.BEFORE))),
+                    "the recipes that named a copy, one of them shown with that copy before: " + tin);
             helper.assertTrue(answer.getList(StudioKeys.PREFER, Tag.TAG_STRING).size() >= 2,
                     "with the mods kept first, in order");
         });
