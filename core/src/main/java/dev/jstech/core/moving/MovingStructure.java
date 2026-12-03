@@ -766,6 +766,7 @@ public final class MovingStructure implements IStructureBody {
      * Whether it rides another mod's moving structure ({@link RideMotion}): it stands where that one has it, nothing
      * else moves it, and it is kept in its level's ride book, not with the world's chunks ({@link StructureRides}).
      */
+    @Override
     public boolean rides() {
         return motion instanceof RideMotion;
     }

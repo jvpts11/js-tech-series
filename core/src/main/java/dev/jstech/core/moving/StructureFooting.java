@@ -22,7 +22,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -33,12 +32,20 @@ import org.jetbrains.annotations.Nullable;
  * as the ground. A thing that jumps off a moving deck goes on with the deck's speed. A player's own game carries the
  * player and tells the server where on the deck they stand ({@link StructureFootingPayload}), and the server carries
  * them the same way, moving with them the place it checks their next step from, so a deck as fast as a rocket never
- * reads as the player moving too fast.
+ * reads as the player moving too fast. A structure riding another mod's ({@link IStructureBody#rides()}) carries what
+ * stands on its blocks only while it stands there, and hands no speed to what steps off, as that mod carries what
+ * stands on its own blocks and nothing in the air: whoever walks from one to the other is carried once a tick, by one
+ * of the two. Whether a thing is on the ground says nothing here, the other mod's blocks being no ground to the game.
  */
 public final class StructureFooting {
 
     /* After this many ticks off a structure, and out of its box, a thing has left it. */
     private static final int GRACE = 10;
+    /*
+     * After this many ticks off the blocks of a structure riding another mod's, a thing has left it, wherever it is: it
+     * stood on them in the tick before, or it stands on the other one's blocks, which carry it.
+     */
+    private static final int RIDING_GRACE = 1;
     /* How far out of a structure's box, in blocks, a player may still be on it, standing on its top or at its side. */
     private static final double NEAR = 4;
     /* What stands on the structures, on the server and on a player's game; each side keeps its own. */
@@ -263,7 +270,9 @@ public final class StructureFooting {
 
     /**
      * Ages what stands on the structures of {@code level}, once a tick: a thing off its structure for a few ticks and
-     * out of its box has left it, and goes on with the speed the structure had where it left.
+     * out of its box has left it, and goes on with the speed the structure had where it left. A thing off the blocks
+     * of a structure riding another mod's has left it a tick later, wherever it is, and goes on with no speed of its:
+     * on the other one's blocks it is carried by that one, and carried by both it would go twice as fast as the deck.
      */
     public static void tick(final Level level) {
         final Map<Entity, Stand> stands = side(level);
@@ -281,10 +290,12 @@ public final class StructureFooting {
             stand.since++;
             final boolean gone = entity.isRemoved() || LevelMovingStructures.of(level).byId(stand.body.id())
                     != stand.body;
-            final AABB box = stand.body.worldBox();
-            if (gone || stand.since > GRACE && !box.intersects(entity.getBoundingBox())) {
+            final boolean rides = stand.body.rides();
+            final boolean left = rides ? stand.since > RIDING_GRACE
+                    : stand.since > GRACE && !stand.body.worldBox().intersects(entity.getBoundingBox());
+            if (gone || left) {
                 each.remove();
-                if (!gone && (!level.isClientSide() || entity.isControlledByLocalInstance())
+                if (!gone && !rides && (!level.isClientSide() || entity.isControlledByLocalInstance())
                         && !(entity instanceof ServerPlayer)) {
                     entity.setDeltaMovement(entity.getDeltaMovement().add(speedAt(stand.body, entity.position())));
                 }

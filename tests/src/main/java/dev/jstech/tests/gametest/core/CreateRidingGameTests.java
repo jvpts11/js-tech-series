@@ -17,6 +17,7 @@ import dev.jstech.core.moving.MovingStructure;
 import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.moving.RidePlaceholderBlock;
 import dev.jstech.core.moving.RidePlaceholderBlockEntity;
+import dev.jstech.core.moving.StructureFooting;
 import dev.jstech.core.moving.StructureRides;
 import dev.jstech.core.region.Box;
 import dev.jstech.core.uuid.StructureUuid;
@@ -32,6 +33,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -51,9 +53,10 @@ import org.jetbrains.annotations.Nullable;
  * turns, holding what it held, while the contraption keeps a placeholder in its place, its glued stone as its own, and
  * no copy of what the press holds; set down, the press comes down where Create lays its own, holding it once, and the
  * stone beside it. A contraption that leaves the level takes the press away, kept in the ride book, and brings it back
- * as it comes back; one killed sets it down where it stands. Each test with Create absent checks only that the layer
- * is off; run them with {@code -PwithCreate}. Create's classes are reached only from the nested class, which loads only
- * when Create is present.
+ * as it comes back; one killed sets it down where it stands. What steps off the press is the contraption's to carry:
+ * the riding structure lets it go a tick later and hands it no speed. Each test with Create absent checks only that
+ * the layer is off; run them with {@code -PwithCreate}. Create's classes are reached only from the nested class, which
+ * loads only when Create is present.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -72,6 +75,10 @@ public final class CreateRidingGameTests {
     private static final int IRON = 5;
     /* How close, in blocks, the press aboard stands to where the contraption has its place. */
     private static final double WITH_IT = 1.0e-3;
+    /* How far east of the press's middle, in blocks, a thing that stood on it stands, off the axis it turns about. */
+    private static final double OFF_THE_AXIS = 0.3;
+    /* How many ticks the thing is left off the press's blocks, more than the one a riding structure allows. */
+    private static final int OFF_ITS_BLOCKS = 3;
 
     private CreateRidingGameTests() {
     }
@@ -216,8 +223,66 @@ public final class CreateRidingGameTests {
                 .thenSucceed();
     }
 
+    /*
+     * What steps off the blocks of a structure riding a contraption is the contraption's to carry from then on: the
+     * structure lets it go a tick later, though it is still within the structure's box, and hands it none of its
+     * speed. Carried by both, a player walking a Create train's deck off a block of the series went twice as fast as
+     * the train, and was flung on as they left.
+     */
+    @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 400)
+    public static void ride_whatStepsOffItsBlocksIsLetGoAndHandedNoSpeed(final GameTestHelper helper) {
+        if (!create()) {
+            helper.assertFalse(CreateIntegration.meeting(), "without Create the layer is off");
+            helper.succeed();
+            return;
+        }
+        loadedPress(helper);
+        helper.setBlock(GLUED, Blocks.STONE);
+        WithCreate.glue(helper, ON_THE_BEARING, GLUED);
+        WithCreate.turning(helper, BEARING);
+        final MovingStructure[] rider = new MovingStructure[1];
+        final Marker[] stood = new Marker[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    rider[0] = rider(helper);
+                    helper.assertTrue(rider[0] != null && pressAboard(helper, rider[0]) != null,
+                            "the press rides the bearing's contraption");
+                })
+                .thenExecute(() -> stood[0] = steppedOff(helper, rider[0]))
+                .thenIdle(OFF_ITS_BLOCKS)
+                .thenExecute(() -> {
+                    helper.assertTrue(rider[0].worldBox().intersects(stood[0].getBoundingBox()),
+                            "it is still within the riding structure's box");
+                    helper.assertTrue(StructureFooting.standingOn(stood[0]) == null,
+                            "off its blocks for more than a tick, it stands on the riding structure no more");
+                    helper.assertTrue(stood[0].getDeltaMovement().lengthSqr() == 0,
+                            "and it is handed none of its speed: " + stood[0].getDeltaMovement());
+                    stood[0].discard();
+                    // Stopped, the bearing sets down what it turned.
+                    helper.setBlock(BEARING.below(), Blocks.AIR);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(helper.getLevel().getBlockEntity(helper.absolutePos(
+                        ON_THE_BEARING)) instanceof TestPressBlockEntity, "the bearing, stopped, sets the press down"))
+                .thenExecute(() -> helper.setBlock(BEARING, Blocks.AIR))
+                .thenSucceed();
+    }
+
     private static boolean create() {
         return "present".equals(System.getProperty("jsc.gametests.create"));
+    }
+
+    /*
+     * A thing that stood on the press aboard {@code rider} this tick, as the collisions say of a thing resting on it,
+     * off the axis the press turns about, and stands on it no more from then on.
+     */
+    private static Marker steppedOff(final GameTestHelper helper, final MovingStructure rider) {
+        final TestPressBlockEntity press = pressAboard(helper, rider);
+        final Marker thing = EntityType.MARKER.create(helper.getLevel());
+        thing.setPos(MovingStructures.inWorld(helper.getLevel(), Vec3.atCenterOf(press.getBlockPos()))
+                .add(OFF_THE_AXIS, 0, 0));
+        helper.getLevel().addFreshEntity(thing);
+        StructureFooting.stood(thing, rider, press.getBlockPos());
+        return thing;
     }
 
     /* The test press on the bearing's face, holding iron in its first input. */

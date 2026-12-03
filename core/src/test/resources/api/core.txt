@@ -10130,6 +10130,7 @@ stable 4
 10 dev.jstech.core.moving.IStructureBody  abstract int plot()
 30 dev.jstech.core.moving.IStructureBody  default StructureFrame aimFrame()
 86 dev.jstech.core.moving.IStructureBody  default boolean deckGravity()
+111 dev.jstech.core.moving.IStructureBody  default boolean rides()
 10 dev.jstech.core.moving.IStructureMotion  type interface
 10 dev.jstech.core.moving.IStructureMotion  abstract ResourceLocation type()
 10 dev.jstech.core.moving.IStructureMotion  abstract Step step(StructurePose, Context)

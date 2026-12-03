@@ -803,6 +803,11 @@ reach, in this dimension or another. While the contraption is away its blocks wa
 is not loaded. A contraption killed with its blocks sets them down on the grid where they stand, or drops them where
 it cannot. A riding structure is moved by nothing else: no push, no physics, no other rule.
 
+What stands on a riding structure's blocks is carried by it only while it stands there, as Create carries what stands
+on its own blocks and nothing in the air: one walking a train's deck off a block of the series onto Create's floor is
+carried by the train from the next tick on, never by both, and is handed none of the structure's speed as they step
+off (`IStructureBody.rides`).
+
 Another mod's adapter carries the series' blocks the same way through `StructureRides`, with its kind's
 `IForeignKind.poseOf`, where that mod has the origin of its own places at a moment of a tick:
 

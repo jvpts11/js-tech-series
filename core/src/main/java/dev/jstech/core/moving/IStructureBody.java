@@ -60,4 +60,15 @@ public interface IStructureBody {
     default boolean deckGravity() {
         return false;
     }
+
+    /**
+     * Whether it rides another mod's moving structure, as the blocks of the series a Create contraption takes do
+     * ({@link StructureRides}): that one carries what stands on its own blocks, so this one carries what stands on its
+     * blocks only while it stands there, and hands none of its speed to what steps off ({@link StructureFooting});
+     * none by default.
+     */
+    @ApiStatus.Experimental
+    default boolean rides() {
+        return false;
+    }
 }

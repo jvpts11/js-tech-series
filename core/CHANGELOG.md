@@ -594,6 +594,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   to a block entity that must extend another mod's base class and so cannot be a `SyncedBlockEntity`; it hands them its
   life as `SyncedBlockEntity` does, with `attached` and `detached`, `save` and `load`, and `writeClient` and
   `readClient`. Experimental.
+- What a riding structure carries: J's Core's API is at version 111. `IStructureBody.rides` says whether a
+  structure rides another mod's moving structure, and so carries what stands on its blocks only while it stands there;
+  `MovingStructure` and the player's game's structures answer it. Experimental.
 - Riding other mods' moving structures: J's Core's API is at version 109. `StructureRides` carries the blocks of
   the series another mod's moving structure takes as a structure of the kit's riding it (`ride`, `again`, `left`,
   `setDown`, `fall`, with `Carried` and `Landing`), moved by `RideMotion` where `IForeignKind.poseOf` and
@@ -3042,6 +3045,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   machine's picture, and a ship's cabin its readings in flight, where they stayed dark; a model of the Core's aboard
   moves as it does on the ground; and a part standing in the world, a structure's hands or a zipline behind a block
   aboard no longer take the click meant for it.
+- Create trains: a player walking a train's deck off a block of the series onto Create's floor goes on with
+  the train, where they were carried by both and went twice as fast as it, lurching back and forth along the deck,
+  and were flung on as they left its blocks behind.
 
 ## [0.5.3a] - 2026-11-04
 

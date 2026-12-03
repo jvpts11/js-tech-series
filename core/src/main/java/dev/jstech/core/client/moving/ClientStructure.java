@@ -211,6 +211,12 @@ public final class ClientStructure implements IStructureBody {
         return ridden < 0 ? null : entity.level().getEntity(ridden);
     }
 
+    /** Whether it rides another mod's moving structure, as the player's game has it, and is not being set down. */
+    @Override
+    public boolean rides() {
+        return !landed && entity.ridden() >= 0;
+    }
+
     /** How many structures hold it, one inside another: none for one held by none. */
     int depth() {
         int depth = 0;
