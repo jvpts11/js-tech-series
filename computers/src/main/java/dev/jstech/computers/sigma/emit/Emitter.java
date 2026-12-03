@@ -383,6 +383,14 @@ public final class Emitter {
         for (final IDecl.IMemberDecl member : declaration.members()) {
             if (member instanceof IDecl.MethodDecl method && method.body() != null) {
                 written.addMethod(this.emitMethod(type, method));
+            } else if (member instanceof IDecl.MethodDecl method) {
+                /*
+                 * A method with no body is an abstract one, written as the shape it is, as an interface's are: a call
+                 * made through the class that declares it then names a method the program has, and runs the one the
+                 * object's own class writes.
+                 */
+                written.addMethod(new AsmMethod(method.name(), this.declarations.resolve(method.returnType())
+                        .describe(), this.written(method.parameters()), false, 0, null));
             } else if (member instanceof IDecl.ConstructorDecl constructor) {
                 written.addMethod(this.emitConstructor(type, constructor, instanceStart));
             }

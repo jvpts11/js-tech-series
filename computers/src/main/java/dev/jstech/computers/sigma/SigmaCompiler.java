@@ -168,11 +168,17 @@ public final class SigmaCompiler {
         return baseline.map(spec -> Isas.oldestWith(spec, instructionsOf(program)).id()).orElse(isa);
     }
 
-    /** Every kind of instruction the program turned out to be made of. */
+    /**
+     * Every kind of instruction the program turned out to be made of. A method an interface asks for has no body,
+     * and so is made of none.
+     */
     private static Set<Opcode> instructionsOf(final AsmProgram program) {
         final Set<Opcode> used = EnumSet.noneOf(Opcode.class);
         for (final AsmType type : program.types()) {
             for (final AsmMethod method : type.methods()) {
+                if (method.body() == null) {
+                    continue;
+                }
                 for (final Instruction instruction : method.body()) {
                     used.add(instruction.opcode());
                 }

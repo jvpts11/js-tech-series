@@ -16,12 +16,18 @@ import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.computers.vm.listing.AsmReader;
 import dev.jstech.computers.vm.listing.AsmWriter;
 import dev.jstech.computers.vm.listing.ListingProblem;
+import dev.jstech.computers.vm.program.IHost;
+import dev.jstech.computers.vm.program.Process;
+import dev.jstech.computers.vm.program.ProgramImage;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class EmitterTest {
 
+    /* The memory a program run here is given, and how many steps it may take before it has to have finished. */
+    private static final long ROOM = 64L * 1024;
+    private static final int PLENTY = 1_000_000;
     private static final String ENTRY = """
                 public void OnInit() { }
                 public void OnTick() { }
@@ -371,6 +377,47 @@ class EmitterTest {
         assertTrue(built.ok(), () -> String.join("\n", built.lines()));
         assertTrue(built.assembly().startsWith(".asm 3\n.arch jsc:x86\n.start Tests.Hello console\n"),
                 built.assembly());
+    }
+
+    /** A program that declares an interface builds: what the interface asks for has no body to read. */
+    @Test
+    void emit_buildsAProgramThatDeclaresAnInterface() {
+        final SigmaCompiler.Result built = SigmaCompiler.compile(List.of(new SourceFile("Notes.sgs", PRELUDE + """
+                interface INotes {
+                    void Note(string text);
+                }
+                class Notes : INotes {
+                    public void Note(string text) { Console.PrintLine(text); }
+                    static void Main() { new Notes().Note("hi"); }
+                }
+                """)));
+        assertTrue(built.ok(), () -> String.join("\n", built.lines()));
+    }
+
+    /**
+     * A call made through the abstract class that declares a method loads, and runs the method of the object's own
+     * class: the abstract class names the method with no body, as an interface does.
+     */
+    @Test
+    void emit_callsAnAbstractMethodThroughTheClassThatDeclaresIt() {
+        final SigmaCompiler.Result built = SigmaCompiler.compile(List.of(new SourceFile("Shapes.sgs", PRELUDE + """
+                abstract class Shape {
+                    public abstract int Sides();
+                }
+                class Square : Shape {
+                    public override int Sides() { return 4; }
+                }
+                class Shapes {
+                    static void Main() { Shape shape = new Square(); Console.PrintLine("sides " + shape.Sides()); }
+                }
+                """)));
+        assertTrue(built.ok(), () -> String.join("\n", built.lines()));
+        final ProgramImage program = ProgramImage.of(new AsmReader(built.assembly()).read());
+        assertTrue(program.problems().isEmpty(), () -> program.problems() + "\n" + built.assembly());
+        final Process process = new Process(program, ROOM, IHost.still());
+        process.beginStatic(program.entryPoint(), "Main");
+        process.step(PLENTY);
+        assertEquals(List.of("sides 4"), process.console(), () -> String.valueOf(process.message()));
     }
 
     @Test

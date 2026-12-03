@@ -1991,6 +1991,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   machine's picture, and a ship's cabin its readings in flight, where they stayed dark; a model of the Core's aboard
   moves as it does on the ground; and a part standing in the world, a structure's hands or a zipline behind a block
   aboard no longer take the click meant for it.
+- Sigma: a program that declares an interface builds, where the compiler failed as such a program became
+  whole, taking the game down from the editor; and a call made through the abstract class that declares a method
+  runs the method of the object's own class, where the program was refused as it loaded ("nothing answers").
 
 ## [0.5.3a] - 2026-11-04
 
