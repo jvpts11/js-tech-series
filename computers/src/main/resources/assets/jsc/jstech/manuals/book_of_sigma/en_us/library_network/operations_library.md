@@ -66,6 +66,17 @@ Table: Messages of an AskResult
 
 Operations.OnSettled tells your program when an Operation of the network settles, done or not: its Status says done, partial, failed or discarded. With an id it waits on that one Operation and is told once; Pull, Push and Craft answer with the id in AskResult.Id, so a program can ask for a craft and be told when it is done. Listening costs nothing, and the handlers are kept when the world is saved.
 
+## Sending to a federated network
+
+A program can send what its network keeps to a network it is federated with ([](jsc:wan_gateways)). Name the network as the Network Interactor's Federated tab names it. Each call asks what the IQL statement MOVE ... TO NETWORK asks, and gives an AskResult. Both were added in version 3.
+
+Table: Sending across a federation
+
+| Member | What it does |
+| --- | --- |
+| `Network.SendTo(network, item, amount)` | Sends that many of the item to the network. |
+| `Network.SendAllTo(network)` | Sends everything the network keeps to the network. |
+
 ## If something goes wrong
 
 > [!PROBLEM] The program stops and says this computer is not on a network.

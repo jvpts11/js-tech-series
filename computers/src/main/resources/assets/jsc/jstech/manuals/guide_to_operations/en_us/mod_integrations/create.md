@@ -39,6 +39,8 @@ The Station Monitor's HOLD lever holds the train at the platform, and SEND sends
 
 Two Portable Computational Interfaces docked join two data cables in a federation, or let a Peripheral Cable reach across. A connector only meets a connector that carries the same kind of cable.
 
+Long-distance cables from the ports of two WAN Gateway Computers, one at each interface's back, become one line while the two stay docked. The gateways link as they would over one cable, and each port's BorderLink settings decide what the other network may do. A train that carries a gateway joins its network to the station's this way while it stands at the platform.
+
 The Logistics Uplink's window has four tabs. CONFIGURE sets what Create sees of the network, how many of each item it keeps and never sends away, whether it takes Create's orders, and whether a craft of the network orders from Create what it lacks. CREATE STOCK shows what Create holds and orders it. ACTIVITY lists each package as an Operation.
 
 ## Create on the network

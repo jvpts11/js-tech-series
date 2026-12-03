@@ -22,6 +22,7 @@ import dev.jstech.computers.program.cli.ICliNetwork;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.wan.FederatedSends;
 import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
@@ -76,6 +77,8 @@ public final class OperationsService {
             TextKey.of("jsc.service.operations.holds_none", "this computer holds no %s");
     private static final TextKey NOTHING_TO_PUSH =
             TextKey.of("jsc.service.operations.nothing_to_push", "nothing to push");
+    private static final TextKey NOTHING_TO_SEND =
+            TextKey.of("jsc.service.operations.nothing_to_send", "send at least one");
     private static final TextKey INSERT_QUEUED =
             TextKey.of("jsc.service.operations.insert_queued", "INSERT queued: %s %s -> network");
     private static final TextKey NO_PATTERN = TextKey.of("jsc.service.operations.no_pattern", "no pattern crafts %s");
@@ -435,6 +438,26 @@ public final class OperationsService {
                     ? ALREADY_LOCKED.with(name) : NOTHING_TO_LOCK.with(name));
         }
         return ICliComputer.OpResult.ok(LOCK_HELD.with(held, name));
+    }
+
+    /**
+     * Sends what the network keeps to the network it is federated with called {@code network}: {@code amount} of
+     * {@code item}, or every item the network keeps, all of each, when {@code item} is null.
+     */
+    public ICliComputer.OpResult sendAcross(final String network, @Nullable final String item, final long amount) {
+        final StorageKey key = item == null ? null : StorageKey.byName(item);
+        if (item != null && key == null) {
+            return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(item));
+        }
+        if (item != null && amount <= 0L) {
+            return ICliComputer.OpResult.fail(NOTHING_TO_SEND);
+        }
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null) {
+            return ICliComputer.OpResult.fail(NO_MAINFRAME);
+        }
+        return FederatedSends.send(mainframe, network, key, item == null ? FederatedSends.ALL : amount,
+                OperationPriority.DEFAULT);
     }
 
     /** Lets an item go again, so that what was waiting on it can have it. */

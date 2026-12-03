@@ -113,6 +113,14 @@ public final class IqlParser {
                 return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
             }
         }
+        // What this network keeps, sent to a network it is federated with: MOVE ALL TO NETWORK 'name'.
+        if (IqlFederatedMove.isFederatedMove(input)) {
+            try {
+                return IqlParseResult.okFederated(IqlFederatedMove.parse(input));
+            } catch (final IllegalArgumentException e) {
+                return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
+            }
+        }
         // The speed a Create Rotation Speed Controller aims at: UPDATE create_kinetics SET target_speed = 64 WHERE ...
         if (IqlKineticsStatement.isKineticsUpdate(input)) {
             try {

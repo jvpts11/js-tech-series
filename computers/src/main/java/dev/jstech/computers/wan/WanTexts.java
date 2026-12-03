@@ -34,6 +34,8 @@ public final class WanTexts {
     public static final TextKey ALL_HERE = TextKey.of("jsc.wan.op.all_here", "All %s here");
     public static final TextKey SOME_HERE = TextKey.of("jsc.wan.op.some_here", "%s of %s here");
     public static final TextKey TOOK = TextKey.of("jsc.wan.op.took", "%s took %s of %s");
+    public static final TextKey NONE_KEPT = TextKey.of("jsc.wan.op.none_kept",
+            "No %s is kept here to send any more");
     public static final TextKey CRAFTING_THERE = TextKey.of("jsc.wan.op.crafting_there", "Being crafted on %s");
     public static final TextKey CRAFTED_THERE = TextKey.of("jsc.wan.op.crafted_there", "%s crafted %s");
     public static final TextKey CANCELLED_BOTH = TextKey.of("jsc.wan.op.cancelled_both",

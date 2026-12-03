@@ -70,6 +70,8 @@ Cada porta decide o que a rede na sua outra ponta pode fazer aqui: ver os nossos
 
 Uma rede federada aparece na aba Federated do Interator de Rede, numa vista só dela. Dali você pode trazer os itens dela para o seu computador, soltar uma pilha na grade dela para enviá-la para lá, e fazer ela fabricar algo, que fica naquela rede. Cada uma dessas coisas atravessa a linha como uma Operation, na velocidade da linha mais lenta do caminho, e a aba Operations diz até onde ela chegou.
 
+O IQL também envia para o outro lado o que a sua rede guarda. `MOVE ALL TO NETWORK 'MainNetwork'` envia tudo, `MOVE ALL iron_ingot TO NETWORK 'MainNetwork'` tudo de um item, e `MOVE 64 iron_ingot TO NETWORK 'MainNetwork'` essa quantidade. A rede é chamada como a aba Federated a chama. Cada item atravessa como uma Operation própria, que só tira os itens do armazenamento quando começa a atravessar e devolve o que a outra rede não tem espaço para guardar.
+
 Uma linha que cai enquanto itens a atravessam os perde, quando o servidor está ajustado para perder itens quando uma rede se divide. Quando não está, a Operation espera a linha voltar. Uma Operation cuja outra ponta não está carregada espera pelos chunks dela.
 
 ## Se algo der errado

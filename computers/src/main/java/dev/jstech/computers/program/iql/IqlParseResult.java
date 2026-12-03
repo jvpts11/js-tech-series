@@ -13,8 +13,8 @@ import dev.jstech.core.text.Text;
  * The outcome of parsing one IQL statement: an {@link IqlOperation} to run, an {@link IqlDefinition} for
  * the IQL Engine to store/run (a CREATE/DROP/EXEC of a saved object), a setting, a request of another mod's kind of
  * Operation ({@link IqlRunStatement}), a statement of one of the blocks for other mods ({@link IqlDeviceStatement}),
- * or an error message, read in the player's language. Never an exception, so the surfaces (Command Prompt, the studio)
- * print a clean diagnostic instead of a stack trace.
+ * a MOVE to another network ({@link IqlFederatedMove}), or an error message, read in the player's language. Never an
+ * exception, so the surfaces (Command Prompt, the studio) print a clean diagnostic instead of a stack trace.
  *
  * <p>{@code position} is the 0-based index of the token where parsing stopped (it is {@link #NO_POSITION}
  * when there is no meaningful spot, e.g. an empty statement). Exactly one of {@code operation}/
@@ -24,56 +24,72 @@ import dev.jstech.core.text.Text;
 public record IqlParseResult(IqlOperation operation, IqlDefinition definition, IqlBusStatement bus,
                              IqlRedstoneStatement redstone, IqlCraftingStatement crafting, IqlRunStatement run,
                              IqlPowerStatement power, IqlKineticsStatement kinetics, IqlDeviceStatement device,
-                             Text error, int position) {
+                             IqlFederatedMove federated, Text error, int position) {
 
     /** Sentinel for "no particular token" (empty input, or a whole-statement error). */
     public static final int NO_POSITION = -1;
 
     public static IqlParseResult ok(final IqlOperation operation) {
-        return new IqlParseResult(operation, null, null, null, null, null, null, null, null, null, NO_POSITION);
+        return new IqlParseResult(operation, null, null, null, null, null, null, null, null, null, null,
+                NO_POSITION);
     }
 
     public static IqlParseResult okDefinition(final IqlDefinition definition) {
-        return new IqlParseResult(null, definition, null, null, null, null, null, null, null, null, NO_POSITION);
+        return new IqlParseResult(null, definition, null, null, null, null, null, null, null, null, null,
+                NO_POSITION);
     }
 
     /** A {@code SET BUS} statement, which sets one of a bus's settings. */
     public static IqlParseResult okBus(final IqlBusStatement bus) {
-        return new IqlParseResult(null, null, bus, null, null, null, null, null, null, null, NO_POSITION);
+        return new IqlParseResult(null, null, bus, null, null, null, null, null, null, null, null, NO_POSITION);
     }
 
     /** A {@code SET REDSTONE} statement, which makes one of the computer's Redstone Interfaces read or emit. */
     public static IqlParseResult okRedstone(final IqlRedstoneStatement redstone) {
-        return new IqlParseResult(null, null, null, redstone, null, null, null, null, null, null, NO_POSITION);
+        return new IqlParseResult(null, null, null, redstone, null, null, null, null, null, null, null,
+                NO_POSITION);
     }
 
     /** A statement that sets a Crafting Interface or a Crafting Input Router. */
     public static IqlParseResult okCrafting(final IqlCraftingStatement crafting) {
-        return new IqlParseResult(null, null, null, null, crafting, null, null, null, null, null, NO_POSITION);
+        return new IqlParseResult(null, null, null, null, crafting, null, null, null, null, null, null,
+                NO_POSITION);
     }
 
     /** A {@code RUN} statement, a request of another mod's kind of Operation for a machine of the network. */
     public static IqlParseResult okRun(final IqlRunStatement run) {
-        return new IqlParseResult(null, null, null, null, null, run, null, null, null, null, NO_POSITION);
+        return new IqlParseResult(null, null, null, null, null, run, null, null, null, null, null, NO_POSITION);
     }
 
     /** An {@code UPDATE power} statement, which switches the bays of the racks with a PDU on or off. */
     public static IqlParseResult okPower(final IqlPowerStatement power) {
-        return new IqlParseResult(null, null, null, null, null, null, power, null, null, null, NO_POSITION);
+        return new IqlParseResult(null, null, null, null, null, null, power, null, null, null, null, NO_POSITION);
     }
 
     /** An {@code UPDATE create_kinetics} statement, which sets the speed Rotation Speed Controllers aim at. */
     public static IqlParseResult okKinetics(final IqlKineticsStatement kinetics) {
-        return new IqlParseResult(null, null, null, null, null, null, null, kinetics, null, null, NO_POSITION);
+        return new IqlParseResult(null, null, null, null, null, null, null, kinetics, null, null, null,
+                NO_POSITION);
     }
 
     /** A statement of one of the blocks for other mods: a Rotational Interface, the trains, an uplink, an order. */
     public static IqlParseResult okDevice(final IqlDeviceStatement device) {
-        return new IqlParseResult(null, null, null, null, null, null, null, null, device, null, NO_POSITION);
+        return new IqlParseResult(null, null, null, null, null, null, null, null, device, null, null, NO_POSITION);
+    }
+
+    /** A MOVE to another network, which sends what this network keeps across a federation. */
+    public static IqlParseResult okFederated(final IqlFederatedMove federated) {
+        return new IqlParseResult(null, null, null, null, null, null, null, null, null, federated, null,
+                NO_POSITION);
     }
 
     public static IqlParseResult error(final Text error, final int position) {
-        return new IqlParseResult(null, null, null, null, null, null, null, null, null, error, position);
+        return new IqlParseResult(null, null, null, null, null, null, null, null, null, null, error, position);
+    }
+
+    /** Whether this parsed to a MOVE to another network. */
+    public boolean isFederated() {
+        return federated != null;
     }
 
     /** Whether this parsed to an {@code UPDATE power} statement. */

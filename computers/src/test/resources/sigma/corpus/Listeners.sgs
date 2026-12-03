@@ -11,6 +11,9 @@ class ListenersCorpus {
             Operations.OnSettled(crafted.Id, Settled);
         }
         Network.OnEvent(Logged);
+        AskResult some = Network.SendTo("MainNetwork", "minecraft:iron_ingot", 64);
+        AskResult all = Network.SendAllTo("MainNetwork");
+        Console.PrintLine("" + some.Ok + some.Message + all.Ok + all.Message);
     }
 
     static void Settled(OperationInfo operation) {

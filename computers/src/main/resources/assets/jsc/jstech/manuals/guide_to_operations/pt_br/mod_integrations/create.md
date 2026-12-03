@@ -39,6 +39,8 @@ A alavanca RETER do Monitor de Estação retém o trem na plataforma, e ENVIAR o
 
 Duas Interfaces Computacionais Portáteis acopladas unem dois cabos de dados numa federação, ou deixam um Cabo Periférico alcançar o outro lado. Um conector só encontra um conector que leva o mesmo tipo de cabo.
 
+Cabos de longa distância que saem das portas de dois WAN Gateway Computers, um na traseira de cada interface, viram uma só linha enquanto as duas ficam acopladas. Os gateways se ligam como fariam por um único cabo, e as configurações do BorderLink de cada porta decidem o que a outra rede pode fazer. Um trem que leva um gateway une assim a sua rede à da estação enquanto está parado na plataforma.
+
 A janela do Uplink Logístico tem quatro abas. CONFIGURAR define o que o Create vê da rede, quantos de cada item ele guarda e nunca envia, se aceita os pedidos do Create, e se um craft da rede pede ao Create o que lhe falta. ESTOQUE CREATE mostra o que o Create tem e faz pedidos. ATIVIDADE lista cada pacote como uma Operation.
 
 ## O Create na rede

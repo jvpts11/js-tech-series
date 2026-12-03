@@ -14,6 +14,7 @@ import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.sigma.SigmaCompiler;
 import dev.jstech.computers.sigma.SourceFile;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
@@ -447,6 +448,37 @@ public final class SigmaApiGameTests {
                         }
                     }
                     helper.assertTrue(named, "a row names the script that asked; got " + log);
+                })
+                .thenSucceed();
+    }
+
+    /* Sending to a network this one is not federated with is an answer the program reads, never a stop. */
+    @GameTest(template = ARENA)
+    public static void network_sendToANetworkNotFederated_isRefusedWithAReason(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork wired =
+                TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        final CraftingComputerBlockEntity computer = wired.cc();
+        wired.rack().getServerStorage(0).insert(Items.OAK_LOG, 64);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final MachinePrograms.Started started = computer.programs().start("unload.asm", listing("""
+                            class Unload {
+                                static void Main() {
+                                    AskResult all = Network.SendAllTo("Nowhere");
+                                    Console.PrintLine(all.Ok ? "sent" : all.Message);
+                                    AskResult some = Network.SendTo("Nowhere", "minecraft:oak_log", 8);
+                                    Console.PrintLine(some.Ok ? "sent" : some.Message);
+                                }
+                            }
+                            """), 1, computer);
+                    helper.assertTrue(started.ok(), "the program starts: " + started.message());
+                    computer.programs().tick(100000);
+                    final List<String> said = computer.programs().byId(started.id()).process().console();
+                    final String refused = "this network is federated with no network called Nowhere";
+                    helper.assertTrue(said.equals(List.of(refused, refused)),
+                            "both calls answer why they sent nothing; got " + said);
+                    helper.assertTrue(wired.mainframe().networkIndex().available(StorageKey.of(Items.OAK_LOG)) == 64,
+                            "and nothing left the network");
                 })
                 .thenSucceed();
     }

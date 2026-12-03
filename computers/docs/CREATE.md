@@ -124,6 +124,11 @@ pushes its connector out to meet the other's, and while they stay docked the cab
 data cables join their networks in a federation, everything each may ask of the other allowed, and a peripheral cable
 reaches across to the devices on the other side. A connector carries only the same kind of cable as the other's.
 
+Long-distance cables laid from WAN Gateway Computers' ports to the two backs are one line while the interfaces stay
+docked: the two gateways link as if one run were laid between them, its length the two runs' together, and their
+ports' BorderLink settings say what each network may do on the other, as on any line (added 2026-12-03). A train
+that carries a gateway federates its network with the station's while it stands at the platform.
+
 ### The Logistics Uplink
 
 The door between the network and Create's logistics. Stand a Create Packager against its item face and put a Stock

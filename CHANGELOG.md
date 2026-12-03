@@ -4357,6 +4357,16 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   `ORDER n 'item' FROM CREATE [VIA 'uplink']` and `SET UPLINK 'name' KEEP n`, `ORDERS TAKE|REFUSE` or
   `CRAFTS ON|OFF`; in Sigma, `rotation("name")`, `scanner("name")`, `train("name")` and `uplink("name")`, each found
   by its name among the devices of the machine's network.
+- (Computers) A long-distance line through two docked Portable Computational Interfaces: cables laid from WAN Gateway
+  Computers' ports to the two interfaces' backs are one line while they stay docked, its length the two runs'
+  together, so the gateways link as over any line, under their ports' BorderLink settings. A train that carries a
+  gateway federates its network with the station's while it stands at the platform, and parts as it leaves.
+- (Computers) Sending what a network keeps to a network it is federated with, from IQL and Sigma: `MOVE ALL TO NETWORK
+  'name'` sends everything, `MOVE ALL item TO NETWORK 'name'` all of one item and `MOVE n item TO NETWORK 'name'` that
+  many, the network named by the name its players gave it or by its id, with a `PRIORITY` if wanted; in Sigma,
+  `Network.SendTo(network, item, amount)` and `Network.SendAllTo(network)`. Each item goes as an Operation of its own
+  that takes its items out of storage only as it starts across, never what a craft holds, and puts back what the far
+  network had no room for.
 - (Computers) AE2 and Refined Storage: the ME Computational Interface and the Refined Computational Interface, shown
   and made only with their mod, join that mod's network at their face to ours at their data port behind. Each network
   sees the other's storage as its own, takes from it and stores in it, and has made what the other makes: AE2 and

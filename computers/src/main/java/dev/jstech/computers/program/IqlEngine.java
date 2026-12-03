@@ -18,6 +18,7 @@ import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlBusStatement;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlDefinitionParser;
+import dev.jstech.computers.program.iql.IqlFederatedMove;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
@@ -25,6 +26,8 @@ import dev.jstech.computers.program.iql.IqlRedstoneStatement;
 import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.iql.IqlVerb;
+import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedSends;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -87,6 +90,8 @@ public final class IqlEngine {
             TextKey.of("jsc.service.iql.procedure_ran_many", "procedure %s ran %s statements");
     private static final TextKey ROWS_ONE = TextKey.of("jsc.service.iql.rows_one", "%s row");
     private static final TextKey ROWS_MANY = TextKey.of("jsc.service.iql.rows_many", "%s rows");
+    private static final TextKey UNKNOWN_THING = TextKey.of("jsc.service.iql.unknown_thing",
+            "nothing is called %s");
 
     /* The job whose body is running now, on the server's thread, so what it sets on a bus is marked with its name. */
     private static final ThreadLocal<String> RUNNING_JOB = new ThreadLocal<>();
@@ -249,7 +254,21 @@ public final class IqlEngine {
             final MemberRuns.Outcome given = mainframe.networkOperations().run(parsed.run());
             return new Outcome(given.ok(), given.said(), List.of());
         }
+        // What this network keeps goes across a federation to the network the MOVE names.
+        if (parsed.isFederated()) {
+            return sendAcross(parsed.federated());
+        }
         return runOperation(parsed.operation(), depth);
+    }
+
+    private Outcome sendAcross(final IqlFederatedMove move) {
+        final StorageKey only = move.everything() ? null : StorageKey.byName(move.item());
+        if (!move.everything() && only == null) {
+            return Outcome.fail(UNKNOWN_THING.with(move.item()));
+        }
+        final ICliComputer.OpResult sent = FederatedSends.send(mainframe, move.network(), only,
+                move.quantity() == IqlOperation.ALL ? FederatedSends.ALL : move.quantity(), move.priority());
+        return new Outcome(sent.ok(), sent.message(), List.of());
     }
 
     private Outcome runDefinition(final IqlDefinition definition, final int depth) {

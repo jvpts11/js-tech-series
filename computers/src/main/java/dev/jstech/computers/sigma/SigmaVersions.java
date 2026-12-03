@@ -97,6 +97,8 @@ public final class SigmaVersions {
             Map.entry("OperationInfo.Ran()", 3), Map.entry("OperationInfo.Settled()", 3),
             Map.entry("OperationInfo.By()", 3),
             Map.entry("Network.OnEvent(Action<NetworkEvent>)", 3),
+            // What the network keeps, sent to a network it is federated with.
+            Map.entry("Network.SendTo(string, string, long)", 3), Map.entry("Network.SendAllTo(string)", 3),
             // A file's size and the tick it last changed, and being told when it changes.
             Map.entry("File.Size(string)", 3), Map.entry("File.Changed(string)", 3),
             Map.entry("File.Watch(string, Action<FileEvent>)", 3),

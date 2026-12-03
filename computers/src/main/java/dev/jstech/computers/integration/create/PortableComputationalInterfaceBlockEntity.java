@@ -12,14 +12,17 @@ import dev.jstech.computers.blockentity.IPeripheralPassage;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.wan.FederationEdge;
+import dev.jstech.computers.wan.ILinePassage;
 import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanFederation;
+import dev.jstech.computers.wan.WanLinks;
 import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Cables;
 import dev.jstech.core.cable.Wire;
 import dev.jstech.core.grid.GridKind;
+import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLink;
 import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.util.Loaded;
@@ -33,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.OptionalLong;
 
 /**
  * A Portable Computational Interface's own state: whether it is docked, with which interface and across how many
@@ -43,9 +47,12 @@ import java.util.List;
  * face for another facing it, one to three blocks off and squarely aligned, while it moves slowly or not at all, with a
  * cable of the same kind at its back; finding one, it docks both, and each keeps the other docked a tick at a time, as
  * Create's Portable Storage Interfaces keep each other alive. Docked with data, each side publishes its network's side
- * of a federation with the other, so the federation stands exactly while they are docked.
+ * of a federation with the other, so the federation stands exactly while they are docked. Docked with long-distance
+ * lines that come from WAN Gateway Computers' ports, the two carry one line on along the other, and the gateways at its
+ * ends link as if one run were laid between them, under their own ports' settings.
  */
-public final class PortableComputationalInterfaceBlockEntity extends SyncedBlockEntity implements IPeripheralPassage {
+public final class PortableComputationalInterfaceBlockEntity extends SyncedBlockEntity
+        implements IPeripheralPassage, ILinePassage {
 
     /** How far its connector is out, in sixteenths of a block: half the gap to its partner. */
     private final IntField reach = fields().integer("Reach", 0).toClient();
@@ -55,6 +62,8 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
     private long partner;
     private long dockedUntil = -1;
     private int gap;
+    /* Whether it was docked last tick, so a dock made or broken is told to the lines that may cross it. */
+    private boolean wasDocked;
     /* Where it stood in the world last tick, to tell how fast it moves. */
     private @Nullable Vec3 lastPlace;
     /* How far the connector is drawn out on the client, chasing {@link #reach}, and how far it was a frame ago. */
@@ -132,6 +141,27 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
         return wire == null || !docked() ? 0 : wire.type().range();
     }
 
+    /* Gone while docked, broken or carried off with its chunk: a line across it breaks with it. */
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (wasDocked && level instanceof ServerLevel server) {
+            wasDocked = false;
+            WanLinks.docksChanged(server);
+        }
+    }
+
+    @Override
+    public OptionalLong passesOn(final ServerLevel level, final long wire) {
+        if (!docked() || !longLinesBehind(level).contains(wire)
+                || !(Loaded.blockEntity(level, BlockPos.of(partner))
+                instanceof PortableComputationalInterfaceBlockEntity other)) {
+            return OptionalLong.empty();
+        }
+        final List<Long> theirs = other.longLinesBehind(level);
+        return theirs.isEmpty() ? OptionalLong.empty() : OptionalLong.of(theirs.getFirst());
+    }
+
     /* Docked by its partner, which found it: it stays so a tick, unless the partner keeps it. */
     private void dockedBy(final long other, final int between, final long now) {
         partner = other;
@@ -152,6 +182,10 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
             found.dockedBy(worldPosition.asLong(), gap, now);
         }
         final boolean docked = wire != null && now <= dockedUntil;
+        if (docked != wasDocked) {
+            wasDocked = docked;
+            WanLinks.docksChanged(level);
+        }
         reach.set(docked ? gap * 16 / 2 : 0);
         kind.set(docked ? kindOf(wire) : NONE);
         if (docked && DataWires.linkOf(wire) != null) {
@@ -244,6 +278,12 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
             }
         }
         return null;
+    }
+
+    /* The long-distance cables reaching its back, as the grid numbers them. */
+    private List<Long> longLinesBehind(final ServerLevel level) {
+        return DataWires.numbersReaching(level, worldPosition, facing().getOpposite(),
+                DataWires.of(DataLine.LONG_DISTANCE));
     }
 
     private Direction facing() {

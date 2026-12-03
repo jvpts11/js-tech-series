@@ -81,6 +81,7 @@ public final class IqlError extends IllegalArgumentException {
     static final TextKey A_PATTERN_NAME = TextKey.of("jsc.iql.expected.pattern_name",
             "a pattern's name in quotes after PATTERN");
     static final TextKey A_BACKUP_JOB = TextKey.of("jsc.iql.expected.backup_job", "the name of a backup job");
+    static final TextKey A_NETWORK = TextKey.of("jsc.iql.expected.network", "a network's name after TO NETWORK");
 
     // A condition.
     static final TextKey UNKNOWN_OPERATOR = TextKey.of("jsc.iql.error.unknown_operator", "unknown operator: %s");

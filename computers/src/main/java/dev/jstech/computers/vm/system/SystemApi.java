@@ -762,6 +762,12 @@ public final class SystemApi {
         network.onType("List<RemoteComputer>", "Computers", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ));
         network.onType("RemoteComputer", "Computer", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE_NETWORK), STRING);
         /*
+         * Sending what the network keeps to a network it is federated with: the network's name, then the thing and how
+         * many, or everything. It is an ask, as the Operations calls are, and answers whether it was taken and why not.
+         */
+        network.onType("AskResult", "SendTo", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING, LONG);
+        network.onType("AskResult", "SendAllTo", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
+        /*
          * Each entry written to the network's event log, as it is written: a UPS on battery, a power supply that
          * degraded, a conflict. Listening costs nothing, as watching does; the handler runs out of the program's
          * credits.

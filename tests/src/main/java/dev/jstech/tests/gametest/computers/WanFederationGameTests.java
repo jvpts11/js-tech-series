@@ -24,6 +24,7 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.computers.wan.FederationPath;
 import dev.jstech.computers.wan.WanFederation;
+import dev.jstech.computers.wan.WanLink;
 import dev.jstech.computers.wan.WanMode;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.computers.wan.WanTexts;
@@ -32,6 +33,7 @@ import dev.jstech.core.jstechseries.network.FailoverRole;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.operation.OperationStatus;
+import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
@@ -47,9 +49,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import static dev.jstech.tests.testkit.computers.WanFixtures.DOCK_FAR;
 import static dev.jstech.tests.testkit.computers.WanFixtures.FAR_MAINFRAME;
 import static dev.jstech.tests.testkit.computers.WanFixtures.FAR_PORT;
 import static dev.jstech.tests.testkit.computers.WanFixtures.NEAR_PORT;
+import static dev.jstech.tests.testkit.computers.WanFixtures.dockedLine;
 import static dev.jstech.tests.testkit.computers.WanFixtures.farGateway;
 import static dev.jstech.tests.testkit.computers.WanFixtures.farMainframe;
 import static dev.jstech.tests.testkit.computers.WanFixtures.farRack;
@@ -57,11 +61,13 @@ import static dev.jstech.tests.testkit.computers.WanFixtures.line;
 import static dev.jstech.tests.testkit.computers.WanFixtures.middleOfLine;
 import static dev.jstech.tests.testkit.computers.WanFixtures.nearGateway;
 import static dev.jstech.tests.testkit.computers.WanFixtures.nearMainframe;
+import static dev.jstech.tests.testkit.computers.WanFixtures.nearRack;
 
 /**
  * Two places joined by a long-distance line between their WAN Gateway Computers (computers/docs/design/network.md):
  * a federation when each has a Mainframe, an extension when only one does, a Mainframe coming up over an extension
- * turning it into a federation rather than a conflict, and Operations crossing a federation as the far network allows.
+ * turning it into a federation rather than a conflict, Operations crossing a federation as the far network allows, a
+ * line carried across two docked Portable Computational Interfaces, and what a network keeps sent across from IQL.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -294,6 +300,61 @@ public final class WanFederationGameTests {
                         "completed; " + op[0].note()))
                 .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(COBBLE) == 16,
                         "the far network holds the 16"))
+                .thenSucceed();
+    }
+
+    /* A train's interface docked with a station's carries the line between their gateways, and parts it as it goes. */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void dockedInterfaces_carryTheLineBetweenTwoGateways(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        final WanGatewayBlockEntity nearGateway = nearGateway(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        dockedLine(helper);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(nearGateway.links().mode(NEAR_PORT) == WanMode.FEDERATION
+                        && farGateway.links().mode(FAR_PORT) == WanMode.FEDERATION, "both ports federate"))
+                .thenExecute(() -> {
+                    final WanLink link = nearGateway.links().link(NEAR_PORT);
+                    helper.assertTrue(link != null && link.legs().size() == 2, "the line runs along both runs");
+                    helper.assertTrue(path(helper, near, far) != null, "and the two networks reach each other");
+                    helper.setBlock(DOCK_FAR, Blocks.AIR);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        nearGateway.links().state(NEAR_PORT) == WanGatewayBlockEntity.LINE_DOWN
+                                && farGateway.links().state(FAR_PORT) == WanGatewayBlockEntity.LINE_DOWN,
+                        "the line goes down with the dock"))
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) == null, "and the federation with it"))
+                .thenSucceed();
+    }
+
+    /* MOVE ALL TO NETWORK sends all the network keeps across, by the far network's id, where the far port lets it. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void moveAllToNetwork_sendsWhatThisNetworkKeepsAcross(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final ServerRackBlockEntity nearRack = nearRack(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.SEND, true));
+        farRack(helper);
+        line(helper);
+        final ServerCliComputer cli = new ServerCliComputer(near, helper.getLevel());
+        final CliShell shell = CliCommands.newShell(60);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> nearRack.getServerStorage(0).insert(Items.COBBLESTONE, 64))
+                .thenWaitUntil(() -> helper.assertTrue(near.networkIndex().available(COBBLE) == 64, "stocked"))
+                .thenExecute(() -> {
+                    final String nowhere = text(shell.run("iql MOVE ALL TO NETWORK 'Nowhere'", cli));
+                    helper.assertTrue(nowhere.contains("no network called Nowhere"),
+                            "a network it is not federated with is refused; got " + nowhere);
+                    final String sent = text(shell.run("iql MOVE ALL TO NETWORK '"
+                            + ShortId.of(far.networkUuid().asString()) + "'", cli));
+                    helper.assertTrue(sent.contains("sending 64"), "the far network by its short id; got " + sent);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(COBBLE) == 64
+                        && near.networkIndex().available(COBBLE) == 0, "the 64 crossed over"))
                 .thenSucceed();
     }
 

@@ -15,6 +15,8 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.integration.IntegrationBlocks;
+import dev.jstech.computers.integration.create.PortableComputationalInterfaceBlock;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.tests.testkit.TestCables;
 import java.util.List;
@@ -36,12 +38,23 @@ public final class WanFixtures {
     public static final BlockPos FAR_GATEWAY = new BlockPos(4, 2, 7);
     public static final BlockPos FAR_MAINFRAME = new BlockPos(8, 2, 7);
     public static final BlockPos FAR_RACK = new BlockPos(8, 2, 9);
+    public static final BlockPos NEAR_RACK = new BlockPos(7, 2, 3);
     /** The near gateway's port the line takes, and the far one's. */
     public static final int NEAR_PORT = 1;
     public static final int FAR_PORT = 4;
+    /** The two Portable Computational Interfaces a docked line crosses: the near run's end, and the far run's start. */
+    public static final BlockPos DOCK_NEAR = new BlockPos(2, 2, 4);
+    public static final BlockPos DOCK_FAR = new BlockPos(2, 2, 5);
     /* The line, from the back of the near port 1 round to the back of the far port 4, touching no other port. */
     private static final List<BlockPos> LINE = List.of(new BlockPos(2, 2, 3), new BlockPos(2, 2, 4),
             new BlockPos(2, 2, 5), new BlockPos(3, 2, 5));
+    /*
+     * The same line laid as two runs either side of the docked interfaces: the near one up to the back of the first,
+     * the far one from the back of the second, over its top and down to the back of the far port 4.
+     */
+    private static final List<BlockPos> NEAR_RUN = List.of(new BlockPos(2, 2, 3));
+    private static final List<BlockPos> FAR_RUN = List.of(new BlockPos(2, 2, 6), new BlockPos(2, 3, 6),
+            new BlockPos(2, 3, 5), new BlockPos(3, 3, 5), new BlockPos(3, 2, 5));
 
     private WanFixtures() {
     }
@@ -72,6 +85,12 @@ public final class WanFixtures {
                 TestWorldBuilder.NETWORK_OS);
     }
 
+    /** A rack on the near place's backbone, behind its Mainframe, with a server and its drives. */
+    public static ServerRackBlockEntity nearRack(final GameTestHelper helper) {
+        TestCables.lay(helper, new BlockPos(7, 2, 2), ComputingModule.HBW_CABLE);
+        return TestWorldBuilder.forGameTest(helper).placeSeededRack(NEAR_RACK, Direction.SOUTH);
+    }
+
     /** A rack on the far place's backbone, past its Mainframe, with a server and its drives. */
     public static ServerRackBlockEntity farRack(final GameTestHelper helper) {
         TestCables.lay(helper, new BlockPos(8, 2, 8), ComputingModule.HBW_CABLE);
@@ -100,6 +119,23 @@ public final class WanFixtures {
     /** One of the line's cables, the one in the middle. */
     public static BlockPos middleOfLine() {
         return LINE.get(1);
+    }
+
+    /**
+     * The line laid as two runs of VLDC, each ending at the back of a Portable Computational Interface, the two
+     * interfaces docked face to face between them, as a train's at a station.
+     */
+    public static void dockedLine(final GameTestHelper helper) {
+        for (final BlockPos at : NEAR_RUN) {
+            TestCables.lay(helper, at, ComputingModule.VLDC_CABLE);
+        }
+        for (final BlockPos at : FAR_RUN) {
+            TestCables.lay(helper, at, ComputingModule.VLDC_CABLE);
+        }
+        helper.setBlock(DOCK_NEAR, IntegrationBlocks.PCI.get().defaultBlockState()
+                .setValue(PortableComputationalInterfaceBlock.FACING, Direction.SOUTH));
+        helper.setBlock(DOCK_FAR, IntegrationBlocks.PCI.get().defaultBlockState()
+                .setValue(PortableComputationalInterfaceBlock.FACING, Direction.NORTH));
     }
 
     /*

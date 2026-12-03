@@ -172,6 +172,13 @@ that crosses: it runs on both networks, each side logs it, its line holds what i
 cancels the other half too. While the far side is not loaded it waits for its chunks; when the line goes down, what is
 on it is lost if `item_loss.network_split` is on (the default), and otherwise the Operation waits for the line.
 
+What the network keeps is sent across from IQL too (added 2026-12-03): `MOVE ALL TO NETWORK 'MainNetwork'` sends
+everything, `MOVE ALL iron_ingot TO NETWORK 'MainNetwork'` all of one item and `MOVE 64 iron_ingot TO NETWORK
+'MainNetwork'` that many, naming the network as the Federated tab does, by the name its players gave it or by its id,
+with a `PRIORITY` if wanted. Each item is an Operation of its own that takes its items out of storage only as it
+starts across, never what a craft holds, and puts back what the far network had no room for; the far network must
+let this one send items. A program asks the same with `Network.SendTo` and `Network.SendAllTo` ([Sigma](SIGMA.md)).
+
 BorderLink shows the four ports, the line, the far end, the mode and the state of each, and the switches of the port
 picked; on MC-NET it is its own operating space, with Ports, Log and Console, and at the prompt `borderlink` lists the
 ports, shows one (`borderlink port 2`) and sets its switches (`borderlink port 2 relay on`). Its Log is the gateway's

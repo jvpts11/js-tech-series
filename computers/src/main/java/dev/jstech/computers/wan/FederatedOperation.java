@@ -16,6 +16,7 @@ import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.operation.DataHandoff;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkInsertOperation;
+import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
@@ -70,6 +71,8 @@ public final class FederatedOperation implements INetworkOperation {
     private final IDataSink to;
     /* Where what was sent and did not go is given back, by how much. */
     private final LongConsumer back;
+    /* A send of what this network keeps, which takes its items out of storage only as it starts across. */
+    private final boolean fromStorage;
     private final String homeName;
     private final String targetName;
     private final List<NetworkUuid> relays;
@@ -80,6 +83,11 @@ public final class FederatedOperation implements INetworkOperation {
     @Nullable
     private INetworkOperation farHalf;
     private long moved;
+    /*
+     * What a send has in hand to cross: all it was asked for, from a player's hands or a write with no room; from
+     * storage, what it found there as it started, and {@link #NOT_TAKEN} before.
+     */
+    private long sending;
     private long crossed;
     private int stalled;
     private boolean settled;
@@ -94,10 +102,12 @@ public final class FederatedOperation implements INetworkOperation {
     private static final int STALL_LIMIT = 40;
     /* Where nothing goes back to: what an Operation takes or has made sends nothing of its own. */
     private static final LongConsumer NOWHERE = left -> { };
+    /* What a send from storage has in hand before it has started across: nothing taken out yet. */
+    private static final long NOT_TAKEN = -1L;
 
     private FederatedOperation(final ServerLevel level, final FederationPath path, final WanRight ask,
                                final Movement movement, final StorageKey key, final long requested,
-                               @Nullable final IDataSink to, final LongConsumer back) {
+                               @Nullable final IDataSink to, final LongConsumer back, final boolean fromStorage) {
         this.level = level;
         this.home = path.networks().getFirst();
         this.target = path.target();
@@ -107,6 +117,8 @@ public final class FederatedOperation implements INetworkOperation {
         this.requested = requested;
         this.to = to;
         this.back = back;
+        this.fromStorage = fromStorage;
+        this.sending = fromStorage ? NOT_TAKEN : requested;
         this.homeName = WanFederation.gatewayName(level, path.out().getFirst().gateway());
         this.targetName = WanFederation.farName(level, path);
         this.relays = path.relays();
@@ -115,26 +127,37 @@ public final class FederatedOperation implements INetworkOperation {
     /** Takes {@code amount} of {@code key} from the far end of {@code path} into {@code to}. */
     public static FederatedOperation take(final ServerLevel level, final FederationPath path, final StorageKey key,
                                           final long amount, final IDataSink to) {
-        return new FederatedOperation(level, path, WanRight.TAKE, Movement.TAKE, key, amount, to, NOWHERE);
+        return new FederatedOperation(level, path, WanRight.TAKE, Movement.TAKE, key, amount, to, NOWHERE, false);
     }
 
     /** Sends {@code amount} of {@code key}, already taken from {@code sender}, to the far end of {@code path}. */
     public static FederatedOperation send(final ServerLevel level, final FederationPath path, final StorageKey key,
                                           final long amount, final Player sender) {
         return new FederatedOperation(level, path, WanRight.SEND, Movement.SEND, key, amount, null,
-                left -> returnTo(sender, key, left));
+                left -> returnTo(sender, key, left), false);
+    }
+
+    /**
+     * Sends {@code amount} of {@code key} this network keeps to the far end of {@code path}: it takes them out of
+     * storage as it starts across, at most what is there and no craft holds, and what the far network has no room for
+     * goes back into this network's storage.
+     */
+    public static FederatedOperation sendStored(final ServerLevel level, final FederationPath path,
+                                                final StorageKey key, final long amount) {
+        return new FederatedOperation(level, path, WanRight.SEND, Movement.SEND, key, amount, null, NOWHERE, true);
     }
 
     /** Has {@code amount} of {@code key} crafted at the far end of {@code path}, where it stays. */
     public static FederatedOperation craft(final ServerLevel level, final FederationPath path, final StorageKey key,
                                            final long amount) {
-        return new FederatedOperation(level, path, WanRight.CRAFT, Movement.CRAFT, key, amount, null, NOWHERE);
+        return new FederatedOperation(level, path, WanRight.CRAFT, Movement.CRAFT, key, amount, null, NOWHERE,
+                false);
     }
 
     /** Takes {@code amount} of {@code key} an order lacks from the far end's stock into {@code to}. */
     public static FederatedOperation fill(final ServerLevel level, final FederationPath path, final StorageKey key,
                                           final long amount, final IDataSink to) {
-        return new FederatedOperation(level, path, WanRight.FILL, Movement.TAKE, key, amount, to, NOWHERE);
+        return new FederatedOperation(level, path, WanRight.FILL, Movement.TAKE, key, amount, to, NOWHERE, false);
     }
 
     /**
@@ -143,13 +166,15 @@ public final class FederatedOperation implements INetworkOperation {
      */
     public static FederatedOperation craftFor(final ServerLevel level, final FederationPath path, final StorageKey key,
                                               final long amount, final IDataSink to) {
-        return new FederatedOperation(level, path, WanRight.CRAFT_FOR, Movement.CRAFT, key, amount, to, NOWHERE);
+        return new FederatedOperation(level, path, WanRight.CRAFT_FOR, Movement.CRAFT, key, amount, to, NOWHERE,
+                false);
     }
 
     /** Takes {@code amount} of {@code key} the far end made for an order into {@code to}. */
     public static FederatedOperation fetchMade(final ServerLevel level, final FederationPath path,
                                                final StorageKey key, final long amount, final IDataSink to) {
-        return new FederatedOperation(level, path, WanRight.CRAFT_FOR, Movement.TAKE, key, amount, to, NOWHERE);
+        return new FederatedOperation(level, path, WanRight.CRAFT_FOR, Movement.TAKE, key, amount, to, NOWHERE,
+                false);
     }
 
     /**
@@ -158,7 +183,7 @@ public final class FederatedOperation implements INetworkOperation {
      */
     public static FederatedOperation store(final ServerLevel level, final FederationPath path, final StorageKey key,
                                            final long amount, final LongConsumer back) {
-        return new FederatedOperation(level, path, WanRight.STORE, Movement.SEND, key, amount, null, back);
+        return new FederatedOperation(level, path, WanRight.STORE, Movement.SEND, key, amount, null, back, false);
     }
 
     /** The network it reaches. */
@@ -314,16 +339,24 @@ public final class FederatedOperation implements INetworkOperation {
     /* Send: the items cross at the line's speed, and the far network puts them away once they are all over. */
     private void send(final MainframeBlockEntity far, final FederationPath path, final long speed) {
         if (farHalf == null) {
-            crossed = Math.min(requested, crossed + speed);
+            if (sending == NOT_TAKEN) {
+                sending = takeStored();
+                if (sending == 0L) {
+                    give(OperationStatus.FAILED, OperationFailure.of(WanTexts.NONE_KEPT,
+                            key.displayName().getString()));
+                    return;
+                }
+            }
+            crossed = Math.min(sending, crossed + speed);
             status = OperationStatus.PROCESSING;
             note = crossing(path, crossed);
-            if (crossed < requested) {
+            if (crossed < sending) {
                 return;
             }
             // Put away there and nowhere further: two networks with no room never hand the same items on and on.
-            farHalf = far.networkOperations().pushHere(key, requested, WanTexts.from(homeName));
+            farHalf = far.networkOperations().pushHere(key, sending, WanTexts.from(homeName));
             if (farHalf == null) {
-                giveBackHere(requested);
+                giveBackHere(sending);
                 give(OperationStatus.FAILED, OperationFailure.of(WanTexts.FAR_REFUSED, targetName));
             }
             return;
@@ -332,11 +365,22 @@ public final class FederatedOperation implements INetworkOperation {
             return;
         }
         final long leftover = farHalf instanceof NetworkInsertOperation insert ? insert.leftover() : 0L;
-        moved = requested - leftover;
+        moved = sending - leftover;
         giveBackHere(leftover);
-        give(leftover == 0L ? OperationStatus.COMPLETED
+        give(leftover == 0L && sending >= requested ? OperationStatus.COMPLETED
                         : moved > 0L ? OperationStatus.COMPLETED_PARTIAL : OperationStatus.FAILED,
                 OperationFailure.of(WanTexts.TOOK, targetName, String.valueOf(moved), String.valueOf(requested)));
+    }
+
+    /*
+     * A send from storage takes its items out as it starts across: at most what it was asked for, and never what a
+     * craft holds reserved. Asked to send what is no longer there, it sends what is.
+     */
+    private long takeStored() {
+        final MainframeBlockEntity mainframe = DataWires.mainframeOf(level, home);
+        final IDataSink taken = (what, amount, simulate) -> amount;
+        return mainframe == null ? 0L
+                : NetworkStorage.of(level, home).selectUnreserved(key, requested, taken, mainframe.networkIndex());
     }
 
     /*
@@ -429,7 +473,7 @@ public final class FederatedOperation implements INetworkOperation {
             }
         } else if (movement == Movement.SEND) {
             // Not over yet, all of it; part way into the far network's storage, what it had not put away.
-            giveBackHere(farHalf == null ? requested
+            giveBackHere(farHalf == null ? Math.max(0L, sending)
                     : farHalf instanceof NetworkInsertOperation insert ? insert.leftover() : 0L);
         }
     }
@@ -493,7 +537,7 @@ public final class FederatedOperation implements INetworkOperation {
         if (movement == Movement.TAKE || movement == Movement.CRAFT) {
             return line.held();
         }
-        return movement == Movement.SEND && farHalf == null ? Map.of(key, requested) : Map.of();
+        return movement == Movement.SEND && farHalf == null && sending > 0L ? Map.of(key, sending) : Map.of();
     }
 
     private void giveBack(final MainframeBlockEntity far, final Map<StorageKey, Long> items) {
@@ -502,10 +546,18 @@ public final class FederatedOperation implements INetworkOperation {
         }
     }
 
-    /* What was sent and did not go, back to whoever sent it. */
+    /* What was sent and did not go, back where it came from: this network's storage, or whoever sent it. */
     private void giveBackHere(final long amount) {
-        if (amount > 0L) {
+        if (amount <= 0L) {
+            return;
+        }
+        if (!fromStorage) {
             back.accept(amount);
+            return;
+        }
+        final MainframeBlockEntity mainframe = DataWires.mainframeOf(level, home);
+        if (mainframe != null) {
+            mainframe.networkOperations().pushHere(key, amount, WanTexts.from(targetName));
         }
     }
 

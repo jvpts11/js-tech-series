@@ -66,6 +66,17 @@ Table: Mensagens de um AskResult
 
 Operations.OnSettled avisa o seu programa quando uma Operação da rede termina, concluída ou não: o seu Status diz concluída, parcial, falhou ou descartada. Com um id, ele espera aquela única Operação e avisa uma vez; Pull, Push e Craft respondem com o id em AskResult.Id, então um programa pode pedir uma fabricação e ser avisado quando ela estiver pronta. Ouvir não custa nada, e os manipuladores são mantidos quando o mundo é salvo.
 
+## Enviar para uma rede federada
+
+Um programa pode enviar o que a sua rede guarda para uma rede com que ela está federada ([](jsc:wan_gateways)). Chame a rede como a aba Federated do Interator de Rede a chama. Cada chamada pede o que a instrução de IQL MOVE ... TO NETWORK pede, e dá um AskResult. As duas foram adicionadas na versão 3.
+
+Table: Enviar através de uma federação
+
+| Membro | O que faz |
+| --- | --- |
+| `Network.SendTo(network, item, amount)` | Envia essa quantidade do item para a rede. |
+| `Network.SendAllTo(network)` | Envia tudo o que a rede guarda para a rede. |
+
 ## Se algo der errado
 
 > [!PROBLEM] O programa para e diz que este computador não está em uma rede.

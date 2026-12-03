@@ -837,3 +837,15 @@ in `AskResult.Id`, so a program can ask for a craft and hear when it is done. `N
 entry written to the network's event log, a `NetworkEvent` with its `Level` (info, warn or error), its
 `Machine`, its `Text` and its `Tick`; a later call takes the place of the handler before. Listening costs
 nothing, and the handlers are kept when the world is saved.
+
+## Sending to a federated network
+
+```
+Network.SendTo(string network, string item, long amount) -> AskResult
+Network.SendAllTo(string network) -> AskResult
+```
+
+From version 3 a program can send what its network keeps to a network it is federated with, named as the Network
+Interactor's Federated tab names it: by the name its players gave it, or by its id. `SendTo` sends that many of one
+item, `SendAllTo` everything the network keeps. Each is the IQL statement `MOVE ... TO NETWORK` ([Network](NETWORK.md)),
+asked as the Operations calls ask, so a refusal is an `AskResult` whose `Ok` is false, never a stop.

@@ -70,6 +70,8 @@ Each port decides what the network at its far end may do here: see our items, ta
 
 A federated network shows in the Network Interactor's Federated tab, in a view of its own. From there you can take its items into your computer, drop a stack on its grid to send it there, and have it craft something, which stays on that network. Each of these crosses the line as an Operation, at the speed of the slowest line on the way, and the Operations tab says where it has got to.
 
+IQL sends what your network keeps across too. `MOVE ALL TO NETWORK 'MainNetwork'` sends everything, `MOVE ALL iron_ingot TO NETWORK 'MainNetwork'` all of one item, and `MOVE 64 iron_ingot TO NETWORK 'MainNetwork'` that many. The network is named as the Federated tab names it. Each item crosses as an Operation of its own, which takes the items out of storage only as it starts across and puts back what the far network has no room for.
+
 A line that goes down while items cross it loses them, when the server is set to lose items when a network splits. When it is not, the Operation waits for the line to come back. An Operation whose far side is not loaded waits for its chunks.
 
 ## If something goes wrong

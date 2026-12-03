@@ -4,7 +4,7 @@
 
 .class Corpus.ListenersCorpus
 
-.method static void Main() slots 1
+.method static void Main() slots 3
     ldnull
     ldfn    Corpus.ListenersCorpus.Settled(OperationInfo) -> void
     call    Operations.OnSettled(Action<OperationInfo>) -> void
@@ -33,6 +33,29 @@ L3: brfalse L1
 L1: ldnull
     ldfn    Corpus.ListenersCorpus.Logged(NetworkEvent) -> void
     call    Network.OnEvent(Action<NetworkEvent>) -> void
+    ldstr   "MainNetwork"
+    ldstr   "minecraft:iron_ingot"
+    ldc.i4  64
+    conv.i8
+    call    Network.SendTo(string, string, long) -> AskResult
+    stloc   1
+    ldstr   "MainNetwork"
+    call    Network.SendAllTo(string) -> AskResult
+    stloc   2
+    ldstr   ""
+    ldloc   1
+    ldfld   AskResult.Ok
+    call    string.Concat(string, bool) -> string
+    ldloc   1
+    ldfld   AskResult.Message
+    call    string.Concat(string, string) -> string
+    ldloc   2
+    ldfld   AskResult.Ok
+    call    string.Concat(string, bool) -> string
+    ldloc   2
+    ldfld   AskResult.Message
+    call    string.Concat(string, string) -> string
+    call    Console.PrintLine(string) -> void
     ret
 
 .method static void Settled(OperationInfo) slots 1

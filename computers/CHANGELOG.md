@@ -907,11 +907,22 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   `ORDER n 'item' FROM CREATE [VIA 'uplink']` and `SET UPLINK 'name' KEEP n`, `ORDERS TAKE|REFUSE` or
   `CRAFTS ON|OFF`; in Sigma, `rotation("name")`, `scanner("name")`, `train("name")` and `uplink("name")`, each found
   by its name among the devices of the machine's network.
+- A long-distance line through two docked Portable Computational Interfaces: cables laid from WAN Gateway
+  Computers' ports to the two interfaces' backs are one line while they stay docked, its length the two runs'
+  together, so the gateways link as over any line, under their ports' BorderLink settings. A train that carries a
+  gateway federates its network with the station's while it stands at the platform, and parts as it leaves.
+- Sending what a network keeps to a network it is federated with, from IQL and Sigma: `MOVE ALL TO NETWORK
+  'name'` sends everything, `MOVE ALL item TO NETWORK 'name'` all of one item and `MOVE n item TO NETWORK 'name'` that
+  many, the network named by the name its players gave it or by its id, with a `PRIORITY` if wanted; in Sigma,
+  `Network.SendTo(network, item, amount)` and `Network.SendAllTo(network)`. Each item goes as an Operation of its own
+  that takes its items out of storage only as it starts across, never what a craft holds, and puts back what the far
+  network had no room for.
 - AE2 and Refined Storage: the ME Computational Interface and the Refined Computational Interface, shown
   and made only with their mod, join that mod's network at their face to ours at their data port behind. Each network
   sees the other's storage as its own, takes from it and stores in it, and has made what the other makes: AE2 and
   Refined Storage ask our network for its crafts as for their own, and an order of ours that falls short asks theirs.
-  In AE2 the interface takes a channel. Only items cross.
+  In AE2 the interface takes a channel. Items and fluids cross, and so do Mekanism's chemicals, its gases among
+  them, with Applied Mekanistics for AE2 or Refined Storage's Mekanism integration.
 - Partitions and file systems: a disk holds a partition table, the Master Boot Record from the Vintage to
   the Transition (four partitions, the first 2 TB) or the GUID Partition Table from the Standard, and each partition
   its own file system: FAT12, FAT16, FAT32, NTFS, exFAT, ext2, ext3, ext4, XFS, btrfs, UFS or ZFS, each from its era,

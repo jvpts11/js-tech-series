@@ -47,8 +47,9 @@ public final class GatewayLinks {
 
     private final WanGatewayBlockEntity gateway;
     private final Port[] ports = new Port[WanGatewayStructure.PORTS];
-    /* The grid the links were last found on. */
+    /* The grid the links were last found on, and the docks of interfaces they were found across. */
     private long linksVersion = Long.MIN_VALUE;
+    private long docksVersion = Long.MIN_VALUE;
     /* The Mainframes of this gateway's own place, and the grid they were read off. */
     private List<BlockPos> mainframesHere = List.of();
     private long mainframesVersion = Long.MIN_VALUE;
@@ -132,11 +133,14 @@ public final class GatewayLinks {
         local = Set.copyOf(gateway.networkCables(level));
         ownerHere = ownerHere(level, index, local, version);
         final Direction facing = gateway.getBlockState().getValue(HorizontalDirectionalBlock.FACING);
-        if (version != linksVersion) {
+        // A line across two docked interfaces joins and breaks with their dock, which changes no cable.
+        final long docks = WanLinks.docks(level);
+        if (version != linksVersion || docks != docksVersion) {
             for (int port = 1; port <= ports.length; port++) {
                 ports[port - 1].link = WanLinks.find(level, gateway.getBlockPos(), facing, port);
             }
             linksVersion = version;
+            docksVersion = docks;
         }
         final Set<Long> extend = new HashSet<>();
         for (int port = 1; port <= ports.length; port++) {
@@ -145,7 +149,7 @@ public final class GatewayLinks {
             final WanMode modeBefore = p.mode;
             settle(level, index, port, p);
             if (p.state == WanGatewayBlockEntity.LINE_UP && p.mode == WanMode.EXTENSION) {
-                extend.add(p.link.plugged());
+                extend.addAll(p.link.legs());
             }
             publish(level, port, p);
             tell(level, port, p, before, modeBefore);
@@ -182,7 +186,7 @@ public final class GatewayLinks {
         } else if (far != null) {
             p.farName = far.displayName();
         }
-        if (link == null || far == null || index.runTooLong(link.plugged()) || !answers(port, link.line())
+        if (link == null || far == null || link.tooLong(index) || !answers(port, link.line())
                 || !far.links().answers(link.farPort(), link.line())) {
             p.clear(WanGatewayBlockEntity.LINE_DOWN);
             return;
