@@ -22,9 +22,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -33,7 +38,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * J's Computers' blocks for Create (computers/docs/CREATE.md): without Create each is hidden and does nothing; with it
  * a Rotational Interface drives its shaft only while a running computer it is linked to powers it, the shaft beyond it
  * turning at its speed, and a Rotational Scanner in line reads the network; a Logistics Uplink with no Packager is not
- * linked and holds no stock of Create's; a Station Monitor with no station reports none. Run them with
+ * linked and holds no stock of Create's, and one with a Packager orders to the address on that Packager's sign; a
+ * Station Monitor with no station reports none. Run them with
  * {@code -PwithCreate}; Create's classes are reached only from the nested class, which loads only with Create.
  */
 @GameTestHolder(JsTests.MODID)
@@ -54,6 +60,15 @@ public final class CreateDevicesGameTests {
     private static final BlockPos ALONE = new BlockPos(2, 2, 7);
     private static final BlockPos UPLINK = new BlockPos(6, 2, 7);
     private static final BlockPos MONITOR = new BlockPos(8, 2, 7);
+    /*
+     * An uplink with its item face east, the Packager against it packing from it, a Stock Link on the Packager and a
+     * sign on its south side naming its address.
+     */
+    private static final BlockPos SIGNED_UPLINK = new BlockPos(2, 2, 11);
+    private static final BlockPos PACKAGER = SIGNED_UPLINK.east();
+    private static final BlockPos STOCK_LINK = PACKAGER.above();
+    private static final BlockPos SIGN = PACKAGER.south();
+    private static final String ADDRESS = "Depot";
     private static final int SPEED = 64;
     private static final long CAPACITY = 2048;
 
@@ -139,6 +154,32 @@ public final class CreateDevicesGameTests {
         });
     }
 
+    /**
+     * An uplink's orders go to the address on its Packager's sign: Create reads that sign only as redstone makes the
+     * Packager pack, so the uplink reads it as it joins the logistics network.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void uplink_ordersToTheAddressOnItsPackagersSign(final GameTestHelper helper) {
+        if (!CreateComputers.on()) {
+            helper.succeed();
+            return;
+        }
+        helper.setBlock(SIGNED_UPLINK, facing(IntegrationBlocks.LOGISTICS_UPLINK.get().defaultBlockState(),
+                Direction.EAST));
+        WithCreate.packagerWithLink(helper, PACKAGER, Direction.EAST, STOCK_LINK);
+        helper.setBlock(SIGN, Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,
+                Direction.SOUTH));
+        if (helper.getBlockEntity(SIGN) instanceof SignBlockEntity sign) {
+            sign.setText(new SignText().setMessage(0, Component.literal(ADDRESS)), true);
+        }
+        helper.succeedWhen(() -> {
+            final LogisticsUplinkBlockEntity uplink = (LogisticsUplinkBlockEntity) helper.getBlockEntity(SIGNED_UPLINK);
+            helper.assertTrue(uplink.linked(), "the uplink joins the logistics network through its Packager");
+            helper.assertTrue(uplink.address().equals(ADDRESS),
+                    "and orders to the address on the Packager's sign: '" + uplink.address() + "'");
+        });
+    }
+
     private static BlockState facing(final BlockState state, final Direction way) {
         return state.setValue(BlockStateProperties.FACING, way);
     }
@@ -168,6 +209,15 @@ public final class CreateDevicesGameTests {
 
         static float speed(final GameTestHelper helper, final BlockPos at) {
             return helper.getBlockEntity(at) instanceof KineticBlockEntity kinetic ? kinetic.getSpeed() : 0F;
+        }
+
+        /* A Packager facing {@code way}, packing from the block behind it, and a Stock Link standing on it. */
+        static void packagerWithLink(final GameTestHelper helper, final BlockPos at, final Direction way,
+                                     final BlockPos link) {
+            helper.setBlock(at, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:packager"))
+                    .defaultBlockState().setValue(BlockStateProperties.FACING, way));
+            helper.setBlock(link, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:stock_link"))
+                    .defaultBlockState().setValue(BlockStateProperties.ATTACH_FACE, AttachFace.FLOOR));
         }
     }
 }

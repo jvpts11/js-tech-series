@@ -51,6 +51,9 @@ final class CreateLogistics implements ILogistics {
             final BlockPos beside = at.relative(side);
             if (level.isLoaded(beside) && level.getBlockEntity(beside) instanceof PackagerLinkBlockEntity link
                     && link.getPackager() == packager && link.behaviour != null && link.behaviour.freqId != null) {
+                // Create reads the sign on a Packager only as redstone makes it pack, so it is read here first, as
+                // Create's own computer peripheral reads it: an order of the uplink's goes to the sign's address.
+                packager.updateSignAddress();
                 final String address = packager.signBasedAddress == null ? "" : packager.signBasedAddress;
                 return new Link(link.behaviour.freqId, address);
             }
