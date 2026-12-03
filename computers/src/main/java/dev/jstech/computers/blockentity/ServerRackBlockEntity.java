@@ -78,6 +78,7 @@ import dev.jstech.computers.os.media.LiveMedium;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.KnotRepository;
 import dev.jstech.computers.program.MessengerLog;
@@ -223,6 +224,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     public static final int MOST_TAPE_WORK = 8;
     /* Where a server's Mining Pool rides on its item. */
     private static final String MINING_POOL_TAG = "MiningPool";
+    /* Where what a player's system said while it ran rides on its server's item. */
+    private static final String PLAYER_SYSTEM_TAG = "PlayerSystem";
     /** What a Mining Pool's card reads: its miners (0 for no pool), hashrate, fee, blocks and last block's age. */
     public static final int POOL_MINERS = 0;
     public static final int POOL_HASHRATE = 1;
@@ -538,6 +541,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         final BootPhases phases = new BootPhases();
         /** What its system does when it runs short, by the rule of that system, as on any computer. */
         final MachineKernel kernel = new MachineKernel(phases);
+        /** What a system a player wrote has said while it runs here, as on any computer. */
+        final SystemRun systemRun = new SystemRun();
         int bootDiskSlot = -1;
         /** The desktop this machine booted into, fixed at POST so later package changes wait for a reboot. */
         @Nullable
@@ -672,6 +677,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
                     TeracoinNbt.load(state.miningPool, saved.getCompound(MINING_POOL_TAG));
                 }
                 state.kernel.load(saved);
+                state.systemRun.load(saved.getCompound(PLAYER_SYSTEM_TAG));
                 if (saved.contains("Studio") && getLevel() != null) {
                     state.studio.load(saved.getCompound("Studio"), getLevel().registryAccess());
                 }
@@ -861,6 +867,9 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             tag.put(MINING_POOL_TAG, TeracoinNbt.save(state.miningPool));
         }
         state.kernel.save(tag);
+        final CompoundTag playerSystem = new CompoundTag();
+        state.systemRun.save(playerSystem);
+        tag.put(PLAYER_SYSTEM_TAG, playerSystem);
         state.host.save(tag);
         if (getLevel() != null) {
             final CompoundTag studioTag = new CompoundTag();
@@ -2574,6 +2583,20 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     public MachineServices services() {
         final int slot = soleComputerSlot();
         return consoleOf(slot) == null ? null : unitState(slot).host.services();
+    }
+
+    /** What a system a player wrote has said while running on that machine (computers/docs/design/player-systems.md). */
+    @Override
+    @Nullable
+    public SystemRun systemRun() {
+        final int slot = soleComputerSlot();
+        return consoleOf(slot) == null ? null : unitState(slot).systemRun;
+    }
+
+    /** A server in a rack runs a system a player wrote, as any computer does. */
+    @Override
+    public boolean runsPlayerSystems() {
+        return true;
     }
 
     @Override

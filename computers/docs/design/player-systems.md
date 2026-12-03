@@ -87,8 +87,10 @@ model:
   kernel's family for the catalogue, so a system on `linux` installs what Linux installs, the mod's services and a
   Mainframe's network engines included ([Programs](programs.md)). A system with a kernel of its own runs only Σ and Σ#
   programs and services, and the mod's desktop packages: a Mainframe with a player system runs the network engine only
-  when that system stands on one of the mod's kernels. The rack servers never run a player's system. The programs
-  built into the mod's systems (the Calculator, Paint and the rest) belong to those systems.
+  when that system stands on one of the mod's kernels. A server in a rack runs a player's system as any computer does,
+  through its monitor or the rack's KVM, and its drives keep the network's items whatever system it runs; another
+  computer starts programs on it as on any other. The programs built into the mod's systems (the Calculator, Paint
+  and the rest) belong to those systems.
 - **What it may reach:** the disks and devices of its own machine, and the network only through the calls every
   program has. Never another machine's disk, never the game.
 

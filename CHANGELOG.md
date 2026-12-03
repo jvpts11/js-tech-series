@@ -3040,9 +3040,11 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   way, its installer copying over the network.
 - (Computers) Systems that players write: an operating system written in Sigma#, a class that implements `ISystem` in
   the new namespace `System.OS`, declaring its name, version, author, era, instruction set, memory and kernel with
-  `=>` and a value the compiler knows. The machine runs it as its process 1: `OnBoot` draws its own boot page
+  `=>` and a value the compiler knows. Any computer runs it as its process 1, a server in a rack too, whose drives
+  keep the network's items whatever it runs and on which another computer starts programs with
+  `RemoteComputer.Start` as on any other: `OnBoot` draws its own boot page
   (`Boot.Logo`, `Line`, `Progress` and `Done`), `OnTick` and `OnInput` run it, `OnShutdown` says goodbye, and a fault
-  it does not catch, `Panic.Halt` or its end brings the machine down on its own panic page, in its own colours, with
+  it does not catch, `Panic.Halt` or `Program.Exit` brings the machine down on its own panic page, in its colours, with
   the error and its lines, restarting after the seconds it asked for or when the player restarts the machine. It
   stands on one of the mod's kernels or a kernel of its own, whose scheduler (none, cooperative, or preemptive in
   slices of 16 to 256 instructions, a high program getting two a round and an idle one running only when the others

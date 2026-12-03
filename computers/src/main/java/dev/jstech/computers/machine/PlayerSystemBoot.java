@@ -56,28 +56,10 @@ public final class PlayerSystemBoot {
 
     /** Boots the system as process 1, told the machine is coming up; one that cannot start comes down on its page. */
     public static void start(final IOsHost machine) {
-        final SystemRun run = machine.systemRun();
-        final MachinePrograms programs = machine.programs();
-        final OsDef os = machine.installedOs();
-        if (run == null || programs == null || os == null || !(machine instanceof BlockEntity block)) {
-            return;
-        }
-        run.reset();
-        final PlayerSystem system = PlayerSystems.withFiles(os.id());
-        // From the disk's root: a POSIX prompt starts in its home, and the system's folder is not there.
-        final String listing = "/" + (system == null ? "" : system.folder() + "/") + PlayerSystem.LISTING;
-        final FileService files = machine.services() == null ? null : machine.services().files();
-        final ICliComputer.FsResult read = files == null ? null : files.readFile(listing);
-        if (read == null || !read.ok()) {
-            panic(machine, os, WENT_DOWN.with(nameOf(os)).english(), List.of(NO_LISTING.with(listing).english()));
-            return;
-        }
-        final int heapMb = (int) Math.max(1, Math.min(Integer.MAX_VALUE, machine.ramTotalMb() / 4));
-        final MachinePrograms.Started started = programs.boot(os.displayName(), read.message().english(), heapMb,
-                block);
-        if (!started.ok()) {
-            panic(machine, os, WENT_DOWN.with(nameOf(os)).english(), List.of(started.message()));
-        }
+        machine.asItself(() -> {
+            boot(machine);
+            return null;
+        });
     }
 
     /**
@@ -85,12 +67,14 @@ public final class PlayerSystemBoot {
      * started comes up with it, or its prompt or its own screen when it started none.
      */
     public static void cameUp(final IOsHost machine) {
-        final SystemRun run = machine.systemRun();
-        if (!isPlayers(machine) || machine.services() == null) {
-            return;
-        }
-        machine.services().system().startRegistered();
-        machine.setBootedDesktopId(run.desktop());
+        machine.asItself(() -> {
+            final SystemRun run = machine.systemRun();
+            if (isPlayers(machine) && machine.services() != null) {
+                machine.services().system().startRegistered();
+                machine.setBootedDesktopId(run.desktop());
+            }
+            return null;
+        });
     }
 
     /**
@@ -127,19 +111,22 @@ public final class PlayerSystemBoot {
         final OsDef os = machine.installedOs();
         final MachinePrograms programs = machine.programs();
         final SigmaProgram system = programs == null ? null : programs.system();
+        // A system between two of its turns has finished the last one and stays up; it ends when it exits.
         if (system != null && run.halted().isEmpty() && (system.state() == ILanguageProcess.State.HALTED
-                || system.state() == ILanguageProcess.State.FINISHED)) {
+                || system.state() == ILanguageProcess.State.FINISHED && !system.isService())) {
             final boolean faulted = system.state() == ILanguageProcess.State.HALTED;
             panic(machine, os, WENT_DOWN.with(nameOf(os)).english(),
                     List.of(faulted ? system.message().english() : ENDED.english()));
             return;
         }
-        if (run.takePictureChange() && !run.done()) {
+        // Whoever watches the block sees this machine only while its monitors show it: a rack shows one server.
+        final boolean shown = machine.shownOnItsMonitors();
+        if (run.takePictureChange() && !run.done() && shown) {
             final PlayerBoot picture = pictureOf(pos, os, run);
             ScreenSessions.eachWatcher(level, pos, (player, monitor) ->
                     PacketDistributor.sendToPlayer(player, picture));
         }
-        if (run.takeScreenChange()) {
+        if (run.takeScreenChange() && shown) {
             final PlayerScreenPayloads.Screen screen = PlayerScreenPayloads.screenOf(pos, run);
             ScreenSessions.eachWatcher(level, pos, (player, monitor) ->
                     PacketDistributor.sendToPlayer(player, screen));
@@ -174,6 +161,36 @@ public final class PlayerSystemBoot {
         machine.panic(CrashPage.of(new PlayerPanic(os.displayName(), author, message, trace,
                 MachinePrograms.SYSTEM_PID, Math.max(heldMb, os.ramMb()), run.background(), run.text(), run.logo(),
                 run.rebootAfter())));
+    }
+
+    /*
+     * Reads the system's listing off the machine's disk and starts it as process 1, with what the machine reads of
+     * its block answering for this machine alone.
+     */
+    private static void boot(final IOsHost machine) {
+        final SystemRun run = machine.systemRun();
+        final MachinePrograms programs = machine.programs();
+        final OsDef os = machine.installedOs();
+        final BlockEntity block = machine.block();
+        if (run == null || programs == null || os == null || block == null) {
+            return;
+        }
+        run.reset();
+        final PlayerSystem system = PlayerSystems.withFiles(os.id());
+        // From the disk's root: a POSIX prompt starts in its home, and the system's folder is not there.
+        final String listing = "/" + (system == null ? "" : system.folder() + "/") + PlayerSystem.LISTING;
+        final FileService files = machine.services() == null ? null : machine.services().files();
+        final ICliComputer.FsResult read = files == null ? null : files.readFile(listing);
+        if (read == null || !read.ok()) {
+            panic(machine, os, WENT_DOWN.with(nameOf(os)).english(), List.of(NO_LISTING.with(listing).english()));
+            return;
+        }
+        final int heapMb = (int) Math.max(1, Math.min(Integer.MAX_VALUE, machine.ramTotalMb() / 4));
+        final MachinePrograms.Started started = programs.boot(os.displayName(), read.message().english(), heapMb,
+                block);
+        if (!started.ok()) {
+            panic(machine, os, WENT_DOWN.with(nameOf(os)).english(), List.of(started.message()));
+        }
     }
 
     /* The system's name without its version, as its page names it: "Lantern OS". */

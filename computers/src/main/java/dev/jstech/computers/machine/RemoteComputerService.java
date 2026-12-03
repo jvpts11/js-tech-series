@@ -329,12 +329,16 @@ public final class RemoteComputerService {
                 .orElse(null);
     }
 
-    /** Starts a compiled program from the other computer's disks, on that computer; null when it runs no programs. */
+    /**
+     * Starts a compiled program from the other computer's disks, on that computer; null when it runs no programs. A
+     * server in a rack runs it as any computer does, its rack answering for the server it shows.
+     */
     @Nullable
     public ProgramLauncher.Launch start(final ServerCliComputer remote, final String path, final List<String> arguments,
                                         final IProgramParent parent, final ProgramPriority priority) {
-        return remote.machine() instanceof AbstractComputerBlockEntity machine
-                ? ProgramLauncher.launch(machine, path, remote::readFile, arguments, parent, priority, 0) : null;
+        final BlockEntity block = remote.machine();
+        return block instanceof IOsHost machine
+                ? ProgramLauncher.launch(block, machine, path, remote::readFile, arguments, parent, priority, 0) : null;
     }
 
     /** Runs one line at the other computer's prompt and hands back what it printed. */
@@ -345,12 +349,13 @@ public final class RemoteComputerService {
     /** Sends a line to a program on the other computer; false when it has no such program or no room for it. */
     public boolean send(final ServerCliComputer remote, final int from, final int to, final String text) {
         final long tick = remote.machine().getLevel() == null ? 0L : remote.machine().getLevel().getGameTime();
-        return remote.machine() instanceof AbstractComputerBlockEntity machine
-                && machine.programs().send(from, to, text, tick);
+        final MachinePrograms programs = remote.machine() instanceof IOsHost machine ? machine.programs() : null;
+        return programs != null && programs.send(from, to, text, tick);
     }
 
     /** The programs the other computer is running. */
     public List<ProgramView> processes(final ServerCliComputer remote) {
-        return remote.machine() instanceof AbstractComputerBlockEntity machine ? machine.programs().view() : List.of();
+        final MachinePrograms programs = remote.machine() instanceof IOsHost machine ? machine.programs() : null;
+        return programs == null ? List.of() : programs.view();
     }
 }

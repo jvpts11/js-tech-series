@@ -12,7 +12,7 @@ A player can write an operating system of their own in Sigma#, and a desktop of 
 3. Type sigma build --desktop and the desktop's name to make its package.
 4. Type sgpack --publish and the folder's name to put both on the network's Mirror.
 
-A player's system installs as any other: from its medium through the firmware, or through the network ([](jsc:network_boot)). The boot manager lists it by its name. Its desktop comes with it the first time the system starts it, and the package managers of the mod's systems install the desktop from the Mirror by its name.
+A player's system installs as any other: from its medium through the firmware, or through the network ([](jsc:network_boot)). The boot manager lists it by its name. It runs on any computer, a server in a rack too, whose drives keep the network's items whatever system it runs. Its desktop comes with it the first time the system starts it, and the package managers of the mod's systems install the desktop from the Mirror by its name.
 
 A system shows its own page while it comes up, and its own page when it goes down: the message at the top, the error with its lines, the system, its author, the process and the memory, and at the foot when it restarts.
 

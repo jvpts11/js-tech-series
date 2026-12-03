@@ -10,14 +10,18 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.PlayerMemory;
 import dev.jstech.computers.machine.PlayerSystemBoot;
+import dev.jstech.computers.machine.ProgramLauncher;
 import dev.jstech.computers.machine.SchedulePolicy;
+import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.operation.payload.firmware.NetworkBoot;
 import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.boot.SystemIntegrity;
 import dev.jstech.computers.os.crash.CrashPage;
 import dev.jstech.computers.os.fs.DiskFilesystem;
@@ -28,7 +32,11 @@ import dev.jstech.computers.os.player.PlayerCodecs;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.os.player.PlayerSystem;
 import dev.jstech.computers.os.player.PlayerSystems;
+import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.sigma.SystemFacts;
+import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.vm.program.IProgramParent;
+import dev.jstech.computers.vm.program.ProgramPriority;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraKit;
@@ -42,6 +50,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -63,6 +72,18 @@ public final class PlayerSystemsGameTests {
     private static final String BENCH = "bench";
     private static final int TIMEOUT = 2_400;
     private static final int TRANSCRIPT = 1_200;
+    private static final int DIAMONDS = 12;
+
+    /** A job another computer sends to a server, which says where it ran. */
+    private static final String JOB = """
+            using System.IO.*;
+            namespace Jobs;
+            class Job {
+                static void Main() {
+                    Console.PrintLine("ran on the server");
+                }
+            }
+            """;
 
     private static final String DESKTOP = """
             using System.OS.*;
@@ -230,6 +251,62 @@ public final class PlayerSystemsGameTests {
                     helper.assertValueEqual(PlayerMemory.rule(second), "end", "the memory rule it chose");
                     helper.assertValueEqual(PlayerMemory.whenShort(second, "big", 1_000_000, "end"),
                             PlayerMemory.Verdict.REFUSED, "its OnOutOfMemory refuses");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A server in a rack runs a system a player wrote as its process 1, as a computer does: its drives still keep the
+     * network's items, and a program another computer starts on it runs there. Once, a rack's servers ran the mod's
+     * own systems only, and another computer could start nothing on one.
+     */
+    @GameTest(template = BENCH, timeoutTicks = TIMEOUT)
+    public static void rackServer_runsAPlayersSystemKeepsItemsAndRunsWhatIsSentToIt(final GameTestHelper helper) {
+        final EraNetwork network = EraNetwork.lay(TestWorldBuilder.forGameTest(helper), EraKit.STANDARD);
+        final PersonalComputerBlockEntity computer = network.computer();
+        final ServerRackBlockEntity rack = network.rack();
+        final IOsHost server = rack.unitHost(rack.shownRow());
+        final int[] job = new int[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(computer.isRunning() && server.isRunning()
+                        && computer.networkUuid() != null, "the computer and the server are up on the network"))
+                .thenExecute(() -> {
+                    final TerminalHand hand = build(helper, computer, "1.7", system("1.7", "", "Kernel.Own()", ""));
+                    DiskFilesystem.write(computer.systemDisk(), "job.sgs", FileType.SGS, JOB, Long.MAX_VALUE,
+                            FilesystemKind.HIERARCHICAL);
+                    final String compiled = hand.type("sgsc job.sgs");
+                    helper.assertTrue(compiled.contains("wrote"), "the job compiles; got " + compiled);
+                    server.setPowered(false);
+                    server.formatDisk(0);
+                    helper.assertTrue(server.installOs(idOf("1.7")), "the player's system installs on the server");
+                    server.setPowered(true);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(server.isRunning() && server.systemRun() != null
+                        && server.systemRun().done(), "the player's system comes up on the server"))
+                .thenExecute(() -> {
+                    helper.assertTrue(server.programs() != null
+                            && server.programs().byId(MachinePrograms.SYSTEM_PID) != null,
+                            "the system runs as the server's process 1; halted '" + server.systemRun().halted()
+                                    + "' " + server.systemRun().trace() + ", page " + server.crashPage());
+                    final NetworkStorage storage = NetworkStorage.of(helper.getLevel(), computer.networkUuid());
+                    helper.assertValueEqual(storage.insert(StorageKey.of(Items.DIAMOND), DIAMONDS), (long) DIAMONDS,
+                            "the server's drives take the network's items");
+                    helper.assertValueEqual(storage.count(Items.DIAMOND), (long) DIAMONDS, "and keep them");
+                    final ServerCliComputer onServer = new ServerCliComputer(rack, helper.getLevel());
+                    final String listing = new ServerCliComputer(computer, helper.getLevel()).readFile("/job.asm")
+                            .message().english();
+                    helper.assertTrue(onServer.writeFile("/job.asm", listing).ok(), "the job is on the server");
+                    final ProgramLauncher.Launch launch = computer.services().remotes().start(onServer, "/job.asm",
+                            List.of(), IProgramParent.NONE, ProgramPriority.MEDIUM);
+                    helper.assertTrue(launch != null && launch.ok(), "the computer starts the job on the server; got "
+                            + (launch == null ? "nothing" : launch.message()));
+                    job[0] = launch.id();
+                })
+                .thenWaitUntil(() -> {
+                    final var started = server.programs().byId(job[0]);
+                    helper.assertTrue(started != null && started.process().console().contains("ran on the server"),
+                            "the job runs on the server; "
+                                    + (started == null ? "gone" : started.process().console()));
                 })
                 .thenSucceed();
     }

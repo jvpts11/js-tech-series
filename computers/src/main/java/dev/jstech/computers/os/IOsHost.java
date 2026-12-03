@@ -34,9 +34,11 @@ import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -431,7 +433,7 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
      * processor to ask, or built from no parts at all, holds no system against it.
      */
     default boolean runsSystem(final OsDef os) {
-        // A system a player wrote runs only where a player sits, as the machine's process 1.
+        // A system a player wrote runs as the machine's process 1, only on a machine that takes one.
         if (PlayerSystems.os(os.id()) != null && !runsPlayerSystems()) {
             return false;
         }
@@ -529,11 +531,30 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     }
 
     /**
-     * Whether this host runs operating systems players wrote: a computer a player sits at does; a server in a rack runs
-     * the mod's own systems only.
+     * Whether this host runs operating systems players wrote: a computer a player sits at does, and so does a server
+     * in a rack.
      */
     default boolean runsPlayerSystems() {
         return false;
+    }
+
+    /** The block this machine is, or stands in: a server in a rack is its rack's; null for a host that is no block. */
+    @Nullable
+    default BlockEntity block() {
+        return this instanceof BlockEntity self ? self : null;
+    }
+
+    /**
+     * Does {@code body} as this machine: what it reads of the block answers for this machine alone, as a server in a
+     * rack has its rack answer for its own row while it runs.
+     */
+    default <T> T asItself(final Supplier<T> body) {
+        return body.get();
+    }
+
+    /** Whether the monitors of this machine's block show it now: a server in a rack only while its rack is on it. */
+    default boolean shownOnItsMonitors() {
+        return true;
     }
 
     /**

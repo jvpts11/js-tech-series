@@ -24,6 +24,7 @@ import dev.jstech.computers.os.crash.CrashPage;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.OsInstallJob;
+import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
@@ -34,11 +35,13 @@ import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * One machine in a rack, addressed as a host of its own. A rack answers machine questions for the
@@ -326,6 +329,32 @@ public record RackUnitHost(ServerRackBlockEntity rack, int row) implements IOsHo
     @Nullable
     public MachineServices services() {
         return rack.asUnit(row, rack::services);
+    }
+
+    @Override
+    @Nullable
+    public SystemRun systemRun() {
+        return rack.asUnit(row, rack::systemRun);
+    }
+
+    @Override
+    public boolean runsPlayerSystems() {
+        return true;
+    }
+
+    @Override
+    public BlockEntity block() {
+        return rack;
+    }
+
+    @Override
+    public <T> T asItself(final Supplier<T> body) {
+        return rack.asUnit(row, body);
+    }
+
+    @Override
+    public boolean shownOnItsMonitors() {
+        return rack.shownRow() == row;
     }
 
     @Override

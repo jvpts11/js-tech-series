@@ -12,7 +12,7 @@ Um jogador pode escrever um sistema operacional próprio em Sigma#, e um desktop
 3. Digite sigma build --desktop e o nome do desktop para fazer o pacote dele.
 4. Digite sgpack --publish e o nome da pasta para colocar os dois no Mirror da rede.
 
-O sistema de um jogador se instala como qualquer outro: pela mídia dele, através do firmware, ou pela rede ([](jsc:network_boot)). O gerenciador de inicialização o lista pelo nome. O desktop vem junto na primeira vez que o sistema o inicia, e os gerenciadores de pacotes dos sistemas do mod instalam o desktop pelo nome a partir do Mirror.
+O sistema de um jogador se instala como qualquer outro: pela mídia dele, através do firmware, ou pela rede ([](jsc:network_boot)). O gerenciador de inicialização o lista pelo nome. Ele roda em qualquer computador, inclusive num servidor de rack, cujos discos guardam os itens da rede seja qual for o sistema que ele roda. O desktop vem junto na primeira vez que o sistema o inicia, e os gerenciadores de pacotes dos sistemas do mod instalam o desktop pelo nome a partir do Mirror.
 
 Um sistema mostra a própria página enquanto inicia, e a própria página quando cai: a mensagem no topo, o erro com as linhas dele, o sistema, o autor, o processo e a memória, e no rodapé quando ele reinicia.
 
