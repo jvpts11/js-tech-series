@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.integration.create.PortableComputationalInterfaceBlockEntity;
+import dev.jstech.core.client.model.kit.KitBlockEntityRenderer;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -69,7 +70,12 @@ public final class PortableComputationalInterfaceRenderer
 
     @Override
     public void render(final PortableComputationalInterfaceBlockEntity face, final float partialTick,
-                       final PoseStack poses, final MultiBufferSource buffers, final int light, final int overlay) {
+                       final PoseStack poses, final MultiBufferSource buffers, final int given, final int overlay) {
+        /*
+         * The connector stands out of the block, in the air before its face. Aboard a Create train it is given the
+         * light inside its own block, none for a solid cube, and was drawn black: it takes the light around it.
+         */
+        final int light = KitBlockEntityRenderer.lightAround(face.getLevel(), face.getBlockPos(), given);
         /* In, its mating face sits in the mouth, a hair proud of the face so the two never fight. */
         final float reach = Math.max(MOUTH_LIFT, face.drawnReach(partialTick));
         final VertexConsumer consumer = buffers.getBuffer(RenderType.solid());

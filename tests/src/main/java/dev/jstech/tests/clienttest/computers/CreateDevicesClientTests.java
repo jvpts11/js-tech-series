@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -61,6 +62,10 @@ public final class CreateDevicesClientTests {
     private static final int LINK_WAIT = 200;
     private static final int SCREEN_WAIT = 160;
     private static final int SETTLE = 4;
+    /* How long the two portable interfaces take to find each other and push their connectors out, in ticks. */
+    private static final int DOCKING = 60;
+    /* The least brightness, the sum of red, green and blue, of a connector lit by the daylight around it. */
+    private static final int LIT = 120;
     private static final String LIFT = "Lift";
     private static final String YARD = "Ore yard";
 
@@ -160,13 +165,22 @@ public final class CreateDevicesClientTests {
                 .thenAwaitNoScreen(SCREEN_WAIT);
     }
 
+    /* Two portable interfaces face to face push their connectors out to meet in the gap, lit as the day around them. */
     @ClientTest(timeoutTicks = 600)
     public static void portableInterfaces_standFaceToFace(final ClientTestContext ctx) {
         if (!CreateComputers.on()) {
             return;
         }
+        final int[] seen = new int[1];
+        ctx.afterTest(() -> ctx.mc().options.hideGui = false);
         atTheRow(ctx)
                 .thenTeleport(SETTLE, AT_THE_PORTABLES, Direction.SOUTH)
+                .then(DOCKING, () -> ctx.mc().options.hideGui = true)
+                .then(0, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(PORTABLE_WEST.east()))))
+                .then(3, () -> seen[0] = brightness(ctx.pixel(ctx.mc().getWindow().getGuiScaledWidth() / 2,
+                        ctx.mc().getWindow().getGuiScaledHeight() / 2)))
+                .thenAssert(0, () -> seen[0] >= LIT, "the connectors meeting in the gap are lit as the day around"
+                        + " them: brightness " + seen[0])
                 .thenScreenshot(20, "portable-interfaces");
     }
 
@@ -236,5 +250,10 @@ public final class CreateDevicesClientTests {
             throw new ClientTestFailure("no Station Monitor at " + MONITOR);
         }
         return found;
+    }
+
+    /* The sum of an ARGB colour's red, green and blue. */
+    private static int brightness(final int argb) {
+        return (argb >> 16 & 0xFF) + (argb >> 8 & 0xFF) + (argb & 0xFF);
     }
 }

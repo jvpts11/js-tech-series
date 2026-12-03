@@ -6404,6 +6404,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   holds reserved, where with a craft holding much of an item it could pack more than left the network.
 - (Computers) Logistics Uplink: what it orders from Create goes to the address on its Packager's sign, where it went
   with no address, so its packages never reached the Frogport that waits for them.
+- (Computers) Portable Computational Interface: its connector aboard a Create train is lit as the day around it,
+  where it was drawn black.
 
 ## [0.5.3a] - 2026-11-04
 
