@@ -18,4 +18,81 @@ A Polidora Óptica pole quartzo em placas de máscara, vidro e fluoreto de cálc
 {"caption": "O tamanho de cada máquina, a sua etapa e o seu consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Prensa de Laminados"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Gravador de Placas"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Forno Cerâmico"}, {"words": "2 × 2 × 2"}, {"amount": 20, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Bobinadeira"}, {"words": "3 × 2 × 1"}, {"amount": 4, "unit": "s"}, {"amount": 500, "unit": "W"}], [{"words": "Polidora Óptica"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Linha de Telas"}, {"words": "3 × 3 × 2"}, {"amount": 30, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Injetora"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/injection_moulder
+caption: A Injetora, montada
+height: 160
+```
+
+```recipes
+type: jsc:injection_moulder
+making: jsc:body_power_atx24
+```
+
+```multiblock
+id: jsc:chain/laminator
+caption: A Prensa de Laminados, montada
+height: 160
+```
+
+```recipes
+type: jsc:laminator
+```
+
+```multiblock
+id: jsc:chain/board_etcher
+caption: O Gravador de Placas, montado
+height: 160
+```
+
+```recipes
+type: jsc:board_etcher
+```
+
+```multiblock
+id: jsc:chain/ceramic_kiln
+caption: O Forno Cerâmico, montado
+height: 160
+```
+
+```recipes
+type: jsc:ceramic_kiln
+```
+
+```multiblock
+id: jsc:chain/coil_winder
+caption: A Bobinadeira, montada
+height: 160
+```
+
+```recipes
+type: jsc:coil_winder
+```
+
+```multiblock
+id: jsc:chain/optical_polisher
+caption: A Polidora Óptica, montada
+height: 160
+```
+
+```recipes
+type: jsc:optical_polisher
+```
+
+```multiblock
+id: jsc:chain/display_line
+caption: A Linha de Telas, montada
+height: 160
+```
+
+```recipes
+type: jsc:display_line
+```
+
+## Gabaritos, corpos, estruturas, molduras e capas
+
+A Injetora faz mais do que peças de plástico. Toda placa-mãe é montada no gabarito do seu formato, "Gabarito de Placa (ATX)": um para AT, Baby-AT, ATX, EATX, EEB, MTX e MNG, e um para cada placa lógica Quince. Um gabarito é uma ferramenta de aço cortada num Bloco de Molde Virgem na injetora, listada na lista Gabaritos do programa de Litografia, e nunca se gasta: um trabalho o empresta à montagem e o pega de volta ([](jsc:mould_cutting)).
+
+Do mesmo jeito, cada soquete, slot e conector tem o seu próprio corpo de plástico, cada ventilador a sua própria estrutura, todo gabinete, monitor, mainframe e rack a sua própria moldura, e todo cabo a sua própria capa, que a injetora extruda pela matriz de extrusão do próprio cabo, cortada num Bloco de Molde Virgem como um molde. Cada um é moldado do plástico que a peça levava antes, no seu próprio molde, então corte o molde primeiro.
+
 > [!SEE] jsc:building_chain_machines, jsc:electronics_assembly_lines

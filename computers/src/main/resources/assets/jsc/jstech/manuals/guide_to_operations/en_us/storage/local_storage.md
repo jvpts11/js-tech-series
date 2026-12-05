@@ -9,7 +9,7 @@ A disk does not carry its contents inside the item. The network keeps what the d
 
 What a disk holds is counted in the same units as everything on the network: items, fluids and chemicals ([](jsc:items_as_data)). Once a disk holds something, its tooltip shows a line that starts with "Used".
 
-Each computer keeps its own disks as local storage, and that storage works without any network. The computer shows its room in storage slots.
+Each computer keeps its own disks as local storage, and that storage works without any network. The computer shows its room in storage slots. You see what a computer's local storage holds, and move items between it and your inventory, on the Local tab of its Network program ([](jsc:network_interactor)).
 
 > [!DEFINE] Storage slot
 > A unit the game uses to show a computer's room, 64 items each. It is not a limit on what a disk holds.

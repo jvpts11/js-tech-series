@@ -15,8 +15,11 @@ import dev.jstech.computers.sigma.ast.IStmt;
 import dev.jstech.computers.sigma.ast.TypeRef;
 import dev.jstech.computers.sigma.lex.Token;
 import dev.jstech.computers.sigma.lex.TokenKind;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Reads what a method does: one method per shape of statement.
@@ -33,6 +36,12 @@ final class StatementParser {
     private final TypeParser types;
     private final ExpressionParser expressions;
     private final LanguageGaps gaps;
+    /** The statements one C line made beyond its first, handed to the block before the next line is read. */
+    private final Deque<IStmt> pending = new ArrayDeque<>();
+    /** Whether statements are read as the new Σ writes them, C's way. */
+    private boolean c;
+    /** The names the file's typedefs gave to kinds of function: an array of one holds values, not memory. */
+    private Set<String> functionTypes = Set.of();
 
     /** INTERCAL's two words over a place, which are words only where a statement starts with one and a place. */
     private static final String IGNORE = "ignore";
@@ -61,12 +70,141 @@ final class StatementParser {
             if (statement != null) {
                 statements.add(statement);
             }
+            // What one C line declared beyond its first name, in the same block, so it is in the same scope.
+            while (!this.pending.isEmpty()) {
+                statements.add(this.pending.poll());
+            }
             if (this.cursor.at() == before) {
                 this.cursor.advance();
             }
         }
         this.cursor.expect(TokenKind.RIGHT_BRACE);
         return new IStmt.Block(statements, start.line(), start.column());
+    }
+
+    /**
+     * Reads statements as the new Σ writes them from now on: C's declarators, {@code char name[32]} and several names
+     * to a line, an array kept in memory unless it holds functions.
+     *
+     * @param functionTypes the names the file's typedefs gave to kinds of function, an array of which holds values
+     */
+    void readC(final Set<String> functionTypes) {
+        this.c = true;
+        this.functionTypes = functionTypes;
+    }
+
+    /**
+     * A C declaration of locals: a type, then one name or more, each with brackets for an array and a value after an
+     * equals sign. The first comes back; the rest, and what an array's value needs written into it, wait in line.
+     */
+    private IStmt parseCDeclaration(final Token constant) {
+        final TypeRef base = this.types.parseTypeRef();
+        if (base == null) {
+            return null;
+        }
+        IStmt first = null;
+        do {
+            TypeRef type = base;
+            while (this.cursor.check(TokenKind.STAR)) {
+                final Token star = this.cursor.advance();
+                type = TypeRef.pointer(type, 0, star.line(), star.column());
+            }
+            final Token at = this.cursor.peek();
+            final String name = this.cursor.expectIdentifier();
+            final CDeclarator declarator = this.cDeclarator(type, name, at, constant != null);
+            for (final IStmt made : this.cStatements(declarator)) {
+                if (first == null) {
+                    first = made;
+                } else {
+                    this.pending.add(made);
+                }
+            }
+        } while (this.cursor.match(TokenKind.COMMA));
+        this.cursor.expect(TokenKind.SEMICOLON);
+        return first;
+    }
+
+    /* What follows a name in a C declaration: brackets with a length, and a value or a list of values in braces. */
+    CDeclarator cDeclarator(final TypeRef type, final String name, final Token at, final boolean constant) {
+        boolean array = false;
+        IExpr length = null;
+        if (this.cursor.match(TokenKind.LEFT_BRACKET)) {
+            array = true;
+            if (!this.cursor.check(TokenKind.RIGHT_BRACKET)) {
+                length = this.expressions.parseExpression();
+            }
+            this.cursor.expect(TokenKind.RIGHT_BRACKET);
+        }
+        IExpr value = null;
+        List<CDeclarator.Item> items = null;
+        if (this.cursor.match(TokenKind.ASSIGN)) {
+            if (this.cursor.check(TokenKind.LEFT_BRACE)) {
+                items = this.cBraces();
+            } else {
+                value = this.expressions.parseExpression();
+            }
+        }
+        return new CDeclarator(type, name, array, length, value, items, constant, at.line(), at.column());
+    }
+
+    /* "{ 1, 2, [7] = 3 }": the values of an array, each at its place or at the one after the last. */
+    private List<CDeclarator.Item> cBraces() {
+        final List<CDeclarator.Item> items = new ArrayList<>();
+        this.cursor.expect(TokenKind.LEFT_BRACE);
+        while (!this.cursor.check(TokenKind.RIGHT_BRACE) && !this.cursor.atEnd()) {
+            final int before = this.cursor.at();
+            IExpr place = null;
+            if (this.cursor.match(TokenKind.LEFT_BRACKET)) {
+                place = this.expressions.parseExpression();
+                this.cursor.expect(TokenKind.RIGHT_BRACKET);
+                this.cursor.expect(TokenKind.ASSIGN);
+            }
+            final IExpr value = this.expressions.parseExpression();
+            if (value != null) {
+                items.add(new CDeclarator.Item(place, value));
+            }
+            if (!this.cursor.match(TokenKind.COMMA) || this.cursor.at() == before) {
+                break;
+            }
+        }
+        this.cursor.expect(TokenKind.RIGHT_BRACE);
+        return items;
+    }
+
+    /*
+     * The statements a local C declaration is: the local, and for an array what is written into it. An array of
+     * functions is kept as values; any other is room in the call's own memory, which the name points at, as an array
+     * in C is the address of its first element.
+     */
+    List<IStmt> cStatements(final CDeclarator declared) {
+        final int line = declared.line();
+        final int column = declared.column();
+        if (!declared.array()) {
+            if (declared.items() != null) {
+                this.diagnostics.error(line, column, SigmaError.NOT_IN_THE_SUBSET, CTexts.BRACES_FOR_A_VALUE.text(),
+                        CTexts.FIELD_BY_FIELD.text());
+            }
+            return List.of(new IStmt.LocalDecl(declared.type(), declared.name(), declared.value(),
+                    declared.constant(), line, column));
+        }
+        final IExpr length = declared.lengthOrCounted();
+        if (length == null) {
+            this.diagnostics.error(line, column, SigmaError.NO_ARRAY_LENGTH, declared.name());
+            return List.of();
+        }
+        final List<IStmt> out = new ArrayList<>();
+        final IExpr room;
+        final TypeRef local;
+        if (this.functionTypes.contains(declared.type().name())) {
+            local = declared.type().withArrayRank(1);
+            room = new IExpr.NewArray(declared.type(), length, line, column);
+        } else {
+            local = TypeRef.pointer(declared.type(), 0, line, column);
+            room = new IExpr.StackAlloc(declared.type(), length, line, column);
+        }
+        out.add(new IStmt.LocalDecl(local, declared.name(), room, false, line, column));
+        out.addAll(declared.writes());
+        return out;
     }
 
     /* Blocks and the statements that hold statements read themselves a level down, so each counts once. */
@@ -401,6 +539,9 @@ final class StatementParser {
      * @param constant the {@code const} it was written with, or null for a local that can change
      */
     private IStmt parseLocalDeclaration(final boolean terminated, final Token constant) {
+        if (this.c && terminated) {
+            return this.parseCDeclaration(constant);
+        }
         final Token start = constant == null ? this.cursor.peek() : constant;
         final TypeRef type = this.types.parseTypeRef();
         final String name = this.cursor.expectIdentifier();

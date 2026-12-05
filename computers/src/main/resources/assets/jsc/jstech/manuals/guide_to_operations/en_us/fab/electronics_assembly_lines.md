@@ -16,4 +16,36 @@ Lay the ingredients in through its Item Inlet, in any order, and take the parts 
 {"caption": "Each line's size, its step and its draw", "heads": ["Line", "Size", "Step", "Draw"], "rows": [[{"words": "Vintage Electronics Assembly Line"}, {"words": "3 × 2 × 2"}, {"words": "the recipe's"}, {"amount": 40, "unit": "W"}], [{"words": "Legacy Electronics Assembly Line"}, {"words": "3 × 2 × 2"}, {"words": "the recipe's"}, {"amount": 60, "unit": "W"}], [{"words": "Transition Electronics Assembly Line"}, {"words": "3 × 2 × 2"}, {"words": "the recipe's"}, {"amount": 300, "unit": "W"}], [{"words": "Standard Electronics Assembly Line"}, {"words": "3 × 2 × 2"}, {"words": "the recipe's"}, {"amount": 80, "unit": "W"}], [{"words": "Advanced Electronics Assembly Line"}, {"words": "3 × 2 × 2"}, {"words": "the recipe's"}, {"amount": 120, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/assembly_vintage
+caption: The Vintage Electronics Assembly Line, built
+height: 160
+```
+
+```multiblock
+id: jsc:chain/assembly_legacy
+caption: The Legacy Electronics Assembly Line, built
+height: 160
+```
+
+```multiblock
+id: jsc:chain/assembly_transition
+caption: The Transition Electronics Assembly Line, built
+height: 160
+```
+
+```multiblock
+id: jsc:chain/assembly_standard
+caption: The Standard Electronics Assembly Line, built
+height: 160
+```
+
+```multiblock
+id: jsc:chain/assembly_advanced
+caption: The Advanced Electronics Assembly Line, built
+height: 160
+```
+
+A motherboard is assembled on the jig of its form factor. A job lends the jig to the line and takes it back, and a jig is never used up. The bodies, frames, bezels and jackets that parts ask for come from the Injection Moulder, and you cut its moulds on a Mould Blank ([](jsc:board_machines), [](jsc:mould_cutting)).
+
 > [!SEE] jsc:building_chain_machines, jsc:electronics_workbench, jsc:computer_making_machines

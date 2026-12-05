@@ -16,6 +16,17 @@ Um livro escrito sai como cópia do que foi escaneado, e um livro e pena como li
 {"caption": "O tamanho de cada máquina, o seu passo e o seu consumo", "heads": ["Máquina", "Tamanho", "Passo", "Consumo"], "rows": [[{"words": "Impressora de Grande Escala"}, {"words": "4 × 3 × 3"}, {"amount": 2, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/large_scale_printer
+caption: A Impressora de Grande Escala, montada
+height: 160
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:large_scale_printer_terminal
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] Nenhuma Impressora de Grande Escala está ligada a este computador.

@@ -114,6 +114,7 @@ public final class BuiltinCommands {
                 new NetworkCommands.Ssh(),
                 // Blockwright's Teracoin miner, once its package is installed.
                 new MinerCommand(),
+                new DatacompCommand(),
                 new LithoCommand(),
                 // Vaultis's archiver and Knot, once each is installed: what a program keeping a log packs and shares.
                 new ArkCommand(),

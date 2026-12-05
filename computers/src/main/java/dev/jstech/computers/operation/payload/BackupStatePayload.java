@@ -195,10 +195,11 @@ public record BackupStatePayload(Service service, List<Job> jobs, Form form, Lis
      * @param tape    the tape's slot, from 0
      * @param library the library, as the network names it
      * @param machine the computer whose drive holds it
-     * @param drive   that drive, from 0
+     * @param drive    that drive, from 0
+     * @param lastTape the last tape of a backup spanning several, from 0, or -1 for one on a single tape
      */
     public record Held(UUID id, String job, long clock, int parts, long items, long sizeMb, boolean onTape, int tape,
-                       String library, String machine, int drive) {
+                       String library, String machine, int drive, int lastTape) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Held> STREAM_CODEC = StreamCodec.of(
                 (buf, held) -> {
@@ -213,10 +214,12 @@ public record BackupStatePayload(Service service, List<Job> jobs, Form form, Lis
                     buf.writeUtf(held.library, MOST_NAME);
                     buf.writeUtf(held.machine, MOST_NAME);
                     buf.writeVarInt(held.drive);
+                    buf.writeVarInt(held.lastTape);
                 },
                 buf -> new Held(UUIDUtil.STREAM_CODEC.decode(buf), buf.readUtf(BackupJob.MOST_NAME),
                         buf.readVarLong(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readBoolean(),
-                        buf.readVarInt(), buf.readUtf(MOST_NAME), buf.readUtf(MOST_NAME), buf.readVarInt()));
+                        buf.readVarInt(), buf.readUtf(MOST_NAME), buf.readUtf(MOST_NAME), buf.readVarInt(),
+                        buf.readVarInt()));
     }
 
     /**
@@ -306,16 +309,24 @@ public record BackupStatePayload(Service service, List<Job> jobs, Form form, Lis
      * @param label     the label on the tape
      * @param usedMb    how much of the tape is written, in megabytes
      * @param lastClock the world's clock its last backup was made at, or -1
+     * @param lastPart  which part of its backup the last one on it is, from 1
+     * @param lastParts how many parts that backup was written in, 1 for one on this tape alone
      */
-    public record Tape(int slot, boolean present, String label, long usedMb, long lastClock) {
+    public record Tape(int slot, boolean present, String label, long usedMb, long lastClock, int lastPart,
+                       int lastParts) {
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Tape> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Tape::slot,
-                ByteBufCodecs.BOOL, Tape::present,
-                ByteBufCodecs.stringUtf8(MOST_NAME), Tape::label,
-                ByteBufCodecs.VAR_LONG, Tape::usedMb,
-                ByteBufCodecs.VAR_LONG, Tape::lastClock,
-                Tape::new);
+        public static final StreamCodec<RegistryFriendlyByteBuf, Tape> STREAM_CODEC = StreamCodec.of(
+                (buf, tape) -> {
+                    buf.writeVarInt(tape.slot);
+                    buf.writeBoolean(tape.present);
+                    buf.writeUtf(tape.label, MOST_NAME);
+                    buf.writeVarLong(tape.usedMb);
+                    buf.writeVarLong(tape.lastClock);
+                    buf.writeVarInt(tape.lastPart);
+                    buf.writeVarInt(tape.lastParts);
+                },
+                buf -> new Tape(buf.readVarInt(), buf.readBoolean(), buf.readUtf(MOST_NAME), buf.readVarLong(),
+                        buf.readVarLong(), buf.readVarInt(), buf.readVarInt()));
     }
 
     /**
@@ -364,18 +375,31 @@ public record BackupStatePayload(Service service, List<Job> jobs, Form form, Lis
      * @param ticksLeft the ticks left of the wind
      * @param job       the job its work is for, or empty
      * @param restoring whether that work is a restore rather than a backup
+     * @param part      the part of the backup its work is on, from 1
+     * @param parts     how many parts that backup takes, 1 for one on a single tape
+     * @param writtenMb how much of a backup being written the tapes before already hold, in megabytes
+     * @param sizeMb    how large that backup is, in megabytes
      */
-    public record Drive(int tape, int state, int permille, long ticksLeft, String job, boolean restoring) {
+    public record Drive(int tape, int state, int permille, long ticksLeft, String job, boolean restoring, int part,
+                        int parts, long writtenMb, long sizeMb) {
 
-        public static final Drive IDLE = new Drive(-1, 0, 0, 0L, "", false);
+        public static final Drive IDLE = new Drive(-1, 0, 0, 0L, "", false, 1, 1, 0L, 0L);
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Drive> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Drive::tape,
-                ByteBufCodecs.VAR_INT, Drive::state,
-                ByteBufCodecs.VAR_INT, Drive::permille,
-                ByteBufCodecs.VAR_LONG, Drive::ticksLeft,
-                ByteBufCodecs.stringUtf8(BackupJob.MOST_NAME), Drive::job,
-                ByteBufCodecs.BOOL, Drive::restoring,
-                Drive::new);
+        public static final StreamCodec<RegistryFriendlyByteBuf, Drive> STREAM_CODEC = StreamCodec.of(
+                (buf, drive) -> {
+                    buf.writeVarInt(drive.tape);
+                    buf.writeVarInt(drive.state);
+                    buf.writeVarInt(drive.permille);
+                    buf.writeVarLong(drive.ticksLeft);
+                    buf.writeUtf(drive.job, BackupJob.MOST_NAME);
+                    buf.writeBoolean(drive.restoring);
+                    buf.writeVarInt(drive.part);
+                    buf.writeVarInt(drive.parts);
+                    buf.writeVarLong(drive.writtenMb);
+                    buf.writeVarLong(drive.sizeMb);
+                },
+                buf -> new Drive(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(),
+                        buf.readUtf(BackupJob.MOST_NAME), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(),
+                        buf.readVarLong(), buf.readVarLong()));
     }
 }

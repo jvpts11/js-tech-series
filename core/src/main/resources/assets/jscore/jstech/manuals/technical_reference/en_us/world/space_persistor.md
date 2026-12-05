@@ -10,6 +10,8 @@ covers: [jscore:space_persistor]
 
 A chunk loader: it keeps an area round it loaded and working while nobody is near, so a quarry far away, a station or a starship left in orbit goes on.
 
+![The Space Persistor](item:jscore:space_persistor)
+
 ## What it is for
 
 Keeping machines working far from you, as far as you want to reach, within the number of chunks you may keep and the server's budget.

@@ -25,7 +25,7 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param action what the player did, one of the constants here
  * @param value  the disk, the desktop or the page the action is about, where it is about one
- * @param text   the name typed or the file system chosen, where the action is about one
+ * @param text   the name typed, the file system chosen or the size typed, where the action is about one
  * @param amount the partition, the place on the disk or the size the action is about, where it is about one
  */
 public record InstallerActionPayload(BlockPos hostPos, BlockPos monitorPos, int action, int value,
@@ -97,7 +97,10 @@ public record InstallerActionPayload(BlockPos hostPos, BlockPos monitorPos, int 
     /** Deletes the partition numbered by the amount on the value's disk, already confirmed on the screen. */
     public static final int ACTION_DELETE_PARTITION = 22;
 
-    /** Makes a partition of the free space starting at the amount on the value's disk. */
+    /**
+     * Makes a partition in the free space starting at the amount on the value's disk, as many megabytes as the text
+     * says, or all of that space when it says none.
+     */
     public static final int ACTION_NEW_PARTITION = 23;
 
     /** Formats the partition numbered by the amount on the value's disk, already confirmed on the screen. */
@@ -105,6 +108,9 @@ public record InstallerActionPayload(BlockPos hostPos, BlockPos monitorPos, int 
 
     /** Grows the partition numbered by the amount on the value's disk into the free space right after it. */
     public static final int ACTION_EXTEND_PARTITION = 25;
+
+    /** Reads the machine's disks again, as Setup's Refresh does, so a disk put in since shows. */
+    public static final int ACTION_REFRESH_DISKS = 26;
 
     public static final CustomPacketPayload.Type<InstallerActionPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "installer_action"));
@@ -134,6 +140,22 @@ public record InstallerActionPayload(BlockPos hostPos, BlockPos monitorPos, int 
     public static InstallerActionPayload of(final BlockPos hostPos, final BlockPos monitorPos, final int action,
                                             final int value, final long amount) {
         return new InstallerActionPayload(hostPos, monitorPos, action, value, "", amount);
+    }
+
+    /** A new partition of {@code sizeMb} in the free space starting at {@code startMb} on the disk in that slot. */
+    public static InstallerActionPayload newPartition(final BlockPos hostPos, final BlockPos monitorPos, final int slot,
+                                                      final long startMb, final long sizeMb) {
+        return new InstallerActionPayload(hostPos, monitorPos, ACTION_NEW_PARTITION, slot, Long.toString(sizeMb),
+                startMb);
+    }
+
+    /** The size a new partition was given, in megabytes; 0 for all the free space, or for a size that is no number. */
+    public long sizeMb() {
+        try {
+            return Math.max(0L, Long.parseLong(this.text));
+        } catch (final NumberFormatException none) {
+            return 0L;
+        }
     }
 
     /** The file system the system's partition is formatted with, or {@code keep}. */

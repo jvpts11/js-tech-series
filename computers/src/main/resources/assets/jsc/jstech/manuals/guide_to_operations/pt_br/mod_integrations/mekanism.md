@@ -22,6 +22,10 @@ Table: Nomes de substâncias químicas
 
 O Computers não adiciona nenhuma receita nem máquina própria do Mekanism. A autofabricação funciona com qualquer máquina que ofereça o acesso usual a itens, fluidos, energia e substâncias químicas, de qualquer mod ([](jsc:how_autocrafting_works)).
 
+As substâncias químicas também atravessam uma Interface Computacional ME ou uma Interface Computacional Refined, mas só quando os dois lados as guardam: o AE2 precisa do Applied Mekanistics, e o Refined Storage precisa da integração dele com o Mekanism ([](jsc:ae2_and_refined_storage)).
+
+Os gases do J's Core e as linhas de gás se encontram com o Mekanism também: as linhas enchem e esvaziam os tanques do Mekanism. Dos quatro tipos de substância química do Mekanism, só os gases e as lamas viajam nas linhas de gás do Core; as infusões e os pigmentos não viajam ([](jscore:mekanism_and_gas_lines)).
+
 O buffer de um Gateway de Rede aceita somente itens, então uma substância química puxada por um Gateway não move nada para dentro do seu buffer ([](jsc:computercraft_peripheral)).
 
 ## Se algo der errado

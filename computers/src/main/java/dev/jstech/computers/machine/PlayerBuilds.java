@@ -20,12 +20,11 @@ import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.os.player.PlayerSystem;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.program.cli.ICliSystems;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.sigma.DesktopFacts;
 import dev.jstech.computers.sigma.SystemFacts;
 import dev.jstech.computers.sigma.pack.Manifest;
 import dev.jstech.computers.sigma.pack.Packed;
-import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -50,6 +49,12 @@ public final class PlayerBuilds {
             "there is no kernel called %s");
     /* The medium and the drive it is in: "the CD-RW in the Internal CD Drive". */
     private static final TextKey ON_DRIVE = TextKey.of("jsc.machine.player_builds.on_drive", "the %s in the %s");
+    private static final TextKey NOT_KEPT = TextKey.of("jsc.machine.player_builds.not_kept",
+            "%s is not kept in this world any more: build it again");
+    private static final TextKey NO_BLANK = TextKey.of("jsc.machine.player_builds.no_blank",
+            "Put a blank disc that can be written in the drive picked to burn onto");
+    private static final TextKey BURNED = TextKey.of("jsc.machine.player_builds.burned",
+            "Burned %s onto the %s: start a machine from it to install the system");
     private static final TextKey NOTHING_BUILT = TextKey.of("jsc.machine.player_builds.nothing_built",
             "nothing was built from %s here: build it with 'sigma build --os %s' first");
     private static final TextKey NO_MIRROR = TextKey.of("jsc.machine.player_builds.no_mirror",
@@ -85,6 +90,32 @@ public final class PlayerBuilds {
             }
         }
         return ICliSystems.Kept.kept(Text.EMPTY, size);
+    }
+
+    /**
+     * Burns a system image onto the blank disc in the drive at {@code target}: the disc then installs the system, as
+     * one a build wrote at once does. Says why not, or what was burned.
+     */
+    public static Text burn(final IOsHost machine, final ServerLevel level, final SystemImage image,
+                            final long target) {
+        if (PlayerSystems.get(level.getServer()).system(image.system()) == null) {
+            return NOT_KEPT.with(image.label());
+        }
+        for (final IMediaDrive drive : MachineMedia.of(machine, level).drives()) {
+            final ItemStack medium = drive.medium();
+            if (drive.pos().asLong() != target) {
+                continue;
+            }
+            if (!blank(medium) || !(medium.getItem() instanceof FormattedMediaItem item) || !item.writable()) {
+                return NO_BLANK.text();
+            }
+            MediaItem.setKind(medium, MediaKind.OS_INSTALL);
+            MediaItem.setPayload(medium, image.system());
+            MediaItem.setPart(medium, 1);
+            drive.commit();
+            return BURNED.with(image.label(), GameText.of(medium.getHoverName()));
+        }
+        return NO_BLANK.text();
     }
 
     /** Keeps the desktop, for any machine to install as it installs one of the mod's desktop packages. */
@@ -142,8 +173,7 @@ public final class PlayerBuilds {
             return false;
         }
         final ResourceLocation payload = MediaItem.payload(medium);
-        final FilesystemContents files = medium.get(ComputingComponents.FILESYSTEM.get());
-        final boolean empty = files == null || files.files().isEmpty();
+        final boolean empty = !DiskFiles.hasFiles(medium);
         // A medium that already carries a player's system is written over by a new build, as a rewritable disc is.
         final boolean ours = payload != null && payload.getPath().startsWith("player/");
         return empty && MediaItem.data(medium).items().isEmpty() && (payload == null || ours);

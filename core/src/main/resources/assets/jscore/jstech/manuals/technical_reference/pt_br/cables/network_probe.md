@@ -10,6 +10,8 @@ covers: [jscore:network_probe]
 
 Um instrumento de mão num coldre laranja que lê uma linha inteira de uma vez, de qualquer tipo: energia, líquidos, gases ou itens.
 
+![Sonda de Rede](item:jscore:network_probe)
+
 ## Para que serve
 
 Descobrir o que uma linha junta, o que passa por ela, onde ela é estreita demais e o que perde no caminho.

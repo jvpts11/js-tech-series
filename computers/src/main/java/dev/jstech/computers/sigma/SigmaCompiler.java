@@ -78,7 +78,17 @@ public final class SigmaCompiler {
      * for.
      */
     public static Result compile(final List<SourceFile> sources, final String isa) {
-        return compile(sources, isa, LanguageLevel.SIGMA_SHARP);
+        return compile(sources, isa, writtenIn(sources));
+    }
+
+    /** The language the sources are written in: Σ when every one of them is a .sg file, and Σ# otherwise. */
+    public static LanguageLevel writtenIn(final List<SourceFile> sources) {
+        for (final SourceFile source : sources) {
+            if (LanguageLevel.ofSource(source.name()) != LanguageLevel.SIGMA) {
+                return LanguageLevel.SIGMA_SHARP;
+            }
+        }
+        return sources.isEmpty() ? LanguageLevel.SIGMA_SHARP : LanguageLevel.SIGMA;
     }
 
     /**
@@ -114,6 +124,16 @@ public final class SigmaCompiler {
      * What the sources declare, a system or a desktop, read without making a listing: a desktop is a look and the
      * programs that come with it, with nothing of its own to run. Its listing is null whatever is found.
      */
+    /**
+     * Checks sources that start nowhere, a library the programs of a system are built with, held to the language
+     * they are written in; nothing is written out, and the result says only whether they are right.
+     */
+    public static Result checked(final List<SourceFile> sources) {
+        final DiagnosticBag bag = new DiagnosticBag("");
+        SigmaSemantics.analyse(sources, bag, SigmaSemantics.Options.check(writtenIn(sources)));
+        return new Result(null, bag.sorted(), bag.wasCapped());
+    }
+
     public static Result declared(final List<SourceFile> sources) {
         final DiagnosticBag bag = new DiagnosticBag("");
         final SigmaSemantics.Analysis analysis = SigmaSemantics.analyse(sources, bag, SigmaSemantics.Options.check());
@@ -134,6 +154,18 @@ public final class SigmaCompiler {
     private static Result compile(final List<SourceFile> sources, final String isa,
                                   final SigmaSemantics.Options options) {
         final DiagnosticBag bag = new DiagnosticBag("");
+        // Σ# is built from Σ# alone: a file of the new Σ is refused by name, with the compiler that builds it.
+        if (options.level() == LanguageLevel.SIGMA_SHARP) {
+            for (final SourceFile source : sources) {
+                if (LanguageLevel.ofSource(source.name()) == LanguageLevel.SIGMA) {
+                    bag.setFile(source.name());
+                    bag.error(1, 1, SigmaError.NOT_SIGMA_SHARP, source.name());
+                }
+            }
+            if (bag.hasErrors()) {
+                return new Result(null, bag.sorted(), bag.wasCapped());
+            }
+        }
         // Every build defines the instruction set it is for, by the name a directive can write.
         final SigmaSemantics.Analysis analysis = SigmaSemantics.analyse(sources, bag,
                 options.defining(List.of(SigmaVersions.symbolOf(isa))));

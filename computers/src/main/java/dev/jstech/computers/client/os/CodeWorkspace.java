@@ -40,6 +40,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -55,6 +56,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
 
     /** Where a machine keeps what the player writes; the folder the prompt starts in. */
     public static final String HOME = "progs";
+    /** The mode a file is read in when it is picked to be read as no language at all. */
+    public static final String PLAIN_TEXT = "plaintext";
 
     /** One file the player has open. */
     public static final class Doc {
@@ -105,6 +108,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     private int current = -1;
     private String status = "";
     private Supplier<InkPalette> palette = InkPalette.LIGHT;
+    /** The language each file was picked to be read in by hand, by its path: an id, or plain text. */
+    private final Map<String, String> modes = new LinkedHashMap<>();
     /**
      * The version of its language the project a file sits in names, by the file's path, 0 for none; an editor
      * without projects leaves it at none, and a file is then checked at what the machine's compiler knows.
@@ -495,10 +500,44 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         this.status = message == null ? "" : message;
     }
 
-    /** The language of the open file, or null when nothing claims it. */
+    /** The language of the open file, or null when nothing claims it or it is read as plain text. */
     public IProgrammingLanguage language() {
         final Doc doc = current();
-        return doc == null ? null : languageOf(doc.path);
+        return doc == null ? null : languageFor(doc.path);
+    }
+
+    /**
+     * The language a file is read in: the one picked for it by hand, else the one its extension says; null for none,
+     * or for a file picked to be read as plain text.
+     */
+    public IProgrammingLanguage languageFor(final String path) {
+        final String mode = this.modes.get(path);
+        if (mode == null) {
+            return languageOf(path);
+        }
+        return PLAIN_TEXT.equals(mode) ? null : JsComputersApi.languages().get(ResourceLocation.tryParse(mode));
+    }
+
+    /** The language picked for a file by hand, by id, or {@link #PLAIN_TEXT}; empty when none was. */
+    public String languageMode(final String path) {
+        return this.modes.getOrDefault(path, "");
+    }
+
+    /**
+     * Reads a file in that language from now on, by its id, or as plain text; an empty mode goes back to what its
+     * extension says. The open copy is coloured again at once.
+     */
+    public void setLanguageMode(final String path, final String mode) {
+        if (mode == null || mode.isEmpty()) {
+            this.modes.remove(path);
+        } else {
+            this.modes.put(path, mode);
+        }
+        for (final Doc doc : this.docs) {
+            if (doc.path.equals(path)) {
+                doc.area.setColouring(lines -> colour(path, lines));
+            }
+        }
     }
 
     /** The language that claims a file, or null when nothing in the registry does. */
@@ -529,15 +568,16 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     }
 
     /** The rows of a file, coloured as a listing or by whichever language owns it. */
-    private static List<List<CodeRuns.Run>> colour(final String path, final List<String> lines) {
-        if (isListing(path)) {
+    private List<List<CodeRuns.Run>> colour(final String path, final List<String> lines) {
+        final boolean picked = this.modes.containsKey(path);
+        if (!picked && isListing(path)) {
             return colourListing(lines);
         }
-        final IProgrammingLanguage language = languageOf(path);
+        final IProgrammingLanguage language = languageFor(path);
         if (language == null) {
             return List.of();
         }
-        if (sourceLanguageOf(path) == null) {
+        if (!picked && sourceLanguageOf(path) == null) {
             return colourListing(lines);
         }
         final List<CodeRuns.Span> spans = new ArrayList<>();

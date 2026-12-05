@@ -9,7 +9,9 @@ covers_family: jsc:drives
 Uma unidade lê mídias removíveis: um disquete ou um disco óptico que você coloca e depois retira. Você precisa de unidades para instalar sistemas e programas, e para levar arquivos de um computador para outro. Cada unidade é um periférico, ligado ao seu computador como qualquer outro dispositivo ([](jsc:peripheral_cables)).
 
 > [!DEFINE] Unidade vinculada
-> Uma unidade ligada ao computador, na qual você coloca um disco ou um pen drive, como a Unidade de CD ou a Estação de Dock.
+> Uma unidade ligada ao computador, na qual você coloca um disco ou um pen drive, como a Unidade de CD ou a Estação de Encaixe.
+
+Quando você coloca uma unidade, a frente dela, com a fenda ou a bandeja, se vira para você, e o cabo dela se conecta no meio da parte de trás. Você também pode encostar a unidade no computador, sem cabo nenhum. Uma unidade não recebe cabo de energia próprio.
 
 As mídias recebem o nome de seus formatos. CD significa compact disc, DVD significa digital versatile disc, e USB significa Universal Serial Bus. Uma mídia de memória somente leitura (ROM) só pode ser lida; uma regravável (RW ou RE) também pode receber gravações.
 
@@ -26,10 +28,10 @@ Table: Unidades e o que leem
 | Unidade de CD | CD-ROMs e CD-RWs |
 | Unidade de DVD | DVD-ROMs e DVD-RWs, e CDs |
 | Unidade de Blu-ray | BD-ROMs e BD-REs, e DVDs e CDs |
-| Estação de Dock | Pen drives USB e discos de armazenamento |
+| Estação de Encaixe | Pen drives USB e discos de armazenamento |
 | Porta USB do gabinete | Pen drives USB |
 
-A Estação de Dock é uma unidade própria para discos de armazenamento. A porta USB da frente do gabinete recebe um pen drive ([](jsc:case_front)).
+A Estação de Encaixe é uma unidade própria para discos de armazenamento. A porta USB da frente do gabinete recebe um pen drive ([](jsc:case_front)).
 
 Table: Mídias e as unidades que as leem
 
@@ -42,7 +44,7 @@ Table: Mídias e as unidades que as leem
 | DVD-RW | DVD | Sim | Unidade de DVD, Unidade de Blu-ray |
 | BD-ROM | Blu-ray | Não | Unidade de Blu-ray |
 | BD-RE | Blu-ray | Sim | Unidade de Blu-ray |
-| Pen drive | USB | Sim | Estação de Dock, porta USB do gabinete |
+| Pen drive | USB | Sim | Estação de Encaixe, porta USB do gabinete |
 
 Gravável significa que o computador pode gravar na mídia, além de lê-la.
 

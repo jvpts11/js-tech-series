@@ -1019,8 +1019,16 @@ stable 4
 10 dev.jstech.core.cable.CableRuns  static int lay(ServerPlayer, ServerLevel, BlockPos, BlockPos, InteractionHand)
 10 dev.jstech.core.cable.CableRuns  static void listen(IEventBus)
 10 dev.jstech.core.cable.CableTexts  type final class
+112 dev.jstech.core.cable.CableTexts  static TextKey sideName(RelativeFace)
 10 dev.jstech.core.cable.CableTexts  static final TextKey ANY_LENGTH
+112 dev.jstech.core.cable.CableTexts  static final TextKey BACK
+112 dev.jstech.core.cable.CableTexts  static final TextKey BOTTOM
+112 dev.jstech.core.cable.CableTexts  static final TextKey FRONT
+112 dev.jstech.core.cable.CableTexts  static final TextKey LEFT
 10 dev.jstech.core.cable.CableTexts  static final TextKey REACH
+112 dev.jstech.core.cable.CableTexts  static final TextKey RIGHT
+112 dev.jstech.core.cable.CableTexts  static final TextKey TOP
+112 dev.jstech.core.cable.CableTexts  static final TextKey WRONG_SIDE
 10 dev.jstech.core.cable.CableType  type final class
 10 dev.jstech.core.cable.CableType  Connection line()
 10 dev.jstech.core.cable.CableType  GridKind grid()
@@ -1541,6 +1549,7 @@ stable 4
 10 dev.jstech.core.client.gui.component.Dropdown  type final class extends UiComponent
 10 dev.jstech.core.client.gui.component.Dropdown  Component narration()
 10 dev.jstech.core.client.gui.component.Dropdown  Component narrationUsage()
+112 dev.jstech.core.client.gui.component.Dropdown  Dropdown setOptions(List<Supplier<String>>)
 10 dev.jstech.core.client.gui.component.Dropdown  boolean focusable()
 10 dev.jstech.core.client.gui.component.Dropdown  boolean isOpen()
 10 dev.jstech.core.client.gui.component.Dropdown  boolean keyPressed(int, int, int)
@@ -7788,6 +7797,7 @@ stable 4
 10 dev.jstech.core.machine.MachineBlockEntity  void describe(List<Text>, boolean)
 10 dev.jstech.core.machine.MachineBlockEntity  void heard(BlockPos, int)
 10 dev.jstech.core.machine.MachineBlockEntity  void moved(BlockPos, BlockMove)
+112 dev.jstech.core.machine.MachineBlockEntity  void onChunkUnloaded()
 10 dev.jstech.core.machine.MachineBlockEntity  void onLoad()
 10 dev.jstech.core.machine.MachineBlockEntity  void own(Ownership)
 77 dev.jstech.core.machine.MachineBlockEntity  void pressed(int)
@@ -12459,6 +12469,8 @@ stable 4
 10 dev.jstech.core.persistence.NetworkRegistryState  static NetworkRegistryState empty()
 10 dev.jstech.core.persistence.NetworkRegistryState  static NetworkRegistryState of(Set<NetworkUuid>)
 10 dev.jstech.core.persistence.NetworkRegistryState  static NetworkRegistryState ofStates(Map<NetworkUuid, NetworkUuidState>)
+112 dev.jstech.core.persistence.SaveAfterChunks  type final class
+112 dev.jstech.core.persistence.SaveAfterChunks  static void listen()
 10 dev.jstech.core.persistence.SaveFiles  type final class
 10 dev.jstech.core.persistence.SaveFiles  static Path dataFolder(ServerLevel)
 10 dev.jstech.core.persistence.SaveFiles  static Path file(ServerLevel, String)

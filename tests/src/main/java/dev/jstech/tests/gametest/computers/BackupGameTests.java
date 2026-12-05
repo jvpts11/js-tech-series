@@ -19,6 +19,7 @@ import dev.jstech.computers.backup.LossBook;
 import dev.jstech.computers.backup.LossCause;
 import dev.jstech.computers.backup.NetworkLosses;
 import dev.jstech.computers.backup.TapeContents;
+import dev.jstech.computers.backup.TapeLibrary;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
@@ -31,6 +32,7 @@ import dev.jstech.computers.os.defrag.DefragJob;
 import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.os.defrag.DefragState;
 import dev.jstech.computers.os.fs.BackupFile;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
@@ -42,7 +44,6 @@ import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RaidMode;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinState;
@@ -266,6 +267,60 @@ public final class BackupGameTests {
                 .thenSucceed();
     }
 
+    /*
+     * A backup larger than the room left on the first tape fills that room and goes on onto the next tape, each part
+     * marked as one of two; a restore reads both parts back.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 1_200)
+    public static void backupToTape_spansTwoTapesAndARestoreReadsBothParts(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = NetworkFixtures.storageNetwork(helper);
+        final UUID[] backup = new UUID[1];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    withLibraryAndDiamonds(helper);
+                    final ServerRackBlockEntity rack = NetworkFixtures.seededRack(helper);
+                    rack.getFrontSlots().insertItem(FIRST_SLOT + 1, new ItemStack(ComputingModule.LTO6_TAPE.get()),
+                            false);
+                    // An older backup on the first tape leaves room there for half the diamonds.
+                    final TapeLibrary library = TapeLibrary.at(rack, LIBRARY_ROW);
+                    final long older = library.format().capacityItems() - DIAMONDS / 2;
+                    library.write(0, TapeContents.BLANK.written(new TapeContents.Spot(UUID.randomUUID(), 0L, older,
+                            "Older", 0L, older, 1, 1)));
+                })
+                .thenExecuteAfter(2, () -> {
+                    final ServerServices.Host host = startService(helper, mainframe);
+                    host.rack().backupsAt(host.slot()).put(job(BackupJob.Target.library(
+                            NetworkFixtures.seededRack(helper).getBlockPos().asLong(), LIBRARY_ROW),
+                            BackupJob.Schedule.BY_HAND));
+                    final BackupService.Outcome outcome = BackupService.run(helper.getLevel(),
+                            mainframe.networkUuid(), host, JOB);
+                    helper.assertTrue(outcome.result() == BackupJob.RunState.RUNNING,
+                            "the backup waits for the library's drive; got " + outcome.said().english());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(job(helper).result() == BackupJob.RunState.DONE,
+                        "the drive writes the backup over both tapes; " + job(helper).result()))
+                .thenExecute(() -> {
+                    final TapeLibrary library = TapeLibrary.at(NetworkFixtures.seededRack(helper), LIBRARY_ROW);
+                    final TapeContents.Spot first = library.contents(0).spots().getLast();
+                    final TapeContents.Spot second = library.contents(1).spots().getFirst();
+                    backup[0] = first.backup();
+                    helper.assertTrue(first.part() == 1 && first.parts() == 2 && first.size() == DIAMONDS / 2,
+                            "the first part fills the first tape's room; got " + first);
+                    helper.assertTrue(second.backup().equals(first.backup()) && second.part() == 2
+                                    && second.parts() == 2 && second.size() == DIAMONDS / 2,
+                            "and the second part is on the next tape; got " + second);
+                    helper.assertTrue(library.tapeHolding(backup[0], 2) == 1, "the library finds part 2 on it");
+                    helper.assertTrue(NetworkFixtures.runIql(mainframe, new ServerCliComputer(mainframe,
+                            helper.getLevel()), "DROP 30 minecraft:diamond").ok(), "30 diamonds are dropped");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(diamonds(helper) == DIAMONDS - 30L, "the DROP ends"))
+                .thenExecute(() -> BackupService.restore(helper.getLevel(), mainframe.networkUuid(), backup[0],
+                        EnumSet.of(BackupPart.ITEMS), Set.of()))
+                .thenWaitUntil(() -> helper.assertTrue(diamonds(helper) == DIAMONDS,
+                        "the restore reads both parts and gives the 30 diamonds back; have " + diamonds(helper)))
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 600)
     public static void backupToDrive_isAFileWeighingTheBackupAndRestoresAtOnce(final GameTestHelper helper) {
         final MainframeBlockEntity mainframe = NetworkFixtures.storageNetwork(helper);
@@ -284,8 +339,7 @@ public final class BackupGameTests {
                     helper.assertTrue(outcome.result() == BackupJob.RunState.DONE,
                             "a backup onto a drive is written at once; got " + outcome.said().english());
                     final ItemStack disk = host.machine().diskStacks().get(drive[0]);
-                    final FilesystemContents fs = disk.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                            FilesystemContents.EMPTY);
+                    final FilesystemContents fs = DiskFiles.of(disk);
                     final StoredFile file = fs.files().values().stream()
                             .filter(one -> one.type() == FileType.BAK).findFirst().orElse(null);
                     helper.assertTrue(file != null && file.path().startsWith(BackupService.FOLDER + "/"),
@@ -330,8 +384,7 @@ public final class BackupGameTests {
                     helper.assertTrue(BackupArchive.of(helper.getLevel()).get(id) != null,
                             "the drive's file still holds it, so the world keeps it");
                     final ItemStack disk = host.machine().diskStacks().get(drive);
-                    final String file = disk.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                            FilesystemContents.EMPTY).files().values().stream()
+                    final String file = DiskFiles.of(disk).files().values().stream()
                             .filter(one -> one.type() == FileType.BAK).findFirst().orElseThrow().path();
                     helper.assertTrue(DiskFilesystem.delete(disk, file), "the backup's file is deleted");
                     BackupHolders.forgetUnheld(helper.getLevel(), mainframe.networkUuid(), List.of(id));

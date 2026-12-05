@@ -11,7 +11,7 @@ A program makes objects with new, and each object takes some of the memory the p
 
 The dispose statement says that you have finished with an object. You write the word, then the name of the object, as in dispose scratch;. The name must hold an object: dispose of an enum value is refused.
 
-```sg Work.sg
+```sgs Work.sgs
 namespace Work;
 
 class Scratch

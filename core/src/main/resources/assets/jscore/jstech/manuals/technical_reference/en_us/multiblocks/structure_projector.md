@@ -10,6 +10,8 @@ covers: [jscore:structure_projector]
 
 A projector that shows any multiblock of any mod you have in the world, before you build it: the blocks still missing as pale ghosts, a wrong block outlined in red, and above the structure how much is in place.
 
+![The Structure Projector](item:jscore:structure_projector)
+
 ## What it is for
 
 Building a multiblock right the first time, block by block, without counting layers from a picture.

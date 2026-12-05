@@ -10,6 +10,8 @@ covers: [jscore:atmosphere_detector]
 
 A gauge for the air: it reads the air round it, a sealed room's or the open air's, and shows what it is made of, its pressure and the room it stands in.
 
+![The Atmosphere Detector](item:jscore:atmosphere_detector)
+
 ## What it is for
 
 Knowing whether a room can be breathed before you take your helmet off, and finding where a room leaks its air.

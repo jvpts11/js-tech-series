@@ -10,6 +10,59 @@ Building a computer is easier than it sounds. You place a case, put the parts in
 
 Take a Personal Computer from the creative tab J's Computers - Standard and place it. Using the computer opens its window, which is the inside of the case, with one place for each part. A case on its own does nothing yet.
 
+## In survival
+
+You do not take a computer from the creative tab in survival. There are four ways to get one, and you can mix them:
+
+1. Loot an abandoned building: its chests and the cartons of parts in them hold computers and parts of the era of the place ([](jsc:abandoned_buildings)).
+2. Buy parts from the IT Technician, a villager who sells boards with their firmware, network cables and monitors ([](jsc:computer_villagers)).
+3. Build the parts at the bench of the first era, from the Vintage on ([](jsc:electronics_workbench)).
+4. Make the parts yourself from the ore, through the chain of machines ([](jsc:fab_from_ore)).
+
+## Making the parts of this computer
+
+The computer in the picture below is of the Standard era, so its parts are made at the Standard Electronics Workbench ([](jsc:electronics_workbench)): a motherboard, a processor, memory, a graphics card, a power supply, a disk, and then the case and the monitor.
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:motherboard_atx_standard_lga1150
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:cpu_integra_centro_c5_4690k
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:ram_ddr3_8192
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:gpu_vertex_gtx_970
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:psu_650g
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:disk_ssd_1t
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:personal_computer
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:monitor
+```
+
 ## The parts
 
 1. Put a motherboard in. It is the board the other parts sit on, and the case takes only a board of its own era ([](jsc:motherboards)).

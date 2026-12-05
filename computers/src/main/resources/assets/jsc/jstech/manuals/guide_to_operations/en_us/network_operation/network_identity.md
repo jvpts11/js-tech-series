@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Network identity, conflicts and orphans
 
-Every network has an identity, which tells it apart from every other network. You never type that identity; the network shows a short form of it.
+Every network has an identity, which tells it apart from every other network. You never type that identity; the network shows a short form of it, over the tabs of the Network Manager on its Mainframe ([](jsc:network_manager)).
 
 A Mainframe with no network yet lays down a new network of its own. A Mainframe that is wired into a segment already on a network adopts that network. A segment is the cables joined through a Mainframe, bridged into one.
 
@@ -42,8 +42,6 @@ When the last Mainframe of a network is broken, the network is orphaned. An orph
 
 > [!PROBLEM] The screen says CONFLICT, and both Mainframes stop.
 > Two Mainframes share one segment. Remove the cable that joins their segments, so that each network has one Mainframe.
-
-## If something goes wrong
 
 > [!PROBLEM] The network is orphaned after you broke a Mainframe.
 > That Mainframe was the last one of its network, so no Mainframe runs it now. Its storage is kept, as described in the section above.

@@ -58,6 +58,7 @@ public final class BuiltIns {
     private final NamedType scriptBase;
     private final NamedType systemType;
     private final NamedType desktopType;
+    private final NamedType kernelBase;
 
     public BuiltIns() {
         this.objectType = this.declare("object", NamedType.Kind.CLASS);
@@ -75,6 +76,7 @@ public final class BuiltIns {
         this.scriptBase = this.declare("Script", NamedType.Kind.CLASS);
         this.systemType = this.declare("ISystem", NamedType.Kind.INTERFACE);
         this.desktopType = this.declare("IDesktop", NamedType.Kind.INTERFACE);
+        this.kernelBase = this.declare(KERNEL_BASE, NamedType.Kind.CLASS);
 
         this.fillString();
         this.fillCharacter(this.declare("char", NamedType.Kind.CLASS));
@@ -84,6 +86,7 @@ public final class BuiltIns {
         this.fillSet();
         this.fillDelegates();
         this.fillScript();
+        this.fillKernelBase();
         this.fillDeclared();
         this.fillSystem();
         this.fillExceptions();
@@ -128,6 +131,14 @@ public final class BuiltIns {
     /** The interface a desktop a player writes implements. */
     public NamedType desktopType() {
         return this.desktopType;
+    }
+
+    /**
+     * The class a kernel the player wrote in the new Σ stands on, which the machine boots and calls at each slice's
+     * end, each key at its port, and each system call: its kernel library stands it there (computers/docs/SIGMA.md).
+     */
+    public NamedType kernelBase() {
+        return this.kernelBase;
     }
 
     /** The root of every reference type. */
@@ -205,6 +216,8 @@ public final class BuiltIns {
      * these.
      */
     public static final String SUBSET_LIBRARY = "Standard";
+    /** The class a kernel the player wrote in the new Σ stands on, by its name in the Kernel namespace. */
+    public static final String KERNEL_BASE = "KernelBase";
 
     private static final String COLLECTIONS = "System.Collections";
     private static final String IO = "System.IO";
@@ -314,10 +327,11 @@ public final class BuiltIns {
         return declared == null ? null : declared.namespace();
     }
 
-    /** Every namespace the language has, System first, for a list that offers them. */
+    /** Every namespace the language has, System first and the other mods' last, for a list that offers them. */
     public List<String> namespaces() {
         return List.of(SYSTEM, COLLECTIONS, IO, SystemApi.TEXT, UTILS, MACHINE, NETWORK, SystemApi.NAVIGATION,
-                SystemApi.TERACOIN, OPERATIONS, EXECUTION, UI, SOUND, SystemApi.OS, SUBSET_LIBRARY);
+                SystemApi.TERACOIN, OPERATIONS, EXECUTION, UI, SOUND, SystemApi.OS, SUBSET_LIBRARY, SystemApi.KERNEL,
+                SystemApi.EXTERNAL_CREATE, SystemApi.EXTERNAL_CC, SystemApi.EXTERNAL_AE2, SystemApi.EXTERNAL_RS);
     }
 
     private static String key(final String name, final int arity) {
@@ -348,6 +362,7 @@ public final class BuiltIns {
         final Map<String, String> made = new HashMap<>(Map.ofEntries(
                 Map.entry("IScript", SYSTEM), Map.entry("Script", SUBSET_LIBRARY),
                 Map.entry("ISystem", SystemApi.OS), Map.entry("IDesktop", SystemApi.OS),
+                Map.entry(KERNEL_BASE, SystemApi.KERNEL),
                 Map.entry("Action", SYSTEM), Map.entry("Func", SYSTEM),
                 Map.entry("List", COLLECTIONS), Map.entry("Map", COLLECTIONS), Map.entry("Queue", COLLECTIONS),
                 Map.entry("Stack", COLLECTIONS), Map.entry("Set", COLLECTIONS)));
@@ -525,6 +540,15 @@ public final class BuiltIns {
         this.method(this.scriptBase, "OnInit", ITypeSymbol.Primitive.VOID, PUBLIC_VIRTUAL);
         this.method(this.scriptBase, "OnTick", ITypeSymbol.Primitive.VOID, PUBLIC_VIRTUAL);
         this.method(this.scriptBase, "OnDestroy", ITypeSymbol.Primitive.VOID, PUBLIC_VIRTUAL);
+    }
+
+    /* The calls the machine makes on a kernel the player wrote in the new Σ, each nothing until it writes its own. */
+    private void fillKernelBase() {
+        final ITypeSymbol whole = ITypeSymbol.Primitive.INT;
+        this.method(this.kernelBase, "OnBoot", ITypeSymbol.Primitive.VOID, PUBLIC_VIRTUAL);
+        this.method(this.kernelBase, "OnSlice", whole, PUBLIC_VIRTUAL, whole);
+        this.method(this.kernelBase, "OnKey", ITypeSymbol.Primitive.VOID, PUBLIC_VIRTUAL);
+        this.method(this.kernelBase, "OnSyscall", whole, PUBLIC_VIRTUAL, whole, whole, whole, whole);
     }
 
     /*

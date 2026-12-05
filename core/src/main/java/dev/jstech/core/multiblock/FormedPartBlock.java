@@ -8,6 +8,7 @@
 package dev.jstech.core.multiblock;
 
 import dev.jstech.core.multiblock.damage.FormedDamage;
+import dev.jstech.core.util.Loaded;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -41,14 +42,15 @@ import org.jetbrains.annotations.Nullable;
  * A block of a formed structure that has merged into its terminal's model: drawn as nothing, since the model draws
  * it, but solid as it was, as hard to break, as loud, as bright, and dropping what the block it was drops. A structure
  * of a declared formed model gives it the shape of its own part of the model ({@code FormedShapes}); any other, a
- * whole block. Breaking it breaks the structure, which gives every other block back. It looks for its terminal now
- * and then, and a block whose terminal has gone, broken by any means, turns back into what it was by itself; a block
- * a plan laid does not, its plan's owner giving it back itself. A block lost from a formed model that stays whole,
- * a part whose plan holds it or a piece no owner watches, tears a hole in the model where it stood.
+ * whole block. Breaking it breaks the structure, which gives every other block back. It looks for its terminal as it
+ * is placed and as its chunk loads, and a block whose terminal has gone, broken by any means, turns back into what it
+ * was by itself; a block a plan laid does not, its plan's owner giving it back itself. A block lost from a formed
+ * model that stays whole, a part whose plan holds it or a piece no owner watches, tears a hole in the model where it
+ * stood.
  */
 public final class FormedPartBlock extends Block implements EntityBlock {
 
-    /** How often a merged block looks for its terminal, in ticks. */
+    /** How long after it is placed or loaded a merged block looks for its terminal, and again while it is away. */
     public static final int LOOKS_EVERY = 100;
 
     public FormedPartBlock(final Properties properties) {
@@ -177,7 +179,12 @@ public final class FormedPartBlock extends Block implements EntityBlock {
         super.onRemove(state, level, pos, now, movedByPiston);
     }
 
-    /* It looks for its terminal; one that does not hold it any more, broken or undone, gives it back. */
+    /*
+     * It looks for its terminal, as it is placed and as its chunk loads; one that does not hold it any more gives it
+     * back. Once its terminal is found holding it, it looks no more: a terminal broken or undone gives its blocks back
+     * itself, in the same tick, and thousands of blocks looking every few seconds cost the world more than all the
+     * rest of their machines.
+     */
     @Override
     protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos,
                         final RandomSource random) {
@@ -186,17 +193,15 @@ public final class FormedPartBlock extends Block implements EntityBlock {
             return;
         }
         final BlockPos terminal = part.terminal();
-        if (terminal != null && !(level.isLoaded(terminal) && level.shouldTickBlocksAt(terminal))) {
+        if (terminal != null && !(Loaded.at(level, terminal) && level.shouldTickBlocksAt(terminal))) {
             // A terminal not running now is not taken for gone: its structure is only as it was saved.
             level.scheduleTick(pos, this, LOOKS_EVERY);
             return;
         }
-        if (terminal == null || !(level.getBlockEntity(terminal) instanceof IStructureTerminal owner)
+        if (terminal == null || !(Loaded.blockEntity(level, terminal) instanceof IStructureTerminal owner)
                 || !owner.holdsPlace(pos)) {
             FormedParts.restoreAt(level, pos);
-            return;
         }
-        level.scheduleTick(pos, this, LOOKS_EVERY);
     }
 
     /*

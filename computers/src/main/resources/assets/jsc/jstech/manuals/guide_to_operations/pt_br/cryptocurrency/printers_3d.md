@@ -8,7 +8,7 @@ covers: [jsc:prosa_i3_mk3, jsc:rattan_lab_x1]
 
 Uma impressora 3D transforma TRC em itens. Ela imprime o item de verdade, uma fileira de cada vez de baixo para cima, e o tira sozinha. A Prosa i3 MK3 da Standard é uma estrutura aberta que desliza cada item para a sua bandeja; a Rattan Lab X1 da Advanced é fechada, com a mesa numa esteira, e imprime duas vezes mais rápido.
 
-Ligue a impressora ao seu computador com um cabo de periférico ([](jsc:peripheral_cables)). As configurações do servidor listam o que se pode imprimir e o preço de cada coisa, e essa lista é tudo o que uma impressora imprime.
+Ligue a impressora ao seu computador com um cabo de periférico ([](jsc:peripheral_cables)). A impressora vira a frente para você quando você a coloca, e a porta dela fica no meio da traseira: encoste o cabo na traseira, vindo do computador que guarda a carteira. Um Cabo Periférico de qualquer era serve nessa porta. Um clique na impressora abre a janela dela. As configurações do servidor listam o que se pode imprimir e o preço de cada coisa, e essa lista é tudo o que uma impressora imprime.
 
 1. Abra a Carteira Cripto e a sua aba Imprimir.
 2. Escolha a impressora entre as ligadas ao computador.

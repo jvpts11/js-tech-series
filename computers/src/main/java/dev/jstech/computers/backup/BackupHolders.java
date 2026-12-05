@@ -9,11 +9,11 @@ package dev.jstech.computers.backup;
 
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.os.fs.BackupFile;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.StoredFile;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
@@ -53,7 +53,8 @@ public final class BackupHolders {
      * @param mbPerItem what an item weighs where it is held, in megabytes
      */
     public record Held(UUID id, String job, long clock, Set<BackupPart> parts, long items, long sizeMb,
-                       boolean onTape, int tape, String library, String machine, int drive, long mbPerItem) {
+                       boolean onTape, int tape, String library, String machine, int drive, long mbPerItem,
+                       int lastTape) {
     }
 
     /** Every backup {@code network} holds, the newest first; one held twice is listed where it is first found. */
@@ -68,8 +69,20 @@ public final class BackupHolders {
                     final BackupArchive.Backup backup = archive.get(spot.backup());
                     if (backup != null && !seen.contains(spot.backup())) {
                         seen.add(spot.backup());
+                        // A backup spanning tapes weighs all its parts, and is on its first tape through its last.
+                        long size = 0L;
+                        int last = n;
+                        for (int m = n; m < library.slots(); m++) {
+                            for (final TapeContents.Spot part : library.contents(m).spots()) {
+                                if (part.backup().equals(spot.backup())) {
+                                    size += part.size();
+                                    last = m;
+                                }
+                            }
+                        }
                         out.add(new Held(backup.id(), backup.job(), backup.clock(), backup.parts(), backup.items(),
-                                spot.size() * mbPerItem, true, n, libraryName(library), "", -1, mbPerItem));
+                                size * mbPerItem, true, n, libraryName(library), "", -1, mbPerItem,
+                                last == n ? -1 : last));
                     }
                 }
             }
@@ -84,7 +97,7 @@ public final class BackupHolders {
                         final long mbPerItem = EraStorage.mbPerItem(DiskFilesystem.eraOf(drives.get(d)));
                         out.add(new Held(backup.id(), backup.job(), backup.clock(), backup.parts(), backup.items(),
                                 Math.ceilDiv(backup.weight() * mbPerItem, StorageKey.MB_EQ_PER_ITEM), false, -1, "",
-                                machine.name(), d, mbPerItem));
+                                machine.name(), d, mbPerItem, -1));
                     }
                 }
             }
@@ -141,8 +154,7 @@ public final class BackupHolders {
         if (drive.isEmpty()) {
             return List.of();
         }
-        final FilesystemContents fs = drive.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                FilesystemContents.EMPTY);
+        final FilesystemContents fs = DiskFiles.of(drive);
         final List<BackupFile> out = new ArrayList<>();
         for (final StoredFile file : fs.files().values()) {
             if (file.type() == FileType.BAK) {

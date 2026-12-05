@@ -10,6 +10,8 @@ covers: [jscore:insulated_copper_cable]
 
 O cabo básico: uma linha de baixa tensão da J's Energy, cobre em borracha preta, lançado como todo cabo da série no bloco de cabos compartilhado.
 
+![Cabo de Cobre Isolado](item:jscore:insulated_copper_cable)
+
 ## Para que serve
 
 Levar energia do que a produz ou guarda até o que a gasta, bloco a bloco. Enquanto a J's Energy está desligada, como vem de fábrica, ele leva FE até a máquina de qualquer mod.
@@ -25,6 +27,11 @@ Table: O que ele leva
 ## Como conseguir
 
 Fabrique seis com uma fileira de barras de cobre entre duas fileiras de alga seca. Com o J's Industrial instalado, ele é o primeiro cabo desse mod, feito com a receita dele.
+
+```recipes
+type: minecraft:crafting
+making: jscore:insulated_copper_cable
+```
 
 ## Como usar
 

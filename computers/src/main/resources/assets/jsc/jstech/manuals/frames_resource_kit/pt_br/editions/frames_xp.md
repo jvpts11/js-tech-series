@@ -28,6 +28,8 @@ Seu visual é o Luna: uma barra de tarefas ao longo da parte de baixo da tela e 
 
 A cópia acontece em duas etapas: a primeira antes do nome, e a segunda depois dele. O instalador muda de forma entre elas, e a segunda etapa mostra seus passos em um painel lateral.
 
+A janela de arquivos dele tem uma barra de menus, uma barra de ferramentas e uma barra de endereço com um botão Ir, e o painel de tarefas azul à esquerda. O Meu computador lista as unidades, as pastas podem aparecer como Blocos, e Tarefas do sistema no painel leva às Propriedades do sistema, que têm sete abas ([](jsc:file_explorer), [](jsc:system_properties)).
+
 O Frames XP chama seu programa de ajuda de Ajuda e Suporte. Sua janela é a Central de Ajuda e Suporte, com um painel chamado "Referência Técnica".
 
 Seu Gerenciador de Tarefas tem quatro abas: Aplicativos, Processos, Desempenho e Rede, com barra de menus e barra de status. O Gerenciador de Dispositivos é uma janela de console: as visões ficam no menu Exibir, e um clique com o botão direito abre suas ações.

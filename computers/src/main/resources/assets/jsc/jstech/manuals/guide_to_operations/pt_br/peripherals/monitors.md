@@ -2,6 +2,7 @@
 section: peripherals
 order: 67
 icon: jsc:monitor
+shows: [jsc:monitor, jsc:touch_monitor]
 covers_family: jsc:monitors
 ---
 # Monitores
@@ -13,6 +14,8 @@ O monitor é a tela de um computador. Tudo o que você faz com os programas dele
 
 > [!DEFINE] Cabo Periférico
 > O cabo que liga um computador aos seus dispositivos. Ele não transporta rede: a rede tem os próprios cabos de dados.
+
+Quando você coloca um monitor, o vidro dele se vira para você, e a porta do cabo fica no meio da parte de trás. Encoste o cabo periférico nessa parte de trás, ou encoste o monitor em qualquer face do computador. Um monitor não recebe cabo de energia próprio. Quando ele encontra o seu computador, a linha acima da sua barra de itens diz o nome desse computador, onde ele está e quantos blocos de cabo há entre os dois, ou diz que o monitor está encostado nele.
 
 Dez monitores vêm em cinco eras. O Vintage tem quatro: o Mono I com branco-papel, o Mono II com verde, o Âmbar e o CGA com dezesseis cores. O Legacy é o primeiro tubo colorido completo. Os monitores Transition, Standard e Advanced são telas planas coloridas, e o Standard e o Advanced também vêm como monitores de toque.
 
@@ -55,6 +58,8 @@ O computador dá primeiro a sua memória de vídeo às janelas gráficas, depois
 
 Todo monitor tem um botão de energia na moldura. Clique no botão para ligar ou desligar aquele monitor. Ele desliga só o monitor: o computador por trás continua funcionando, e você liga o computador pelo gabinete. Em uma tela grande, o botão no canto liga ou desliga a tela inteira. Todo monitor começa ligado.
 
+Para se sentar diante de um monitor, clique com o botão direito no vidro dele, em qualquer lugar fora do botão de energia. A tela do computador se abre sobre o jogo, e o que você clica e digita vai para o computador. Em uma tela grande, um clique em qualquer um dos seus monitores abre a mesma tela.
+
 A partir do Legacy, um monitor ligado sem imagem entra em repouso, e a luz dele fica âmbar. Um monitor Vintage mantém a luz acesa. Um monitor desligado não abre nada: um clique na tela diz "O monitor está desligado".
 
 O monitor mostra o que o computador está fazendo em cada etapa: o autoteste quando o computador liga, o Menu de Inicialização, o Setup, o instalador e o andamento de uma instalação. Em um rack com um [KVM Switch](jsc:kvm_switch), ele também mostra o seletor dos canais.
@@ -75,6 +80,30 @@ Monitores de toque só se juntam a monitores de toque do seu próprio tipo, numa
 > [!DEFINE] Monitor de toque
 > Um monitor plano que você usa tocando o seu vidro no mundo: o Monitor de Toque do Standard e o Monitor de Toque Advanced.
 
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_monitor
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_monitor
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_monitor
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:monitor
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] Nenhum computador encontrado ao alcance por um Cabo Periférico
@@ -94,6 +123,12 @@ Monitores de toque só se juntam a monitores de toque do seu próprio tipo, numa
 
 > [!PROBLEM] Sem sinal - o computador está ligado, mas as peças dele não formam um computador: a tela de montagem diz por quê
 > Abra o computador e corrija o que a lista TESTES dele aponta ([](jsc:build_refusals)).
+
+> [!PROBLEM] Sem sinal - o computador está ligado, mas a placa-mãe dele não tem firmware: uma Pré-Instaladora o grava
+> Grave o firmware na placa com uma Pré-Instaladora ([](jsc:firmware)).
+
+> [!PROBLEM] O jogo diz que o monitor "não aceita este cabo deste lado".
+> Encoste o cabo na parte de trás do monitor, a face atrás do vidro.
 
 > [!PROBLEM] Sem sinal - o computador desativou este monitor
 > Ative o monitor novamente ([](jsc:disable_device)).

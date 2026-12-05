@@ -12,7 +12,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.DockStationScreen;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
-import dev.jstech.computers.client.os.ThisPcApp;
+import dev.jstech.computers.client.os.FilesApp;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.os.media.DockStationBlockEntity;
@@ -145,9 +145,10 @@ public final class DockStationClientTests {
                 .thenWaitUntil(() -> !ctx.screen(DesktopScreen.class).launcherLabels().isEmpty(), SCREEN_WAIT,
                         "the desktop to list its programs")
                 .then(SETTLE, () -> DesktopScreen.requestOpen(THIS_PC))
-                .thenWaitUntil(() -> thisPc(ctx) != null && thisPc(ctx).mediaRowIndex("Bolt") >= 0, SCREEN_WAIT,
+                // On the Frames This PC is File Explorer's own place, which shows every volume as a drive.
+                .thenWaitUntil(() -> thisPc(ctx) != null && lists(thisPc(ctx), "Bolt"), SCREEN_WAIT,
                         "This PC to list the NVMe in the dock's tray")
-                .thenAssert(0, () -> thisPc(ctx).mediaRowIndex("Keep") >= 0, "and the hard disk")
+                .thenAssert(0, () -> lists(thisPc(ctx), "Keep"), "and the hard disk")
                 .thenScreenshot(SETTLE, "this-pc-docked-disks");
     }
 
@@ -212,9 +213,14 @@ public final class DockStationClientTests {
     }
 
     @Nullable
-    private static ThisPcApp thisPc(final ClientTestContext ctx) {
+    private static FilesApp thisPc(final ClientTestContext ctx) {
         final DesktopScreen desktop = ctx.openScreen(DesktopScreen.class);
         final DesktopWindow window = desktop == null ? null : desktop.windowFor(THIS_PC);
-        return window != null && window.app() instanceof ThisPcApp app ? app : null;
+        return window != null && window.app() instanceof FilesApp app ? app : null;
+    }
+
+    /* Whether the explorer shows a volume whose name holds {@code part}. */
+    private static boolean lists(final FilesApp explorer, final String part) {
+        return explorer.volumeNames().stream().anyMatch(name -> name.contains(part));
     }
 }

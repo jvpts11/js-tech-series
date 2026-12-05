@@ -58,8 +58,9 @@ Table: Interfaces and cables
 | --- | --- | --- |
 | The screen says "Driven by no Crafting Computer". | The interface is not on a cable that a Crafting Computer drives, or the cards drive fewer interfaces than the cable reaches. | Put it on a cable that a Crafting Computer drives, switch the computer on, or give the computer another card. |
 | The screen says "no router on its cable takes it: this pattern cannot run". | No router on the interface's cable takes one of the inputs. | Put a Crafting Input Router on that cable, with a filter that takes the input ([](jsc:input_routers_and_receiving_buses)). |
+| The screen says "No Crafting Computer on this crafting cable: nothing drives it." | No Crafting Computer touches the crafting cable the interface is on. | Lay the crafting cable so that it touches a Crafting Computer. |
 
-The other messages of the routers and the buses are listed in [](jsc:input_routers_and_receiving_buses).
+The other messages of the routers and the buses are listed in [](jsc:input_routers_and_receiving_buses). The red boxes in an interface's own window, and how you fix each one, are in [](jsc:crafting_interfaces).
 
 ## Planner limits
 

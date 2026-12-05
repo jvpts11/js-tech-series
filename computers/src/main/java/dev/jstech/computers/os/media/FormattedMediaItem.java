@@ -18,8 +18,9 @@ import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.SoftwareHouse;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
-import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.FilesSummary;
 import dev.jstech.computers.os.fs.FilesystemTooltip;
 import dev.jstech.computers.storage.ServerStorageContents;
 import dev.jstech.computers.storage.StorageKey;
@@ -169,11 +170,9 @@ public class FormattedMediaItem extends MediaItem {
          * medium carrying files reads as such, not as a blank installer. The installer/data lines only
          * show for a medium with no files of its own.
          */
-        final FilesystemContents fs = stack.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(),
-                FilesystemContents.EMPTY);
-        if (!fs.files().isEmpty()) {
-            FilesystemTooltip.append(fs, tooltip);
+        final FilesSummary files = DiskFiles.summary(stack);
+        if (!files.isEmpty()) {
+            FilesystemTooltip.append(files, tooltip);
             super.appendHoverText(stack, context, tooltip, flag);
             return;
         }

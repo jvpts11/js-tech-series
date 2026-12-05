@@ -205,7 +205,8 @@ public class ScannerScreen extends AbstractComputerScreen<ScannerMenu> {
         Draw.text(g, font, clip(linked ? scanner.computer() : GameText.resolve(ScannerTexts.NO_COMPUTER), room, 1.0F),
                 leftPos + ScannerLayout.TEXT_X, topPos + ScannerLayout.COMPUTER_Y,
                 linked ? JsTechTheme.text() : dim);
-        small(g, clip(scanner.folder(), room, ScannerLayout.SMALL), ScannerLayout.TEXT_X, ScannerLayout.FOLDER_Y, dim);
+        small(g, clip(scanner.shownFolder(), room, ScannerLayout.SMALL), ScannerLayout.TEXT_X, ScannerLayout.FOLDER_Y,
+                dim);
         final boolean made = !scanner.lastFile().isEmpty();
         small(g, clip(made ? scanner.lastFile() : GameText.resolve(ScannerTexts.NO_FILE_YET), room,
                 ScannerLayout.SMALL), ScannerLayout.TEXT_X, ScannerLayout.FILE_Y, made ? JsTechTheme.accent() : dim);

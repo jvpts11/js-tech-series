@@ -2,6 +2,7 @@
 section: peripherals
 order: 71
 icon: jsc:vinyl_rw_drive
+shows: [jsc:vinyl_rw_drive]
 covers_family: jsc:vinyl_rw_drives
 ---
 # A Unidade de Vinil RW
@@ -14,6 +15,37 @@ Para cortar, ponha um Disco de Vinil Virgem no prato, escolha uma gravação e a
 
 > [!DEFINE] Prato
 > O prato giratório da unidade, onde o disco fica enquanto toca ou é cortado.
+
+O cabo dela se conecta no meio da parte de trás, ou você encosta a unidade no computador. A unidade não tem janela própria: você a comanda pelo Soundfoundry, no computador na outra ponta do cabo dela. Clique na unidade com um disco de música ou um Disco de Vinil Virgem para pô-lo no prato, e clique com a mão vazia para tirar o disco de novo. Enquanto a unidade grava ou corta, ela mantém o disco no prato.
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_vinyl_rw_drive
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_vinyl_rw_drive
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_vinyl_rw_drive
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:vinyl_rw_drive
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_vinyl_rw_drive
+```
 
 ## Se algo der errado
 
@@ -28,5 +60,8 @@ Para cortar, ponha um Disco de Vinil Virgem no prato, escolha uma gravação e a
 
 > [!PROBLEM] A gravação não pôde ser guardada no disco do computador.
 > Libere espaço no disco do computador e grave a música de novo.
+
+> [!PROBLEM] A unidade já está trabalhando.
+> Ela ainda está gravando ou cortando uma música. Espere a música terminar antes de começar outra.
 
 > [!SEE] jsc:soundfoundry, jsc:peripheral_cables

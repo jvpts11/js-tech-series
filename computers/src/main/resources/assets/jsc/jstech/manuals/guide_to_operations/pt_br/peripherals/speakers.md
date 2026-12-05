@@ -8,6 +8,18 @@ covers_family: jsc:speakers
 
 Um alto-falante toca o som do computador em outro lugar que não o monitor. O Vintage não tem alto-falante; o Legacy e as eras seguintes têm. Conecte um alto-falante ao computador com um Cabo Periférico. Ele usa uma saída de áudio da placa de som, ou da placa-mãe a partir do Transition, e cada saída de áudio alimenta dois alto-falantes.
 
+Table: Os alto-falantes
+
+| Alto-falante | Era |
+| --- | --- |
+| Artisan ToneWorks | Legacy |
+| Artisan Inspira 2.1 | Transition, um satélite |
+| Subwoofer Artisan Inspira 2.1 | Transition, o subwoofer |
+| Artisan WattWorks T20 | Standard |
+| Artisan Cobble | Advanced |
+
+Um alto-falante vira a frente para você quando você o coloca, e o cabo dele se conecta no meio da parte de trás; ou você o encosta no computador. Ele não recebe cabo de energia próprio, e a luz dele fica acesa enquanto o seu computador funciona. Clique num alto-falante para abrir a janela dele.
+
 > [!DEFINE] Estéreo
 > Uma gravação com dois canais: um lado esquerdo e um lado direito.
 
@@ -36,14 +48,38 @@ A janela do alto-falante também mostra o que ele TOCA. Um alto-falante Legacy t
 
 Encoste um subwoofer em um dos alto-falantes Transition conectados ao computador, em qualquer uma das seis faces desse alto-falante. Então os alto-falantes Transition do computador também tocam os graves. Um computador precisa de apenas um subwoofer: um segundo não acrescenta nada.
 
-Dê a cada alto-falante um nome de até 32 caracteres. Os programas encontram um alto-falante pelo nome, então dois alto-falantes de um mesmo computador não podem ter o mesmo nome.
+Dê a cada alto-falante um nome de até 32 caracteres. Os programas encontram um alto-falante pelo nome, então dois alto-falantes de um mesmo computador não podem ter o mesmo nome. Digite o nome no campo NOME da janela do alto-falante: ele fica guardado enquanto você digita, sem botão para apertar.
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_speaker
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_speaker
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:speaker
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_speaker
+```
 
 ## Se algo der errado
 
 > [!PROBLEM] A música não tem graves.
 > Encoste um subwoofer Transition em um dos alto-falantes Transition conectados.
 
-> [!PROBLEM] A janela do alto-falante diz "Não conectado".
+> [!PROBLEM] A janela do alto-falante diz "Sem ligação".
 > Conecte o alto-falante ao computador com um Cabo Periférico ([](jsc:peripheral_cables)).
 
 > [!PROBLEM] Outro alto-falante já tem esse nome

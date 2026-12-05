@@ -584,7 +584,8 @@ public final class PrintDialog implements IDesktopApp {
         if (row == null) {
             return "";
         }
-        final String port = books() ? GameText.resolve(LargeScalePrinters.PORT) : row.port();
+        // A printer with no port of its own named is on the machine's peripheral cable, as every one here is.
+        final String port = row.port().isEmpty() ? GameText.resolve(LargeScalePrinters.PORT) : row.port();
         return GameText.resolve(PrintTexts.LOCATION.with(port, machine));
     }
 

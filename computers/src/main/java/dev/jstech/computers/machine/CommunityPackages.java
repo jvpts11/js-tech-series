@@ -8,6 +8,9 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.cli.CliTexts;
@@ -20,6 +23,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -84,7 +88,11 @@ final class CommunityPackages {
         if (packed == null || !packed.problems().isEmpty()) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(wanted, UNREADABLE));
         }
-        if (!this.hasRuntime.getAsBoolean()) {
+        // A package of a built program (an .exe, an .app) runs on the machine itself; only a listing needs the runtime.
+        final String entry = packed.manifest().entry().toLowerCase(Locale.ROOT);
+        final boolean built = entry.endsWith("." + MachineListing.EXECUTABLE)
+                || entry.endsWith("." + MachineListing.APPLICATION);
+        if (!built && !this.hasRuntime.getAsBoolean()) {
             return ICliComputer.OpResult.fail(NEEDS_SIGMA.with(wanted));
         }
         return this.unpack(wanted, packed.manifest(), packed.files());
@@ -130,10 +138,14 @@ final class CommunityPackages {
     @Nullable
     ICliComputer.OpResult remove(final String wanted) {
         final ComputerConsoleState console = this.terminal.console();
-        if (console == null || console.communityProgram(wanted) == null) {
+        final ComputerConsoleState.Community installed = console == null ? null : console.communityProgram(wanted);
+        if (installed == null) {
             return null;
         }
-        final String folder = onSystem(folderOf(wanted));
+        // Where it was installed: its entry's folder for a program, the folder itself for a desktop.
+        final String entry = installed.entry().startsWith(ROOT) ? installed.entry() : ROOT + installed.entry();
+        final boolean desktop = !entry.substring(entry.lastIndexOf('/') + 1).contains(".");
+        final String folder = onSystem(desktop ? entry : entry.substring(0, entry.lastIndexOf('/')));
         // Its own files and nothing else: what was written when it was installed.
         for (final ICliComputer.FsEntry file : this.files.listDisk(folder).entries()) {
             // The listing's name is the whole last segment, extension and all.
@@ -156,10 +168,11 @@ final class CommunityPackages {
         if (console == null) {
             return ICliComputer.OpResult.fail(NO_SYSTEM_DISK);
         }
-        // Its own folder, made before anything is written into it.
-        final String folder = folderOf(wanted);
+        // Its own folder, made before anything is written into it: a program where this system keeps its programs.
+        final boolean desktop = Manifest.DESKTOP.equals(manifest.kind());
+        final String folder = desktop ? folderOf(wanted) : ROOT + Packed.programFolderOf(platform(), wanted);
         final String onDisk = onSystem(folder);
-        this.files.makeDir(onSystem(ROOT + Packed.INSTALL_DIR));
+        this.files.makeDir(onSystem(folder.substring(0, folder.lastIndexOf('/'))));
         // A folder already there is as good as one made now: it is where the files go either way.
         if (!this.files.makeDir(onDisk).ok() && !this.files.folderExists(onDisk)) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(wanted, NO_FOLDERS));
@@ -175,7 +188,7 @@ final class CommunityPackages {
                 return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(wanted, written.message()));
             }
         }
-        final String entry = Manifest.DESKTOP.equals(manifest.kind()) ? folder : folder + "/" + manifest.entry();
+        final String entry = desktop ? folder : folder + "/" + manifest.entry();
         console.addCommunity(new ComputerConsoleState.Community(wanted, manifest.version(), manifest.house(),
                 manifest.icon(), entry));
         ((BlockEntity) this.terminal).setChanged();
@@ -188,6 +201,13 @@ final class CommunityPackages {
      */
     private static String folderOf(final String name) {
         return ROOT + Packed.folderOf(name);
+    }
+
+    /* The system of the machine the package goes on, which decides where its programs live; null with none. */
+    @Nullable
+    private Platform platform() {
+        final OsDef os = (BlockEntity) this.terminal instanceof IOsHost machine ? machine.installedOs() : null;
+        return os == null ? null : os.platform();
     }
 
     /*

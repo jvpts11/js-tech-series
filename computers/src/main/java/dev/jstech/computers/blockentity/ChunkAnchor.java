@@ -12,6 +12,7 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ExpansionCardKind;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
 import dev.jstech.core.region.ChunkLoaders;
+import dev.jstech.core.region.ChunkLoadingBalance;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -41,10 +42,22 @@ public final class ChunkAnchor {
     private boolean mayHold = true;
     // Whether the last refusal was written down, so it is told once and not every second.
     private boolean told;
+    /* While the card is refused chunks: the chunks the owner (or the server) has loaded and the most it may; 0 else. */
+    private int shortUsed;
+    private int shortLimit;
 
     /** Why the chunks are kept, as an operator who finds the world held open reads it beside the owner's name. */
     public static final TextKey REASON = TextKey.of("jsc.chunk_anchor.reason",
             "A computer's Network Anchor Card keeps the chunks round it loaded");
+    /** What a machine's desktop says when its card is refused chunks, and what its case's panel shows. */
+    public static final TextKey CARD = TextKey.of("jsc.chunk_anchor.card", "Network Anchor Card");
+    public static final TextKey QUOTA_FULL = TextKey.of("jsc.chunk_anchor.quota_full",
+            "Your chunk quota is full (%s of %s): this %s is not kept loaded while nobody is near it.");
+    public static final TextKey SERVER_FULL = TextKey.of("jsc.chunk_anchor.server_full",
+            "The server keeps as many chunks loaded as it allows (%s of %s): this %s is not kept loaded while"
+                    + " nobody is near it.");
+    public static final TextKey PANEL = TextKey.of("jsc.chunk_anchor.panel", "ANCHOR CARD");
+    public static final TextKey PANEL_QUOTA = TextKey.of("jsc.chunk_anchor.panel_quota", "quota full %s/%s");
     private static final int CHECK_EVERY = 20;
 
     /**
@@ -87,6 +100,8 @@ public final class ChunkAnchor {
                 mayHold = false;
             }
             told = false;
+            shortUsed = 0;
+            shortLimit = 0;
             return null;
         }
         mayHold = true;
@@ -98,7 +113,7 @@ public final class ChunkAnchor {
                 ChunkLoaders.release(level, source, chunk);
             }
         }
-        boolean full = false;
+        ChunkLoaders.LoadOutcome refused = null;
         for (final ChunkPos chunk : wanted) {
             if (held.contains(chunk)) {
                 continue;
@@ -106,15 +121,33 @@ public final class ChunkAnchor {
             final ChunkLoaders.LoadOutcome outcome = ChunkLoaders.load(level, source, owner, REASON, chunk, true);
             if (outcome == ChunkLoaders.LoadOutcome.LIMIT_REACHED
                     || outcome == ChunkLoaders.LoadOutcome.SERVER_FULL) {
-                full = true;
+                refused = outcome;
                 break;
             }
         }
-        if (!full) {
+        if (refused == null) {
             told = false;
+            shortUsed = 0;
+            shortLimit = 0;
             return null;
         }
-        return told ? null : new Refusal(ChunkLoaders.loadedFrom(level, source).size(), wanted.size());
+        // The owner's quota, or the server's budget when that is what ran out first.
+        final boolean server = refused == ChunkLoaders.LoadOutcome.SERVER_FULL;
+        shortUsed = server ? ChunkLoaders.loadedOnServer(level.getServer())
+                : ChunkLoaders.loadedBy(level.getServer(), owner);
+        shortLimit = server ? ChunkLoadingBalance.serverBudget() : ChunkLoadingBalance.limit();
+        return told ? null : new Refusal(ChunkLoaders.loadedFrom(level, source).size(), wanted.size(), shortUsed,
+                shortLimit, server);
+    }
+
+    /** The chunks the owner has loaded while the card is refused more, or 0 while it keeps all it wants. */
+    public int shortUsed() {
+        return shortUsed;
+    }
+
+    /** The most chunks the owner may load while the card is refused more, or 0 while it keeps all it wants. */
+    public int shortLimit() {
+        return shortLimit;
     }
 
     /**
@@ -143,7 +176,10 @@ public final class ChunkAnchor {
      *
      * @param kept   the chunks the card keeps now
      * @param wanted the chunks it would keep
+     * @param used   the chunks the owner has loaded, or the server when its budget ran out
+     * @param limit  the most the owner may load, or the server's budget
+     * @param server whether it was the server's budget that ran out, not the owner's quota
      */
-    public record Refusal(int kept, int wanted) {
+    public record Refusal(int kept, int wanted, int used, int limit, boolean server) {
     }
 }

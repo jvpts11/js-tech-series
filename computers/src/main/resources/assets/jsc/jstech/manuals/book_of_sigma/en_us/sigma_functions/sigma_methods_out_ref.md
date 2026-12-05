@@ -16,7 +16,7 @@ Table: The forms of a method
 
 A static method belongs to the class itself. You call it through the name of the class, as Maths.Twice(4). A method without static belongs to one object, and you call it on that object, as till.Show("hi").
 
-```sg Maths.sg
+```sgs Maths.sgs
 class Maths
 {
     static int Twice(int x) { return x * 2; }
@@ -40,7 +40,7 @@ Several methods can share one name when their parameters differ. These are overl
 
 An out parameter lets a method give a second value back. The header writes out in front of the parameter, and the method must fill it in before every way out. The caller writes out in front of an existing variable of exactly the parameter's type.
 
-```sg Caller.sg
+```sgs Caller.sgs
 int half;
 bool even = Maths.Split(10, out half);
 printf("%d", half);

@@ -55,7 +55,7 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
     public MonitorSessionMenu(final int containerId, final Inventory playerInventory, final BlockPos monitorPos,
                               final BlockPos hostPos, @Nullable final Era era, final Phase phase) {
         super(ComputingMenus.MONITOR_SESSION_MENU.get(), containerId, playerInventory,
-                validity(playerInventory.player.level(), monitorPos, hostPos));
+                validity(playerInventory.player.level(), monitorPos, hostPos, phase));
         this.monitorPos = monitorPos;
         this.hostPos = hostPos;
         this.era = era;
@@ -125,10 +125,15 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
      * a machine opened at itself has no monitor to stand at, so the machine is the place. Nothing here asks
      * what the machine is doing: a self-test that ends, a system that comes up and an installer that finishes
      * all hand over to the next screen themselves, and closing this on them would take the monitor dark in
-     * between.
+     * between. Only whether it still has power: a session of a machine that went dark (its supply ran dry, its
+     * switch was pressed) ends with it, rather than standing frozen on the glass. A crash page stands past its
+     * power, as it goes dark by itself, and a rack's switch shows a rack whatever its machines do.
      */
-    private static Predicate<Player> validity(final Level level, final BlockPos monitorPos, final BlockPos hostPos) {
-        final Predicate<Player> hostIsMachine = player -> level.getBlockEntity(hostPos) instanceof IOsHost;
+    private static Predicate<Player> validity(final Level level, final BlockPos monitorPos, final BlockPos hostPos,
+                                              final Phase phase) {
+        final boolean standsDark = phase == Phase.SYSTEM_CRASH || phase == Phase.KVM;
+        final Predicate<Player> hostIsMachine = player -> level.getBlockEntity(hostPos) instanceof IOsHost machine
+                && (standsDark || machine.isRunning());
         final BlockPos standingAt = monitorPos.equals(hostPos) ? hostPos : monitorPos;
         /*
          * A monitor switched to another machine of the same rack is no longer showing this one, and what is

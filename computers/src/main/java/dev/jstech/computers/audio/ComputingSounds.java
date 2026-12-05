@@ -130,8 +130,8 @@ public final class ComputingSounds {
     public static final SoundKey PREBUILDER_PART = CONTENT.sound("prebuilder/part")
             .range(12).subtitle("Part clicks into place").register();
 
-    /** A scanner's head sweeping its glass, once a scan. */
-    public static final SoundKey SCANNER_SCAN = CONTENT.sound("scanner/scan")
+    /** A scanner's head sweeping its glass, for as long as it reads and no longer. */
+    public static final SoundKey SCANNER_SCAN = CONTENT.sound("scanner/scan").loop()
             .channel(AudioChannels.DEVICES).range(12).subtitle("Scanner scans").register();
 
     /** A UPS's relay as the line fails and its battery takes over, and as the line comes back. */

@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The disk step of the installers that list partitions, and the pages that come with it (computers/docs/design/
@@ -56,6 +57,8 @@ final class InstallerDiskPages {
     private static final char FIRST_LETTER = 'C';
     private static final char CD_LETTER = 'D';
     private static final int MB_PER_GB = 1_024;
+    /* How wide the size field's arrows are. */
+    private static final int SPIN_W = 7;
 
     private InstallerDiskPages() {
     }
@@ -172,7 +175,8 @@ final class InstallerDiskPages {
      * what it holds, the four links under it, and what Next does with the row chosen.
      */
     static Drawn table(final GuiGraphics g, final IInstallerPen pen, final InstallerFrames.Frame f,
-                       final InstallerFlow flow, final int selection, final int columnRule) {
+                       final InstallerFlow flow, final int selection, final int columnRule,
+                       @Nullable final Sizing sizing) {
         final InstallerFrames.Paint p = f.paint();
         final int step = pen.row();
         final List<DiskChoices.Pick> picks = DiskChoices.picks(flow);
@@ -215,23 +219,85 @@ final class InstallerDiskPages {
         final DiskChoices.Pick chosen = picks.isEmpty() ? null : picks.get(Math.min(selection, picks.size() - 1));
         final List<int[]> links = new ArrayList<>();
         int lx = f.x();
-        final String[] words = {of(InstallerScreenTexts.LINK_NEW), of(InstallerScreenTexts.LINK_DELETE),
-                of(InstallerScreenTexts.LINK_FORMAT), of(InstallerScreenTexts.LINK_EXTEND)};
+        // In Setup's own order; while a size is typed only Refresh and the New being sized stay lit.
+        final String[] words = {of(InstallerScreenTexts.LINK_REFRESH), of(InstallerScreenTexts.LINK_DELETE),
+                of(InstallerScreenTexts.LINK_FORMAT), of(InstallerScreenTexts.LINK_NEW),
+                of(InstallerScreenTexts.LINK_EXTEND)};
         for (int link = 0; link < words.length; link++) {
-            final boolean on = chosen != null && linkWorks(link, chosen);
+            final boolean on = sizing != null ? link == Link.REFRESH || link == Link.NEW
+                    : link == Link.REFRESH || chosen != null && linkWorks(link, chosen);
             pen.say(g, words[link], lx, ty, on ? p.accent() : p.dim());
-            links.add(on ? new int[]{lx, ty - 1, pen.width(words[link]), step} : null);
+            links.add(on && sizing == null ? new int[]{lx, ty - 1, pen.width(words[link]), step} : null);
             lx += pen.width(words[link]) + LINK_GAP;
         }
         ty += step + step / 2;
-        paragraph(g, pen, nextSays(flow), f.x(), ty, f.w(), flow.plan().ok() ? p.dim() : p.accent());
-        return new Drawn(top, rowMap, links);
+        if (sizing == null) {
+            paragraph(g, pen, nextSays(flow), f.x(), ty, f.w(), flow.plan().ok() ? p.dim() : p.accent());
+            return new Drawn(top, rowMap, links);
+        }
+        final List<int[]> controls = sizeRow(g, pen, p, f.x(), ty, sizing);
+        ty += step * 2;
+        paragraph(g, pen, of(InstallerScreenTexts.SIZE_HINT), f.x(), ty, f.w(), p.dim());
+        return new Drawn(top, rowMap, links, controls);
     }
 
-    /** Which of the table's links does something for the row chosen: New, Delete, Format and Extend, in that order. */
+    /*
+     * The size row New opens: "Size:", the field with its two arrows, "MB", then Apply and Cancel, as Setup draws it.
+     * Hands back where each of the five can be clicked, in the order of Control.
+     */
+    private static List<int[]> sizeRow(final GuiGraphics g, final IInstallerPen pen, final InstallerFrames.Paint p,
+                                       final int x, final int y, final Sizing sizing) {
+        final int step = pen.row();
+        final int h = step + 2;
+        final String label = of(InstallerScreenTexts.SIZE_LABEL);
+        pen.say(g, label, x, y, p.text());
+        final int fieldX = x + pen.width(label) + 8;
+        final int fieldW = pen.width("000000000") + SPIN_W + 6;
+        frame(g, fieldX, y - 2, fieldW, h, p.accent());
+        pen.say(g, sizing.typed(), fieldX + 3, y, p.text());
+        // The spinner's two arrows at the field's right end, each a small triangle.
+        final int spinX = fieldX + fieldW - SPIN_W - 1;
+        final int mid = y - 2 + h / 2;
+        for (int i = 0; i < 3; i++) {
+            g.fill(spinX + 2 - i + 1, mid - 3 + i, spinX + 3 + i + 1, mid - 2 + i, p.text());
+            g.fill(spinX + 2 - i + 1, mid + 3 - i, spinX + 3 + i + 1, mid + 4 - i, p.text());
+        }
+        final String unit = of(InstallerScreenTexts.SIZE_UNIT);
+        final int unitX = fieldX + fieldW + 6;
+        pen.say(g, unit, unitX, y, p.text());
+        final String apply = of(InstallerScreenTexts.SIZE_APPLY);
+        final String cancel = of(InstallerScreenTexts.FRAME_CANCEL);
+        final int applyX = unitX + pen.width(unit) + 12;
+        final int applyW = pen.width(apply) + 12;
+        g.fill(applyX, y - 2, applyX + applyW, y - 2 + h, p.select());
+        frame(g, applyX, y - 2, applyW, h, p.accent());
+        pen.say(g, apply, applyX + 6, y, p.text());
+        final int cancelX = applyX + applyW + 6;
+        final int cancelW = pen.width(cancel) + 12;
+        frame(g, cancelX, y - 2, cancelW, h, p.dim());
+        pen.say(g, cancel, cancelX + 6, y, p.text());
+        final List<int[]> controls = new ArrayList<>();
+        controls.add(new int[]{spinX, y - 2, SPIN_W + 1, h / 2});
+        controls.add(new int[]{spinX, y - 2 + h / 2, SPIN_W + 1, h - h / 2});
+        controls.add(new int[]{applyX, y - 2, applyW, h});
+        controls.add(new int[]{cancelX, y - 2, cancelW, h});
+        return controls;
+    }
+
+    /* A one-pixel frame round a box. */
+    private static void frame(final GuiGraphics g, final int x, final int y, final int w, final int h,
+                              final int colour) {
+        g.fill(x, y, x + w, y + 1, colour);
+        g.fill(x, y + h - 1, x + w, y + h, colour);
+        g.fill(x, y, x + 1, y + h, colour);
+        g.fill(x + w - 1, y, x + w, y + h, colour);
+    }
+
+    /** Which of the table's links works for the row chosen: Refresh always, then Delete, Format, New, Extend. */
     static boolean linkWorks(final int link, final DiskChoices.Pick pick) {
         final DiskSpot spot = pick.spot();
         return switch (link) {
+            case Link.REFRESH -> true;
             case Link.NEW -> spot.isFree() && !pick.disk().layout().full();
             case Link.DELETE, Link.FORMAT -> !spot.isFree();
             case Link.EXTEND -> !spot.isFree() && spot.fileSystem() != null && spot.fileSystem().resizes(true, false)
@@ -642,14 +708,21 @@ final class InstallerDiskPages {
      *
      * @param top    where its first row is
      * @param rowMap for each row drawn from {@code top}, the choice it is, or -1 for a line that chooses nothing
-     * @param links  the table's links in their order, each {x, y, w, h} or null when it does nothing now
+     * @param links    the table's links in their order, each {x, y, w, h} or null when it does nothing now
+     * @param controls the size row's arrows, Apply and Cancel, in the order of {@link Control}, or none
      */
-    record Drawn(int top, List<Integer> rowMap, List<int[]> links) {
+    record Drawn(int top, List<Integer> rowMap, List<int[]> links, List<int[]> controls) {
 
         Drawn {
             rowMap = List.copyOf(rowMap);
             // A link that does nothing now is null, which a copied list would refuse.
             links = Collections.unmodifiableList(new ArrayList<>(links));
+            controls = List.copyOf(controls);
+        }
+
+        /** A page with no size row open. */
+        Drawn(final int top, final List<Integer> rowMap, final List<int[]> links) {
+            this(top, rowMap, links, List.of());
         }
 
         /** The choice under a row drawn at that place, or -1. */
@@ -659,8 +732,17 @@ final class InstallerDiskPages {
 
         /** The link under that point, or -1. */
         int linkAt(final double mouseX, final double mouseY) {
-            for (int i = 0; i < this.links.size(); i++) {
-                final int[] box = this.links.get(i);
+            return boxAt(this.links, mouseX, mouseY);
+        }
+
+        /** The size row's control under that point, one of {@link Control}, or -1. */
+        int controlAt(final double mouseX, final double mouseY) {
+            return boxAt(this.controls, mouseX, mouseY);
+        }
+
+        private static int boxAt(final List<int[]> boxes, final double mouseX, final double mouseY) {
+            for (int i = 0; i < boxes.size(); i++) {
+                final int[] box = boxes.get(i);
                 if (box != null && mouseX >= box[0] && mouseX < box[0] + box[2] && mouseY >= box[1]
                         && mouseY < box[1] + box[3]) {
                     return i;
@@ -670,15 +752,60 @@ final class InstallerDiskPages {
         }
     }
 
-    /** The table's links, by their place under it. */
+    /**
+     * The size a new partition is being given: where the free space it goes in starts, the most it can be, and the
+     * megabytes typed so far.
+     */
+    record Sizing(int slot, long startMb, long mostMb, String typed) {
+
+        /** The size the field opens with: all the free space, as Setup offers it. */
+        static Sizing of(final DiskChoices.Pick pick) {
+            return new Sizing(pick.disk().slot(), pick.spot().startMb(), pick.spot().sizeMb(),
+                    Long.toString(pick.spot().sizeMb()));
+        }
+
+        /** The megabytes typed, kept between one and the most there is room for; 0 when nothing is typed. */
+        long sizeMb() {
+            if (this.typed.isEmpty()) {
+                return 0L;
+            }
+            return Math.max(1L, Math.min(this.mostMb, Long.parseLong(this.typed)));
+        }
+
+        /** With another figure typed. */
+        Sizing typing(final String now) {
+            return new Sizing(this.slot, this.startMb, this.mostMb, now);
+        }
+
+        /** Moved a step by one of the field's arrows: a gigabyte, within what there is room for. */
+        Sizing stepped(final int by) {
+            final long now = this.typed.isEmpty() ? 0L : Long.parseLong(this.typed);
+            return typing(Long.toString(Math.max(1L, Math.min(this.mostMb, now + (long) by * MB_PER_GB))));
+        }
+    }
+
+    /** The table's links, by their place under it, in Setup's own order. */
     static final class Link {
 
-        static final int NEW = 0;
+        static final int REFRESH = 0;
         static final int DELETE = 1;
         static final int FORMAT = 2;
-        static final int EXTEND = 3;
+        static final int NEW = 3;
+        static final int EXTEND = 4;
 
         private Link() {
+        }
+    }
+
+    /** The controls of the size row New opens, by their place in it. */
+    static final class Control {
+
+        static final int UP = 0;
+        static final int DOWN = 1;
+        static final int APPLY = 2;
+        static final int CANCEL = 3;
+
+        private Control() {
         }
     }
 

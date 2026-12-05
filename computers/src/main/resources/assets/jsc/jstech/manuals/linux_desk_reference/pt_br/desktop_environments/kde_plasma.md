@@ -33,6 +33,13 @@ Para instalá-lo, use o formulário do seu sistema em [](jsc:install_a_desktop).
 > [!DEFINE] Gerenciador de exibição
 > A etapa de inicialização que inicia uma área de trabalho gráfica. As linhas de inicialização informam o nome da área de trabalho que ela inicia.
 
+## O Dolphin, o gerenciador de arquivos
+
+O Dolphin leva como título a pasta em que você está, depois o próprio nome. A barra lateral é o painel Locais, em quatro grupos: Locais, com a sua pasta pessoal, as pastas dela e a Lixeira; Remoto, com a Rede e o Armazenamento; Recentes, com os arquivos recentes; e Dispositivos, com todas as unidades. Sob o nome de cada unidade uma barra fina mostra o quanto ela está cheia, e a barra de status termina numa barra de espaço livre do dispositivo em que a pasta está.
+
+A barra de ferramentas tem voltar e avançar, os modos de exibição, o caminho de pastas e Dividir, que abre uma segunda visão ao lado da primeira. Enquanto você escolhe um arquivo ou uma pasta, um painel de Informações ao lado da lista mostra os fatos dele, se a janela for larga o bastante.
+
+
 ## Se algo der errado
 
 > [!PROBLEM] O gerenciador de pacotes diz "kde-plasma exige hardware Legacy ou posterior".

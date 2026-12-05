@@ -7,6 +7,8 @@ icon: jsc:cd_rom
 
 Storage Insights shows where the network's storage went. It is a dashboard of the network's contents: the totals, the biggest types of item, the types that are running low, and how full each server is. You open it when you want to know what the network is short of.
 
+Storage Insights is not on a new desktop: install it as you install any program ([](jsc:programs)), on a computer of the network, then open its icon.
+
 Table: Tiles of Storage Insights
 
 | Tile | What it counts |

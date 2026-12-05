@@ -27,6 +27,10 @@ Table: O que cada um faz
 
 Os ganhos se somam e as economias se multiplicam: quatro motores deixam a máquina três vezes mais rápida, e quatro inversores a deixam em 41% da energia.
 
+![Motor Escovado](item:jscore:brushed_motor)
+
+![Linha Paralela](item:jscore:parallel_line)
+
 ## Para que serve
 
 Deixar uma máquina mais rápida, mais econômica, mais silenciosa ou mais produtiva. Os slots são poucos, então uma máquina é rápida ou econômica, dificilmente as duas: quem quer as duas constrói mais máquinas.
@@ -34,6 +38,66 @@ Deixar uma máquina mais rápida, mais econômica, mais silenciosa ou mais produ
 ## Como conseguir
 
 Fabrique cada um na bancada com barras de ferro, cobre, ouro e bronze e com redstone, quartzo, painéis de vidro e diamante do jogo; a Linha Paralela Avançada com duas Linhas Paralelas.
+
+```recipes
+type: minecraft:crafting
+making: jscore:brushed_motor
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:induction_motor
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:brushless_motor
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:variable_frequency_drive
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:parallel_line
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:advanced_parallel_line
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:gas_recovery_unit
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:solvent_recovery_unit
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:precision_tooling
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:muffler
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:expanded_buffers
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:byproduct_separator
+```
 
 ## Como usar
 

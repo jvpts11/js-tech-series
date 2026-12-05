@@ -13,14 +13,13 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
-import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.RecordingFile;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.fs.SystemLayout;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.audio.media.MediaInfo;
 import dev.jstech.core.audio.media.MediaReceipt;
@@ -178,6 +177,6 @@ public final class MusicFileGameTests {
     }
 
     private static StoredFile fileAt(final ItemStack disk, final String path) {
-        return disk.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY).files().get(path);
+        return DiskFiles.of(disk).files().get(path);
     }
 }

@@ -53,6 +53,8 @@ Pulling a disk out of a RAID 1 or RAID 5 array keeps its items on the other disk
 
 ## Room on a disk
 
+A disk's tooltip says how much it can hold, as "Holds" and a count of items, or of millibuckets of fluid. Once it holds something, a line that starts with "Used" says how much of it is used, and across how many kinds of thing. How many items a disk holds depends on its era as well as its size ([](jsc:items_as_data)). The STORAGE gauge of the Network program shows the room in use on the whole network ([](jsc:network_interactor)).
+
 ## If something goes wrong
 
 > [!PROBLEM] An Operation says "the network had no room left for the <item>".

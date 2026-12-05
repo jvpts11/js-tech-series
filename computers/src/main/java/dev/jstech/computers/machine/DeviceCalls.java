@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.integration.create.CreateComputers;
 import dev.jstech.computers.integration.create.LogisticsUplinkBlockEntity;
 import dev.jstech.computers.integration.create.RotationalInterface;
 import dev.jstech.computers.integration.create.RotationalScanner;
@@ -39,6 +40,7 @@ final class DeviceCalls {
     private static final String SCANNER = "Scanner";
     private static final String TRAIN = "Train";
     private static final String UPLINK = "Uplink";
+    private static final String CREATE = "Create";
 
     static final TextKey NO_ROTATION = TextKey.of("jsc.service.device.rotation_gone",
             "no Rotational Interface named '%s' is linked to this machine");
@@ -64,6 +66,7 @@ final class DeviceCalls {
     private static void rotation(final Map<MemberId, MachineCalls.Binding<?>> bindings) {
         MachineCalls.bind(bindings, MachineServices::devices, ROTATION, "Named",
                 (devices, call, target, arguments, line) -> {
+                    ExternalCalls.installed(CreateComputers.on(), CREATE, line);
                     final RotationalInterface found = devices.rotation(text(arguments, 0));
                     return found == null ? null : made(ROTATION, found.peripheral().answersTo());
                 }, STRING);
@@ -94,6 +97,7 @@ final class DeviceCalls {
     private static void scanner(final Map<MemberId, MachineCalls.Binding<?>> bindings) {
         MachineCalls.bind(bindings, MachineServices::devices, SCANNER, "Named",
                 (devices, call, target, arguments, line) -> {
+                    ExternalCalls.installed(CreateComputers.on(), CREATE, line);
                     final RotationalScanner found = devices.scanner(text(arguments, 0));
                     return found == null ? null : made(SCANNER, found.peripheral().answersTo());
                 }, STRING);
@@ -112,6 +116,7 @@ final class DeviceCalls {
     private static void train(final Map<MemberId, MachineCalls.Binding<?>> bindings) {
         MachineCalls.bind(bindings, MachineServices::devices, TRAIN, "Named",
                 (devices, call, target, arguments, line) -> {
+                    ExternalCalls.installed(CreateComputers.on(), CREATE, line);
                     final DeviceService.Watched found = devices.train(text(arguments, 0));
                     return found == null ? null : made(TRAIN, found.train().name());
                 }, STRING);
@@ -154,6 +159,7 @@ final class DeviceCalls {
     private static void uplink(final Map<MemberId, MachineCalls.Binding<?>> bindings) {
         MachineCalls.bind(bindings, MachineServices::devices, UPLINK, "Named",
                 (devices, call, target, arguments, line) -> {
+                    ExternalCalls.installed(CreateComputers.on(), CREATE, line);
                     final LogisticsUplinkBlockEntity found = devices.uplink(text(arguments, 0));
                     return found == null ? null : made(UPLINK, found.answersTo());
                 }, STRING);

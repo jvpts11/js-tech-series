@@ -71,7 +71,8 @@ public record SettingsSnapshotPayload(
         DesktopEffects effects,
         ExperienceIndex experience,
         Swap swap,
-        Text ramKind
+        Text ramKind,
+        int ramUseTotal
 ) implements CustomPacketPayload {
 
     /** A snapshot of a machine with no swap behind its memory, its memory's kind untold. */
@@ -88,7 +89,7 @@ public record SettingsSnapshotPayload(
         this(hostPos, wallpaper, computerName, accent, clock12h, guiScale, brightness, saveDrive, removableAutoOpen,
                 themePreset, taskbarCentered, darkMode, netshare, cpuLabel, cpuMhz, cpuArch, ramMb, vramMb, osLabel,
                 platform, installed, disks, ramUsedMb, ramUses, shares, remoteAllowed, sound, gpu, effects, experience,
-                Swap.NONE, Text.EMPTY);
+                Swap.NONE, Text.EMPTY, ramUses.size());
     }
 
     /**
@@ -193,10 +194,14 @@ public record SettingsSnapshotPayload(
     public static final StreamCodec<RegistryFriendlyByteBuf, SettingsSnapshotPayload> STREAM_CODEC =
             StreamCodec.of(SettingsSnapshotPayload::encode, SettingsSnapshotPayload::decode);
 
-    /* Copied on the way in, so what the client is handed cannot change under it after it arrives. */
+    /*
+     * Copied on the way in, so what the client is handed cannot change under it after it arrives. Of what holds memory
+     * at most MAX rows travel, and how many there are with them: a machine of thousands of processes says so.
+     */
     public SettingsSnapshotPayload {
         disks = List.copyOf(disks);
         installed = List.copyOf(installed);
+        ramUseTotal = Math.max(ramUseTotal, ramUses.size());
         ramUses = List.copyOf(ramUses);
         shares = List.copyOf(shares);
         sound = sound == null ? Sound.NONE : sound;
@@ -298,6 +303,7 @@ public record SettingsSnapshotPayload(
         buf.writeUtf(TextBounds.clip(p.swap.where(), LABEL_MAX), LABEL_MAX);
         buf.writeVarInt(p.swap.speedPercent());
         TextCodecs.STREAM_CODEC.encode(buf, p.ramKind);
+        buf.writeVarInt(p.ramUseTotal);
     }
 
     private static SettingsSnapshotPayload decode(final RegistryFriendlyByteBuf buf) {
@@ -362,7 +368,7 @@ public record SettingsSnapshotPayload(
                 DesktopEffects.STREAM_CODEC.decode(buf), new ExperienceIndex(buf.readVarInt(), buf.readVarInt(),
                         buf.readVarInt(), buf.readVarInt(), buf.readVarInt()),
                 new Swap(buf.readVarInt(), buf.readVarInt(), buf.readUtf(LABEL_MAX), buf.readVarInt()),
-                TextCodecs.STREAM_CODEC.decode(buf));
+                TextCodecs.STREAM_CODEC.decode(buf), buf.readVarInt());
     }
 
     private static void writeGpu(final RegistryFriendlyByteBuf buf, final Gpu gpu) {

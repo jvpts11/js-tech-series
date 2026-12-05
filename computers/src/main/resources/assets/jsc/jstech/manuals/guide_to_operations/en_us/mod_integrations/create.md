@@ -15,6 +15,8 @@ A computer that copies files or installs a system is not carried until it is don
 
 The big machines ride whole: the Mainframe, the Server Rack, the Mining Computer and the WAN Gateway. A contraption that takes one of their blocks takes them all, and they come down working.
 
+The blocks of J's Core, J's Industrial and J's Space ride contraptions too: a machine goes on with its work, and a network aboard works through its own cables and power. The page on Create and Sable gives the versions this works with ([](jscore:create_and_sable)).
+
 ## Computers on ships
 
 Create Aeronautics builds ships that fly with their blocks. A computer aboard keeps running in flight. A ship talks to the ground by Wi-Fi: a computer aboard with a Wi-Fi card joins an access point on the ground within its reach, and an access point aboard reaches computers on the ground. A data cable never crosses between them.
@@ -39,7 +41,7 @@ The Station Monitor's HOLD lever holds the train at the platform, and SEND sends
 
 Two Portable Computational Interfaces docked join two data cables in a federation, or let a Peripheral Cable reach across. A connector only meets a connector that carries the same kind of cable.
 
-Long-distance cables from the ports of two WAN Gateway Computers, one at each interface's back, become one line while the two stay docked. The gateways link as they would over one cable, and each port's BorderLink settings decide what the other network may do. A train that carries a gateway joins its network to the station's this way while it stands at the platform.
+Long-distance cables from the ports of two WAN Gateway Computers, one at each interface's back, become one line while the two stay docked. The gateways link as they would over one cable, and each port's BorderLink settings decide what the other network may do. A train that carries a gateway federates its network with the station's this way while it stands at the platform, and the two part as it leaves.
 
 The Logistics Uplink's window has four tabs. CONFIGURE sets what Create sees of the network, how many of each item it keeps and never sends away, whether it takes Create's orders, and whether a craft of the network orders from Create what it lacks. CREATE STOCK shows what Create holds and orders it. ACTIVITY lists each package as an Operation.
 

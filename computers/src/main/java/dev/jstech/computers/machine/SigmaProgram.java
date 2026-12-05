@@ -150,6 +150,11 @@ final class SigmaProgram implements IMachineRuntime {
         return this.process.deliverInput(sent);
     }
 
+    /** Tells a kernel the player wrote that a code waits at its keyboard's port. */
+    boolean deliverKey() {
+        return this.process.deliverKey();
+    }
+
     @Override
     public boolean gaveUpTurn() {
         return this.process.takeGaveUpTurn();

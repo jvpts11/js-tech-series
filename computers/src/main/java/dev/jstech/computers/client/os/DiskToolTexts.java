@@ -88,7 +88,9 @@ final class DiskToolTexts {
     static final TextKey DM_SHRINK_AMOUNT = TextKey.of("jsc.disk_tool.dm.shrink_amount",
             "Enter the amount of space to shrink in MB:");
     static final TextKey DM_SHRINK_NOTE = TextKey.of("jsc.disk_tool.dm.shrink_note",
-            "A volume never shrinks below what it holds: %s holds %s MB.");
+            "You cannot shrink a volume past where its files stand.");
+    static final TextKey DM_SHRINK_AFTER = TextKey.of("jsc.disk_tool.dm.shrink_after",
+            "Total size after shrink in MB:");
     static final TextKey DM_SHRINK_BUTTON = TextKey.of("jsc.disk_tool.dm.shrink_button", "Shrink");
     static final TextKey DM_EXTEND_TITLE = TextKey.of("jsc.disk_tool.dm.extend_title", "Extend Volume");
     static final TextKey DM_EXTEND_TOTAL = TextKey.of("jsc.disk_tool.dm.extend_total",
@@ -97,11 +99,39 @@ final class DiskToolTexts {
     static final TextKey DM_EXTEND_AMOUNT = TextKey.of("jsc.disk_tool.dm.extend_amount",
             "Select the amount of space in MB:");
     static final TextKey DM_EXTEND_BUTTON = TextKey.of("jsc.disk_tool.dm.extend_button", "Extend");
-    static final TextKey DM_NEW_TITLE = TextKey.of("jsc.disk_tool.dm.new_title", "New Simple Volume");
-    static final TextKey DM_NEW_TITLE_XP = TextKey.of("jsc.disk_tool.dm.new_title_xp", "New Partition");
     static final TextKey DM_NEW_SIZE = TextKey.of("jsc.disk_tool.dm.new_size", "Simple volume size in MB:");
     static final TextKey DM_NEW_MAX = TextKey.of("jsc.disk_tool.dm.new_max", "Maximum disk space in MB:");
+    static final TextKey DM_NEW_MIN = TextKey.of("jsc.disk_tool.dm.new_min", "Minimum disk space in MB:");
     static final TextKey DM_FINISH = TextKey.of("jsc.disk_tool.dm.finish", "Finish");
+    /* The New Simple Volume wizard's title and its pages. */
+    static final TextKey DM_NEW_WIZARD = TextKey.of("jsc.disk_tool.dm.new_wizard", "New Simple Volume Wizard");
+    static final TextKey DM_NEW_WIZARD_XP = TextKey.of("jsc.disk_tool.dm.new_wizard_xp", "New Partition Wizard");
+    static final TextKey DM_WIZARD_SIZE_HEADING = TextKey.of("jsc.disk_tool.dm.wizard_size_heading",
+            "Specify Volume Size");
+    static final TextKey DM_WIZARD_SIZE_LINE = TextKey.of("jsc.disk_tool.dm.wizard_size_line",
+            "Choose a volume size that is between the maximum and minimum sizes.");
+    static final TextKey DM_WIZARD_FORMAT_HEADING = TextKey.of("jsc.disk_tool.dm.wizard_format_heading",
+            "Format Partition");
+    static final TextKey DM_WIZARD_FORMAT_LINE = TextKey.of("jsc.disk_tool.dm.wizard_format_line",
+            "To store data on this partition, you must format it first.");
+    static final TextKey DM_DO_NOT_FORMAT = TextKey.of("jsc.disk_tool.dm.do_not_format", "Do not format this volume");
+    static final TextKey DM_FORMAT_WITH = TextKey.of("jsc.disk_tool.dm.format_with",
+            "Format this volume with the following settings:");
+    static final TextKey DM_ALLOCATION = TextKey.of("jsc.disk_tool.dm.allocation", "Allocation unit size:");
+    static final TextKey DM_ALLOCATION_DEFAULT = TextKey.of("jsc.disk_tool.dm.allocation_default", "Default");
+    static final TextKey DM_COMPRESSION = TextKey.of("jsc.disk_tool.dm.compression",
+            "Enable file and folder compression");
+    static final TextKey DM_WIZARD_DONE_HEADING = TextKey.of("jsc.disk_tool.dm.wizard_done_heading",
+            "Completing the New Simple Volume Wizard");
+    static final TextKey DM_WIZARD_DONE_HEADING_XP = TextKey.of("jsc.disk_tool.dm.wizard_done_heading_xp",
+            "Completing the New Partition Wizard");
+    static final TextKey DM_WIZARD_DONE_LINE = TextKey.of("jsc.disk_tool.dm.wizard_done_line",
+            "You have selected the following settings:");
+    static final TextKey DM_WIZARD_SUMMARY = TextKey.of("jsc.disk_tool.dm.wizard_summary",
+            "Volume size: %s MB. File system: %s. Volume label: %s. To close this wizard, click Finish.");
+    static final TextKey DM_NOT_FORMATTED = TextKey.of("jsc.disk_tool.dm.not_formatted", "None (not formatted)");
+    static final TextKey DM_BACK = TextKey.of("jsc.disk_tool.dm.back", "< Back");
+    static final TextKey DM_NEXT = TextKey.of("jsc.disk_tool.dm.next", "Next >");
     static final TextKey DM_DELETE_TITLE = TextKey.of("jsc.disk_tool.dm.delete_title", "Delete Simple Volume");
     static final TextKey DM_DELETE_TITLE_XP = TextKey.of("jsc.disk_tool.dm.delete_title_xp", "Delete Partition");
     static final TextKey DM_DELETE_WARNING = TextKey.of("jsc.disk_tool.dm.delete_warning",

@@ -102,6 +102,10 @@ final class DesktopPainter {
         final boolean behindAWindow = windowOver(desktop.wm(), lmx, lmy);
         final int iconsX = behindAWindow ? FAR : lmx;
         final int iconsY = behindAWindow ? FAR : lmy;
+        // A player's desktop shows its own programs down its left edge, each in the picture its writer drew.
+        if (shell && desktop.player() != null) {
+            desktop.playerShell().renderIcons(g, sh, iconsX, iconsY);
+        }
         // KDE 4 stands its icons in a Folder View, with the cashew in the corner of its desktop.
         if (shell && desktop.kde4()) {
             desktop.transitionPanels().renderKde4Desktop(g, sw, iconsX, iconsY);
@@ -178,15 +182,16 @@ final class DesktopPainter {
         // A player's desktop hangs its own picture, on its desktop colour until the picture is read.
         final PlayerDesktop player = desktop.player();
         if (player != null) {
-            PixWallpaper.want(desktop.hostPos(), prefs.wallpaper().isEmpty()
-                    ? PixWallpaper.choiceFor(player.wallpaperPath()) : prefs.wallpaper());
-            if (!PixWallpaper.paint(g, sw, sh)) {
+            final String chosen = prefs.wallpaper().isEmpty()
+                    ? PixWallpaper.choiceFor(player.wallpaperPath()) : prefs.wallpaper();
+            PixWallpaper.want(desktop.hostPos(), chosen);
+            if (!PixWallpaper.paint(g, desktop.hostPos(), chosen, sw, sh)) {
                 g.fill(0, 0, sw, sh, PlayerLooks.colours(player.facts()).desktop());
             }
             return;
         }
         PixWallpaper.want(desktop.hostPos(), prefs.wallpaper());
-        if (!PixWallpaper.paint(g, sw, sh)) {
+        if (!PixWallpaper.paint(g, desktop.hostPos(), prefs.wallpaper(), sw, sh)) {
             WallpaperPainter.paint(g, sw, sh, desktop.desktopId(), desktop.platform(), prefs.wallpaper(),
                     prefs.darkMode() && (desktop.panelStyle() == PanelStyle.FRAMES_11
                             || desktop.panelStyle() == PanelStyle.FRAMES_10), prefs.era());

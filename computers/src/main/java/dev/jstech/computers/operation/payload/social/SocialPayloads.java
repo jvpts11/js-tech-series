@@ -9,42 +9,32 @@ package dev.jstech.computers.operation.payload.social;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.ServerServices;
-import dev.jstech.computers.client.os.KnotApp;
 import dev.jstech.computers.client.os.MessengerApp;
 import dev.jstech.computers.client.os.MessengerKeptDialog;
 import dev.jstech.computers.client.portable.PortableApps;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
-import dev.jstech.computers.operation.payload.KnotActionPayload;
-import dev.jstech.computers.operation.payload.KnotStatePayload;
 import dev.jstech.computers.operation.payload.MessengerActionPayload;
 import dev.jstech.computers.operation.payload.MessengerKeptPayload;
 import dev.jstech.computers.operation.payload.MessengerStatePayload;
-import dev.jstech.computers.operation.payload.files.FileAccess;
-import dev.jstech.computers.os.FilesystemKind;
-import dev.jstech.computers.os.IOsHost;
-import dev.jstech.computers.os.fs.DiskFilesystem;
-import dev.jstech.computers.os.fs.FileType;
-import dev.jstech.computers.program.KnotHubs;
-import dev.jstech.computers.program.KnotRepository;
 import dev.jstech.computers.program.MessengerLog;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.core.text.Text;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.TextBounds;
+import dev.jstech.core.util.ShortId;
+import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
 
@@ -59,9 +49,6 @@ import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHo
  */
 public final class SocialPayloads {
 
-    /** The longest line of a comparison that travels, which is what the payload's own cap allows. */
-    private static final int MAX_DIFF_LINE = 240;
-
     private SocialPayloads() {
     }
 
@@ -73,10 +60,7 @@ public final class SocialPayloads {
                 ClientPayloadHandlers.onMainThread(SocialPayloads::handleMessengerState));
         registrar.playToClient(MessengerKeptPayload.TYPE, MessengerKeptPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(SocialPayloads::handleMessengerKept));
-        ComputerAccess.accept(registrar, KnotActionPayload.TYPE, KnotActionPayload.STREAM_CODEC,
-                ComputerAccess.machine(KnotActionPayload::hostPos), SocialPayloads::handleKnot);
-        registrar.playToClient(KnotStatePayload.TYPE, KnotStatePayload.STREAM_CODEC,
-                ClientPayloadHandlers.onMainThread(SocialPayloads::handleKnotState));
+        KnotPayloads.register(registrar);
     }
 
     /* The messenger */
@@ -226,8 +210,18 @@ public final class SocialPayloads {
         return new MessengerStatePayload(
                 new MessengerStatePayload.Service(true,
                         TextBounds.clip(host.name(), MessengerStatePayload.Service.MAX_HOST),
-                        log.historyBytes(), log.ramMb(), log.atServer(viewer)),
+                        log.historyBytes(), log.ramMb(), log.atServer(viewer),
+                        TextBounds.clip(networkName(host), MessengerStatePayload.Service.MAX_HOST)),
                 names(connected), names(rooms), TextBounds.clip(room, MessengerStatePayload.MAX_NAME_LETTERS), lines);
+    }
+
+    /* The network the service runs on, by the name it was given, or by its short id while it has none. */
+    private static String networkName(final ServerServices.Host host) {
+        final NetworkUuid network = host.rack().networkUuid();
+        if (network == null || !(host.rack().getLevel() instanceof ServerLevel level)) {
+            return "";
+        }
+        return NetworkNames.of(level.getServer(), network).orElse(ShortId.of(network.asString()));
     }
 
     /** As many names as the packet lists, each as long as it carries one. */
@@ -252,139 +246,6 @@ public final class SocialPayloads {
         MessengerKeptDialog.accept(payload);
     }
 
-    /* The repository */
-
-    private static void handleKnot(final KnotActionPayload payload, final ServerPlayer player,
-                                   final ServerLevel level) {
-        /*
-         * The network's own KnotHub, or one across a federation: a hub whose network does not let this one see it is
-         * none to this window, and one that does not let it send takes no push.
-         */
-        final IComputerTerminalHost terminal = niHost(player, level, payload.hostPos(), payload.monitorPos());
-        final KnotHubs.Reach reach = terminal == null ? null : KnotHubs.of(level, terminal.networkUuid());
-        final ServerServices.Host host = reach == null || !reach.see() ? null : reach.host();
-        final KnotRepository repository = host == null ? null : host.rack().knotAt(host.slot());
-        if (repository == null) {
-            PacketDistributor.sendToPlayer(player, new KnotStatePayload(
-                    new KnotStatePayload.Service(false, "", 0L), List.of(), List.of(), 0, List.of()));
-            return;
-        }
-        final Text note = switch (payload.action()) {
-            case KnotActionPayload.PUSH -> reach.send() ? push(payload, player, level, host, repository)
-                    : KnotStatePayload.MAY_NOT_SEND.text();
-            case KnotActionPayload.PULL -> pull(payload, level, repository);
-            default -> Text.EMPTY;
-        };
-        PacketDistributor.sendToPlayer(player,
-                knotStateOf(host, repository, payload.revision(), note));
-    }
-
-    /**
-     * Reads the file off the machine the player is at and saves it as a revision.
-     *
-     * <p>Answers what to tell them, because every one of these can fail for a reason they can act on and a
-     * button that does nothing at all is the worst of the possible answers.
-     */
-    private static Text push(final KnotActionPayload payload, final ServerPlayer player,
-                             final ServerLevel level, final ServerServices.Host host,
-                             final KnotRepository repository) {
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
-            return KnotStatePayload.NO_COMPUTER.text();
-        }
-        final ItemStack disk = computer.systemDisk();
-        if (disk.isEmpty()) {
-            return KnotStatePayload.NO_SYSTEM_DISK.text();
-        }
-        final String content = DiskFilesystem.read(disk, payload.file()).orElse(null);
-        if (content == null) {
-            return KnotStatePayload.NO_SUCH_FILE.with(payload.file());
-        }
-        if (repository.commit(payload.file(), player.getGameProfile().getName(),
-                payload.message(), content, level.getGameTime()) == null) {
-            return KnotStatePayload.NOTHING_CHANGED.text();
-        }
-        host.changed();
-        return KnotStatePayload.PUSHED.with(payload.file());
-    }
-
-    /** Writes a revision back onto the machine's disk, where the editor can open it. */
-    private static Text pull(final KnotActionPayload payload, final ServerLevel level,
-                             final KnotRepository repository) {
-        final KnotRepository.Revision revision = repository.revision(payload.revision());
-        final String file = repository.fileOf(payload.revision());
-        if (revision == null || file == null) {
-            return KnotStatePayload.NO_SUCH_REVISION.text();
-        }
-        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
-            return KnotStatePayload.NO_COMPUTER.text();
-        }
-        final ItemStack disk = computer.systemDisk();
-        final FilesystemKind kind = FileAccess.filesystemKindOf(computer);
-        if (disk.isEmpty() || kind == FilesystemKind.NONE) {
-            return KnotStatePayload.NO_SYSTEM_DISK.text();
-        }
-        final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, file, typeOf(file),
-                revision.content(), computer.systemDiskFreeWeight(), kind, level.getGameTime());
-        if (result != DiskFilesystem.WriteResult.OK) {
-            return result == DiskFilesystem.WriteResult.DISK_FULL
-                    ? KnotStatePayload.NO_ROOM.text() : KnotStatePayload.COULD_NOT_WRITE.with(file);
-        }
-        computer.setChanged();
-        return KnotStatePayload.WROTE.with(revision.number(), file);
-    }
-
-    private static KnotStatePayload knotStateOf(final ServerServices.Host host,
-                                                final KnotRepository repository, final int shown,
-                                                final Text note) {
-        final List<KnotStatePayload.Revision> revisions = new ArrayList<>();
-        for (final KnotRepository.Revision revision
-                : repository.recent(KnotStatePayload.MAX_REVISIONS)) {
-            final String file = repository.fileOf(revision.number());
-            revisions.add(new KnotStatePayload.Revision(revision.number(), revision.author(),
-                    revision.message(), file == null ? "" : file));
-        }
-        return new KnotStatePayload(
-                new KnotStatePayload.Service(true, TextBounds.clip(host.name(), KnotStatePayload.Service.MAX_HOST),
-                        repository.bytes(), note),
-                clip(repository.files(), KnotStatePayload.MAX_FILES),
-                revisions, shown, diffOf(repository, shown));
-    }
-
-    /** What changed between a revision and the one before it of the same file. */
-    private static List<KnotStatePayload.DiffLine> diffOf(final KnotRepository repository,
-                                                          final int number) {
-        final String file = repository.fileOf(number);
-        if (file == null) {
-            return List.of();
-        }
-        final List<KnotRepository.Revision> revisions = repository.revisionsOf(file);
-        String before = "";
-        String after = "";
-        for (int i = 0; i < revisions.size(); i++) {
-            if (revisions.get(i).number() == number) {
-                after = revisions.get(i).content();
-                before = i > 0 ? revisions.get(i - 1).content() : "";
-                break;
-            }
-        }
-        final List<KnotStatePayload.DiffLine> out = new ArrayList<>();
-        for (final KnotRepository.DiffLine line : KnotRepository.diff(before, after)) {
-            if (out.size() >= KnotStatePayload.MAX_DIFF) {
-                break;
-            }
-            out.add(new KnotStatePayload.DiffLine(switch (line.kind()) {
-                case ADDED -> KnotStatePayload.DiffLine.ADDED;
-                case REMOVED -> KnotStatePayload.DiffLine.REMOVED;
-                case CONTEXT -> KnotStatePayload.DiffLine.CONTEXT;
-            }, clipLine(line.text())));
-        }
-        return out;
-    }
-
-    private static void handleKnotState(final KnotStatePayload payload, final Player player) {
-        KnotApp.accept(payload);
-    }
-
     /* Shared */
 
     /**
@@ -401,26 +262,5 @@ public final class SocialPayloads {
         final IComputerTerminalHost terminal = niHost(player, level, hostPos, monitorPos);
         return terminal == null ? null
                 : ServerServices.find(level, terminal.networkUuid(), program);
-    }
-
-    private static FileType typeOf(final String path) {
-        final int dot = path.lastIndexOf('.');
-        return FileType.of(dot >= 0 && dot < path.length() - 1
-                ? path.substring(dot + 1).toLowerCase(Locale.ROOT) : "");
-    }
-
-    private static List<String> clip(final List<String> values, final int limit) {
-        return values.size() > limit ? List.copyOf(values.subList(0, limit)) : List.copyOf(values);
-    }
-
-    /**
-     * Cuts a line of a comparison to what the packet can carry.
-     *
-     * <p>A source file may have a line longer than the payload's own cap, and that cap throws when it is
-     * handed more than it takes: a single long line would otherwise stop the whole window working rather
-     * than being shown short.
-     */
-    private static String clipLine(final String text) {
-        return TextBounds.clip(text, MAX_DIFF_LINE);
     }
 }

@@ -24,7 +24,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class Dropdown extends UiComponent {
 
-    private final List<Supplier<String>> options;
+    private List<Supplier<String>> options;
     private final IntSupplier chosen;
     private final IntConsumer onChoose;
     private final Function<String, String> caption;
@@ -54,6 +54,17 @@ public final class Dropdown extends UiComponent {
     /** Whether the list is open. */
     public boolean isOpen() {
         return open;
+    }
+
+    /**
+     * What can be chosen from now on, for a list whose choices change with what it is shown for (a file window's
+     * kinds, which each program that opens it names). The list is closed, and scrolled back to its top.
+     */
+    public Dropdown setOptions(final List<Supplier<String>> now) {
+        this.options = List.copyOf(now);
+        this.open = false;
+        this.scroll = 0;
+        return this;
     }
 
     @Override

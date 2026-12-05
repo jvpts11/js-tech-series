@@ -32,7 +32,18 @@ Table: Os veios da série
 | Cobre | de y -16 a 112 | no Overworld, cerca de uma zona em oito | 22 blocos, 7 |
 | Ouro | de y -64 a 32 | no Overworld, cerca de uma zona em vinte | 16 blocos, 5 |
 | Ouro do Nether | de y 10 a 117 | no Nether, cerca de uma zona em cinco | 18 blocos, 6 |
-| Estanho | de y -16 a 80 | no Overworld, cerca de uma zona em doze, quando um mod usa estanho | 18 blocos, 6 |
+| Estanho | de y -16 a 80 | no Overworld, cerca de uma zona em doze, em todo mundo | 18 blocos, 6 |
+
+O J's Computers acrescenta os veios dos metais da sua cadeia, todos no Overworld, cada um na pedra e na ardósia profunda, exceto a fluorita, que fica na pedra, na ardósia profunda, no granito, no andesito e no tufo, e a última linha, que fica só na ardósia profunda. Um servidor pode desligá-los com `survival.own_chain` em `jscomputers-server.toml`, nos chunks feitos depois.
+
+Table: Os veios da cadeia do J's Computers
+
+| Veio | O meio fica | Onde se encontra | De largura, de altura |
+| --- | --- | --- | --- |
+| Chumbo, zinco, níquel, alumínio, tântalo, cromo, manganês, mercúrio | de y 0 a 80 | cerca de uma zona em dezesseis | 18 blocos, 6 |
+| Fluorita | de y -32 a 80 | cerca de uma zona em dezesseis | 18 blocos, 6 |
+| Cobalto, prata, lítio | de y -16 a 40 | cerca de uma zona em vinte e oito | 18 blocos, 6 |
+| Zircônio, tungstênio, molibdênio, rutênio | de y -64 a 0, só na ardósia profunda | cerca de uma zona em sessenta e quatro | 18 blocos, 6 |
 
 ## Como usar
 

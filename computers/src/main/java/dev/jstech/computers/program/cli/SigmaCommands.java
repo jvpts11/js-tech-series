@@ -12,7 +12,10 @@ import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.computers.hardware.IsaSpec;
 import dev.jstech.computers.hardware.Isas;
+import dev.jstech.computers.machine.MachineListing;
+import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.SigmaCompiler;
@@ -63,6 +66,8 @@ public final class SigmaCommands {
     private static final String SOURCE = "." + LanguageLevel.SIGMA_SHARP.sourceExtension();
     private static final String SUBSET_SOURCE = "." + LanguageLevel.SIGMA.sourceExtension();
     private static final String ASSEMBLY = ".asm";
+    /** The folder the editors keep a program's sources in, which a build with no file named looks in too. */
+    private static final String SOURCE_FOLDER = "src";
 
     /* What more than one of the verbs says: a file written, and the files a runtime takes. */
     private static final TextKey WROTE = TextKey.of("jsc.cli.sigma.wrote", "wrote %s");
@@ -120,6 +125,9 @@ public final class SigmaCommands {
                 "<file%1$s> [more%1$s ...] [-o <out%2$s>] [--arch <isa>] [--lang <version>] [--debug]");
         /* The compiler's own line, first of all it says: the language's name, then the package's version. */
         private static final TextKey BANNER = TextKey.of("jsc.cli.sigma.compile.banner", "%s Compiler %s");
+        /* The file, its language, this compiler, the language it builds, and the compiler of the file's language. */
+        private static final TextKey OTHER_LANGUAGE = TextKey.of("jsc.cli.sigma.compile.other_language",
+                "%s is a %s file; %s builds %s only: build it with %s");
         /* What was asked, the language's name, and the first and newest version there are. */
         private static final TextKey NO_VERSION = TextKey.of("jsc.cli.sigma.compile.no_version",
                 "'%s' is not a version of %s; there are %s to %s");
@@ -260,6 +268,13 @@ public final class SigmaCommands {
 
             final List<SourceFile> sources = new ArrayList<>();
             for (final String path : paths) {
+                // A file of the other language is refused by name, with the compiler that builds it.
+                final LanguageLevel written = LanguageLevel.ofSource(leaf(path));
+                if (written != null && written != this.level) {
+                    ctx.out().error(CliTexts.SAID_BY.with(this.verb, OTHER_LANGUAGE.with(leaf(path),
+                            written.mark(), this.verb, this.level.mark(), written.compiler())));
+                    return;
+                }
                 final ICliComputer.FsResult read = ctx.computer().readFile(path);
                 if (!read.ok()) {
                     ctx.out().error(CliTexts.SAID_BY.with(this.verb, read.message()));
@@ -393,13 +408,35 @@ public final class SigmaCommands {
                 "run %s [--heap <n>M] | build <source> [--isa <isa>[,<isa>...]] | stop <id> | ps");
         private static final TextKey RUN_USAGE = TextKey.of("jsc.cli.sigma.run.run_usage", "run %s [--heap <n>M]");
         private static final TextKey BUILD_USAGE = TextKey.of("jsc.cli.sigma.run.build_usage",
-                "build <source> [more ...] [-o <out.asm>] [--isa <isa>[,<isa>...]] [--lang <version>]"
-                        + " | build --os <folder> | build --desktop <name>");
+                "build [<source> ...|<folder>] [--release] [--listing] [--start] [-o <out.asm>]"
+                        + " [--isa <isa>[,<isa>...]] [--lang <version>] | build --os <folder>"
+                        + " | build --desktop <name>");
+        /* The program a build with --start starts. */
+        private static final TextKey STARTING = TextKey.of("jsc.cli.sigma.run.starting", "start %s");
         /* The source's extension. */
         private static final TextKey NOT_FOR_A_PROCESSOR = TextKey.of("jsc.cli.sigma.run.not_for_a_processor",
                 "'.%s' is not the source of a language that builds for a processor");
         /* The instruction sets the listing was built for, by name. */
         private static final TextKey BUILT_FOR = TextKey.of("jsc.cli.sigma.run.built_for", "built for %s");
+        /* Said after a source runs: it was compiled on the way in and runs on the runtime of the language named. */
+        private static final TextKey ON_THE_RUNTIME = TextKey.of("jsc.cli.sigma.run.on_the_runtime",
+                "(not built to a program: it ran on the %s Runtime)");
+        private static final TextKey PACKAGE_USAGE = TextKey.of("jsc.cli.sigma.run.package_usage",
+                "package [<source>]");
+        /* The package's name, its version, the file it went to, and the program in it. */
+        private static final TextKey PACKED = TextKey.of("jsc.cli.sigma.run.packed",
+                "%s %s -> %s   (%s, its icon, a Start menu entry)");
+        private static final TextKey INSTALL_HERE = TextKey.of("jsc.cli.sigma.run.install_here",
+                "Install it here: pckmgr install %s");
+        private static final TextKey OR_PUBLISH = TextKey.of("jsc.cli.sigma.run.or_publish",
+                "or publish it to the Mirror: sgpack publish");
+        /** The version a package built at the prompt starts at. */
+        private static final String PACKAGE_VERSION = "1.0.0";
+        /* The source, the program built from it, the system and the instruction sets it was built for. */
+        private static final TextKey BUILT_TO = TextKey.of("jsc.cli.sigma.run.built_to",
+                "%s -> %s   (%s, %s)   0 errors");
+        private static final TextKey BUILT_WITH_LISTING = TextKey.of("jsc.cli.sigma.run.built_with_listing",
+                "%s -> %s, and the listing to read: %s");
         private static final TextKey UNIVERSAL = TextKey.of("jsc.cli.sigma.run.universal",
                 "a universal build for %s, which runs on each");
         private static final TextKey STOP_USAGE = TextKey.of("jsc.cli.sigma.run.stop_usage",
@@ -451,6 +488,7 @@ public final class SigmaCommands {
             switch (ctx.arg(0).toLowerCase(Locale.ROOT)) {
                 case "run", "start" -> this.start(ctx);
                 case "build" -> this.build(ctx);
+                case "package" -> this.pack(ctx);
                 case "stop", "kill" -> this.stop(ctx);
                 case "ps", "list", "" -> this.list(ctx);
                 default -> ctx.out().error(CliTexts.USAGE.with(this.runtime.verb(), this.usage()));
@@ -487,9 +525,82 @@ public final class SigmaCommands {
                 if (!started.message().isEmpty()) {
                     ctx.out().ok(started.message());
                 }
+                // Source run here is compiled on the way in and runs on the runtime; a built program needs none.
+                if (!path.toLowerCase(Locale.ROOT).endsWith(ASSEMBLY)
+                        && !MachineListing.mayBeBuilt(extensionOf(path))) {
+                    ctx.out().dim(ON_THE_RUNTIME.with(this.runtime.language()));
+                }
             } else {
                 ctx.out().error(started.message());
             }
+        }
+
+        /**
+         * Packs the program in the folder the prompt is in for a package manager: built for release, with its icon and
+         * a Start menu entry, as {@code bin\name-1.0.0.pkg}, which {@code pckmgr install} installs here and
+         * {@code sgpack publish} sends to the Mirror.
+         */
+        private void pack(final CliContext ctx) {
+            final String verb = this.runtime.verb();
+            final List<String> sources = ctx.arg(1).isEmpty() ? sourcesHere(ctx.computer())
+                    : List.of(ctx.arg(1));
+            if (sources.isEmpty()) {
+                ctx.out().error(CliTexts.USAGE.with(verb, PACKAGE_USAGE));
+                return;
+            }
+            final List<IProgrammingLanguage.SourceText> texts = new ArrayList<>();
+            for (final String path : sources) {
+                final ICliComputer.FsResult read = ctx.computer().readFile(path);
+                if (!read.ok()) {
+                    ctx.out().error(CliTexts.SAID_BY.with(verb, read.message()));
+                    return;
+                }
+                texts.add(new IProgrammingLanguage.SourceText(Compile.leaf(path), read.message().english()));
+            }
+            final IProgrammingLanguage language = JsComputersApi.languages().sourceOf(extensionOf(sources.getFirst()));
+            if (language == null) {
+                ctx.out().error(CliTexts.SAID_BY.with(verb, NOT_FOR_A_PROCESSOR.with(extensionOf(sources.getFirst()))));
+                return;
+            }
+            final IProgrammingLanguage.CompileResult built = language.compile(texts,
+                    new IProgrammingLanguage.CompileOptions("", IProgrammingLanguage.CompileOptions.NEWEST,
+                            List.of(SigmaVersions.symbolOf(ctx.computer().era().id()))));
+            if (!built.ok()) {
+                for (final IProgrammingLanguage.Complaint complaint : built.complaints()) {
+                    ctx.out().error(complaint.text());
+                }
+                return;
+            }
+            final BuiltProgram made = BuiltProgram.write(ctx.computer(), sources.getFirst(), built.binary(), true,
+                    false, "");
+            if (!made.failure().isEmpty()) {
+                ctx.out().error(CliTexts.SAID_BY.with(verb, made.failure()));
+                return;
+            }
+            final String leaf = Compile.leaf(made.program());
+            final String name = Compile.leaf(sources.getFirst()).replaceAll("\\.[^.]*$", "")
+                    .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9-]", "-");
+            final Manifest manifest = new Manifest(name, PACKAGE_VERSION, "", leaf, Manifest.DEFAULT_ICON,
+                    MachinePrograms.DEFAULT_HEAP_MB, List.of(leaf), "");
+            final Packed packed = new Packed(manifest, Map.of(leaf, built.binary()));
+            if (!packed.problemTexts().isEmpty()) {
+                for (final Text one : packed.problemTexts()) {
+                    ctx.out().error(CliTexts.SAID_BY.with(verb, one));
+                }
+                return;
+            }
+            final String separator = ctx.computer().shellFamily() == ShellFamily.DOS ? "\\" : "/";
+            final int slash = Math.max(sources.getFirst().lastIndexOf('/'), sources.getFirst().lastIndexOf('\\'));
+            final String target = (slash < 0 ? "" : sources.getFirst().substring(0, slash + 1)) + "bin" + separator
+                    + packed.fileName();
+            final ICliComputer.FsResult written = ctx.computer().writeMade(target, packed.write());
+            if (!written.ok()) {
+                ctx.out().error(CliTexts.SAID_BY.with(verb, written.message()));
+                return;
+            }
+            ctx.out().ok(PACKED.with(name, PACKAGE_VERSION, target, leaf));
+            ctx.out().dim(INSTALL_HERE.with(target));
+            ctx.out().dim(OR_PUBLISH);
         }
 
         /**
@@ -516,9 +627,14 @@ public final class SigmaCommands {
             String out = null;
             String isas = null;
             String lang = null;
+            boolean release = false;
+            boolean listing = false;
+            boolean start = false;
             for (int i = 1; i < ctx.args().size(); i++) {
                 final String arg = ctx.args().get(i);
-                if ("-o".equals(arg)) {
+                if ("--start".equals(arg)) {
+                    start = true;
+                } else if ("-o".equals(arg)) {
                     i++;
                     out = i < ctx.args().size() ? ctx.args().get(i) : null;
                 } else if ("--isa".equals(arg)) {
@@ -527,9 +643,21 @@ public final class SigmaCommands {
                 } else if ("--lang".equals(arg)) {
                     i++;
                     lang = i < ctx.args().size() ? ctx.args().get(i) : "";
+                } else if ("--release".equals(arg)) {
+                    release = true;
+                } else if ("--listing".equals(arg)) {
+                    listing = true;
                 } else {
                     paths.add(arg);
                 }
+            }
+            // With nothing named, the program in the folder the prompt is in: its source files of one language.
+            if (paths.isEmpty()) {
+                paths.addAll(sourcesHere(ctx.computer()));
+            } else if (paths.size() == 1 && extensionOf(paths.getFirst()).isEmpty()) {
+                // A folder named, the way an editor names the one it has open: the program in it.
+                final String folder = paths.removeFirst();
+                paths.addAll(sourcesOf(ctx.computer(), folder));
             }
             if (paths.isEmpty()) {
                 ctx.out().error(CliTexts.USAGE.with(verb, BUILD_USAGE));
@@ -594,17 +722,79 @@ public final class SigmaCommands {
                 }
                 builds.add(built.binary());
             }
-            final String target = out != null ? out : Compile.compiled(paths.getFirst());
-            final ICliComputer.FsResult written = ctx.computer().writeFile(target,
-                    builds.size() == 1 ? builds.getFirst() : AsmWriter.universal(builds));
-            if (!written.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(verb, written.message()));
+            final String program = builds.size() == 1 ? builds.getFirst() : AsmWriter.universal(builds);
+            final String names = namesOf(builds);
+            // Asked for a file by name with -o, the listing is written there, as before programs were built.
+            if (out != null) {
+                final ICliComputer.FsResult written = ctx.computer().writeFile(out, program);
+                if (!written.ok()) {
+                    ctx.out().error(CliTexts.SAID_BY.with(verb, written.message()));
+                    return;
+                }
+                ctx.out().ok(CliTexts.SAID_BY.with(verb, WROTE.with(out)));
+                ctx.out().dim(builds.size() == 1 ? BUILT_FOR.with(names) : UNIVERSAL.with(names));
+                ctx.out().dim(Compile.runIt(ctx.computer(), out));
                 return;
             }
-            ctx.out().ok(CliTexts.SAID_BY.with(verb, WROTE.with(target)));
-            final String names = namesOf(builds);
-            ctx.out().dim(builds.size() == 1 ? BUILT_FOR.with(names) : UNIVERSAL.with(names));
-            ctx.out().dim(Compile.runIt(ctx.computer(), target));
+            final BuiltProgram made = BuiltProgram.write(ctx.computer(), paths.getFirst(), program, release, listing,
+                    names);
+            if (!made.failure().isEmpty()) {
+                ctx.out().error(CliTexts.SAID_BY.with(verb, made.failure()));
+                return;
+            }
+            ctx.out().ok(listing ? BUILT_WITH_LISTING.with(Compile.leaf(paths.getFirst()), made.program(),
+                    made.listing()) : BUILT_TO.with(Compile.leaf(paths.getFirst()), made.program(),
+                    ctx.computer().platform().label(), names));
+            if (start) {
+                // What an editor's Run asks: the program started the moment it is built.
+                ctx.out().dim(STARTING.with(made.program()));
+                final ICliComputer.OpResult started = ctx.computer().startSigma(made.program(),
+                        MachinePrograms.DEFAULT_HEAP_MB, List.of());
+                if (!started.ok()) {
+                    ctx.out().error(started.message());
+                } else if (!started.message().isEmpty()) {
+                    ctx.out().ok(started.message());
+                }
+            }
+        }
+
+        /* The sources of a folder named: its own, else its src folder's. */
+        private static List<String> sourcesOf(final ICliComputer computer, final String folder) {
+            final String separator = computer.shellFamily() == ShellFamily.DOS ? "\\" : "/";
+            final String within = folder.endsWith(separator) ? folder : folder + separator;
+            final List<String> own = sourcesIn(computer.fileNames(folder), within);
+            return own.isEmpty() ? sourcesIn(computer.fileNames(within + SOURCE_FOLDER),
+                    within + SOURCE_FOLDER + separator) : own;
+        }
+
+        /*
+         * The source files of the folder the prompt is in, every one of one language: Σ#'s when there are any, else
+         * Σ's. What {@code sigma build} builds when it is given nothing.
+         */
+        private static List<String> sourcesHere(final ICliComputer computer) {
+            final List<String> here = sourcesIn(computer.fileNames(), "");
+            if (!here.isEmpty()) {
+                return here;
+            }
+            // A folder laid out the way the editors lay one out keeps its sources in src.
+            final String separator = computer.shellFamily() == ShellFamily.DOS ? "\\" : "/";
+            return sourcesIn(computer.fileNames(SOURCE_FOLDER), SOURCE_FOLDER + separator);
+        }
+
+        /* The Σ# sources among those names, else the Σ ones, each with {@code prefix} before it. */
+        private static List<String> sourcesIn(final List<String> names, final String prefix) {
+            for (final String extension : List.of(".sgs", ".sg")) {
+                final List<String> found = new ArrayList<>();
+                for (final String name : names) {
+                    if (!name.endsWith("/") && name.toLowerCase(Locale.ROOT).endsWith(extension)) {
+                        found.add(prefix + name);
+                    }
+                }
+                if (!found.isEmpty()) {
+                    return found;
+                }
+            }
+            return List.of();
         }
 
         /** The instruction sets the builds came out for, as a person reads them, in the order they were built. */

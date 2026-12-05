@@ -6,6 +6,14 @@ order: 219
 
 O Este Computador é a janela que mostra a própria máquina: o seu nome, os seus discos, as unidades vinculadas a ela, o hardware instalado nela e os programas instalados nela. Abra-a quando quiser saber o que o computador guarda. No Frames 7, a mesma janela se chama Computador.
 
+## No Frames
+
+No Frames, o Este Computador da área de trabalho abre o Explorador de Arquivos no local Este Computador ([](jsc:file_explorer)), que lista os seus discos e unidades. Os fatos da máquina não estão ali. Estão em Configurações, em Sistema: o nome do computador, a placa, o processador, a memória, os gráficos, a fonte de alimentação e os periféricos vinculados, depois a edição do sistema e se a montagem funciona. No Frames XP e no Frames 95, os mesmos fatos estão nas Propriedades do sistema ([](jsc:system_properties)).
+
+Para renomear a máquina no Frames, digite o novo nome no campo Nome do computador de Configurações > Sistema e pressione [[Enter]]. O campo aceita no máximo 24 caracteres. Para renomear um disco, clique com o botão direito na unidade dele no Este Computador e escolha Renomear. No Frames 10 a aba Computador da faixa de opções também tem um botão Renomear.
+
+O resto desta página descreve o Este Computador nos outros desktops.
+
 ## O cartão no topo
 
 O topo da janela é um cartão da máquina. Ele mostra o nome da máquina, o tipo, a era, o sistema e se ela está em uma rede. Uma máquina sem sistema diz "Nenhum sistema instalado".

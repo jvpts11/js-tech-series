@@ -10,6 +10,8 @@ covers: [jscore:atmosphere_detector]
 
 Um medidor do ar: lê o ar à sua volta, o de uma sala selada ou o do ar livre, e mostra do que ele é feito, a pressão e a sala em que está.
 
+![Detector de Atmosfera](item:jscore:atmosphere_detector)
+
 ## Para que serve
 
 Saber se dá para respirar numa sala antes de tirar o capacete, e achar por onde uma sala perde o ar.

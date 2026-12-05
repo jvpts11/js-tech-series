@@ -24,6 +24,8 @@ Table: Os materiais feitos hoje
 | Chapa de Ferro | De um lingote de ferro, num Compressor |
 | Chapa de Cobre | De um lingote de cobre, num Compressor |
 
+O bronze se faz na Mesa de Trabalho com 3 lingotes de cobre e 1 lingote de estanho, que dão 4 lingotes de bronze, perto da proporção de estanho do bronze de verdade. O minério de estanho fica em todo mundo ([](jscore:veins)), e o estanho bruto e o minério de estanho fundem na fornalha e no alto-forno, como o ferro bruto e o minério de ferro do jogo.
+
 ## Como conseguir
 
 Faça com as máquinas do J's Industrial, ou pegue na aba criativa dele, onde eles aparecem.

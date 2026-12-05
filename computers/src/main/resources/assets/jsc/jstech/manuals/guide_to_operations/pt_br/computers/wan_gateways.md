@@ -2,6 +2,7 @@
 section: computers
 order: 53
 icon: jsc:wan_gateway
+shows: [jsc:wan_gateway]
 covers_family: jsc:wan_gateways
 ---
 # Computadores Gateway WAN
@@ -27,6 +28,8 @@ Uma linha está ativa enquanto os gateways das suas duas pontas rodam o Nouvell 
 > A placa que opera uma porta de um Computador Gateway WAN, para a linha de longa distância da sua era e as mais antigas.
 
 Um gateway não é um orquestrador. Ele entra na rede onde está pelo backbone, em qualquer face, como um Mainframe, e só aceita fibra com uma Placa de Rede Óptica. Ele nunca entra numa rede por uma linha de longa distância: essa linha vai para a outra ponta.
+
+Todo bloco do gabinete aceita energia, em qualquer face, de qualquer cabo que traga energia ([](jsc:power_supplies)). Um monitor se liga a ele com um Cabo Periférico em qualquer face, ou encostado bem nele, e é nele que você roda o BorderLink ([](jsc:monitors)).
 
 A tela de montagem é a do Mainframe, com as linhas no lugar das operações:
 
@@ -66,13 +69,70 @@ O que uma linha faz depende de onde estão os Mainframes. Com um Mainframe de um
 > [!DEFINE] Nouvell BorderLink
 > O serviço próprio do Computador Gateway WAN, que opera as suas linhas de longa distância e diz o que cada outra ponta pode fazer aqui.
 
-Cada porta decide o que a rede na sua outra ponta pode fazer aqui: ver os nossos itens, pegar itens, enviar itens e fabricar aqui. Uma porta nova deixa a outra ponta ver, e nada mais. Retransmitir deixa as redes atrás da outra ponta passarem por esta, até três linhas de distância.
+Cada porta decide o que a rede na sua outra ponta pode fazer aqui. Uma porta nova deixa a outra ponta ver, e nada mais. Retransmitir deixa as redes atrás da outra ponta passarem por esta, até três linhas de distância. O resto são direitos, e você define cada um neste gateway, para a porta por onde a outra rede chega.
 
-Uma rede federada aparece na aba Federated do Interator de Rede, numa vista só dela. Dali você pode trazer os itens dela para o seu computador, soltar uma pilha na grade dela para enviá-la para lá, e fazer ela fabricar algo, que fica naquela rede. Cada uma dessas coisas atravessa a linha como uma Operation, na velocidade da linha mais lenta do caminho, e a aba Operations diz até onde ela chegou.
+Table: O que uma porta deixa a outra rede fazer aqui
+
+| Direito | A palavra dele no prompt | O que permite |
+| --- | --- | --- |
+| Ver | `see` | Ler o que esta rede guarda, sem mover nada. |
+| Pegar | `take` | Tirar itens do armazenamento desta rede. |
+| Enviar | `send` (ou `receive`) | Enviar itens para o armazenamento desta rede. |
+| Fabricar | `craft` | Mandar fabricar itens aqui, que então ficam aqui. |
+| Preencher | `fill` | Preencher os pedidos dela com o estoque desta rede, no que lhes falta. |
+| Fabricar para | `craftfor` | Mandar fabricar aqui coisas para os pedidos dela, no que nenhuma rede tem. |
+| Guardar | `store` | Guardar aqui o excedente dela, o que ela não tem espaço para guardar. |
+
+No prompt do gateway, defina um com `borderlink port 2 fill on`, ou desligue-o com `off` no lugar de `on`: o número da porta, a palavra do direito, e então on ou off. `borderlink port 2` sozinho mostra o que aquela porta permite.
+
+Uma rede federada aparece na aba Federated do Network Interactor, numa vista só dela. Dali você pode trazer os itens dela para o seu computador, soltar uma pilha na grade dela para enviá-la para lá, e fazer ela fabricar algo, que fica naquela rede. Cada uma dessas coisas atravessa a linha como uma Operation, na velocidade da linha mais lenta do caminho, e a aba Operations diz até onde ela chegou.
+
+## Pedidos através da linha
+
+Preencher, Fabricar para e Guardar funcionam sozinhos, sem ninguém pedir. Importam quando um pedido, como uma fabricação, precisa de mais do que a rede tem.
+
+Um pedido a que a própria rede falta algo preenche o que falta com o estoque das redes federadas que deixam preencher os pedidos delas ali, na ordem das portas: a primeira porta é consultada primeiro. O que nenhuma delas tem é fabricado na primeira rede federada que fabrica para os pedidos dela e o faz, e depois é trazido para cá. O pedido começa na hora e espera o que chega, e falha com o motivo quando uma rede sai. Vale o mesmo para um CRAFT digitado num prompt ou escrito em IQL ([](jsc:iql_craft)) de algo que nada na sua rede faz.
+
+Quando a sua rede fica sem espaço para itens, em todo o seu armazenamento, o excedente vai para a primeira rede federada que deixa guardar ali o excedente dela, e que tem espaço para ele. O que essa rede também não tem espaço para guardar volta, e não é passado adiante a uma terceira.
+
+Isso atravessa a linha como as Operations FETCH, para o que é trazido, e STORE, para o que é guardado lá ([](jsc:operations_catalogue)). Cada uma aparece na aba Operations das duas redes, uma linha para cada busca e para cada fabricação lá.
+
+Um envio para o qual a outra rede não tem espaço tira do armazenamento só o que cabe, e diz isso. Sem espaço nenhum, nada sai, e a Operation falha e diz que o armazenamento da outra rede está cheio.
+
+Um trem que leva um gateway federa a sua rede com a da estação enquanto ele está parado na plataforma, e se separa quando parte.
 
 O IQL também envia para o outro lado o que a sua rede guarda. `MOVE ALL TO NETWORK 'MainNetwork'` envia tudo, `MOVE ALL iron_ingot TO NETWORK 'MainNetwork'` tudo de um item, e `MOVE 64 iron_ingot TO NETWORK 'MainNetwork'` essa quantidade. A rede é chamada como a aba Federated a chama. Cada item atravessa como uma Operation própria, que só tira os itens do armazenamento quando começa a atravessar e devolve o que a outra rede não tem espaço para guardar.
 
 Uma linha que cai enquanto itens a atravessam os perde, quando o servidor está ajustado para perder itens quando uma rede se divide. Quando não está, a Operation espera a linha voltar. Uma Operation cuja outra ponta não está carregada espera pelos chunks dela.
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_wan_gateway
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_wan_gateway
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_wan_gateway
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:wan_gateway
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_wan_gateway
+```
 
 ## Se algo der errado
 
@@ -94,4 +154,10 @@ Uma linha que cai enquanto itens a atravessam os perde, quando o servidor está 
 > [!PROBLEM] Um Mainframe do outro lado de uma extensão não causa conflito de rede.
 > É assim que deve ser: isso forma uma federação. Um conflito de rede só vem de dois Mainframes no mesmo lugar.
 
-> [!SEE] jsc:mainframes, jsc:expansion_cards, jsc:network_interactor
+> [!PROBLEM] Um pedido sem itens suficientes não usa a outra rede.
+> O gateway de lá decide. Ligue `fill` para a porta, no BorderLink desse gateway, para deixá-lo preencher pedidos com o estoque dele, e `craftfor` para deixá-lo fabricar para eles.
+
+> [!PROBLEM] O seu excedente não é guardado na outra rede.
+> Ligue `store` para a porta, no BorderLink desse gateway. A outra rede também precisa ter espaço para ele.
+
+> [!SEE] jsc:mainframes, jsc:expansion_cards, jsc:network_interactor, jsc:operations_catalogue

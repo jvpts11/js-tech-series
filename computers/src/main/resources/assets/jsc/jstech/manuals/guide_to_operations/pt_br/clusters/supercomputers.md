@@ -1,6 +1,7 @@
 ---
 section: clusters
 order: 62
+shows: [jsc:supercomputer_rack, jsc:supercomputer_node]
 ---
 # Supercomputadores
 
@@ -26,9 +27,9 @@ Table: Coprocessadores Integra Phi
 | Integra Phi 7290 | 1 a 4 | 72 núcleos a 1,5 GHz | 270 W |
 | Integra Phi 9000 | 1 a 6 | 96 núcleos a 1,8 GHz | 300 W |
 
-A dica de ferramenta de um Phi dá os seus slots como "Slots de supercomputador 1-2" para o Integra Phi 5100. Os nós são contados nos racks da execução, de cima para baixo, e os seis primeiros nós são os slots nominais, numerados de 1 a 6.
+A dica de ferramenta de um Phi dá os seus slots como "Slots de supercomputador 1-2" para o Integra Phi 5100. Os nós são contados nos racks da execução, de cima para baixo, e os seis primeiros nós são os slots nominais, numerados de 1 a 6. A interface pega os racks na ordem em que os encontra ao longo do cabo, o mais próximo primeiro.
 
-Cada slot dá fabricações em paralelo: o slot 1 dá 8 fabricações, o slot 2 dá 16, dobrando até o slot 6, com 256 fabricações. Juntos, os seis slots dão até 504 fabricações em paralelo. Cada slot mostra o seu estado:
+Cada slot dá fabricações em paralelo: o slot 1 dá 8 fabricações, o slot 2 dá 16 fabricações, dobrando até o slot 6, com 256 fabricações. Juntos, os seis slots dão até 504 fabricações em paralelo. Cada slot mostra o seu estado:
 
 Table: O que um slot mostra
 
@@ -39,7 +40,34 @@ Table: O que um slot mostra
 | COMPARTIMENTO DESLIGADO | A baia do nó está desligada. |
 | SEM NÓ | Nenhum nó está nesse slot. |
 
-O supercomputador fica ONLINE quando a sua interface está em uma rede e pelo menos um slot executa fabricações. Um slot executa fabricações quando o seu nó tem uma placa Phi compatível, está montado e com a baia ligada. Uma operação pode ocupar vários slots, quantos estiverem livres, e o Mainframe mostra as fabricações em uso em relação ao total.
+O supercomputador fica ONLINE quando a sua interface está em uma rede e pelo menos um slot executa fabricações. Um slot executa fabricações quando o seu nó tem uma placa Phi compatível, está montado e com a baia ligada. Uma operação pode ocupar vários slots, quantos estiverem livres, e o Mainframe mostra as fabricações em uso em relação ao total. Você lê o estado de cada slot, e se o supercomputador está ONLINE, na aba de supercomputadores do Gerenciador de Cluster ([](jsc:cluster_manager)).
+
+## Montando um supercomputador
+
+Um Rack de Supercomputador é o mesmo gabinete de um Rack de Servidores, com dois blocos de largura, três de altura e dois de profundidade, e você o coloca e monta os nós nele do mesmo jeito ([](jsc:server_racks)). Ele só aceita Nós de Supercomputador, da era dele ou de uma anterior. Um nó ocupa 2 unidades de rack, então um rack guarda quatro nós.
+
+Para montar um nó, segure-o e use-o: abre-se a Montagem de Servidor dele, onde você coloca as peças. Um Nó de Supercomputador tem lugar para duas placas de expansão, a placa Phi e uma placa de vídeo, e o Nó de Supercomputador Advanced para quatro, a placa Phi e três placas de vídeo.
+
+A parte de trás do rack só aceita o cabo de malha da era dele ou de uma anterior: nenhum cabo de dados e nenhum Cabo Periférico. O seu supercomputador encontra a rede só pela Interface HBW dele. Como um Rack de Servidores, o gabinete consome energia para os nós das baias ligadas, cada um pela sua própria fonte de alimentação ([](jsc:power_supplies)).
+
+1. Coloque os seus Racks de Supercomputador e monte neles nós já montados, cada um com uma placa Phi.
+2. Passe um único trecho de cabo de alta computação que encoste em todos os racks, na parte de trás, e ligue esse trecho a uma Interface HBW ([](jsc:hbw_interface)).
+3. Ligue a interface ao backbone da sua rede.
+4. Confira se a baia de cada nó está ligada, e abra o Gerenciador de Cluster para ver os slots.
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:supercomputer_rack
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_supercomputer_rack
+```
 
 ## Se algo der errado
 
@@ -51,5 +79,8 @@ O supercomputador fica ONLINE quando a sua interface está em uma rede e pelo me
 
 > [!PROBLEM] Um nó além do sexto não acrescenta nada.
 > Só os seis primeiros nós contam, na ordem dos racks, de cima para baixo. Coloque primeiro os que você quer.
+
+> [!PROBLEM] Um Rack de Supercomputador não se liga ao backbone.
+> Ele só aceita o cabo de alta computação. Ligue-o a uma Interface HBW com esse cabo, e a interface ao backbone ([](jsc:hbw_interface)).
 
 > [!SEE] jsc:server_racks, jsc:hbw_interface

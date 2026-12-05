@@ -2,6 +2,7 @@
 section: peripherals
 order: 72
 icon: jsc:dock_station
+shows: [jsc:dock_station]
 ---
 # The Dock Station
 
@@ -13,6 +14,8 @@ The Dock Station reads storage disks and Universal Serial Bus (USB) flash drives
 
 > [!DEFINE] Bay
 > A tray of the Dock Station that takes one disk of one size.
+
+When you place the Dock, its front, with the bays and the port, turns to face you, and its cable plugs into the middle of its back. It takes no energy cable of its own.
 
 Table: The bays and the port
 
@@ -51,6 +54,15 @@ Table: Part of the window
 > The short name a computer gives a drive or a docked disk, so that programs can find it.
 
 The computer sees each disk in the Dock as an external drive, and it can open and copy to it. The Dock works only while a computer is linked to it.
+
+## How to make it
+
+The bench of an era assembles it ([](jsc:electronics_workbench)). This is the Standard recipe; each other era's version has a recipe of its own.
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:dock_station
+```
 
 ## If something goes wrong
 

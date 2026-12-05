@@ -18,6 +18,7 @@ import dev.jstech.computers.os.disk.DiskSnapshots;
 import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.disk.PartitionScheme;
 import dev.jstech.computers.os.disk.PartitionTable;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
@@ -256,14 +257,13 @@ public final class OsDisks {
          * A graphical desktop OS lays down the Windows-like system folder skeleton on first install
          * (Program Files, Windows, Users\Public\Desktop, ...). Terminal/network OSes get nothing.
          */
-        final List<String> systemDirs = SystemLayout.directoriesFor(def, OsRegistry.getKernel(def.kernelId()));
+        final List<String> systemDirs = SystemLayout.directoriesFor(def, OsRegistry.kernelOf(def));
         if (!systemDirs.isEmpty()) {
-            FilesystemContents fs = updated.getOrDefault(
-                    ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+            FilesystemContents fs = DiskFiles.of(updated);
             for (final String d : systemDirs) {
                 fs = fs.withDir(d);
             }
-            updated.set(ComputingComponents.FILESYSTEM.get(), fs);
+            DiskFiles.set(updated, fs);
         }
         writeLoader(updated, def);
         shipPackages(updated, def);
@@ -281,16 +281,16 @@ public final class OsDisks {
         if (system == null) {
             return;
         }
-        FilesystemContents fs = disk.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY)
-                .withDir(system.folder());
+        FilesystemContents fs = DiskFiles.of(disk).withDir(system.folder());
         for (final Map.Entry<String, String> file : system.files().entrySet()) {
             final String path = system.folder() + "/" + file.getKey();
             for (int slash = path.indexOf('/'); slash > 0; slash = path.indexOf('/', slash + 1)) {
                 fs = fs.withDir(path.substring(0, slash));
             }
-            fs = fs.with(new StoredFile(path, FileType.ofPath(path), file.getValue()));
+            // A boot sector or a setup's file is kept as what it holds, as the build that made it kept it.
+            fs = fs.with(new StoredFile(path, FileType.madeAs(path, file.getValue()), file.getValue()));
         }
-        disk.set(ComputingComponents.FILESYSTEM.get(), fs);
+        DiskFiles.set(disk, fs);
     }
 
     /**
@@ -333,11 +333,11 @@ public final class OsDisks {
         if (loader.isEmpty()) {
             return;
         }
-        FilesystemContents fs = disk.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        FilesystemContents fs = DiskFiles.of(disk);
         if (!folder.isEmpty()) {
             fs = fs.withDir(folder);
         }
-        disk.set(ComputingComponents.FILESYSTEM.get(), fs);
+        DiskFiles.set(disk, fs);
         // A family with a tree of its own has its loader in it (SystemTree), generated and deletable as the rest.
         if (!SystemTree.essential(def.platform(), QuinceFamily.classic(def.familyRank())).isEmpty()) {
             return;
@@ -375,7 +375,7 @@ public final class OsDisks {
          * disk is a first meeting again, which is what a format means.
          */
         updated.remove(ComputingComponents.DISK_SYSTEMS.get());
-        updated.remove(ComputingComponents.FILESYSTEM.get());
+        DiskFiles.clear(updated);
         DriveVolumes.erase(updated);
         updated.remove(ComputingComponents.DISK_PUBLIC_PERMILLE.get());
         // The console (history, installed programs, a setup half done) lived on the systems just erased; left on

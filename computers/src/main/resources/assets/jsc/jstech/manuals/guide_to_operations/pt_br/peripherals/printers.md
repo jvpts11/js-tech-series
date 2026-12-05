@@ -2,6 +2,7 @@
 section: peripherals
 order: 73
 icon: jsc:printer
+shows: [jsc:printer]
 covers_family: jsc:printers
 ---
 # Impressoras
@@ -23,6 +24,17 @@ Table: As impressoras
 A dica da impressora e a caixa de diálogo de impressão informam quais impressoras imprimem em preto e branco: "Imprime em preto e branco" ou "Imprime em cores". A caixa de diálogo também mostra a palavra Mono ou Color ao lado do nome da impressora.
 
 A FX-80 desenha em pontos pretos, uma passagem a cada oito linhas. A DeskJot deixa faixas de cor, e a FotoSmart imprime as mesmas tintas em pontos mais finos. A LaserJot usa toner, e a EcoTonk imprime a imagem exatamente como ela é.
+
+Uma impressora vira a frente para você quando você a coloca, e o cabo dela se conecta no meio da parte de trás; ou você a encosta no computador. Ela não recebe cabo de energia próprio. Clique na impressora com a mão vazia, ou com qualquer coisa que não seja papel ou um mapa vazio, para abrir a janela dela.
+
+## Imprimindo a partir de um programa
+
+O Editor, o Paint e o Exceed têm cada um um botão Imprimir, e no Editor e no Paint, Ctrl+P faz o mesmo. A janela Imprimir se abre sobre o programa:
+
+1. Escolha uma impressora na lista das impressoras ligadas ao computador. A janela mostra o status dela, onde ela está e o papel na bandeja.
+2. Em Intervalo de páginas, deixe Todas, ou escolha Páginas e informe a primeira e a última página.
+3. Defina as Cópias e a Orientação: Retrato ou Paisagem.
+4. Aperte Imprimir. Antes de enviar qualquer coisa, a janela diz quantas folhas o documento usa da bandeja.
 
 ## Quanto tempo uma página leva
 
@@ -93,6 +105,35 @@ Um arquivo .map, que um scanner lê de um mapa ([](jsc:scanners)), imprime num m
 
 Livros são impressos só pela Impressora de Grande Escala, uma máquina à parte ([](jsc:large_scale_printer)).
 
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_printer
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_printer
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_printer
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:printer
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_printer
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] Nada sai.
@@ -100,6 +141,9 @@ Livros são impressos só pela Impressora de Grande Escala, uma máquina à part
 
 > [!PROBLEM] Nenhuma impressora está ligada a este computador.
 > Conecte a impressora ao computador com um cabo periférico ([](jsc:peripheral_cables)).
+
+> [!PROBLEM] O jogo diz "A bandeja de papel está cheia".
+> A bandeja não aceita mais. Imprima até ela esvaziar, ou tire papel pela janela da impressora: shift-clique nele para movê-lo para o seu inventário.
 
 > [!PROBLEM] A impressora diz que não pode aceitar mais documentos: a fila dela está cheia.
 > Espere a fila esvaziar, ou cancele a tarefa com CANCELAR JOB.

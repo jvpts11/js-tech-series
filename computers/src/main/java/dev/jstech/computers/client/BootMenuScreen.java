@@ -155,10 +155,10 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
             loaderKey(keyCode);
             return true;
         }
+        // The bar stops at the first entry and at the last, as GRUB's and the systems' own managers do: it never wraps.
         switch (keyCode) {
-            case InputConstants.KEY_UP -> this.at = (this.at - 1 + this.menu.entries().size())
-                    % this.menu.entries().size();
-            case InputConstants.KEY_DOWN -> this.at = (this.at + 1) % this.menu.entries().size();
+            case InputConstants.KEY_UP -> this.at = Math.max(0, this.at - 1);
+            case InputConstants.KEY_DOWN -> this.at = Math.min(this.menu.entries().size() - 1, this.at + 1);
             case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> choose();
             default -> { }
         }

@@ -2,6 +2,7 @@
 section: buses_and_eras
 order: 124
 icon: jsc:import_bus
+shows: [jsc:import_bus, jsc:export_bus]
 covers_family: jsc:buses
 ---
 # Barramentos
@@ -45,6 +46,8 @@ Se você apontar para o baú ou a máquina, o barramento procura primeiro um cab
 
 Um barramento só se instala em um cabo de acesso ou de backbone da sua própria era ou de uma anterior ([](jsc:data_cables), [](jsc:eras)). Em qualquer outro cabo, ele não encaixa. Uma face que já tem uma peça, ou que um fio atravessa, não aceita barramento, e nada acontece.
 
+Para tirar um barramento, agache e use uma chave inglesa nele, como a Chave Inglesa Básica. O barramento volta para o seu inventário, e o cabo fica.
+
 ## Quando um barramento se move
 
 Um barramento só se move quando todos os requisitos desta tabela valem. Confira-os na janela do barramento quando um barramento fica parado.
@@ -63,6 +66,35 @@ Table: O que um barramento precisa antes de se mover
 > Uma regra que um barramento verifica antes de se mover, como uma contagem de estoque ou uma hora do dia.
 
 Um barramento que moveu algo nos últimos 60 ticks, ou seja, 3 segundos, mostra um modelo ocupado no seu cabo, e esse modelo pisca.
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_import_bus
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_import_bus
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_import_bus
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:import_bus
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_import_bus
+```
 
 ## Se algo der errado
 

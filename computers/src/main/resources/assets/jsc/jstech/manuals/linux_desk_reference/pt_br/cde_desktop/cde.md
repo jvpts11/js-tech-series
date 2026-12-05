@@ -37,6 +37,13 @@ Cada janela tem uma barra de título no estilo Motif. O botão à sua esquerda a
 
 Para instalar a CDE, use o formulário do seu sistema em [](jsc:install_a_desktop). No Debian e no Ubuntu, é apt install cde.
 
+## O Gerenciador de Arquivos
+
+O Gerenciador de Arquivos do CDE tem uma barra de menus, com Arquivo, Selecionado, Exibir e Ajuda, e nenhuma barra de ferramentas de botões. No lugar da barra de ferramentas, um caminho de ícones mostra as pastas da raiz até a que você está, cada uma como um pequeno ícone de pasta em que você pode clicar. Embaixo dele, Pasta atual: mostra o caminho como um campo em que você pode digitar. Arquivo cria uma Nova pasta ou um Novo arquivo, vai para a pasta pessoal, para cima ou para um caminho, abre um Terminal, e tem Abrir disquete e Abrir CD-ROM, que ficam apagados quando o computador não tem essa unidade. Selecionado abre, renomeia, copia, recorta e cola o que você escolheu, e Pôr na lixeira o remove. Exibir pode Mostrar objetos ocultos, os arquivos que começam com um ponto.
+
+O Gerenciador de Arquivos começa em ícones. A linha de mensagem diz quantos itens a pasta tem e quantos estão ocultos, e diz quanto do disco está disponível. Na raiz, cada disco aparece como uma pasta com o nome do disco, como cdrom ou floppy, que é como o CDE os monta sob a raiz.
+
+
 ## Se algo der errado
 
 > [!PROBLEM] Você procura um Menu Iniciar, e não há nenhum.

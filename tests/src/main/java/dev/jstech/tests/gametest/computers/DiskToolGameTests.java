@@ -13,12 +13,21 @@ import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.machine.DiskTools;
+import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.disk.DiskCommand;
+import dev.jstech.computers.os.disk.DiskLayout;
 import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.disk.DiskReport;
+import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.disk.PartitionScheme;
+import dev.jstech.computers.os.disk.PartitionTable;
+import dev.jstech.computers.os.install.DiskChoices;
+import dev.jstech.computers.os.install.InstallPlan;
+import dev.jstech.computers.os.install.InstallerFlow;
+import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -31,6 +40,7 @@ import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.util.Sizes;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TerminalAt;
 import dev.jstech.tests.testkit.computers.TestCli;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
@@ -150,6 +160,85 @@ public final class DiskToolGameTests {
                 .thenSucceed();
     }
 
+    /*
+     * A volume keeps its letter when a partition is made on the system's disk, as Frames remembers its mounted devices;
+     * diskpart lists every volume at its letter and selects one.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void letters_stayWhenAPartitionIsMade_andDiskpartListsVolumes(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = withSecondDisk(helper, FRAMES_10);
+        helper.startSequence()
+                .thenExecute(() -> {
+                    final String second = DriveTable.placeOf(1, 1);
+                    helper.assertTrue(Character.valueOf('D').equals(DriveTable.volumeLetters(pc).get(second)),
+                            "the second disk is D:; got " + DriveTable.volumeLetters(pc));
+                    final ItemStack disk = pc.diskInSlot(0);
+                    final DiskLayout layout = DiskPartitions.layout(disk);
+                    final int system = DiskPartitions.written(disk) ? DiskPartitions.table(disk).open()
+                            : layout.partitions().getFirst().number();
+                    final DiskLayout shrunk = layout.resize(system, layout.find(system).sizeMb() / 2, false, 0L)
+                            .layout();
+                    final DiskLayout.FreeSpace gap = shrunk.free().getLast();
+                    DiskPartitions.relayout(disk, shrunk.create(gap.startMb(), gap.sizeMb(), FileSystemType.NTFS,
+                            PartitionRole.DATA).layout());
+                    helper.assertTrue(Character.valueOf('D').equals(DriveTable.volumeLetters(pc).get(second)),
+                            "a partition made on the first disk leaves the second D:; got "
+                                    + DriveTable.volumeLetters(pc));
+                    final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
+                    final ITtyProcess diskpart = CliCommands.shellFor(cli, 80).run("diskpart", cli).started();
+                    final List<String> said = new ArrayList<>();
+                    final ITtySink sink = new ITtySink() {
+                        @Override
+                        public void line(final CliLine line) {
+                            said.add(line.text());
+                        }
+
+                        @Override
+                        public void redraw(final CliLine line) {
+                            said.add(line.text());
+                        }
+                    };
+                    diskpart.begin(0L);
+                    diskpart.advance(0L, sink);
+                    diskpart.answer("list volume", 1L, sink);
+                    diskpart.answer("select volume 0", 2L, sink);
+                    diskpart.answer("detail volume", 3L, sink);
+                    final String all = String.join("\n", said);
+                    helper.assertTrue(all.contains("Volume ###") && all.contains(" D  "),
+                            "list volume needs no disk and shows the letters: " + all);
+                    helper.assertTrue(all.contains("Volume 0 is the selected volume.")
+                            && all.contains("Volume Capacity"), "and a volume is selected and detailed: " + all);
+                })
+                .thenSucceed();
+    }
+
+    /* At Frames' prompt dir takes a wildcard and a file's name, and rd /s /q takes a folder with what is in it. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void dosPrompt_dirTakesWildcardsAndFiles_andRdTakesATree(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = withSecondDisk(helper, FRAMES_10);
+        helper.startSequence()
+                .thenExecute(() -> {
+                    final ServerCliComputer cli = new ServerCliComputer(pc, helper.getLevel());
+                    cli.writeFile("a.txt", "one");
+                    helper.assertTrue(cli.writeFile("b.csv", "two").ok(), "a second file, of another kind");
+                    cli.makeDir("x");
+                    cli.makeDir("x\\y");
+                    cli.writeFile("x\\y\\z.txt", "three");
+                    final TerminalAt term = new TerminalAt(pc, helper.getLevel());
+                    final String texts = term.type("dir *.txt");
+                    helper.assertTrue(texts.contains("a.txt") && !texts.contains("b.csv"),
+                            "dir *.txt lists the text files alone: " + texts);
+                    final String one = term.type("dir b.csv");
+                    helper.assertTrue(one.contains("b.csv") && !one.contains("File Not Found"),
+                            "dir of one file lists it: " + one);
+                    term.type("rd /s /q x");
+                    helper.assertTrue(cli.listDisk("").entries().stream()
+                                    .noneMatch(entry -> entry.name().equalsIgnoreCase("x")),
+                            "rd /s /q takes the folder with what is in it");
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void startup_choosesOnlyAVolumeWithASystemAndStartsFromItsDisk(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = withSecondDisk(helper, FRAMES_10);
@@ -200,6 +289,86 @@ public final class DiskToolGameTests {
                                     + " of " + size + ", the file taking " + held);
                 })
                 .thenSucceed();
+    }
+
+    /* Under UEFI, Setup's New on an empty disk of the old table makes it GPT, the 512 MB EFI system partition first. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void setupNew_underUefiOnAnEmptyMbrDisk_makesTheEfiPartitionFirst(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = withSecondDisk(helper, FRAMES_10);
+        final ItemStack second = pc.diskInSlot(1);
+        DiskPartitions.write(second, new PartitionTable(DiskLayout.empty(PartitionScheme.MBR,
+                DiskPartitions.layout(second).diskMb()), List.of(), 0));
+        final InstallerFlow flow = Installers.beginning(pc, helper.getLevel(), OsRegistry.getOs(FRAMES_10), 1.0);
+        helper.assertTrue(flow.facts().scheme() == PartitionScheme.GPT, "a Standard machine starts under UEFI");
+        final long start = DiskPartitions.layout(pc.diskInSlot(1)).free().getFirst().startMb();
+        helper.assertTrue(Installers.newPartition(pc, flow, 1, start, 0L),
+                "New makes a partition on the empty disk");
+        final DiskLayout now = DiskPartitions.layout(pc.diskInSlot(1));
+        helper.assertTrue(now.scheme() == PartitionScheme.GPT && now.partitions().size() == 2
+                        && now.partitions().getFirst().role() == PartitionRole.EFI
+                        && now.partitions().getFirst().sizeMb() == InstallPlan.EFI_MB,
+                "the disk is GPT, the EFI system partition first and the system's after it; got " + now);
+        helper.succeed();
+    }
+
+    /*
+     * Setup's New with a size typed into its box makes the system's partition that size, after the EFI system
+     * partition, and leaves the rest of the disk free for another New.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void setupNew_withASize_makesThePartitionThatSize(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = withSecondDisk(helper, FRAMES_10);
+        final ItemStack second = pc.diskInSlot(1);
+        final long diskMb = DiskPartitions.layout(second).diskMb();
+        DiskPartitions.write(second, new PartitionTable(DiskLayout.empty(PartitionScheme.MBR, diskMb), List.of(),
+                0));
+        final InstallerFlow flow = Installers.beginning(pc, helper.getLevel(), OsRegistry.getOs(FRAMES_10), 1.0);
+        final long asked = Math.min(4_096L, (diskMb - InstallPlan.EFI_MB) / 2);
+        final long start = DiskPartitions.layout(pc.diskInSlot(1)).free().getFirst().startMb();
+        helper.assertTrue(Installers.newPartition(pc, flow, 1, start, asked), "New makes a partition of the size");
+        final DiskLayout now = DiskPartitions.layout(pc.diskInSlot(1));
+        helper.assertTrue(now.partitions().size() == 2 && now.partitions().getLast().sizeMb() == asked,
+                "the system's partition is the " + asked + " MB asked for; got " + now);
+        helper.assertTrue(!now.free().isEmpty(), "and the rest of the disk is left free; got " + now);
+        helper.succeed();
+    }
+
+    /*
+     * Two systems on one disk each keep their own console: opening the other's partition never writes this one's over
+     * it, and coming back finds what was installed here still installed.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void twoSystemsOnOneDisk_eachKeepsWhatWasInstalledOnIt(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = withSecondDisk(helper, FRAMES_10);
+        final ItemStack disk = pc.diskInSlot(0);
+        final DiskLayout layout = DiskPartitions.layout(disk);
+        final int system = DiskPartitions.written(disk) ? DiskPartitions.table(disk).open()
+                : layout.partitions().getFirst().number();
+        final DiskLayout.Change shrunk = layout.resize(system, layout.find(system).sizeMb() / 2, false, 0L);
+        helper.assertTrue(shrunk.ok(), "the system's partition shrinks: " + shrunk.refusal());
+        final DiskLayout.FreeSpace gap = shrunk.layout().free().getLast();
+        final DiskLayout.Change two = shrunk.layout().create(gap.startMb(), gap.sizeMb(), FileSystemType.FAT32,
+                PartitionRole.DATA);
+        helper.assertTrue(two.ok(), "a second partition is made: " + two.refusal());
+        DiskPartitions.relayout(disk, two.layout());
+        helper.assertTrue(pc.console().install("jsc:ark"), "a program is installed on the system open now");
+        pc.setChanged();
+        pc.setBootOnce(0, two.number(), null);
+        helper.assertTrue(!pc.console().isInstalled("jsc:ark"), "the other partition's console is its own");
+        pc.setBootOnce(0, system, null);
+        helper.assertTrue(pc.console().isInstalled("jsc:ark"), "and the first system still has what it installed");
+        helper.succeed();
+    }
+
+    /* Ubuntu's guided page opens on installing beside the system a disk holds, never on erasing it. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void ubuntuSetup_opensOnInstallingAlongsideTheSystemADiskHolds(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = withSecondDisk(helper, FRAMES_10);
+        final InstallerFlow flow = Installers.beginning(pc, helper.getLevel(), OsRegistry.getOs(UBUNTU), 1.0);
+        helper.assertTrue(DiskChoices.ubuntuChosen(flow) == DiskChoices.Option.Kind.ALONGSIDE && flow.targetSlot() == 0,
+                "it starts beside Frames on disk 0; got " + DiskChoices.ubuntuChosen(flow) + " on disk "
+                        + flow.targetSlot());
+        helper.succeed();
     }
 
     private static PersonalComputerBlockEntity withSecondDisk(final GameTestHelper helper,

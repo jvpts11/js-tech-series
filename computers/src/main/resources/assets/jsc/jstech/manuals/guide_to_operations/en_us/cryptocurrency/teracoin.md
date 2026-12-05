@@ -16,7 +16,7 @@ Teracoin, TRC for short, is the cryptocurrency of the world: one chain of blocks
 > [!DEFINE] Crypto Wallet
 > Blockwright's program that makes wallets, shows their balance and their history, sends TRC and prints with them.
 
-Install the Crypto Wallet on a computer of the Transition or later. The first time you open it, it offers to make a wallet: give it a name, and it saves the wallet's file in the Wallets folder of the computer's documents. With a USB stick in the computer, tick the box to save a copy on it as well.
+Install the Crypto Wallet on a computer of the Transition or later, as you install any program ([](jsc:programs)). It needs a system with a desktop, so it does not run on MC-DOS or MC-NET. The first time you open it, it offers to make a wallet: give it a name, and it saves the wallet's file in the Wallets folder of the computer's documents. With a USB stick in the computer, tick the box to save a copy on it as well.
 
 The coins live on the chain, at the wallet's address, not in its file. Copying the file copies the access, not the coins: whoever has a copy spends the same balance. Lose every copy and the TRC are gone for good, so keep a copy somewhere safe.
 
@@ -45,5 +45,8 @@ A block comes about every ten minutes. Each second, each miner's chance of findi
 
 > [!PROBLEM] A send waits a long time.
 > It waits for the next block. When none comes for ten minutes, it goes through on its own.
+
+> [!PROBLEM] The Crypto Wallet will not install.
+> It needs a computer of the Transition or a later era, running a system with a desktop. Install it on Frames, Linux, a BSD, UNIX or a Quince system, not on MC-DOS or MC-NET.
 
 > [!SEE] jsc:mining, jsc:mining_pools, jsc:printers_3d

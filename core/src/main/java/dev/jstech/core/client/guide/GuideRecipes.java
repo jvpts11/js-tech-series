@@ -45,8 +45,9 @@ import net.neoforged.neoforge.common.crafting.SizedIngredient;
 public final class GuideRecipes {
 
     private final Map<String, List<View>> read = new HashMap<>();
+    private final Map<String, List<Line>> laid = new HashMap<>();
 
-    /** The most inputs a row shows; a recipe of more shows its first ones. */
+    /** The most inputs a page's row holds; a recipe of more goes on in the rows under it. */
     public static final int MOST_INPUTS = 5;
 
     /* The blocks of the game's own that work its recipe types, named as what works their recipes. */
@@ -58,6 +59,14 @@ public final class GuideRecipes {
     /** The recipes of that type, making that item when one is named, in the order of their ids. */
     public List<View> of(final String type, final String output) {
         return this.read.computeIfAbsent(type + "|" + output, key -> load(type, output));
+    }
+
+    /**
+     * The rows a manual's page draws those recipes in: a recipe of more inputs than a row holds goes on in the row
+     * under it, its arrow and what it makes on its last row, so the page shows every input it takes.
+     */
+    public List<Line> lines(final String type, final String output) {
+        return this.laid.computeIfAbsent(type + "|" + output, key -> linesOf(this.of(type, output)));
     }
 
     /** The recipes as a search reads them: the names of what each makes and takes, and of what works it. */
@@ -111,9 +120,6 @@ public final class GuideRecipes {
         if (recipe instanceof ProcessingRecipe processing) {
             final List<List<ItemStack>> inputs = new ArrayList<>();
             for (final SizedIngredient input : processing.inputs()) {
-                if (inputs.size() >= MOST_INPUTS) {
-                    break;
-                }
                 inputs.add(Arrays.asList(input.getItems()));
             }
             final Component energy = processing.energyPerTick() <= 0 ? Component.empty()
@@ -124,8 +130,8 @@ public final class GuideRecipes {
         }
         final List<List<ItemStack>> inputs = new ArrayList<>();
         for (final Ingredient ingredient : recipe.getIngredients()) {
-            if (!ingredient.isEmpty() && inputs.size() < MOST_INPUTS) {
-                inputs.add(Arrays.asList(ingredient.getItems()));
+            if (!ingredient.isEmpty()) {
+                counted(inputs, ingredient.getItems());
             }
         }
         final Component time = recipe instanceof AbstractCookingRecipe cooking
@@ -134,6 +140,61 @@ public final class GuideRecipes {
                 : Component.empty();
         final boolean locked = recipe instanceof IKnowledgeGated gated && !KnowledgeGate.openHere(gated.knowledge());
         return new View(inputs, List.of(recipe.getResultItem(registries)), time, Component.empty(), locked, kind);
+    }
+
+    /*
+     * Adds one slot of a grid's recipe: a slot holding the same as one before it adds one to that input's count, as
+     * four ingots in a grid are four of one input, which is how a reader counts what to gather. The choices are
+     * copied, since an ingredient hands out the stacks it keeps.
+     */
+    private static void counted(final List<List<ItemStack>> inputs, final ItemStack[] choices) {
+        for (int i = 0; i < inputs.size(); i++) {
+            final List<ItemStack> had = inputs.get(i);
+            if (sameChoices(had, choices)) {
+                inputs.set(i, had.stream().map(stack -> stack.copyWithCount(stack.getCount() + 1)).toList());
+                return;
+            }
+        }
+        inputs.add(Arrays.stream(choices).map(ItemStack::copy).toList());
+    }
+
+    private static boolean sameChoices(final List<ItemStack> had, final ItemStack[] choices) {
+        if (had.size() != choices.length) {
+            return false;
+        }
+        for (int i = 0; i < choices.length; i++) {
+            if (!ItemStack.isSameItemSameComponents(had.get(i), choices[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /* Each recipe in as many rows as its inputs need, a row at the least. */
+    private static List<Line> linesOf(final List<View> views) {
+        final List<Line> lines = new ArrayList<>();
+        for (final View view : views) {
+            final int count = view.inputs().size();
+            int from = 0;
+            do {
+                final int to = Math.min(count, from + MOST_INPUTS);
+                lines.add(new Line(view, from, to, to >= count));
+                from = to;
+            } while (from < count);
+        }
+        return lines;
+    }
+
+    /**
+     * One row of a page's recipes: the inputs of {@code view} from {@code from} up to {@code to}, and, on the
+     * recipe's {@code last} row, its arrow and what it makes.
+     */
+    public record Line(View view, int from, int to, boolean last) {
+
+        /** The inputs this row shows. */
+        public List<List<ItemStack>> inputs() {
+            return this.view.inputs().subList(this.from, this.to);
+        }
     }
 
     /**

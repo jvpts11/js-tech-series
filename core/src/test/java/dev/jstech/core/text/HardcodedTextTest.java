@@ -155,10 +155,27 @@ class HardcodedTextTest {
             data(COMPUTERS + "client/os/CodeWorkspace.java", 2, "lines of code a stub is written with"),
             data(COMPUTERS + "client/os/DeskFiles.java", 1, PRODUCTS),
             data(COMPUTERS + "client/os/FilesApp.java", 1, PRODUCTS),
-            data(COMPUTERS + "client/os/ExposureApp.java", 1, COMMANDS),
+            data(COMPUTERS + "client/os/ExposureApp.java", 4, COMMANDS + ", and the folder a build goes into"),
             data(COMPUTERS + "client/os/VirtualStudioApp.java", 3, "the studio's own name"),
-            data(COMPUTERS + "client/os/VirtualStudioBuild.java", 3, COMMANDS),
-            data(COMPUTERS + "client/os/VirtualStudioCodeApp.java", 7, COMMANDS + "; and the editor's own name"),
+            data(COMPUTERS + "client/os/VirtualStudioBuild.java", 5, COMMANDS),
+            data(COMPUTERS + "client/os/VirtualStudioCodeApp.java", 8, COMMANDS + "; and the editor's own name"),
+            data(COMPUTERS + "client/os/VirtualStudioLoader.java", 1, FILES),
+            data(COMPUTERS + "machine/ExternalCalls.java", 2, "the names of other mods, which are names in every"
+                    + " language"),
+            data(COMPUTERS + "machine/KernelHooks.java", 6, "the keys of a PC's keyboard, row by row, as its key"
+                    + " codes number them"),
+            data(COMPUTERS + "machine/MachineListing.java", 1, FILES),
+            data(COMPUTERS + "machine/SystemImage.java", 1, FILES),
+            data(COMPUTERS + "os/SystemdUnits.java", 2, "what systemd says of a unit, its description as the unit's"
+                    + " file writes it"),
+            data(COMPUTERS + "os/edit/project/SystemPartsTemplate.java", 16, "the source files a new system starts"
+                    + " with"),
+            data(COMPUTERS + "program/cli/SwapCommands.java", 6, "swapctl's columns, in its own words"),
+            data(COMPUTERS + "program/cli/SystemPartsBuild.java", 1, FILES),
+            data(COMPUTERS + "program/cli/SystemdCommands.java", 12, "systemctl's columns and the states of a unit,"
+                    + " in its own words"),
+            data(COMPUTERS + "sigma/KernelPrelude.java", 2, "the library a kernel is built with, in the language's"
+                    + " own code"),
             data(COMPUTERS + "audio/SoundfoundryPlaylists.java", 1,
                     FILES + ": the liked songs' playlist, whose name is translated where it is shown"),
             data(COMPUTERS + "audio/SoundfoundryCovers.java", 1,
@@ -208,15 +225,15 @@ class HardcodedTextTest {
             data(COMPUTERS + "os/crash/Debugger.java", 5, "the kernel debugger's commands and what it answers: no"
                     + " debugger ever answered in anything but its own words"),
             data(COMPUTERS + "os/install/OpenBsdInstall.java", 1, PRODUCTS),
-            data(COMPUTERS + "program/cli/OpenBsdCommands.java", 13, "what OpenBSD's tools print: rc's (ok), the line"
-                    + " syspatch fetches with, and pf's rules and counters: no OpenBSD tool ever printed in anything"
-                    + " but its own words"),
-            data(COMPUTERS + "program/cli/DiskToolCommands.java", 17, "what the disk tools print, lsblk's and gpart's"
+            data(COMPUTERS + "program/cli/OpenBsdCommands.java", 26, "what OpenBSD's tools print: rc's (ok), the line"
+                    + " syspatch fetches with, pf's rules and counters, doas's rule, and netstat's and bioctl's"
+                    + " columns: no OpenBSD tool ever printed in anything but its own words"),
+            data(COMPUTERS + "program/cli/DiskToolCommands.java", 19, "what the disk tools print, lsblk's and gpart's"
                     + " columns, OpenBSD's fdisk and disklabel, and mke2fs's banner: no such tool ever printed in"
                     + " anything but its own words"),
             data(COMPUTERS + "program/cli/DiskToolLines.java", 14, "the names of partition types as fdisk prints"
                     + " them, the same in every language"),
-            data(COMPUTERS + "program/cli/DiskpartProcess.java", 3, "diskpart's columns and its progress line, in"
+            data(COMPUTERS + "program/cli/DiskpartProcess.java", 4, "diskpart's columns and its progress line, in"
                     + " its own words"),
             data(COMPUTERS + "program/cli/DosFdiskProcess.java", 2, "the partition types FDISK lists, in its own"
                     + " words"),
@@ -242,7 +259,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "wireless/WirelessStandard.java", 2,
                     "the names of the Wi-Fi standards, which are names in every language"),
             data(COMPUTERS + "os/edit/NanoWords.java", 1, "an editor's name and version on its title row"),
-            data(COMPUTERS + "os/edit/project/ProjectTemplate.java", 6, "the source files a new project starts with"),
+            data(COMPUTERS + "os/edit/project/ProjectTemplate.java", 11, "the source files a new project starts with"),
             data(COMPUTERS + "os/fs/InstallerLayout.java", 29, FILES),
             data(COMPUTERS + "os/fs/McDosTree.java", 7, FILES),
             data(COMPUTERS + "os/fs/ProgramFilesProjection.java", 13, FILES),
@@ -251,7 +268,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "os/fs/TrashFolder.java", 1, FILES),
             data(COMPUTERS + "wireless/NetworkWifi.java", 2,
                     "the name a network's Wi-Fi goes by until its players name it, as a router's own does"),
-            data(COMPUTERS + "program/KnotRepository.java", 1, "a revision's message as the repository stores it"),
+            data(COMPUTERS + "program/KnotRepository.java", 2, "a revision's message as the repository stores it"),
             data(COMPUTERS + "program/cli/ConsoleGreeting.java", 8, PRODUCTS
                     + ", and the pattern of the date a login line gives"),
             data(COMPUTERS + "program/cli/DeviceCommands.java", 19,
@@ -259,7 +276,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "program/cli/ICliFiles.java", 1, COMMANDS),
             data(COMPUTERS + "program/cli/ICliProcesses.java", 2, COMMANDS),
             data(COMPUTERS + "program/cli/ICliRemote.java", 2, COMMANDS),
-            data(COMPUTERS + "program/cli/MachineFacts.java", 4, COMMANDS),
+            data(COMPUTERS + "program/cli/MachineFacts.java", 5, COMMANDS),
             data(COMPUTERS + "program/cli/interac/InteracCommand.java", 2, COMMANDS),
             data(COMPUTERS + "program/cli/ScreenfetchLogos.java", 26, "logos drawn in characters"),
             data(COMPUTERS + "sigma/LanguageLevel.java", 1, PRODUCTS),
@@ -268,9 +285,9 @@ class HardcodedTextTest {
             data("space/src/main/java/dev/jstech/space/api/RocketKit.java", 5, "what is wrong with a rocket kit, in"
                     + " the error its data pack's file or its declaration is refused with, which its maker reads in"
                     + " the log"),
-            data(COMPUTERS + "sigma/edit/SigmaCompletions.java", 2,
+            data(COMPUTERS + "sigma/edit/SigmaCompletions.java", 3,
                     "the marks for who declares a candidate, which are never drawn"),
-            data(COMPUTERS + "sigma/sem/BareFunctions.java", 49, SIGNATURES),
+            data(COMPUTERS + "sigma/sem/BareFunctions.java", 69, SIGNATURES),
             data(COMPUTERS + "sigma/SigmaVersions.java", 21, SIGNATURES + ", keyed by the version they came in"),
             data(COMPUTERS + "vm/program/NumberFunctions.java", 4, SIGNATURES),
             data(COMPUTERS + "vm/system/SystemApi.java", 1, SIGNATURES),

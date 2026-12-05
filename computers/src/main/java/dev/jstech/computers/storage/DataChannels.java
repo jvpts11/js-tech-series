@@ -10,6 +10,7 @@ package dev.jstech.computers.storage;
 import dev.jstech.core.chemical.ChemicalBridges;
 import dev.jstech.core.matter.IMatterHandler;
 import dev.jstech.core.matter.MatterCapabilities;
+import dev.jstech.core.util.Loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -74,9 +75,16 @@ public final class DataChannels {
         }
     }
 
-    /** Every channel the block at {@code pos} offers on {@code side}, keyed by kind; absent kinds are omitted. */
+    /**
+     * Every channel the block at {@code pos} offers on {@code side}, keyed by kind; absent kinds are omitted, and a
+     * block whose chunk is not loaded now offers none. Finding the chunk loaded also puts it where the game looks
+     * first, so every kind's lookup reads it at once instead of leaving a ticket on it for the next tick to clear.
+     */
     public static Map<StorageKey.Kind, IDataChannel> resolve(final Level level, final BlockPos pos, @Nullable final Direction side) {
         final Map<StorageKey.Kind, IDataChannel> channels = new EnumMap<>(StorageKey.Kind.class);
+        if (!Loaded.at(level, pos)) {
+            return channels;
+        }
         for (final Map.Entry<StorageKey.Kind, IResolver> entry : RESOLVERS.entrySet()) {
             final IDataChannel channel = entry.getValue().resolve(level, pos, side);
             if (channel != null) {

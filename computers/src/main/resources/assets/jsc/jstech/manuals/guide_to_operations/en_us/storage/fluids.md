@@ -23,6 +23,13 @@ Table: Containers and the network
 
 Taking fluid out works the other way. A bucket is filled only with a full bucket's worth. Any fluid the network could not take goes back into the container.
 
+You do both by hand in the Network program ([](jsc:network_interactor)):
+
+1. To put fluid in, pick the full bucket or tank up on your cursor and click the grid of items with it. Its fluid goes in, and the emptied container comes back to you.
+2. To take fluid out, pick an empty bucket or tank up on your cursor and right-click the fluid's entry in the grid.
+
+A shift-click on a bucket in your inventory stores the bucket itself, as an item with its fluid inside, not the fluid.
+
 ## Gases
 
 The gases of J's Core, the chlorine of an Electrolytic Cell or the nitrogen of an Air Separation Unit, are kept the same way, in millibuckets. A Gas Cylinder carries one by hand ([](jscore:gas_cylinder)). Put a full one into the network and its gas goes in. A full one also names its gas wherever you choose a thing, in a bus's filter or on a Pattern Studio cell, as a bucket names its fluid.
@@ -44,5 +51,8 @@ Chemicals take room in millibuckets, like a fluid. They need Mekanism: install i
 
 > [!PROBLEM] No chemical shows in the network's storage.
 > Install Mekanism. The network reads chemicals only through it.
+
+> [!PROBLEM] A bucket of water went into storage as a bucket, not as water.
+> You shift-clicked it in from your inventory, which stores whole stacks as items. Take it back out, hold it on your cursor, and click the grid with it.
 
 > [!SEE] jsc:items_as_data, jsc:external_storage_bus, jsc:mekanism

@@ -32,7 +32,18 @@ Table: The veins of the series
 | Copper | from y -16 to 112 | in the Overworld, about one zone in eight | 22 blocks, 7 |
 | Gold | from y -64 to 32 | in the Overworld, about one zone in twenty | 16 blocks, 5 |
 | Gold of the Nether | from y 10 to 117 | in the Nether, about one zone in five | 18 blocks, 6 |
-| Tin | from y -16 to 80 | in the Overworld, about one zone in twelve, once a mod uses tin | 18 blocks, 6 |
+| Tin | from y -16 to 80 | in the Overworld, about one zone in twelve, in every world | 18 blocks, 6 |
+
+J's Computers adds the veins of its chain's metals, all in the Overworld, each in the stone and the deepslate, except fluorspar, which lies in the stone, the deepslate, the granite, the andesite and the tuff, and the last row, which lies in the deepslate only. A server can switch them off with `survival.own_chain` in `jscomputers-server.toml`, in the chunks made afterwards.
+
+Table: The veins of J's Computers' chain
+
+| Vein | Its middle lies | Found | Across, up and down |
+| --- | --- | --- | --- |
+| Lead, zinc, nickel, aluminium, tantalum, chromium, manganese, mercury | from y 0 to 80 | about one zone in sixteen | 18 blocks, 6 |
+| Fluorspar | from y -32 to 80 | about one zone in sixteen | 18 blocks, 6 |
+| Cobalt, silver, lithium | from y -16 to 40 | about one zone in twenty-eight | 18 blocks, 6 |
+| Zirconium, tungsten, molybdenum, ruthenium | from y -64 to 0, in the deepslate only | about one zone in sixty-four | 18 blocks, 6 |
 
 ## How to use it
 

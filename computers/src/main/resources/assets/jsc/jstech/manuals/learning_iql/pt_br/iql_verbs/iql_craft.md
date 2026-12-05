@@ -27,6 +27,12 @@ Table: As respostas de CRAFT
 
 Sem quantidade, a resposta mostra "all" no lugar do número. PRIORITY funciona em um CRAFT como nas outras ações ([](jsc:clauses_priority_if_with)). FROM e TO são lidos, mas CRAFT não os usa. As receitas são os padrões que a rede aprendeu, como os que uma Interface de Fabricação guarda ([](jsc:crafting_interfaces)).
 
+## Fabricar pelo nome do padrão
+
+Alguns itens têm mais de um tipo sob o mesmo id, como um servidor vazio, um montado ou um que recebeu o seu firmware. CRAFT com o id de um item não consegue dizer qual você quer, então dê o nome do padrão, entre aspas, depois da quantidade.
+
+`CRAFT n PATTERN 'name'` pede o que o padrão da rede com esse nome fabrica. O nome vale com qualquer caixa de letras. A instrução é recusada, dizendo isso, quando nenhum padrão tem esse nome, ou quando padrões com esse nome fabricam coisas diferentes. Funciona em procedimentos e em todo motor da rede.
+
 ## Se algo der errado
 
 > [!PROBLEM] Network Operations Service indisponível

@@ -7,12 +7,25 @@ icon: jsc:crafting_table_card
 
 Um Computador Pessoal pode fazer mais do que rodar programas. O programa Workshop dele trabalha com quatro placas de uso pessoal. Você coloca uma placa no computador, e o programa a usa para um tipo de trabalho: a Placa de Bancada de Trabalho, a Placa de Fornalha, a Placa de Encantamento ou a Placa de Bigorna ([](jsc:expansion_cards)).
 
-O Workshop tem quatro abas: Crafting, Furnace, Enchanting e Anvil. Uma aba cuja placa não está no computador fica apagada, e diz "sem placa".
+O Workshop não vem com nenhum sistema, e só roda em um Computador Pessoal. Instale-o pelo CD dele, ou, numa área de trabalho Linux, pelo Mirror, em um sistema com janelas: o Frames XP ou mais novo, ou uma área de trabalho Linux, FreeBSD ou UNIX ([](jsc:programs)).
+
+O Workshop tem quatro abas: Fabricação, Fornalha, Encantamento e Bigorna. Uma aba cuja placa não está no computador fica apagada, e diz "sem placa".
 
 ## Usando uma placa
 
-1. Coloque a placa no Computador Pessoal.
+1. Coloque a placa no Computador Pessoal: clique com o botão direito no gabinete para abrir a tela de montagem dele, e ponha a placa em um slot de expansão ([](jsc:assembly_screen)).
 2. Abra o Workshop e escolha a aba dessa placa.
+
+As estações recebem os seus próprios itens, como os blocos recebem, e o seu inventário fica em uma faixa embaixo delas. Fechar a janela devolve o que você deixou na grade, no espaço de encantamento e na bigorna, como uma bancada de trabalho devolve o que ficou nela. A aba Fornalha continua fundindo enquanto o computador está ligado, também com a janela fechada.
+
+Table: O que cada aba mostra
+
+| Aba | O que você encontra ali |
+| --- | --- |
+| Fabricação | A grade e o resultado dela, para quantos a mais o seu inventário dá, e os botões Fabricar, Fabricar tudo e Limpar grade. |
+| Fornalha | O que está fundindo, quantos faltam e quantos estão prontos, e a velocidade comparada a uma fornalha. Ela não leva combustível: funciona com o computador. |
+| Encantamento | A sua experiência e as três ofertas. Clique em uma oferta para encantar o item. Ela não leva lápis-lazúli. |
+| Bigorna | O item e o que vai com ele, um campo Nome, e Pegar para pegar o resultado. |
 
 Table: As placas de uso pessoal
 

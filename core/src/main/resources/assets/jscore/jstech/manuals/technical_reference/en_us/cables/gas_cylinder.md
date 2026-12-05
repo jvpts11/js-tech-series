@@ -25,6 +25,8 @@ Table: Shoulders by the European code
 
 A gas the code does not name shows its own colour.
 
+![The Gas Cylinder](item:jscore:gas_cylinder)
+
 ## What it is for
 
 Carrying a gas by hand from where it is made to where it is used, and naming a gas wherever one is chosen, as a bucket names a fluid.
@@ -32,6 +34,16 @@ Carrying a gas by hand from where it is made to where it is used, and naming a g
 ## How to get it
 
 Craft it from seven steel plates round the sides and the bottom and a bronze ingot on top, its valve. In a world where no mod makes steel plates, seven iron ingots take their place. Bronze is three copper ingots and one tin ingot at the Crafting Table, which make four.
+
+```recipes
+type: minecraft:crafting
+making: jscore:gas_cylinder
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:bronze_ingot
+```
 
 ## How to use it
 

@@ -39,18 +39,78 @@ Every file starts with the namespaces it uses (`using System.IO.*;`) and its own
 
 ## Σ, the smaller language
 
-Σ is what the earliest machines are programmed in, and it is a true subset of Σ#: anything written in it is
-also Σ#, and compiles on a newer machine untouched. A source ends in `.sg`, `scc file.sg` compiles it, and
-what comes out is built for the 16-bit machines unless told otherwise, so it runs on every machine there is.
-`sgsc` does not build for those machines at all.
+Σ is what the earliest machines are programmed in, and it is written as C: functions at the top of the file,
+structs, enums, typedefs, pointers, and text kept in arrays of characters. A source ends in `.sg`,
+`scc file.sg` compiles it, and what comes out is built for the 16-bit machines unless told otherwise, so it runs
+on every machine there is. Each compiler builds its own language alone: `scc` refuses a `.sgs` file, `sgsc`
+refuses a `.sg` one, and `sgsc` does not build for the 16-bit machines at all. A `.sg` file written in the Σ of
+before, with namespaces and classes, is Σ# now: `scc` says so, and it builds once renamed to `.sgs`.
 
-It keeps classes with inheritance, `virtual` and `override`, structs, enums, arrays, the loops, `out`, `is`
-and `as`. It has no interfaces, records, delegates, events, properties, lambdas, `foreach`, `List`, `Map`,
-generics, `var`, `lock`, threads, windows, `abstract`, or strings with holes in them, and every refusal says
-what to write instead. Its whole library is one namespace, `Standard` (`using Standard.*;`), with
-`Console`, `File`, `Program`, `Math`, `Convert`, `Time`, `Computer` and `Script`, each a handful of members, and
-from version 2 (see Versions below) `Sound`, `Speaker`, `Bus`, `BusItem`, `Redstone` and `Random`, whose `Next` and
-`Seed` are the whole of it.
+```c
+use standard;
+
+struct stock {
+    char name[32];
+    int amount;
+};
+
+int count(struct stock *list, int n) {
+    int total = 0;
+    for (int i = 0; i < n; i++)
+        total += list[i].amount;
+    return total;
+}
+
+int main(void) {
+    struct stock list[64];
+    int n = bus_items(list, 64);
+    printf("%d items\n", count(list, n));
+    return 0;
+}
+```
+
+A program is the `.sg` files built together. A file brings libraries in with `use` (`standard`, `kernel` for
+the parts of a system of the player's own, `create`, `ae2`, `refined` and `cc` for the other mods' blocks,
+which are `External.*` in Σ#), and holds, in any order, structs, enums, typedefs, variables and functions. A
+function or a variable written `static` is its file's own; the others are seen by every file. A program starts
+at `main`, which gives back its exit code, or stays up with `on_init`, `on_tick` and `on_stop`, which the machine
+calls as it calls a script's `OnInit`, `OnTick` and `OnDestroy`. A struct is written `struct name` where it is
+used, a field of one is read with `.` and through a pointer with `->`, and a field may be an array of its own
+(`char name[32];`), which makes the struct one that lives only in memory: in an array of it, or in memory from
+`calloc`. An enum's names are whole numbers, and a typedef written `typedef int (*rule)(int value);` names the
+shape of a function, so a function is handed to another by its name.
+
+Σ has no classes, `new`, text of its own, `foreach`, lambdas, `using`, namespaces or exceptions, and every
+refusal says what to write instead. Text is an array of characters ended by a zero: a text written in quotes
+fits wherever one is wanted, is copied into an array declared with it (`char name[32] = "iron";`), and is
+read back up to its zero wherever the library wants text. An array is never given a text with `=`. A function
+that fails says so with what it gives back, `NULL`, 0 or -1, and `last_error()` gives why the last call of the
+library that answered no did so, as C's `strerror(errno)` does. `NULL`, or a 0 written where an address or a
+function is wanted, is none, and a pointer to one of the library's objects is that object, as C writes
+`FILE *f`. Its library is `Standard`, most of it as calls written with no type in front of them, and the
+types `Console`, `File`, `Program`, `Math`, `Convert`, `Time`, `Computer`, and from version 2 (see Versions
+below) `Sound`, `Speaker`, `Bus`, `BusItem`, `Redstone` and `Random`.
+
+| Σ's own | What it does |
+|---|---|
+| `strcpy(dest, src)`, `strncpy(dest, src, n)`, `strcat(dest, src)` | Copies or joins text into the characters at `dest`, with the zero after it |
+| `strlen(s)`, `strcmp(a, b)`, `strstr(s, part)` | How long, which comes first, and where `part` is inside `s` (`NULL` when it is not) |
+| `sprintf(dest, format, ...)` | Writes what `printf` would print into `dest`, and gives back how many characters |
+| `fgets(s, n, f)` | The next line of a file into `s`, cut to `n` with its zero, without its end; `NULL` at the end of the file |
+| `bus_items(list, most)` | What the network holds, written into an array of the program's own struct by its fields `char name[N]` and `int` or `long` `amount`; gives back how many rows |
+| `last_error()` | Why the last call of the library that answered no did so |
+
+A system can be written in Σ part by part (`boot`, `kernel`, `drivers`, `fs`, `init`, `shell`, `libstd`, `setup`,
+each a folder beside the system's `.osproj`), and `sigma build --os` builds it so. Its parts bring the kernel library
+in with `use kernel;`: the numbers of the interrupts, the ports, the system calls (`SYS_EXIT` to `SYS_YIELD`) and the
+errors, `struct context`, `irq_install`, `save_context` and `load_context`, and the machine's hardware: `inb` and
+`outb` on its ports (0x60 the keyboard's codes as a PC's keyboard sends them, 0x64 whether one waits, 0x40 the
+timer's ticks, 0xE9 the screen), `tty_push`, `task_count` and `task_pid`, `spawn` and `focus`, and `mem_kb`,
+`disk_mb`, `disk_label` and `net_name`. The machine runs the boot sector, then starts the kernel at `kmain`; at each
+slice's end it raises the timer's interrupt, and the task the kernel's scheduler loads with `load_context` runs next;
+each key raises the keyboard's; and a program's `sys(n, a, b, c)` is answered by the kernel's `syscall`. The build
+holds the kernel to `kmain`, `mm_init`, `schedule`, handlers for the timer's and the keyboard's interrupts and
+`syscall`, and warns of each system call its table leaves out.
 
 It prints the way the languages of those machines printed, with `printf`, a call written with no type in
 front of it: `printf("%s has %d items\n", name, count);`. The format has to be written out in quotes,
@@ -93,9 +153,9 @@ Spaces before a value are skipped, what follows it waits for the next read, and 
 a value and 0 when what was typed was not one, in which case that line is let go and the next read takes the next
 line typed.
 
-Version 2 brings the other names those languages used, each written with no type in front of it. Each stands
-for a call of the library, the compiler writes that call down, and the listing is the very one writing it the
-long way gives. The few calls the library gained for them in the same version, `Console.Print(char)`,
+Version 2 brings the other names those languages used, each written with no type in front of it. In Σ# each
+stands for a call of the library, the compiler writes that call down, and the listing is the very one writing it
+the long way gives; in Σ the ones on text are the ones above, which work on characters in memory. The few calls the library gained for them in the same version, `Console.Print(char)`,
 `Console.Read()`, `Console.Scan(out value)`, `string.Compare`, the `char`
 type's `ToUpper`, `ToLower`, `IsDigit`, `IsLetter` and `IsWhiteSpace`, `Convert.ToString(n, base)` and
 `Convert.ToInt(text, fallback)`, are there to be written the long way as well.
@@ -154,18 +214,18 @@ with `ref` to `strcat`, which reads it before joining onto it. `ref` is written 
 an argument starts with it, so a variable called `ref` is still a variable.
 
 A method or a variable of the program's own under one of these names is still the one called, so a program
-that already had its own `abs` goes on calling it. Σ# has all of them too.
+that already had its own `abs` goes on calling it.
 
 An old language is no reason to write it the hard way. On a machine that runs them, the editors treat a
 `.sg` file as they treat a `.sgs` one: coloured, checked as it is typed, and completed from what Σ really
 has, so nothing is offered that the compiler would then refuse. Virtual Studio's New Project lists every
 shape of project in both languages; a Σ project keeps itself in a `.sgproj` file, holds `.sg` sources, and
-starts out built for the oldest machines. A Σ# project may reference a Σ library, since Σ# reads it; a Σ
-project cannot reference a Σ# one.
+starts out built for the oldest machines. A project references libraries of its own language, since each
+compiler builds its own.
 
 ## Versions
 
-Σ and Σ# have versions, one number for both, since Σ N is the subset of Σ# N. Version 1 is the language as it
+Σ and Σ# have versions, one number for both, since each version came to both at once. Version 1 is the language as it
 first shipped under these names; version 2 brings `Sound` and `Speaker`, `Bus` and `BusItem`, `Redstone`,
 `CraftInterface` and `CraftRouter`, `Operations.Update`, the old names above with the calls
 they gained, the rest of `printf`'s holes, `int Main` and `Main(string[] args)`, `Random` in Σ's
@@ -317,6 +377,13 @@ for an `int` and six for a `long`. `1 << 32` is 1 and `1 << 33` is 2.
 | `System.Execution` | `Program`, `Process`, `ProcessMessage` |
 | `System.Threading` | `Thread`, and the `lock` statement |
 | `System.Sound` | `Sound` (beeps, tunes, songs), `Speaker` (one speaker by its name) |
+| `External.Create` | `Create.Present`, and Create's blocks: `Rotation`, `Scanner`, `Train`, `Uplink` |
+| `External.ComputerCraft` | `ComputerCraft.Present`, `Gateway`, `CcComputer`, `CcPeripheral`, `GatewayMessage` |
+| `External.AE2` | `MeNetwork`: an ME system reached through a Network Bridge; `MeStack`, `MeCpu`, `CraftJob` |
+| `External.RefinedStorage` | `RsNetwork`: a Refined Storage network reached through a Network Bridge; `RsStack`, `RsCraftJob` |
+
+The `External` namespaces are the other mods'. Each type there works only with its mod installed, and a call into one
+that is not stops the program, saying so; `Present` asks first.
 
 ## Programs starting programs: `System.Execution`
 
@@ -559,7 +626,30 @@ depot.Stock("copper_ingot") -> long           how many Create's logistics networ
 ```
 
 A block that is no longer linked to the machine, or a speed outside -256 to 256 RPM, halts the program. These came
-with version 3.
+with version 3, and live in `External.Create`: a file that uses them writes `using External.Create.*;`, and
+`Create.Present` says whether Create is installed.
+
+## Other mods' storage: `MeNetwork` and `RsNetwork`
+
+A Network Bridge joins our network to Applied Energistics 2's ME system or to a Refined Storage network
+([AE2_AND_REFINED_STORAGE.md](AE2_AND_REFINED_STORAGE.md)). A program on our network reaches the other one through
+the bridge nearest its machine, in `External.AE2` and `External.RefinedStorage`.
+
+```
+MeNetwork.Present / RsNetwork.Present -> bool    whether the mod is installed
+MeNetwork.Nearest() -> MeNetwork                 the ME system a bridge of this network joins, or null
+me.Count("iron_ingot") -> long                   how many it holds
+me.Items() -> List<MeStack>                      everything it holds: Item and Amount
+me.Craft("torch", 64) -> CraftJob                asks it to craft; what it makes comes to our network
+job.Done / job.Brought / job.Failure             whether it is over, how many came, why it stopped short
+me.Insert("cobblestone", 64) -> int              moves items from our network into it
+me.Extract("cobblestone", 64) -> int             moves items from it into our network
+me.Energy -> double                              its stored energy, in its own unit
+me.CraftingCpus() -> List<MeCpu>                 its crafting processors: Name, Busy, Bytes
+```
+
+`RsNetwork` has the same members with `RsStack` and `RsCraftJob`, but no `CraftingCpus`: Refined Storage keeps no
+processors apart. A network no bridge reaches halts the program.
 
 ## The machine's own readings: `System.Machine`
 
@@ -792,7 +882,8 @@ system's volume and mute, and all of them stop when the machine goes off.
 ## The ComputerCraft side: `Gateway`
 
 A Network Gateway is a device of a computer, linked to it through a peripheral cable, whose other face
-is a ComputerCraft peripheral. Where there is one, a program reaches across it.
+is a ComputerCraft peripheral. Where there is one, a program reaches across it, with
+`using External.ComputerCraft.*;`.
 
 ```
 Gateway.Online -> bool                    Gateway.Names() -> List<string>

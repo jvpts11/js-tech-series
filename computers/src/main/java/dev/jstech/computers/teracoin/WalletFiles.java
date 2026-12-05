@@ -48,7 +48,7 @@ public final class WalletFiles {
     public static String folder(final IOsHost host) {
         final OsDef os = host.installedOs();
         final String folder = os == null ? SystemLayout.WALLETS_DIR
-                : SystemLayout.walletsDirFor(os, OsRegistry.getKernel(os.kernelId()));
+                : SystemLayout.walletsDirFor(os, OsRegistry.kernelOf(os));
         return "C:/" + folder;
     }
 

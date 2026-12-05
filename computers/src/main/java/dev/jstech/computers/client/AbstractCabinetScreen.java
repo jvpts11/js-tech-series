@@ -92,9 +92,13 @@ public abstract class AbstractCabinetScreen<M extends AbstractCabinetMenu<?>> ex
         return AbstractCabinetMenu.BUTTON_POWER;
     }
 
+    /*
+     * AUTO START keeps a running machine on, so its switch has nothing to do then; a machine that is off, shut down
+     * from its own system, is switched on by it all the same.
+     */
     @Override
     protected boolean powerActive() {
-        return !menu.isAutoStart();
+        return !menu.isAutoStart() || !menu.isRunning();
     }
 
     @Override
@@ -122,7 +126,7 @@ public abstract class AbstractCabinetScreen<M extends AbstractCabinetMenu<?>> ex
                     GameText.component(AssemblyTexts.NEEDS_PARTS).withStyle(ChatFormatting.GOLD),
                     GameText.component(AssemblyTexts.THEN_SWITCH_ON).withStyle(ChatFormatting.GRAY));
         }
-        if (menu.isAutoStart()) {
+        if (menu.isAutoStart() && menu.isRunning()) {
             return List.of(GameText.component(AssemblyTexts.AUTO_KEEPS_ON).withStyle(ChatFormatting.GRAY));
         }
         return List.of();

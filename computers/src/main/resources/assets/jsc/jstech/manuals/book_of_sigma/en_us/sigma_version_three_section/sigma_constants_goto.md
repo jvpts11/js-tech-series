@@ -9,23 +9,17 @@ const declares a value the compiler knows, which never changes. You write const 
 A label names a statement. You write a name and a colon in front of it, as in done:. Then goto done; jumps to that statement. In Sigma#, goto case 3; and goto default; jump to an arm of the switch around them. A jump may leave blocks and loops, but it never goes into a block, and nothing jumps out of a finally.
 
 ```sg Retry.sg
-namespace Tools;
+use standard;
 
-class Retry
-{
-    const int Tries = 3;
-
-    static void Main()
-    {
-        int left = Tries;
-    again:
-        left--;
-        printf("%d left\n", left);
-        if (left > 0)
-        {
-            goto again;
-        }
-    }
+int main(void) {
+    const int tries = 3;
+    int left = tries;
+again:
+    left--;
+    printf("%d left\n", left);
+    if (left > 0)
+        goto again;
+    return 0;
 }
 ```
 

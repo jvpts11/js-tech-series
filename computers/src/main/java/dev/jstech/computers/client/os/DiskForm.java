@@ -31,6 +31,15 @@ final class DiskForm extends Popup {
     private Button ok;
     @Nullable
     private Button cancel;
+    @Nullable
+    private Button back;
+    /* A wizard page's heading and the line under it, or null for a plain dialog. */
+    @Nullable
+    private Supplier<String> heading;
+    @Nullable
+    private Supplier<String> subheading;
+    /* How wide the column of figures and fields at the right is; 0 puts them at the middle. */
+    private int valueColumn;
 
     /* How far apart the rows sit, how tall a control is, and the height a note takes. */
     private static final int ROW = 14;
@@ -40,6 +49,8 @@ final class DiskForm extends Popup {
     private static final int TEXT_ROW = 9;
     private static final int PAD = 6;
     private static final int BUTTON_W = 50;
+    /* What a wizard page's heading takes: its title, the line under it and the rule below both. */
+    private static final int HEADING_H = 26;
 
     DiskForm(final Supplier<String> title, final int width, final int height) {
         super(title, width, height);
@@ -47,9 +58,29 @@ final class DiskForm extends Popup {
         this.setLayouter(popup -> this.place());
     }
 
+    /**
+     * Puts the figures and fields in a column of that width at the right, each figure flush with its right edge, so a
+     * long label has the rest of the row and never runs under them.
+     */
+    DiskForm valuesAtRight(final int width) {
+        this.valueColumn = width;
+        return this;
+    }
+
+    /** A wizard page's heading: its title, and the line under it saying what the page is for. */
+    DiskForm heading(final Supplier<String> title, final Supplier<String> line) {
+        this.heading = title;
+        this.subheading = line;
+        return this;
+    }
+
     /** A row with a label and a figure beside it. */
     DiskForm info(final Supplier<String> label, final Supplier<String> value) {
-        return this.row(label, this.add(new Label(value)), null, 0, 0);
+        final Label figure = new Label(value);
+        if (this.valueColumn > 0) {
+            figure.setAlign(Label.Align.RIGHT);
+        }
+        return this.row(label, this.add(figure), null, 0, 0);
     }
 
     /** A row with a label and a control beside it: a field, a choice. */
@@ -85,10 +116,29 @@ final class DiskForm extends Popup {
         return this;
     }
 
+    /** A wizard's third button, left of the other two: the page before. */
+    DiskForm back(final Supplier<String> label, final Runnable action) {
+        this.back = this.add(new Button(label, () -> {
+            this.close();
+            action.run();
+        }));
+        return this;
+    }
+
     @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
         super.render(g, ctx);
         int ty = this.contentTop();
+        if (this.heading != null) {
+            Draw.text(g, ctx.font(), this.heading.get(), this.x() + PAD, ty, ctx.skin().text(),
+                    ctx.skin().windowBg());
+            if (this.subheading != null) {
+                Draw.text(g, ctx.font(), this.subheading.get(), this.x() + PAD, ty + TEXT_ROW + 1,
+                        ctx.skin().dim(), ctx.skin().windowBg());
+            }
+            g.fill(this.x(), ty + HEADING_H - 4, this.right(), ty + HEADING_H - 3, ctx.skin().edge());
+            ty += HEADING_H;
+        }
         for (final Row row : this.rows) {
             if (row.label() != null) {
                 Draw.text(g, ctx.font(), row.label().get(), this.x() + PAD, ty + 2, ctx.skin().text(),
@@ -110,8 +160,8 @@ final class DiskForm extends Popup {
 
     /* Puts every row's control beside its label, and the buttons at the foot, on the right. */
     private void place() {
-        int ty = this.contentTop();
-        final int half = this.x() + this.width() / 2;
+        int ty = this.contentTop() + (this.heading != null ? HEADING_H : 0);
+        final int half = this.valueColumn > 0 ? this.right() - PAD - this.valueColumn : this.x() + this.width() / 2;
         for (final Row row : this.rows) {
             if (row.control() != null) {
                 final int left = row.label() == null ? this.x() + PAD : half;
@@ -125,6 +175,9 @@ final class DiskForm extends Popup {
         }
         if (this.ok != null) {
             this.ok.setBounds(this.right() - 2 * PAD - 2 * BUTTON_W, by, BUTTON_W, CONTROL_H);
+        }
+        if (this.back != null) {
+            this.back.setBounds(this.right() - 3 * PAD - 3 * BUTTON_W, by, BUTTON_W, CONTROL_H);
         }
     }
 

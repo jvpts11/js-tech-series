@@ -10,16 +10,18 @@ Table: Os tipos existentes
 
 | Tipo | Como os seus valores se comportam | Sigma | Sigma# |
 | --- | --- | --- | --- |
-| class | Cada valor é um objeto, e os nomes compartilham esse objeto. | Sim | Sim |
-| struct | Cada valor é copiado ao ser armazenado ou passado adiante, e comparado pelos seus campos. | Sim | Sim |
-| enum | Uma lista de números nomeados, como Low e High. | Sim | Sim |
+| class | Cada valor é um objeto, e os nomes compartilham esse objeto. | Não | Sim |
+| struct | Cada valor é copiado ao ser armazenado ou passado adiante, e comparado pelos seus campos. | Sim, escrita struct nome | Sim |
+| enum | Uma lista de números nomeados, como Low e High. | Sim, escrito enum nome | Sim |
 | interface | Uma lista de métodos que uma classe precisa implementar. | Não | Sim |
 | record | Um tipo semelhante a uma classe, formado por campos somente leitura, comparado pelos seus valores. | Não | Sim |
-| delegate | Uma assinatura nomeada de método, que um valor pode guardar. | Não | Sim |
+| delegate | Uma assinatura nomeada de método, que um valor pode guardar. | Um typedef de uma função | Sim |
+
+Esta página os mostra como o Sigma# os escreve. O Sigma escreve structs, enums e typedefs do seu jeito, como mostra [](jsc:sigma_c_programs).
 
 Um struct é um tipo de valor. Os seus valores são copiados quando você os armazena ou passa adiante, então uma mudança na cópia não altera o original. Um enum é uma lista de números nomeados. Cada nome é um valor do tipo enum, e você escreve Level.Mid para usar um deles. O primeiro nome recebe o número 0, e cada nome depois dele recebe o número seguinte, a menos que você escreva o número por conta própria.
 
-```sg Shop.sg
+```sgs Shop.sgs
 namespace Shop;
 
 enum Level { Low, Mid = 5, High }     // Low is 0, Mid is 5, High is 6

@@ -17,6 +17,9 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
 import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.client.os.ActiveDesktop;
+import dev.jstech.computers.client.os.FilesApps;
+import dev.jstech.computers.client.os.SettingsApp;
+import dev.jstech.computers.client.os.SystemPropertiesApp;
 import dev.jstech.computers.client.os.ThisPcApp;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
@@ -363,6 +366,9 @@ public final class ThisPcPayloads {
 
     private static void handleThisPc(final ThisPcPayload payload, final Player player) {
         ThisPcApp.accept(payload);
+        SettingsApp.acceptMachine(payload);
+        FilesApps.acceptMachine(payload);
+        SystemPropertiesApp.accept(payload);
     }
 
     private static void handleInstallFromMedia(final InstallFromMediaPayload payload, final ServerPlayer player,

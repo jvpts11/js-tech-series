@@ -52,7 +52,7 @@ public record DiskReport(List<Disk> disks, String error) {
                 out.append(String.join(TAB, PART, Integer.toString(part.number()), Long.toString(part.startMb()),
                         Long.toString(part.sizeMb()), Long.toString(part.usedMb()), part.fs(), clean(part.label()),
                         part.role().serializedName(), Boolean.toString(part.active()),
-                        Boolean.toString(part.mounted()), clean(part.system()))).append('\n');
+                        Boolean.toString(part.mounted()), clean(part.system()), clean(part.letter()))).append('\n');
                 for (final Snap snap : part.snapshots()) {
                     out.append(String.join(TAB, SNAP, Integer.toString(part.number()),
                             Integer.toString(snap.number()), Long.toString(snap.takenAt()),
@@ -104,7 +104,8 @@ public record DiskReport(List<Disk> disks, String error) {
                 pools.clear();
             } else if (f.length >= 11 && PART.equals(f[0]) && parts != null) {
                 parts.add(new Part(number(f[1]), big(f[2]), big(f[3]), big(f[4]), f[5], f[6],
-                        PartitionRole.byName(f[7]), Boolean.parseBoolean(f[8]), Boolean.parseBoolean(f[9]), f[10]));
+                        PartitionRole.byName(f[7]), Boolean.parseBoolean(f[8]), Boolean.parseBoolean(f[9]), f[10])
+                        .lettered(f.length >= 12 ? f[11] : ""));
             } else if (f.length >= 8 && SNAP.equals(f[0])) {
                 snaps.computeIfAbsent(number(f[1]), key -> new ArrayList<>()).add(new Snap(number(f[2]), f[7],
                         big(f[3]), big(f[4]), big(f[5]), Boolean.parseBoolean(f[6])));
@@ -239,26 +240,34 @@ public record DiskReport(List<Disk> disks, String error) {
      * @param active  whether the Master Boot Record starts it
      * @param mounted whether the running system has it in use: its own, or a swap it swaps to
      * @param system  the system on it by the name a person reads, or empty
+     * @param letter  the letter the machine gives its volume ({@code "E"}), or empty for one it gives none
      */
     public record Part(int number, long startMb, long sizeMb, long usedMb, String fs, String label,
                        PartitionRole role, boolean active, boolean mounted, String system, List<Snap> snapshots,
-                       @Nullable Pool pool) {
+                       @Nullable Pool pool, String letter) {
 
         public Part {
             snapshots = List.copyOf(snapshots);
+            letter = letter == null ? "" : letter;
         }
 
-        /** A partition with no snapshots and in no ZFS pool. */
+        /** A partition with no snapshots, in no ZFS pool, and given no letter. */
         public Part(final int number, final long startMb, final long sizeMb, final long usedMb, final String fs,
                     final String label, final PartitionRole role, final boolean active, final boolean mounted,
                     final String system) {
-            this(number, startMb, sizeMb, usedMb, fs, label, role, active, mounted, system, List.of(), null);
+            this(number, startMb, sizeMb, usedMb, fs, label, role, active, mounted, system, List.of(), null, "");
         }
 
         /** The same partition, with its snapshots and its place in a pool. */
         public Part with(final List<Snap> kept, @Nullable final Pool in) {
             return new Part(this.number, this.startMb, this.sizeMb, this.usedMb, this.fs, this.label, this.role,
-                    this.active, this.mounted, this.system, kept, in);
+                    this.active, this.mounted, this.system, kept, in, this.letter);
+        }
+
+        /** The same partition, at the letter the machine gives its volume. */
+        public Part lettered(final String given) {
+            return new Part(this.number, this.startMb, this.sizeMb, this.usedMb, this.fs, this.label, this.role,
+                    this.active, this.mounted, this.system, this.snapshots, this.pool, given);
         }
 
         /** Its snapshot named {@code name}, or null. */

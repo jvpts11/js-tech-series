@@ -83,7 +83,12 @@ public final class ProgramClient {
         // Built-in Frames apps.
         register(rl("network"), (host, mon, os) -> new NetworkInteractorApp(host, mon));
         // Quince calls it About This Computer, and it is its own window: the memory, or the machine in brief.
+        // Frames XP's and 95's System Properties, where those systems kept the machine's facts.
+        register(rl("system_properties"), (host, mon, os) -> new SystemPropertiesApp(host, mon,
+                onStyle(os, PanelStyle.FRAMES_XP)));
+        // On the Frames This PC is the explorer's own place; the machine's facts are on Settings' System page.
         register(rl("this_pc"), (host, mon, os) -> QuinceLook.of(os, null) != null ? new QuinceAboutApp(host, os)
+                : onFrames(os) ? new FilesApp(host, os.getPath(), ExplorerHome.COMPUTER, mon)
                 : new ThisPcApp(host, os));
         // CDE's settings are its Style Manager, which the approved desktop keeps to what CDE itself offered.
         register(rl("settings"), (host, mon, os) -> onCde(os) ? new StyleManagerApp()
@@ -108,7 +113,10 @@ public final class ProgramClient {
         // Help, in the form the desktop it opens on had it; Frames 95's topic window is a second window of its own.
         register(rl("help_viewer"), (host, mon, os) -> new HelpViewerApp(host, HelpViewerApp.formOf(os)));
         register(rl("help_viewer/topic"), (host, mon, os) -> new HelpViewerApp(host, HelpForm.FRAMES_95_TOPIC));
-        register(rl("files"), (host, mon, os) -> new FilesApp(host, os.getPath(), "", mon));
+        // Frames 10's and 11's File Explorer open on their own home: Quick access, and Home.
+        register(rl("files"), (host, mon, os) -> new FilesApp(host, os.getPath(),
+                onStyle(os, PanelStyle.FRAMES_10) || onStyle(os, PanelStyle.FRAMES_11) ? ExplorerHome.QUICK : "",
+                mon));
         register(rl("editor"), (host, mon, os) -> new EditorApp(host));
         register(rl("command_prompt"), (host, mon, os) -> new ShellApp(host, os));
         register(rl("system_monitor"), (host, mon, os) -> new SystemMonitorApp(host));
@@ -178,5 +186,17 @@ public final class ProgramClient {
     private static boolean onCde(final ResourceLocation desktopId) {
         final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
         return desktop != null && desktop.panelStyle() == PanelStyle.CDE;
+    }
+
+    /* Whether the desktop draws its panel in that style. */
+    private static boolean onStyle(final ResourceLocation desktopId, final PanelStyle style) {
+        final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
+        return desktop != null && desktop.panelStyle() == style;
+    }
+
+    /* Whether the desktop is one of the Frames', whose This PC is a place in the File Explorer. */
+    private static boolean onFrames(final ResourceLocation desktopId) {
+        final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
+        return desktop != null && !desktop.panelStyle().unixLike();
     }
 }

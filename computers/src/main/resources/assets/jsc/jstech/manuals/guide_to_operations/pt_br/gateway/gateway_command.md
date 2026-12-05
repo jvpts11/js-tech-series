@@ -7,7 +7,7 @@ order: 167
 O comando gateway gerencia os Gateways pela linha de comando de um computador. Ele funciona em qualquer computador com portas de periférico, mesmo em um sem Gateway, para que possa dizer o que está faltando.
 
 1. Digite gateway list para ver os Gateways nas portas deste computador.
-2. Digite o nome do Gateway, seguido de status, perms, computers ou log, para ver os detalhes dele.
+2. Digite gateway, o nome do Gateway, seguido de status, perms, computers ou log, para ver os detalhes dele, como em gateway gateway-1 perms.
 
 Table: As formas do comando
 
@@ -29,6 +29,8 @@ Table: As formas do comando
 
 Os nomes são comparados sem diferenciar maiúsculas de minúsculas, então Gateway-1 e gateway-1 nomeiam o mesmo Gateway.
 
+Toda forma da tabela começa com a palavra gateway: para ligar a leitura do gateway-1, você digita gateway gateway-1 set read on. Um nome sem nada depois mostra o estado desse Gateway, e gateway sozinho ou gateway ls lista os Gateways, como gateway list. Cada mudança que você faz aqui vai para o log do Gateway, como uma feita no Gerenciador de Gateway ([](jsc:gateway_manager)).
+
 ## Se algo der errado
 
 > [!PROBLEM] O comando diz que não há gateways nas portas deste computador.
@@ -42,3 +44,8 @@ Os nomes são comparados sem diferenciar maiúsculas de minúsculas, então Gate
 
 > [!PROBLEM] O comando diz que este terminal não está em um computador.
 > Execute o comando na linha de comando de um computador.
+
+> [!PROBLEM] O comando responde com a sua linha de uso.
+> A palavra depois do nome do Gateway não é uma que ele conhece. Use uma das formas da tabela acima.
+
+> [!SEE] jsc:gateway_manager, jsc:gateway_permissions

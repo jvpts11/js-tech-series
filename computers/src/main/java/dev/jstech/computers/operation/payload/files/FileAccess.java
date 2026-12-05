@@ -77,6 +77,10 @@ public final class FileAccess {
     public static ItemStack mediaStackFor(final ServerLevel level,
             final IOsHost computer,
             final String mediaPath) {
+        // A volume on one of the computer's own disks is reached as a removable one is, by its key.
+        if (InternalVolumes.names(mediaPath)) {
+            return InternalVolumes.stack(level, computer, mediaPath);
+        }
         final IMediaDrive drive = driveOf(level, computer, mediaPath);
         return drive == null ? ItemStack.EMPTY : drive.medium();
     }
@@ -103,6 +107,10 @@ public final class FileAccess {
     public static void commitMedia(final ServerLevel level,
             final IOsHost computer,
             final String mediaPath) {
+        if (InternalVolumes.names(mediaPath)) {
+            InternalVolumes.commit(level, computer, mediaPath);
+            return;
+        }
         final IMediaDrive drive = driveOf(level, computer, mediaPath);
         if (drive != null) {
             drive.commit();

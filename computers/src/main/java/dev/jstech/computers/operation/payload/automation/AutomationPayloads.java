@@ -17,16 +17,15 @@ import dev.jstech.computers.operation.payload.JobActionPayload;
 import dev.jstech.computers.operation.payload.RequestAutomationPayload;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
-import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlDuration;
 import dev.jstech.computers.program.iql.IqlSavedObject;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import java.util.Locale;
@@ -106,8 +105,7 @@ public final class AutomationPayloads {
         final List<String> files = new ArrayList<>();
         final ItemStack sysDisk = mf.systemDisk();
         if (!sysDisk.isEmpty()) {
-            for (final StoredFile file : sysDisk.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                    FilesystemContents.EMPTY).files().values()) {
+            for (final StoredFile file : DiskFiles.of(sysDisk).files().values()) {
                 if (file.type() == FileType.IQL && files.size() < AutomationPayload.MAX_FILES) {
                     files.add(file.path());
                 }

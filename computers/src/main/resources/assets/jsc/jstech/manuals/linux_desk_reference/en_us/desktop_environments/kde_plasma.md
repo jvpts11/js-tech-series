@@ -33,6 +33,13 @@ To install it, use the form for your system in [](jsc:install_a_desktop). On Deb
 > [!DEFINE] Display manager
 > The boot step that starts a graphical desktop. The boot lines name the desktop it starts.
 
+## Dolphin, its file manager
+
+Dolphin is titled by the folder you are in, then its own name. Its sidebar is the Places panel, in four groups: Places, with your home folder, its folders and the Trash; Remote, with the Network and Storage; Recent, with the recent files; and Devices, with every drive. Under each drive's name a thin bar shows how full it is, and the status bar ends in a free-space bar for the device the folder is on.
+
+The toolbar has back and forward, the view modes, the trail of folders, and Split, which opens a second view beside the first. While you pick a file or a folder, an Information panel beside the list shows its facts, if the window is wide enough.
+
+
 ## If something goes wrong
 
 > [!PROBLEM] The package manager says "kde-plasma needs Legacy hardware or later".

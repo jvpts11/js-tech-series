@@ -457,6 +457,7 @@ public final class MediaPlayerApp implements IDesktopApp {
     private void took(final MediaLibraryPayload payload) {
         library = payload;
         if (!wanted.isEmpty() && payload.asked().folder().equals(wanted)) {
+            final String folder = wanted;
             wanted = "";
             if (!addOnly && !payload.asked().frames().isEmpty()) {
                 play(payload.asked());
@@ -466,9 +467,26 @@ public final class MediaPlayerApp implements IDesktopApp {
                     frame = at;
                     running = false;
                 }
+            } else if (!addOnly && startAt.isEmpty()) {
+                playFolder(folder);
             }
             startAt = "";
         }
+    }
+
+    /*
+     * A folder of songs opened rather than added: its songs take the list's place and the first of them plays, as a
+     * player does with a folder dropped on it. Adding them to the end played nothing and left the old list on.
+     */
+    private void playFolder(final String folder) {
+        if (library != null && !library.sound()) {
+            refused = FsPaths.fileName(folder);
+            return;
+        }
+        mode = Mode.SONG;
+        running = false;
+        send(SoundfoundryActionPayload.CLEAR, 0, List.of());
+        send(SoundfoundryActionPayload.ADD_FOLDER, SoundfoundryActionPayload.AND_PLAY, List.of(folder));
     }
 
     private void askLibrary(final String folder) {
@@ -498,7 +516,10 @@ public final class MediaPlayerApp implements IDesktopApp {
         wanted = path;
         startAt = "";
         askLibrary(path);
-        send(SoundfoundryActionPayload.ADD_FOLDER, 0, List.of(path));
+        // Added, its songs go to the end of the list now; played, they wait to see whether it is pictures (took).
+        if (addOnly) {
+            send(SoundfoundryActionPayload.ADD_FOLDER, 0, List.of(path));
+        }
     }
 
     private void playSong(final String path) {
@@ -519,9 +540,9 @@ public final class MediaPlayerApp implements IDesktopApp {
         shown = null;
         running = true;
         lastTick = Util.getMillis();
-        // A sequence plays in silence, so whatever song was on stops.
+        // A sequence plays in silence, so whatever song was on stops, and does not come back where it paused.
         if (songStatus() == SoundfoundryStatePayload.PLAYING) {
-            send(SoundfoundryActionPayload.PAUSE, 0, List.of());
+            send(SoundfoundryActionPayload.STOP, 0, List.of());
         }
     }
 

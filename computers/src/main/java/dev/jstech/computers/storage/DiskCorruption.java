@@ -14,6 +14,7 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.boot.SystemIntegrity;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.RemovedFiles;
@@ -61,7 +62,7 @@ public final class DiskCorruption {
         }
         if (volume.dead()) {
             // Nothing on a dead disk can be read: its file system and the systems on it go with it.
-            disk.remove(ComputingComponents.FILESYSTEM.get());
+            DiskFiles.clear(disk);
             disk.remove(ComputingComponents.DISK_SYSTEMS.get());
             hit = true;
         }
@@ -87,7 +88,7 @@ public final class DiskCorruption {
         if (folders.isEmpty()) {
             return false;
         }
-        FilesystemContents files = disk.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        FilesystemContents files = DiskFiles.of(disk);
         boolean hit = false;
         for (final StoredFile file : new ArrayList<>(files.files().values())) {
             if (isSystemFile(file.path(), folders, loaders) && random.nextDouble() < share) {
@@ -97,7 +98,7 @@ public final class DiskCorruption {
             }
         }
         if (hit) {
-            disk.set(ComputingComponents.FILESYSTEM.get(), files);
+            DiskFiles.set(disk, files);
         }
         // The files the system makes itself go too, put aside on the volume until a Defrag gives them back.
         for (final ResourceLocation id : OsDisks.systemsOn(disk).ids()) {

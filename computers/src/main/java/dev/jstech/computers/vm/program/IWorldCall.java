@@ -57,4 +57,11 @@ public interface IWorldCall {
     /** Makes that the Gateway the asking program's calls go through from now on, which it keeps across a reload. */
     default void chooseGateway(final String name) {
     }
+
+    /**
+     * Tells the asking program why the call answered no, which it reads back as its last error: the way a program in
+     * the new Σ, which has no exceptions, learns why (computers/docs/SIGMA.md).
+     */
+    default void failed(final String why) {
+    }
 }

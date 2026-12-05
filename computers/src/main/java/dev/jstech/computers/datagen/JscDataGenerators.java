@@ -48,6 +48,7 @@ public final class JscDataGenerators {
         data.server(new JscAdvancementProvider(data.output(), data.lookup(), data.existingFiles()));
         data.server(new ConditionalAdvancementProvider(data.output(), data.lookup(), JscAdvancementTabs::all));
         data.server(new ComputersRecipes(data.output(), data.lookup()));
+        data.server(new JobSiteTagsProvider(data.output(), data.lookup(), data.existingFiles()));
         data.alsoLoot(AbandonedLootTables::new, LootContextParamSets.CHEST);
         data.check();
     }

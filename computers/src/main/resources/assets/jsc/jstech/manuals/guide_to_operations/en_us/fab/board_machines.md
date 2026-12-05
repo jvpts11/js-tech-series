@@ -18,4 +18,81 @@ The Optical Polisher polishes quartz into mask plates, glass and calcium fluorid
 {"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Laminator"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Board Etcher"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Ceramic Kiln"}, {"words": "2 × 2 × 2"}, {"amount": 20, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Coil Winder"}, {"words": "3 × 2 × 1"}, {"amount": 4, "unit": "s"}, {"amount": 500, "unit": "W"}], [{"words": "Optical Polisher"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Display Line"}, {"words": "3 × 3 × 2"}, {"amount": 30, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Injection Moulder"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/injection_moulder
+caption: The Injection Moulder, built
+height: 160
+```
+
+```recipes
+type: jsc:injection_moulder
+making: jsc:body_power_atx24
+```
+
+```multiblock
+id: jsc:chain/laminator
+caption: The Laminator, built
+height: 160
+```
+
+```recipes
+type: jsc:laminator
+```
+
+```multiblock
+id: jsc:chain/board_etcher
+caption: The Board Etcher, built
+height: 160
+```
+
+```recipes
+type: jsc:board_etcher
+```
+
+```multiblock
+id: jsc:chain/ceramic_kiln
+caption: The Ceramic Kiln, built
+height: 160
+```
+
+```recipes
+type: jsc:ceramic_kiln
+```
+
+```multiblock
+id: jsc:chain/coil_winder
+caption: The Coil Winder, built
+height: 160
+```
+
+```recipes
+type: jsc:coil_winder
+```
+
+```multiblock
+id: jsc:chain/optical_polisher
+caption: The Optical Polisher, built
+height: 160
+```
+
+```recipes
+type: jsc:optical_polisher
+```
+
+```multiblock
+id: jsc:chain/display_line
+caption: The Display Line, built
+height: 160
+```
+
+```recipes
+type: jsc:display_line
+```
+
+## Jigs, bodies, frames, bezels and jackets
+
+The Injection Moulder makes more than parts of plastic. Every motherboard is assembled on the jig of its form factor, "Board Jig (ATX)": one each for AT, Baby-AT, ATX, EATX, EEB, MTX and MNG, and one for each of Quince's logic boards. A jig is a steel tool cut on a Mould Blank at the moulder, listed in the Lithography program's Jigs list, and never used up: a job lends it to the assembly and takes it back ([](jsc:mould_cutting)).
+
+The same way, each socket, slot and connector has its own plastic body, each case fan its own frame, every case, monitor, mainframe and rack its own bezel, and every cable its own jacket, which the moulder extrudes through the cable's own extrusion die, cut on a Mould Blank like a mould. Each is moulded from the plastic the part took before, in its own mould, so cut the mould first.
+
 > [!SEE] jsc:building_chain_machines, jsc:electronics_assembly_lines

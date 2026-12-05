@@ -19,6 +19,15 @@ Quando o orquestrador cai e ninguém roda a rede por 60 ticks, alguém assume a 
 
 A aba Services lista as Subframes com o que cada uma empresta, marca a que roda outro motor como reserva, e diz quem assume a rede se o orquestrador cair.
 
+## Acrescentando uma Subframe
+
+1. Monte um segundo Mainframe e dê a ele um sistema, como na página dele ([](jsc:mainframes)).
+2. Defina o papel dele antes de ligá-lo à sua rede: marque Subframe na aba Services dele, ou digite iqlengine role subframe no prompt dele, que responde "o motor deste Mainframe agora faz o papel de subframe".
+3. Ligue-o à sua rede com cabo de dados ([](jsc:data_cables)).
+4. Mantenha-o ligado, rodando o mesmo motor do seu orquestrador. Uma Subframe desligada, ou com o motor parado, não empresta nada.
+
+Digitado sem nenhuma palavra depois, iqlengine role diz qual papel o motor deste Mainframe faz agora.
+
 ## Se algo der errado
 
 > [!PROBLEM] A tela diz "Nenhuma Subframe nesta rede."
@@ -26,5 +35,11 @@ A aba Services lista as Subframes com o que cada uma empresta, marca a que roda 
 
 > [!PROBLEM] A tela diz que uma Subframe não vai receber trabalho até rodar o mesmo motor também.
 > Faça-a rodar o mesmo motor do seu Mainframe ([](jsc:engines)).
+
+> [!PROBLEM] A rede entra em conflito quando você liga o segundo Mainframe.
+> O motor dele ainda faz o papel de orquestrador. Defina o papel dele como Subframe, como nos passos acima, e o conflito acaba.
+
+> [!PROBLEM] A aba Services diz que uma Subframe está "sem trabalho".
+> O motor dela está parado, ou nenhum orquestrador roda a rede para ela emprestar. Inicie o motor dela ([](jsc:engines)), e confira se o seu orquestrador está ligado.
 
 > [!SEE] jsc:states_and_queues, jsc:engines

@@ -15,6 +15,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.ProgramLauncher;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OpenWindow;
@@ -197,8 +198,10 @@ public final class OsMemoryGameTests {
                         }
                     }
                     helper.assertTrue(program != null, "the ledger lists the program; it has " + ledger.entries());
-                    helper.assertTrue(program.mb() == ROOM_MB,
-                            "by the room it was promised; got " + program.mb());
+                    // The room promised, and what a process of the machine's era takes of the system besides.
+                    final int promised = ROOM_MB + MachinePrograms.processMb(computer.displayEra());
+                    helper.assertTrue(program.mb() == promised,
+                            "by the room it was promised, " + promised + " MB; got " + program.mb());
                     helper.assertTrue(program.heldBytes() > 0 && program.heldBytes() < ROOM_MB * RamLedger.BYTES_PER_MB,
                             "and by what it is holding of that room; got " + program.heldBytes());
                     helper.assertTrue(ledger.usedMb(RamLedger.Kind.SERVICE) > 0,

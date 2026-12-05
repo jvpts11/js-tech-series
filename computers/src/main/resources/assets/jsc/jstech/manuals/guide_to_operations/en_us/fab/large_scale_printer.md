@@ -16,6 +16,17 @@ A written book comes out as a copy of the one scanned, and a book and quill as a
 {"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Large Scale Printer"}, {"words": "4 × 3 × 3"}, {"amount": 2, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/large_scale_printer
+caption: The Large Scale Printer, built
+height: 160
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:large_scale_printer_terminal
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] No Large Scale Printer is linked to this computer.

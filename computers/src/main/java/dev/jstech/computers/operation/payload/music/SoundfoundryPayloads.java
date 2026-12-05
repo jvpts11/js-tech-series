@@ -139,7 +139,14 @@ public final class SoundfoundryPayloads {
                     music.play(level, before);
                 }
             }
-            case SoundfoundryActionPayload.ADD_FOLDER -> note = addFolders(level, computer, state, payload.paths());
+            case SoundfoundryActionPayload.ADD_FOLDER -> {
+                final int before = state.size();
+                note = addFolders(level, computer, state, payload.paths());
+                // A folder opened rather than added plays from its first song, as one song opened does.
+                if (payload.index() == SoundfoundryActionPayload.AND_PLAY && state.size() > before) {
+                    music.play(level, before);
+                }
+            }
             case SoundfoundryActionPayload.REMOVE -> {
                 final Set<Integer> gone = new HashSet<>(payload.indexes());
                 if (gone.contains(state.current())) {

@@ -447,7 +447,9 @@ public final class SigmaShellGameTests {
                             Long.MAX_VALUE, FilesystemKind.HIERARCHICAL);
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
                     final CliShell shell = CliCommands.shellFor(cli, 52);
-                    final String built = text(shell.run("sigma build progs/hello.sgs --isa powerpc,x86-64", cli));
+                    // Written as a listing where -o says; with no -o, the build is a program in bin\Debug.
+                    final String built = text(shell.run(
+                            "sigma build progs/hello.sgs --isa powerpc,x86-64 -o progs/hello.asm", cli));
                     helper.assertTrue(built.contains("wrote") && built.contains("universal build for PowerPC, x86-64"),
                             "both builds are written as one; got " + built);
                     final String listing = DiskFilesystem.read(computer.systemDisk(), "progs/hello.asm").orElse("");

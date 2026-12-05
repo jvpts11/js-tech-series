@@ -9,8 +9,10 @@ package dev.jstech.computers.program;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * What a source repository keeps: a file's revisions, who wrote each of them, and what changed.
@@ -32,8 +34,8 @@ public final class KnotRepository {
     /** How many revisions one file keeps before the oldest start falling off the end. */
     public static final int MAX_REVISIONS = 64;
 
-    /** How many files one repository holds. */
-    public static final int MAX_FILES = 64;
+    /** How many files one KnotHub holds, across every repository it keeps. */
+    public static final int MAX_FILES = 256;
 
     /** What one revision costs beyond its own text, for the author, the message and the time. */
     private static final int OVERHEAD_BYTES = 48;
@@ -120,6 +122,147 @@ public final class KnotRepository {
             history.add(revisions);
         }
         return revision;
+    }
+
+    /**
+     * Saves many files as they stand now in one commit, under one number, the way a commit of a whole folder is one
+     * thing in its history. Only the files that changed are kept; a commit where none did makes nothing.
+     *
+     * @param changed each file's path and its text now
+     * @return the commit's number, or 0 when nothing changed or the repository has no room
+     */
+    public int commitAll(final Map<String, String> changed, final String author, final String message,
+                         final long at) {
+        final Map<String, String> kept = new LinkedHashMap<>();
+        int added = 0;
+        for (final Map.Entry<String, String> file : changed.entrySet()) {
+            final String head = head(file.getKey());
+            if (file.getValue() == null || file.getValue().equals(head)) {
+                continue;
+            }
+            if (head == null) {
+                added++;
+            }
+            kept.put(file.getKey(), file.getValue());
+        }
+        if (kept.isEmpty() || files.size() + added > MAX_FILES) {
+            return 0;
+        }
+        final int number = nextNumber++;
+        final String said = message == null || message.isBlank() ? "no message" : message;
+        for (final Map.Entry<String, String> file : kept.entrySet()) {
+            final int index = indexOf(file.getKey());
+            final List<Revision> revisions = index < 0 ? new ArrayList<>() : history.get(index);
+            revisions.add(new Revision(number, author, said, at, file.getValue()));
+            while (revisions.size() > MAX_REVISIONS) {
+                revisions.remove(0);
+            }
+            if (index < 0) {
+                files.add(file.getKey());
+                history.add(revisions);
+            }
+        }
+        return number;
+    }
+
+    /**
+     * The repositories this one keeps, a top folder each ({@code farm} for {@code farm/Farm.sln}): who started it, how
+     * many commits it has and when the last was, newest first.
+     */
+    public List<Hosted> repositories() {
+        final Map<String, Hosted> out = new LinkedHashMap<>();
+        for (int i = 0; i < files.size(); i++) {
+            final String top = topOf(files.get(i));
+            for (final Revision revision : history.get(i)) {
+                final Hosted was = out.get(top);
+                out.put(top, was == null ? new Hosted(top, revision.author(), 1, revision.at(), revision.number())
+                        : was.with(revision));
+            }
+        }
+        final List<Hosted> sorted = new ArrayList<>(out.values());
+        for (int i = 0; i < sorted.size(); i++) {
+            sorted.set(i, sorted.get(i).counted(commits(sorted.get(i).name()).size()));
+        }
+        sorted.sort((a, b) -> Long.compare(b.lastAt(), a.lastAt()));
+        return sorted;
+    }
+
+    /** The commits of the repository whose top folder is {@code top}, newest first. */
+    public List<Commit> commits(final String top) {
+        final Map<Integer, Commit> out = new LinkedHashMap<>();
+        for (int i = 0; i < files.size(); i++) {
+            if (!topOf(files.get(i)).equals(top)) {
+                continue;
+            }
+            for (final Revision revision : history.get(i)) {
+                final Commit was = out.get(revision.number());
+                out.put(revision.number(), was == null ? new Commit(revision.number(), revision.author(),
+                        revision.message(), revision.at(), 1) : was.oneMore());
+            }
+        }
+        final List<Commit> sorted = new ArrayList<>(out.values());
+        sorted.sort((a, b) -> Integer.compare(b.number(), a.number()));
+        return sorted;
+    }
+
+    /** The files a commit saved, each with whether it came new in that commit or was changed by it. */
+    public List<Changed> filesOf(final int number) {
+        final List<Changed> out = new ArrayList<>();
+        for (int i = 0; i < files.size(); i++) {
+            final List<Revision> revisions = history.get(i);
+            for (int r = 0; r < revisions.size(); r++) {
+                if (revisions.get(r).number() == number) {
+                    out.add(new Changed(files.get(i), r == 0 ? Changed.ADDED : Changed.MODIFIED));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The text a file had when that commit was made: its revision of that number, or the one before it. */
+    public String at(final String file, final int number) {
+        String found = null;
+        for (final Revision revision : revisionsOf(file)) {
+            if (revision.number() <= number) {
+                found = revision.content();
+            }
+        }
+        return found;
+    }
+
+    /** The top folder a file of this repository is in, which names the repository it belongs to. */
+    public static String topOf(final String file) {
+        final int slash = file.indexOf('/');
+        return slash < 0 ? "" : file.substring(0, slash);
+    }
+
+    /** A repository kept here: its top folder, who started it, its commits, and its newest one's time. */
+    public record Hosted(String name, String owner, int commits, long lastAt, int lastNumber) {
+
+        Hosted with(final Revision revision) {
+            return revision.number() > this.lastNumber
+                    ? new Hosted(this.name, this.owner, this.commits, revision.at(), revision.number()) : this;
+        }
+
+        Hosted counted(final int count) {
+            return new Hosted(this.name, this.owner, count, this.lastAt, this.lastNumber);
+        }
+    }
+
+    /** One commit: its number, who made it, what they said, when, and how many files it saved. */
+    public record Commit(int number, String author, String message, long at, int files) {
+
+        Commit oneMore() {
+            return new Commit(this.number, this.author, this.message, this.at, this.files + 1);
+        }
+    }
+
+    /** A file a commit saved, or one the working folder changed: its path and what happened to it. */
+    public record Changed(String path, int kind) {
+
+        public static final int ADDED = 0;
+        public static final int MODIFIED = 1;
+        public static final int DELETED = 2;
     }
 
     /** What a file looked like at its newest revision, or null when it is not in here. */

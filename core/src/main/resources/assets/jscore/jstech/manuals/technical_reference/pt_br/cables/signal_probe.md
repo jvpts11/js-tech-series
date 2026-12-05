@@ -10,6 +10,8 @@ covers: [jscore:signal_probe]
 
 Um instrumento de mão da família da sonda de rede, para o redstone e para os sinais enviados sem fio por frequência.
 
+![Sonda de Sinal](item:jscore:signal_probe)
+
 ## Para que serve
 
 Ler o redstone num fio e descobrir quais frequências se ouvem onde você está: de quem são, de onde vêm, com que qualidade chegam e o que levam.

@@ -76,11 +76,11 @@ public final class ExposureClientTests {
                 .then(0, () -> launch(ctx, LAUNCHER))
                 .thenWaitUntil(() -> exposure(ctx) != null, SCREEN_WAIT, "Exposure to open")
                 .thenScreenshot(2, "exposure-open")
-                // The File menu drops down where it is clicked, and its first entry asks for a name.
+                // The File menu drops down where it is clicked; New File, under New Project, asks for a name.
                 .then(SETTLE, () -> ctx.clickDesktop(exposure(ctx).menuTitlePoint("File")))
                 .thenWaitUntil(() -> exposure(ctx).menuOpen(), SCREEN_WAIT, "the File menu to drop down")
                 .thenScreenshot(2, "exposure-file-menu")
-                .then(SETTLE, () -> ctx.clickDesktop(exposure(ctx).menuItemPoint(0)))
+                .then(SETTLE, () -> ctx.clickDesktop(exposure(ctx).menuItemPoint(1)))
                 .thenWaitUntil(() -> exposure(ctx).asking(), SCREEN_WAIT, "New File to ask for a name")
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
                 .thenWaitUntil(() -> !exposure(ctx).asking(), SCREEN_WAIT, "Escape to put the question away")

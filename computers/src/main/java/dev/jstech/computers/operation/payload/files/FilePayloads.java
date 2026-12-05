@@ -12,7 +12,9 @@ import dev.jstech.computers.client.os.CodeFileReplies;
 import dev.jstech.computers.client.os.FilesApps;
 import dev.jstech.computers.gui.help.HelpViews;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.machine.DiskTools;
+import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.files.FileAccess.DatIndex;
@@ -30,10 +32,12 @@ import dev.jstech.computers.os.VolumeLabel;
 import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.os.defrag.DefragState;
 import dev.jstech.computers.os.disk.DiskCommand;
+import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.InstallerLayout;
 import dev.jstech.computers.os.fs.ProgramFilesProjection;
+import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MachineMedia;
@@ -50,14 +54,18 @@ import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.ShortId;
+import dev.jstech.core.uuid.NetworkUuid;
 import io.netty.buffer.ByteBufUtil;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -65,8 +73,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.jetbrains.annotations.Nullable;
 
 import static dev.jstech.computers.operation.payload.files.FileAccess.NET_ROOT;
 import static dev.jstech.computers.operation.payload.files.FileAccess.datIndexOf;
@@ -81,6 +91,8 @@ import static dev.jstech.computers.operation.payload.files.FileAccess.volumeOf;
  * The payloads that list a computer's drives and folders and read the contents of a file.
  */
 public final class FilePayloads {
+
+    private static final long BYTES_A_MEGABYTE = 1_048_576L;
 
     private FilePayloads() {
     }
@@ -168,7 +180,15 @@ public final class FilePayloads {
         // The packet's list codec refuses more than MAX_FILES rows, so a crowded folder is clipped.
         final List<DiskFilesPayload.WireFile> sent = wire.size() > DiskFilesPayload.MAX_FILES
                 ? wire.subList(0, DiskFilesPayload.MAX_FILES) : wire;
-        PacketDistributor.sendToPlayer(player, new DiskFilesPayload(payload.dir(), sent, volumes, diskMb, freeMb));
+        PacketDistributor.sendToPlayer(player, new DiskFilesPayload(payload.dir(), sent, volumes, diskMb, freeMb,
+                networkName(level, level.getBlockEntity(payload.hostPos()))));
+    }
+
+    /* The machine's network by the name it was given, or its short id while it has none; empty off any network. */
+    private static String networkName(final ServerLevel level, @Nullable final BlockEntity block) {
+        final NetworkUuid network = block instanceof IOsHost computer ? computer.networkUuid() : null;
+        return network == null ? "" : NetworkNames.of(level.getServer(), network)
+                .orElse(ShortId.of(network.asString()));
     }
 
     /**
@@ -178,14 +198,48 @@ public final class FilePayloads {
      */
     public static List<DiskFilesPayload.WireVolume> driveVolumes(final IOsHost computer, final ServerLevel level) {
         final List<DiskFilesPayload.WireVolume> volumes = new ArrayList<>();
+        final Set<Character> taken = new HashSet<>();
         if (!computer.systemDisk().isEmpty() && filesystemKindOf(computer) != FilesystemKind.NONE) {
             // Quince's systems call the disk they start from Quince HD until the player names it.
             final OsDef os = computer.installedOs();
             final TextKey unnamed = os != null && os.platform() == Platform.QUINCE ? DiskFilesPayload.QUINCE_DISK
                     : DiskFilesPayload.LOCAL_DISK;
-            volumes.add(new DiskFilesPayload.WireVolume("", VolumeLabel.of(computer.systemDisk(), unnamed.text())));
+            final long[] figures = figuresOf(computer.systemDisk());
+            volumes.add(new DiskFilesPayload.WireVolume("", VolumeLabel.of(computer.systemDisk(), unnamed.text()),
+                    "C", figures[0], figures[1], DiskFilesPayload.WireVolume.SYSTEM));
+            taken.add('C');
         }
+        /*
+         * The machine's other volumes, at the letters it keeps for them: the other partitions of its disks and the
+         * other disks themselves, each reached by a key as a removable one is.
+         */
+        final Map<String, Character> letters = DriveTable.volumeLetters(computer);
+        final long here = ((BlockEntity) computer).getBlockPos().asLong();
+        for (int slot = 0; slot < computer.diskSlots(); slot++) {
+            final ItemStack disk = computer.diskInSlot(slot);
+            if (disk.isEmpty() || !DriveVolumes.isDisk(disk)) {
+                continue;
+            }
+            for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+                final int number = volume.partition() == null ? 0 : volume.partition().number();
+                final Character letter = letters.get(DriveTable.placeOf(slot, number));
+                if (letter == null) {
+                    continue;
+                }
+                final long[] figures = figuresOf(volume.stack());
+                volumes.add(new DiskFilesPayload.WireVolume(MediaVolume.internal(here, slot, number).key(),
+                        VolumeLabel.of(volume.stack(), DiskFilesPayload.NEW_VOLUME.text()), String.valueOf(letter),
+                        figures[0], figures[1], DiskFilesPayload.WireVolume.DISK));
+                taken.add(letter);
+            }
+        }
+        char next = 'D';
         for (final IMediaDrive drive : MachineMedia.of(computer, level).drives()) {
+            while (next <= 'Z' && taken.contains(next)) {
+                next++;
+            }
+            final String letter = next <= 'Z' ? String.valueOf(next) : "";
+            taken.add(next);
             final ItemStack medium = drive.medium();
             if (medium.isEmpty()) {
                 continue;
@@ -198,9 +252,30 @@ public final class FilePayloads {
                     : InstallerProjection.facts(medium)
                             .map(f -> DiskFilesPayload.SETUP.with(f.name()))
                             .orElse(DiskFilesPayload.REMOVABLE_DRIVE.text());
-            volumes.add(new DiskFilesPayload.WireVolume(drive.volume().key(), VolumeLabel.of(medium, fallback)));
+            final long[] figures = figuresOf(medium);
+            volumes.add(new DiskFilesPayload.WireVolume(drive.volume().key(), VolumeLabel.of(medium, fallback),
+                    letter, figures[0], figures[1], drive.type().serializedName()));
         }
         return volumes;
+    }
+
+    /* How large a volume is and how much of it is free, in megabytes: what its bar under This PC is drawn from. */
+    private static long[] figuresOf(final ItemStack stack) {
+        final long capacityWeight;
+        final long totalMb;
+        if (HardwareRegistry.disk(stack) != null) {
+            final long items = DiskPartitions.capacityItems(stack);
+            capacityWeight = DriveVolumes.usableCapacity(stack, items) * StorageKey.MB_EQ_PER_ITEM;
+            totalMb = items * EraStorage.mbPerItem(DiskFilesystem.eraOf(stack));
+        } else if (stack.getItem() instanceof FormattedMediaItem medium) {
+            capacityWeight = medium.capacityWeight();
+            totalMb = medium.format().capacityBytes() / BYTES_A_MEGABYTE;
+        } else {
+            return new long[] {0L, 0L};
+        }
+        final long free = capacityWeight <= 0L ? 0L
+                : Math.min(totalMb, totalMb * DriveTable.freeWeightOf(stack) / capacityWeight);
+        return new long[] {totalMb, Math.max(0L, free)};
     }
 
     /** Lists what a network path holds into {@code wire}: hosts, a host's shares, or a shared folder. */

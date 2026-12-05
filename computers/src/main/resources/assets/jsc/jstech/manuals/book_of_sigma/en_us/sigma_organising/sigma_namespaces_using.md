@@ -19,7 +19,7 @@ Table: Namespaces you will meet
 | `System.Collections` | List and Map. |
 | `System.Machine` | Other parts of the library. The [library chapter](jsc:sigma_library) describes them. |
 
-A using line for a whole namespace is written with a star, such as using System.IO.\*;. A line that names one type has no star. A program written in Sigma writes using Standard.\*; to reach the library of Sigma.
+A using line for a whole namespace is written with a star, such as using System.IO.\*;. A line that names one type has no star. A program written in Sigma has no namespaces or using lines: it writes use standard; to reach the library of Sigma ([](jsc:sigma_c_programs)).
 
 A type that the program declares itself wins over a library type with the same name. A full name, such as System.IO.Console.PrintLine("hi"), works in Sigma# without a using line, and Sigma refuses full names.
 
@@ -29,8 +29,8 @@ Table: The start of a new project
 | --- | --- |
 | Sigma# console program | `using System.IO.*; then namespace, then the class` |
 | Sigma# script | `using System.*; and using System.IO.*; then namespace, then the class` |
-| Sigma console program | `using Standard.*; then namespace` |
-| Sigma script | `using Standard.*; then namespace` |
+| Sigma console program | `use standard; then int main(void)` |
+| Sigma script | `use standard; then on_init and on_tick` |
 
 ```sgs Ping.sgs
 using System.IO.*;
@@ -54,7 +54,7 @@ class Ping
 > [!PROBLEM] The compiler says a using has to come before the namespace and the types.
 > Move the using line above the namespace line.
 
-> [!PROBLEM] The compiler refuses using System in Sigma.
-> Write using Standard.\*; instead, which holds everything that Sigma has.
+> [!PROBLEM] The compiler refuses using in Sigma.
+> Write use standard; instead, which brings in everything that Sigma has.
 
 > [!SEE] jsc:sigma_entry_points, jsc:sigma_library

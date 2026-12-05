@@ -24,7 +24,7 @@ The installer's pages are pale cards, with one question to a page.
 
 Its look is Modern: a dark taskbar, centred along the bottom of the screen, and a Start menu that floats above it, with a search box and a pinned grid of programs.
 
-The file program is called File Explorer, as on Frames 10.
+The file program is called File Explorer, as on Frames 10, but it has a command bar instead of a ribbon: New, then Cut, Copy, Paste, Rename, Share and Delete as pictures, then Sort, View and Filter. Its home is Home, with a Gallery, and its This PC lists the drives only ([](jsc:file_explorer)).
 
 Its Device Manager has the flat modern form. The visual effects are under Personalize > Visual effects, with one switch, "Animation effects". Its note reads "Windows open, close and minimize with motion, flyouts slide".
 

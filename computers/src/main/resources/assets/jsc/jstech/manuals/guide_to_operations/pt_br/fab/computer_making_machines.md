@@ -18,6 +18,28 @@ Ela trabalha numa coisa de cada vez: um computador com as peças dele, uma placa
 {"caption": "O tamanho de cada máquina, a sua etapa e o seu consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Pré-Montadora"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Pré-Instaladora"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/prebuilder
+caption: A Pré-Montadora, montada
+height: 160
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:prebuilder_terminal
+```
+
+```multiblock
+id: jsc:chain/preinstaller
+caption: A Pré-Instaladora, montada
+height: 160
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:preinstaller_terminal
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] A Pré-Montadora não monta nada e cita uma peça.

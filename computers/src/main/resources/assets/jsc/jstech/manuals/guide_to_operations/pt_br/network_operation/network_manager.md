@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 O Gerenciador de Rede é a sala de controle da rede. É um programa de área de trabalho, e só o Mainframe o roda: você o abre no Mainframe, e nenhum outro computador consegue.
 
+Você não o instala: ele vem com as áreas de trabalho do Frames e do Linux. Dê ao Mainframe um desses sistemas, e clique no ícone do Gerenciador de Rede na área de trabalho do monitor ligado à placa de vídeo do Mainframe ([](jsc:monitors)).
+
 Suas oito abas mostram a rede por oito lados. Cada uma é uma forma de perguntar à rede o que ela guarda, o que está fazendo e quão bem está fazendo.
 
 Acima das abas fica a linha da rede: o seu nome, o seu id e quantos nós ela tem. Renomear... dá um nome à rede, pelo qual o Network Interactor, o BorderLink e o Wi-Fi a chamam; digitar net name "um nome" no shell do Mainframe faz o mesmo.
@@ -51,9 +53,7 @@ A aba Stats cobre o período que você escolhe: a última hora, o último dia ou
 ## Se algo der errado
 
 > [!PROBLEM] O Gerenciador de Rede não está nos seus programas.
-> Ele só roda no Mainframe. Abra o Mainframe, não um Computador Pessoal.
-
-## Se algo der errado
+> Ele só roda no Mainframe. Abra o Mainframe, não um Computador Pessoal. Se o Mainframe não tem área de trabalho, dê a ele um sistema que tenha uma, como o Frames ou um Linux com área de trabalho.
 
 > [!PROBLEM] Um nó aparece como offline na aba Dispositivos.
 > Ligue o nó e verifique se o trecho de cabos dele chega ao Mainframe ([](jsc:data_cables)).

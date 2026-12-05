@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.operation.payload.SaveFilePayload;
+import dev.jstech.computers.operation.payload.files.SaveBuiltPayload;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.core.text.Text;
 import net.minecraft.core.BlockPos;
@@ -34,6 +35,20 @@ public final class FileSaves {
             return false;
         }
         PacketDistributor.sendToServer(new SaveFilePayload(host, path, content));
+        return true;
+    }
+
+    /**
+     * Sends a program a studio built to be written where the machine's own build writes one, with the memory it asks
+     * for in the {@code .config} beside it; false, with nothing sent, when it is too long to travel.
+     */
+    public static boolean sendBuilt(final BlockPos host, final String path, final String listing, final int heapMb,
+                                    final String builtFor) {
+        if (listing.length() > SaveFilePayload.MAX_CONTENT || path.length() > FsPaths.MAX_PATH_LENGTH) {
+            return false;
+        }
+        PacketDistributor.sendToServer(new SaveBuiltPayload(host, path, listing, heapMb,
+                builtFor.length() > SaveBuiltPayload.MOST_BUILT_FOR ? "" : builtFor));
         return true;
     }
 

@@ -10,6 +10,7 @@ package dev.jstech.computers.sigma;
 import dev.jstech.computers.sigma.ast.CompilationUnit;
 import dev.jstech.computers.sigma.lex.Lexer;
 import dev.jstech.computers.sigma.lex.Token;
+import dev.jstech.computers.sigma.parse.CParser;
 import dev.jstech.computers.sigma.parse.Parser;
 import java.util.List;
 import java.util.Set;
@@ -73,7 +74,10 @@ public final class SigmaFrontEnd {
                                         final Set<String> defined) {
         final Lexer lexer = new Lexer(source, diagnostics, defined);
         final List<Token> tokens = lexer.tokenize();
-        return new Parser(tokens, diagnostics).parse(source.name())
-                .withDirectives(lexer.preprocessor().directives());
+        // A .sg file is the new Σ, written as C; everything else is Σ#.
+        final CompilationUnit unit = LanguageLevel.ofSource(source.name()) == LanguageLevel.SIGMA
+                ? new CParser(tokens, diagnostics).parse(source.name())
+                : new Parser(tokens, diagnostics).parse(source.name());
+        return unit.withDirectives(lexer.preprocessor().directives());
     }
 }

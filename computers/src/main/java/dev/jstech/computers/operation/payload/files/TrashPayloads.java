@@ -81,7 +81,7 @@ public final class TrashPayloads {
         final ResourceLocation booted = computer.bootedDesktopId();
         final ResourceLocation desktopId = booted != null ? booted : computer.installedDesktopId();
         final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
-        final KernelDef kernel = OsRegistry.getKernel(os.kernelId());
+        final KernelDef kernel = OsRegistry.kernelOf(os);
         final boolean unix = kernel != null && kernel.shellFamily() == ShellFamily.POSIX;
         final boolean cde = desktop != null && desktop.panelStyle() == PanelStyle.CDE;
         return TrashFolder.of(TrashKind.of(unix, cde), unix ? UnixTree.of(os.platform(), os.familyRank()).homePath()

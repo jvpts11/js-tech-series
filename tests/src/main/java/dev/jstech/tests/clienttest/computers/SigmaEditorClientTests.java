@@ -165,6 +165,13 @@ public final class SigmaEditorClientTests {
         throw new IllegalStateException("no line holds " + part);
     }
 
+    /* Takes back {@code count} characters, as a player does with the Backspace key. */
+    private static void backspaces(final ClientTestContext ctx, final int count) {
+        for (int i = 0; i < count; i++) {
+            ctx.key(GLFW.GLFW_KEY_BACKSPACE);
+        }
+    }
+
     /** What the machine's terminal window has printed so far, or empty when there is none. */
     private static String terminalText(final ClientTestContext ctx) {
         final ShellApp shell = app(ctx, TERMINAL, ShellApp.class);
@@ -313,9 +320,11 @@ public final class SigmaEditorClientTests {
                 .then(SETTLE, () -> ctx.rightClickDesktop(studio(ctx).explorerRowPoint("v Farm *")))
                 .thenWaitUntil(() -> studio(ctx).treeMenuOpen(), SCREEN_WAIT, "the project's menu to open")
                 .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).treeMenuPoint("Properties")))
-                .thenWaitUntil(() -> studio(ctx).propertiesOpen()
-                                && studio(ctx).versionButtonLabels().contains(defaultLabel),
-                        SCREEN_WAIT, "the Properties window to offer Default and every version")
+                .thenWaitUntil(() -> studio(ctx).propertiesOpen(), SCREEN_WAIT, "the Properties window to open")
+                // It opens on Application; the language's version is on the Build page, as Visual Studio has it.
+                .then(SETTLE, () -> studio(ctx).showPropertiesPage(1))
+                .thenWaitUntil(() -> studio(ctx).versionButtonLabels().contains(defaultLabel),
+                        SCREEN_WAIT, "the Build page to offer Default and every version")
                 .thenAssert(0, () -> studio(ctx).versionButtonLabels().equals(List.of(defaultLabel, first, mark + " 2",
                                 newest)), "Default, then one button for each version, oldest first")
                 .thenAssert(0, () -> studio(ctx).versionHintLines().get(0).contains("sgsc " + SigmaVersions.NEWEST
@@ -340,6 +349,7 @@ public final class SigmaEditorClientTests {
                         "the project's dependencies to list the version it is held to")
                 .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).explorerRowPoint("Properties")))
                 .thenWaitUntil(() -> studio(ctx).propertiesOpen(), SCREEN_WAIT, "the Properties row to open it again")
+                .then(SETTLE, () -> studio(ctx).showPropertiesPage(1))
                 .then(SETTLE, () -> ctx.clickDesktop(studio(ctx).versionButtonPoint(defaultLabel)))
                 .thenWaitUntilServer(level -> !diskText(ctx, level, FARM_PROJECT + "/Farm.sgsproj")
                                 .contains("langversion"),
@@ -395,6 +405,50 @@ public final class SigmaEditorClientTests {
                 .thenScreenshot(2, "debugging")
                 .then(SETTLE, () -> editor(ctx).debugger().stop())
                 .thenWaitUntil(() -> !editor(ctx).debugger().active(), SCREEN_WAIT, "the debugging to end");
+    }
+
+    /**
+     * A folder as the workspace: the status bar's language opens Select Language Mode, which offers both languages
+     * and plain text; and Ctrl+F5 runs the folder as one program, built from its src into its bin and started.
+     */
+    @ClientTest(timeoutTicks = 4000)
+    public static void virtualStudioCode_picksALanguageAndRunsAFolder(final ClientTestContext ctx) {
+        ctx.thenBuild(0, world -> {
+                    final CraftingComputerBlockEntity computer = world.placeRunningCraftingComputer(COMPUTER);
+                    computer.installOs(FRAMES_XP);
+                    for (final String id : new String[] {"virtual_studio_code", "scc", "sgsc", "sigma"}) {
+                        computer.console().install(program(id).toString());
+                    }
+                    DiskFilesystem.write(computer.systemDisk(), "progs/lamp/src/lamp.sg", FileType.SG,
+                            "use standard;\n\nint main(void) {\n    puts(\"the lamp is lit\");\n    return 0;\n}\n",
+                            Long.MAX_VALUE, FilesystemKind.HIERARCHICAL);
+                    world.placeMonitor(MONITOR, Direction.EAST);
+                })
+                .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
+                .thenRightClick(SETTLE, MONITOR)
+                .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
+                .thenWaitUntil(() -> ctx.screen(DesktopScreen.class).launcherLabels().contains(EDITOR_LAUNCHER),
+                        SCREEN_WAIT, "the editor to be listed in Start")
+                .then(0, () -> launch(ctx, EDITOR_LAUNCHER))
+                .thenWaitUntil(() -> editor(ctx) != null, SCREEN_WAIT, "the editor window to open")
+                .then(SETTLE, () -> editor(ctx).openFolder("progs/lamp"))
+                .then(SETTLE, () -> editor(ctx).openFile("progs/lamp/src/lamp.sg"))
+                .thenWaitUntil(() -> editor(ctx).openFile().equals("progs/lamp/src/lamp.sg")
+                                && editor(ctx).languagePoint() != null, SCREEN_WAIT,
+                        "the folder's program to be open, its language on the status bar")
+                .then(SETTLE, () -> ctx.clickDesktop(editor(ctx).languagePoint()))
+                .thenWaitUntil(() -> editor(ctx).paletteLabels().containsAll(List.of("Σ", "Σ#", "Plain Text")),
+                        SCREEN_WAIT, "Select Language Mode to offer both languages and plain text")
+                .thenScreenshot(2, "language-mode")
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ESCAPE))
+                .thenWaitUntil(() -> !editor(ctx).paletteOpen(), SCREEN_WAIT, "Escape to put the palette away")
+                .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_F5, GLFW.GLFW_MOD_CONTROL))
+                .thenWaitUntilServer(level -> onDisk(ctx, level, "progs/lamp/bin/Debug/lamp.exe"),
+                        SCREEN_WAIT * 3, "Run to build the folder's program into its bin",
+                        level -> editor(ctx).terminalText())
+                .thenWaitUntil(() -> editor(ctx).terminalText().contains("start "), SCREEN_WAIT,
+                        "and to start it once it built")
+                .thenScreenshot(2, "ran-folder");
     }
 
     /**
@@ -531,10 +585,11 @@ public final class SigmaEditorClientTests {
                         SCREEN_WAIT, "the solution, the Sigma project and its source to be on the disk", level -> "")
                 .thenWaitUntil(() -> studio(ctx).openFile().equals("progs/Old/Old/Old.sg"),
                         SCREEN_WAIT, "the first source to be open")
-                .thenAssert(0, () -> studio(ctx).text().contains("using Standard.*;"),
-                        "the template's program opens the one namespace this language has")
+                .thenAssert(0, () -> studio(ctx).text().contains("use standard;")
+                                && studio(ctx).text().contains("int main(void)"),
+                        "the template's program brings in the one library this language has, and is a main")
                 /*
-                 * Typed on the empty line under the using, since nothing is offered with the caret against another
+                 * Typed on the empty line under the use, since nothing is offered with the caret against another
                  * word: a name followed by a dot is then all the list needs.
                  */
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_DOWN))
@@ -551,26 +606,43 @@ public final class SigmaEditorClientTests {
                         ctx.key(GLFW.GLFW_KEY_BACKSPACE);
                     }
                 })
-                // The types this version of the language has, and none of those that came in the next one.
+                // The calls this version of the language has, and none of those that came in the next one.
                 .then(SETTLE, () -> ctx.type("S"))
                 .then(1, () -> ctx.key(GLFW.GLFW_KEY_SPACE, GLFW.GLFW_MOD_CONTROL))
-                .thenWaitUntil(() -> studio(ctx).completionLabels().contains("Script"),
-                        SCREEN_WAIT, "the list to offer the types of Σ that start with S")
-                .thenAssert(0, () -> !studio(ctx).completionLabels().contains("Sound")
-                                && !studio(ctx).completionLabels().contains("Speaker"),
-                        "and not Sound or Speaker, which the installed scc 1.0 does not know")
-                .thenAssert(0, () -> !studio(ctx).completionLabels().contains("strlen")
-                                && !studio(ctx).completionLabels().contains("sqrt"),
-                        "nor the old names like strlen and sqrt, which came in Σ 2")
+                .thenWaitUntil(() -> studio(ctx).completionLabels().contains("strlen"),
+                        SCREEN_WAIT, "the list to offer the calls of Σ that start with S")
+                .thenAssert(0, () -> !studio(ctx).completionLabels().contains("sqrt"),
+                        "its own strlen, on characters in memory, and not sqrt, which came in Σ 2")
                 .thenScreenshot(2, "sigma-first-version-suggestions")
+                /*
+                 * The list shows its first eight, the calls before the types, so a type is asked for by the letters
+                 * that pick it out, as a player narrows a list. A name nothing has opens no list at all, and the
+                 * names last offered stay what they were: a later type showing up there would be the language
+                 * offering it.
+                 */
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_BACKSPACE))
+                .then(SETTLE, () -> ctx.type("Sc"))
+                .then(1, () -> ctx.key(GLFW.GLFW_KEY_SPACE, GLFW.GLFW_MOD_CONTROL))
+                .thenWaitUntil(() -> studio(ctx).completionLabels().contains("Script"),
+                        SCREEN_WAIT, "the list to offer Script, a type this version of Σ has")
+                .then(SETTLE, () -> backspaces(ctx, "Sc".length()))
+                .then(SETTLE, () -> ctx.type("Sou"))
+                .then(1, () -> ctx.key(GLFW.GLFW_KEY_SPACE, GLFW.GLFW_MOD_CONTROL))
+                .thenAssert(SETTLE, () -> !studio(ctx).completionLabels().contains("Sound"),
+                        "not Sound, which the installed scc 1.0 does not know")
+                .then(SETTLE, () -> backspaces(ctx, "Sou".length()))
+                .then(SETTLE, () -> ctx.type("Spe"))
+                .then(1, () -> ctx.key(GLFW.GLFW_KEY_SPACE, GLFW.GLFW_MOD_CONTROL))
+                .thenAssert(SETTLE, () -> !studio(ctx).completionLabels().contains("Speaker"),
+                        "nor Speaker, which came with it")
+                .then(SETTLE, () -> backspaces(ctx, "Spe".length()))
                 .then(SETTLE, () -> studio(ctx).buildSolution())
                 .thenWaitUntil(() -> studio(ctx).outputLines().stream().anyMatch(l -> l.startsWith("Build succeeded")),
                         SCREEN_WAIT, "the build to succeed")
-                .thenWaitUntilServer(level -> diskText(ctx, level, "progs/Old/Old/build/Old.asm")
+                .thenWaitUntilServer(level -> diskText(ctx, level, "progs/Old/Old/bin/Debug/Old.exe")
                                 .contains(".arch jsc:ia_16"), SCREEN_WAIT,
-                        "the listing to say it was built for the oldest machines",
-                        level -> diskText(ctx, level, "progs/Old/Old/build/Old.asm"))
+                        "the built program to say it was built for the oldest machines",
+                        level -> diskText(ctx, level, "progs/Old/Old/bin/Debug/Old.exe"))
                 .thenScreenshot(2, "sigma-built")
                 .then(SETTLE, () -> studio(ctx).startProgram())
                 .thenWaitUntil(() -> studio(ctx).terminalText().contains("Hello from Old"),
@@ -632,8 +704,8 @@ public final class SigmaEditorClientTests {
                 .then(SETTLE, () -> studio(ctx).buildSolution())
                 .thenWaitUntil(() -> studio(ctx).outputLines().stream().anyMatch(l -> l.startsWith("Build succeeded")),
                         SCREEN_WAIT, "the build to succeed")
-                .thenWaitUntilServer(level -> onDisk(ctx, level, "progs/Hello/Hello/build/Hello.asm"),
-                        SCREEN_WAIT, "the listing to be where the project file says", level -> "")
+                .thenWaitUntilServer(level -> onDisk(ctx, level, "progs/Hello/Hello/bin/Debug/Hello.exe"),
+                        SCREEN_WAIT, "the program to be built into the project's bin\\Debug", level -> "")
                 .thenScreenshot(2, "built")
                 .then(SETTLE, () -> studio(ctx).startProgram())
                 // Start runs at the studio's own terminal, in its dock, not in a window of its own.

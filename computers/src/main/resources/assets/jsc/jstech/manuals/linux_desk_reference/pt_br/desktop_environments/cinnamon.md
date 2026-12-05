@@ -24,6 +24,11 @@ Cinnamon dá aos seus programas nomes próprios: Nemo para Arquivos, xed para o 
 
 Para instalá-lo, use o formulário do seu sistema em [](jsc:install_a_desktop). As linhas de inicialização mostram "Iniciando cinnamon Gerenciador de exibição".
 
+## O Nemo, o gerenciador de arquivos
+
+O Nemo tem uma barra de menus com Arquivo, Editar, Exibir, Ir e Ajuda. A barra lateral dele começa com Meu computador, com a sua pasta pessoal, as pastas dela, Recentes, o Sistema de arquivos e a Lixeira; depois Dispositivos, depois Rede. Cada unidade na barra lateral tem uma barra fina que mostra o quanto ela está cheia. Computador é uma visão própria, em que cada unidade é um ícone com o nome, a barra e duas linhas que dizem quanto está livre e de quanto. Dentro de uma pasta, a ponta direita da barra de status diz o espaço livre do disco em que ela está.
+
+
 ## Se algo der errado
 
 > [!PROBLEM] O gerenciador de pacotes diz "cinnamon precisa de hardware Standard ou mais recente".

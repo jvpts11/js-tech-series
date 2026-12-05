@@ -14,6 +14,55 @@ From the Legacy on, a station works only linked to a computer: lay a [peripheral
 {"caption": "What the recipes of each era ask for", "heads": ["Recipes of", "Computer", "Memory", "Draw"], "rows": [[{"words": "Vintage"}, {"words": "none"}, {"words": "none"}, {"amount": 4000, "unit": "W"}], [{"words": "Legacy"}, {"words": "Vintage or later"}, {"amount": 2, "unit": "MB"}, {"amount": 9000, "unit": "W"}], [{"words": "Transition"}, {"words": "Legacy or later"}, {"amount": 32, "unit": "MB"}, {"amount": 16000, "unit": "W"}], [{"words": "Standard"}, {"words": "Transition or later"}, {"amount": 256, "unit": "MB"}, {"amount": 36000, "unit": "W"}], [{"words": "Advanced"}, {"words": "Standard or later"}, {"amount": 2048, "unit": "MB"}, {"amount": 80000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/lithography_vintage
+caption: The Vintage Lithography Station, built
+height: 160
+```
+
+```recipes
+type: jsc:vintage_lithography
+making: jsc:exposed_wafer_memory_vintage
+```
+
+```multiblock
+id: jsc:chain/lithography_legacy
+caption: The Legacy Lithography Station, built
+height: 160
+```
+
+```recipes
+type: jsc:legacy_lithography
+making: jsc:exposed_wafer_memory_legacy
+```
+
+```multiblock
+id: jsc:chain/lithography_arf
+caption: The ArF Lithography Station, built
+height: 160
+```
+
+```recipes
+type: jsc:transition_lithography
+making: jsc:exposed_wafer_memory_transition
+```
+
+```recipes
+type: jsc:standard_lithography
+making: jsc:exposed_wafer_memory_standard
+```
+
+```multiblock
+id: jsc:chain/lithography_advanced
+caption: The Advanced Lithography Station, built
+height: 160
+```
+
+```recipes
+type: jsc:advanced_lithography
+making: jsc:exposed_wafer_memory_advanced
+```
+
 ```table
 {"caption": "Each station's size and its step", "heads": ["Station", "Size", "Step"], "rows": [[{"words": "Vintage Lithography Station"}, {"words": "3 × 3 × 2"}, {"amount": 20, "unit": "s"}], [{"words": "Legacy Lithography Station"}, {"words": "3 × 3 × 2"}, {"amount": 20, "unit": "s"}], [{"words": "ArF Lithography Station"}, {"words": "3 × 3 × 2"}, {"amount": 20, "unit": "s"}], [{"words": "Advanced Lithography Station"}, {"words": "3 × 3 × 2"}, {"amount": 20, "unit": "s"}]]}
 ```

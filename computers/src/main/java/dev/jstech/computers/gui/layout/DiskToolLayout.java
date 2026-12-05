@@ -66,6 +66,15 @@ public final class DiskToolLayout {
     public static final int FORM_H = 150;
     /** A dialog that asks before it does: its title, a warning of five lines and its two buttons. */
     public static final int CONFIRM_H = FORM_H / 2 + 47;
+    /**
+     * Shrink, whose labels are the longest of any disk dialog ("Enter the amount of space to shrink in MB:"): wide
+     * enough for one beside a column of figures {@link #FIGURE_W} wide.
+     */
+    public static final int SHRINK_W = 330;
+    public static final int FIGURE_W = 60;
+    /** A page of the New Simple Volume wizard: its heading, its rows and its three buttons. */
+    public static final int WIZARD_W = 280;
+    public static final int WIZARD_H = 200;
 
     private DiskToolLayout() {
     }

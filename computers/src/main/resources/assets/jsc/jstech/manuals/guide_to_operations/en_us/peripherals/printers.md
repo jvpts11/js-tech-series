@@ -2,6 +2,7 @@
 section: peripherals
 order: 73
 icon: jsc:printer
+shows: [jsc:printer]
 covers_family: jsc:printers
 ---
 # Printers
@@ -23,6 +24,17 @@ Table: The printers
 The printer's tooltip, and the print dialog, say which printers print in black and white: "Prints in black and white", or "Prints in color". The dialog also shows the word Mono or Color beside the printer's name.
 
 The FX-80 draws in black dots, one pass for every eight rows. The DeskJot leaves bands of colour, and the FotoSmart prints the same inks in finer dots. The LaserJot uses toner, and the EcoTonk prints the picture as it is.
+
+A printer turns its front to you as you place it, and its cable plugs into the middle of its back; or you stand it against the computer. It takes no energy cable of its own. Click the printer with an empty hand, or with anything but paper or an empty map, to open its window.
+
+## Printing from a program
+
+Editor, Paint and Exceed each have a Print button, and in Editor and Paint, Ctrl+P does the same. The Print window opens over the program:
+
+1. Pick a printer from the list of the printers joined to the computer. The window shows its status, where it stands, and the paper in its tray.
+2. Under Page Range, keep All, or pick Pages and give the first and the last page.
+3. Set the Copies, and the Orientation: Portrait or Landscape.
+4. Press Print. Before anything is sent, the window says how many sheets the document takes from the tray.
 
 ## How long a page takes
 
@@ -93,6 +105,35 @@ A .map file, which a scanner reads from a map ([](jsc:scanners)), prints onto an
 
 Books are printed by the Large Scale Printer alone, a machine of its own ([](jsc:large_scale_printer)).
 
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_printer
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_printer
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_printer
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:printer
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_printer
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] Nothing comes out.
@@ -100,6 +141,9 @@ Books are printed by the Large Scale Printer alone, a machine of its own ([](jsc
 
 > [!PROBLEM] No printer is connected to this computer.
 > Join the printer to the computer with a peripheral cable ([](jsc:peripheral_cables)).
+
+> [!PROBLEM] The game says "The paper tray is full".
+> The tray holds no more. Print until it empties, or take paper out in the printer's window: shift-click it into your inventory.
 
 > [!PROBLEM] The printer says it cannot take more documents: its queue is full.
 > Wait for the queue to empty, or cancel the job with CANCEL JOB.

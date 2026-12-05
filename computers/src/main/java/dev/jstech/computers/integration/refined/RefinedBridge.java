@@ -34,7 +34,9 @@ import com.refinedmods.refinedstorage.common.api.RefinedStorageApi;
 import com.refinedmods.refinedstorage.common.api.support.network.ConnectionSink;
 import com.refinedmods.refinedstorage.common.api.support.network.ConnectionStrategy;
 import com.refinedmods.refinedstorage.common.api.support.network.NetworkNodeContainerProvider;
+import dev.jstech.computers.integration.ForeignGrids;
 import dev.jstech.computers.integration.IBridgeAdapter;
+import dev.jstech.computers.integration.IForeignGrid;
 import dev.jstech.computers.integration.NetworkBridgeBlockEntity;
 import dev.jstech.computers.integration.NetworkBridgeTexts;
 import dev.jstech.computers.integration.NetworkBridges;
@@ -77,7 +79,7 @@ import java.util.UUID;
  * what it makes, which an order draws on when it falls short, a Refined Storage task bringing it. Items and fluids
  * cross, and Mekanism's chemicals with Refined Storage's Mekanism integration installed.
  */
-final class RefinedBridge implements IBridgeAdapter {
+final class RefinedBridge implements IBridgeAdapter, IForeignGrid {
 
     private final NetworkBridgeBlockEntity bridge;
     private final ExternalStorage shared;
@@ -203,6 +205,70 @@ final class RefinedBridge implements IBridgeAdapter {
     /** What Refined Storage's cables meet at its face. */
     NetworkNodeContainerProvider provider() {
         return provider;
+    }
+
+    @Override
+    public String mod() {
+        return IForeignGrid.REFINED;
+    }
+
+    @Override
+    public Map<StorageKey, Long> held() {
+        return lent.readNow();
+    }
+
+    @Override
+    public long give(final StorageKey key, final long amount) {
+        final ServerLevel server = level;
+        final NetworkUuid at = network;
+        if (server == null || at == null || amount <= 0L) {
+            return 0L;
+        }
+        final long taken = NetworkBridges.extract(server, at, key, amount, false);
+        final long given = lent.give(key, taken);
+        if (given < taken) {
+            NetworkBridges.insert(server, at, key, taken - given, false);
+        }
+        return given;
+    }
+
+    @Override
+    public long take(final StorageKey key, final long amount) {
+        final ServerLevel server = level;
+        final NetworkUuid at = network;
+        if (server == null || at == null || amount <= 0L) {
+            return 0L;
+        }
+        final long taken = lent.take(key, amount);
+        final long put = NetworkBridges.insert(server, at, key, taken, false);
+        if (put < taken) {
+            lent.give(key, taken - put);
+        }
+        return put;
+    }
+
+    @Override
+    public @Nullable Job craft(final StorageKey key, final long amount) {
+        final ServerLevel server = level;
+        final NetworkUuid at = network;
+        if (server == null || at == null || amount <= 0L) {
+            return null;
+        }
+        // What Refined Storage makes for a program comes to our network, as what it makes for an order does.
+        return ForeignGrids.jobOf(supply.bring(key, amount, true,
+                (made, count, simulate) -> NetworkBridges.insert(server, at, made, count, simulate)));
+    }
+
+    @Override
+    public List<Cpu> cpus() {
+        // Refined Storage keeps no crafting processors apart: its tasks run on the network as a whole.
+        return List.of();
+    }
+
+    @Override
+    public double energy() {
+        final Network refined = node.getNetwork();
+        return refined == null ? 0D : refined.getComponent(EnergyNetworkComponent.class).getStored();
     }
 
     private boolean powered() {

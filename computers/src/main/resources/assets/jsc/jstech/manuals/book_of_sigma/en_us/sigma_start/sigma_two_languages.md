@@ -4,13 +4,13 @@ order: 405
 ---
 # Two languages, one family
 
-Sigma and Sigma# are the two programming languages of the computers here. They are one family: everything written in Sigma is also a valid Sigma# program. You learn one, and you can read the other.
+Sigma and Sigma# are the two programming languages of the computers here. They are one family: they share a library and a runtime, and their listings run on the same machines. But they are written in two ways. Sigma is written in functions: functions at the top of the file, structs, pointers, and text kept in arrays of characters. Sigma# is written in classes: classes, objects, text of its own and the whole library.
 
 > [!DEFINE] Sigma
-> The smaller of the two programming languages. Its source files end in .sg, and its compiler is scc.
+> The smaller of the two programming languages, written in functions and structs. Its source files end in .sg, and its compiler is scc.
 
 > [!DEFINE] Sigma#
-> The full programming language, which accepts everything Sigma accepts. Its source files end in .sgs, and its compiler is sgsc.
+> The full programming language, written in classes and objects. Its source files end in .sgs, and its compiler is sgsc.
 
 Table: The two languages
 
@@ -19,7 +19,7 @@ Table: The two languages
 | Sigma | `scc` | `.sg` |
 | Sigma# | `sgsc` | `.sgs` |
 
-Sigma keeps a [class](jsc:sigma_classes), a struct, an array, a loop and a call, and nothing else of the advanced kind. Sigma# adds what Sigma leaves out, such as threads, collections, interfaces and generics. A program written in Sigma compiles unchanged in Sigma#.
+Each compiler builds its own language and nothing else: scc refuses a .sgs file, sgsc refuses a .sg file, and each says which compiler builds it. Sigma keeps a function, a struct, an array, a pointer, a loop and a call. Sigma# adds classes and what comes with them, such as threads, collections, interfaces and generics. The page [](jsc:sigma_c_programs) shows what a Sigma program is made of.
 
 Which one should you choose? Your computer decides first. A Vintage computer can hold only the Sigma compiler, so Sigma is its only language. A Legacy computer or later holds the whole toolchain, and then Sigma# gives you the full library.
 
@@ -72,24 +72,28 @@ Table: The instruction set of each era
 
 When you do not choose an instruction set, the build takes the oldest one the language runs on: IA-16 for Sigma, and x86 for Sigma#. So a Sigma# program built by default runs from a Legacy computer up, and never on a Vintage one.
 
-Sigma has a smaller library than Sigma#. Its classes live in the namespace Standard, with Console, File, Math and Convert among them. The chapter [](jsc:sigma_library) lists what each one does.
+Sigma has a smaller library than Sigma#, brought in with `use standard;`. Most of it is functions with short names, such as printf, strcpy and calloc, and the rest is the library's own types, such as Console and File. The chapter [](jsc:sigma_library) lists what each one does.
 
-Table: What Sigma leaves out
+Table: The same things in the two languages
 
-| Missing in Sigma | What the compiler suggests you write |
+| In Sigma | In Sigma# |
 | --- | --- |
-| Interfaces | A class whose methods are virtual, and build on it instead. |
-| Records | A struct with the same fields. |
-| Abstract classes | A class with virtual methods that do nothing, and build on that. |
-| Abstract methods | Give it a body that does nothing, and write it virtual. |
-| Delegates | Call the method by name, or keep the object and call it through that. |
-| Events | Keep the object that wants telling, and call a method on it. |
-| Properties | A field, or a method that gives the value back. |
-| Generics, such as List<T> | An array, or a class that holds exactly what you need. |
-| List | An array, and a count of your own beside it. |
-| Map | Two arrays, or one array searched for the key. |
+| `use standard;` | `using System.IO.*;` |
+| `int main(void) { ... }` | `class Tool { static void Main() { ... } }` |
+| `void on_tick(void) { ... }` | `class Tool : IScript { public void OnTick() { ... } }` |
+| `struct stock { char name[32]; int amount; };` | `class Stock { public string Name; public int Amount; }` |
+| `char name[32]; strcpy(name, "iron");` | `string name = "iron";` |
+| `struct stock *list = calloc(64, sizeof(struct stock));` | `List<Stock> list = new List<Stock>();` |
+| `typedef int (*counter)(int n);` | `delegate int Counter(int n);` |
+| `return -1;` and `last_error()` | `throw new Exception("why");` |
 
 ## If something goes wrong
+
+> [!PROBLEM] scc says "this is the old Σ, written with classes: rename the file to .sgs and build it with sgsc, as Σ#".
+> The file was written in the Sigma of before, with namespaces and classes. That is Sigma# now: rename it to end in .sgs, and build it with sgsc.
+
+> [!PROBLEM] The compiler says a file is of the other language, and names the compiler that builds it.
+> Build each file with its own compiler: a .sg file with scc, and a .sgs file with sgsc.
 
 > [!PROBLEM] The build stops with "IA-16 runs Σ only; write it in Σ, in a Σ project".
 > Write the program in Sigma, in a Sigma project. Or set its platform target to x86 or x86-64.

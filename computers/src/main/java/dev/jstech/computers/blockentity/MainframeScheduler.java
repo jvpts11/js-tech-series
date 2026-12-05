@@ -380,7 +380,14 @@ final class MainframeScheduler {
          */
         final long effectiveCapacity = Math.min(mainframe.pooledCapacity(), mainframe.ramBuffer());
         final int slots = Math.max(1, mainframe.pooledQueues());
-        dispatchCrafting();
+        /*
+         * The crafting networks are looked at for the machine steps running, and otherwise only as when nothing runs:
+         * a SELECT or a move in flight gives them nothing to do.
+         */
+        if (runsMachineSteps()
+                || !mainframe.resumesOperations() && crafting.wantsIdleTick(mainframe.gameTime())) {
+            dispatchCrafting();
+        }
         feed(effectiveCapacity, slots);
         settle();
     }
@@ -509,6 +516,16 @@ final class MainframeScheduler {
             }
             it.remove();
         }
+    }
+
+    /* Whether a processing job (a step run on a machine) is in flight and not done. */
+    private boolean runsMachineSteps() {
+        for (final INetworkOperation operation : inFlight) {
+            if (operation instanceof NetworkProcessingOperation proc && !proc.isDone()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

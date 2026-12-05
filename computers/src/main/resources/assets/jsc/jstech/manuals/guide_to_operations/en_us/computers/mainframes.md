@@ -2,6 +2,7 @@
 section: computers
 order: 52
 icon: jsc:mainframe
+shows: [jsc:mainframe]
 covers_family: jsc:mainframes
 ---
 # Mainframes
@@ -16,6 +17,8 @@ A Mainframe is big: three blocks wide, two tall and two deep. Place a Mainframe 
 The Mainframe takes an MTX motherboard of its own era. There is one Mainframe for each era: the Mainframe (Standard), and the Vintage, Legacy, Transition and Advanced Mainframes.
 
 A Mainframe runs the network only with a system on one of its disks, such as MC-NET ([](jsc:mc_net)). Install it as on any computer ([](jsc:installing)); until then the Mainframe holds every Operation it is given. From the Standard on, the backbone is fibre, and the Mainframe takes fibre only while an Optical Network Card sits in one of its card slots ([](jsc:expansion_cards)).
+
+Every block of the cabinet takes what the Mainframe needs, on any face. Bring energy to it with any cable that carries energy, and its power supply takes it ([](jsc:power_supplies)). Join its monitor with a peripheral cable, or stand the monitor right against the cabinet ([](jsc:monitors)). The backbone cable of its era, or of an older era, joins it to the routers and the racks ([](jsc:first_network)). It takes no access cable: run your computers' access cables to a router, and the backbone from the router to the Mainframe.
 
 ```table
 {"caption": "What a Mainframe holds", "rows": [[{"words": "Motherboard"}, {"literal": "1 MTX"}], [{"words": "Processors"}, {"literal": "up to 4"}], [{"words": "Memory"}, {"literal": "up to 8"}], [{"words": "Graphics cards"}, {"literal": "up to 6"}], [{"words": "Disks"}, {"literal": "up to 4"}], [{"words": "Power supply"}, {"literal": "1"}], [{"words": "Storage slots"}, {"literal": "up to 27"}]]}
@@ -66,6 +69,35 @@ A standby takes over a network that has no owner. After 3 seconds, which is 60 t
 
 If you break a Mainframe, it drops the Mainframe of its own era, and the items in its inventory spill out. If it was the last Mainframe of its network, the network is orphaned, not deleted, so its storage survives ([](jsc:network_identity)).
 
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_mainframe
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_mainframe
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_mainframe
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:mainframe
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_mainframe
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The Mainframe does not form.
@@ -85,5 +117,11 @@ If you break a Mainframe, it drops the Mainframe of its own era, and the items i
 
 > [!PROBLEM] The chat reports a network conflict: two Mainframes share one network.
 > Keep one Mainframe on each network, and separate the cables between them.
+
+> [!PROBLEM] A computer's access cable does not join the Mainframe.
+> The Mainframe takes only the backbone. Run the access cable to a router, and the backbone from the router to the Mainframe ([](jsc:routers)).
+
+> [!PROBLEM] The Mainframe does not start when you click its power button.
+> No energy reaches it, or its build is not whole. Bring a cable that carries energy to any block of the cabinet ([](jsc:power_supplies)), and check the assembly screen for what it lacks.
 
 > [!SEE] jsc:states_and_queues, jsc:failover

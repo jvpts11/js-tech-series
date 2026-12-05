@@ -43,6 +43,8 @@ import dev.jstech.core.guide.markdown.CodecJsonBlocks;
 import dev.jstech.core.guide.markdown.ManualFile;
 import dev.jstech.core.guide.markdown.MarkdownManuals;
 import dev.jstech.core.guide.markdown.ModManualFiles;
+import dev.jstech.core.machine.ProcessingRecipe;
+import dev.jstech.core.multiblock.Projectables;
 import dev.jstech.core.registry.CoreItems;
 import dev.jstech.core.text.TextFormat;
 import dev.jstech.core.text.TextKey;
@@ -66,7 +68,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -356,6 +361,39 @@ public final class SeriesManualsGameTests {
     }
 
     /*
+     * Every multiblock a page builds and every recipe it shows is one the game has: the multiblock's id names a shape
+     * the Structure Projector lays, and the recipes' type holds a recipe, one making the item the page names when it
+     * names one. A wrong id would draw an empty frame where the reader was told to look.
+     */
+    @GameTest(template = ARENA)
+    public static void seriesPictures_buildMultiblocksAndShowRecipesTheGameHas(final GameTestHelper helper) {
+        final List<String> wrong = new ArrayList<>();
+        int shown = 0;
+        for (final GuideEntry entry : seriesEntries()) {
+            final List<GuideBlock> blocks = new ArrayList<>(entry.blocks());
+            entry.blocks().stream().filter(block -> block instanceof GuideBlock.Modes)
+                    .forEach(block -> blocks.addAll(((GuideBlock.Modes) block).ways()));
+            for (final GuideBlock block : blocks) {
+                if (block instanceof GuideBlock.Multiblock multiblock) {
+                    shown++;
+                    final ResourceLocation id = ResourceLocation.tryParse(multiblock.multiblock());
+                    if (id == null || Projectables.preview(id, 0).isEmpty()) {
+                        wrong.add(entry.id() + " builds " + multiblock.multiblock());
+                    }
+                } else if (block instanceof GuideBlock.Recipes recipes) {
+                    shown++;
+                    if (!holdsRecipe(helper.getLevel(), recipes.type(), recipes.output())) {
+                        wrong.add(entry.id() + " shows " + recipes.type() + " making " + recipes.output());
+                    }
+                }
+            }
+        }
+        helper.assertTrue(shown > 0, "the series' pages build multiblocks and show recipes");
+        helper.assertTrue(wrong.isEmpty(), "each is one the game has; not " + wrong);
+        helper.succeed();
+    }
+
+    /*
      * Every book of every mod, laid out as a player's game lays it (its words measured as the game's font measures
      * them, near enough): no table cuts a word, nothing is drawn under a page's foot, and no page is left empty between
      * two that are not.
@@ -513,6 +551,27 @@ public final class SeriesManualsGameTests {
     /* Every manual the mods write in Markdown, in English, read from their jars as the server has them. */
     private static MarkdownManuals.Gathered markdown() {
         return MarkdownManuals.gather(ModManualFiles.all(), ManualFile.ENGLISH, CodecJsonBlocks.INSTANCE);
+    }
+
+    /* Whether the game holds a recipe of that type, one making {@code output} when it is not empty. */
+    private static boolean holdsRecipe(final ServerLevel level, final String type, final String output) {
+        final ResourceLocation typeId = ResourceLocation.tryParse(type);
+        final RecipeType<?> recipeType = typeId == null ? null : BuiltInRegistries.RECIPE_TYPE.get(typeId);
+        if (recipeType == null) {
+            return false;
+        }
+        for (final RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+            if (holder.value().getType() != recipeType) {
+                continue;
+            }
+            final List<ItemStack> made = holder.value() instanceof ProcessingRecipe processing
+                    ? processing.outputs() : List.of(holder.value().getResultItem(level.registryAccess()));
+            if (output.isEmpty() || made.stream()
+                    .anyMatch(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(output))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* Every entry of the series' mods, declared in code or written in Markdown. */

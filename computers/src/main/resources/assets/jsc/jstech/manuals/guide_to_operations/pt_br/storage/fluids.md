@@ -23,6 +23,13 @@ Table: Recipientes e a rede
 
 Tirar fluido funciona ao contrário. Um balde só é preenchido com o equivalente a um balde cheio. Qualquer fluido que a rede não conseguiu pegar volta para o recipiente.
 
+Você faz as duas coisas à mão no programa Rede ([](jsc:network_interactor)):
+
+1. Para pôr fluido, pegue o balde ou o tanque cheio no seu cursor e clique com ele na grade de itens. O fluido entra, e o recipiente esvaziado volta para você.
+2. Para tirar fluido, pegue um balde ou um tanque vazio no seu cursor e clique com o botão direito na entrada do fluido na grade.
+
+Um shift-clique num balde do seu inventário guarda o próprio balde, como um item com o fluido dentro, e não o fluido.
+
 ## Gases
 
 Os gases do J's Core, o cloro de uma Célula Eletrolítica ou o nitrogênio de uma Unidade de Separação de Ar, são guardados do mesmo jeito, em millibaldes. Um Cilindro de Gás leva um deles na mão ([](jscore:gas_cylinder)). Ponha um cheio na rede e o gás entra. Um cheio também nomeia o seu gás onde você escolhe uma coisa, no filtro de um barramento ou numa célula do Pattern Studio, como um balde nomeia o seu fluido.
@@ -44,5 +51,8 @@ Substâncias químicas ocupam espaço em millibaldes, como um fluido. Elas preci
 
 > [!PROBLEM] Nenhuma substância química aparece no armazenamento da rede.
 > Instale o Mekanism. A rede lê substâncias químicas apenas por meio dele.
+
+> [!PROBLEM] Um balde de água entrou no armazenamento como balde, e não como água.
+> Você o mandou do inventário com shift-clique, que guarda pilhas inteiras como itens. Tire-o de volta, segure-o no cursor e clique com ele na grade.
 
 > [!SEE] jsc:items_as_data, jsc:external_storage_bus, jsc:mekanism

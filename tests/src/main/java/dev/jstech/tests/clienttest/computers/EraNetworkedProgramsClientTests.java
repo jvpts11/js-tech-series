@@ -69,8 +69,11 @@ public final class EraNetworkedProgramsClientTests {
     private static final int WAIT = 80;
     /** What the player says in the Messenger, and reads on the other computer. */
     private static final String SAID = "hello from the journey";
-    /** The file Knot offers to push, written on the computer beforehand. */
+    /** The folder Knot keeps as a working copy, and the file in it, written on the computer beforehand. */
+    private static final String KNOT_FOLDER = "progs/plant";
     private static final String KNOT_FILE = "plant.sgs";
+    /** The file as the repository keeps it: under the repository's name, which is the folder's. */
+    private static final String KNOT_KEPT = "plant/" + KNOT_FILE;
     /** The program the Mirror serves to pckmgr. */
     private static final String FROM_THE_MIRROR = "screenfetch";
     private static final String SOUNDFOUNDRY = "Soundfoundry";
@@ -121,8 +124,9 @@ public final class EraNetworkedProgramsClientTests {
                         computer.console().install("jsc:" + program);
                     }
                     computer(ctx, level, EraNetwork.SECOND_COMPUTER).console().install("jsc:messenger");
-                    DiskFilesystem.write(computer.systemDisk(), KNOT_FILE, FileType.ofPath(KNOT_FILE),
-                            "class Plant { }", Long.MAX_VALUE, FilesystemKind.HIERARCHICAL);
+                    DiskFilesystem.write(computer.systemDisk(), KNOT_FOLDER + "/" + KNOT_FILE,
+                            FileType.ofPath(KNOT_FILE), "class Plant { }", Long.MAX_VALUE,
+                            FilesystemKind.HIERARCHICAL);
                     final ServerRackBlockEntity rack = rack(ctx, level);
                     rack.unitHost(0).installOs(ResourceLocation.fromNamespaceAndPath("jsc", "debian"));
                     for (final ResourceLocation service : List.of(Programs.SOUNDFOUNDRY_SERVER,
@@ -239,18 +243,24 @@ public final class EraNetworkedProgramsClientTests {
                 .thenAwaitScreen(EraJourney.systemScreen(kit), WAIT);
     }
 
-    /* The file Knot offers pushed with a message: KnotHub on the rack keeps it as its first revision. */
+    /*
+     * The folder kept as a working copy, its new file committed with a summary: KnotHub on the rack keeps it in the
+     * repository named as the folder is, and the history lists the one commit.
+     */
     private static void knot(final ClientTestContext ctx, final EraKit kit) {
         open(ctx, kit, KNOT)
                 .thenWaitUntil(() -> app(ctx, KNOT, KnotApp.class).online(), WAIT, "Knot to reach KnotHub on the rack")
-                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, KNOT, KnotApp.class).messagePoint()))
+                .then(EraJourney.SETTLE, () -> app(ctx, KNOT, KnotApp.class).openWorkingCopy(KNOT_FOLDER))
+                .thenWaitUntil(() -> app(ctx, KNOT, KnotApp.class).changeCount() == 1, WAIT,
+                        "Knot to list the folder's new file as a change")
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, KNOT, KnotApp.class).summaryPoint()))
                 .then(EraJourney.SETTLE, () -> ctx.type("the first plant"))
-                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, KNOT, KnotApp.class).pushPoint()));
-        ctx.thenWaitUntilServer(level -> rack(ctx, level).knotAt(0).revisionsOf(KNOT_FILE).size() == 1, WAIT,
-                        "KnotHub to keep the pushed file as a revision",
-                        level -> "revisions=" + rack(ctx, level).knotAt(0).revisionsOf(KNOT_FILE).size())
-                .thenWaitUntil(() -> app(ctx, KNOT, KnotApp.class).revisionCount() == 1, WAIT,
-                        "Knot's history to list the revision")
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, KNOT, KnotApp.class).commitPoint()));
+        ctx.thenWaitUntilServer(level -> rack(ctx, level).knotAt(0).revisionsOf(KNOT_KEPT).size() == 1, WAIT,
+                        "KnotHub to keep the committed file",
+                        level -> "revisions=" + rack(ctx, level).knotAt(0).revisionsOf(KNOT_KEPT).size())
+                .thenWaitUntil(() -> app(ctx, KNOT, KnotApp.class).commitCount() == 1, WAIT,
+                        "Knot's history to list the commit")
                 .thenScreenshot(EraJourney.SETTLE, shot(kit, "knot"));
         shut(ctx, KNOT);
     }

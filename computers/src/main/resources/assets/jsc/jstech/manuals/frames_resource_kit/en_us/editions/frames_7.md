@@ -13,6 +13,8 @@ Its look is the glass look. The taskbar is a superbar, and its icons have no tit
 
 The Start menu has two columns, and one of them is a glass panel of places. On Frames 7 the program This PC is called Computer, and the Settings program is called Control Panel.
 
+The file window of Frames 7 shows Computer with its drives grouped as hard disk drives and devices with removable storage, a command bar with Organize, a navigation pane with Favorites and Libraries, and a details pane along the foot of the window ([](jsc:file_explorer)).
+
 ```table
 {"caption": "Frames 7 at a glance", "rows": [[{"words": "Minimum era"}, {"words": "Transition"}], [{"words": "Install medium"}, {"words": "DVD, in the DVD Drive"}], [{"words": "Footprint"}, {"amount": 16384, "unit": "MB"}], [{"words": "RAM held"}, {"amount": 1024, "unit": "MB"}], [{"words": "Version line"}, {"words": "Frames NT 6.1"}]]}
 ```

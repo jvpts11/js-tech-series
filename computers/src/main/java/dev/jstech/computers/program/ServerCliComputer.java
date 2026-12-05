@@ -29,6 +29,7 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.SystemProcesses;
+import dev.jstech.computers.os.SystemdUnits;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.teracoin.MinerConsole;
@@ -97,7 +98,7 @@ public final class ServerCliComputer extends ServerCliNetwork {
     public static ShellFamily shellFamilyOf(final Object host) {
         if (host instanceof IOsHost computer) {
             final OsDef os = computer.installedOs();
-            final KernelDef kernel = os == null ? null : OsRegistry.getKernel(os.kernelId());
+            final KernelDef kernel = os == null ? null : OsRegistry.kernelOf(os);
             if (kernel != null) {
                 return kernel.shellFamily();
             }
@@ -201,6 +202,11 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     public List<PackageInfo> packagesAvailable() {
         return packages().available();
+    }
+
+    @Override
+    public List<PackageInfo> packagesInstalled() {
+        return packages().installed();
     }
 
     @Override
@@ -366,6 +372,20 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     @Override
+    public List<SystemdUnits.Unit> units() {
+        return hostBlock instanceof IOsHost machine ? SystemdUnits.of(machine) : List.of();
+    }
+
+    @Override
+    public boolean startUnit(final String name, final boolean on) {
+        final boolean done = hostBlock instanceof IOsHost machine && SystemdUnits.start(machine, name, on);
+        if (done) {
+            hostBlock.setChanged();
+        }
+        return done;
+    }
+
+    @Override
     public int patchesInstalled() {
         return host.console() == null ? 0 : host.console().settings().patchesInstalled();
     }
@@ -443,46 +463,49 @@ public final class ServerCliComputer extends ServerCliNetwork {
     }
 
     /**
-     * A Unix machine's own processes: its init at number 1, holding the system's share, then each service it runs at
-     * the number that service keeps. A language's runtime is no process of its own: it is in each program it runs.
+     * A Unix or a Frames machine's own processes: its first (a Unix's init at number 1, Frames' System at 4), holding
+     * the system's share, then each service it runs at the number that service keeps. A language's runtime is no
+     * process of its own: it is in each program it runs.
      */
     @Override
     public List<SigmaProcess> systemProcesses() {
-        final IOsHost machine = unixMachine();
+        final IOsHost machine = machineWithOwnProcesses();
         if (machine == null || !machine.isRunning()) {
             return List.of();
         }
         final OsDef system = machine.installedOs();
+        final Platform platform = system.platform();
         final RamLedger ledger = machine.ramLedger();
         final long systemBytes = ledger.usedMb(RamLedger.Kind.SYSTEM) * RamLedger.BYTES_PER_MB;
         final List<SigmaProcess> out = new ArrayList<>();
-        out.add(new SigmaProcess(SystemProcesses.INIT_PID,
-                SystemProcesses.initName(system.platform(), system.packageManager()), RUNNING, systemBytes,
-                systemBytes, SystemProcesses.INIT_FILE));
+        out.add(new SigmaProcess(SystemProcesses.firstPid(platform),
+                SystemProcesses.initName(platform, system.packageManager()), RUNNING, systemBytes,
+                systemBytes, SystemProcesses.initFile(platform)));
         for (final RamLedger.Entry entry : ledger.entries()) {
             final ProgramSpec service = runningService(entry);
             if (service != null) {
                 out.add(new SigmaProcess(SystemProcesses.servicePid(OsRegistry.serviceIndex(service.id())),
                         service.commandName(), RUNNING, entry.heldBytes(), entry.mb() * RamLedger.BYTES_PER_MB,
-                        SystemProcesses.serviceFile(service.commandName())));
+                        SystemProcesses.serviceFile(platform, service.commandName())));
             }
         }
         return out;
     }
 
     /**
-     * On a Unix machine, a signal to its first process takes the system down, as the kernel panics with no init left
-     * to run; one to a service's process ends the service until the machine starts over; the rest go to the programs.
+     * On a Unix or a Frames machine, a signal to its first process takes the system down: a Unix kernel panics with no
+     * init left to run, and Frames stops on CRITICAL_PROCESS_DIED. One to a service's process ends the service until
+     * the machine starts over; the rest go to the programs.
      */
     @Override
     public OpResult signal(final int pid, final int signal, final String typed) {
-        final IOsHost machine = unixMachine();
+        final IOsHost machine = machineWithOwnProcesses();
         // KILL gives a program no farewell, so neither its finally blocks nor its goodbye run; every other signal does.
         final boolean farewell = signal != Signals.KILL;
         if (machine == null) {
             return stopSigma(pid, farewell);
         }
-        if (pid == SystemProcesses.INIT_PID) {
+        if (pid == SystemProcesses.firstPid(machine.installedOs().platform())) {
             // The page keeps the line that did it as the console showed it, at the prompt it was typed at.
             final String line = SshTerminal.prompt(this, this) + " " + typed;
             machine.crash(CrashCause.INIT_KILLED, CrashPages.Moment.initKilled(line, signal));
@@ -508,14 +531,18 @@ public final class ServerCliComputer extends ServerCliNetwork {
                 && (host.console().settings().setsLeftOut() & set) != 0;
     }
 
-    /* This machine, when it is a computer or a server running a Unix system; null otherwise. */
+    /*
+     * This machine, when it is a computer or a server running a system whose own processes a prompt lists and reaches:
+     * a Unix or Frames. Null otherwise.
+     */
     @Nullable
-    private IOsHost unixMachine() {
+    private IOsHost machineWithOwnProcesses() {
         if (!(hostBlock instanceof IOsHost machine)) {
             return null;
         }
         final OsDef system = machine.installedOs();
-        return system != null && CommandScope.UNIX_SYSTEMS.contains(system.platform()) ? machine : null;
+        return system != null && (CommandScope.UNIX_SYSTEMS.contains(system.platform())
+                || system.platform() == Platform.FRAMES) ? machine : null;
     }
 
     /* The service a ledger entry is the running process of, or null for anything else or a language's runtime. */

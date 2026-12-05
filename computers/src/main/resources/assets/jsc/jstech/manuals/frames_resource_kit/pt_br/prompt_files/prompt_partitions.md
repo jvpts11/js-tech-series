@@ -15,7 +15,7 @@ O FDISK abre um menu. A opção 1 dele faz uma partição do tamanho que você d
 id: jsc:command/mc_dos/fdisk
 ```
 
-O diskpart recebe os comandos no seu próprio prompt, DISKPART>: "list disk", depois "select disk 1", depois "create partition primary", "format fs=ntfs quick" e "exit" para sair.
+O diskpart recebe os comandos no seu próprio prompt, DISKPART>: "list disk", depois "select disk 1", depois "create partition primary", "format fs=ntfs quick" "list volume" para ver todo volume de todo disco, "select volume 0" para escolher um, "detail volume" para a capacidade e o espaço livre dele, e "exit" para sair.
 
 ```session
 {"lines": [{"prompt": "DISKPART> ", "text": "select disk 1", "typed": true}, {"text": "Disk 1 is now the selected disk."}, {"prompt": "DISKPART> ", "text": "create partition primary", "typed": true}, {"text": "DiskPart succeeded in creating the specified partition."}], "look": "jsc:guide/terminal/dos", "title": "Frames"}

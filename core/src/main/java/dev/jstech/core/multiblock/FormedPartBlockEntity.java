@@ -286,7 +286,8 @@ public final class FormedPartBlockEntity extends SyncedBlockEntity implements IF
 
     /*
      * On a player's game, a block keeping damage that comes into sight has what is drawn from it redone; on the server,
-     * it asks for the rooms its pieces ask for.
+     * it asks for the rooms its pieces ask for, and looks for its terminal once (FormedPartBlock.tick): its terminal
+     * may have gone while it was away.
      */
     @Override
     public void onLoad() {
@@ -298,6 +299,9 @@ public final class FormedPartBlockEntity extends SyncedBlockEntity implements IF
             FormedDamage.changed();
         }
         askRooms();
+        if (this.level instanceof ServerLevel server && !planned()) {
+            server.scheduleTick(this.worldPosition, getBlockState().getBlock(), FormedPartBlock.LOOKS_EVERY);
+        }
     }
 
     /*

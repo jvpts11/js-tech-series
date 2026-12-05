@@ -597,6 +597,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - What a riding structure carries: J's Core's API is at version 111. `IStructureBody.rides` says whether a
   structure rides another mod's moving structure, and so carries what stands on its blocks only while it stands there;
   `MovingStructure` and the player's game's structures answer it. Experimental.
+- Cable sides, drop-down options and saves after chunks: J's Core's API is at version 112. `CableTexts` names
+  the six sides of a block (`FRONT`, `BACK`, `LEFT`, `RIGHT`, `TOP`, `BOTTOM`, and `sideName` for a `RelativeFace`)
+  and says when the clicked block takes the cable on another side (`WRONG_SIDE`); `Dropdown.setOptions` changes what
+  a drop-down list offers; `MachineBlockEntity.onChunkUnloaded` tells a machine apart from one taken away; and
+  `SaveAfterChunks` saves a level's data again once its chunks are saved. Experimental.
 - Riding other mods' moving structures: J's Core's API is at version 109. `StructureRides` carries the blocks of
   the series another mod's moving structure takes as a structure of the kit's riding it (`ride`, `again`, `left`,
   `setDown`, `fall`, with `Carried` and `Landing`), moved by `RideMotion` where `IForeignKind.poseOf` and
@@ -700,6 +705,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   formed model's doors' leaves are left out of its blocks' shapes. Experimental.
 
 ### Added
+- The Technical Reference explains the other mods the series works with: Create and Sable, claims and
+  permissions with FTB Chunks, Open Parties and Claims, LuckPerms and FTB Ranks, FTB Teams and FTB Quests, KubeJS and
+  CraftTweaker scripts, Mekanism's gases on the series' lines, and the mods it keeps working beside; and the Core's
+  blocks and items show their recipes on their pages.
 - Machines: clicking the picture of a machine at work on its screen shows all the recipes it makes, as a
   furnace's arrow does, when JEI, EMI or REI is installed; a machine with a drawn face of its own (every chain machine
   of J's Computers) had it only on the standard face's arrow.
@@ -2604,6 +2613,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   one.
 
 ### Fixed
+- A manual's recipe shows every input it takes: an item a crafting grid holds in several slots is one input
+  with its count, and a recipe of more inputs than a row holds goes on in the row under it, with a plus. A recipe of
+  more than five inputs lost the rest before.
 - Cable blocks: a cable or pipe aimed at a block's face where a cable block already stands in front of it joins
   that cable block, where it was laid nowhere.
 - A machine whose recipes are made only from exactly what they take is no longer stopped by a liquid or a gas

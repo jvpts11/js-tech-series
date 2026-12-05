@@ -19,13 +19,13 @@ import dev.jstech.computers.operation.payload.ConsoleInitPayload;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.ICliCommand;
 import dev.jstech.computers.program.cli.ICliComputer;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
@@ -881,8 +881,8 @@ public final class OsCliGameTests {
                             "the Linux kernel must give the shell the POSIX family");
                     helper.assertTrue("player@ubuntu:~$".equals(cli.prompt()),
                             "the bash prompt must start in the home directory; got " + cli.prompt());
-                    final var fs = mainframe.systemDisk().get(ComputingComponents.FILESYSTEM.get());
-                    helper.assertTrue(fs != null && fs.hasDir("home/player") && fs.hasDir("etc"),
+                    final var fs = DiskFiles.of(mainframe.systemDisk());
+                    helper.assertTrue(fs.hasDir("home/player") && fs.hasDir("etc"),
                             "the install must lay down the Unix tree (/home/player, /etc)");
 
                     final dev.jstech.computers.program.cli.CliShell shell =

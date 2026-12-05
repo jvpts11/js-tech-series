@@ -17,6 +17,10 @@ Table: Parts of Remote Control
 | Rows | The machine's kind and its system, and whether it is up or off. |
 | Button | Take over, or Select a machine when no row is chosen. |
 
+Remote Control is not on a new desktop: install it as you install any program ([](jsc:programs)), then open it from the desktop of a computer on the network.
+
+The monitor shows the machine you took over until you sit at the monitor again. Use the monitor as you do to sit at your own computer, and it shows that computer once more: the remote session ends there.
+
 ## If something goes wrong
 
 > [!PROBLEM] A machine is listed as off.
@@ -24,5 +28,11 @@ Table: Parts of Remote Control
 
 > [!PROBLEM] The list says No other machine is reachable.
 > Check that this computer is on the network whose machines you want to reach.
+
+> [!PROBLEM] The Take over button does nothing.
+> No row is chosen, or the machine you chose is off. Click the row of a machine that is up, then press Take over.
+
+> [!PROBLEM] The monitor still shows the other machine.
+> Its remote session lasts until you sit at the monitor again. Use the monitor, and it goes back to its own computer.
 
 > [!SEE] jsc:mainframes, jsc:remote_access, jsc:monitors

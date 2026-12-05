@@ -8,6 +8,18 @@ A ComputerCraft program reaches the Gateway through its peripheral, which has th
 
 Names in the calls are the names the game uses. An item is an id such as iron_ingot, and the minecraft: namespace may be left out for vanilla items. A fluid is written fluid/ and its id, and a chemical chemical/ and its id.
 
+This short program asks how much iron your network holds, pulls 16 iron ingots into the Gateway's buffer, and waits until the pull settles:
+
+```lua
+local gw = peripheral.find("jsc_gateway")
+print(gw.total("iron_ingot"))
+local id = gw.pull("iron_ingot", 16)
+local _, settled, status = os.pullEvent("jsc_operation")
+print(settled, status)
+```
+
+It needs both switches on, reading for total and operations for pull ([](jsc:gateway_permissions)). The ingots wait in the buffer, where you take them out by hand or with a hopper ([](jsc:network_gateway)).
+
 ## Reading methods
 
 Table: Reading methods, which need the read switch
@@ -21,7 +33,7 @@ Table: Reading methods, which need the read switch
 | `find(name)` | Returns a list of entries, each with a server and the quantity it holds. |
 | `servers()` | Returns a list of servers, each with its name, used and capacity, and whether it is online. |
 | `computers()` | Returns a list of the computers on the network, each with its name, label, operating system, type and online state. |
-| `operation(id)` | Returns the table of one operation, or nil when there is none. |
+| `operation(id)` | Returns the table of one operation, with its id, type, status, item, requested, moved and priority, or nil when there is none. |
 | `operations()` | Returns a list of the operations, the running ones and those settled in the past hour. |
 | `watch(name)` | Returns the total now, and watches the name, so that a jsc_stock event comes when it moves. |
 | `unwatch(name)` | Returns true or false: true when the watch ends. |

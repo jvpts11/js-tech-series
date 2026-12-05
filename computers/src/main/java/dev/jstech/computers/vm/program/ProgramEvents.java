@@ -111,6 +111,19 @@ final class ProgramEvents {
     }
 
     /**
+     * Tells a kernel the player wrote that a code is waiting at its keyboard's port, queuing its {@code OnKey}; false
+     * when it has none, or no room for the call.
+     */
+    boolean deliverKey() {
+        final Values.Obj system = this.process.script();
+        final Values.DelegateValue handler = system == null ? null : this.handlerFor(system, "OnKey");
+        if (this.identity.over() || handler == null) {
+            return false;
+        }
+        return this.offer(handler, EVENT_BYTES, List::of);
+    }
+
+    /**
      * Hands the program a line from another program.
      *
      * <p>It is queued for the handler the program gave {@code Program.OnMessage}; a program that gave none simply does

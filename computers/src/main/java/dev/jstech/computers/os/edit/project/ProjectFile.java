@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.os.edit.project;
 
+import dev.jstech.computers.machine.MachineListing;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.vm.listing.AsmProgram;
 
@@ -31,10 +33,12 @@ import java.util.Locale;
  * @param languageVersion the version of the language it is held to ({@code langversion}), or 0 for none, which
  *                        leaves it to the compiler installed on the machine
  * @param defines    the symbols it defines for its sources' directives, besides the ones every build defines
+ * @param heap       the memory its program asks for, in megabytes, or 0 for the machine's own default
+ * @param icon       the picture its program shows, a path in the project folder, or empty for none
  */
 public record ProjectFile(String name, Kind kind, String language, List<String> sources,
                           List<String> references, String entry, String platform, int languageVersion,
-                          List<String> defines) {
+                          List<String> defines, int heap, String icon) {
 
     /** The shapes a project can have. */
     public enum Kind {
@@ -45,11 +49,24 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
         /** Classes shared by other projects, with no entry of its own. */
         LIBRARY,
         /** A project with nothing in it yet. */
-        EMPTY;
+        EMPTY,
+        /** A program with its own window, started from the Start menu or the desktop. */
+        DESKTOP,
+        /** A program that runs in the background from boot, with no window, started and stopped from Services. */
+        SERVICE,
+        /** Other projects wrapped into one package the package manager installs. */
+        PACKAGE,
+        /** A system of the player's own, built into a system image and the files that install it. */
+        SYSTEM;
 
         /** The kind as the file writes it. */
         public String key() {
             return name().toLowerCase(Locale.ROOT);
+        }
+
+        /** Whether Build makes a program of this kind that starts: not a library, a package, a system or nothing. */
+        public boolean buildsAProgram() {
+            return this == CONSOLE || this == SCRIPT || this == DESKTOP || this == SERVICE;
         }
 
         /** The kind a file names, or {@link #EMPTY} for a word nobody knows. */
@@ -76,6 +93,18 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
         platform = platform == null || platform.isEmpty() ? AsmProgram.DEFAULT_ISA : platform;
         languageVersion = Math.max(0, languageVersion);
         defines = defines == null ? List.of() : List.copyOf(defines);
+        heap = Math.max(0, heap);
+        icon = icon == null ? "" : icon;
+    }
+
+    /**
+     * A project that asks for no memory of its own and shows no icon, as every one written before the studio's
+     * Properties could set them does.
+     */
+    public ProjectFile(final String name, final Kind kind, final String language, final List<String> sources,
+                       final List<String> references, final String entry, final String platform,
+                       final int languageVersion, final List<String> defines) {
+        this(name, kind, language, sources, references, entry, platform, languageVersion, defines, 0, "");
     }
 
     /** A project that defines no symbols of its own, as every one written before a project could does. */
@@ -138,9 +167,9 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
         return "build/" + name + ".asm";
     }
 
-    /** Whether the project builds a listing of its own. */
+    /** Whether the project builds a program of its own that starts. */
     public boolean buildsAListing() {
-        return this.kind != Kind.LIBRARY && !this.entry.isEmpty();
+        return this.kind.buildsAProgram() && !this.entry.isEmpty();
     }
 
     /** The project with one more source, or the same one when it is already there. */
@@ -151,7 +180,7 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
         final List<String> more = new ArrayList<>(this.sources);
         more.add(source);
         return new ProjectFile(this.name, this.kind, this.language, more, this.references, this.entry,
-                this.platform, this.languageVersion, this.defines);
+                this.platform, this.languageVersion, this.defines, this.heap, this.icon);
     }
 
     /** The project without that source, or the same one when it was not there. */
@@ -162,7 +191,7 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
         final List<String> fewer = new ArrayList<>(this.sources);
         fewer.remove(source);
         return new ProjectFile(this.name, this.kind, this.language, fewer, this.references, this.entry,
-                this.platform, this.languageVersion, this.defines);
+                this.platform, this.languageVersion, this.defines, this.heap, this.icon);
     }
 
     /** The project with one more reference, or the same one when it is already there. */
@@ -173,7 +202,7 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
         final List<String> more = new ArrayList<>(this.references);
         more.add(reference);
         return new ProjectFile(this.name, this.kind, this.language, this.sources, more, this.entry,
-                this.platform, this.languageVersion, this.defines);
+                this.platform, this.languageVersion, this.defines, this.heap, this.icon);
     }
 
     /** The project built for that instruction set instead, or the same one when it is already the one. */
@@ -182,7 +211,7 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
             return this;
         }
         return new ProjectFile(this.name, this.kind, this.language, this.sources, this.references, this.entry, isa,
-                this.languageVersion, this.defines);
+                this.languageVersion, this.defines, this.heap, this.icon);
     }
 
     /** The project held to that version of its language instead, 0 for none; the same one when it already is. */
@@ -191,7 +220,34 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
             return this;
         }
         return new ProjectFile(this.name, this.kind, this.language, this.sources, this.references, this.entry,
-                this.platform, version, this.defines);
+                this.platform, version, this.defines, this.heap, this.icon);
+    }
+
+    /** The project made into another kind, with the entry a program of that kind builds, or none for a library. */
+    public ProjectFile withKind(final Kind next) {
+        return new ProjectFile(this.name, next, this.language, this.sources, this.references,
+                next.buildsAProgram() ? defaultEntry(this.name) : "", this.platform, this.languageVersion,
+                this.defines, this.heap, this.icon);
+    }
+
+    /** The project with the memory its program asks for, in megabytes, 0 for the machine's own default. */
+    public ProjectFile withHeap(final int megabytes) {
+        return new ProjectFile(this.name, this.kind, this.language, this.sources, this.references, this.entry,
+                this.platform, this.languageVersion, this.defines, megabytes, this.icon);
+    }
+
+    /** The project with that picture as its program's icon, a path in the project folder, or none. */
+    public ProjectFile withIcon(final String picture) {
+        return new ProjectFile(this.name, this.kind, this.language, this.sources, this.references, this.entry,
+                this.platform, this.languageVersion, this.defines, this.heap, picture);
+    }
+
+    /**
+     * Where Build puts the program, in the project folder: {@code bin/Debug} or {@code bin/Release}, under the name
+     * the machine's system runs programs by ({@code name.exe} on the Frames).
+     */
+    public String output(final Platform system, final boolean release) {
+        return "bin/" + (release ? "Release" : "Debug") + "/" + MachineListing.builtName(this.name, system);
     }
 
     /** The file's text. */
@@ -216,6 +272,12 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
         for (final String symbol : this.defines) {
             out.append("define: ").append(symbol).append('\n');
         }
+        if (this.heap > 0) {
+            out.append("heap: ").append(this.heap).append('\n');
+        }
+        if (!this.icon.isEmpty()) {
+            out.append("icon: ").append(this.icon).append('\n');
+        }
         return out.toString();
     }
 
@@ -233,6 +295,8 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
         String platform = AsmProgram.DEFAULT_ISA;
         int languageVersion = 0;
         final List<String> defines = new ArrayList<>();
+        int heap = 0;
+        String icon = "";
         for (final String raw : (text == null ? "" : text).split("\n")) {
             final String line = raw.trim();
             final int colon = line.indexOf(':');
@@ -254,11 +318,13 @@ public record ProjectFile(String name, Kind kind, String language, List<String> 
                 case "platform" -> platform = value;
                 case "langversion" -> languageVersion = number(value);
                 case "define" -> addEntry(defines, value);
+                case "heap" -> heap = number(value);
+                case "icon" -> icon = value;
                 default -> { }
             }
         }
         return new ProjectFile(name, kind, language, sources, references, entry, platform, languageVersion,
-                defines);
+                defines, heap, icon);
     }
 
     /** A version as a file writes it, or 0 when a hand left something that is not a number. */

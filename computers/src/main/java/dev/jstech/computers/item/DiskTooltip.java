@@ -12,7 +12,7 @@ import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
-import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FilesystemTooltip;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.registry.ComputingComponents;
@@ -67,9 +67,7 @@ final class DiskTooltip {
          * Files on the disk's filesystem (e.g. .iql scripts, .craft recipes), separate from the
          * item/fluid storage listed below.
          */
-        final FilesystemContents fs = stack.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                FilesystemContents.EMPTY);
-        FilesystemTooltip.append(fs, tooltip);
+        FilesystemTooltip.append(DiskFiles.summary(stack), tooltip);
         appendContents(stack, tooltip, spec.capacityItems());
     }
 

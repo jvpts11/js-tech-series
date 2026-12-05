@@ -21,6 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -49,10 +51,12 @@ final class VirtualStudioLoader {
     /** The tab to end on once the files wait no longer. */
     private String currentWhenLoaded = "";
 
-    private static final int RECENT_MAX = 5;
+    private static final int RECENT_MAX = 8;
+    /** Where the machine keeps the solutions opened on it, so the Start Window lists them after a restart. */
+    static final String RECENT_FILE = "ProgramData/Virtual Studio/recent.txt";
 
-    /** The solutions opened on each machine lately, for the Start Window while the game runs. */
-    private static final Map<BlockPos, Deque<String>> RECENT = new LinkedHashMap<>();
+    /** The solutions opened on each machine lately, as the machine's file last said, for the Start Window. */
+    private static final Map<BlockPos, Deque<Recent>> RECENT = new LinkedHashMap<>();
 
     VirtualStudioLoader(final BlockPos host, final CodeWorkspace workspace, final CodeFileReplies.IReader reader,
                         final Runnable onOpened) {
@@ -104,7 +108,7 @@ final class VirtualStudioLoader {
     }
 
     /** The solutions opened lately on this machine, newest first. */
-    List<String> recent() {
+    List<Recent> recent() {
         return new ArrayList<>(RECENT.getOrDefault(this.host, new ArrayDeque<>()));
     }
 
@@ -153,6 +157,10 @@ final class VirtualStudioLoader {
 
     /** Takes in a file the machine sent back; a solution file or a project file moves the loading along. */
     void onContent(final String path, final String content, final boolean exists) {
+        if (RECENT_FILE.equals(path)) {
+            readRecent(exists ? content : "");
+            return;
+        }
         if (path.endsWith("." + SolutionFile.EXTENSION)) {
             if (!exists) {
                 this.workspace.say(GameText.resolve(VirtualStudioTexts.NO_SOLUTION_IN.with(
@@ -281,12 +289,45 @@ final class VirtualStudioLoader {
         }
     }
 
+    /** Asks the machine for the solutions opened on it before, which it keeps in a file of its own. */
+    void readRecent() {
+        CodeFileReplies.expectContent(this.reader, RECENT_FILE);
+        PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, RECENT_FILE));
+    }
+
+    /* The machine's list of what was opened: one solution a line, when it was opened, a bar, then its folder. */
+    private void readRecent(final String content) {
+        final Deque<Recent> read = new ArrayDeque<>();
+        for (final String line : content.split("\n")) {
+            final int bar = line.indexOf('|');
+            if (bar <= 0 || bar == line.length() - 1 || read.size() >= RECENT_MAX) {
+                continue;
+            }
+            try {
+                read.add(new Recent(line.substring(bar + 1).trim(), Long.parseLong(line.substring(0, bar).trim())));
+            } catch (final NumberFormatException notATime) {
+                // A line a hand broke is left out rather than the whole list.
+            }
+        }
+        RECENT.put(this.host, read);
+    }
+
     private void remember(final String dir) {
-        final Deque<String> recent = RECENT.computeIfAbsent(this.host, h -> new ArrayDeque<>());
-        recent.remove(dir);
-        recent.addFirst(dir);
+        final Deque<Recent> recent = RECENT.computeIfAbsent(this.host, h -> new ArrayDeque<>());
+        recent.removeIf(one -> one.dir().equals(dir));
+        final ClientLevel level = Minecraft.getInstance().level;
+        recent.addFirst(new Recent(dir, level == null ? 0L : level.getGameTime()));
         while (recent.size() > RECENT_MAX) {
             recent.removeLast();
         }
+        final StringBuilder out = new StringBuilder();
+        for (final Recent one : recent) {
+            out.append(one.ticks()).append('|').append(one.dir()).append('\n');
+        }
+        FileSaves.send(this.host, RECENT_FILE, out.toString());
+    }
+
+    /** A solution opened on the machine: its folder, and the world's tick it was opened at. */
+    record Recent(String dir, long ticks) {
     }
 }

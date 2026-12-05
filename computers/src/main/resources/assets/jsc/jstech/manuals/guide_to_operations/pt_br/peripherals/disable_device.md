@@ -39,7 +39,7 @@ No CDE, a janela de Informações da Estação de Trabalho tem um botão Disposi
 
 No KDE, a página Dispositivos por porta do Centro de Informações tem um botão para o dispositivo selecionado, que o desativa ou o ativa ([](jsc:kde_plasma)).
 
-Um dispositivo desativado fica em silêncio. Um monitor mostra "Sem sinal - o computador desativou este monitor", e uma Redstone Interface não lê nem emite nada. O computador também para de ler uma unidade, ou os discos da Estação de Dock.
+Um dispositivo desativado fica em silêncio. Um monitor mostra "Sem sinal - o computador desativou este monitor", e uma Interface de Redstone não lê nem emite nada. O computador também para de ler uma unidade, ou os discos da Estação de Encaixe.
 
 ## Se algo der errado
 

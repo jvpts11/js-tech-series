@@ -33,6 +33,13 @@ Table: Nomes próprios do GNOME
 
 Para instalá-lo, use a forma do seu sistema em [](jsc:install_a_desktop). No Fedora, é dnf install gnome. As linhas de inicialização mostram como "Iniciando o gerenciador de exibição do gnome".
 
+## O Files, o gerenciador de arquivos
+
+O caminho da pasta em que você está é uma fileira de botões: clique num para voltar àquela pasta. A barra lateral lista Recentes, a sua pasta pessoal e as pastas dela, e a Lixeira; depois todas as unidades, cada uma removível com um botão de ejetar; depois Outros locais. O que você escolheu é dito num status flutuante no canto da visão, no lugar de uma barra de status.
+
+Outros locais lista Neste computador, com o quanto de cada unidade está disponível, e Redes. No pé, Conectar ao servidor recebe um endereço de servidor, e o botão Conectar o abre.
+
+
 ## Se algo der errado
 
 > [!PROBLEM] O gerenciador de pacotes diz "gnome precisa de hardware Legacy ou mais recente".

@@ -13,6 +13,7 @@ import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.DriveVolumes;
@@ -50,7 +51,8 @@ public final class DiskPartitions {
      */
     private static final List<Supplier<? extends DataComponentType<?>>> HELD = List.of(
             ComputingComponents.DISK_VOLUME, ComputingComponents.DISK_USAGE, ComputingComponents.FILESYSTEM,
-            ComputingComponents.DISK_SYSTEMS, ComputingComponents.DISK_CONSOLE, ComputingComponents.DISK_UNCLEAN,
+            ComputingComponents.FILES_ID, ComputingComponents.FILES_SUMMARY, ComputingComponents.DISK_SYSTEMS,
+            ComputingComponents.DISK_CONSOLE, ComputingComponents.DISK_UNCLEAN,
             ComputingComponents.DISK_PUBLIC_PERMILLE, ComputingComponents.VOLUME_LABEL, ComputingComponents.ZFS_MEMBER);
     private static final PartitionTable NONE = new PartitionTable(DiskLayout.empty(PartitionScheme.MBR, 0L), List.of(),
             0);
@@ -308,18 +310,20 @@ public final class DiskPartitions {
     }
 
     /*
-     * Erases what partition {@code number} holds: the items its volume keeps, and its components, on the disk for the
-     * open one and with the table for another.
+     * Erases what partition {@code number} holds: the items its volume keeps, its files, and its components, on the
+     * disk for the open one and with the table for another.
      */
     private static void erase(final ItemStack disk, final PartitionTable table, final int number) {
         if (table.open() == number) {
             DriveVolumes.erase(disk);
+            DiskFiles.clear(disk);
             clearHeld(disk);
             return;
         }
         final ItemStack view = view(disk, number);
         if (!view.isEmpty()) {
             DriveVolumes.erase(view);
+            DiskFiles.clear(view);
         }
         write(disk, table.holding(number, DataComponentPatch.EMPTY));
     }

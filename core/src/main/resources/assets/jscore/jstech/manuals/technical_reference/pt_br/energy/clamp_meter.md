@@ -10,6 +10,8 @@ covers: [jscore:clamp_meter]
 
 Um instrumento de mão que lê energia. Preso num fio de uma linha, lê o que atravessa o fio e para onde; preso numa máquina ou num armazenamento, o que entra e sai por cada uma das faces.
 
+![Alicate amperímetro](item:jscore:clamp_meter)
+
 ## Para que serve
 
 Descobrir para onde vai a energia, quanto uma linha leva perto do seu teto, e qual máquina a puxa.

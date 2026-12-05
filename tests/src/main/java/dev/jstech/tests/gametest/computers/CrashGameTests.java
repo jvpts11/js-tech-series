@@ -13,6 +13,7 @@ import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.ProgramLauncher;
+import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.os.MachineSwap;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.crash.CrashCause;
@@ -25,6 +26,7 @@ import dev.jstech.computers.vm.program.ProgramPriority;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraParts;
+import dev.jstech.tests.testkit.computers.TerminalAt;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,8 +34,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -48,6 +53,8 @@ public final class CrashGameTests {
 
     private static final String ARENA = "empty";
     private static final BlockPos PC = new BlockPos(2, 2, 2);
+    /* The most processes a bomb under test asks for: far past what any test machine's memory holds. */
+    private static final int FORK_BOMB_MOST = 2_000;
     /** A program that runs until something stops it. */
     private static final String COUNTER = """
             using System.*;
@@ -125,6 +132,92 @@ public final class CrashGameTests {
                     helper.assertTrue(launch.refusal() == ProgramLauncher.Refusal.NO_MEMORY,
                             "the program does not fit; got " + launch.refusal());
                     helper.assertTrue(pc.crashPage() != null, "and Frames goes down rather than refuse it");
+                })
+                .thenSucceed();
+    }
+
+    /*
+     * A fork bomb on Frames 10: a program started over and over, each process holding what a process of the machine's
+     * era holds besides its heap, fills the memory and the machine goes down on MEMORY_MANAGEMENT; no count of
+     * processes saves it.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 2400)
+    public static void forkBomb_bringsFrames10DownOnMemoryManagement(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = upWith(helper, "frames_10");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(up(pc), "the machine comes up"))
+                .thenExecute(() -> {
+                    int started = 0;
+                    for (int i = 0; i < FORK_BOMB_MOST && pc.crashPage() == null; i++) {
+                        if (forked(pc).refusal() == null) {
+                            started++;
+                        }
+                    }
+                    final CrashPage page = pc.crashPage();
+                    helper.assertTrue(page != null && "MEMORY_MANAGEMENT".equals(page.stopCode()),
+                            "the bomb brings Frames down on MEMORY_MANAGEMENT after " + started + " processes; got "
+                                    + page);
+                    helper.assertTrue(started > 64, "past the 64 processes it once stopped at: " + started);
+                })
+                .thenSucceed();
+    }
+
+    /* Frames lists its own System process at its Command Prompt, and ending it brings the system down. */
+    @GameTest(template = ARENA, timeoutTicks = 1200)
+    public static void taskkillOfTheSystemProcess_bringsFrames10DownOnCriticalProcessDied(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = upWith(helper, "frames_10");
+        final TerminalAt term = new TerminalAt(pc, helper.getLevel());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(up(pc), "the machine comes up"))
+                .thenExecute(() -> {
+                    final String listed = term.type("tasklist");
+                    helper.assertTrue(listed.contains("System") && listed.contains("4"),
+                            "tasklist lists the System process at 4; got " + listed);
+                    term.type("taskkill /pid 4");
+                    final CrashPage page = pc.crashPage();
+                    helper.assertTrue(page != null && "CRITICAL_PROCESS_DIED".equals(page.stopCode()),
+                            "ending it brings Frames down on CRITICAL_PROCESS_DIED; got " + page);
+                })
+                .thenSucceed();
+    }
+
+    /* An installer open on the glass ends with the machine's power; a crash page stands past it, going dark itself. */
+    @GameTest(template = ARENA, timeoutTicks = 1200)
+    public static void installerSession_endsWhenTheMachineGoesDark(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = upWith(helper, "frames_10");
+        final Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        player.moveTo(Vec3.atCenterOf(pc.getBlockPos()));
+        final BlockPos at = pc.getBlockPos();
+        final MonitorSessionMenu installer = new MonitorSessionMenu(1, player.getInventory(), at, at, null,
+                MonitorSessionMenu.Phase.INSTALLER);
+        final MonitorSessionMenu crash = new MonitorSessionMenu(2, player.getInventory(), at, at, null,
+                MonitorSessionMenu.Phase.SYSTEM_CRASH);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(up(pc), "the machine comes up"))
+                .thenExecute(() -> {
+                    helper.assertTrue(installer.stillValid(player), "the installer stands while the machine runs");
+                    pc.stopSuddenly(null, CrashPages.Moment.none());
+                    helper.assertTrue(!installer.stillValid(player), "and ends when the machine goes dark");
+                    helper.assertTrue(crash.stillValid(player), "while a crash page stands past the power");
+                })
+                .thenSucceed();
+    }
+
+    /* The same bomb on Linux: the kernel's OOM killer ends processes to make room, and the machine stays up. */
+    @GameTest(template = ARENA, timeoutTicks = 2400)
+    public static void forkBomb_onLinuxTheOomKillerKeepsTheMachineUp(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = upWith(helper, "ubuntu");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(up(pc), "the machine comes up"))
+                .thenExecute(() -> {
+                    for (int i = 0; i < FORK_BOMB_MOST; i++) {
+                        forked(pc);
+                    }
+                    helper.assertTrue(pc.crashPage() == null && pc.isRunning(),
+                            "the OOM killer kept Linux up; got " + pc.crashPage());
+                    helper.assertTrue(pc.ramLedger().usedMb() <= pc.ramLedger().promisableMb(),
+                            "holding no more than it can promise: " + pc.ramLedger().usedMb() + " of "
+                                    + pc.ramLedger().promisableMb() + " MB");
                 })
                 .thenSucceed();
     }
@@ -342,5 +435,11 @@ public final class CrashGameTests {
 
     private static boolean up(final PersonalComputerBlockEntity pc) {
         return pc.isRunning() && !pc.needsPost() && !pc.booting() && !pc.atBootMenu();
+    }
+
+    /* One more process of the bomb, as Program.Start of its own listing asks for it. */
+    private static ProgramLauncher.Launch forked(final PersonalComputerBlockEntity pc) {
+        return ProgramLauncher.launch(pc, "C:\\progs\\counter.sgs", asked -> ICliComputer.FsResult.ok(COUNTER),
+                List.of(), IProgramParent.NONE, ProgramPriority.MEDIUM, 0);
     }
 }

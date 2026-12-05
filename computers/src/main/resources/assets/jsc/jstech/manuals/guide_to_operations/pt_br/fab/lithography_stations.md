@@ -14,6 +14,55 @@ Da Legacy em diante, uma estação só trabalha ligada a um computador: passe um
 {"caption": "O que as receitas de cada era pedem", "heads": ["Receitas da", "Computador", "Memória", "Consumo"], "rows": [[{"words": "Vintage"}, {"words": "nenhum"}, {"words": "nenhuma"}, {"amount": 4000, "unit": "W"}], [{"words": "Legacy"}, {"words": "Vintage ou posterior"}, {"amount": 2, "unit": "MB"}, {"amount": 9000, "unit": "W"}], [{"words": "Transition"}, {"words": "Legacy ou posterior"}, {"amount": 32, "unit": "MB"}, {"amount": 16000, "unit": "W"}], [{"words": "Standard"}, {"words": "Transition ou posterior"}, {"amount": 256, "unit": "MB"}, {"amount": 36000, "unit": "W"}], [{"words": "Advanced"}, {"words": "Standard ou posterior"}, {"amount": 2048, "unit": "MB"}, {"amount": 80000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/lithography_vintage
+caption: A Estação de Litografia Vintage, montada
+height: 160
+```
+
+```recipes
+type: jsc:vintage_lithography
+making: jsc:exposed_wafer_memory_vintage
+```
+
+```multiblock
+id: jsc:chain/lithography_legacy
+caption: A Estação de Litografia Legacy, montada
+height: 160
+```
+
+```recipes
+type: jsc:legacy_lithography
+making: jsc:exposed_wafer_memory_legacy
+```
+
+```multiblock
+id: jsc:chain/lithography_arf
+caption: A Estação de Litografia ArF, montada
+height: 160
+```
+
+```recipes
+type: jsc:transition_lithography
+making: jsc:exposed_wafer_memory_transition
+```
+
+```recipes
+type: jsc:standard_lithography
+making: jsc:exposed_wafer_memory_standard
+```
+
+```multiblock
+id: jsc:chain/lithography_advanced
+caption: A Estação de Litografia Advanced, montada
+height: 160
+```
+
+```recipes
+type: jsc:advanced_lithography
+making: jsc:exposed_wafer_memory_advanced
+```
+
 ```table
 {"caption": "O tamanho de cada estação e a sua etapa", "heads": ["Estação", "Tamanho", "Etapa"], "rows": [[{"words": "Estação de Litografia Vintage"}, {"words": "3 × 3 × 2"}, {"amount": 20, "unit": "s"}], [{"words": "Estação de Litografia Legacy"}, {"words": "3 × 3 × 2"}, {"amount": 20, "unit": "s"}], [{"words": "Estação de Litografia ArF"}, {"words": "3 × 3 × 2"}, {"amount": 20, "unit": "s"}], [{"words": "Estação de Litografia Advanced"}, {"words": "3 × 3 × 2"}, {"amount": 20, "unit": "s"}]]}
 ```

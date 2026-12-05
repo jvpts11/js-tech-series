@@ -384,9 +384,14 @@ final class DesktopIcons {
     /** A name under its icon: centred, wrapped inside its own cell, and cut with an ellipsis past two lines. */
     private void drawName(final GuiGraphics g, final String label, final int ix, final int iy) {
         int ly = iy + 23;
-        final List<String> lines = wrap(label, labelWidth());
         // The shadow under a name is the system's own effect, which its performance settings can switch off.
         final boolean shadow = desktop.themeColours().textShadow() && desktop.motion().on(OsMotions.ICON_SHADOWS);
+        // Quince's systems wrote a volume's or a file's whole name on one line, however long, kept on the screen.
+        if (desktop.quince()) {
+            drawLine(g, label, ix + 12, ly, desktop.themeColours().iconText(), shadow);
+            return;
+        }
+        final List<String> lines = wrap(label, labelWidth());
         for (int li = 0; li < lines.size() && li < LABEL_LINES; li++) {
             final String line = li == LABEL_LINES - 1 && lines.size() > LABEL_LINES
                     ? fit(lines.get(li) + "...")
@@ -401,7 +406,7 @@ final class DesktopIcons {
         int ly = iy + 23;
         for (final String line : wrap(label, labelWidth())) {
             final int lw = Texts.smallWidth(desktop.textFont(), line);
-            final int lcx = ix + 12 - lw / 2;
+            final int lcx = Math.max(2, Math.min(ix + 12 - lw / 2, desktop.view().width() - lw - 2));
             g.fill(lcx - 2, ly - 1, lcx + lw + 2, ly + LABEL_LINE_H, PALETTE.get().pickedLabel());
             Texts.small(g, desktop.textFont(), line, lcx, ly, PALETTE.get().pickedInk());
             ly += LABEL_LINE_H;
@@ -411,7 +416,9 @@ final class DesktopIcons {
     /** One label line, centred under the icon and drawn in the small text, with the theme's shadow. */
     private void drawLine(final GuiGraphics g, final String line, final int cx, final int y,
                           final int color, final boolean shadow) {
-        final int lx = cx - Texts.smallWidth(desktop.textFont(), line) / 2;
+        // A name under an icon at the screen's edge stands back from the edge rather than run off it.
+        final int lineW = Texts.smallWidth(desktop.textFont(), line);
+        final int lx = Math.max(1, Math.min(cx - lineW / 2, desktop.view().width() - lineW - 1));
         // Quince's classic systems wrote an icon's name on a ground of its own, white over the desktop's pattern.
         if (desktop.panelStyle() == PanelStyle.QUINCE_CLASSIC) {
             final int lw = Texts.smallWidth(desktop.textFont(), line);

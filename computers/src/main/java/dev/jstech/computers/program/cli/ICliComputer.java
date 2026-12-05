@@ -35,10 +35,16 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
     }
 
     /**
-     * One mounted drive for {@code df}: its letter, device name, capacity and free space, and whether a medium is
-     * present.
+     * One mounted drive for {@code df}: its letter, device name, capacity and free space, whether a medium is
+     * present, and its file system as {@code df -T} names it ({@code ext4}, {@code vfat}), empty when none is told.
      */
-    record MountInfo(char drive, String device, long capacityMbEq, long freeMbEq, boolean ready) {
+    record MountInfo(char drive, String device, long capacityMbEq, long freeMbEq, boolean ready, String type) {
+
+        /** A drive whose file system is not told. */
+        public MountInfo(final char drive, final String device, final long capacityMbEq, final long freeMbEq,
+                         final boolean ready) {
+            this(drive, device, capacityMbEq, freeMbEq, ready, "");
+        }
     }
 
     /**

@@ -17,7 +17,9 @@ import dev.jstech.computers.program.KnotRepository.DiffLine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 class KnotRepositoryTest {
 
@@ -269,5 +271,56 @@ class KnotRepositoryTest {
         final List<DiffLine> lines = KnotRepository.diff(before.toString(), after.toString());
         assertEquals(DiffLine.Kind.REMOVED, lines.get(0).kind());
         assertEquals(DiffLine.Kind.ADDED, lines.get(lines.size() - 2).kind());
+    }
+
+    /** Many files are one commit, under one number, and a file that did not change is not part of it. */
+    @Test
+    void commitAll_savesEveryChangedFileUnderOneNumber() {
+        repo.commit("farm/Farm.sgs", "ada", "start", "class Farm { }", 1L);
+        final Map<String, String> changed = new LinkedHashMap<>();
+        changed.put("farm/Farm.sgs", "class Farm { }");
+        changed.put("farm/Silo.sgs", "class Silo { }");
+        changed.put("farm/Barn.sgs", "class Barn { }");
+        final int number = repo.commitAll(changed, "grace", "the farm grows", 2L);
+        assertEquals(2, number);
+        assertEquals(List.of("farm/Silo.sgs", "farm/Barn.sgs"),
+                repo.filesOf(number).stream().map(KnotRepository.Changed::path).toList());
+        assertEquals(0, repo.commitAll(changed, "grace", "again", 3L), "nothing changed, so no commit");
+    }
+
+    @Test
+    void filesOf_marksWhatCameNewAndWhatChanged() {
+        repo.commit("farm/Farm.sgs", "ada", "start", "one", 1L);
+        final int number = repo.commitAll(Map.of("farm/Farm.sgs", "two", "farm/Silo.sgs", "new"), "ada", "more",
+                2L);
+        for (final KnotRepository.Changed file : repo.filesOf(number)) {
+            assertEquals("farm/Silo.sgs".equals(file.path()) ? KnotRepository.Changed.ADDED
+                    : KnotRepository.Changed.MODIFIED, file.kind(), file.path());
+        }
+    }
+
+    /** Each top folder is a repository of its own, with its own commits, the newest first. */
+    @Test
+    void repositoriesAndCommits_areByTopFolderNewestFirst() {
+        repo.commitAll(Map.of("farm/Farm.sgs", "1"), "ada", "farm one", 1L);
+        repo.commitAll(Map.of("mill/Mill.sgs", "1"), "grace", "mill one", 2L);
+        repo.commitAll(Map.of("farm/Farm.sgs", "2", "farm/Silo.sgs", "1"), "ada", "farm two", 3L);
+        assertEquals(List.of("farm", "mill"),
+                repo.repositories().stream().map(KnotRepository.Hosted::name).toList());
+        final List<KnotRepository.Commit> farm = repo.commits("farm");
+        assertEquals(List.of("farm two", "farm one"), farm.stream().map(KnotRepository.Commit::message).toList());
+        assertEquals(2, farm.getFirst().files(), "the newest commit saved two files");
+        assertEquals(1, repo.commits("mill").size());
+    }
+
+    /** What a file was at a commit: its revision of that number, or the last one before it. */
+    @Test
+    void at_isTheTextAFileHadWhenThatCommitWasMade() {
+        repo.commitAll(Map.of("farm/Farm.sgs", "first"), "ada", "one", 1L);
+        repo.commitAll(Map.of("farm/Silo.sgs", "silo"), "ada", "two", 2L);
+        repo.commitAll(Map.of("farm/Farm.sgs", "third"), "ada", "three", 3L);
+        assertEquals("first", repo.at("farm/Farm.sgs", 2));
+        assertEquals("third", repo.at("farm/Farm.sgs", 3));
+        assertNull(repo.at("farm/Silo.sgs", 1));
     }
 }

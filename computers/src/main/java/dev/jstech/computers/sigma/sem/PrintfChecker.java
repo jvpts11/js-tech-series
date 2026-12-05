@@ -39,6 +39,8 @@ final class PrintfChecker {
 
     /** The name of that call, on the language's own text, which only the compiler writes. */
     private static final String PUT_IN_HOLE = "Printf";
+    /** Memory's call that reads characters up to their zero, which the new Σ's text is. */
+    private static final String READ_TEXT = "ReadText";
 
     /* How many holes a format has and how many values a call gives, as the message counts them. */
     private static final TextKey ONE_HOLE = TextKey.of("jsc.sigma.printf_checker.one_hole", "1 hole");
@@ -105,7 +107,9 @@ final class PrintfChecker {
                 this.scope.report(value.line(), value.column(), SigmaError.PRINTF_WRONG_VALUE, name,
                         hole.written().substring(1), hole.wants().words(), kind.describe());
             }
-            pieces.add(hole.plain() ? value : this.putInHole(hole, value));
+            // The new Σ's text is characters in memory, read up to their zero to fill a hole for text.
+            final IExpr shown = TypeRules.isCharPointer(kind) ? this.readText(value) : value;
+            pieces.add(hole.plain() ? shown : this.putInHole(hole, shown));
         }
         this.scope.model().setFormatted(call, pieces);
         if (prints) {
@@ -228,7 +232,7 @@ final class PrintfChecker {
         return switch (wants) {
             case WHOLE_NUMBER -> this.scope.rules().isIntegral(kind) && kind != ITypeSymbol.Primitive.CHAR;
             case FRACTION -> this.scope.rules().isNumeric(kind) && kind != ITypeSymbol.Primitive.CHAR;
-            case TEXT -> kind == this.scope.builtIns().stringType();
+            case TEXT -> kind == this.scope.builtIns().stringType() || TypeRules.isCharPointer(kind);
             case CHARACTER -> kind == ITypeSymbol.Primitive.CHAR;
         };
     }
@@ -251,6 +255,19 @@ final class PrintfChecker {
      * The call itself, which belongs to the language's own text and is not declared where a program could name it:
      * only the compiler writes it, for a hole it has already read.
      */
+    /* The text characters in memory hold, read up to their zero: Memory's own call, written in for the program. */
+    private IExpr readText(final IExpr value) {
+        final NamedType memory = this.scope.builtIns().type("Memory", 0);
+        final NamedType text = this.scope.builtIns().stringType();
+        final IExpr.Call made = new IExpr.Call(new IExpr.Name(READ_TEXT, value.line(), value.column()),
+                List.of(value), value.line(), value.column());
+        this.scope.model().setCall(made, new IMemberSymbol.MethodSymbol(memory, READ_TEXT, text,
+                List.of(new IMemberSymbol.ParameterSymbol("at", new ITypeSymbol.PointerType(
+                        ITypeSymbol.Primitive.CHAR), false)), Set.of(IDecl.Modifier.PUBLIC, IDecl.Modifier.STATIC)));
+        this.scope.model().setType(made, text);
+        return made;
+    }
+
     private IMemberSymbol.MethodSymbol putInHole() {
         if (this.putInHole == null) {
             final NamedType text = this.scope.builtIns().stringType();

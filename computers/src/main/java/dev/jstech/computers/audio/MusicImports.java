@@ -180,7 +180,7 @@ public final class MusicImports implements IMediaUploadHandler {
     /** The folder a system keeps its songs in. */
     public static String musicFolderOf(final IOsHost computer) {
         final OsDef os = computer.installedOs();
-        return SystemLayout.musicDirFor(os, os == null ? null : OsRegistry.getKernel(os.kernelId()));
+        return SystemLayout.musicDirFor(os, os == null ? null : OsRegistry.kernelOf(os));
     }
 
     @Override

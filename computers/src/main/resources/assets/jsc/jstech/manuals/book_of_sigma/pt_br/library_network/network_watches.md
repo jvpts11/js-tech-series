@@ -18,6 +18,7 @@ Table: Membros de Network
 | `Network.Used` | O que os servidores da rede guardam, como um inteiro longo. |
 | `Network.Total(item)` | O número desse item em toda a rede. |
 | `Network.Types()` | Os nomes dos itens que a rede guarda, como uma lista. |
+| `Network.Stock()` | Tudo o que a rede guarda, como uma lista de StockInfo: cada um com o seu `StockInfo.Item` e a sua `StockInfo.Amount`. No Sigma, `bus_items` a grava em um array da sua própria struct. |
 | `Network.Find(item)` | Uma lista de HoldingInfo, um para cada servidor que guarda o item. |
 | `Network.Servers()` | Uma lista de ServerInfo, uma para cada servidor. |
 | `Network.Watch(item, handler)` | Chama o manipulador quando o total da rede desse item muda. Devolve uma Subscription. |

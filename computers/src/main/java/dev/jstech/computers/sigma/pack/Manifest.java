@@ -105,7 +105,7 @@ public record Manifest(String name, String version, String house, String entry, 
         }
         if (this.entry.isBlank()) {
             found.add(NO_ENTRY.with("entry"));
-        } else if (!this.entry.toLowerCase(Locale.ROOT).endsWith(".asm")) {
+        } else if (!runsAsEntry(this.entry)) {
             found.add(ENTRY_NOT_A_LISTING.with("entry", this.entry));
         } else if (!this.files.contains(this.entry)) {
             found.add(ENTRY_NOT_IN_FILES.with("files", this.entry));
@@ -120,6 +120,12 @@ public record Manifest(String name, String version, String house, String entry, 
             found.add(NO_FILES.with("files"));
         }
         return found;
+    }
+
+    /* Whether a file can be what a package runs: a listing, or a program built to an .exe or an .app. */
+    private static boolean runsAsEntry(final String entry) {
+        final String lower = entry.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".asm") || lower.endsWith(".exe") || lower.endsWith(".app");
     }
 
     /** Writes it back out, in the order a person would want to read it. */

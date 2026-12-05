@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 The Network Manager is the control room of the network. It is a desktop program, and only the Mainframe runs it: you open it on the Mainframe, and no other computer can.
 
+You do not install it: it comes with the desktops of Frames and of Linux. Give the Mainframe one of those systems, and click the Network Manager's icon on the desktop of the monitor joined to the Mainframe's graphics card ([](jsc:monitors)).
+
 Its eight tabs show the network from eight sides. Each one is a way of asking the network what it holds, what it is doing, and how well it is doing it.
 
 Over the tabs stands the network's line: its name, its id, and how many nodes it has. Rename... gives the network a name, which the Network Interactor, BorderLink and the Wi-Fi go by; typing net name "a name" in the Mainframe's shell does the same.
@@ -51,9 +53,7 @@ The Stats tab covers the period you pick: the last hour, the last day or the las
 ## If something goes wrong
 
 > [!PROBLEM] The Network Manager is not in your programs.
-> It runs only on the Mainframe. Open the Mainframe, not a Personal Computer.
-
-## If something goes wrong
+> It runs only on the Mainframe. Open the Mainframe, not a Personal Computer. If the Mainframe has no desktop, give it a system with one, such as Frames or a Linux with a desktop.
 
 > [!PROBLEM] A node shows as offline in the Devices tab.
 > Switch the node on, and check that its cable run reaches the Mainframe ([](jsc:data_cables)).

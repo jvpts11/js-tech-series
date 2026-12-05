@@ -105,6 +105,13 @@ final class InstallerScreenTexts {
     static final TextKey LINK_DELETE = TextKey.of("jsc.installer.screen.link_delete", "Delete");
     static final TextKey LINK_FORMAT = TextKey.of("jsc.installer.screen.link_format", "Format");
     static final TextKey LINK_EXTEND = TextKey.of("jsc.installer.screen.link_extend", "Extend");
+    static final TextKey LINK_REFRESH = TextKey.of("jsc.installer.screen.link_refresh", "Refresh");
+    /* The size row New opens. */
+    static final TextKey SIZE_LABEL = TextKey.of("jsc.installer.screen.size_label", "Size:");
+    static final TextKey SIZE_UNIT = TextKey.of("jsc.installer.screen.size_unit", "MB");
+    static final TextKey SIZE_APPLY = TextKey.of("jsc.installer.screen.size_apply", "Apply");
+    static final TextKey SIZE_HINT = TextKey.of("jsc.installer.screen.size_hint",
+            "The new partition takes this much; the rest stays unallocated for another one later.");
     static final TextKey NEXT_IN_FREE = TextKey.of("jsc.installer.screen.next_in_free",
             "%s needs %s. Next makes an %s partition of this free space and installs there; every other partition "
                     + "stays.");
@@ -321,8 +328,9 @@ final class InstallerScreenTexts {
     static final TextKey BSD_DESKTOP_INTRO_2 = TextKey.of("jsc.installer.screen.bsd_desktop_intro_2", "now?");
     static final TextKey BSD_DONE_LINE_1 = TextKey.of("jsc.installer.screen.bsd_done_line_1",
             "%s is installed on %s.");
+    // Whichever it ran from, a disc or a USB stick: the page never says which.
     static final TextKey BSD_DONE_LINE_2 = TextKey.of("jsc.installer.screen.bsd_done_line_2",
-            "Remove the CD and reboot.");
+            "Remove the installation media and reboot.");
     static final TextKey BSD_DISK_INTRO = TextKey.of("jsc.installer.screen.bsd_disk_intro",
             "How would you like to install %s?");
     static final TextKey BSD_DISK_AUTO = TextKey.of("jsc.installer.screen.bsd_disk_auto",

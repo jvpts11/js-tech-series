@@ -10,12 +10,12 @@ package dev.jstech.tests.clienttest.computers;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.client.audio.MusicImporter;
 import dev.jstech.computers.client.os.DesktopScreen;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.RecordingFile;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.fs.SystemLayout;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -92,8 +92,7 @@ public final class MusicImportClientTests {
 
     /* The song on the computer's disk in its music folder that names that recording, or null. */
     private static StoredFile keptSong(final CraftingComputerBlockEntity computer, final MediaId id) {
-        final FilesystemContents fs = computer.systemDisk()
-                .getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final FilesystemContents fs = DiskFiles.of(computer.systemDisk());
         for (final StoredFile file : fs.files().values()) {
             final RecordingFile named = RecordingFile.read(file.content());
             if (file.path().startsWith(SystemLayout.MUSIC_DIR + "/") && file.type() == FileType.WAV

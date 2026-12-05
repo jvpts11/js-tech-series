@@ -54,7 +54,7 @@ public final class SigmaConsoleClientTests {
     private static final String ANSWERED = QUESTION + " 16";
     private static final String WENT_ON = "Iron Ingot    16";
 
-    /** The program both terminals run, the same in both languages. */
+    /** The program both terminals run, in Σ#. */
     private static final String ASK = """
             using Standard.*;
             namespace Ask;
@@ -65,6 +65,19 @@ public final class SigmaConsoleClientTests {
                     scanf("%d", out n);
                     printf("Iron Ingot %5d\\n", n);
                 }
+            }
+            """;
+
+    /** The same program in Σ, written in functions, which the oldest terminal runs. */
+    private static final String SIGMA_ASK = """
+            use standard;
+
+            int main(void) {
+                int n;
+                printf("How many ingots? ");
+                scanf("%d", out n);
+                printf("Iron Ingot %5d\\n", n);
+                return 0;
             }
             """;
 
@@ -119,7 +132,7 @@ public final class SigmaConsoleClientTests {
                     for (final String id : new String[] {"scc", "sigma"}) {
                         computer.console().install(program(id).toString());
                     }
-                    DiskFilesystem.write(computer.systemDisk(), "progs/ask.sg", FileType.SG, ASK,
+                    DiskFilesystem.write(computer.systemDisk(), "progs/ask.sg", FileType.SG, SIGMA_ASK,
                             Long.MAX_VALUE, FilesystemKind.HIERARCHICAL);
                     computer.togglePower();
                     // A monitor of its own era: a Standard screen wants more than its VGA card's memory.

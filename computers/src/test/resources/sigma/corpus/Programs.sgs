@@ -42,7 +42,7 @@ class ProgramsCorpus {
         }
         bool joined = worker.Join(10);
         worker.Stop();
-        Console.PrintLine("" + current.Id + threadId + joined);
+        Console.PrintLine("" + current.Id + threadId + joined + Program.LastError());
         Program.Exit(0);
     }
 }

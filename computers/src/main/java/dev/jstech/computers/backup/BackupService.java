@@ -99,7 +99,7 @@ public final class BackupService {
         for (final TapeLibrary library : TapeLibrary.of(level, network)) {
             final int tape = library.tapeHolding(id);
             if (tape >= 0) {
-                final TapeWork.Read work = new TapeWork.Read(id, backup.job(), network, parts, images);
+                final TapeWork.Read work = new TapeWork.Read(id, backup.job(), network, parts, images, 1);
                 return library.rack().queueTapeWork(library.row(), work) ? BackupTexts.WINDING.with(tape + 1)
                         : BackupTexts.QUEUE_FULL.text();
             }
@@ -189,13 +189,16 @@ public final class BackupService {
         final BackupContents.Captured captured = BackupContents.capture(level, network, job.parts(),
                 library.format().era());
         final long size = Math.max(1L, Math.ceilDiv(captured.weight(), StorageKey.MB_EQ_PER_ITEM));
-        if (library.tapeWithRoom(size) < 0) {
+        // A backup larger than one tape's room goes on as many as it takes; only all of them full refuses it.
+        final int parts = library.partsFor(size);
+        if (parts == 0) {
             return new Outcome(BackupJob.RunState.NO_ROOM, BackupTexts.NO_ROOM.with(job.name()));
         }
         final BackupArchive.Backup backup = new BackupArchive.Backup(UUID.randomUUID(), job.name(),
                 level.getGameTime(), level.getDayTime(), job.parts(), captured.weight(), captured.items(),
                 captured.content());
-        final TapeWork.Write work = new TapeWork.Write(backup, size, host.rack().getBlockPos().asLong(), host.slot());
+        final TapeWork.Write work = new TapeWork.Write(backup, size, host.rack().getBlockPos().asLong(), host.slot(),
+                0L, 1, parts);
         if (!library.rack().queueTapeWork(library.row(), work)) {
             return new Outcome(BackupJob.RunState.NO_TARGET, BackupTexts.QUEUE_FULL.text());
         }
@@ -254,7 +257,7 @@ public final class BackupService {
     private static void begin(final ServerLevel level, final TapeLibrary library, final TapeWork work) {
         final TapeFormat format = library.format();
         if (work instanceof TapeWork.Write write) {
-            final int tape = library.tapeWithRoom(write.size());
+            final int tape = library.tapeWithAnyRoom();
             if (tape < 0) {
                 stop(level, library.rack(), library.row(), work, BackupJob.RunState.NO_ROOM);
                 return;
@@ -262,13 +265,13 @@ public final class BackupService {
             final TapeContents on = library.contents(tape);
             library.drive().start(tape, format.windTicks(on.head(), on.used()), TapeDrive.State.WRITING);
         } else if (work instanceof TapeWork.Read read) {
-            final int tape = library.tapeHolding(read.backup());
+            final int tape = library.tapeHolding(read.backup(), read.piece());
             if (tape < 0) {
                 stop(level, library.rack(), library.row(), work, BackupJob.RunState.INTERRUPTED);
                 return;
             }
             final TapeContents on = library.contents(tape);
-            library.drive().start(tape, format.windTicks(on.head(), on.spotOf(read.backup()).start()),
+            library.drive().start(tape, format.windTicks(on.head(), on.spotOf(read.backup(), read.piece()).start()),
                     TapeDrive.State.READING);
         }
     }
@@ -278,22 +281,38 @@ public final class BackupService {
         final int tape = library.drive().tape();
         final TapeContents on = library.contents(tape);
         if (work instanceof TapeWork.Write write) {
-            if (library.format().capacityItems() - on.used() < write.size()) {
+            final long room = library.roomOn(tape);
+            if (room <= 0L) {
                 stop(level, library.rack(), library.row(), work, BackupJob.RunState.NO_ROOM);
                 return;
             }
             final BackupArchive.Backup backup = write.backup();
-            library.write(tape, on.written(new TapeContents.Spot(backup.id(), on.used(), write.size(), backup.job(),
-                    backup.clock(), backup.items())));
+            final long piece = Math.min(room, write.size() - write.written());
+            final boolean last = write.written() + piece >= write.size();
+            library.write(tape, on.written(new TapeContents.Spot(backup.id(), on.used(), piece, backup.job(),
+                    backup.clock(), backup.items(), write.part(), last ? write.part() : Math.max(write.parts(),
+                    write.part() + 1))));
+            if (!last) {
+                // This tape is full: the rest of the backup goes on the next one with room, before any other work.
+                library.drive().finish();
+                library.rack().continueTapeWork(library.row(), write.after(piece));
+                return;
+            }
             BackupArchive.of(level).put(backup);
             stop(level, library.rack(), library.row(), work, BackupJob.RunState.DONE);
             return;
         }
         final TapeWork.Read read = (TapeWork.Read) work;
-        final TapeContents.Spot spot = on.spotOf(read.backup());
+        final TapeContents.Spot spot = on.spotOf(read.backup(), read.piece());
         final BackupArchive.Backup backup = BackupArchive.of(level).get(read.backup());
         if (spot != null) {
             library.write(tape, on.wound(spot.start() + spot.size()));
+        }
+        // A backup on several tapes is read from each in turn, and restored once its last part is read.
+        if (spot != null && spot.part() < spot.parts()) {
+            library.drive().finish();
+            library.rack().continueTapeWork(library.row(), read.next());
+            return;
         }
         if (spot != null && backup != null) {
             apply(level, read.network(), backup, read.parts(), read.images());

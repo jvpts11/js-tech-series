@@ -91,14 +91,18 @@ public final class AppTexts {
     // The Messenger.
     public static final TextKey ROOMS = TextKey.of("jsc.mobile.app.rooms", "ROOMS");
     public static final TextKey PEOPLE = TextKey.of("jsc.mobile.app.people", "PEOPLE HERE");
-    public static final TextKey LOBBY = TextKey.of("jsc.mobile.app.lobby", "Lobby");
+    // The room everybody on the service is in, called what the desktop's Messenger calls it.
+    public static final TextKey EVERYBODY = TextKey.of("jsc.mobile.app.everybody", "Everybody");
+    /** Under a room's name: the network the service runs on and how many people are on it. */
+    public static final TextKey ROOM_LINE = TextKey.of("jsc.mobile.app.room_line", "%s, %s people");
+    public static final TextKey ROOM_LINE_ONE = TextKey.of("jsc.mobile.app.room_line_one", "%s, 1 person");
     public static final TextKey ON_NETWORK = TextKey.of("jsc.mobile.app.on_network", "on %s");
     public static final TextKey MESSAGE = TextKey.of("jsc.mobile.app.message", "Message");
     public static final TextKey NO_MESSENGER = TextKey.of("jsc.mobile.app.no_messenger",
             "No server on this network runs the Messenger");
     public static final TextKey NUDGED = TextKey.of("jsc.mobile.app.nudged", "%s sent a nudge");
-    /* Who said it, then what they said, in a room of many. */
-    public static final TextKey SAID_BY = TextKey.of("jsc.mobile.app.said_by", "%s: %s");
+    /** Over the gallery once a picture went, the computer it went to under it. */
+    public static final TextKey SENT_TO = TextKey.of("jsc.mobile.app.sent_to", "Sent to");
 
     // The camera and the gallery.
     public static final TextKey PHOTO = TextKey.of("jsc.mobile.app.photo", "PHOTO");

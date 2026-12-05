@@ -50,6 +50,10 @@ Fluids work only inside machine stages. A pipeline cannot hold another pipeline,
 
 The network works out how much each stage must make, starting from the last stage and going back. For example, a stage that makes one iron block needs nine ingots from the stage before it, and a stage that makes one ingot needs nine nuggets from the stage before it.
 
+## Ordering by a pattern's name
+
+A pattern's name is also a way to order it. `CRAFT n PATTERN 'name'` in IQL orders what the network's pattern of that name makes, which is how you ask for one kind of an item when its id names several. The name matches whatever its case. It is refused when no pattern has that name, or when patterns of that name make different things ([](jsc:iql_craft)).
+
 ## If something goes wrong
 
 > [!PROBLEM] The pipeline has no stages.

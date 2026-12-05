@@ -173,6 +173,7 @@ class TuplesTest {
                 """)), AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA_SHARP, 2);
         assertEquals(3, older.lines().stream().filter(line -> line.contains("S3057")).count(),
                 older.lines()::toString);
+        // A tuple is of the classes' language: a file written so in the new Σ is told to become Σ#.
         final SigmaCompiler.Result sigma = SigmaCompiler.compile(List.of(new SourceFile("tool.sg", """
                 namespace Tests;
                 class Tool {
@@ -180,7 +181,7 @@ class TuplesTest {
                     static void Main() { var (a, b) = Pair(); }
                 }
                 """)), AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA);
-        assertEquals(3, sigma.lines().stream().filter(line -> line.contains("S3052")).count(),
+        assertEquals(1, sigma.lines().stream().filter(line -> line.contains("S3203")).count(),
                 sigma.lines()::toString);
     }
 

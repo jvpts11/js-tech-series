@@ -19,7 +19,9 @@ Table: The tools by system
 | FreeBSD | \- | `gpart show` |
 | OpenBSD | \- | `fdisk, disklabel -h` |
 
-Disk Management shows each volume in a list and each disk as a bar. Right-click a volume to format, shrink, extend or delete it, and free space to make a new one. On Frames XP it cannot resize a volume. The KDE Partition Manager keeps your changes as pending operations, and writes them only when you press Apply. Disks shows one disk at a time, with its volumes as a bar.
+Disk Management shows each volume in a list and each disk as a bar. Right-click a volume to format, shrink, extend or delete it, and free space to make a new one. On Frames XP it cannot resize a volume, and it calls the new volume a New Partition.
+
+New Simple Volume is a wizard of three pages. The first asks for the size, between the most and the least the free space allows. The second asks whether to format the volume, and with which file system, label and quick format. The last one, Completing the New Simple Volume Wizard, lists what you chose, and Finish makes the volume. Back and Next move between the pages. Shrink Volume shows the total size before, the room that can be freed, the amount you type, and the total size after. Format and Delete are greyed on the volume the system runs from and on the EFI partition, because those are never formatted or deleted. The KDE Partition Manager keeps your changes as pending operations, and writes them only when you press Apply. Disks shows one disk at a time, with its volumes as a bar.
 
 ## What every tool refuses
 
@@ -27,12 +29,12 @@ The partition the running system runs from, and a swap it swaps to, are never de
 
 1. Open Disk Management, or the tool of your system.
 2. Right-click the volume, and choose Shrink Volume.
-3. Type how many megabytes to free, and press Shrink.
+3. Type how many megabytes to free, read the total size after, and press Shrink.
 4. Right-click the free space, and make a new volume in it.
 
 ## At the prompt
 
-FDISK on MC-DOS and fdisk on UNIX open a menu: make a partition, set the active one, delete one, or show them. diskpart on Frames takes commands at its own prompt: "list disk", "select disk 1", then "create partition primary", "format fs=ntfs quick", and "exit". On Linux, mkfs.ext4 /dev/sdb1 formats one partition, and refuses the one the system runs from.
+FDISK on MC-DOS and fdisk on UNIX open a menu: make a partition, set the active one, delete one, or show them. diskpart on Frames takes commands at its own prompt: "list disk", "select disk 1", "list volume" for every volume of every disk, "select volume 0" and "detail volume" for the capacity and the free space of the one you picked, then "create partition primary", "format fs=ntfs quick", and "exit". On Linux, mkfs.ext4 /dev/sdb1 formats one partition, and refuses the one the system runs from.
 
 ```session
 {"lines": [{"prompt": "player@pc:~$ ", "text": "mkfs.ext4 /dev/sda1", "typed": true}, {"text": "/dev/sda1 is mounted; will not make a filesystem here!"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}

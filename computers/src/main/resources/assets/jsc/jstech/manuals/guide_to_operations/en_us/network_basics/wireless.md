@@ -2,6 +2,7 @@
 section: network_basics
 order: 100
 icon: jsc:standard_access_point
+shows: [jsc:standard_access_point]
 covers_family: jsc:wireless
 ---
 # Wi-Fi: access points and Wi-Fi cards
@@ -46,6 +47,30 @@ At the prompt, the system's own tools do it: nmcli on Linux ([](jsc:wifi_command
 Each era has its Wi-Fi card: PCI on the Legacy, PCI Express later. It goes in a Personal Computer, a Crafting Computer or a Cluster Management Computer; the Mainframe and the racks stay on the backbone, by cable. The card draws nothing. A computer that has a cable keeps the cable for its link, card or no card. Quince's all-in-ones, from the qRusset G3 on, have no slot for a card: their logic board carries the Wi-Fi of its era, and they join a Wi-Fi with no card, as the real ones did.
 
 A link goes at the speed of the older of its two ends, as real Wi-Fi does: a Standard card through a Legacy access point goes at 4 items a tick. Copies of files and songs over the network go no faster than that. The Network Manager lists each access point as an ACCESS POINT node on its cable, and shows the computer's link as Wi-Fi; pick the computer in the Devices list to read which end sets its speed ([](jsc:network_manager)).
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_access_point
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_access_point
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:standard_access_point
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_access_point
+```
 
 ## If something goes wrong
 

@@ -25,7 +25,7 @@ import dev.jstech.computers.os.install.OsInstallRunner;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
-import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.computers.rack.ServerConsoles;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -403,8 +403,7 @@ public final class OsInstallGameTests {
                     helper.assertTrue(unit.installing() != null, "the bay took the copy on");
                     helper.assertTrue(!unit.hasOs(), "and nothing is on its drive yet");
 
-                    final CompoundTag onItem = rack.getServers().getStackInSlot(0)
-                            .get(ComputingComponents.SERVER_CONSOLE.get());
+                    final CompoundTag onItem = ServerConsoles.of(rack.getServers().getStackInSlot(0));
                     helper.assertTrue(onItem != null && onItem.contains("Installing"),
                             "the copy is flushed onto the Server item, so a save keeps it");
 
@@ -463,15 +462,13 @@ public final class OsInstallGameTests {
                     final IOsHost unit = rack.unitHost(0);
                     unit.setPendingInstallSlot(0);
                     helper.assertTrue(unit.pendingInstallSlot() == 0, "the unit remembers its pending reboot");
-                    final CompoundTag onItem =
-                            rack.getServers().getStackInSlot(0).get(ComputingComponents.SERVER_CONSOLE.get());
+                    final CompoundTag onItem = ServerConsoles.of(rack.getServers().getStackInSlot(0));
                     helper.assertTrue(onItem != null && onItem.getInt("PendingInstall") == 0,
                             "the pending reboot is flushed onto the Server item with the rest of its session");
                     rack.toggleBayPower(0); // the bay switch is this machine's power button
                     helper.assertTrue(unit.pendingInstallSlot() == IOsHost.NO_PENDING_INSTALL,
                             "switching the bay off drops the installer session");
-                    final CompoundTag after =
-                            rack.getServers().getStackInSlot(0).get(ComputingComponents.SERVER_CONSOLE.get());
+                    final CompoundTag after = ServerConsoles.of(rack.getServers().getStackInSlot(0));
                     helper.assertTrue(after == null || !after.contains("PendingInstall"),
                             "and the item no longer carries it");
                 })

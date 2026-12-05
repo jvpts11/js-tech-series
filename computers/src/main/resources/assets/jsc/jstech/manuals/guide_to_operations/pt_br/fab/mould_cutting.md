@@ -28,6 +28,13 @@ Uma injetora não corta molde enquanto molda uma peça: corte o molde quando a p
 id: jsc:command/mc_net/litho
 ```
 
+Um Mould Blank é feito na Bancada de Eletrônica Vintage:
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:mould_blank
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O programa diz que nenhuma Estação de Litografia está ligada a este computador.

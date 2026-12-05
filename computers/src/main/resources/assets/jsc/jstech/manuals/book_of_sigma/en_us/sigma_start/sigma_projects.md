@@ -13,19 +13,22 @@ Table: What a project file holds
 | Key | What it holds |
 | --- | --- |
 | `name` | The project's name. |
-| `kind` | One of console, script, library or empty. |
+| `kind` | One of console, script, library, empty, desktop, service, package or system. |
 | `language` | jsc:sigma for Sigma, or jsc:sigma_sharp for Sigma#. |
 | `source` | One line for each source file, relative to the project folder. |
 | `reference` | One line for each library project it uses. |
 | `entry` | The listing it builds, such as build/NAME.asm. Empty for a library. |
 | `platform` | The instruction set it builds for, such as jsc:x86. |
 | `langversion` | The language version it is held to. Written only when set. Without it, the project follows the installed compiler. |
+| `define` | One line for each symbol the Debug build defines. |
+| `heap` | The memory the program asks for, in megabytes. Written only when set. |
+| `icon` | The picture a program of the project wears. Written only when set. |
 
-The kind tells the compiler what to build. A console program runs and returns. A script stays up. A library holds shared classes and has no start of its own. An empty project has nothing in it yet.
+The kind tells the compiler what to build. A console program runs and returns. A script stays up. A library holds shared classes and has no start of its own. An empty project has nothing in it yet. A desktop program has a window of its own, and a service runs in the background from boot. A package wraps the projects it references into one package, and a system builds a system image of your own.
 
 A solution keeps its projects together, one folder for each project. Its file lists each project by its path, and it names the startup project, the one that Start runs. When the startup project is empty, Start uses the first project that can run.
 
-A project builds for one instruction set, which you choose in the popup named Platform target.
+A project builds for one instruction set, which you choose in the popup named Platform target, on the Build page of its Properties. The other pages are Application, with the kind, the output, the output folder, the memory and the icon; Memory; Debug; and References ([](jsc:virtual_studio)).
 
 > [!DEFINE] langversion
 > The language version a project is held to. Version 1 is the first language, and version 2 is the current one.
@@ -33,11 +36,11 @@ A project builds for one instruction set, which you choose in the popup named Pl
 > [!DEFINE] held
 > The version a build really uses: the lower of the project's langversion and the version of the installed compiler.
 
-Sigma and Sigma# share their version numbers. Sigma 2 is the subset of Sigma# 2, so a project has a single number for both.
+Sigma and Sigma# share their version numbers. Sigma 2 and Sigma# 2 came together, so a project has a single number for both.
 
 ## Setting the language version
 
-1. Open the Properties popup of the project in Virtual Studio.
+1. Open the Properties popup of the project in Virtual Studio, and choose the Build page.
 2. Find the row Language version.
 3. Press the Default button to follow the installed compiler, or press a numbered button to hold the project to that version.
 

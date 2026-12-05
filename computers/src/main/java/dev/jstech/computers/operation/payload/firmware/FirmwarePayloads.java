@@ -93,7 +93,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.Nullable;
@@ -330,21 +329,23 @@ public final class FirmwarePayloads {
      * own model with its cores and its instruction set, the memory counted over the modules, the board, the video
      * card, and the monitors that are really linked rather than a "connected" that was always true.
      */
+    /*
+     * The machine as its firmware reads it: a desk computer's own parts, or the parts of the server a rack's monitor
+     * shows, which its firmware is the firmware of.
+     */
     private static FirmwareStatePayload.Machine machineOf(final ServerLevel level, final IOsHost computer,
                                                           final BlockPos pos) {
-        if (!(computer instanceof AbstractComputerBlockEntity machine)) {
+        final ComputerBuild build = computer.currentBuild();
+        if (!(computer instanceof AbstractComputerBlockEntity) && build == null) {
             return FirmwareStatePayload.Machine.NONE;
         }
         final Era era = computer.displayEra();
-        final ComputerBuild build = machine.currentBuild();
         final CpuSpec cpu = build == null || build.cpus().isEmpty() ? null : build.cpus().getFirst();
         Text cpuName = Text.EMPTY;
         Text boardName = Text.EMPTY;
         Text gpuName = Text.EMPTY;
         Text ramName = Text.EMPTY;
-        final ItemStackHandler hardware = machine.getHardware();
-        for (int i = 0; i < hardware.getSlots(); i++) {
-            final ItemStack part = hardware.getStackInSlot(i);
+        for (final ItemStack part : computer.hardwareStacks()) {
             if (part.isEmpty()) {
                 continue;
             }
@@ -360,7 +361,9 @@ public final class FirmwarePayloads {
             }
         }
         // The monitors linked, each on a video output, against the outputs the machine's cards give it.
-        final int monitors = machine.portsInUse(PortKind.VIDEO);
+        final int monitors = computer.portsInUse(PortKind.VIDEO);
+        final int ramSlots = computer instanceof AbstractComputerBlockEntity machine ? machine.boardRamSlots()
+                : build == null ? 0 : build.motherboard().ramSlots();
         // What the player called it is theirs; what kind of machine it is, the game names.
         final Text name = computer.customName().isEmpty()
                 ? GameText.of(level.getBlockState(pos).getBlock().getName()) : Text.literal(computer.customName());
@@ -368,8 +371,8 @@ public final class FirmwarePayloads {
                 cpu == null ? 0 : cpu.freqMhz(),
                 cpu == null ? "" : cpu.isa().name(), cpu == null ? 0 : cpu.isa().bits(),
                 boardName, (int) Math.min(Integer.MAX_VALUE, computer.ramTotalMb()),
-                build == null ? 0 : build.rams().size(), machine.boardRamSlots(), ramName, gpuName, monitors,
-                machine.ports(PortKind.VIDEO), era == null ? Text.EMPTY : era.text());
+                build == null ? 0 : build.rams().size(), ramSlots, ramName, gpuName, monitors,
+                computer.ports(PortKind.VIDEO), era == null ? Text.EMPTY : era.text());
     }
 
     /**
@@ -433,6 +436,18 @@ public final class FirmwarePayloads {
                 }
                 return;
             }
+            case FirmwareActionPayload.ACTION_HOLD_POST -> {
+                if (computer instanceof AbstractComputerBlockEntity machine) {
+                    machine.holdPost();
+                }
+                return;
+            }
+            case FirmwareActionPayload.ACTION_RELEASE_POST -> {
+                if (computer instanceof AbstractComputerBlockEntity machine) {
+                    machine.releasePost();
+                }
+                return;
+            }
             case FirmwareActionPayload.ACTION_OPEN_SETUP -> {
                 // Leaving the menu for the setup: the machine is no longer on its way anywhere until it is told.
                 if (computer instanceof AbstractComputerBlockEntity machine) {
@@ -469,6 +484,8 @@ public final class FirmwarePayloads {
                     // The target is the partition the system is on, which the disk opens for this boot.
                     machine.setBootOnce((int) payload.ref(), Math.max(0, payload.target()),
                             ResourceLocation.tryParse(payload.osId()));
+                    // The self-test held for this choice from its one-time menu goes on now that it is made.
+                    machine.releasePost();
                     /*
                      * Chosen at the boot manager, the system still has to come up: the machine leaves the menu and
                      * starts loading, and puts the player in front of that. Chosen anywhere else there is nothing
@@ -526,6 +543,10 @@ public final class FirmwarePayloads {
                 MonitorBlock.openSession(player, level, payload.monitorPos(), payload.hostPos());
             }
             case FirmwareActionPayload.ACTION_BOOT_MEDIA -> {
+                // A choice from the self-test's one-time menu lets the test it held go on.
+                if (computer instanceof AbstractComputerBlockEntity machine) {
+                    machine.releasePost();
+                }
                 // The reader comes from the player's screen, so it is only one of the machine's own drives.
                 final IMediaDrive reader = MachineMedia.of(computer, level)
                         .find(new MediaVolume(payload.ref(), payload.bay()));

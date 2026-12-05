@@ -8,10 +8,10 @@
 package dev.jstech.computers.os.disk;
 
 import dev.jstech.computers.os.FileSystemType;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.StoredFile;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageVolume;
 import dev.jstech.computers.storage.VolumeSnapshot;
@@ -62,7 +62,7 @@ public final class DiskSnapshots {
             number = Math.max(number, kept.number() + 1);
         }
         store.keep(new VolumeSnapshot(UUID.randomUUID(), number, name, time, store.items(),
-                volume.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY)));
+                DiskFiles.of(volume)));
         DriveVolumes.refreshUsage(volume, store);
         return null;
     }
@@ -170,8 +170,7 @@ public final class DiskSnapshots {
         if (snapshots.isEmpty()) {
             return 0L;
         }
-        final FilesystemContents now = volume.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                FilesystemContents.EMPTY);
+        final FilesystemContents now = DiskFiles.of(volume);
         final Set<StoredFile> kept = new HashSet<>();
         long weight = 0L;
         for (final VolumeSnapshot snapshot : snapshots) {
@@ -187,11 +186,7 @@ public final class DiskSnapshots {
     /* Makes the partition hold what {@code snapshot} kept: its items and its files. */
     private static void restore(final ItemStack volume, final StorageVolume store, final VolumeSnapshot snapshot) {
         store.rollBack(snapshot);
-        if (snapshot.files().files().isEmpty() && snapshot.files().directories().isEmpty()) {
-            volume.remove(ComputingComponents.FILESYSTEM.get());
-        } else {
-            volume.set(ComputingComponents.FILESYSTEM.get(), snapshot.files());
-        }
+        DiskFiles.set(volume, snapshot.files());
         DriveVolumes.refreshUsage(volume, store);
     }
 }

@@ -16,6 +16,7 @@ import dev.jstech.computers.sigma.lex.TokenKind;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -33,6 +34,13 @@ final class TypeParser {
 
     private final TokenCursor cursor;
     private final DiagnosticBag diagnostics;
+    /** Whether types are read as the new Σ writes them, C's way: struct and enum before a name, and typedefs. */
+    private boolean c;
+    /** The names the file's typedefs gave, each to the type it stands for. */
+    private Map<String, TypeRef> aliases = Map.of();
+
+    /** The words C writes before a type that change nothing here: unsigned, signed, volatile, register. */
+    private static final Set<String> C_QUALIFIERS = Set.of("unsigned", "signed", "volatile", "register");
 
     private static final Set<TokenKind> BUILT_IN_TYPES = EnumSet.of(
             TokenKind.INT, TokenKind.LONG, TokenKind.FLOAT, TokenKind.DOUBLE,
@@ -47,13 +55,34 @@ final class TypeParser {
         this.diagnostics = diagnostics;
     }
 
+    /**
+     * Reads types the way the new Σ writes them from now on: {@code struct stock} and {@code enum state} name a type,
+     * C's qualifiers are passed over, and a name a typedef gave stands for its type.
+     */
+    void readC(final Map<String, TypeRef> typedefs) {
+        this.c = true;
+        this.aliases = typedefs;
+    }
+
+    /** Whether types are read C's way. */
+    boolean readsC() {
+        return this.c;
+    }
+
+    /** Whether that name is one a typedef gave a type, when types are read C's way. */
+    boolean isAlias(final String name) {
+        return this.c && this.aliases.containsKey(name);
+    }
+
     /** Whether that word is one of the types the language has of its own. */
     boolean isBuiltIn(final TokenKind kind) {
         return BUILT_IN_TYPES.contains(kind);
     }
 
     boolean isTypeStart(final TokenKind kind) {
-        return kind == TokenKind.IDENTIFIER || kind == TokenKind.VAR || BUILT_IN_TYPES.contains(kind);
+        return kind == TokenKind.IDENTIFIER || kind == TokenKind.VAR || BUILT_IN_TYPES.contains(kind)
+                || this.c && (kind == TokenKind.STRUCT || kind == TokenKind.ENUM || kind == TokenKind.CONST
+                || kind == TokenKind.VOID && this.cursor.kindAhead(1) == TokenKind.STAR);
     }
 
     TypeRef parseReturnType() {
@@ -77,6 +106,12 @@ final class TypeParser {
     }
 
     private TypeRef typeRef() {
+        if (this.c) {
+            final TypeRef written = this.cTypeRef();
+            if (written != null) {
+                return written;
+            }
+        }
         final Token start = this.cursor.peek();
         if (start.is(TokenKind.LEFT_PAREN)) {
             return this.tupleType(start);
@@ -111,6 +146,38 @@ final class TypeParser {
             this.closeTypeArguments();
         }
         return this.pointedAt(new TypeRef(name.toString(), arguments, 0, start.line(), start.column()));
+    }
+
+    /*
+     * The shapes only C writes, or null to read the type the usual way: qualifiers passed over, struct or enum and a
+     * name, a typedef's name, or a lone unsigned, which is an int.
+     */
+    private TypeRef cTypeRef() {
+        boolean qualified = false;
+        while (this.cursor.check(TokenKind.CONST) || this.cursor.check(TokenKind.IDENTIFIER)
+                && C_QUALIFIERS.contains(this.cursor.peek().text())) {
+            this.cursor.advance();
+            qualified = true;
+        }
+        final Token start = this.cursor.peek();
+        if ((start.is(TokenKind.STRUCT) || start.is(TokenKind.ENUM))
+                && this.cursor.kindAhead(1) == TokenKind.IDENTIFIER) {
+            this.cursor.advance();
+            final Token name = this.cursor.advance();
+            // An enum's values are numbers in C, and so is a value of its type.
+            return this.pointedAt(TypeRef.named(start.is(TokenKind.ENUM) ? "int" : name.text(), name.line(),
+                    name.column()));
+        }
+        if (start.is(TokenKind.IDENTIFIER) && this.aliases.containsKey(start.text())) {
+            this.cursor.advance();
+            final TypeRef meant = this.aliases.get(start.text());
+            return this.pointedAt(new TypeRef(meant.name(), meant.arguments(), meant.arrayRank(), meant.names(),
+                    start.line(), start.column()));
+        }
+        if (qualified && !this.isBuiltIn(start.kind()) && !start.is(TokenKind.IDENTIFIER)) {
+            return this.pointedAt(TypeRef.named("int", start.line(), start.column()));
+        }
+        return null;
     }
 
     /* A type with the stars after it, each a pointer to what came before, and then the pairs of brackets. */
@@ -221,6 +288,17 @@ final class TypeParser {
     /* The same, inside that many tuples, which are looked into only so deep: a guess never runs the stack out. */
     private int scanType(final int from, final int tuples) {
         int at = from;
+        if (this.c) {
+            while (this.cursor.kindAt(at) == TokenKind.CONST || this.cursor.kindAt(at) == TokenKind.IDENTIFIER
+                    && C_QUALIFIERS.contains(this.cursor.tokenAt(at).text())) {
+                at++;
+            }
+            final TokenKind first = this.cursor.kindAt(at);
+            if ((first == TokenKind.STRUCT || first == TokenKind.ENUM)
+                    && this.cursor.kindAt(at + 1) == TokenKind.IDENTIFIER) {
+                return this.pastStarsAndBrackets(at + 2);
+            }
+        }
         if (this.cursor.kindAt(at) == TokenKind.LEFT_PAREN) {
             at = tuples < MAX_SCANNED_TUPLES ? this.scanTuple(at, tuples + 1) : -1;
             while (at > 0 && this.cursor.kindAt(at) == TokenKind.LEFT_BRACKET

@@ -43,7 +43,7 @@ public final class BorderLinkCommand implements ICliCommand {
     private static final TextKey SUMMARY = TextKey.of("jsc.cli.borderlink.summary",
             "run this gateway's long-distance lines: its ports, what each far side may do here, and its log");
     private static final TextKey USAGE = TextKey.of("jsc.cli.borderlink.usage",
-            "[ports] | port <1-4> | port <1-4> see|take|send|craft|fill|craftfor|store|relay|on on|off | log");
+            "[ports] | port <1-4> | port <1-4> see|take|send|receive|craft|fill|craftfor|store|relay|on on|off | log");
     private static final TextKey EXAMPLE_PORTS = TextKey.of("jsc.cli.borderlink.example_ports",
             "list the four ports and how their lines stand");
     private static final TextKey EXAMPLE_RELAY = TextKey.of("jsc.cli.borderlink.example_relay",
@@ -185,7 +185,8 @@ public final class BorderLinkCommand implements ICliCommand {
         final PortSettings set = switch (which) {
             case "see" -> now.with(WanRight.SEE, on);
             case "take" -> now.with(WanRight.TAKE, on);
-            case "send" -> now.with(WanRight.SEND, on);
+            // Sending here is this gateway receiving, the word a refused send's hint gives.
+            case "send", "receive" -> now.with(WanRight.SEND, on);
             case "craft" -> now.with(WanRight.CRAFT, on);
             case "fill" -> now.with(WanRight.FILL, on);
             case "craftfor" -> now.with(WanRight.CRAFT_FOR, on);

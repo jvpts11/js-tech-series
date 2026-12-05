@@ -2,6 +2,7 @@
 section: network_basics
 order: 97
 icon: jsc:ethernet_cable
+shows: [jsc:ethernet_cable, jsc:gigabit_cable, jsc:fibre_cable]
 covers_family: jsc:data_cables
 ---
 # Data cables
@@ -44,6 +45,55 @@ Two rules govern two of the lines. From the Standard on, the backbone's fibre ru
 
 Fibre also goes into a Mainframe or a Cluster Management Computer only while that machine holds an Optical Network Card ([](jsc:expansion_cards)), and into a Server Rack only through a Fibre Optic Interface mounted in it ([](jsc:rack_equipment)).
 
+## Laying a cable
+
+You lay a cable as you place a block: use it against a face, and it fills the block beside that face. Used on a cable block that has room for it, it adds its wire to that block instead; sneak while you use it to start a new block anyway. Breaking a cable block takes out only the wire you look at and gives it back to you, and the block goes with its last wire ([](jscore:cable_block)). The Basic Wrench sets how a wire meets the block beside it ([](jscore:basic_wrench)).
+
+A data cable joins a machine only on the faces that take its line:
+
+Table: Where each machine takes its data cable
+
+| Machine | Faces | Lines |
+| --- | --- | --- |
+| Router | All six | Access and backbone |
+| Optical Router | All six | The backbone's fibre |
+| Repeater | All six | Every line but the long distance |
+| Mainframe | Any face of its blocks | Backbone |
+| Server Rack | Its back | Backbone |
+| Personal Computer | Its back | Access |
+| Crafting Computer | Its back for the access line, any face for the crafting line | Access and crafting |
+
+So a small computer never plugs into the Mainframe itself: it joins a router, and the router joins the backbone.
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:thin_coax_cable
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:ethernet_cable
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:cat5e_cable
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:gigabit_cable
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:cat6a_cable
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] Fibre will not turn a corner.
@@ -51,3 +101,9 @@ Fibre also goes into a Mainframe or a Cluster Management Computer only while tha
 
 > [!PROBLEM] A run carries nothing beyond its range.
 > The run is longer than its range. Add a repeater or a router inside it, so that the cable after it starts counting again ([](jsc:routers)).
+
+> [!PROBLEM] A cable lies against a machine but does not join it.
+> That face does not take its line. A computer takes the access line only at its back, a Server Rack takes the backbone only at its back, and the Mainframe takes the backbone alone. Bring the cable to a face that takes it, or join the machine through a router.
+
+> [!PROBLEM] Your cable goes into the cable block you clicked, not into the block beside it.
+> Used on a cable block with room for it, a cable adds its wire there. Sneak while you lay it to start a new block.

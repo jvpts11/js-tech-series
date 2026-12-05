@@ -10,6 +10,8 @@ covers: [jscore:exotic_matter_containment]
 
 Um recipiente pesado cujo campo guarda uma forma exótica de matéria: neutrônio, matéria estranha, matéria escura e as demais, todas menos a antimatéria.
 
+![Contenção de Matéria Exótica](item:jscore:exotic_matter_containment)
+
 ## Para que serve
 
 Guardar a matéria exótica que os mods da série fazem ou coletam, que nada mais consegue guardar.

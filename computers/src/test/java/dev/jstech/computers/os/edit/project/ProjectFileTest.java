@@ -164,4 +164,31 @@ class ProjectFileTest {
         assertEquals("StockWatch.sgsproj", ProjectFile.fileName("StockWatch"));
         assertEquals("build/StockWatch.asm", ProjectFile.defaultEntry("StockWatch"));
     }
+
+    @Test
+    void withHeapAndIcon_writeTheirLinesAndReadBack() {
+        final ProjectFile project = stockWatch().withHeap(16).withIcon("res/watch.pix");
+        assertTrue(project.write().contains("heap: 16\n"));
+        assertTrue(project.write().contains("icon: res/watch.pix\n"));
+        assertEquals(project, ProjectFile.read(project.write()));
+    }
+
+    /** A project that asked for no memory of its own and has no icon says nothing of either. */
+    @Test
+    void write_withNoHeapOrIcon_saysNothingOfThem() {
+        assertFalse(stockWatch().write().contains("heap:"));
+        assertFalse(stockWatch().write().contains("icon:"));
+    }
+
+    /** Made into another kind, a project that builds a program gets that program's entry, and the others none. */
+    @Test
+    void withKind_givesAProgramItsEntryAndTheOtherKindsNone() {
+        assertEquals(ProjectFile.defaultEntry("StockWatch"), stockWatch().withKind(ProjectFile.Kind.SERVICE).entry());
+        assertEquals(ProjectFile.defaultEntry("StockWatch"), stockWatch().withKind(ProjectFile.Kind.DESKTOP).entry());
+        for (final ProjectFile.Kind kind : List.of(ProjectFile.Kind.LIBRARY, ProjectFile.Kind.PACKAGE,
+                ProjectFile.Kind.SYSTEM)) {
+            assertEquals("", stockWatch().withKind(kind).entry(), kind.key());
+        }
+        assertEquals(16, stockWatch().withHeap(16).withKind(ProjectFile.Kind.DESKTOP).heap());
+    }
 }

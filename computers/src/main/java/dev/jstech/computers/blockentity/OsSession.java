@@ -320,6 +320,8 @@ final class OsSession {
         this.bootOnceOs = osId;
         this.bootOncePartition = partition;
         if (partition > 0 && slot >= 0 && slot < diskCount()) {
+            // The system now open keeps what its console holds: written back before its partition is put away.
+            this.machine.setChanged();
             DiskPartitions.open(diskInSlot(slot), partition);
             this.machine.setChanged();
         }
@@ -335,6 +337,8 @@ final class OsSession {
      * mirror repairs the system files it reads from its other disk.
      */
     void openBootPartitions() {
+        // The system open until now keeps what its console holds: written back before another partition may open.
+        this.machine.setChanged();
         final List<ItemStack> disks = new ArrayList<>();
         for (int slot = 0; slot < diskCount(); slot++) {
             final ItemStack disk = diskInSlot(slot);

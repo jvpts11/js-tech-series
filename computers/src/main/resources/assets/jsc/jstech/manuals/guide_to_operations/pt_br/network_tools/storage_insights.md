@@ -7,6 +7,8 @@ icon: jsc:cd_rom
 
 A Análise de Armazenamento mostra para onde foi o armazenamento da rede. É um painel do conteúdo da rede: os totais, os tipos de item mais numerosos, os tipos com estoque baixo e o quanto cada servidor está cheio. Você a abre quando quer saber do que a rede está em falta.
 
+A Análise de Armazenamento não vem numa área de trabalho nova: instale-a como você instala qualquer programa ([](jsc:programs)), num computador da rede, e depois abra o ícone dela.
+
 Table: Blocos da Análise de Armazenamento
 
 | Bloco | O que conta |

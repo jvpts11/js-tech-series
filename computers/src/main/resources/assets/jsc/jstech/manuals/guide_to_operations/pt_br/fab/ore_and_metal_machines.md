@@ -16,4 +16,90 @@ A Célula Eletrolítica separa a água em hidrogênio e oxigênio e o sal em clo
 {"caption": "O tamanho de cada máquina, a sua etapa e o seu consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Britador"}, {"words": "3 × 3 × 3"}, {"amount": 8, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Moedor"}, {"words": "2 × 2 × 2"}, {"amount": 4, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Forno de Indução"}, {"words": "3 × 3 × 3"}, {"amount": 8, "unit": "s"}, {"amount": 4000, "unit": "W"}], [{"words": "Célula Eletrolítica"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Laminador"}, {"words": "3 × 2 × 2"}, {"amount": 4, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Trefiladora"}, {"words": "3 × 2 × 1"}, {"amount": 4, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/crusher
+caption: O Britador, montado
+height: 160
+```
+
+```recipes
+type: jsc:crusher
+making: jscore:aluminium_crushed
+```
+
+```multiblock
+id: jsc:chain/grinder
+caption: O Moedor, montado
+height: 160
+```
+
+```recipes
+type: jsc:grinder
+making: jscore:iron_dust
+```
+
+```multiblock
+id: jsc:chain/induction_furnace
+caption: O Forno de Indução, montado
+height: 160
+```
+
+```recipes
+type: jsc:induction_furnace
+making: jscore:metallurgical_silicon_lump
+```
+
+```multiblock
+id: jsc:chain/electrolytic_cell
+caption: A Célula Eletrolítica, montada
+height: 160
+```
+
+```recipes
+type: jsc:electrolytic_cell
+making: jscore:aluminium_ingot
+```
+
+```multiblock
+id: jsc:chain/rolling_mill
+caption: O Laminador, montado
+height: 160
+```
+
+```recipes
+type: jsc:rolling_mill
+making: jscore:copper_plate
+```
+
+```multiblock
+id: jsc:chain/wire_drawer
+caption: A Trefiladora, montada
+height: 160
+```
+
+```recipes
+type: jsc:wire_drawer
+```
+
+## Onde ficam os minérios
+
+Os minérios da cadeia ficam em veios no Overworld ([](jscore:veins)), e quanto mais nova a era de um metal, mais fundos e mais raros os seus veios. Cada minério fica na pedra e na ardósia profunda, exceto os metais da última linha, que ficam só na ardósia profunda. O estanho não está nesta tabela: os veios dele são os da própria série, e o minério dele fica em todo mundo.
+
+Table: Os minérios da cadeia
+
+| Minérios | O meio fica | Um veio a cada | De largura, de altura |
+| --- | --- | --- | --- |
+| Chumbo, zinco, níquel, alumínio, tântalo, cromo, manganês, mercúrio | de y 0 a 80 | 12 chunks | 18 blocos, 6 |
+| Fluorita, nas suas cinco rochas | de y -32 a 80, até o tufo, uma das suas rochas | 12 chunks | 18 blocos, 6 |
+| Cobalto, prata, lítio | de y -16 a 40 | 16 chunks | 18 blocos, 6 |
+| Zircônio, tungstênio, molibdênio, rutênio | de y -64 a 0, só na ardósia profunda | 24 chunks | 18 blocos, 6 |
+
+## Fundir, britar e refinar
+
+O estanho, o chumbo, o zinco, a prata, o níquel, o cobalto e o manganês brutos, e os minérios deles, derretem num lingote na fornalha e no alto-forno do jogo, então o primeiro passo não precisa de máquina. Para o resto, brite o minério no Britador, moa-o se precisar do pó dele e funda-o no Forno de Indução.
+
+O minério de rutênio fica em veios próprios na ardósia profunda, como os outros metais da Advanced. Brite-o no Britador e funda-o no Forno de Indução: ele dá o rutênio que a fiação de todo wafer Advanced leva, e que o pequeno subproduto do minério de níquel não dava conta de suprir.
+
+O minério de zircônio britado se refina em háfnio no Forno de Indução: 4 minérios de zircônio britados dão 1 pó de háfnio.
+
 > [!SEE] jsc:building_chain_machines, jsc:chemistry_machines

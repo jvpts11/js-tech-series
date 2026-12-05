@@ -19,6 +19,28 @@ From Quince OS X there is also the Dock along the bottom of the screen. It holds
 > [!DEFINE] Dock
 > The row of programs along the bottom of the screen, from Quince OS X.
 
+## The Seeker on each system
+
+Each system draws the Seeker as its own day did, and titles its window with the folder it is on. At the root of the disk the title is Quince HD, which is what a Quince system calls its startup disk until you name it. The Seeker opens on its icons. Like the real one, it keeps the Unix folders, Volumes and the Desktop Folder out of sight at the disk's root.
+
+Table: The Seeker on each system
+
+| System | What it shows |
+| --- | --- |
+| Quince System | Under its title it counts the items, and says how much is in the disk and how much is free. |
+| Quince OS 9 | Over its list it says the items and the room left. |
+| From Quince OS X | Back, forward and the views over a sidebar of the devices and the places, with the items and the room left along its foot. Its views are icons, list and columns, and an action menu offers a new folder, Open, Get Info and Move to Trash. |
+
+The disks lie on the desktop with their whole names. A window has scroll bars and, at its foot, a grow box that you drag to change its size. In the list view, a triangle before a folder opens it in place and shows what is in it. In the column view of Quince OS X, the folder you opened and the two above it stand side by side.
+
+## Size, pointers and the Dock
+
+The desktops of Quince's systems are drawn at their full size, the size their systems were designed at, where every other system keeps three quarters. The Display setting changes either one.
+
+The pointer is an arrow, black with a white edge. Over text that you can type into it becomes an I-beam, and over a link it becomes a pointing hand. Quince OS X and quinceOS add an open hand over what can be dragged about, and a closed hand while you drag it.
+
+On Quince OS X and quinceOS, a window you minimise pours into its place in the Dock, foot first, and back out the same way. A window opens from a little smaller as it comes clear, and closes shrinking a little as it fades. A program that is starting leaps in the Dock until its window is up.
+
 Table: What each program is called
 
 | Program | Classic systems | From Quince OS X |

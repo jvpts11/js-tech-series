@@ -27,13 +27,19 @@ Table: Keys of Virtual Studio
 
 | Key | What it does |
 | --- | --- |
-| `F5` | Start: builds and runs the open file, or the startup project when a solution is open. |
-| `Ctrl+Shift+B` | Builds each project of the solution that makes a listing, in turn, and shows the output in the Output tab; with no solution, builds the open file. |
+| `F5` | Builds the startup project for the debugger and starts debugging, or goes on to the next breakpoint ([](jsc:sigma_debugging)). |
+| `Ctrl+F5` | Start without debugging: builds the startup project, then runs it at the terminal. |
+| `Ctrl+Shift+B` | Builds, in turn, each project of the solution that makes a listing, a package or a system, and shows the output in the Output tab; with no solution, builds the open file. |
 | `Ctrl+Shift+N` | Opens the New Project wizard. |
 | `Ctrl+S` | Saves the file. |
 | `Ctrl+F` | Finds text in the file. |
 | `Ctrl+G` | Goes to a line. |
 | `Ctrl+W` | Closes the tab. |
+| `Ctrl+.` | Implements an interface. |
+| `Ctrl+Backtick` | Opens the terminal, ready for typing. |
+| `Ctrl+Space` | Shows the completions, if they are turned on. |
+
+The Start Window of Virtual Studio keeps your recent projects between sessions. New Project offers every shape in both languages, in a list that scrolls: Console App, Script, Class Library, Desktop App, Service, Package, Operating System and Empty Project. The Properties of a project have the pages Application, Build, Memory, Debug and References. Build writes the program into `bin\Debug` or `bin\Release`, and Clean deletes both. The whole tour is in [](jsc:virtual_studio).
 
 Virtual Studio Code is a light editor with the terminal built in, so you can write, compile and run without leaving it. It runs on Frames, Linux and FreeBSD.
 
@@ -44,10 +50,23 @@ Table: Keys of Virtual Studio Code
 
 | Key | What it does |
 | --- | --- |
-| `F5` | Run File: builds the file, then types sigma run at the terminal, with the listing in the build folder. |
-| `Ctrl+Shift+B` | Build File: saves the file, then types the compiler's command, which writes its listing to the build folder beside the file. |
+| `F5` | Start Debugging: builds the open file for the debugger and starts it under the debugger ([](jsc:sigma_debugging)). |
+| `Ctrl+F5` | Run File: builds the file, then types sigma run at the terminal, with the listing in the build folder. With a folder open, it builds the folder's program into its bin folder and starts it. |
+| `Ctrl+Shift+B` | Build File: saves the file, then types the compiler's command, which writes its listing to the build folder. |
+| `Ctrl+Shift+P` | Opens the command palette, which lists every command with its key. |
+| `Ctrl+Shift+M` | Switches the bottom panel between Problems and the terminal. |
 | `Ctrl+P` | Goes to a file by its name. |
+| `Ctrl+G` | Goes to a line. |
+| `Ctrl+F` | Finds text in the file. |
+| `Ctrl+O` | Picks a folder to open as the workspace. |
 | `Ctrl+S` | Saves the file. |
+| `Ctrl+,` | Opens the settings. |
+| `Ctrl+W` | Closes the tab. |
+| `Ctrl+.` | Implements an interface. |
+| `Ctrl+Backtick` | Moves to the terminal. |
+| `Ctrl+Space` | Shows the completions. |
+
+A folder you open becomes the workspace, and Run builds the folder's program and starts it. Select Language Mode sets the language a file is read in. Click the language in the status bar, press Ctrl+K and then M, or find it in the command palette.
 
 Exposure compiles every program in a folder at once, so a change shows what else it broke. It offers nothing while you type, and that is its trade.
 
@@ -60,8 +79,16 @@ Table: Keys of Exposure
 | --- | --- |
 | `F5` | Surveys the folder: it asks for every program in it at once and lists the problems. |
 | `F6` | Saves, compiles and runs the file at the terminal, with the listing written beside the source file. |
+| `F11` | Run As: with a project picked in the Package Explorer, builds it into its bin folder and starts it in the Console. |
+| `Ctrl+N` | Makes a new file. |
+| `Ctrl+O` | Opens a file by its name. |
+| `Ctrl+S` | Saves the file. |
+| `Ctrl+W` | Closes the tab. |
+| `Ctrl+.` | Implements an interface. |
 
-The window of Exposure shows PROBLEMS, a count of the problems the survey found, and WHAT THE COMPILER SAID, the compiler's own words about the problem. The Rebuild all button compiles everything again.
+The window of Exposure shows PROBLEMS, a count of the problems the survey found, WHAT THE COMPILER SAID, the compiler's own words about the problem, and CONSOLE, where a program you run writes. The Rebuild all button compiles everything again.
+
+Its New Project wizard shows a tree of every kind of project in both languages. The workspace holds projects, each with its src, res and bin folders. The Package Explorer lists them, and a project's menu has Run As, Build Project and Clean, which removes the project's bin folder and what was built into it.
 
 Table: Which editor opens which file
 
@@ -75,7 +102,7 @@ Table: Which editor opens which file
 ## If something goes wrong
 
 > [!PROBLEM] Virtual Studio Code says the file is not a program to build.
-> Open a file that ends in .sg or .sgs, then press [[Ctrl]]+[[Shift]]+[[B]] or [[F5]].
+> Open a file that ends in .sg or .sgs, then press [[Ctrl]]+[[Shift]]+[[B]] or [[Ctrl]]+[[F5]].
 
 > [!PROBLEM] "No project to start: none builds a listing" appears in Virtual Studio.
 > Choose a startup project in the solution, one that builds a listing.

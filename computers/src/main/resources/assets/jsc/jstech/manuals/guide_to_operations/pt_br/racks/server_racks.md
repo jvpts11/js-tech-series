@@ -2,6 +2,7 @@
 section: racks
 order: 54
 icon: jsc:server_rack
+shows: [jsc:server_rack]
 covers_family: jsc:server_racks
 ---
 # Racks de servidores e servidores
@@ -38,6 +39,73 @@ Cada unidade de rack tem um interruptor de energia para a sua baia, e um rack no
 
 As unidades nas baias são o armazenamento. Um item de servidor não traz discos próprios: as suas unidades são os discos que você coloca nas baias. Ligue a porta traseira do rack ao cabo de espinha dorsal, que o rack aceita até a sua era ([](jsc:data_cables)). Da era Standard em diante, o backbone é de fibra, e o rack só o aceita por uma Interface de Fibra Óptica montada numa das suas fileiras ([](jsc:rack_equipment)).
 
+## Colocando um rack
+
+Você coloca um rack inteiro, a partir do seu único item. O bloco que você coloca vira o canto de baixo da frente do armário, à sua direita, com a frente virada para você, e o armário cresce um bloco para a sua esquerda, um bloco para longe de você e dois blocos para cima. Quando alguma coisa ocupa esse espaço, nada é colocado, e partículas marcam os blocos no caminho.
+
+O rack puxa energia para as máquinas das baias ligadas, cada uma pela sua própria fonte, como um computador faz ([](jsc:power_supplies)). Um cabo em qualquer face de qualquer um dos seus blocos o alimenta.
+
+Um monitor se liga ao rack como se liga a um computador, por cabo periférico em qualquer face ([](jsc:monitors)). Com um computador no rack, o monitor mostra esse computador. Com dois ou mais, monte um KVM Switch e escolha um na barra de canais dele ([](jsc:kvm_switch)).
+
+## Montando um servidor
+
+Um servidor é um computador inteiro num único item. Segure-o e clique com o botão direito no ar para abrir a janela Montagem de Servidor dele, e coloque ali a placa-mãe, os processadores, a memória, a fonte e as placas, como no gabinete de um computador ([](jsc:assembly_screen)). Os discos dele não vão ali: vão nas baias de unidades do rack ([](jsc:rack_drive_bays)). Depois, monte-o no rack.
+
+## A tela do rack
+
+O cabeçalho mostra quantas das oito unidades de rack estão em uso, e depois o estado do rack. Cada fileira guarda uma máquina: você pode pôr um servidor ou uma unidade de rack numa fileira pela tela, ou tirá-la, além de fazer isso à mão. Clique no painel frontal de uma máquina para ler o cartão dela, e clique no botão de energia do painel frontal de um computador para ligar ou desligar a baia dele. Os slots da frente das fileiras de um computador são as baias de unidades dele.
+
+Table: O estado do rack, no cabeçalho
+
+| Estado | O que significa |
+| --- | --- |
+| VINCULADO | A traseira do rack está numa rede. |
+| OFFLINE | A traseira do rack não alcança rede nenhuma. |
+| LIMITADO | O rack está quente demais, e as máquinas dele ficam mais lentas. |
+| NA BATERIA | O Nobreak de Rack mantém o rack. |
+| BYPASS | O rack consome mais do que o Nobreak de Rack aguenta, então o nobreak não protege nada. |
+
+Table: O ESTADO de um computador, no cartão dele
+
+| Estado | O que significa |
+| --- | --- |
+| INCOMPLETO | A montagem dele ainda não é um computador inteiro. |
+| OFF | A baia dele está desligada. |
+| PRONTO | A baia dele está ligada, e o rack não está em rede nenhuma. |
+| ONLINE | A baia dele está ligada, e o rack está numa rede. |
+| LIMITADO | O rack está quente demais, e o computador fica mais lento. |
+
+O cartão de um computador também dá o disco de onde ele inicia (BOOT), o sistema dele (SISTEMA), se o rack está na rede (REDE), o array dele (RAID) e qual máquina o seu monitor mostra (KVM). Passe o ponteiro sobre o resto do painel frontal dele para ver o resumo.
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_server_rack
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_server_rack
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_server_rack
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:server_rack
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_server_rack
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] A fibra não se liga ao rack.
@@ -51,5 +119,17 @@ As unidades nas baias são o armazenamento. Um item de servidor não traz discos
 
 > [!PROBLEM] A mensagem diz "Este chassi é de uma era posterior à deste rack".
 > Coloque-o num rack da sua própria era ou de uma posterior.
+
+> [!PROBLEM] Nada é colocado, e partículas aparecem onde o rack ficaria.
+> Alguma coisa ocupa o espaço de que o armário precisa, com dois blocos de largura, três de altura e dois de profundidade. Tire os blocos que as partículas marcam, ou coloque-o em outro lugar.
+
+> [!PROBLEM] A tela do rack diz OFFLINE, e um painel frontal diz "Cabo do rack não está em uma rede".
+> Leve o cabo de backbone da rede até a traseira do rack ([](jsc:data_cables)). Da era Standard em diante, monte primeiro uma Interface de Fibra Óptica ([](jsc:rack_equipment)).
+
+> [!PROBLEM] O cartão de um computador diz INCOMPLETO, e o painel frontal dele diz "Incompleto - precisa de uma placa-mãe + fonte".
+> Tire o servidor, clique com o botão direito no ar com ele, e coloque pelo menos uma placa-mãe e uma fonte na janela Montagem de Servidor dele ([](jsc:build_refusals)).
+
+> [!PROBLEM] Uma baia não liga.
+> O rack não tem energia para a máquina dela, a fonte da máquina falhou, ou o rack ainda está quente demais depois de um desligamento térmico. Traga energia ao rack, ponha uma fonte nova, ou espere até ele esfriar abaixo de 60 °C ([](jsc:rack_cooling_and_heat)).
 
 > [!SEE] jsc:rack_drive_bays, jsc:data_cables

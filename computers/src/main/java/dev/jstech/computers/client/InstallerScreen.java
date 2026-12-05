@@ -177,6 +177,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
 
     /** How long the caret in a name field spends showing, and then hidden, in ticks. */
     private static final int CARET_TICKS = 10;
+    /** The most digits a new partition's size takes: more megabytes than any disk here holds. */
+    private static final int SIZE_DIGITS = 9;
 
     /** A gigabyte, which is what LEFT and RIGHT move Ubuntu's size beside another system by. */
     private static final long MB_PER_GB = 1_024L;
@@ -196,6 +198,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     /** A partition the disk step has offered to delete or format, waiting for a yes, or null. */
     @Nullable
     private PartitionAsk partitionAsk;
+    /** The size New is giving a partition, with the size row open under the links, or null. */
+    @Nullable
+    private InstallerDiskPages.Sizing sizing;
     /** What the disk step's own pages drew last, so a click finds the row or the link under it; null on the rest. */
     @Nullable
     private InstallerDiskPages.Drawn drawn;
@@ -399,6 +404,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         if (this.partitionAsk != null) {
             return this.partitionKey(key);
         }
+        if (this.sizing != null) {
+            return this.sizingKey(key);
+        }
         if (this.diskStepKey(key) || this.anacondaKey(key)) {
             return true;
         }
@@ -512,6 +520,14 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         if (this.erasePrompt != InstallerFlow.NO_DISK || this.partitionAsk != null) {
             return true;
         }
+        // The size field takes digits, nine of them at most: more megabytes than any disk here holds.
+        if (this.sizing != null) {
+            if (letter >= '0' && letter <= '9' && this.sizing.typed().length() < SIZE_DIGITS) {
+                final String now = this.sizing.typed().equals("0") ? "" : this.sizing.typed();
+                this.sizing = this.sizing.typing(now + letter);
+            }
+            return true;
+        }
         if (this.naming() && letter >= ' ' && letter != 127
                 && this.typed.length() < InstallerFlow.MOST_NAME_LETTERS
                 && !this.isInlineEraseKey(letter)) {
@@ -547,6 +563,10 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
          * never on the glass for a single frame: the page had already changed.
          */
         final InstallerFrames.Held pressed = this.buttonUnder(mouseX, mouseY);
+        // Next is greyed while a new partition's size is typed: Apply or Cancel comes first.
+        if (pressed == InstallerFrames.Held.NEXT && this.sizing != null) {
+            return true;
+        }
         if (pressed != InstallerFrames.Held.NONE) {
             this.held = pressed;
             return true;
@@ -578,7 +598,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         this.listRows = 0;
         this.drawn = null;
         final InstallerFrames.Frame frame = InstallerFrames.paint(g, font, this.flow, this.ticksDone, x, y,
-                InstallerLayout.WIDTH, InstallerLayout.HEIGHT, this.held, this.bsdChosenNeedsErase());
+                InstallerLayout.WIDTH, InstallerLayout.HEIGHT, this.held, this.bsdChosenNeedsErase(),
+                this.sizing != null);
         this.nextButton = frame.next();
         this.backButton = frame.back();
         this.cancelButton = frame.cancel();
@@ -595,6 +616,10 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             return;
         }
 
+        // The size row belongs to the table's own page: off it, nothing is being sized.
+        if (this.flow.page() != InstallerPage.DISK || !this.flow.style().listsPartitions()) {
+            this.sizing = null;
+        }
         switch (this.flow.page()) {
             case DISK, SETTINGS -> this.drawDisks(g, frame);
             case FORMAT -> this.drawn = InstallerDiskPages.xpFormat(g, this, frame, this.flow, this.selection);
@@ -903,6 +928,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         final boolean xp = this.flow.style() == InstallerStyle.FRAMES_XP;
         return switch (key) {
             case GLFW.GLFW_KEY_D -> this.useLink(InstallerDiskPages.Link.DELETE);
+            case GLFW.GLFW_KEY_R -> !xp && this.useLink(InstallerDiskPages.Link.REFRESH);
             case GLFW.GLFW_KEY_N -> !xp && this.useLink(InstallerDiskPages.Link.NEW);
             case GLFW.GLFW_KEY_F -> !xp && this.useLink(InstallerDiskPages.Link.FORMAT);
             case GLFW.GLFW_KEY_X -> !xp && this.useLink(InstallerDiskPages.Link.EXTEND);
@@ -911,10 +937,15 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     }
 
     /*
-     * Does what a link of the disk step says for the row chosen: New and Extend at once, Delete and Format after the
-     * question. Answers whether it did anything.
+     * Does what a link of the disk step says for the row chosen: Refresh and Extend at once, New once its size is
+     * given, Delete and Format after the question. Answers whether it did anything.
      */
     private boolean useLink(final int link) {
+        if (link == InstallerDiskPages.Link.REFRESH) {
+            this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                    InstallerActionPayload.ACTION_REFRESH_DISKS));
+            return true;
+        }
         final List<DiskChoices.Pick> picks = DiskChoices.picks(this.flow);
         if (this.selection < 0 || this.selection >= picks.size()) {
             return false;
@@ -925,14 +956,55 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         }
         final int slot = pick.disk().slot();
         switch (link) {
-            case InstallerDiskPages.Link.NEW -> this.send(InstallerActionPayload.of(this.computerPos,
-                    this.monitorPos, InstallerActionPayload.ACTION_NEW_PARTITION, slot, pick.spot().startMb()));
+            // Setup asks how big the new partition is first, offering all the free space.
+            case InstallerDiskPages.Link.NEW -> this.sizing = InstallerDiskPages.Sizing.of(pick);
             case InstallerDiskPages.Link.EXTEND -> this.send(InstallerActionPayload.of(this.computerPos,
                     this.monitorPos, InstallerActionPayload.ACTION_EXTEND_PARTITION, slot, pick.spot().number()));
             case InstallerDiskPages.Link.DELETE -> this.partitionAsk = new PartitionAsk(
                     InstallerActionPayload.ACTION_DELETE_PARTITION, pick.diskIndex(), slot, pick.spot().number());
             default -> this.partitionAsk = new PartitionAsk(InstallerActionPayload.ACTION_FORMAT_PARTITION,
                     pick.diskIndex(), slot, pick.spot().number());
+        }
+        return true;
+    }
+
+    /* The size row's keys: the arrows step it a gigabyte, Backspace takes a digit, Enter applies, Escape cancels. */
+    private boolean sizingKey(final int key) {
+        final InstallerDiskPages.Sizing now = this.sizing;
+        switch (key) {
+            case GLFW.GLFW_KEY_UP -> this.sizing = now.stepped(1);
+            case GLFW.GLFW_KEY_DOWN -> this.sizing = now.stepped(-1);
+            case GLFW.GLFW_KEY_BACKSPACE -> this.sizing = now.typing(now.typed().isEmpty() ? ""
+                    : now.typed().substring(0, now.typed().length() - 1));
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> this.applySize();
+            case GLFW.GLFW_KEY_ESCAPE -> this.sizing = null;
+            default -> {
+            }
+        }
+        return true;
+    }
+
+    /* Makes the partition the size row gives, and closes the row; nothing typed makes nothing. */
+    private void applySize() {
+        final InstallerDiskPages.Sizing given = this.sizing;
+        this.sizing = null;
+        if (given != null && given.sizeMb() > 0L) {
+            this.send(InstallerActionPayload.newPartition(this.computerPos, this.monitorPos, given.slot(),
+                    given.startMb(), given.sizeMb()));
+        }
+    }
+
+    /* A click on one of the size row's controls. */
+    private boolean useSizeControl(final int control) {
+        final InstallerDiskPages.Sizing now = this.sizing;
+        if (now == null) {
+            return false;
+        }
+        switch (control) {
+            case InstallerDiskPages.Control.UP -> this.sizing = now.stepped(1);
+            case InstallerDiskPages.Control.DOWN -> this.sizing = now.stepped(-1);
+            case InstallerDiskPages.Control.APPLY -> this.applySize();
+            default -> this.sizing = null;
         }
         return true;
     }
@@ -968,9 +1040,17 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         if (page == null) {
             return false;
         }
+        final int control = page.controlAt(mouseX, mouseY);
+        if (control >= 0) {
+            return this.useSizeControl(control);
+        }
         final int link = page.linkAt(mouseX, mouseY);
         if (link >= 0) {
             return this.useLink(link);
+        }
+        // While a size is typed the rest of the page waits for Apply or Cancel.
+        if (this.sizing != null) {
+            return true;
         }
         if (mouseY < page.top() || mouseX < this.leftPos || mouseX >= this.leftPos + InstallerLayout.WIDTH) {
             return false;
@@ -980,6 +1060,11 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             return false;
         }
         this.selection = choice;
+        // A click on one of Ubuntu's ways is a click on its radio button: it takes the way, as ENTER on it does.
+        if (this.flow.page() == InstallerPage.DISK && this.flow.style() == InstallerStyle.UBUNTU) {
+            this.takeUbuntuChoice();
+            return true;
+        }
         this.chose();
         return true;
     }
@@ -1421,7 +1506,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             return;
         }
         if (this.flow.page() == InstallerPage.DISK && this.flow.style().listsPartitions()) {
-            this.drawn = InstallerDiskPages.table(g, this, f, this.flow, this.selection, PAGE.get().columnRule());
+            this.drawn = InstallerDiskPages.table(g, this, f, this.flow, this.selection, PAGE.get().columnRule(),
+                    this.sizing);
             return;
         }
         if (this.flow.page() == InstallerPage.DISK && this.flow.style() == InstallerStyle.UBUNTU) {

@@ -42,10 +42,11 @@ class SigmaCorpusTest {
     /** The programs of the corpus, kept under {@code sigma/corpus} as source and as the listing each compiles to. */
     private static final List<String> PROGRAMS = List.of("Library", "Programs", "Machine", "Network", "Gateway",
             "Ui", "Steps", "Values", "Sound", "OldNames", "Buses", "Redstone", "Crafting", "Widgets", "Systems",
-            "Exceptions", "Pointers", "Listeners", "Readings", "Toolkit", "Reach", "Create");
+            "Exceptions", "Pointers", "Listeners", "Readings", "Toolkit", "Reach", "Create", "Storage", "Kernel");
     /** The programs built on what came after the first version, which that version refuses for it. */
     private static final Set<String> LATER = Set.of("Sound", "OldNames", "Buses", "Redstone", "Crafting",
-            "Widgets", "Exceptions", "Pointers", "Listeners", "Readings", "Toolkit", "Reach", "Create");
+            "Widgets", "Exceptions", "Pointers", "Listeners", "Readings", "Toolkit", "Reach", "Create", "Storage",
+            "Kernel");
     /**
      * What the first version refuses a later program with: what came later as needing it, and the words it kept back
      * for a later version, try and throw among them, as kept.
@@ -57,10 +58,11 @@ class SigmaCorpusTest {
      *
      * <p>Both shapes of entry point are here for the same reason: their three methods are what a program that
      * stays up is made of, not something a program reaches for, and the corpus programs run at a terminal. A
-     * player's system and desktop are entry points too: what they declare, they declare, and reach for nothing.
+     * player's system and desktop are entry points too: what they declare, they declare, and reach for nothing. So
+     * is a kernel: the machine calls its hooks, and nothing calls them by name.
      */
-    private static final Set<String> CORE =
-            Set.of("object", "string", "List", "Map", "Action", "Func", "IScript", "Script", "ISystem", "IDesktop");
+    private static final Set<String> CORE = Set.of("object", "string", "List", "Map", "Action", "Func", "IScript",
+            "Script", "ISystem", "IDesktop", "KernelBase");
 
     @Test
     void compile_writesTheListingsItWroteBefore() throws IOException {

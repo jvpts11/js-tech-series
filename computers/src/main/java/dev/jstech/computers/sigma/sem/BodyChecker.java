@@ -8,6 +8,7 @@
 package dev.jstech.computers.sigma.sem;
 
 import dev.jstech.computers.sigma.DiagnosticBag;
+import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.SigmaError;
 import dev.jstech.computers.sigma.ast.IDecl;
 import dev.jstech.computers.sigma.ast.IExpr;
@@ -85,7 +86,16 @@ public final class BodyChecker {
         this.scope.currentType(type);
         for (final IDecl.IMemberDecl member : declaration.members()) {
             switch (member) {
-                case IDecl.FieldDecl field -> this.checkFieldInitializer(field);
+                case IDecl.FieldDecl field -> {
+                    // A struct in a struct lies in the outer one's memory; anywhere else it would be a value. Only the
+                    // new Σ declares arrays inside structs, and only it is asked, so a type is not resolved twice.
+                    if (type.kind() != NamedType.Kind.STRUCT
+                            && this.scope.declarations().level() == LanguageLevel.SIGMA) {
+                        this.scope.refuseArrayInAValue(this.scope.declarations().resolve(field.type(), type),
+                                field.name(), field.line(), field.column());
+                    }
+                    this.checkFieldInitializer(field);
+                }
                 case IDecl.MethodDecl method -> this.checkMethod(method);
                 case IDecl.ConstructorDecl constructor -> this.checkConstructor(type, constructor);
                 case IDecl.PropertyDecl property -> this.checkArrowValue(property);
@@ -169,8 +179,9 @@ public final class BodyChecker {
     }
 
     private void checkFieldInitializer(final IDecl.FieldDecl field) {
-        // A const was checked with the others, before any body.
-        if (field.initializer() == null || field.modifiers().contains(IDecl.Modifier.CONST)) {
+        // A const was checked with the others, before any body; an array inside a struct holds its length there.
+        if (field.initializer() == null || field.modifiers().contains(IDecl.Modifier.CONST)
+                || field.modifiers().contains(IDecl.Modifier.FIXED)) {
             return;
         }
         final ITypeSymbol declared = this.scope.declarations().resolve(field.type(), this.scope.currentType());
@@ -202,6 +213,7 @@ public final class BodyChecker {
         }
         final ITypeSymbol declared = this.scope.declarations()
                 .resolve(method.returnType(), this.scope.currentType());
+        this.scope.refuseArrayInAValue(declared, method.name(), method.line(), method.column());
         this.scope.begin(method.modifiers().contains(IDecl.Modifier.STATIC), declared, false);
         this.scope.unsafe(method.modifiers().contains(IDecl.Modifier.UNSAFE));
         this.declareParameters(method.parameters());
@@ -246,6 +258,7 @@ public final class BodyChecker {
         for (final IDecl.Parameter parameter : parameters) {
             final ITypeSymbol type = this.scope.declarations()
                     .resolve(parameter.type(), this.scope.currentType());
+            this.scope.refuseArrayInAValue(type, parameter.name(), parameter.line(), parameter.column());
             final IBinding.Variable variable = new IBinding.Variable(parameter.name(), type, true);
             if (!this.scope.scope().declare(variable)) {
                 this.scope.report(parameter.line(), parameter.column(),

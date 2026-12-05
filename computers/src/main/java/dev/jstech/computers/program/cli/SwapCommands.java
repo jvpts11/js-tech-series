@@ -30,7 +30,7 @@ public final class SwapCommands {
 
     /** The commands, for the families they belong to. */
     static List<ICliCommand> all() {
-        return List.of(new Free(), new Swapon(), new Top(), new Swapinfo(), new Sysctl());
+        return List.of(new Free(), new Swapon(), new Top(), new Swapinfo(), new Sysctl(), new Swapctl());
     }
 
     /* A size in megabytes as the tools print it read by a person: 512M, 1.2G, 16G. */
@@ -82,9 +82,10 @@ public final class SwapCommands {
             final long used = Math.min(memory.totalMb(), memory.usedMb());
             final long free = memory.totalMb() - used;
             ctx.out().line(HEADER);
+            // What is available is memory a new program may still be given, never more than the memory there is.
             ctx.out().line(MEM.with(String.format(Locale.ROOT, "%14s%12s%12s%12s%12s%12s",
                     size(memory.totalMb(), human), size(used, human), size(free, human), size(0, human),
-                    size(0, human), size(free + swap.sizeMb() - swap.usedMb(), human))));
+                    size(0, human), size(free, human))));
             ctx.out().line(SWAP.with(String.format(Locale.ROOT, "%13s%12s%12s", size(swap.sizeMb(), human),
                     size(swap.usedMb(), human), size(swap.sizeMb() - swap.usedMb(), human))));
         }
@@ -164,6 +165,8 @@ public final class SwapCommands {
         private static final TextKey HEADER = TextKey.of("jsc.cli.tool.top.header",
                 "    PID USER      %CPU  %MEM     RES   SWAP COMMAND");
         private static final TextKey ROW = TextKey.of("jsc.cli.tool.top.row", "%s player    %s");
+        // The system's own processes, its init and its services, which root runs.
+        private static final TextKey ROOT_ROW = TextKey.of("jsc.cli.tool.top.root_row", "%s root      %s");
         private static final TextKey IN_SWAP = TextKey.of("jsc.cli.tool.top.in_swap",
                 "A program runs its part in swap at %s of its share here: %s, %s%% of it in swap, runs at %s%%.");
 
@@ -203,6 +206,12 @@ public final class SwapCommands {
             programs.sort(bySwap ? Comparator.comparingInt(ICliComputer.SwapProgram::inSwapMb).reversed()
                     : Comparator.comparingLong(ICliComputer.SwapProgram::heldBytes).reversed());
             final long total = Math.max(1L, memory.totalMb());
+            // First what the system runs of its own, as top lists every process there is.
+            for (final ICliComputer.SigmaProcess own : ctx.computer().systemProcesses()) {
+                final long heldMb = own.heldBytes() / RamLedger.BYTES_PER_MB;
+                ctx.out().line(ROOT_ROW.with(String.format(Locale.ROOT, "%7d", own.id()), String.format(Locale.ROOT,
+                        "%5.1f %5.1f %7s %6s %s", 0.0, heldMb * 100.0 / total, top(heldMb), top(0L), own.name())));
+            }
             for (final ICliComputer.SwapProgram program : programs) {
                 final long heldMb = program.heldBytes() / RamLedger.BYTES_PER_MB;
                 final String figures = String.format(Locale.ROOT, "%5.1f %5.1f %7s %6s %s",
@@ -303,7 +312,7 @@ public final class SwapCommands {
         private static final TextKey USAGE = TextKey.of("jsc.cli.tool.sysctl.usage", "usage: sysctl name");
 
         @Override public CommandScope scope() {
-            return CommandScope.on(Platform.FREEBSD);
+            return CommandScope.on(Platform.FREEBSD, Platform.OPENBSD);
         }
 
         @Override public String name() {
@@ -337,7 +346,82 @@ public final class SwapCommands {
                 ctx.out().error(UNKNOWN.with(name));
                 return;
             }
-            ctx.out().line(name + ": " + value);
+            // FreeBSD writes the name and the value apart, OpenBSD joins them with an equals sign.
+            ctx.out().line(name + (ctx.computer().platform() == Platform.OPENBSD ? "=" : ": ") + value);
+        }
+    }
+
+    /**
+     * {@code swapctl}: OpenBSD's word for the swap. -l lists the swap partitions and -s sums them, in 512-byte blocks,
+     * or kilobytes with -k.
+     */
+    @TextHolder
+    static final class Swapctl implements ICliCommand {
+
+        private static final long BLOCKS_PER_MB = 2_048L;
+        private static final TextKey SUMMARY = TextKey.of("jsc.cli.tool.swapctl.summary",
+                "list the swap partitions, or sum them");
+        private static final TextKey ABOUT = TextKey.of("jsc.cli.tool.swapctl.about", "With -l, lists the swap"
+                + " partitions this computer uses, each with its size, what is used and free and how full it is;"
+                + " with -s, says the same of all of them together. Sizes are in 512-byte blocks, or in kilobytes"
+                + " with -k.");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.tool.swapctl.usage", "-l | -s [-k]");
+        private static final TextKey TOTAL = TextKey.of("jsc.cli.tool.swapctl.total",
+                "total: %s %s allocated = %s used, %s available");
+
+        @Override public CommandScope scope() {
+            return CommandScope.on(Platform.OPENBSD);
+        }
+
+        @Override public String name() {
+            return "swapctl";
+        }
+
+        @Override public CommandGroup group() {
+            return CommandGroup.MACHINE;
+        }
+
+        @Override public Text summary() {
+            return SUMMARY.text();
+        }
+
+        @Override public Text usage() {
+            return USAGE.text();
+        }
+
+        @Override public List<Text> description() {
+            return List.of(ABOUT.text());
+        }
+
+        @Override public void run(final CliContext ctx) {
+            final List<String> args = ctx.args();
+            final boolean kilobytes = args.contains("-k") || args.contains("-lk") || args.contains("-sk");
+            final boolean list = args.contains("-l") || args.contains("-lk");
+            final boolean sum = args.contains("-s") || args.contains("-sk");
+            if (!list && !sum) {
+                ctx.out().error(CliTexts.USAGE.with(name(), usage()));
+                return;
+            }
+            final ICliComputer.SwapUse swap = ctx.computer().swap();
+            final String unit = kilobytes ? "1K-blocks" : "512-blocks";
+            if (list) {
+                ctx.out().line(String.format(Locale.ROOT, "%-15s %10s %8s %8s %8s %8s", "Device", unit, "Used",
+                        "Avail", "Capacity", "Priority"));
+                for (final ICliComputer.SwapArea area : swap.areas()) {
+                    ctx.out().line(String.format(Locale.ROOT, "%-15s %10d %8d %8d %7d%% %8d", "/dev/" + area.device(),
+                            blocks(area.sizeMb(), kilobytes), blocks(area.usedMb(), kilobytes),
+                            blocks(Math.max(0L, area.sizeMb() - area.usedMb()), kilobytes),
+                            area.sizeMb() == 0L ? 0L : area.usedMb() * 100L / area.sizeMb(), 0));
+                }
+            }
+            if (sum) {
+                ctx.out().line(TOTAL.with(blocks(swap.sizeMb(), kilobytes), unit, blocks(swap.usedMb(), kilobytes),
+                        blocks(Math.max(0L, swap.sizeMb() - swap.usedMb()), kilobytes)));
+            }
+        }
+
+        private static long blocks(final long mb, final boolean kilobytes) {
+            return kilobytes ? mb * 1_024L : mb * BLOCKS_PER_MB;
         }
     }
 }

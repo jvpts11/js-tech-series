@@ -67,6 +67,9 @@ public final class TaskManagerApp implements IDesktopApp {
     private static final int STATUS_H = 11;
     /** A box of three facts under the performance page's graphs. */
     private static final int FACTS_H = 3 * 9 + 4;
+    /* The Performance page's boxes: three names, each with its figure on a line of its own under it. */
+    private static final int STACKED_ROW = 18;
+    private static final int STACKED_FACTS_H = 3 * STACKED_ROW + 4;
     /* Where each form keeps its Power page: XP's fifth tab, Frames 11's seventh page on the rail. */
     private static final int LUNA_POWER = 4;
     /* The pages of the rail of Frames 10 and 11, in its order. */
@@ -230,6 +233,11 @@ public final class TaskManagerApp implements IDesktopApp {
 
     private List<RamUse> processes() {
         return data == null ? List.of() : data.ramUses();
+    }
+
+    /* How many things hold memory: all of them, though only the first rows travel to be listed. */
+    private int processCount() {
+        return data == null ? 0 : data.ramUseTotal();
     }
 
     /** Only the windows the player opened: what the older managers called tasks. */
@@ -565,7 +573,7 @@ public final class TaskManagerApp implements IDesktopApp {
                     x + 2 * third + 4, sy + 2, skin.text());
             return;
         }
-        Texts.small(g, font, GameText.resolve(TaskManagerTexts.PROCESS_COUNT.with(processes().size())), x + 4, sy + 2,
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.PROCESS_COUNT.with(processCount())), x + 4, sy + 2,
                 skin.text());
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.CPU_USAGE_IS.with(cpu)), x + third + 4,
                 sy + 2, skin.text());
@@ -734,7 +742,7 @@ public final class TaskManagerApp implements IDesktopApp {
         final SettingsSnapshotPayload.Gpu gpu = gpu();
         final int rows = gpu.present() ? 3 : 2;
         final int meterW = 68;
-        final int pitch = (h - FACTS_H - 4) / rows;
+        final int pitch = (h - STACKED_FACTS_H - 4) / rows;
         final int graphH = pitch - 8;
         final int gx = x + meterW + 8;
         final int gw = w - meterW - 10;
@@ -768,11 +776,12 @@ public final class TaskManagerApp implements IDesktopApp {
         }
         final int fy = y + rows * pitch;
         final int box = w / rows;
-        facts(g, font, x + 2, fy, box - 4, new String[][] {
-            {GameText.resolve(TaskManagerTexts.PROCESSES), String.valueOf(processes().size())},
+        // Each name with its figure under it, so a narrow box never draws one over the other.
+        stackedFacts(g, font, x + 2, fy, box - 4, new String[][] {
+            {GameText.resolve(TaskManagerTexts.PROCESSES), String.valueOf(processCount())},
             {GameText.resolve(TaskManagerTexts.PROGRAMS), String.valueOf(tasks().size())},
             {GameText.resolve(TaskManagerTexts.SERVICES), String.valueOf(services().size())}});
-        facts(g, font, x + box + 2, fy, box - 4, form == Form.LUNA ? new String[][] {
+        stackedFacts(g, font, x + box + 2, fy, box - 4, form == Form.LUNA ? new String[][] {
             {GameText.resolve(TaskManagerTexts.IN_USE), RamLedger.heldLabel(heldBytes())},
             {GameText.resolve(TaskManagerTexts.PAGE_FILE),
                 GameText.resolve(TaskManagerTexts.MEGABYTES.with(swap().usedMb()))},
@@ -782,7 +791,7 @@ public final class TaskManagerApp implements IDesktopApp {
                 {GameText.resolve(TaskManagerTexts.FREE_MB), JsTechTheme.fmt(Math.max(0, totalMb() - usedMb()))},
                 {GameText.resolve(TaskManagerTexts.PROCESSOR), clock()}});
         if (gpu.present()) {
-            facts(g, font, x + 2 * box + 2, fy, box - 4, new String[][] {
+            stackedFacts(g, font, x + 2 * box + 2, fy, box - 4, new String[][] {
                 {GameText.resolve(TaskManagerTexts.VIDEO_TOTAL), VramLedger.label(gpu.totalKb())},
                 {GameText.resolve(TaskManagerTexts.VIDEO_MONITORS), VramLedger.label(gpu.monitorsKb())},
                 {GameText.resolve(TaskManagerTexts.VIDEO_FREE),
@@ -1065,6 +1074,19 @@ public final class TaskManagerApp implements IDesktopApp {
         }
     }
 
+    /* A box of figures as the Performance page sets them: each name small and dim, its figure under it. */
+    private void stackedFacts(final GuiGraphics g, final Font font, final int x, final int y, final int w,
+                              final String[][] pairs) {
+        Draw.outline(g, x, y, w, pairs.length * STACKED_ROW + 4, skin.edge());
+        int row = y + 2;
+        for (final String[] pair : pairs) {
+            Texts.small(g, font, pair[0], x + 3, row, skin.dim());
+            Draw.text(g, font, font.plainSubstrByWidth(pair[1], w - 6), x + 3, row + 8, skin.text(),
+                    skin.windowBg());
+            row += STACKED_ROW;
+        }
+    }
+
     /**
      * One of the boxed meters: a dark face with the figure over a foot filled to {@code fraction}, as those managers
      * drew them.
@@ -1085,7 +1107,8 @@ public final class TaskManagerApp implements IDesktopApp {
                          final int[] series, final int max) {
         g.fill(x, y, x + w, y + h, PALETTE.get().meterFace());
         Draw.outline(g, x, y, w, h, skin.edge());
-        grid(g, x, y, w, h);
+        // The grid moves left a step with every sample, as the real one scrolls with the minute it shows.
+        grid(g, x, y, w, h, (int) ((long) samples * (w - 1) / (HISTORY - 1)));
         if (samples < 2) {
             return;
         }
@@ -1094,9 +1117,9 @@ public final class TaskManagerApp implements IDesktopApp {
         int prevX = x;
         int prevY = y + h - 1;
         for (int i = 0; i < count; i++) {
-            // Oldest on the left: walk back from the newest sample.
+            // The newest at the right edge and a minute across the width, so a new machine's line grows from the right.
             final int idx = ((samples - count + i) % HISTORY + HISTORY) % HISTORY;
-            final int px = x + (int) ((long) i * (w - 1) / Math.max(1, count - 1));
+            final int px = x + w - 1 - (int) ((long) (count - 1 - i) * (w - 1) / (HISTORY - 1));
             final int py = y + h - 1 - (int) ((long) series[idx] * (h - 2) / span);
             if (i > 0) {
                 line(g, prevX, prevY, px, py);
@@ -1107,12 +1130,21 @@ public final class TaskManagerApp implements IDesktopApp {
     }
 
     private static void grid(final GuiGraphics g, final int x, final int y, final int w, final int h) {
+        grid(g, x, y, w, h, 0);
+    }
+
+    /* The grid, its upright lines moved {@code moved} pixels to the left of where they stand on a still one. */
+    private static void grid(final GuiGraphics g, final int x, final int y, final int w, final int h,
+                             final int moved) {
         final int grid = PALETTE.get().grid();
         for (int gy = y + h / 4; gy < y + h; gy += Math.max(4, h / 4)) {
             g.fill(x + 1, gy, x + w - 1, gy + 1, grid);
         }
-        for (int gx = x + w / 6; gx < x + w; gx += Math.max(6, w / 6)) {
-            g.fill(gx, y + 1, gx + 1, y + h - 1, grid);
+        final int step = Math.max(6, w / 6);
+        for (int gx = x + w / 6 - moved % step; gx < x + w; gx += step) {
+            if (gx > x) {
+                g.fill(gx, y + 1, gx + 1, y + h - 1, grid);
+            }
         }
     }
 

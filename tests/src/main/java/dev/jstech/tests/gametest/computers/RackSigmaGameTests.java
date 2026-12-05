@@ -18,7 +18,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliShell;
-import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.computers.rack.ServerConsoles;
 import dev.jstech.computers.api.language.ILanguageProcess;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.ServerStacks;
@@ -197,7 +197,7 @@ public final class RackSigmaGameTests {
                     helper.assertTrue(ticks(server, id[0]) > counted[0], "it carries on from tick " + counted[0]
                             + " after coming back; it is at " + ticks(server, id[0]));
                     final ItemStack pulled = rack.getServers().extractItem(FIRST, 1, false);
-                    final CompoundTag carried = pulled.get(ComputingComponents.SERVER_CONSOLE.get());
+                    final CompoundTag carried = ServerConsoles.of(pulled);
                     helper.assertTrue(carried != null && !carried.contains("Σ#"),
                             "a server pulled out takes no running program with it");
                 })

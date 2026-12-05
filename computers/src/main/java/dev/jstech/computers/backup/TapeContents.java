@@ -80,10 +80,20 @@ public record TapeContents(String label, List<Spot> spots, long head) {
         return new TapeContents(label, List.of(), 0L);
     }
 
-    /** The spot of {@code backup} on this tape, or null when it is not on it. */
+    /** The spot of {@code backup} on this tape, its first part here, or null when it is not on it. */
     public Spot spotOf(final UUID backup) {
         for (final Spot spot : spots) {
             if (spot.backup().equals(backup)) {
+                return spot;
+            }
+        }
+        return null;
+    }
+
+    /** The spot of part {@code part} of {@code backup} on this tape, or null when that part is not on it. */
+    public Spot spotOf(final UUID backup, final int part) {
+        for (final Spot spot : spots) {
+            if (spot.backup().equals(backup) && spot.part() == part) {
                 return spot;
             }
         }
@@ -99,8 +109,11 @@ public record TapeContents(String label, List<Spot> spots, long head) {
      * @param job    the job that made it
      * @param madeAt the world's clock when it was made
      * @param items  how many of the network's items it keeps
+     * @param part   which part of the backup this is, from 1: a backup larger than a tape goes on the next one
+     * @param parts  how many parts the backup was written in
      */
-    public record Spot(UUID backup, long start, long size, String job, long madeAt, long items) {
+    public record Spot(UUID backup, long start, long size, String job, long madeAt, long items, int part,
+                       int parts) {
 
         /** The longest job name a spot carries. */
         public static final int MOST_JOB = 32;
@@ -111,20 +124,30 @@ public record TapeContents(String label, List<Spot> spots, long head) {
                 Codec.LONG.fieldOf("size").forGetter(Spot::size),
                 Codec.STRING.optionalFieldOf("job", "").forGetter(Spot::job),
                 Codec.LONG.optionalFieldOf("made", 0L).forGetter(Spot::madeAt),
-                Codec.LONG.optionalFieldOf("items", 0L).forGetter(Spot::items)
+                Codec.LONG.optionalFieldOf("items", 0L).forGetter(Spot::items),
+                Codec.INT.optionalFieldOf("part", 1).forGetter(Spot::part),
+                Codec.INT.optionalFieldOf("parts", 1).forGetter(Spot::parts)
         ).apply(instance, Spot::new));
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, Spot> STREAM_CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, Spot::backup,
-                ByteBufCodecs.VAR_LONG, Spot::start,
-                ByteBufCodecs.VAR_LONG, Spot::size,
-                ByteBufCodecs.stringUtf8(MOST_JOB), Spot::job,
-                ByteBufCodecs.VAR_LONG, Spot::madeAt,
-                ByteBufCodecs.VAR_LONG, Spot::items,
-                Spot::new);
+        public static final StreamCodec<RegistryFriendlyByteBuf, Spot> STREAM_CODEC = StreamCodec.of(
+                (buf, spot) -> {
+                    UUIDUtil.STREAM_CODEC.encode(buf, spot.backup);
+                    buf.writeVarLong(spot.start);
+                    buf.writeVarLong(spot.size);
+                    buf.writeUtf(spot.job, MOST_JOB);
+                    buf.writeVarLong(spot.madeAt);
+                    buf.writeVarLong(spot.items);
+                    buf.writeVarInt(spot.part);
+                    buf.writeVarInt(spot.parts);
+                },
+                buf -> new Spot(UUIDUtil.STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readVarLong(),
+                        buf.readUtf(MOST_JOB), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(),
+                        buf.readVarInt()));
 
         public Spot {
             job = job.length() > MOST_JOB ? job.substring(0, MOST_JOB) : job;
+            parts = Math.max(1, parts);
+            part = Math.max(1, Math.min(parts, part));
         }
     }
 }

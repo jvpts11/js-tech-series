@@ -9,7 +9,7 @@ Um disco não carrega seu conteúdo dentro do item. A rede guarda o que os disco
 
 O que um disco contém é contado nas mesmas unidades de tudo na rede: itens, fluidos e químicos ([](jsc:items_as_data)). Quando um disco tem algo, sua dica de ferramenta mostra uma linha que começa com "Used".
 
-Cada computador guarda os próprios discos como armazenamento local, e esse armazenamento funciona sem nenhuma rede. O computador mostra o seu espaço em slots de armazenamento.
+Cada computador guarda os próprios discos como armazenamento local, e esse armazenamento funciona sem nenhuma rede. O computador mostra o seu espaço em slots de armazenamento. Você vê o que o armazenamento local de um computador contém, e move itens entre ele e o seu inventário, na aba Local do programa Rede dele ([](jsc:network_interactor)).
 
 > [!DEFINE] Slot de armazenamento
 > Uma unidade que o jogo usa para mostrar o espaço de um computador, 64 itens cada. Não é um limite do que um disco guarda.

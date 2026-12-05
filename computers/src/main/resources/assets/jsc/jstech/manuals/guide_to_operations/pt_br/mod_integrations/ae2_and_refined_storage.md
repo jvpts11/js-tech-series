@@ -22,6 +22,12 @@ As duas redes compartilham o armazenamento e os crafts.
 
 Cada rede vê só o que a outra tem de seu, então nada é contado duas vezes. Itens e fluidos passam. Os químicos do Mekanism, os gases entre eles, passam também quando os dois lados os guardam: o AE2 com o Applied Mekanistics, o Refined Storage com a integração com o Mekanism dele.
 
+## Por um programa
+
+Os dois blocos de interface são a Network Bridge que um programa alcança: a Interface Computacional ME para o AE2, e a Interface Computacional Refined para o Refined Storage. As páginas de programação chamam o par de Network Bridge, e `MeNetwork.Nearest()` e `RsNetwork.Nearest()` acham a mais próxima da máquina ([](jsc:storage_mods_library)).
+
+Um programa pergunta à ponte o que a outra rede tem, e move itens entre as duas redes. Para obter o que só o outro mod faz, um programa chama `MeNetwork.Craft` ou `RsNetwork.Craft`: o outro mod o faz, e ele chega ao armazenamento da sua rede, como chega quando você mesmo o pede. As chamadas ficam em `External.AE2` e `External.RefinedStorage`, e `MeNetwork.Present` e `RsNetwork.Present` dizem se o mod está instalado.
+
 > [!DEFINE] Rede ME
 > A rede de armazenamento do AE2: os drives, os terminais e as CPUs de crafting dele, unidos pelos cabos dele.
 

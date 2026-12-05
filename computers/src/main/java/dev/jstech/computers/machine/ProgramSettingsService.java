@@ -82,7 +82,7 @@ public final class ProgramSettingsService {
         if (os == null) {
             return null;
         }
-        final KernelDef kernel = OsRegistry.getKernel(os.kernelId());
+        final KernelDef kernel = OsRegistry.kernelOf(os);
         final ShellFamily family = kernel == null ? ShellFamily.DOS : kernel.shellFamily();
         if (os.platform() == Platform.QUINCE) {
             final UnixTree tree = UnixTree.of(os.platform(), os.familyRank());

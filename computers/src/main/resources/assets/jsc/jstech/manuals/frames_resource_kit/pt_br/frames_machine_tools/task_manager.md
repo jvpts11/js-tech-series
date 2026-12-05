@@ -6,7 +6,9 @@ order: 223
 
 O Gerenciador de Tarefas mostra o que a máquina está executando e quanto cada coisa usa: as janelas abertas, os processos, o processador (CPU), a memória e os discos. Você o usa para finalizar um programa que não fecha.
 
-Abra-o pela barra de tarefas ([](jsc:taskbar)): clique com o botão direito na barra de tarefas e escolha Gerenciador de Tarefas. Ele não fica na área de trabalho nem no Menu Iniciar.
+Abra-o pela barra de tarefas ([](jsc:taskbar)): clique com o botão direito na barra de tarefas e escolha Gerenciador de Tarefas. No Frames XP, 7, 10 e 11 você também pode pressionar [[Ctrl]]+[[Shift]]+[[Esc]], seja qual for o programa com o foco. O Frames 95 não tem essa tecla. O Gerenciador de Tarefas não fica na área de trabalho nem no Menu Iniciar.
+
+A bandeja na ponta direita da barra de tarefas mostra quanta memória os programas guardam. Deixe o cursor sobre a bandeja, e a dica dela diz se a rede está conectada e quanta memória está em uso do total, como RAM, em megabytes.
 
 ## Sua aparência em cada edição
 
@@ -16,7 +18,7 @@ Table: O Gerenciador de Tarefas em cada edição
 | --- | --- | --- |
 | Frames 95 | Uma caixa Fechar Programa, com dois avisos | Nenhuma: a caixa não tem páginas |
 | Frames XP e Frames 7 | Uma janela com barra de menus e barra de status | Aplicativos, Processos, Desempenho, Rede e Energia |
-| Frames 10 e Frames 11 | Uma janela com gráficos | Processos, Desempenho, Serviços, Armazenamento, Rede, o processador gráfico (GPU) e Energia |
+| Frames 10 e Frames 11 | Uma janela com gráficos | Processos, Desempenho, Memória, Serviços, Armazenamento, Rede, o processador gráfico (GPU) e Energia |
 
 ## Finalizando um programa ou um processo
 
@@ -39,6 +41,10 @@ Table: Colunas da lista de processos
 ## Desempenho e rede
 
 A página Desempenho mostra Uso da CPU e Uso de Memória em números e em históricos. A parte de gráficos mostra a memória de vídeo, com suas partes dedicada e compartilhada. Um computador sem gráficos diz "Este computador não tem gráficos."
+
+A parte da memória se lê de um jeito em cada aparência. No Frames XP e no Frames 7 a página Desempenho mostra o gráfico Uso do AP, que é a memória e o arquivo de paginação juntos, com Em uso, Arquivo de paginação e Limite embaixo, e a barra de status mostra a Carga de confirmação como o que foi prometido do limite. No Frames 10 e no Frames 11 a página Desempenho mostra o Uso de Memória, com Em uso, MB Livres e o clock do processador embaixo.
+
+A página Memória do Frames 10 e do Frames 11 vai além. Ela desenha a memória em uso e a memória confirmada, que é o que foi prometido aos programas, memória e arquivo de paginação juntos. Sob os gráficos ela lista Em uso, Disponível, Confirmada diante do seu limite, e o Arquivo de paginação com o tamanho e quanto dele está em uso, ou nenhum. Depois vem uma lista com o título No arquivo de paginação: cada programa que tem parte de si no arquivo de paginação.
 
 A página Rede diz se a máquina está Conectada ou Não conectada, e mostra a atividade do link no último minuto.
 

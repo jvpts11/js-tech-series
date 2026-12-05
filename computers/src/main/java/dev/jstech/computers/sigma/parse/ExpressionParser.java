@@ -52,6 +52,7 @@ final class ExpressionParser {
     /** The words of raw memory that came with pointers, each a word only where what follows can be nothing else. */
     private static final String STACKALLOC = "stackalloc";
     private static final String SIZEOF = "sizeof";
+    private static final String C_NULL = "NULL";
 
     private static final Set<TokenKind> LITERALS = EnumSet.of(
             TokenKind.INT_LITERAL, TokenKind.LONG_LITERAL, TokenKind.FLOAT_LITERAL, TokenKind.DOUBLE_LITERAL,
@@ -545,6 +546,10 @@ final class ExpressionParser {
                     return this.parseSizeOf();
                 }
                 this.cursor.advance();
+                // C's NULL is the new Σ's word for no address.
+                if (this.types.readsC() && C_NULL.equals(start.text())) {
+                    return new IExpr.Literal(TokenKind.NULL, null, start.line(), start.column());
+                }
                 return new IExpr.Name(start.text(), start.line(), start.column());
             case LEFT_PAREN:
                 if (this.isLambdaAhead()) {
@@ -605,8 +610,11 @@ final class ExpressionParser {
             return false;
         }
         final TokenKind first = this.cursor.kindAt(from);
+        // The new Σ names a struct's type with the word struct, as sizeof(struct stock).
         return this.types.isBuiltIn(first) || first == TokenKind.VOID
-                || this.cursor.kindAt(after - 1) == TokenKind.STAR;
+                || this.cursor.kindAt(after - 1) == TokenKind.STAR
+                || this.types.readsC() && (first == TokenKind.STRUCT || first == TokenKind.ENUM
+                || first == TokenKind.IDENTIFIER && this.types.isAlias(this.cursor.tokenAt(from).text()));
     }
 
     /* "sizeof(int)". */

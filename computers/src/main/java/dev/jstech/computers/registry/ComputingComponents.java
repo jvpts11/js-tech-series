@@ -19,6 +19,7 @@ import dev.jstech.computers.os.DiskSystems;
 import dev.jstech.computers.os.disk.PartitionTable;
 import dev.jstech.computers.os.disk.PartitionView;
 import dev.jstech.computers.os.disk.ZfsMember;
+import dev.jstech.computers.os.fs.FilesSummary;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.RemovedFiles;
@@ -106,13 +107,24 @@ public final class ComputingComponents {
             RAID_VOLUME = saved("raid_volume", Codec.LONG, ByteBufCodecs.VAR_LONG);
 
     /*
-     * A rack server's software state (console history, installed programs, settings) persists WITH
-     * the item, so it moves between racks with the machine. It travels to the players as the game sends a component
-     * that names no form of its own: its saved form, read with the registries.
+     * Where a rack server's software state (console history, installed programs, settings, its programs) was kept
+     * before it moved into the world's save: read once from a server saved so, handed to the save and the component
+     * taken off (rack.ServerConsoles). Nothing writes it any more.
      */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CompoundTag>>
             SERVER_CONSOLE = saved("server_console", CompoundTag.CODEC,
                     ByteBufCodecs.fromCodecWithRegistries(CompoundTag.CODEC));
+
+    /*
+     * The id a rack server's software state is kept under in the world's save, so the machine still moves between
+     * racks with its item without its whole session going into the chunk and to every player who opens the rack.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>>
+            SERVER_CONSOLE_ID = saved("server_console_id", UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC);
+
+    // The drive a rack server's firmware was last told to boot from, -1 for none: what the rack's screen shows.
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>>
+            SERVER_BOOT_DISK = saved("server_boot_disk", Codec.INT, ByteBufCodecs.VAR_INT);
 
     /*
      * The software a disk carries: installed programs and their versions, the desktop preferences, and
@@ -183,9 +195,23 @@ public final class ComputingComponents {
      * they travel with the disk when it is inserted or removed.
      */
 
-    // The filesystem contents of a disk volume: path-keyed map of stored files.
+    /*
+     * Where a disk's files were kept before they moved into the world's save: read once from a disk saved so, its files
+     * handed to the save and the component taken off (os.fs.DiskFiles). Nothing writes it any more.
+     */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<FilesystemContents>>
             FILESYSTEM = saved("filesystem", FilesystemContents.CODEC, FilesystemContents.STREAM_CODEC);
+
+    /*
+     * The id a disk's files are kept under in the world's save. The files never ride on the item: thousands of them
+     * went into the chunk and to every player who opened the machine, past what one packet carries.
+     */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<UUID>>
+            FILES_ID = saved("files_id", UUIDUtil.CODEC, UUIDUtil.STREAM_CODEC);
+
+    // What the disk's tooltip shows of its files: how many, the first names, how many of each kind.
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<FilesSummary>>
+            FILES_SUMMARY = saved("files_summary", FilesSummary.CODEC, FilesSummary.STREAM_CODEC);
 
     /*
      * The systems a disk carries and which of them it boots, with what each of them remembers about having been

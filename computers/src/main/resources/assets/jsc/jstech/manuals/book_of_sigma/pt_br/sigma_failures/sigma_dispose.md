@@ -11,7 +11,7 @@ Um programa cria objetos com new, e cada objeto ocupa parte da memória que o pr
 
 A instrução dispose diz que você terminou com um objeto. Você escreve a palavra, depois o nome do objeto, como em dispose scratch;. O nome precisa guardar um objeto: descartar um valor de enum é recusado.
 
-```sg Work.sg
+```sgs Work.sgs
 namespace Work;
 
 class Scratch

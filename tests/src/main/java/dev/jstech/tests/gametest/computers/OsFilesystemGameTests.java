@@ -12,12 +12,15 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
+import dev.jstech.computers.machine.DiscCopies;
 import dev.jstech.computers.os.DiskSystems;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.VolumeLabel;
 import dev.jstech.computers.os.boot.BootController;
+import dev.jstech.computers.os.fs.DiskFileStore;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
@@ -43,10 +46,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * In-world integration tests for the disk filesystem data model:
- * the FILESYSTEM and DISK_SYSTEMS data components on a disk's stack.
+ * a disk's files (kept in the world's save under the id its stack carries) and its DISK_SYSTEMS data component.
  */
 @GameTestHolder(JsTests.MODID)
 @PrefixGameTestTemplate(false)
@@ -63,10 +67,10 @@ public final class OsFilesystemGameTests {
         // Build a disk's stack (NVMe 1 TB, since any registered disk works).
         final ItemStack stack = new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1));
 
-        // Stamp it with a FILESYSTEM containing one IQL file.
+        // Write one IQL file on it: kept in the world's save under the id the stack carries.
         final StoredFile file = new StoredFile("a.iql", FileType.IQL, "SELECT *");
         final FilesystemContents fs = new FilesystemContents(Map.of("a.iql", file));
-        stack.set(ComputingComponents.FILESYSTEM.get(), fs);
+        DiskFiles.set(stack, fs);
 
         // Stamp it with the systems component identifying mc_net.
         final ResourceLocation osId =
@@ -81,10 +85,11 @@ public final class OsFilesystemGameTests {
 
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    final FilesystemContents recovered =
-                            copy.get(ComputingComponents.FILESYSTEM.get());
-                    helper.assertTrue(recovered != null,
-                            "FILESYSTEM component must survive stack.copy()");
+                    helper.assertTrue(!copy.has(ComputingComponents.FILESYSTEM.get())
+                                    && copy.has(ComputingComponents.FILES_ID.get())
+                                    && DiskFiles.summary(copy).total() == 1,
+                            "the item carries the files' id and their summary, never the files");
+                    final FilesystemContents recovered = DiskFiles.of(copy);
 
                     final StoredFile recovered_file = recovered.files().get("a.iql");
                     helper.assertTrue(recovered_file != null,
@@ -102,6 +107,77 @@ public final class OsFilesystemGameTests {
                             "the system on the disk must equal jsc:mc_net after copy; got: " + recoveredOs);
                 })
                 .thenSucceed();
+    }
+
+    /* A disk saved while its files rode on the item hands them to the world's save the first time they are read. */
+    @GameTest(template = ARENA)
+    public static void fs_aDiskSavedWithItsFilesOnTheItem_handsThemToTheWorld(final GameTestHelper helper) {
+        final ItemStack stack = new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1));
+        final StoredFile notes = new StoredFile("notes.txt", FileType.TXT, "kept");
+        stack.set(ComputingComponents.FILESYSTEM.get(), new FilesystemContents(Map.of("notes.txt", notes)));
+        final StoredFile read = DiskFiles.of(stack).files().get("notes.txt");
+        helper.assertTrue(read != null && "kept".equals(read.content()), "the files read as they were saved");
+        final UUID id = stack.get(ComputingComponents.FILES_ID.get());
+        helper.assertTrue(id != null && !stack.has(ComputingComponents.FILESYSTEM.get()),
+                "and the item carries their id from then on, not the files");
+        helper.assertTrue(DiskFileStore.get(helper.getLevel().getServer()).files(id).files().containsKey("notes.txt"),
+                "which are kept in the world's save under it");
+        helper.assertTrue(DiskFiles.summary(stack).total() == 1 && DiskFiles.summary(stack).weight() > 0L,
+                "with what the tooltip shows of them on the item: how many and what they weigh");
+        helper.succeed();
+    }
+
+    /*
+     * A disk made off the server's thread, as a creative tab makes one with a system on it, writes its files in
+     * steps that read back what was written before, and carries them on the item; the server keeps them in the
+     * world's save the first time it reads them.
+     */
+    @GameTest(template = ARENA)
+    public static void fs_aDiskMadeOffTheServersThread_carriesItsFilesUntilTheServerReadsThem(
+            final GameTestHelper helper) {
+        final ItemStack stack = new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1));
+        final Thread client = new Thread(() -> {
+            DiskFiles.set(stack, DiskFiles.of(stack).withDir("Frames"));
+            DiskFiles.set(stack, DiskFiles.of(stack).with(new StoredFile("Frames/boot.ini", FileType.TXT, "boot")));
+        });
+        client.start();
+        try {
+            client.join();
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+        final FilesystemContents carried = stack.get(ComputingComponents.FILESYSTEM.get());
+        helper.assertTrue(carried != null && carried.directories().contains("Frames")
+                        && carried.files().containsKey("Frames/boot.ini"),
+                "both steps ride on the item, the second reading back the first; got " + carried);
+        helper.assertTrue(DiskFiles.summary(stack).total() == 1, "with what its tooltip shows of them");
+        helper.assertTrue(DiskFiles.of(stack).files().containsKey("Frames/boot.ini")
+                        && stack.has(ComputingComponents.FILES_ID.get())
+                        && !stack.has(ComputingComponents.FILESYSTEM.get()),
+                "the server reads them and keeps them in the world's save from then on");
+        helper.succeed();
+    }
+
+    /* A disc copied onto another gives the copy files of its own, and an emptied disk lets its files go. */
+    @GameTest(template = ARENA)
+    public static void fs_aCopyHasFilesOfItsOwn_andFormattingLetsThemGo(final GameTestHelper helper) {
+        final ItemStack image = new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1));
+        DiskFiles.set(image, new FilesystemContents(Map.of("a.txt", new StoredFile("a.txt", FileType.TXT, "a"))));
+        final ItemStack onto = new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1));
+        DiscCopies.copyOnto(image, onto);
+        final UUID imageId = image.get(ComputingComponents.FILES_ID.get());
+        final UUID ontoId = onto.get(ComputingComponents.FILES_ID.get());
+        helper.assertTrue(ontoId != null && !ontoId.equals(imageId) && DiskFiles.of(onto).files().containsKey("a.txt"),
+                "the copy holds the same files under an id of its own");
+        DiskFiles.set(onto, DiskFiles.of(onto).with(new StoredFile("b.txt", FileType.TXT, "b")));
+        helper.assertTrue(!DiskFiles.of(image).files().containsKey("b.txt"),
+                "so a file written on the copy is not on the disc it was copied from");
+        DiskFiles.clear(onto);
+        helper.assertTrue(DiskFileStore.get(helper.getLevel().getServer()).files(ontoId).files().isEmpty()
+                        && DiskFiles.summary(onto).isEmpty(),
+                "an emptied disk keeps nothing in the world's save, and its item shows no files");
+        helper.succeed();
     }
 
     @GameTest(template = "empty")
@@ -705,9 +781,9 @@ public final class OsFilesystemGameTests {
                     helper.assertTrue(mainframe.installOs(framesXp), "installOs(frames_xp) must succeed");
                     final ItemStack disk = mainframe.systemDisk();
                     helper.assertFalse(disk.isEmpty(), "system disk must be present");
-                    final FilesystemContents fs = disk.get(ComputingComponents.FILESYSTEM.get());
-                    helper.assertTrue(fs != null,
-                            "FILESYSTEM component must be present after a desktop install");
+                    final FilesystemContents fs = DiskFiles.of(disk);
+                    helper.assertTrue(!fs.directories().isEmpty(),
+                            "the disk must hold its folders after a desktop install");
                     helper.assertTrue(fs.hasDir("Program Files"), "Program Files must be seeded");
                     helper.assertTrue(fs.hasDir("Users/Public/Desktop"),
                             "the desktop folder must be seeded");

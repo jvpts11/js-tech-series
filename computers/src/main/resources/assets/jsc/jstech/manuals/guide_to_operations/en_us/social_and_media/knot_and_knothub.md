@@ -5,7 +5,7 @@ icon: jsc:cd_rom
 ---
 # Knot and KnotHub
 
-Knot keeps the history of a file that the players of a network are still working on. You send the file to the network's repository, and Knot keeps it as a revision: one saved state of the file, numbered r1, r2 and so on.
+Knot keeps the history of the files that the players of a network are still working on. A repository is a folder of a computer. In the window, Changes lists every file the folder changed, by its path, each ticked to go into one commit together, and a commit goes to the network's KnotHub at once. History lists the commits, with the files each one saved. Knot keeps each file as a revision: one saved state of the file, numbered r1, r2 and so on.
 
 > [!DEFINE] Revision
 > One saved state of a file in Knot, numbered r1, r2 and so on.
@@ -16,9 +16,11 @@ Knot keeps the history of a file that the players of a network are still working
 > [!DEFINE] Pull
 > To fetch the network's copy of a file.
 
-Knot holds the source that is still being worked on, before it becomes a finished package ([](jsc:programs)). Push reads the file from this computer's own disk, not from text typed in the window, so the network keeps what the machine really holds. The history runs along the top of the window, and the changes sit underneath.
+Knot holds the source that is still being worked on, before it becomes a finished package ([](jsc:programs)). A commit reads the files from this computer's own disk, not from text typed in the window, so the network keeps what the machine really holds.
 
-A file keeps at most 64 revisions, and the oldest go first. A repository keeps at most 64 files. Each revision is kept whole, not as a difference from the last one, so the computer that holds the repository needs the disk space for all of them.
+To start, Clone brings a repository from the KnotHub into a folder, and a folder of your own can be made a repository. Pull writes the repository's newest files into the folder. The Book of Sigma describes the window in full ([](jsc:knot)).
+
+A file keeps at most 64 revisions, and the oldest go first. A KnotHub keeps at most 256 files, and one commit carries at most 64 of them. Each revision is kept whole, not as a difference from the last one, so the computer that holds the repository needs the disk space for all of them.
 
 KnotHub keeps the repository for the network, and it runs on a server in a rack of the network ([](jsc:server_racks)). The [Book of Sigma](jsc:knot) explains Knot for programs.
 
@@ -43,7 +45,7 @@ id: jsc:command/mc_net/knot
 
 ## If something goes wrong
 
-> [!PROBLEM] The window says No KnotHub on this network.
+> [!PROBLEM] The window says No KnotHub reaches this network.
 > Install KnotHub on a server in a rack of this network, and let it run.
 
 > [!PROBLEM] Push answers No change in r, followed by a number.

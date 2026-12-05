@@ -182,6 +182,9 @@ public enum FileType {
     private final TextKey typeName;
     private final boolean recording;
 
+    /* The first word of a machine's listing, which tells one from any other text. */
+    private static final String LISTING_HEADER = ".asm";
+
     FileType(final String extension, final boolean userEditable, final boolean virtualProjection,
              @Nullable final TextKey typeName) {
         this(extension, userEditable, virtualProjection, typeName, false);
@@ -290,5 +293,18 @@ public enum FileType {
         final String name = path.substring(path.lastIndexOf('/') + 1);
         final int dot = name.lastIndexOf('.');
         return dot >= 0 && dot < name.length() - 1 ? of(name.substring(dot + 1)) : OTHER;
+    }
+
+    /**
+     * The kind a file a program made is kept as: its name's, unless its name is of a kind the machine only ever shows
+     * of what is installed (an {@code .exe}, a {@code .bin}, an {@code .inf}). Then what was made under it, a built
+     * program, a system's boot sector, its setup's files, is kept as what it holds: the listing it is, or text.
+     */
+    public static FileType madeAs(final String path, final String content) {
+        final FileType named = ofPath(path);
+        if (!named.virtualProjection()) {
+            return named;
+        }
+        return content != null && content.startsWith(LISTING_HEADER) ? ASM : TXT;
     }
 }

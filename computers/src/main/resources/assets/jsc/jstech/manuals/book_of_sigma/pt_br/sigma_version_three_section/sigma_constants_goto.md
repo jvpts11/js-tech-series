@@ -9,23 +9,17 @@ const declara um valor que o compilador conhece, que nunca muda. Você escreve c
 Um rótulo dá nome a uma instrução. Você escreve um nome e dois-pontos na frente dela, como em done:. Então goto done; salta para essa instrução. No Sigma#, goto case 3; e goto default; saltam para um braço do switch em volta deles. Um salto pode sair de blocos e laços, mas nunca entra num bloco, e nada salta para fora de um finally.
 
 ```sg Retry.sg
-namespace Tools;
+use standard;
 
-class Retry
-{
-    const int Tries = 3;
-
-    static void Main()
-    {
-        int left = Tries;
-    again:
-        left--;
-        printf("%d left\n", left);
-        if (left > 0)
-        {
-            goto again;
-        }
-    }
+int main(void) {
+    const int tries = 3;
+    int left = tries;
+again:
+    left--;
+    printf("%d left\n", left);
+    if (left > 0)
+        goto again;
+    return 0;
 }
 ```
 

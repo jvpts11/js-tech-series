@@ -17,6 +17,7 @@ import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.operation.payload.network.ComputerWifiPayload;
 import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.os.DesktopEffects;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.core.text.GameText;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -88,6 +89,12 @@ public final class ActiveDesktop {
         if (desktop != null) {
             desktop.wm().openDialog(owner, dialog);
         }
+    }
+
+    /** The platform of the system on the desktop up, Frames when none is: what a build names its program for. */
+    public static Platform platform() {
+        final DesktopState desktop = DesktopScreen.current();
+        return desktop == null ? Platform.FRAMES : desktop.platform();
     }
 
     /** Closes the window running {@code app}, when it is up, the way its own Close button does. */

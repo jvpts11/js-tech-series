@@ -16,6 +16,7 @@ import dev.jstech.computers.machine.ProgramService;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.OpenComputerUiPayload;
 import dev.jstech.computers.operation.payload.WireLine;
@@ -188,13 +189,15 @@ public final class ProgramPayloads {
                 instanceof AbstractComputerBlockEntity computer)) {
             return;
         }
-        final String name = FsPaths.fileName(payload.path());
+        // A path from the disk's root (a player desktop's menu row names /PROGRAMS/...) is read as the disk keys it.
+        final String asked = payload.path().replaceFirst("^/+", "");
+        final String name = FsPaths.fileName(asked);
         final List<WireLine> wire = new ArrayList<>();
         final Function<String, ICliComputer.FsResult> disk =
-                path -> readDiskFile(level, computer, path)
+                path -> readDiskFile(level, computer, path.replaceFirst("^/+", ""))
                         .map(ICliComputer.FsResult::content)
                         .orElse(ICliComputer.FsResult.fail(CliTexts.FILE_NOT_FOUND.text()));
-        final var launch = ProgramLauncher.launch(computer, payload.path(), disk,
+        final var launch = ProgramLauncher.launch(computer, asked, disk,
                 List.of(), IProgramParent.NONE,
                 ProgramPriority.MEDIUM, 0);
         if (!launch.ok()) {
@@ -206,6 +209,9 @@ public final class ProgramPayloads {
             wire.add(new WireLine(why, CliStyle.ERROR.id()));
             PacketDistributor.sendToPlayer(player,
                     new DesktopShellOutputPayload(false, false, "", wire, payload.session()));
+            // Said on the desktop as well, as a system says a program would not start: a terminal may not be open.
+            PacketDistributor.sendToPlayer(player,
+                    new DesktopBalloonPayload(payload.hostPos(), Text.literal(name), why, ""));
             return;
         }
         final var one = computer.programs().byId(launch.id());

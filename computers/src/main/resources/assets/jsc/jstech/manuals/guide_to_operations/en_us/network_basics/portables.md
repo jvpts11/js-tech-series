@@ -41,13 +41,27 @@ The network app is a smaller Network Interactor. Stock lists the network's items
 
 The Alerts app chooses which of the network's five kinds of alert reach your portable, and the items it watches, each with the level below which it tells you. Turn on Alerts on the HUD in your client settings to see them on your screen too.
 
-The camera takes a picture of what you see, without the HUD, at its era's resolution; the gallery keeps it in the portable's storage and sends it to a personal computer of the network as a PNG file in its pictures folder. Maps draws the land round you with the network's Mainframe, its access points and their reach; prospecting shows which way the veins near you lie and how strongly, never where. The Messenger talks to the network's own Messenger service.
+Table: The five kinds of alert
 
-While you carry a portable on a network, you build from that network's storage too: a building tool takes from it what your inventory lacks, and the Multiblock Builder takes from it when you choose Network storage as its source.
+| Kind | What it tells you |
+| --- | --- |
+| Items below a level | An item you watch has fallen below the level you set for it. |
+| Failed operations | An Operation on the network failed. |
+| Degraded supply | The network's power supply is degraded. |
+| UPS on battery | A UPS on the network is running on its battery. |
+| Network conflicts | The network has a conflict. |
+
+Each kind can be switched on or off. The app watches up to 12 items, each with its own level. A watched item is announced once when it falls below its level, and not again until it has come back up.
+
+The camera takes a picture of what you see, without the HUD, at its era's resolution; the gallery keeps it in the portable's storage and sends it to a personal computer of the network as a PNG file in its pictures folder. Maps draws the land round you with the network's Mainframe, its access points and their reach; prospecting shows which way the veins near you lie and how strongly, never where. The Messenger talks to the network's own Messenger service. How to use each, and the gestures of qOS and Droidix, are in [](jsc:portable_apps).
+
+While you carry a portable on a network, you build from that network's storage too: a building tool takes from it what your inventory lacks, and the Multiblock Builder takes from it when you choose Network storage as its source. The Builder's display then shows what the network holds of each block. A block that cannot stay goes back to the network, or to you when the network has no room. With no access point in reach, the network is no source.
 
 ## Its battery
 
 A portable runs on its battery while you carry it: about two game days on a smartphone or a tablet, a day and a half on a PDA. Its battery is the bar under its icon, and its tooltip says its share. Flat, it switches off and leaves the network.
+
+A portable can be lost. If its item is destroyed, by lava, fire, the void or despawning, the server lets go of what was on it at once: its apps, its alerts, its storage and its pictures. A portable that lies out of every inventory and every dock is let go too, after the number of hours of the server running that the server's `lost_device_hours` setting in `[wireless]` sets. It is 72 hours unless the server changes it. A portable in your inventory or in a dock is never lost this way.
 
 Stand it in the Mobile Device Charging Dock of its era with a right click, and take it out with an empty hand; the dock has no window. The dock takes its energy from behind and charges the battery at its charger's watts, using only what it gives the battery. While it stands there the portable is off, its screen showing the battery filling, and the dock's lamp is lit; out of the dock it starts again.
 
@@ -63,6 +77,6 @@ Stand it in the Mobile Device Charging Dock of its era with a right click, and t
 > A dock holds a portable of its own era alone: use the dock of the portable's era.
 
 > [!PROBLEM] A portable lost its apps and its pictures.
-> Its item was destroyed, or it lay out of every inventory and dock longer than the server allows: what was on it is gone.
+> Its item was destroyed, or it lay out of every inventory and dock longer than the server allows: what was on it is gone. Keep a portable in your inventory or in its dock, and ask the server's owner what `lost_device_hours` is set to.
 
-> [!SEE] jsc:wireless, jsc:network_manager
+> [!SEE] jsc:wireless, jsc:network_manager, jsc:portable_apps

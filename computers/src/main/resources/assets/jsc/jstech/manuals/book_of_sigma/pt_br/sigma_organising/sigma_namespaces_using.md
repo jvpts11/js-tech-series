@@ -19,7 +19,7 @@ Table: Namespaces que você vai encontrar
 | `System.Collections` | List e Map. |
 | `System.Machine` | Outras partes da biblioteca. O [capítulo da biblioteca](jsc:sigma_library) as descreve. |
 
-Uma linha using para um namespace inteiro é escrita com asterisco, como using System.IO.\*;. Uma linha que nomeia um só tipo não tem asterisco. Um programa escrito em Sigma escreve using Standard.\*; para acessar a biblioteca do Sigma.
+Uma linha using para um namespace inteiro é escrita com asterisco, como using System.IO.\*;. Uma linha que nomeia um só tipo não tem asterisco. Um programa escrito em Sigma não tem namespaces nem linhas using: ele escreve use standard; para acessar a biblioteca do Sigma ([](jsc:sigma_c_programs)).
 
 Um tipo que o próprio programa declara vence um tipo da biblioteca com o mesmo nome. Um nome completo, como System.IO.Console.PrintLine("hi"), funciona no Sigma# sem linha using, e o Sigma recusa nomes completos.
 
@@ -29,8 +29,8 @@ Table: O início de um projeto novo
 | --- | --- |
 | Programa de console do Sigma# | `using System.IO.*; then namespace, then the class` |
 | Script do Sigma# | `using System.*; and using System.IO.*; then namespace, then the class` |
-| Programa de console do Sigma | `using Standard.*; then namespace` |
-| Script do Sigma | `using Standard.*; then namespace` |
+| Programa de console do Sigma | `use standard; then int main(void)` |
+| Script do Sigma | `use standard; then on_init and on_tick` |
 
 ```sgs Ping.sgs
 using System.IO.*;
@@ -54,7 +54,7 @@ class Ping
 > [!PROBLEM] O compilador diz que um using precisa vir antes do namespace e dos tipos.
 > Mova a linha using para acima da linha namespace.
 
-> [!PROBLEM] O compilador recusa using System no Sigma.
-> Escreva using Standard.\*; no lugar, que contém tudo o que o Sigma tem.
+> [!PROBLEM] O compilador recusa using no Sigma.
+> Escreva use standard; no lugar, que traz tudo o que o Sigma tem.
 
 > [!SEE] jsc:sigma_entry_points, jsc:sigma_library

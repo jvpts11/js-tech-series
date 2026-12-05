@@ -18,10 +18,10 @@ Table: What a pointer does
 | `p[i]` | The value i places after the one p points at. |
 | `p + n, p - n, p++` | The pointer moved by n values of what it points at. |
 | `p - q` | How many values lie between two pointers, as a long. |
-| `p == q, p < q` | Compares two addresses. null points at nothing. |
+| `p == q, p < q` | Compares two addresses. null points at nothing; Sigma writes it NULL, or 0. |
 | `(byte*) p` | The same address, read as another pointer. |
-| `stackalloc int[n]` | Room for n values, freed when the method returns. |
-| `sizeof(Cell)` | How many bytes a value of the type takes. |
+| `stackalloc int[n]` | In Sigma#, room for n values, freed when the method returns. Sigma writes int values[n]; instead. |
+| `sizeof(Cell)` | How many bytes a value of the type takes; sizeof(struct cell) in Sigma. |
 
 Table: The calls of raw memory
 
@@ -40,33 +40,26 @@ Every block of raw memory starts as zeros and knows its size. A read or a write 
 The bytes count exactly in the program's memory. A read or a write through a pointer costs one instruction, Alloc and Free cost what new and dispose cost, and Copy, Fill and Compare cost one more for every 64 bytes.
 
 ```sg Cells.sg
-namespace Tools;
+use standard;
 
-struct Cell
-{
-    public int Value;
-    public Cell* Next;
-}
+struct cell {
+    int value;
+    struct cell *next;
+};
 
-class Cells
-{
-    static void Main()
-    {
-        Cell* first = null;
-        for (int i = 1; i <= 3; i++)
-        {
-            Cell* made = calloc(1, sizeof(Cell));
-            made->Value = i;
-            made->Next = first;
-            first = made;
-        }
-        int total = 0;
-        for (Cell* at = first; at != null; at = at->Next)
-        {
-            total += at->Value;
-        }
-        printf("%d\n", total);
+int main(void) {
+    struct cell *first = NULL;
+    for (int i = 1; i <= 3; i++) {
+        struct cell *made = calloc(1, sizeof(struct cell));
+        made->value = i;
+        made->next = first;
+        first = made;
     }
+    int total = 0;
+    for (struct cell *at = first; at != NULL; at = at->next)
+        total += at->value;
+    printf("%d\n", total);
+    return 0;
 }
 ```
 

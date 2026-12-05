@@ -17,7 +17,9 @@ Table: Balancing modes
 | Least loaded | LEAST-LOADED | Sorts the servers by free space, most free first, and fills in that order. |
 | Manual | MANUAL | Fills the servers in the order of the list. |
 
-Every section starts in ROUND-ROBIN, and you see each section's mode on the router. The router keeps its place per face, so in ROUND-ROBIN each new write takes the next server in turn.
+Every section starts in ROUND-ROBIN, and you see each section's mode on the router. The router keeps its place per face, so in ROUND-ROBIN each new write takes the next server in turn. In ROUND-ROBIN a write is also split into even shares, one for each server of the section, so a stack you put away is spread over them.
+
+To change a section's mode, open the Server Router and click the mode at the end of that section's row ([](jsc:server_router)). Each click moves it on, from ROUND-ROBIN to LEAST-LOADED, then MANUAL, and back to ROUND-ROBIN. The BALANCE button of the Cluster Manager does the same ([](jsc:cluster_manager)).
 
 A server can also run the Load Balancer service: a program that spreads writes over the bay's drives, instead of filling them one after another ([](jsc:programs)).
 

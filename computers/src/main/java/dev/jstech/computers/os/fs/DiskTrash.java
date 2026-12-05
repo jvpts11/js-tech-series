@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.os.fs;
 
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
@@ -282,6 +281,6 @@ public final class DiskTrash {
     }
 
     private static FilesystemContents contents(final ItemStack disk) {
-        return disk.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        return DiskFiles.of(disk);
     }
 }

@@ -99,8 +99,8 @@ public final class EraInstalledProgramsClientTests {
                         close(ctx, open);
                     }
                 });
-        paint(ctx, kit);
-        ark(ctx, kit);
+        final String[] pictures = paint(ctx, kit);
+        ark(ctx, kit, pictures);
         exposure(ctx, kit);
         screenfetch(ctx, kit);
         if (exceed) {
@@ -110,9 +110,10 @@ public final class EraInstalledProgramsClientTests {
 
     /*
      * A stroke dragged across the canvas with the pencil; Save names the picture in the system's file window; New
-     * clears the canvas, and Open brings the saved picture back with the stroke on it.
+     * clears the canvas, and Open brings the saved picture back with the stroke on it. Answers the folder the picture
+     * was saved in, once the sequence has run that far.
      */
-    private static void paint(final ClientTestContext ctx, final EraKit kit) {
+    private static String[] paint(final ClientTestContext ctx, final EraKit kit) {
         final String label = "Paint";
         final String[] folder = new String[1];
         open(ctx, kit, label);
@@ -138,6 +139,7 @@ public final class EraInstalledProgramsClientTests {
                         "the picture opened to have its stroke")
                 .thenScreenshot(EraJourney.SETTLE, shot(kit, "paint"));
         shut(ctx, label);
+        return folder;
     }
 
     /*
@@ -176,12 +178,15 @@ public final class EraInstalledProgramsClientTests {
 
     /*
      * In the file manager, the picture compressed from its own menu into an archive beside it, the picture deleted
-     * into the bin, and the archive extracted from its menu: the picture is back.
+     * into the bin, and the archive extracted from its menu: the picture is back. File Explorer opens on Quick
+     * access, so it is taken to the folder the picture was saved in, as the player would go there.
      */
-    private static void ark(final ClientTestContext ctx, final EraKit kit) {
+    private static void ark(final ClientTestContext ctx, final EraKit kit, final String[] pictures) {
         final String label = kit.era().isAtLeast(EraKit.STANDARD.era()) ? "File Explorer" : "Files";
         open(ctx, kit, label)
                 .thenWaitUntil(() -> !app(ctx, label, FilesApp.class).waiting(), WAIT, "the folder to be listed")
+                // Typed into the address bar of the same window, as the player takes it to the picture's folder.
+                .then(EraJourney.SETTLE, () -> app(ctx, label, FilesApp.class).goToAddress(pictures[0]))
                 .then(EraJourney.SETTLE, () -> ctx.clickDesktop(ctx.screen(DesktopScreen.class).windowFor(label)
                         .buttonCentre(DesktopWindow.BUTTON_MAXIMIZE)))
                 .thenWaitUntil(() -> app(ctx, label, FilesApp.class).rowPoint(PICTURE) != null, WAIT,
@@ -218,7 +223,8 @@ public final class EraInstalledProgramsClientTests {
                 .then(EraJourney.SETTLE, () -> ctx.clickDesktop(
                         app(ctx, label, ExposureApp.class).menuTitlePoint("File")))
                 .thenWaitUntil(() -> app(ctx, label, ExposureApp.class).menuOpen(), WAIT, "the File menu to drop down")
-                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, label, ExposureApp.class).menuItemPoint(0)))
+                // New File, under New Project, which opens the wizard.
+                .then(EraJourney.SETTLE, () -> ctx.clickDesktop(app(ctx, label, ExposureApp.class).menuItemPoint(1)))
                 .thenWaitUntil(() -> app(ctx, label, ExposureApp.class).asking(), WAIT, "New File to ask for a name")
                 // It offers untitled.sgs with the cursor before the extension: the player types the name over.
                 .then(EraJourney.SETTLE, () -> {

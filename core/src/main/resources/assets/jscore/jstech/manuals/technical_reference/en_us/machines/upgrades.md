@@ -27,6 +27,10 @@ Table: What each does
 
 Gains add up and savings multiply: four motors make a machine three times as fast, and four drives leave it at 41% of its energy.
 
+![Brushed Motor](item:jscore:brushed_motor)
+
+![Parallel Line](item:jscore:parallel_line)
+
 ## What it is for
 
 Making a machine faster, thriftier, quieter or more productive. Slots are few, so a machine is fast or thrifty, hardly both: whoever wants both builds more machines.
@@ -34,6 +38,66 @@ Making a machine faster, thriftier, quieter or more productive. Slots are few, s
 ## How to get it
 
 Craft each at the Crafting Table from iron, copper, gold and bronze ingots and the game's redstone, quartz, glass panes and diamond; the Advanced Parallel Line from two Parallel Lines.
+
+```recipes
+type: minecraft:crafting
+making: jscore:brushed_motor
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:induction_motor
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:brushless_motor
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:variable_frequency_drive
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:parallel_line
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:advanced_parallel_line
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:gas_recovery_unit
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:solvent_recovery_unit
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:precision_tooling
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:muffler
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:expanded_buffers
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:byproduct_separator
+```
 
 ## How to use it
 

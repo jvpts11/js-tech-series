@@ -677,7 +677,7 @@ final class MainframeNetworking {
     /** The Mainframe at that position, whether the block there is the cabinet itself or one of its parts. */
     @Nullable
     private MainframeBlockEntity mainframeBehind(final ServerLevel level, final BlockPos pos) {
-        final BlockEntity be = level.getBlockEntity(pos);
+        final BlockEntity be = Loaded.blockEntity(level, pos);
         if (be instanceof MainframeBlockEntity found) {
             return found;
         }
@@ -781,7 +781,7 @@ final class MainframeNetworking {
         for (final BlockPos p : MainframeStructure.allPositions(origin, facing)) {
             if (p.equals(origin)) {
                 inside.add(p.asLong());
-            } else if (level.getBlockEntity(p) instanceof MainframePartBlockEntity part
+            } else if (Loaded.blockEntity(level, p) instanceof MainframePartBlockEntity part
                     && origin.equals(part.originPos())) {
                 inside.add(p.asLong());
             }

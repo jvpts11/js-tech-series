@@ -115,6 +115,8 @@ When this network is federated with another through [WAN Gateway Computers](jsc:
 
 Request takes items from that network into the local storage of this computer, and Craft there has it craft something, which stays on that network. Drop a stack on its grid to send it there. The far network decides which of these it allows, in its own gateway's BorderLink, and each crosses the line as an Operation. On the Operations tab its row says which network it went to, and its details say where it has got to.
 
+Orders also use federated networks on their own. When an order is short of items, the network fills the lack from the federated networks whose gateways let it fill orders there, has what none holds made on one that crafts for its orders, and keeps its overflow on one that lets it. These rows read FETCH and STORE on the Operations tab ([](jsc:wan_gateways)). A send to a network with no room takes out only what fits, and the row says why when it fails.
+
 ## If something goes wrong
 
 > [!PROBLEM] The status card says Mainframe offline.

@@ -14,9 +14,12 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * What the Unix systems say about themselves: {@code uname} and {@code hostname}.
+ * What the Unix systems say about themselves: {@code uname} and {@code hostname}, which Frames has too.
  *
  * <p>Moved here from PosixCommands, which keeps the lists that say which system gets which command. screenfetch,
  * which also runs at Frames' Command Prompt, is a command of its own, {@link ScreenfetchCommand}.
@@ -102,9 +105,12 @@ final class PosixSystemCommands {
 
         private static final TextKey SUMMARY =
                 TextKey.of("jsc.cli.system.hostname.summary", "print this computer's host name");
+        // Every Unix has it, and so does every Frames edition, whose Command Prompt prints the computer's name with it.
+        private static final Set<Platform> SYSTEMS = Stream.concat(CommandScope.UNIX_SYSTEMS.stream(),
+                Stream.of(Platform.FRAMES)).collect(Collectors.toUnmodifiableSet());
 
         @Override public CommandScope scope() {
-            return CommandScope.on(CommandScope.UNIX_SYSTEMS);
+            return CommandScope.on(SYSTEMS);
         }
 
         @Override public String name() { return "hostname"; }

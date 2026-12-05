@@ -1,6 +1,7 @@
 using System.*;
 using System.IO.*;
 using System.Machine.*;
+using External.Create.*;
 namespace Corpus;
 class CreateCorpus {
     static void Main() {

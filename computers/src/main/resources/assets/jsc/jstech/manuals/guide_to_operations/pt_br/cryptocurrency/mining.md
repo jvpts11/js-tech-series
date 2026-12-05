@@ -2,6 +2,7 @@
 section: cryptocurrency
 order: 115
 icon: jsc:mining_computer_standard
+shows: [jsc:mining_computer_standard]
 covers: [jsc:mining_computer_transition, jsc:mining_computer_standard, jsc:mining_computer_advanced, jsc:motherboard_mng_transition, jsc:motherboard_mng_standard, jsc:motherboard_mng_advanced, jsc:mining_riser_transition, jsc:mining_riser_standard, jsc:mining_riser_advanced, jsc:asic_forge_s1, jsc:asic_forge_a2]
 ---
 # Mineração: o minerador, o Computador de Mineração e os ASICs
@@ -26,6 +27,8 @@ id: jsc:command/mc_net/miner
 
 O Computador de Mineração é um rig de mineração: uma estrutura aberta que segura uma placa de mineração, um processador, memória, uma fonte, um disco e placas de vídeo em risers, tudo à vista. O da Transition ocupa um bloco e leva 4 placas; o da Standard e o da Advanced têm dois blocos de largura e levam 6 e 8. É um computador de verdade, sem precisar de monitor: você o alcança por ssh ([](jsc:remote_access)) ou o acompanha no Painel de Mineração.
 
+O rig vira a frente para você quando você o coloca. O segundo bloco de um rig Standard ou Advanced fica à sua esquerda quando você olha para a frente dele, então deixe esse bloco livre: com qualquer coisa no caminho, nada é colocado, e partículas mostram o que atrapalha. Todo bloco do rig aceita energia, o cabo de acesso da era dele ou de uma mais antiga, e um Cabo Periférico, em qualquer face ([](jsc:power_supplies)).
+
 1. Coloque o Computador de Mineração e abra-o.
 2. Ponha a placa de mineração da sua era, um processador, memória, uma fonte, um disco e um riser para cada placa que ele vai levar.
 3. Desligue-o. Com uma placa de vídeo na mão, mire num riser livre e use-o para encaixar a placa. Agache com a mão vazia para tirar uma placa.
@@ -37,6 +40,13 @@ Um riser leva as placas da sua era ou mais antigas. Num riser uma placa minera c
 
 Um ASIC é um bloco feito só para minerar, pela Blockwright. Ele não tem sistema: a sua janela define o endereço de pagamento e o pool. Dê energia a ele e ponha-o na rede com um cabo de dados; ele minera enquanto tiver os seus watts.
 
+1. Coloque o ASIC, e leve energia e o cabo de acesso da era dele, ou de uma era mais antiga, a qualquer face dele.
+2. Clique nele para abrir a janela dele.
+3. Digite o endereço da sua carteira no campo sob PAGA PARA, e aperte DEFINIR.
+4. Aperte o botão sob POOL para passar o ASIC ao próximo pool da rede dele, ou aperte Sozinho para minerar sozinho ([](jsc:mining_pools)).
+
+O topo da janela diz o que o ASIC faz: MINERANDO, ou por que não minera. SEM ENERGIA quer dizer que nenhuma energia chega a ele, SEM ENDEREÇO que ele não tem endereço de pagamento, SEM POOL que o pool dele não está na rede dele, e AGUARDANDO que o dono do pool ainda não o aceitou.
+
 Table: O que minera quanto
 
 | Minerador | Hashrate | Consome |
@@ -46,6 +56,25 @@ Table: O que minera quanto
 | Um rig Advanced de oito placas | cerca de 467.000 H/s | os watts das suas peças |
 | Forge S1 (Standard) | 1.000.000 H/s | 1.400 W |
 | Forge A2 (Advanced) | 10.000.000 H/s | 3.200 W |
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:mining_computer_transition
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:mining_computer_standard
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:mining_computer_advanced
+```
 
 ## Se algo der errado
 
@@ -57,5 +86,20 @@ Table: O que minera quanto
 
 > [!PROBLEM] O minerador diz que nada na máquina faz hashes.
 > Ponha um processador, ou encaixe placas de vídeo nos risers do rig.
+
+> [!PROBLEM] A barra de ação diz "Desligue o rig primeiro".
+> As placas só entram e saem com o rig desligado. Desligue-o, e então encaixe ou tire a placa.
+
+> [!PROBLEM] A barra de ação diz "Ponha um riser aqui primeiro, na tela do rig".
+> Esse lugar não tem riser. Abra a tela de montagem do rig e ponha um riser nesse lugar.
+
+> [!PROBLEM] Um rig Standard ou Advanced não é colocado.
+> Ele tem dois blocos de largura, e o bloco à esquerda dele, quando você olha para a frente dele, não está livre. Libere-o e coloque o rig de novo.
+
+> [!PROBLEM] A janela de um ASIC diz SEM ENERGIA.
+> Nenhuma energia chega a ele. Leve um cabo que traga energia a qualquer face dele.
+
+> [!PROBLEM] A janela de um ASIC diz SEM POOL.
+> O pool que ele escolheu não está na rede dele. Aperte o botão sob POOL para outro pool da rede, ou Sozinho para minerar sozinho.
 
 > [!SEE] jsc:teracoin, jsc:mining_pools

@@ -162,22 +162,35 @@ public final class Installers {
     }
 
     /**
-     * Makes a partition of all the free space starting at {@code startMb}, formatted with the installer's own file
-     * system, as Frames 7 to 11's New did; under UEFI the EFI system partition comes first when the disk has none.
+     * Makes a partition of {@code sizeMb} of the free space starting at {@code startMb}, or of all of it for 0,
+     * formatted with the installer's own file system, as Frames 7 to 11's New did; under UEFI the EFI system partition
+     * comes first when the disk has none. What the new partition does not take stays unallocated.
      *
      * @return whether the table changed
      */
     public static boolean newPartition(final IOsHost machine, final InstallerFlow flow, final int slot,
-                                       final long startMb) {
+                                       final long startMb, final long sizeMb) {
         final ItemStack disk = editable(machine, flow, slot);
         if (disk.isEmpty()) {
             return false;
         }
         DiskLayout layout = DiskPartitions.layout(disk);
         long at = startMb;
+        /*
+         * Under UEFI an empty disk still under the old table is given the new one first, as Setup does with a disk left
+         * empty: the system partition UEFI starts from has no place in the old one.
+         */
+        if (flow.facts().scheme() == PartitionScheme.GPT && layout.scheme() != PartitionScheme.GPT
+                && layout.partitions().isEmpty()) {
+            final DiskLayout.Change gpt = layout.convert(PartitionScheme.GPT);
+            if (gpt.ok() && !gpt.layout().free().isEmpty()) {
+                layout = gpt.layout();
+                at = layout.free().getFirst().startMb();
+            }
+        }
         long room = 0L;
         for (final DiskLayout.FreeSpace gap : layout.free()) {
-            if (gap.startMb() == startMb) {
+            if (gap.startMb() == at) {
                 room = gap.sizeMb();
             }
         }
@@ -192,8 +205,13 @@ public final class Installers {
             }
         }
         final FileSystemType fs = flow.facts().fileSystem();
-        return rewrite(machine, flow, disk, layout.create(at, Math.min(room, fs.mostPartitionMb()), fs,
-                PartitionRole.DATA), true);
+        final long size = Math.min(sizeMb > 0L ? Math.min(room, sizeMb) : room, fs.mostPartitionMb());
+        return rewrite(machine, flow, disk, layout.create(at, size, fs, PartitionRole.DATA), true);
+    }
+
+    /** Reads the machine's disks again, as Setup's Refresh does: a disk put in since the setup began shows. */
+    public static void refreshDisks(final IOsHost machine, final InstallerFlow flow) {
+        flow.refreshDisks(disksOf(machine, flow.style()));
     }
 
     /**
@@ -369,7 +387,7 @@ public final class Installers {
                 ? List.of() : desktopsFor(system, era, SetupTiming.eraFactor(era));
         final InstallerFlow flow = InstallerFlow.beginning(system.installerStyle(), system.id().toString(),
                 system.displayName(), system.footprintMb(), baseRate, disksOf(machine, system.installerStyle()),
-                machineName(machine), desktops, mirror);
+                nameToInstallUnder(machine), desktops, mirror);
         flow.setFacts(factsFor(machine, system));
         flow.suggestDisk();
         // OpenBSD asks where the sets come from, and offers the medium first, as its [cd0] does.
@@ -426,6 +444,16 @@ public final class Installers {
      */
     public static String hostName(final IOsHost machine) {
         return machine instanceof IComputerTerminalHost terminal ? terminal.hostname() : machineName(machine);
+    }
+
+    /*
+     * The name a new system is installed under: the one the computer itself was given, on its own screen, else the
+     * name its system went by, else the plain word. The computer's own comes first because the other is the disk's: a
+     * disk brought from another computer still carries that computer's name, which the computer was never called.
+     */
+    private static String nameToInstallUnder(final IOsHost machine) {
+        final String custom = machine.customName();
+        return custom != null && !custom.isBlank() ? custom : machineName(machine);
     }
 
     /*

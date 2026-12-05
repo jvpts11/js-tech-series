@@ -10,6 +10,59 @@ Montar um computador é mais fácil do que parece. Você coloca um gabinete, põ
 
 Pegue um Computador Pessoal na aba criativa J's Computers - Standard e coloque-o. Usar o computador abre a janela dele, que é o interior do gabinete, com um lugar para cada peça. Um gabinete sozinho ainda não faz nada.
 
+## No survival
+
+No survival você não pega um computador na aba criativa. Há quatro caminhos para conseguir um, e você pode misturá-los:
+
+1. Saqueie uma construção abandonada: os baús dela e as caixas de peças que eles guardam têm computadores e peças da era do lugar ([](jsc:abandoned_buildings)).
+2. Compre peças do Técnico de TI, um aldeão que vende placas com o firmware gravado, cabos de rede e monitores ([](jsc:computer_villagers)).
+3. Monte as peças na bancada da primeira era, a partir da Vintage ([](jsc:electronics_workbench)).
+4. Faça as peças você mesmo a partir do minério, pela cadeia de máquinas ([](jsc:fab_from_ore)).
+
+## Fazendo as peças deste computador
+
+O computador da imagem abaixo é da era Standard, então as suas peças são feitas na Bancada de Eletrônica Standard ([](jsc:electronics_workbench)): uma placa-mãe, um processador, memória, uma placa de vídeo, uma fonte, um disco, e depois o gabinete e o monitor.
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:motherboard_atx_standard_lga1150
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:cpu_integra_centro_c5_4690k
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:ram_ddr3_8192
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:gpu_vertex_gtx_970
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:psu_650g
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:disk_ssd_1t
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:personal_computer
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:monitor
+```
+
 ## As peças
 
 1. Coloque uma placa-mãe. Ela é a placa sobre a qual as outras peças ficam, e o gabinete aceita apenas uma placa da sua própria era ([](jsc:motherboards)).

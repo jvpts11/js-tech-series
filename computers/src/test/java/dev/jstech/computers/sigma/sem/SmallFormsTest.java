@@ -245,6 +245,7 @@ class SmallFormsTest {
 
     @Test
     void smallForms_areNotSigmas() {
+        // Sealed and static classes, params and local functions are all of classes, which the new Σ has none of.
         final SigmaCompiler.Result built = SigmaCompiler.compile(List.of(new SourceFile("tool.sg", """
                 namespace Tests;
                 sealed class Leaf { }
@@ -256,10 +257,10 @@ class SmallFormsTest {
                     }
                 }
                 """)), AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA);
-        assertEquals(4, built.lines().stream().filter(line -> line.contains("S3052")).count(),
+        assertEquals(1, built.lines().stream().filter(line -> line.contains("S3203")).count(),
                 built.lines()::toString);
         final SigmaCompiler.Result named = SigmaCompiler.compile(List.of(new SourceFile("tool.sg",
-                "namespace Tests; class Tool { static void Main() { string text = nameof(Main); } }")),
+                "use standard;\nint main(void) { puts(nameof(main)); return 0; }\n")),
                 AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA);
         assertEquals(1, named.lines().stream().filter(line -> line.contains("S3052")).count(), named.lines()::toString);
     }

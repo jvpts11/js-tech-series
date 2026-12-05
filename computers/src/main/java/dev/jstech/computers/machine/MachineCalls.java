@@ -98,9 +98,11 @@ final class MachineCalls {
         BusCalls.bind(bindings);
         RedstoneCalls.bind(bindings);
         DeviceCalls.bind(bindings);
+        ExternalCalls.bind(bindings);
         SignalCalls.bind(bindings);
         CraftingCalls.bind(bindings);
         SystemCalls.bind(bindings);
+        KernelCalls.bind(bindings);
         return Map.copyOf(bindings);
     }
 

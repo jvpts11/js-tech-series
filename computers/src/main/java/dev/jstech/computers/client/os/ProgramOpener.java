@@ -341,6 +341,18 @@ final class ProgramOpener {
             cannotOpen(path);
             return;
         }
+        /*
+         * The Media Player keeps one playlist and one song for the machine, so a file opened while it is up goes to the
+         * window already open. A second window showed the same song with none of what was asked, and the pictures
+         * went to the window behind it.
+         */
+        final DesktopWindow playing = spec.id().equals(Programs.MEDIA_PLAYER) ? desktop.windowFor(launcher.key())
+                : null;
+        if (playing != null) {
+            desktop.wm().focus(playing);
+            playing.app().openFile(path);
+            return;
+        }
         run(launcher);
         /*
          * The window exists once the launcher has run, so the file goes to it straight away. A program that opens no

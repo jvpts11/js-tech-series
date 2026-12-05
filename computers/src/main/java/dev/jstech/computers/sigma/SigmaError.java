@@ -226,7 +226,8 @@ public enum SigmaError {
     POINTERS_NEED_UNSAFE(TextKey.of("jsc.sigma.error.s3102",
             "a pointer is held only in unsafe code: write the method unsafe, or put this in an unsafe block")),
     POINTER_TARGET(TextKey.of("jsc.sigma.error.s3103",
-            "'%s*' is no pointer the language has: a pointer is to int, long, byte, void or a struct of values")),
+            "'%s*' is no pointer the language has: a pointer is to int, long, byte, char, void or a struct of"
+                    + " values")),
     ADDRESS_OF_WHAT(TextKey.of("jsc.sigma.error.s3104",
             "& takes a local variable, a parameter, or a place a pointer reaches, and this is none of them")),
     ADDRESS_KEPT(TextKey.of("jsc.sigma.error.s3105",
@@ -235,8 +236,50 @@ public enum SigmaError {
             "'%s' lives in raw memory once its address is taken, where ignore and remember cannot reach it")),
     SIZEOF_TYPE(TextKey.of("jsc.sigma.error.s3107", "sizeof takes a type that lies in raw memory, and '%s' does not")),
 
+    // The new Σ, written as C (computers/docs/SIGMA.md).
+    NO_ARRAY_LENGTH(TextKey.of("jsc.sigma.error.s3201",
+            "'%s' is an array with no length: write it in the brackets, or give it a value that says it")),
+    NOT_IN_C(TextKey.of("jsc.sigma.error.s3202", "'%s' is Σ#, not Σ: %s")),
+    OLD_SIGMA(TextKey.of("jsc.sigma.error.s3203",
+            "this is the old Σ, written with classes: rename the file to .sgs and build it with sgsc, as Σ#")),
+    NOT_A_LIBRARY(TextKey.of("jsc.sigma.error.s3204",
+            "there is no library called '%s': use standard, kernel, create, ae2, refined or cc")),
+    EXPECTED_DECLARATION(TextKey.of("jsc.sigma.error.s3205",
+            "expected a function, a variable, a struct, an enum, a typedef or use, but found %s")),
+    ARRAY_IN_A_VALUE(TextKey.of("jsc.sigma.error.s3206",
+            "'%s' holds an array, so it lives in memory: declare an array of it, or get one from calloc")),
+    NOT_SIGMA_SHARP(TextKey.of("jsc.sigma.error.s3207",
+            "%s is a Σ file; Σ# is built from Σ# alone: build it with scc")),
+    STOCK_STRUCT(TextKey.of("jsc.sigma.error.s3208",
+            "%s fills an array of a struct with a char array called name and an int or a long called amount")),
+    FIXED_NOT_ASSIGNABLE(TextKey.of("jsc.sigma.error.s3209",
+            "'%s' is an array inside its struct: give its elements values, or copy text in with strcpy")),
+    C_ENTRY_POINT(TextKey.of("jsc.sigma.error.s3210",
+            "a program starts at one main, or at on_init and on_tick in one file, and this one has %s")),
+
     // A4001 to A4010 are the listing's own problems, reported by reading one back (ListingError).
     NOT_YET_BUILT(TextKey.of("jsc.sigma.error.s4011", "%s is not built yet")),
+
+    // A system built of parts (computers/docs/design/player-systems.md): what its build checks.
+    BOOT_TOO_BIG(TextKey.of("jsc.sigma.error.s4101", "%s takes %s bytes, and a boot sector holds %s")),
+    NO_KMAIN(TextKey.of("jsc.sigma.error.s4102", "the kernel has no kmain, where the machine starts it")),
+    NO_MEMORY_MANAGER(TextKey.of("jsc.sigma.error.s4103",
+            "the kernel has no mm_init: write its memory manager, which hands the machine's pages out")),
+    NO_SCHEDULER(TextKey.of("jsc.sigma.error.s4104",
+            "the kernel has no schedule: the timer's interrupt would have nothing to choose the next task with")),
+    NO_TIMER_HANDLER(TextKey.of("jsc.sigma.error.s4105",
+            "the kernel installs no handler for the timer's interrupt, IRQ_TIMER: no task would ever change")),
+    NO_KEYBOARD_HANDLER(TextKey.of("jsc.sigma.error.s4106",
+            "the kernel installs no handler for the keyboard's interrupt, IRQ_KEYBOARD: no key would ever be read")),
+    NO_SYSCALL(TextKey.of("jsc.sigma.error.s4107", "the kernel has no syscall: no program could call into it")),
+    NO_SYSCALL_HANDLER(TextKey.of("jsc.sigma.error.s4108",
+            "no handler for %s: a program that makes one of those calls gets ENOSYS")),
+    NO_PART(TextKey.of("jsc.sigma.error.s4109",
+            "the system has no %s folder: a system is built from boot, kernel, drivers, fs, init, shell, libstd"
+                    + " and setup")),
+    NOT_A_SIGMA_PART(TextKey.of("jsc.sigma.error.s4110",
+            "%s is Σ#: the boot sector and the kernel's parts are written in Σ")),
+    OS_PROJECT_VALUE(TextKey.of("jsc.sigma.error.s4111", "%s says %s is %s, which is not one of %s")),
     OLDEST_MACHINES_TAKE_SIGMA(TextKey.of("jsc.sigma.error.s4012", "%s runs Σ only; write it in Σ, in a Σ project"));
 
     private final TextKey text;

@@ -2,6 +2,7 @@
 section: network_basics
 order: 100
 icon: jsc:standard_access_point
+shows: [jsc:standard_access_point]
 covers_family: jsc:wireless
 ---
 # Wi-Fi: access points e placas Wi-Fi
@@ -46,6 +47,30 @@ No prompt, as ferramentas do próprio sistema fazem isso: o nmcli no Linux ([](j
 Cada era tem a sua placa Wi-Fi: PCI no Legacy, PCI Express depois. Ela vai num Computador Pessoal, num Computador de Crafting ou num Computador de Gerenciamento de Cluster; o Mainframe e os racks ficam no backbone, por cabo. A placa não consome nada. Um computador que tem cabo continua a usar o cabo, com placa ou sem. Os all-in-ones da Quince, a partir do qRusset G3, não têm slot para placa: a placa-mãe deles leva o Wi-Fi da sua era, e eles entram num Wi-Fi sem placa, como os de verdade.
 
 Uma ligação anda na velocidade do mais velho dos dois lados, como no Wi-Fi de verdade: uma placa Standard por um access point Legacy anda a 4 itens por tick. As cópias de arquivos e de músicas pela rede não vão mais rápido que isso. O Network Manager mostra cada access point como um nó ACCESS POINT no seu cabo, e a ligação do computador como Wi-Fi; escolha o computador na lista Devices para ler qual lado dita a velocidade ([](jsc:network_manager)).
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_access_point
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_access_point
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:standard_access_point
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_access_point
+```
 
 ## Se algo der errado
 

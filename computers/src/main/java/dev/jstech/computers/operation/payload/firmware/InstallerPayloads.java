@@ -173,7 +173,8 @@ public final class InstallerPayloads {
             case InstallerActionPayload.ACTION_DELETE_PARTITION ->
                     Installers.deletePartition(machine, flow, payload.value(), (int) payload.amount());
             case InstallerActionPayload.ACTION_NEW_PARTITION ->
-                    Installers.newPartition(machine, flow, payload.value(), payload.amount());
+                    Installers.newPartition(machine, flow, payload.value(), payload.amount(), payload.sizeMb());
+            case InstallerActionPayload.ACTION_REFRESH_DISKS -> Installers.refreshDisks(machine, flow);
             case InstallerActionPayload.ACTION_FORMAT_PARTITION ->
                     Installers.formatPartition(machine, flow, payload.value(), (int) payload.amount());
             case InstallerActionPayload.ACTION_EXTEND_PARTITION ->

@@ -16,7 +16,7 @@ Table: As formas de um método
 
 Um método estático pertence à própria classe. Você o chama pelo nome da classe, como Maths.Twice(4). Um método sem static pertence a um objeto, e você o chama nesse objeto, como till.Show("hi").
 
-```sg Maths.sg
+```sgs Maths.sgs
 class Maths
 {
     static int Twice(int x) { return x * 2; }
@@ -40,7 +40,7 @@ Vários métodos podem ter o mesmo nome quando os seus parâmetros são diferent
 
 Um parâmetro out permite que um método devolva um segundo valor. O cabeçalho escreve out antes do parâmetro, e o método deve preenchê-lo antes de cada saída. O chamador escreve out antes de uma variável existente com exatamente o tipo do parâmetro.
 
-```sg Caller.sg
+```sgs Caller.sgs
 int half;
 bool even = Maths.Split(10, out half);
 printf("%d", half);

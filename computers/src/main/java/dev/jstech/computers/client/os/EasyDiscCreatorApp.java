@@ -9,10 +9,11 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.MediaDevices;
-import dev.jstech.computers.blockentity.PatternEncoderBlockEntity;
 import dev.jstech.computers.machine.DiscCopies;
+import dev.jstech.computers.machine.SystemImage;
 import dev.jstech.computers.operation.payload.DiscCopyActionPayload;
 import dev.jstech.computers.operation.payload.DiscCopyStatePayload;
+import dev.jstech.computers.operation.payload.disccopy.BurnImagePayload;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaSizes;
@@ -65,6 +66,10 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
     private final Button copy;
     private final Button close;
     private final Button cancel;
+    /** Burn an image: a system image a build wrote, onto the blank in the drive picked. */
+    private final Button burn;
+    /** The system's file window, where the image to burn is picked. */
+    private final FileDialog dialog;
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private DiscCopyStatePayload state;
@@ -168,6 +173,8 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
                 () -> ActiveDesktop.closeWindowFor(this)));
         this.cancel = root.add(new Button(GameText.resolve(EasyDiscCreatorTexts.CANCEL),
                 () -> send(DiscCopyActionPayload.STOP)));
+        this.burn = root.add(new Button(GameText.resolve(EasyDiscCreatorTexts.BURN_IMAGE), this::burnImage));
+        this.dialog = new FileDialog(host, this);
         active = this;
         send(DiscCopyActionPayload.LOOK);
     }
@@ -184,9 +191,16 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
         }
         if (!payload.answer().isEmpty()) {
             EasyDiscCreatorPrompt.open(app, payload.answer(), false, ItemStack.EMPTY);
+            /*
+             * A refused OK (no blank in the drive yet) leaves the copy waiting on the same question, so it is put again
+             * once the refusal is closed: forgetting it was asked is what lets the next look ask it.
+             */
+            app.asked = Text.EMPTY;
+            return;
         }
         final Text ask = payload.copy().ask();
-        if (!ask.isEmpty() && !GameText.resolve(ask).equals(GameText.resolve(app.asked))) {
+        if (!ask.isEmpty() && !GameText.resolve(ask).equals(GameText.resolve(app.asked))
+                && !EasyDiscCreatorPrompt.isShowing()) {
             app.asked = ask;
             EasyDiscCreatorPrompt.open(app, ask, true, app.askedFor(payload.copy()));
         } else if (ask.isEmpty()) {
@@ -234,6 +248,7 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
         if (active == this) {
             active = null;
         }
+        this.dialog.release();
     }
 
     @Override
@@ -275,6 +290,9 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
         cancel.setBounds(right - BUTTON_W, by, BUTTON_W, BUTTON_H);
         copy.setBounds(right - 2 * BUTTON_W - BUTTON_GAP, by, BUTTON_W, BUTTON_H);
         copy.setEnabled(source != 0L && target != 0L);
+        burn.setVisible(!copying);
+        burn.setBounds(right - 4 * BUTTON_W - 2 * BUTTON_GAP, by, 2 * BUTTON_W, BUTTON_H);
+        burn.setEnabled(target != 0L);
         root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
         if (listOpen != NO_LIST) {
             drawList(g, font, x, y, width, mouseX, mouseY);
@@ -561,6 +579,14 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
         }
     }
 
+    /* Burn an image: a system image picked on the disk, burned onto the blank in the drive picked to copy to. */
+    private void burnImage() {
+        final long onto = target;
+        this.dialog.openFile(EasyDiscCreatorTexts.BURN_IMAGE.text(), "",
+                List.of(FileDialog.Filter.of(EasyDiscCreatorTexts.IMAGES, SystemImage.EXTENSION)),
+                path -> PacketDistributor.sendToServer(new BurnImagePayload(host, onto, path)));
+    }
+
     private void start() {
         final DiscCopyStatePayload.Place from = place(source);
         copiedSong = from != null && from.vinyl() && !from.song().isEmpty() ? song(from) : "";
@@ -702,15 +728,15 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
         if (blank == null) {
             return GameText.resolve(EasyDiscCreatorTexts.OWN_SPEED);
         }
-        if (PatternEncoderBlockEntity.bytesPerTick(blank) == Integer.MAX_VALUE) {
+        if (DiscCopies.writeBytesPerTick(blank) == Integer.MAX_VALUE) {
             return GameText.resolve(EasyDiscCreatorTexts.SPEED_AT_ONCE);
         }
         final MediaFormat read = from == null ? null : formatOf(from);
         if (read == null) {
             return GameText.resolve(EasyDiscCreatorTexts.SPEED_KB.with(rate(blank)));
         }
-        final long ticks = DiscCopies.ticksFor(read, from.bytes())
-                + (long) (DiscCopies.ticksFor(blank, from.bytes()) + DiscCopies.CHECK_TICKS) * copies;
+        final long ticks = DiscCopies.ticksToRead(read, from.bytes())
+                + (long) (DiscCopies.ticksToWrite(blank, from.bytes()) + DiscCopies.CHECK_TICKS) * copies;
         return GameText.resolve(EasyDiscCreatorTexts.SPEED_ABOUT.with(rate(blank),
                 GameText.resolve(time((int) Math.min(Integer.MAX_VALUE, ticks)))));
     }
@@ -720,7 +746,7 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
         if (format == null) {
             return "";
         }
-        final int perTick = PatternEncoderBlockEntity.bytesPerTick(format);
+        final int perTick = DiscCopies.writeBytesPerTick(format);
         return perTick == Integer.MAX_VALUE ? GameText.resolve(EasyDiscCreatorTexts.AT_ONCE)
                 : GameText.resolve(EasyDiscCreatorTexts.RATE.with(String.format(Locale.ROOT, "%,d",
                 (long) perTick * TICKS_A_SECOND / BYTES_A_KILOBYTE)));

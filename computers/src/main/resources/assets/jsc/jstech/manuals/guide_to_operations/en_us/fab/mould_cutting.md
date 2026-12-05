@@ -28,6 +28,13 @@ A moulder cuts no mould while it moulds a part: cut the mould when the part leav
 id: jsc:command/mc_net/litho
 ```
 
+A Mould Blank is made at the Vintage Electronics Workbench:
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:mould_blank
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The program says no Lithography Station is linked to this computer.

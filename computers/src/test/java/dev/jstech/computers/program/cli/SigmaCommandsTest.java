@@ -34,12 +34,12 @@ class SigmaCommandsTest {
             }
             """;
 
-    /** The same program in the smaller language: one library, and the class a script stands on. */
+    /** The same program in the smaller language, written in functions: one library, and on_tick. */
     private static final String SUBSET = """
-            using Standard.*;
-            namespace Tests;
-            class Monitor : Script {
-                public override void OnTick() { Console.PrintLine("hello"); }
+            use standard;
+
+            void on_tick(void) {
+                puts("hello");
             }
             """;
 
@@ -81,23 +81,18 @@ class SigmaCommandsTest {
         assertTrue(this.run("scc Watch.sg").contains("wrote Watch.asm"));
     }
 
-    /**
-     * One compiler, two languages: the same program is the same instructions, whichever verb was typed.
-     *
-     * <p>The one line that differs is the machine each was built for, and that is the whole of the difference:
-     * the smaller language starts at the oldest machine and the bigger one starts where its library does. What
-     * the machine is asked to do is identical, which is what makes the smaller language a subset in fact.
-     */
+    /** Each compiler builds its own language: a file of the other is refused, naming the compiler that builds it. */
     @Test
-    void scc_writesTheSameInstructionsSgscWouldForTheSameProgram() {
+    void eachCompiler_refusesTheOtherLanguagesFile() {
         this.computer.add(SigmaCommands.SUBSET_COMPILER);
         this.computer.add(SigmaCommands.COMPILER);
         this.computer.files.put("Watch.sg", SUBSET);
-        this.computer.files.put("Watch.sgs", SUBSET);
-        this.run("scc Watch.sg -o small.asm");
-        this.run("sgsc Watch.sgs -o big.asm");
-        assertEquals(withoutTheTarget(this.computer.files.get("big.asm")),
-                withoutTheTarget(this.computer.files.get("small.asm")));
+        this.computer.files.put("Monitor.sgs", SCRIPT);
+        final String sharpOfSigma = this.run("sgsc Watch.sg");
+        assertTrue(sharpOfSigma.contains("build it with scc"), sharpOfSigma);
+        final String sigmaOfSharp = this.run("scc Monitor.sgs");
+        assertTrue(sigmaOfSharp.contains("build it with sgsc"), sigmaOfSharp);
+        assertFalse(this.computer.files.containsKey("Watch.asm") || this.computer.files.containsKey("Monitor.asm"));
     }
 
     private static final String BEEPER = """
@@ -175,13 +170,6 @@ class SigmaCommandsTest {
         this.computer.files.put("Beeper.sgs", BEEPER);
         assertTrue(errored("sgsc --lang 9 Beeper.sgs"));
         assertTrue(this.run("sgsc --lang two Beeper.sgs").contains("'two' is not a version of Σ#; there are 1 to 3"));
-    }
-
-    /** The listing with the line naming the machine it was built for taken out. */
-    private static String withoutTheTarget(final String listing) {
-        return listing == null ? null : listing.lines()
-                .filter(line -> !line.strip().startsWith(".arch "))
-                .reduce("", (all, line) -> all + line + "\n");
     }
 
     /** A program of the smaller language is built for the oldest machine, and so runs on every later one. */

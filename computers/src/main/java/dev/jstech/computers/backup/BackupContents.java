@@ -21,6 +21,7 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.boot.SystemIntegrity;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
@@ -233,8 +234,7 @@ public final class BackupContents {
     /** Whether a computer keeps a Teracoin wallet on its system's disk, which a backup of wallets would keep. */
     public static boolean keepsWallets(final IOsHost host) {
         final ItemStack disk = host.systemDisk();
-        return disk != null && !disk.isEmpty() && !walletsIn(disk.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                FilesystemContents.EMPTY)).files().isEmpty();
+        return disk != null && !disk.isEmpty() && !walletsIn(DiskFiles.of(disk)).files().isEmpty();
     }
 
     /* One computer's share of a backup; answers what it weighs. */
@@ -248,7 +248,7 @@ public final class BackupContents {
         final ItemStack disk = host.systemDisk();
         final OsDef os = host.installedOs();
         final FilesystemContents fs = disk == null || disk.isEmpty() ? FilesystemContents.EMPTY
-                : disk.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+                : DiskFiles.of(disk);
         long weight = 0L;
         if (parts.contains(BackupPart.FILES)) {
             final String home = homeOf(os);

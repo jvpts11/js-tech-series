@@ -10,6 +10,8 @@ covers: [jscore:antimatter_trap]
 
 A Penning trap: a magnet's field and electrodes in a cold vacuum that hold antimatter away from every wall, as CERN keeps its antihydrogen.
 
+![The Antimatter Trap](item:jscore:antimatter_trap)
+
 ## What it is for
 
 Keeping antimatter, which annihilates with any matter it touches and so fits in no other vessel.

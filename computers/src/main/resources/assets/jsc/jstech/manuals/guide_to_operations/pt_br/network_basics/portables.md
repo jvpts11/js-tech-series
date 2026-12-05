@@ -41,13 +41,27 @@ O app da rede é um Network Interactor menor. Estoque lista os itens da rede; es
 
 O app de Alertas escolhe quais dos cinco tipos de alerta da rede chegam ao seu portátil, e os itens que ele vigia, cada um com o nível abaixo do qual ele avisa você. Ligue Alertas no HUD nos ajustes do cliente para vê-los também na sua tela.
 
-A câmera tira uma foto do que você vê, sem o HUD, na resolução da sua era; a galeria a guarda no armazenamento do portátil e a envia a um computador pessoal da rede como um arquivo PNG na pasta de imagens dele. Os Mapas desenham a terra à sua volta com o Mainframe da rede, os access points e o alcance deles; a prospecção mostra para que lado ficam os veios perto de você e com que força, nunca onde. O Messenger fala com o serviço de Messenger da própria rede.
+Table: Os cinco tipos de alerta
 
-Enquanto você leva um portátil numa rede, também constrói com o armazenamento dessa rede: uma ferramenta de construção tira dela o que falta no seu inventário, e o Multiblock Builder tira dela quando você escolhe Armazenamento da rede como fonte.
+| Tipo | O que avisa |
+| --- | --- |
+| Itens abaixo de um nível | Um item que você vigia caiu abaixo do nível que você definiu para ele. |
+| Operações que falharam | Uma operação da rede falhou. |
+| Fornecimento degradado | O fornecimento de energia da rede está degradado. |
+| UPS na bateria | Um UPS da rede está rodando na bateria. |
+| Conflitos de rede | A rede tem um conflito. |
+
+Cada tipo pode ser ligado ou desligado. O app vigia até 12 itens, cada um com o seu próprio nível. Um item vigiado é anunciado uma vez quando cai abaixo do nível, e não de novo até ter voltado a subir.
+
+A câmera tira uma foto do que você vê, sem o HUD, na resolução da sua era; a galeria a guarda no armazenamento do portátil e a envia a um computador pessoal da rede como um arquivo PNG na pasta de imagens dele. Os Mapas desenham a terra à sua volta com o Mainframe da rede, os access points e o alcance deles; a prospecção mostra para que lado ficam os veios perto de você e com que força, nunca onde. O Messenger fala com o serviço de Messenger da própria rede. Como usar cada um, e os gestos do qOS e do Droidix, estão em [](jsc:portable_apps).
+
+Enquanto você leva um portátil numa rede, também constrói com o armazenamento dessa rede: uma ferramenta de construção tira dela o que falta no seu inventário, e o Multiblock Builder tira dela quando você escolhe Armazenamento da rede como fonte. O visor do Builder então mostra o que a rede guarda de cada bloco. Um bloco que não pode ficar volta para a rede, ou para você quando a rede não tem espaço. Sem nenhum access point ao alcance, a rede não é fonte.
 
 ## A sua bateria
 
 Um portátil roda na bateria enquanto você o leva: cerca de dois dias de jogo num smartphone ou num tablet, um dia e meio num PDA. A bateria dele é a barra embaixo do ícone, e o tooltip diz a porcentagem. Sem carga, ele desliga e sai da rede.
+
+Um portátil pode se perder. Se o item dele é destruído, por lava, fogo, vazio ou despawn, o servidor larga na hora o que havia nele: os apps, os alertas, o armazenamento e as fotos. Um portátil que fica fora de todo inventário e de toda base também é largado, depois do número de horas de servidor rodando que o ajuste `lost_device_hours`, em `[wireless]`, do servidor define. São 72 horas, a não ser que o servidor mude. Um portátil no seu inventário ou numa base nunca se perde assim.
 
 Ponha-o na Base de Carga de Dispositivo Móvel da era dele com o botão direito, e tire-o com a mão vazia; a base não tem janela. A base pega a energia por trás e carrega a bateria nos watts do carregador dela, gastando só o que dá à bateria. Enquanto ele está nela o portátil fica desligado, a tela mostrando a bateria enchendo, e a luz da base fica acesa; fora da base ele liga de novo.
 
@@ -63,6 +77,6 @@ Ponha-o na Base de Carga de Dispositivo Móvel da era dele com o botão direito,
 > Uma base segura só um portátil da sua própria era: use a base da era do portátil.
 
 > [!PROBLEM] Um portátil perdeu os apps e as fotos.
-> O item dele foi destruído, ou ficou fora de todo inventário e de toda base mais tempo do que o servidor permite: o que havia nele se foi.
+> O item dele foi destruído, ou ficou fora de todo inventário e de toda base mais tempo do que o servidor permite: o que havia nele se foi. Guarde o portátil no seu inventário ou na base dele, e pergunte ao dono do servidor em quanto `lost_device_hours` está.
 
-> [!SEE] jsc:wireless, jsc:network_manager
+> [!SEE] jsc:wireless, jsc:network_manager, jsc:portable_apps

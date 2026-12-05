@@ -85,8 +85,10 @@ public final class MachineMemory {
         }
         final MachinePrograms scripts = host.programs();
         if (scripts != null) {
+            // Each holds its heap and what a process of this era takes besides (MachinePrograms.processMb).
+            final int perProcess = MachinePrograms.processMb(era);
             for (final var one : scripts.view()) {
-                ledger.add(one.name(), one.heapMb(), one.heldBytes(), RamLedger.Kind.PROCESS, one.id());
+                ledger.add(one.name(), one.heapMb() + perProcess, one.heldBytes(), RamLedger.Kind.PROCESS, one.id());
             }
         }
         if (host instanceof BlockEntity be && be.getLevel() instanceof ServerLevel level) {

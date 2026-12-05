@@ -10,6 +10,10 @@ package dev.jstech.computers.operation.payload.disccopy;
 import dev.jstech.computers.audio.VinylDiscs;
 import dev.jstech.computers.client.os.EasyDiscCreatorApp;
 import dev.jstech.computers.machine.DiscCopies;
+import dev.jstech.computers.machine.PlayerBuilds;
+import dev.jstech.computers.machine.SystemImage;
+import dev.jstech.computers.os.fs.DiskFilesystem;
+import net.minecraft.core.BlockPos;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.DiscCopyActionPayload;
@@ -41,6 +45,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class DiscCopyPayloads {
 
     private static final TextKey VINYL_DRIVE = TextKey.of("jsc.disc_copier.vinyl_drive", "Vinyl RW Drive");
+    private static final TextKey NOT_AN_IMAGE = TextKey.of("jsc.disc_copier.not_an_image",
+            "%s is not a system image a build wrote");
 
     private DiscCopyPayloads() {
     }
@@ -51,6 +57,22 @@ public final class DiscCopyPayloads {
                 ComputerAccess.machine(DiscCopyActionPayload::hostPos), DiscCopyPayloads::handle);
         registrar.playToClient(DiscCopyStatePayload.TYPE, DiscCopyStatePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((state, player) -> EasyDiscCreatorApp.accept(state)));
+        ComputerAccess.accept(registrar, BurnImagePayload.TYPE, BurnImagePayload.STREAM_CODEC,
+                ComputerAccess.machine(BurnImagePayload::hostPos), DiscCopyPayloads::handleBurn);
+    }
+
+    /* Burn an image: the system image file read off the machine's disk, burned onto the blank picked. */
+    private static void handleBurn(final BurnImagePayload payload, final ServerPlayer player,
+                                   final ServerLevel level) {
+        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost host)) {
+            return;
+        }
+        final ItemStack disk = host.systemDisk();
+        final SystemImage image = disk.isEmpty() ? null
+                : SystemImage.read(DiskFilesystem.read(disk, payload.image()).orElse(""));
+        final Text answer = image == null ? NOT_AN_IMAGE.with(payload.image())
+                : PlayerBuilds.burn(host, level, image, payload.target());
+        sendState(player, level, host, payload.hostPos(), answer);
     }
 
     private static void handle(final DiscCopyActionPayload payload, final ServerPlayer player,
@@ -68,18 +90,24 @@ public final class DiscCopyPayloads {
             }
             default -> Text.EMPTY;
         };
+        sendState(player, level, host, payload.hostPos(), answer);
+    }
+
+    /* How the drives and the copy stand now, with what the machine said to what was asked. */
+    private static void sendState(final ServerPlayer player, final ServerLevel level, final IOsHost host,
+                                  final BlockPos hostPos, final Text answer) {
         final List<DiscCopyStatePayload.Place> places = new ArrayList<>();
         for (final DiscCopies.Place place : DiscCopies.places(level, host)) {
             if (places.size() < DiscCopyStatePayload.MOST_PLACES) {
                 places.add(placeOf(level, place));
             }
         }
-        final DiscCopyStatePayload.Copy copy = DiscCopies.of(level, payload.hostPos())
+        final DiscCopyStatePayload.Copy copy = DiscCopies.of(level, hostPos)
                 .map(job -> new DiscCopyStatePayload.Copy(job.phase().id(),
                         Character.toString(job.sourceLetter()), Character.toString(job.targetLetter()),
                         (int) Math.round(job.done() * 1000), job.bytes(), job.left(), job.ask(), job.note()))
                 .orElse(DiscCopyStatePayload.Copy.NONE);
-        PacketDistributor.sendToPlayer(player, new DiscCopyStatePayload(payload.hostPos(), places, copy, answer));
+        PacketDistributor.sendToPlayer(player, new DiscCopyStatePayload(hostPos, places, copy, answer));
     }
 
     /*

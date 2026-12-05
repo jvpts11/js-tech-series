@@ -193,16 +193,16 @@ class PointersTest {
     void violation_inSigmaStopsTheProcessWithItsSystemsWords() {
         final IHost unix = new StillHost(UNIX_WORDS);
         final Process process = sigma("""
-                namespace Tests;
-                class Tool {
-                    static void Main() {
-                        int* p = malloc(2 * sizeof(int));
-                        p[1] = 3;
-                        printf("%d\\n", p[1]);
-                        free(p);
-                        int read = p[1];
-                        printf("never\\n");
-                    }
+                use standard;
+
+                int main(void) {
+                    int *p = malloc(2 * sizeof(int));
+                    p[1] = 3;
+                    printf("%d\\n", p[1]);
+                    free(p);
+                    int read = p[1];
+                    printf("never\\n");
+                    return 0;
                 }
                 """, unix);
         process.step(PLENTY);
@@ -213,27 +213,32 @@ class PointersTest {
     @Test
     void sigma_takesPointersAndTheMemoryCallsAsC() {
         final Process process = sigma("""
-                namespace Tests;
-                struct Node { public int Value; public Node* Next; }
-                class Tool {
-                    static void Main() {
-                        Node* first = null;
-                        for (int i = 1; i <= 3; i++) {
-                            Node* made = calloc(1, sizeof(Node));
-                            made->Value = i;
-                            made->Next = first;
-                            first = made;
-                        }
-                        int total = 0;
-                        for (Node* at = first; at != null; at = at->Next) { total += at->Value; }
-                        printf("%d\\n", total);
-                        int* both = realloc(null, 8);
-                        memset(both, 0, 8);
-                        both[1] = 4;
-                        int* copied = malloc(8);
-                        memcpy(copied, both, 8);
-                        printf("%d %d\\n", copied[1], memcmp(copied, both, 8));
+                use standard;
+
+                struct node {
+                    int value;
+                    struct node *next;
+                };
+
+                int main(void) {
+                    struct node *first = NULL;
+                    for (int i = 1; i <= 3; i++) {
+                        struct node *made = calloc(1, sizeof(struct node));
+                        made->value = i;
+                        made->next = first;
+                        first = made;
                     }
+                    int total = 0;
+                    for (struct node *at = first; at != NULL; at = at->next)
+                        total += at->value;
+                    printf("%d\\n", total);
+                    int *both = realloc(NULL, 8);
+                    memset(both, 0, 8);
+                    both[1] = 4;
+                    int *copied = malloc(8);
+                    memcpy(copied, both, 8);
+                    printf("%d %d\\n", copied[1], memcmp(copied, both, 8));
+                    return 0;
                 }
                 """, new StillHost(UNIX_WORDS));
         process.step(PLENTY);
@@ -368,11 +373,13 @@ class PointersTest {
                 + "class Tool { unsafe static void Main() { byte b = 1; int* p = stackalloc int[1];"
                 + " int n = sizeof(int); } }")), AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA_SHARP, 2);
         assertTrue(older.lines().stream().filter(line -> line.contains("S3057")).count() >= 4, older.lines()::toString);
+        // The new Σ is unsafe throughout and declares its arrays with their length: stackalloc and unsafe are refused.
         final SigmaCompiler.Result sigma = SigmaCompiler.compile(List.of(new SourceFile("tool.sg",
-                "namespace Tests; class Tool { unsafe static void Main() { int* p = stackalloc int[1];"
-                        + " unsafe { } } }")),
+                "int main(void) { int *p = stackalloc int[1]; unsafe { } return 0; }")),
                 AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA);
-        assertEquals(3, sigma.lines().stream().filter(line -> line.contains("S3052")).count(), sigma.lines()::toString);
+        assertTrue(sigma.lines().stream().anyMatch(line -> line.contains("S3202") && line.contains("stackalloc")),
+                sigma.lines()::toString);
+        assertFalse(sigma.ok(), sigma.lines()::toString);
     }
 
     @Test

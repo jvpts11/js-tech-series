@@ -8,7 +8,7 @@
 package dev.jstech.computers.client;
 
 import dev.jstech.computers.blockentity.ExtendedCdDriveBlockEntity;
-import dev.jstech.computers.blockentity.PatternEncoderBlockEntity;
+import dev.jstech.computers.machine.DiscCopies;
 import dev.jstech.computers.gui.layout.ExtendedCdDriveLayout;
 import dev.jstech.computers.menu.ExtendedCdDriveMenu;
 import dev.jstech.computers.os.media.FormattedMediaItem;
@@ -173,7 +173,7 @@ public class ExtendedCdDriveScreen extends AbstractComputerScreen<ExtendedCdDriv
         readout(g, ExtendedCdDriveLayout.BOX_X, ExtendedCdDriveLayout.SPEED_Y, ExtendedCdDriveLayout.BOX_W,
                 ExtendedCdDriveTexts.SPEED, slowest == null ? "-"
                 : GameText.resolve(ExtendedCdDriveTexts.KB.with(String.format(Locale.ROOT, "%,d",
-                (long) PatternEncoderBlockEntity.bytesPerTick(slowest) * TICKS_A_SECOND / BYTES_A_KILOBYTE))),
+                (long) DiscCopies.writeBytesPerTick(slowest) * TICKS_A_SECOND / BYTES_A_KILOBYTE))),
                 JsTechTheme.text());
         int done = 0;
         for (int tray = 0; tray < ExtendedCdDriveBlockEntity.TRAYS; tray++) {
@@ -244,8 +244,8 @@ public class ExtendedCdDriveScreen extends AbstractComputerScreen<ExtendedCdDriv
         MediaFormat slowest = null;
         for (int tray = 0; tray < ExtendedCdDriveBlockEntity.TRAYS; tray++) {
             if (tower.writeTrays().getStackInSlot(tray).getItem() instanceof FormattedMediaItem item
-                    && (slowest == null || PatternEncoderBlockEntity.bytesPerTick(item.format())
-                    < PatternEncoderBlockEntity.bytesPerTick(slowest))) {
+                    && (slowest == null || DiscCopies.writeBytesPerTick(item.format())
+                    < DiscCopies.writeBytesPerTick(slowest))) {
                 slowest = item.format();
             }
         }

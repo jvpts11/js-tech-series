@@ -19,6 +19,8 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import org.jetbrains.annotations.Nullable;
 
@@ -74,8 +76,29 @@ final class DiskpartProcess extends DiskToolProcess {
             "DiskPart successfully converted the selected disk to %s format.");
     private static final TextKey LEAVING = TextKey.of("jsc.cli.diskpart.leaving", "Leaving DiskPart...");
     private static final TextKey HELP = TextKey.of("jsc.cli.diskpart.help", "list disk, select disk N, list"
-            + " partition, select partition N, create partition primary [size=N], delete partition, format fs=ntfs"
-            + " [quick] [label=NAME], extend [size=N], shrink desired=N, active, convert gpt|mbr, exit");
+            + " partition, select partition N, list volume, select volume N, detail disk, detail volume, create"
+            + " partition primary [size=N], delete partition, format fs=ntfs [quick] [label=NAME], extend [size=N],"
+            + " shrink desired=N, active, convert gpt|mbr, exit");
+    private static final TextKey VOLUME_HEADER = TextKey.of("jsc.cli.diskpart.volume_header",
+            "  Volume ###  Ltr  Label        Fs     Type        Size     Status     Info");
+    private static final TextKey VOLUME_RULE = TextKey.of("jsc.cli.diskpart.volume_rule",
+            "  ----------  ---  -----------  -----  ----------  -------  ---------  --------");
+    private static final TextKey VOLUME_SELECTED = TextKey.of("jsc.cli.diskpart.volume_selected",
+            "Volume %s is the selected volume.");
+    private static final TextKey NO_VOLUME = TextKey.of("jsc.cli.diskpart.no_volume",
+            "There is no volume selected. Please select a volume and try again.");
+    private static final TextKey PARTITION = TextKey.of("jsc.cli.diskpart.partition", "Partition");
+    private static final TextKey HEALTHY = TextKey.of("jsc.cli.diskpart.healthy", "Healthy");
+    private static final TextKey BOOT = TextKey.of("jsc.cli.diskpart.boot", "Boot");
+    private static final TextKey DETAIL_ID = TextKey.of("jsc.cli.diskpart.detail_id", "Disk ID: %s");
+    private static final TextKey DETAIL_TYPE = TextKey.of("jsc.cli.diskpart.detail_type", "Type   : %s");
+    private static final TextKey DETAIL_STATUS = TextKey.of("jsc.cli.diskpart.detail_status", "Status : Online");
+    private static final TextKey DETAIL_BOOT = TextKey.of("jsc.cli.diskpart.detail_boot", "Boot Disk  : %s");
+    private static final TextKey READ_ONLY = TextKey.of("jsc.cli.diskpart.read_only", "Read-only              : No");
+    private static final TextKey CAPACITY = TextKey.of("jsc.cli.diskpart.capacity", "Volume Capacity        : %s");
+    private static final TextKey FREE_SPACE = TextKey.of("jsc.cli.diskpart.free_space", "Volume Free Space      : %s");
+    private static final TextKey YES = TextKey.of("jsc.cli.diskpart.yes", "Yes");
+    private static final TextKey NO = TextKey.of("jsc.cli.diskpart.no", "No");
     /* The DiskPart each Frames shipped, by its place in the family: XP, 7, 10 and 11. */
     private static final String[] VERSIONS = {"5.1.2600", "5.1.2600", "6.1.7601", "10.0.10240", "10.0.22000"};
 
@@ -116,6 +139,7 @@ final class DiskpartProcess extends DiskToolProcess {
             case "shrink" -> this.shrink(words, out);
             case "active" -> this.done(DiskCommand.active(this.disk, this.partition), ACTIVE.text(), out, true);
             case "convert" -> this.convert(words, out);
+            case "detail" -> this.detail(words, out);
             case "help", "?" -> say(out, CliLine.plain(HELP.text()));
             case "exit" -> {
                 say(out, CliLine.plain(LEAVING.text()));
@@ -128,15 +152,16 @@ final class DiskpartProcess extends DiskToolProcess {
 
     private void list(final String[] words, @Nullable final ITtySink out) {
         final DiskReport report = this.report();
+        // Every volume on every disk, as DiskPart lists them with no disk selected.
+        if (words.length > 1 && words[1].startsWith("vol")) {
+            this.volumeTable(volumes(report), out);
+            return;
+        }
         if (words.length > 1 && words[1].startsWith("disk")) {
             say(out, CliLine.of(DISK_HEADER, CliStyle.PLAIN));
             say(out, CliLine.of(DISK_RULE, CliStyle.PLAIN));
             for (final DiskReport.Disk each : report.disks()) {
-                say(out, CliLine.build().plain(String.format(Locale.ROOT, "%s Disk %-4d ", each.index() == this.disk
-                                ? "*" : " ", each.index())).add(ONLINE, CliStyle.PLAIN)
-                        .plain(String.format(Locale.ROOT, "%14s %8s  %3s  %3s", size(each.sizeMb()),
-                                size(each.layout().freeMb()), "", each.scheme() == PartitionScheme.GPT ? "*" : ""))
-                        .done());
+                say(out, this.diskRow(each));
             }
             return;
         }
@@ -158,6 +183,18 @@ final class DiskpartProcess extends DiskToolProcess {
 
     private void select(final String[] words, @Nullable final ITtySink out) {
         final int number = words.length > 2 ? parse(words[2]) : -1;
+        // A volume is a partition of a disk: selecting it selects both, as DiskPart does.
+        if (words.length > 1 && words[1].startsWith("vol")) {
+            final List<Volume> volumes = volumes(this.report());
+            if (number < 0 || number >= volumes.size()) {
+                say(out, new CliLine(NOT_VALID.text(), CliStyle.ERROR));
+                return;
+            }
+            this.disk = volumes.get(number).disk().index();
+            this.partition = volumes.get(number).part().number();
+            say(out, CliLine.plain(VOLUME_SELECTED.with(number)));
+            return;
+        }
         if (words.length > 1 && words[1].startsWith("disk")) {
             if (this.report().disk(number) == null) {
                 say(out, new CliLine(NOT_VALID.text(), CliStyle.ERROR));
@@ -316,6 +353,98 @@ final class DiskpartProcess extends DiskToolProcess {
         return part;
     }
 
+    /* detail disk: the selected disk and its volumes; detail volume: the disk the selected volume is on, and it. */
+    private void detail(final String[] words, @Nullable final ITtySink out) {
+        final DiskReport report = this.report();
+        final DiskReport.Disk chosen = report.disk(this.disk);
+        if (words.length > 1 && words[1].startsWith("vol")) {
+            final DiskReport.Part part = chosen == null ? null : chosen.part(this.partition);
+            if (part == null || !isVolume(part)) {
+                say(out, new CliLine(NO_VOLUME.text(), CliStyle.ERROR));
+                return;
+            }
+            say(out, CliLine.of(DISK_HEADER, CliStyle.PLAIN));
+            say(out, CliLine.of(DISK_RULE, CliStyle.PLAIN));
+            say(out, this.diskRow(chosen));
+            say(out, CliLine.plain(""));
+            say(out, CliLine.plain(READ_ONLY.text()));
+            say(out, CliLine.plain(CAPACITY.with(size(part.sizeMb()))));
+            say(out, CliLine.plain(FREE_SPACE.with(size(Math.max(0L, part.sizeMb() - part.usedMb())))));
+            return;
+        }
+        if (chosen == null) {
+            say(out, new CliLine(NO_DISK.text(), CliStyle.ERROR));
+            return;
+        }
+        boolean boots = false;
+        for (final DiskReport.Part part : chosen.parts()) {
+            boots |= "C".equals(part.letter());
+        }
+        say(out, CliLine.plain(chosen.model()));
+        say(out, CliLine.plain(DETAIL_STATUS.text()));
+        say(out, CliLine.plain(DETAIL_BOOT.with((boots ? YES : NO).text())));
+        say(out, CliLine.plain(""));
+        final List<Volume> own = new ArrayList<>();
+        for (final Volume volume : volumes(report)) {
+            if (volume.disk().index() == chosen.index()) {
+                own.add(volume);
+            }
+        }
+        this.volumeTable(own, out);
+    }
+
+    /* The volumes as DiskPart lists them, each by its number among every volume of the machine. */
+    private void volumeTable(final List<Volume> volumes, @Nullable final ITtySink out) {
+        final List<Volume> all = volumes(this.report());
+        say(out, CliLine.of(VOLUME_HEADER, CliStyle.PLAIN));
+        say(out, CliLine.of(VOLUME_RULE, CliStyle.PLAIN));
+        for (final Volume volume : volumes) {
+            final DiskReport.Part part = volume.part();
+            final boolean chosen = volume.disk().index() == this.disk && part.number() == this.partition;
+            final Text info = part.role() == PartitionRole.EFI ? SYSTEM.text()
+                    : "C".equals(part.letter()) ? BOOT.text() : Text.EMPTY;
+            say(out, CliLine.build().plain(String.format(Locale.ROOT, "%s Volume %-3d  %-3s  %-11s  %-5s  ",
+                            chosen ? "*" : " ", all.indexOf(volume), part.letter(), clip(part.label(), 11),
+                            part.fs().toUpperCase(Locale.ROOT)))
+                    .add(PARTITION.text(), CliStyle.PLAIN)
+                    .plain(String.format(Locale.ROOT, "  %7s  ", size(part.sizeMb())))
+                    .add(HEALTHY.text(), CliStyle.PLAIN)
+                    .plain("  ")
+                    .add(info, CliStyle.PLAIN)
+                    .done());
+        }
+    }
+
+    /* A disk's row as list disk prints it. */
+    private CliLine diskRow(final DiskReport.Disk each) {
+        return CliLine.build().plain(String.format(Locale.ROOT, "%s Disk %-4d ", each.index() == this.disk
+                        ? "*" : " ", each.index())).add(ONLINE, CliStyle.PLAIN)
+                .plain(String.format(Locale.ROOT, "%14s %8s  %3s  %3s", size(each.sizeMb()),
+                        size(each.layout().freeMb()), "", each.scheme() == PartitionScheme.GPT ? "*" : ""))
+                .done();
+    }
+
+    /* Every volume of the machine, disk by disk: each partition of a file system, a swap aside. */
+    private static List<Volume> volumes(final DiskReport report) {
+        final List<Volume> out = new ArrayList<>();
+        for (final DiskReport.Disk each : report.disks()) {
+            for (final DiskReport.Part part : each.parts()) {
+                if (isVolume(part)) {
+                    out.add(new Volume(each, part));
+                }
+            }
+        }
+        return out;
+    }
+
+    private static boolean isVolume(final DiskReport.Part part) {
+        return !part.fs().isEmpty() && !part.swap();
+    }
+
+    private static String clip(final String text, final int most) {
+        return text.length() > most ? text.substring(0, most) : text;
+    }
+
     /* A partition's type as DiskPart lists it: System for the EFI one, Primary for what Frames reads. */
     private static Text typeOf(final DiskReport.Part part) {
         if (part.role() == PartitionRole.EFI) {
@@ -345,5 +474,9 @@ final class DiskpartProcess extends DiskToolProcess {
         } catch (final NumberFormatException e) {
             return -1;
         }
+    }
+
+    /** A volume: a partition of a file system, and the disk it is on. */
+    private record Volume(DiskReport.Disk disk, DiskReport.Part part) {
     }
 }

@@ -7,11 +7,17 @@ icon: jsc:crafting_input_router
 
 Um Roteador de Entrada de Fabricação fica no cabo que sai de uma Interface de Fabricação, encostado em uma face de entrada de uma máquina que tem várias. Sua dica diz "No cabo que sai de uma Interface de Fabricação, encostado em uma face de entrada de uma máquina com várias".
 
+Para colocar um roteador, segure-o e clique com o botão direito no cabo próprio da interface, na face encostada na entrada da máquina, ou clique com o botão direito nessa face da máquina. Clique com o botão direito em um roteador ou barramento já colocado para abrir a janela dele.
+
 A interface envia cada entrada de um padrão pelo roteador escolhido para ela. Um roteador não move nada sozinho: a interface alimenta por ele, e a interface mede e contabiliza cada item.
 
 Cada roteador tem um filtro, configurado do mesmo modo que os filtros dos barramentos ([](jsc:buses)). O filtro aceita um item ou uma tag, e a tela pede "item, ou #tag". Uma tag tem a forma "c:ores".
 
 O roteador padrão de uma entrada é aquele cujo filtro a aceita. A tela diz "Escolhido na interface", então você pode escolher outro roteador na interface.
+
+Um roteador sem nada no filtro aceita qualquer coisa. Quando vários roteadores assim estão em um mesmo cabo, a interface manda uma entrada por um que esteja encostado em uma face da máquina que aceita aquele tipo de entrada, como um líquido não entra por uma entrada de itens.
+
+Para escolher um roteador à mão, abra a janela da interface e, na aba CONFIGURAR, clique em um padrão. Depois clique no roteador ao lado de uma das entradas para passar ao próximo roteador do cabo, e clique nele com o botão direito para voltar ao que o filtro escolhe. Cada entrada então mostra "escolhido à mão", "o filtro dele aceita" ou "ele aceita qualquer coisa" ([](jsc:crafting_interfaces)).
 
 Table: O que a interface diz sobre um roteador
 
@@ -37,7 +43,15 @@ Table: Os textos de vinculação de um barramento
 | --- | --- |
 | sozinho: a interface que alimenta esta máquina | O barramento encontrou a interface por conta própria. |
 | à mão | Você vinculou o barramento à interface pessoalmente. |
-| TIE TO INTERFACE | O botão que vincula o barramento a uma interface à mão. |
+| VINCULAR A INTERFACE... | O botão que vincula o barramento a uma interface à mão. |
+
+Para vincular um barramento à mão:
+
+1. Clique com o botão direito no barramento para abrir a janela dele.
+2. Pressione o botão VINCULAR A INTERFACE..., e uma lista das interfaces do cabo de fabricação dele se abre embaixo do botão.
+3. Clique em uma interface para vincular o barramento a ela, e a caixa dela mostra "[x]". Clique de novo para desvincular.
+
+Um barramento que você desvincula de todas as interfaces volta a se vincular sozinho. Vinculado a várias interfaces, o barramento credita o que chega a elas na ordem em que chega.
 
 Enquanto uma tarefa das suas interfaces executa, o que sai da máquina é creditado a essa tarefa, até o total que a tarefa colocou nela. O que já estava na máquina antes de a tarefa começar continua lá enquanto a tarefa executa. Um fluido ou uma substância química que nenhum padrão lista fica na máquina como seu buffer. Enquanto nenhuma das suas interfaces está trabalhando, o bus manda para a rede tudo o que sai da máquina, como um Import Bus: um minério que você põe à mão na máquina sai triturado e vai para a rede.
 
@@ -62,10 +76,13 @@ Os roteadores e os barramentos são peças de cabo, então se encaixam no cabo d
 > [!PROBLEM] A tela diz que uma entrada é roteada aqui, mas o filtro não a aceita.
 > Altere o filtro para que ele aceite essa entrada, ou escolha outro roteador.
 
+> [!PROBLEM] Uma entrada entra pela face errada da máquina.
+> Um roteador com o filtro vazio aceita qualquer coisa. Dê a cada roteador um filtro que aceite só as entradas da face dele, ou escolha o roteador à mão na interface.
+
 > [!PROBLEM] O barramento diz "em nenhuma rede".
 > Coloque o barramento no cabo de fabricação de uma rede, ao lado de uma interface.
 
 > [!PROBLEM] O barramento diz "Não vinculado: nenhuma interface alimenta esta máquina. Vincule-o a uma à mão."
-> Vincule-o a uma interface à mão, com o botão TIE TO INTERFACE.
+> Vincule-o a uma interface à mão, com o botão VINCULAR A INTERFACE... da janela dele.
 
 > [!SEE] jsc:crafting_interfaces, jsc:buses, jsc:data_cables, jsc:when_a_craft_goes_wrong

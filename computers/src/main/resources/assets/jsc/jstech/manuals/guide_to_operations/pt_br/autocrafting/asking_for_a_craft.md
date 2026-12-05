@@ -55,6 +55,7 @@ Table: As palavras de uma fabricação concluída
 | parcial | A fabricação fez parte do que pediu. |
 | bloqueado | Outra operação segurou o que a fabricação precisava, então a fabricação expirou esperando. |
 | falhou | A fabricação não pôde ser feita. |
+| descartado | A fabricação foi descartada, como é descartada uma fabricação que você cancela enquanto o plano dela ainda está sendo calculado. |
 
 ## Cancelando uma fabricação
 
@@ -63,7 +64,7 @@ Você cancela uma fabricação no Gerenciador de Rede. Abra os detalhes da fabri
 ## Se algo der errado
 
 > [!PROBLEM] Uma fabricação de muitos passos falha em uma etapa.
-> Essa etapa esgotou o tempo: a máquina dela está sem energia, está cheia, ou nunca entregou a saída ao Barramento de Recebimento. A fabricação indica a etapa ([](jsc:when_a_craft_goes_wrong)).
+> Essa etapa esgotou o tempo: a máquina dela está sem energia, está cheia, ou nunca entregou a saída ao Barramento de Recepção de Fabricação. A fabricação indica a etapa ([](jsc:when_a_craft_goes_wrong)).
 
 > [!PROBLEM] A fabricação mostra "bloqueado".
 > Outra operação segurou o que ela precisava. Peça de novo quando essa operação tiver terminado.

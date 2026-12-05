@@ -8,7 +8,7 @@ Inheritance lets one class build on another. A class that inherits from a base c
 
 A method that a derived class may replace must be marked virtual in the base class. The derived class replaces it with override, and keeps the same parameters. Without override, a method with the same name and parameters as one above it is refused, so a method never gets hidden by accident.
 
-```sg Garage.sg
+```sgs Garage.sgs
 namespace Garage;
 
 class Vehicle
@@ -24,13 +24,13 @@ class Car : Vehicle
 
 Table: Words of inheritance
 
-| Word | Sigma | Sigma# |
-| --- | --- | --- |
-| `virtual` | Yes | Yes |
-| `override` | Yes | Yes |
-| `abstract` | No | Yes |
+| Word | What it says |
+| --- | --- |
+| `virtual` | A class built on this one may replace the method. |
+| `override` | The method replaces the base class's own. |
+| `abstract` | The method has no body here, and each class built on this one writes one. |
 
-An abstract method has no body. It says that each class deriving from this one must write one. A method marked abstract needs an abstract class, and an abstract class cannot be made with new. Sigma has virtual and override, but no abstract classes and no abstract methods. Its compiler refuses them and suggests a class with virtual methods that do nothing.
+An abstract method has no body. It says that each class deriving from this one must write one. A method marked abstract needs an abstract class, and an abstract class cannot be made with new. Classes, and so inheritance, are Sigma#'s: Sigma has none, and keeps its data in structs ([](jsc:sigma_c_programs)).
 
 To call the version of a method that you replaced, write base.Name(args). It calls the version in the base class. A struct cannot have a base class, and a static method cannot be virtual, override or abstract.
 

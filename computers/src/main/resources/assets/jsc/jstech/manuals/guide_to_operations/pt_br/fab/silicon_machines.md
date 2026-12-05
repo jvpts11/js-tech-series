@@ -14,4 +14,34 @@ O Reator Siemens transforma silício metalúrgico, com cloreto de hidrogênio e 
 {"caption": "O tamanho de cada máquina, a sua etapa e o seu consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Reator Siemens"}, {"words": "2 × 3 × 2"}, {"amount": 60, "unit": "s"}, {"amount": 5000, "unit": "W"}], [{"words": "Puxador de Cristais"}, {"words": "2 × 3 × 2"}, {"amount": 120, "unit": "s"}, {"amount": 6000, "unit": "W"}], [{"words": "Serra de Wafers"}, {"words": "2 × 2 × 2"}, {"amount": 20, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/siemens_reactor
+caption: O Reator Siemens, montado
+height: 160
+```
+
+```recipes
+type: jsc:siemens_reactor
+```
+
+```multiblock
+id: jsc:chain/crystal_puller
+caption: O Puxador de Cristais, montado
+height: 160
+```
+
+```recipes
+type: jsc:crystal_puller
+```
+
+```multiblock
+id: jsc:chain/wafer_saw
+caption: A Serra de Wafers, montada
+height: 160
+```
+
+```recipes
+type: jsc:wafer_saw
+```
+
 > [!SEE] jsc:building_chain_machines, jsc:chip_factory_machines

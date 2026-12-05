@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.vm.program;
 
+import dev.jstech.computers.vm.listing.AsmMethod;
 import dev.jstech.computers.vm.listing.Instruction;
 import dev.jstech.computers.vm.listing.Shape;
 import dev.jstech.computers.vm.system.MemberId;
@@ -171,6 +172,8 @@ public final class Process {
     private final WorldCalls worldCalls;
     /** Whether the host has been told the program ended, so it is told once. */
     private boolean told;
+    /** Why the last call of the library that answered no did so, which a program in the new Σ reads back. */
+    private String lastError = "";
     /** Whether a thread gave up its turn since the machine last asked, which a cooperative system waits for. */
     private boolean gaveUpTurn;
     /** Whether one of its threads is running instructions now, when it cannot be asked anything. */
@@ -426,6 +429,18 @@ public final class Process {
     /** Remembers the Gateway the program chose, which it keeps across a reload like anything else. */
     public void chooseGateway(final String name) {
         this.listeners.chooseGateway(name);
+    }
+
+    // why the library last said no
+
+    /** Remembers why a call of the library answered no, as C's errno remembers it. */
+    public void failed(final String why) {
+        this.lastError = why == null ? "" : why;
+    }
+
+    /** Why the last call of the library that answered no did so, or empty when none has. */
+    public String lastError() {
+        return this.lastError;
     }
 
     /** Who to tell when a ComputerCraft computer says something; null takes the listener away. */
@@ -733,8 +748,11 @@ public final class Process {
     public Answer answer(final Values.Obj target, final String method, final List<Object> arguments,
                          final int budget) {
         final MethodImage found = this.methodTaking(target, method, arguments.size());
-        // A program in the middle of its own instructions cannot be asked anything until it stops.
-        if (found == null || budget <= 0 || this.identity.halted() || this.running
+        /*
+         * A program in the middle of its own instructions cannot be asked anything until it stops, nor one whose types
+         * have not yet been given their starting values: what it would answer with is not there yet.
+         */
+        if (found == null || budget <= 0 || this.identity.halted() || this.running || this.settingUp()
                 || (this.debugger != null && this.debugger.paused())) {
             return Answer.NONE;
         }
@@ -1050,6 +1068,11 @@ public final class Process {
      */
     public boolean deliverInput(final InputSent sent) {
         return this.events.deliverInput(sent);
+    }
+
+    /** Tells a kernel the player wrote that a code waits at its keyboard's port; false when it was not taken. */
+    public boolean deliverKey() {
+        return this.events.deliverKey();
     }
 
     /** How many calls are still waiting their turn, handlers among them. */
@@ -1432,6 +1455,19 @@ public final class Process {
 
     String text(final String value, final int line) {
         return this.heap.text(value, line);
+    }
+
+    /* Whether a type's starting values are still to be put in, waiting their turn or part way through on the main. */
+    private boolean settingUp() {
+        if (this.waiting.holds(AsmMethod.TYPE_SET_UP)) {
+            return true;
+        }
+        for (final Frame frame : this.main.frames) {
+            if (AsmMethod.TYPE_SET_UP.equals(frame.method.name())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* The method of that name on that object's type taking that many arguments, or null: events go by name. */

@@ -6,6 +6,10 @@ order: 455
 
 Com o Create instalado, o J's Computers tem blocos para ele, e seu programa alcança quatro deles: Rotation para uma Rotational Interface, Scanner para um Rotational Scanner, Train para um trem que um Station Monitor observa, e Uplink para um Logistics Uplink. Os blocos em si são explicados em [](jsc:create).
 
+Eles ficam no namespace External.Create, então um arquivo que os usa começa com `using External.Create.*;`. `Create.Present` diz se o Create está instalado neste mundo: pergunte isso primeiro, porque usar um bloco de um mod que não está lá interrompe o programa.
+
+Rotation, Scanner, Train e Uplink ficavam em System. Eles passaram para External.Create, então um programa escrito antes disso precisa ganhar a linha `using` do namespace deles.
+
 Uma Rotational Interface, um Rotational Scanner e um Station Monitor são ligados à máquina por cabo, como uma Redstone Interface. Um Logistics Uplink pertence à rede inteira. Cada um é encontrado pelo nome digitado na janela dele, ignorando maiúsculas e minúsculas.
 
 > [!DEFINE] su
@@ -77,8 +81,11 @@ Uma interface sem nome próprio responde por Rotational Interface, um scanner po
 > [!PROBLEM] O programa para e diz que nenhum bloco com esse nome está ligado a esta máquina.
 > Ligue o bloco à máquina com cabo, e confira o nome dele na janela. Um trem precisa ser observado por um dos Station Monitors desta máquina, e um uplink precisa estar na rede desta máquina.
 
+> [!PROBLEM] O programa para e diz que o Create não está instalado neste mundo.
+> Pergunte `Create.Present` antes de usar os blocos, e deixe-os de lado quando der false.
+
 > [!PROBLEM] Named devolve null.
-> O Create não está instalado, ou nenhum bloco da máquina tem esse nome. Confira o nome na janela do bloco.
+> Nenhum bloco da máquina tem esse nome. Confira o nome na janela do bloco.
 
 > [!PROBLEM] Uplink.Order devolve false.
 > O uplink não tem um Packager com um Stock Link encostado nele, o pedido não pede nenhum item, ou o item não é um que a rede de logística do Create consegue mandar.

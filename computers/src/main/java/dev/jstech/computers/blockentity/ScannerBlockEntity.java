@@ -12,9 +12,11 @@ import dev.jstech.computers.MediaDevices;
 import dev.jstech.computers.PeripheralLinks;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.ScannerBlock;
+import dev.jstech.computers.client.audio.MachineSoundSources;
 import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.machine.FileService;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.fs.DiskFilesystem;
@@ -24,7 +26,8 @@ import dev.jstech.computers.os.fs.SystemLayout;
 import dev.jstech.computers.printer.Printers;
 import dev.jstech.computers.scan.ScannerModel;
 import dev.jstech.computers.scan.Scans;
-import dev.jstech.core.audio.Audio;
+import dev.jstech.core.audio.IAudible;
+import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.blockentity.BoolField;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.IntField;
@@ -36,6 +39,7 @@ import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
 import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
 import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
 import dev.jstech.core.util.Loaded;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -53,7 +57,7 @@ import org.jetbrains.annotations.Nullable;
  * <p>The players who see it are sent whether it reads, how far it is, where the file goes, the last file it made and
  * what stopped it; the file itself is made on the server when the last page is read.
  */
-public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint {
+public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint, IAudible {
 
     /* The glass takes one of the things a scanner reads. */
     private final FieldItemHandler glass = fields().items("Glass", 1).save().toClient().dropsWhenBroken()
@@ -68,6 +72,8 @@ public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheral
     /** The computer at the cable's other end, by the name its documents carry, and its scans folder. */
     private final ValueField<String> computer = fields().value("Computer", Codec.STRING, "").toClient();
     private final ValueField<String> folder = fields().value("Folder", Codec.STRING, "").toClient();
+    /** The same folder the way the computer's system writes it, C:\Users\Public\... on a Frames, for the screen. */
+    private final ValueField<String> shownFolder = fields().value("ShownFolder", Codec.STRING, "").toClient();
     private final ValueField<Problem> problem = fields().value("Problem", Problem.CODEC, Problem.NONE).toClient();
     private final PeripheralLink link = new PeripheralLink(fields(), PeripheralCableType.COMPUTING,
             PeripheralLinks.COMPUTING);
@@ -109,14 +115,46 @@ public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheral
         page.set(0);
         pageTicks.set(0);
         scanning.set(true);
-        sweep();
     }
 
-    /* The head sweeping the glass, heard once for each page it reads. */
-    private void sweep() {
-        if (level instanceof ServerLevel server) {
-            Audio.at(server, worldPosition, ComputingSounds.SCANNER_SCAN);
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && level.isClientSide()) {
+            MachineSoundSources.track(this);
         }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && level.isClientSide()) {
+            MachineSoundSources.untrack(this);
+        }
+    }
+
+    @Override
+    public double audioX() {
+        return worldPosition.getX() + 0.5;
+    }
+
+    @Override
+    public double audioY() {
+        return worldPosition.getY() + 0.5;
+    }
+
+    @Override
+    public double audioZ() {
+        return worldPosition.getZ() + 0.5;
+    }
+
+    /*
+     * The head sweeping the glass, heard while it reads and not a moment after: a sound played once a page ran on past
+     * the last page and past a scan stopped.
+     */
+    @Override
+    public List<LoopRequest> loops() {
+        return scanning.get() ? List.of(LoopRequest.of(ComputingSounds.SCANNER_SCAN)) : List.of();
     }
 
     /** Stops reading; what was read is let go, and nothing is written. */
@@ -132,11 +170,18 @@ public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheral
         if (host == null) {
             computer.set("");
             folder.set("");
+            shownFolder.set("");
             return;
         }
         computer.set(Printers.machineName(host));
         final OsDef os = host.installedOs();
-        folder.set(os == null ? "" : SystemLayout.scansDirFor(os, OsRegistry.getKernel(os.kernelId())));
+        folder.set(os == null ? "" : SystemLayout.scansDirFor(os, OsRegistry.kernelOf(os)));
+        shownFolder.set(folder.get().isEmpty() ? "" : FileService.shown(host, folder.get()));
+    }
+
+    /** The scans folder the way the linked computer's system writes it, for the screen. */
+    public String shownFolder() {
+        return shownFolder.get();
     }
 
     public ItemStackHandler glass() {
@@ -211,6 +256,7 @@ public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheral
         link.unlinked();
         computer.set("");
         folder.set("");
+        shownFolder.set("");
     }
 
     /** The linked computer's position, or null while unlinked. */
@@ -237,7 +283,6 @@ public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheral
         pageTicks.set(0);
         page.set(page.get() + 1);
         if (page.get() < Scans.pages(item)) {
-            sweep();
             return;
         }
         scanning.set(false);

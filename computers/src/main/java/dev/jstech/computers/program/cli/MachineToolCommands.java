@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.cli;
 
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.core.text.Text;
@@ -15,6 +16,7 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The small tools a person reaches for without thinking: what is running, what to stop, where a command lives,
@@ -40,7 +42,7 @@ final class MachineToolCommands {
 
     static List<ICliCommand> posix() {
         final List<ICliCommand> out = new ArrayList<>(List.of(new Ps(), new Kill(), new Dmesg(), new Which(),
-                new Du(), new Date()));
+                new Du(), new Date(), new Sudo()));
         // The memory and its swap: free, swapon and top on Linux, swapinfo and sysctl on FreeBSD.
         out.addAll(SwapCommands.all());
         return List.copyOf(out);
@@ -348,6 +350,60 @@ final class MachineToolCommands {
 
         @Override public void run(final CliContext ctx) {
             ctx.out().line(ctx.computer().worldTime());
+        }
+    }
+
+    /**
+     * {@code sudo}: a command run as the administrator on a Linux distribution. The player is root until accounts
+     * come, so it runs what it is given exactly as typed alone, as OpenBSD's doas does.
+     */
+    @TextHolder
+    static final class Sudo implements ICliCommand, CliShell.IRunsTheRest {
+
+        private static final TextKey SUMMARY = TextKey.of("jsc.cli.tool.sudo.summary",
+                "run a command as the administrator");
+        private static final TextKey ABOUT = TextKey.of("jsc.cli.tool.sudo.about", "Runs the command as root, or"
+                + " as the user -u names. Until there are accounts, you are root and every command is permitted.");
+
+        @Override public CommandScope scope() {
+            return CommandScope.on(Platform.LINUX);
+        }
+
+        @Override public String name() {
+            return "sudo";
+        }
+
+        @Override public CommandGroup group() {
+            return CommandGroup.MACHINE;
+        }
+
+        @Override public Text summary() {
+            return SUMMARY.text();
+        }
+
+        @Override public Text usage() {
+            return Text.literal("[-u user] command [arg ...]");
+        }
+
+        @Override public List<Text> description() {
+            return List.of(ABOUT.text());
+        }
+
+        /* The command after sudo's own switches, which until there are accounts change nothing. */
+        @Override @Nullable public String lineToRun(final String typedAfter) {
+            final List<String> words = new ArrayList<>(List.of(typedAfter.split("\\s+")));
+            words.removeIf(String::isEmpty);
+            while (!words.isEmpty() && words.getFirst().startsWith("-")) {
+                if (words.removeFirst().equals("-u") && !words.isEmpty()) {
+                    words.removeFirst();
+                }
+            }
+            return words.isEmpty() ? null : String.join(" ", words);
+        }
+
+        /* What is left when there is nothing to run. */
+        @Override public void run(final CliContext ctx) {
+            ctx.out().error(CliTexts.USAGE.with(name(), usage()));
         }
     }
 

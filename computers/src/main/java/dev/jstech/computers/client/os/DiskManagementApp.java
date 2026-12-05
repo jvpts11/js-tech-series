@@ -73,6 +73,8 @@ public final class DiskManagementApp implements IDesktopApp {
     private static final int MIN_BLOCK = 30;
     private static final int MENU_W = 140;
     private static final int MENU_ROW = 10;
+    /* The least a new simple volume can be, as the wizard says it. */
+    private static final long LEAST_VOLUME_MB = 8L;
     /* The one edition whose Disk Management has its own look and no Shrink nor Extend. */
     private static final String XP_DESKTOP = "frames_xp";
 
@@ -342,7 +344,9 @@ public final class DiskManagementApp implements IDesktopApp {
             items.add(item(DiskToolTexts.DM_MARK_ACTIVE, disk.scheme() == PartitionScheme.MBR && !part.active(),
                     () -> this.disks.change(DiskCommand.active(disk.index(), part.number()))));
             items.add(item(DiskToolTexts.DM_CHANGE_LETTER, false, () -> { }));
-            items.add(item(DiskToolTexts.DM_FORMAT, !part.mounted(), () -> this.format(disk, part)));
+            // The volume the system runs from and the EFI system partition are greyed, as the real ones are.
+            final boolean systems = part.mounted() || part.role() == PartitionRole.EFI;
+            items.add(item(DiskToolTexts.DM_FORMAT, !systems, () -> this.format(disk, part)));
             items.add(ContextMenu.Item.separator());
             if (!this.xp) {
                 final long room = disk.layout().roomAfter(part.entry());
@@ -352,7 +356,7 @@ public final class DiskManagementApp implements IDesktopApp {
                 items.add(item(DiskToolTexts.DM_ADD_MIRROR, false, () -> { }));
             }
             items.add(item(this.xp ? DiskToolTexts.DM_DELETE_PARTITION : DiskToolTexts.DM_DELETE_VOLUME,
-                    !part.mounted(), () -> this.delete(disk, part)));
+                    !systems, () -> this.delete(disk, part)));
         }
         items.add(ContextMenu.Item.separator());
         items.add(item(DiskToolTexts.DM_PROPERTIES, false, () -> { }));
@@ -387,14 +391,16 @@ public final class DiskManagementApp implements IDesktopApp {
     private void shrink(final DiskReport.Disk disk, final DiskReport.Part part) {
         final TextField amount = new TextField(12).set(Long.toString(part.freeMb() / 2L));
         final String name = volumeName(disk, part, letters(this.disks.report()));
+        // Each figure in a column of its own at the right, so the long labels never run under them.
         this.form = new DiskForm(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_TITLE.with(name)),
-                DiskToolLayout.FORM_W, DiskToolLayout.FORM_H)
+                DiskToolLayout.SHRINK_W, DiskToolLayout.FORM_H)
+                .valuesAtRight(DiskToolLayout.FIGURE_W)
                 .info(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_BEFORE), () -> Long.toString(part.sizeMb()))
                 .info(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_AVAILABLE), () -> Long.toString(part.freeMb()))
                 .control(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_AMOUNT), amount)
-                .info(() -> "", () -> Long.toString(part.sizeMb() - number(amount.edit())))
-                .note(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_NOTE.with(name, part.usedMb())),
-                        this.skin.dim())
+                .info(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_AFTER),
+                        () -> Long.toString(part.sizeMb() - Math.min(part.freeMb(), number(amount.edit()))))
+                .note(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_NOTE), this.skin.dim())
                 .buttons(() -> GameText.resolve(DiskToolTexts.DM_SHRINK_BUTTON),
                         () -> this.disks.change(DiskCommand.resize(disk.index(), part.number(),
                                 part.sizeMb() - number(amount.edit()))),
@@ -416,7 +422,10 @@ public final class DiskManagementApp implements IDesktopApp {
         this.form.open();
     }
 
-    /* New Simple Volume (New Partition on XP): its size, its file system and its label, made in the free space. */
+    /*
+     * New Simple Volume (New Partition on XP), the wizard the real one is: the volume's size, then how it is formatted
+     * and its label, then what will be made, which Finish makes in the free space.
+     */
     private void newVolume(final DiskReport.Disk disk, final long start) {
         long room = 0L;
         for (final DiskLayout.FreeSpace gap : disk.layout().free()) {
@@ -424,24 +433,91 @@ public final class DiskManagementApp implements IDesktopApp {
                 room = gap.sizeMb();
             }
         }
-        final long max = room;
-        final TextField amount = new TextField(12).set(Long.toString(max));
-        final TextField label = new TextField(32).set(GameText.resolve(DiskToolTexts.DM_NEW_VOLUME_LABEL));
-        final List<FileSystemType> types = this.xp ? List.of(FileSystemType.NTFS, FileSystemType.FAT32)
-                : List.of(FileSystemType.NTFS, FileSystemType.FAT32, FileSystemType.EXFAT);
-        final int[] chosen = {0};
-        this.form = new DiskForm(() -> GameText.resolve(this.xp ? DiskToolTexts.DM_NEW_TITLE_XP
-                : DiskToolTexts.DM_NEW_TITLE), DiskToolLayout.FORM_W, DiskToolLayout.FORM_H)
-                .info(() -> GameText.resolve(DiskToolTexts.DM_NEW_MAX), () -> Long.toString(max))
+        this.sizePage(new NewVolume(disk.index(), start, room, GameText.resolve(DiskToolTexts.DM_NEW_VOLUME_LABEL)));
+    }
+
+    /* The wizard's first page: the most and the least it can be, and the size asked. */
+    private void sizePage(final NewVolume v) {
+        final TextField amount = new TextField(12).set(v.size);
+        this.form = this.wizardPage(DiskToolTexts.DM_WIZARD_SIZE_HEADING, DiskToolTexts.DM_WIZARD_SIZE_LINE)
+                .valuesAtRight(DiskToolLayout.FIGURE_W)
+                .info(() -> GameText.resolve(DiskToolTexts.DM_NEW_MAX), () -> Long.toString(v.most))
+                .info(() -> GameText.resolve(DiskToolTexts.DM_NEW_MIN),
+                        () -> Long.toString(Math.min(v.most, LEAST_VOLUME_MB)))
                 .control(() -> GameText.resolve(DiskToolTexts.DM_NEW_SIZE), amount)
-                .control(() -> GameText.resolve(DiskToolTexts.DM_FILE_SYSTEM_FIELD), choice(types, chosen))
+                .buttons(() -> GameText.resolve(DiskToolTexts.DM_NEXT), () -> {
+                    v.size = amount.edit();
+                    this.formatPage(v);
+                }, () -> GameText.resolve(DiskToolTexts.CANCEL));
+        this.form.open();
+    }
+
+    /* The second: formatted or not, its file system, its label, and a quick format. */
+    private void formatPage(final NewVolume v) {
+        final TextField label = new TextField(32).set(v.label);
+        final int[] chosen = {v.fileSystem};
+        final Dropdown allocation = new Dropdown(List.of(() -> GameText.resolve(DiskToolTexts.DM_ALLOCATION_DEFAULT)),
+                () -> 0, index -> { }, word -> word);
+        final Runnable keep = () -> {
+            v.label = label.edit();
+            v.fileSystem = chosen[0];
+        };
+        this.form = this.wizardPage(DiskToolTexts.DM_WIZARD_FORMAT_HEADING, DiskToolTexts.DM_WIZARD_FORMAT_LINE)
+                .wide(new Checkbox(() -> GameText.resolve(DiskToolTexts.DM_DO_NOT_FORMAT), () -> !v.format,
+                        () -> v.format = false))
+                .wide(new Checkbox(() -> GameText.resolve(DiskToolTexts.DM_FORMAT_WITH), () -> v.format,
+                        () -> v.format = true))
+                .control(() -> GameText.resolve(DiskToolTexts.DM_FILE_SYSTEM_FIELD), choice(this.fileSystems(), chosen))
+                .control(() -> GameText.resolve(DiskToolTexts.DM_ALLOCATION), allocation)
                 .control(() -> GameText.resolve(DiskToolTexts.DM_VOLUME_LABEL), label)
+                .wide(new Checkbox(() -> GameText.resolve(DiskToolTexts.DM_QUICK), () -> v.quick,
+                        () -> v.quick = !v.quick))
+                .wide(new Checkbox(() -> GameText.resolve(DiskToolTexts.DM_COMPRESSION), () -> v.compress,
+                        () -> v.compress = !v.compress))
+                .back(() -> GameText.resolve(DiskToolTexts.DM_BACK), () -> {
+                    keep.run();
+                    this.sizePage(v);
+                })
+                .buttons(() -> GameText.resolve(DiskToolTexts.DM_NEXT), () -> {
+                    keep.run();
+                    this.donePage(v);
+                }, () -> GameText.resolve(DiskToolTexts.CANCEL));
+        this.form.open();
+    }
+
+    /* The last: what will be made, which Finish makes, its label with it. */
+    private void donePage(final NewVolume v) {
+        final long size = Math.min(v.most, number(v.size));
+        final String fileSystem = v.format ? this.fileSystems().get(v.fileSystem).displayName()
+                : GameText.resolve(DiskToolTexts.DM_NOT_FORMATTED);
+        this.form = this.wizardPage(this.xp ? DiskToolTexts.DM_WIZARD_DONE_HEADING_XP
+                        : DiskToolTexts.DM_WIZARD_DONE_HEADING, DiskToolTexts.DM_WIZARD_DONE_LINE)
+                .warning(() -> GameText.resolve(DiskToolTexts.DM_WIZARD_SUMMARY.with(size, fileSystem,
+                        v.format ? v.label : "")), this.skin.text())
+                .back(() -> GameText.resolve(DiskToolTexts.DM_BACK), () -> this.formatPage(v))
                 .buttons(() -> GameText.resolve(DiskToolTexts.DM_FINISH), () -> {
-                    this.disks.change(DiskCommand.create(disk.index(), start, Math.min(max,
-                            number(amount.edit())), types.get(chosen[0]).serializedName()));
+                    if (size > 0L) {
+                        // The label typed goes with it: the volume is made and named in the one change.
+                        this.disks.change(DiskCommand.create(v.disk, v.start, size,
+                                v.format ? this.fileSystems().get(v.fileSystem).serializedName() : "",
+                                v.format ? v.label : ""));
+                    }
                     this.status = "";
                 }, () -> GameText.resolve(DiskToolTexts.CANCEL));
         this.form.open();
+    }
+
+    /* A page of the New Simple Volume wizard, with the wizard's own title over it. */
+    private DiskForm wizardPage(final TextKey heading, final TextKey line) {
+        return new DiskForm(() -> GameText.resolve(this.xp ? DiskToolTexts.DM_NEW_WIZARD_XP
+                : DiskToolTexts.DM_NEW_WIZARD), DiskToolLayout.WIZARD_W, DiskToolLayout.WIZARD_H)
+                .heading(() -> GameText.resolve(heading), () -> GameText.resolve(line));
+    }
+
+    /* The file systems this edition formats with. */
+    private List<FileSystemType> fileSystems() {
+        return this.xp ? List.of(FileSystemType.NTFS, FileSystemType.FAT32)
+                : List.of(FileSystemType.NTFS, FileSystemType.FAT32, FileSystemType.EXFAT);
     }
 
     private void delete(final DiskReport.Disk disk, final DiskReport.Part part) {
@@ -486,24 +562,15 @@ public final class DiskManagementApp implements IDesktopApp {
     }
 
     /*
-     * The letter Frames gives each volume, as its drives are lettered: C: the one it runs from, then every other it
-     * reads, disk by disk; keyed "disk:start".
+     * The letter Frames gives each volume, as the machine letters its drives and the report says (a volume keeps its
+     * letter when another partition is made); keyed "disk:start".
      */
     private static Map<String, String> letters(final DiskReport report) {
         final Map<String, String> out = new HashMap<>();
-        char next = 'D';
         for (final DiskReport.Disk disk : report.disks()) {
             for (final DiskReport.Part part : disk.parts()) {
-                if (part.mounted() && !part.swap()) {
-                    out.put(disk.index() + ":" + part.startMb(), "C:");
-                }
-            }
-        }
-        for (final DiskReport.Disk disk : report.disks()) {
-            for (final DiskReport.Part part : disk.parts()) {
-                final String key = disk.index() + ":" + part.startMb();
-                if (!out.containsKey(key) && shownAsVolume(part) && next <= 'Z') {
-                    out.put(key, next++ + ":");
+                if (!part.letter().isEmpty()) {
+                    out.put(disk.index() + ":" + part.startMb(), part.letter() + ":");
                 }
             }
         }
@@ -570,5 +637,27 @@ public final class DiskManagementApp implements IDesktopApp {
      */
     private record Colours(int cell, int primary, int unallocated, int ink, int paper, int edge, int chosen,
                            int tool, int rule) {
+    }
+
+    /* What the New Simple Volume wizard has been told so far, kept as it goes back and forth between its pages. */
+    private static final class NewVolume {
+
+        private final int disk;
+        private final long start;
+        private final long most;
+        private String size;
+        private String label;
+        private int fileSystem;
+        private boolean format = true;
+        private boolean quick = true;
+        private boolean compress;
+
+        private NewVolume(final int disk, final long start, final long most, final String label) {
+            this.disk = disk;
+            this.start = start;
+            this.most = most;
+            this.size = Long.toString(most);
+            this.label = label;
+        }
     }
 }

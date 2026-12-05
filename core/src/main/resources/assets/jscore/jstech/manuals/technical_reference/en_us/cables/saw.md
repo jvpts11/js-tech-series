@@ -10,6 +10,10 @@ covers: [jscore:saw, jscore:microblock]
 
 A blade of iron on a wooden handle, the series' shared saw, and the microblocks it cuts: pieces of any full block, of any mod.
 
+![The Saw](item:jscore:saw)
+
+![A Microblock](item:jscore:microblock)
+
 ## What it is for
 
 Building in pieces smaller than a block, and dressing cables: several pieces, cables and the parts on them share one block space.
@@ -35,6 +39,11 @@ Table: Where the saw lies in the crafting grid
 ## How to get it
 
 Craft the saw of a stick and two iron ingots in a row. Each cut wears it a little, and it stays in the grid.
+
+```recipes
+type: minecraft:crafting
+making: jscore:saw
+```
 
 ## How to use it
 

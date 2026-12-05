@@ -11,6 +11,7 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelDef;
@@ -19,6 +20,7 @@ import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FsPaths;
@@ -27,6 +29,7 @@ import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.InstallerProjection;
+import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -318,11 +321,16 @@ public final class FileService {
     }
 
     /**
-     * Puts a file a package brings at that path on this machine, whatever its kind: a picture a desktop hangs is no
-     * file a player edits, but it is one a package lays down (computers/docs/design/player-systems.md).
+     * Puts a file a package brings, or a build makes, at that path on this machine, whatever its kind: a picture a
+     * desktop hangs is no file a player edits, but it is one a package lays down
+     * (computers/docs/design/player-systems.md).
+     *
+     * <p>A name of a kind the machine only ever shows of what is installed (an {@code .exe}, a {@code .bin}, an
+     * {@code .inf}) keeps what was made under it as what it holds: a built program, a system's boot sector and its
+     * setup's files are real files, the listing they are or text.
      */
     public ICliComputer.FsResult installFile(final String path, final String content) {
-        return this.store(path, content, FileType.of(extensionOf(path)));
+        return this.store(path, content, FileType.madeAs(path.replace('\\', '/'), content));
     }
 
     /* Writes the file at that path on this machine's own drives, in the kind its extension says. */
@@ -734,7 +742,7 @@ public final class FileService {
             }
             target.remove(ComputingComponents.DISK_SYSTEMS.get());
             target.remove(ComputingComponents.DISK_CONSOLE.get());
-            target.remove(ComputingComponents.FILESYSTEM.get());
+            DiskFiles.clear(target);
             DriveVolumes.erase(target);
             target.remove(ComputingComponents.DISK_PUBLIC_PERMILLE.get());
             target.remove(ComputingComponents.MEDIA_KIND.get());
@@ -746,6 +754,15 @@ public final class FileService {
         return ICliComputer.OpResult.fail(FORMAT_NO_DRIVE.with(String.valueOf(letter)));
     }
 
+    /* The file system a medium of that format is written in, as a Unix names it mounting one. */
+    private static String mediaFileSystem(final MediaFormat format) {
+        return switch (format) {
+            case FLOPPY, USB -> "vfat";
+            case CD -> "iso9660";
+            case DVD, BLU_RAY -> "udf";
+        };
+    }
+
     /** Every drive the machine can see, the system disk first, as {@code df} shows them. */
     public List<ICliComputer.MountInfo> mounts() {
         final List<ICliComputer.MountInfo> out = new ArrayList<>();
@@ -754,17 +771,21 @@ public final class FileService {
             final ItemStack stack = drive.disk();
             final boolean ready = !stack.isEmpty();
             final long capacity;
+            String type = "";
             if (HardwareRegistry.disk(stack) instanceof DiskSpec) {
                 capacity = DriveVolumes.usableCapacity(stack, DiskPartitions.capacityItems(stack))
                         * StorageKey.MB_EQ_PER_ITEM;
+                final FileSystemType fs = DiskPartitions.fileSystemOf(stack);
+                type = fs == null ? "" : fs.serializedName();
             } else if (stack.getItem() instanceof FormattedMediaItem mediaItem) {
                 capacity = mediaItem.capacityWeight();
+                type = mediaFileSystem(mediaItem.format());
             } else {
                 capacity = 0L;
             }
             final String device = drive.drive() == 'C' ? "sda1" : "sd" + (char) ('a' + index);
             out.add(new ICliComputer.MountInfo(drive.drive(), device, capacity,
-                    ready ? DriveTable.freeWeightOf(stack) : 0L, ready));
+                    ready ? DriveTable.freeWeightOf(stack) : 0L, ready, type));
             index++;
         }
         return out;
@@ -828,16 +849,29 @@ public final class FileService {
         return ICliComputer.OpResult.ok(r.letter() + ":\\" + r.path().replace('/', '\\'));
     }
 
-    /** {@code path} written as {@code host}'s system writes paths: C:\Users\... or /home/player/... */
+    /**
+     * {@code path} written as {@code host}'s system writes paths: C:\Users\... or /home/player/...; a path inside the
+     * system's drive with no drive of its own (Users/Public/...) is on C:, and on a Unix starts at the root.
+     */
     public static String shown(final IOsHost host, final String path) {
         final OsDef os = host.installedOs();
-        final KernelDef kernel = os == null ? null : OsRegistry.getKernel(os.kernelId());
+        // The system's own kernel when a player's system brings one, which no registry of the mod's holds.
+        final KernelDef kernel = os == null ? null : OsRegistry.kernelOf(os);
         final boolean unix = kernel != null && kernel.shellFamily() == ShellFamily.POSIX;
         final String forward = path.replace('\\', '/');
+        final boolean lettered = forward.length() >= 2 && forward.charAt(1) == ':';
         if (unix) {
-            return forward.regionMatches(true, 0, "C:/", 0, 3) ? forward.substring(2) : forward;
+            final String rooted = forward.regionMatches(true, 0, "C:/", 0, 3) ? forward.substring(2) : forward;
+            return rooted.startsWith("/") ? rooted : "/" + rooted;
         }
-        return forward.replace('/', '\\');
+        if (lettered) {
+            return forward.replace('/', '\\');
+        }
+        int from = 0;
+        while (from < forward.length() && forward.charAt(from) == '/') {
+            from++;
+        }
+        return "C:\\" + forward.substring(from).replace('/', '\\');
     }
 
     /** Whether there is a file to read at that path. */

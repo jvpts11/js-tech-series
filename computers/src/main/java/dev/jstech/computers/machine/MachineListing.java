@@ -15,6 +15,7 @@ import dev.jstech.computers.hardware.IsaTranslator;
 import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.vm.listing.AsmProgram;
 import dev.jstech.computers.vm.listing.AsmReader;
 import dev.jstech.computers.vm.listing.ListingError;
@@ -47,6 +48,13 @@ public final class MachineListing {
 
     /** The extension of a listing, without the dot. */
     public static final String EXTENSION = "asm";
+    /** What a program built for the Frames ends in, and one built for Quince. */
+    public static final String EXECUTABLE = "exe";
+    public static final String APPLICATION = "app";
+    /* How every listing begins, whoever names the file. */
+    private static final String HEADER = ".asm";
+    /** The memory a boot sector runs in: a real one has the 64 KB below where it was loaded. */
+    private static final long BOOT_SECTOR_HEAP = 64L * 1024;
 
     /** What a listing is called in front of a person, in their language. */
     public static final TextKey LABEL = TextKey.of("jsc.machine_listing.label", "Σ# program");
@@ -59,6 +67,44 @@ public final class MachineListing {
     /** Whether files with that extension, written without the dot, are the machine's own listings. */
     public static boolean claims(final String extension) {
         return extension != null && EXTENSION.equals(extension.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Whether a file's text is a listing whatever it is called: a program built to an {@code .exe} on the Frames, an
+     * {@code .app} on Quince, or a name with no extension on a Unix, is the listing under the name its system runs
+     * programs by.
+     */
+    public static boolean isListing(final String text) {
+        return text != null && text.startsWith(HEADER);
+    }
+
+    /** Whether files with that extension may be a built program: an {@code .exe}, an {@code .app}, or none at all. */
+    public static boolean mayBeBuilt(final String extension) {
+        final String lower = extension == null ? "" : extension.toLowerCase(Locale.ROOT);
+        return lower.isEmpty() || EXECUTABLE.equals(lower) || APPLICATION.equals(lower);
+    }
+
+    /**
+     * What a program built for that system is called: {@code name.exe} on MC-DOS and the Frames, {@code name.app} on
+     * Quince, the bare name on every Unix.
+     */
+    public static String builtName(final String name, final Platform platform) {
+        return switch (platform) {
+            case MC_DOS, MC_NET, FRAMES -> name + "." + EXECUTABLE;
+            case QUINCE -> name + "." + APPLICATION;
+            default -> name;
+        };
+    }
+
+    /**
+     * What the {@code .config} beside a built program says: its version, the system and instruction sets it was built
+     * for, that it needs no runtime, and the memory it asks for, in megabytes.
+     */
+    public static String config(final Platform platform, final String builtFor, final int heapMb) {
+        return "version=1.0\n"
+                + "built-for=" + platform.label() + ", " + builtFor.toLowerCase(Locale.ROOT) + "\n"
+                + "needs=no runtime\n"
+                + "heap=" + heapMb + "\n";
     }
 
     /**
@@ -118,6 +164,23 @@ public final class MachineListing {
             process.begin(system, "OnBoot");
         }
         return new SigmaProgram(process, loaded.speedPercent());
+    }
+
+    /**
+     * Runs a system's boot sector at once, before its kernel: the little program its build wrote as boot.bin, held to
+     * {@code budget} instructions. What it printed, which the machine shows as it comes up; nothing for one that is
+     * no program to start at a Main.
+     */
+    public static List<String> runBootSector(final String listing, final BlockEntity machine, final int budget) {
+        final Loaded loaded = load(listing, machine);
+        final ProgramImage program = loaded.problems().isEmpty() ? loaded.image() : null;
+        if (program == null || program.entryPoint() == null || program.shape() != Shape.CONSOLE) {
+            return List.of();
+        }
+        final Process process = new Process(program, BOOT_SECTOR_HEAP, hostOf(machine));
+        process.beginStatic(program.entryPoint(), "Main");
+        process.step(budget);
+        return process.console();
     }
 
     /** Whether the listing holds an operating system, which a machine boots rather than starts at a prompt. */

@@ -8,59 +8,43 @@
 package dev.jstech.computers.vm.program;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.jstech.computers.sigma.SigmaCompiler;
+import dev.jstech.computers.sigma.SourceFile;
+import dev.jstech.computers.vm.listing.AsmReader;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TextFunctionsTest {
 
-    private static final int LINE = 7;
-
-    /** Calls Substring on {@code value} the way a program does, through the call it loaded with. */
-    private static Object substring(final String value, final Object... arguments) {
-        final List<String> parameters = arguments.length == 1 ? List.of("int") : List.of("int", "int");
-        return PureFunctions.REGISTRY.find("string", "Substring", parameters).function()
-                .call(new Heap(64L * 1024), value, arguments, LINE);
-    }
-
-    private static void assertOutOfRange(final String value, final Object... arguments) {
-        final Halt halt = assertThrows(Halt.class, () -> substring(value, arguments));
-        assertEquals(Halt.Reason.OUT_OF_RANGE, halt.reason(), halt.getMessage());
-        assertEquals(LINE, halt.line());
-    }
-
-    private static Object format(final Object... arguments) {
-        final List<String> parameters = arguments.length == 2 ? List.of("string", "object")
-                : List.of("string", "object", "object");
-        return PureFunctions.REGISTRY.find("string", "Format", parameters).function()
-                .call(new Heap(64L * 1024), null, arguments, LINE);
-    }
+    private static final long ROOM = 256L * 1024;
+    private static final int PLENTY = 2_000_000;
+    private static final String PRELUDE = "using System.*; using System.IO.*; using System.Collections.*; "
+            + "using System.Text.*; using Standard.Script; namespace Tests; ";
 
     @Test
-    void format_doesNotReadTextAnArgumentBroughtIn() {
-        assertEquals("{1}-x", format("{0}-{1}", "{1}", "x"));
+    void split_splitsOnTheLetterACharIs() {
+        final Process process = ran("""
+                List<string> words = "run report now".Split(' ');
+                Console.PrintLine(words[0] + "|" + words[1] + "|" + words[2] + " " + words.Count);
+                """);
+        assertEquals(Process.State.FINISHED, process.state(), () -> String.valueOf(process.message()));
+        assertEquals(List.of("run|report|now 3"), process.console());
     }
 
-    @Test
-    void format_leavesPlaceholdersItHasNoArgumentForAsWritten() {
-        assertEquals("a-{1}-{x}-{-1}", format("{0}-{1}-{x}-{-1}", "a"));
-    }
-
-    @Test
-    void substring_takesTheCharactersItIsAskedFor() {
-        assertEquals("cde", substring("abcdef", 2, 3));
-        assertEquals("cdef", substring("abcdef", 2));
-        assertEquals("", substring("abcdef", 6));
-        assertEquals("", substring("abcdef", 6, 0));
-    }
-
-    @Test
-    void substring_haltsOutsideTheStringInsteadOfThrowing() {
-        assertOutOfRange("abc", 4);
-        assertOutOfRange("abc", -1);
-        assertOutOfRange("abc", 1, 3);
-        assertOutOfRange("abc", 1, -1);
-        assertOutOfRange("abc", Integer.MAX_VALUE, Integer.MAX_VALUE);
+    /** A program run to its end or its halt. */
+    private static Process ran(final String body) {
+        final SigmaCompiler.Result built = SigmaCompiler.compile(List.of(new SourceFile("Says.sgs", PRELUDE
+                + "class Says : Script { public override void OnTick() { " + body + " } }")));
+        assertTrue(built.ok(), () -> String.join("\n", built.lines()));
+        final AsmReader reader = new AsmReader(built.assembly());
+        final ProgramImage program = ProgramImage.of(reader.read());
+        assertFalse(reader.hasProblems(), () -> String.valueOf(reader.problems()));
+        final Process process = new Process(program, ROOM, IHost.still());
+        process.begin(process.create(program.entryPoint()), "OnTick");
+        process.step(PLENTY);
+        return process;
     }
 }

@@ -15,7 +15,7 @@ Ligar o failover remove a rede que este Mainframe possuía, em vez de deixá-la 
 
 Você cria um membro de failover em três passos, e a tela informa qual papel o Mainframe tem.
 
-1. Abra a tela do Mainframe e ligue a opção FAILOVER.
+1. Clique no gabinete do Mainframe em qualquer ponto que não seja o botão de energia para abrir a tela de montagem dele, e ligue a opção FAILOVER ([](jsc:mainframes)).
 2. Conecte o Mainframe de failover ao mesmo segmento do proprietário.
 3. Confira se a tela mostra STANDBY.
 
@@ -37,8 +37,6 @@ Uma reserva não mantém um conflito. Só um proprietário rodando pode colocar 
 
 > [!PROBLEM] A reserva nunca assume.
 > Outra reserva com posição menor está esperando primeiro, ou a reserva não está no segmento do proprietário. Uma reserva não tem nada a apoiar se não estiver nesse segmento.
-
-## Se algo der errado
 
 > [!PROBLEM] A tela mostra CONFLICT.
 > Dois proprietários rodando compartilham um segmento. Uma reserva não causa conflito. Separe os proprietários ([](jsc:network_identity)).

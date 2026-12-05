@@ -11,6 +11,7 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.portable.PortablePicture;
 import dev.jstech.computers.portable.PortableState;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
@@ -30,9 +31,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param pictures its pictures, the oldest first
  * @param targets  the computers of its network that take a picture
  * @param note     what the last thing done in it came to: a picture kept or sent, or why not; empty for nothing
+ * @param sentTo   the computer a picture was just sent to, which the phone says over the gallery; empty otherwise
  */
-public record PortableGalleryPayload(UUID device, List<Picture> pictures, List<Target> targets, Text note)
-        implements CustomPacketPayload {
+public record PortableGalleryPayload(UUID device, List<Picture> pictures, List<Target> targets, Text note,
+                                     String sentTo) implements CustomPacketPayload {
 
     /** The most computers listed. */
     public static final int MOST_TARGETS = 16;
@@ -49,11 +51,13 @@ public record PortableGalleryPayload(UUID device, List<Picture> pictures, List<T
                     PortableGalleryPayload::pictures,
                     Target.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_TARGETS)), PortableGalleryPayload::targets,
                     TextCodecs.STREAM_CODEC, PortableGalleryPayload::note,
+                    ByteBufCodecs.stringUtf8(MOST_NAME), PortableGalleryPayload::sentTo,
                     PortableGalleryPayload::new);
 
     public PortableGalleryPayload {
         pictures = List.copyOf(pictures.subList(0, Math.min(PortableState.MOST_PICTURES, pictures.size())));
         targets = List.copyOf(targets.subList(0, Math.min(MOST_TARGETS, targets.size())));
+        sentTo = TextBounds.clip(sentTo, MOST_NAME);
     }
 
     @Override

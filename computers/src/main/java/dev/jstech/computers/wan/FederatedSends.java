@@ -7,17 +7,18 @@
  */
 package dev.jstech.computers.wan;
 
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.persistence.NetworkNames;
-import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -39,6 +40,16 @@ public final class FederatedSends {
     private static final TextKey NOTHING = TextKey.of("jsc.wan.send.nothing", "nothing is kept here to send");
     private static final TextKey SENDING = TextKey.of("jsc.wan.send.sending",
             "sending %s of %s kinds of thing to %s");
+    /* Nothing sent: the far network has room for none of it, so nothing left this one. */
+    private static final TextKey NO_ROOM = TextKey.of("jsc.wan.send.no_room",
+            "Refused: %s has no room for %s (its storage is full). Nothing was moved; the %s %s stay here.");
+    /* The same for everything a network keeps, of many kinds. */
+    private static final TextKey NO_ROOM_FOR_ANY = TextKey.of("jsc.wan.send.no_room_for_any",
+            "Refused: %s has no room for any of it (its storage is full). Nothing was moved.");
+    /* The far network's port does not let this one send, and where that is set. */
+    private static final TextKey NO_SENDING = TextKey.of("jsc.wan.send.not_allowed",
+            "Refused: %s takes no items from %s: its gateway's port %s does not let it. On %s's gateway: "
+                    + "borderlink port %s receive on");
 
     private FederatedSends() {
     }
@@ -61,19 +72,39 @@ public final class FederatedSends {
         }
         final String name = nameOf(level, path.target());
         if (!path.allows(WanRight.SEND)) {
-            return ICliComputer.OpResult.fail(WanTexts.NOT_ALLOWED.with(name,
-                    GameText.resolve(WanTexts.rightName(WanRight.SEND))));
+            final int port = path.out().getLast().farPort();
+            return ICliComputer.OpResult.fail(NO_SENDING.with(name, nameOf(level, from), port, name, port));
         }
+        // The far network's room is read before anything leaves: a network with none is sent nothing at all.
+        final MainframeBlockEntity far = DataWires.mainframeOf(level, path.target());
         long items = 0L;
         int kinds = 0;
+        long refused = 0L;
+        StorageKey refusedKind = null;
         for (final Map.Entry<StorageKey, Long> held : NetworkStorage.of(level, from).query().entrySet()) {
             final long count = amount == ALL ? held.getValue() : Math.min(amount, held.getValue());
-            if ((only == null || only.id().equals(held.getKey().id())) && count > 0L
-                    && home.submitFederated(FederatedOperation.sendStored(level, path, held.getKey(), count),
+            if (only != null && !only.id().equals(held.getKey().id()) || count <= 0L) {
+                continue;
+            }
+            // A far network that is not loaded is asked when it is: the Operation waits for it.
+            final long room = far == null ? count : FederatedOperation.roomFor(level, far, held.getKey());
+            if (room <= 0L) {
+                refused += count;
+                refusedKind = refusedKind == null ? held.getKey() : refusedKind;
+                continue;
+            }
+            final long sent = Math.min(count, room);
+            if (home.submitFederated(FederatedOperation.sendStored(level, path, held.getKey(), sent),
                     priority) != null) {
-                items += count;
+                items += sent;
                 kinds++;
             }
+        }
+        if (kinds == 0 && refused > 0L) {
+            final String what = refusedKind == null ? "" : refusedKind.displayName().getString();
+            return ICliComputer.OpResult.fail(only != null && refusedKind != null
+                    ? NO_ROOM.with(name, what, String.format(Locale.ROOT, "%,d", refused), what)
+                    : NO_ROOM_FOR_ANY.with(name));
         }
         return kinds == 0 ? ICliComputer.OpResult.fail(NOTHING)
                 : ICliComputer.OpResult.ok(SENDING.with(items, kinds, name));

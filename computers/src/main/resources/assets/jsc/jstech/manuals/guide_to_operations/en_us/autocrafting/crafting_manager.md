@@ -12,9 +12,11 @@ The Crafting Manager has two tabs, "Recipes" and "Interfaces".
 
 ## The Recipes tab
 
-The left pane lists the .craft files on a medium in a linked drive. With no medium in a linked drive, the pane reads "Removable media: none" and asks you to insert a disc into a linked drive. A medium with no pattern files reads "No .craft files".
+The left pane lists the folders and the .craft files of one disk. Press the button beside From to choose that disk: the computer's own disk, or a writable medium in a linked drive ([](jsc:drives)). A pattern you saved with Save to disk in the Pattern Studio is on the computer's own disk, in its crafts folder when the disk has folders ([](jsc:pattern_studio)). Double-click a folder to open it, and double-click ".." to go back up. With no disk to read, the button reads "no disc" and the pane reads "Insert a disc into a linked drive". A folder with no pattern files reads "No .craft files".
 
-The right pane lists the places where the computer keeps recipes: each card's ROM, and each interface with its machine recipes. Bench recipes go into a card's ROM, and machine and pipeline recipes go into an interface.
+Click a file to pick it. Shift+click picks a run of files, Ctrl+click adds or drops one, and Ctrl+A picks them all.
+
+The right pane lists the places where the computer keeps recipes: each card's ROM, and each interface with its machine recipes. Bench recipes go into a card's ROM, and machine and pipeline recipes go into an interface. Type in the Search recipes box to narrow that list to the recipes whose name, or whose place's name, holds what you typed.
 
 Table: The buttons of the Recipes tab
 
@@ -29,9 +31,10 @@ Table: The buttons of the Recipes tab
 ## Loading a recipe from a disc
 
 1. Insert the disc with the .craft files into a linked drive.
-2. Select the recipe in the left pane.
-3. Choose the place in "into", or leave it on the first place with room.
-4. Press Load.
+2. Press the button beside From, and choose that disc.
+3. Select the recipe in the left pane.
+4. Choose the place in "into", or leave it on the first place with room.
+5. Press Load.
 
 ## The Interfaces tab
 
@@ -41,11 +44,10 @@ Table: The columns of the Interfaces tab
 
 | Column | What it shows |
 | --- | --- |
-| INTERFACE | The name of the interface. |
-| MACHINE | The machine in front of the interface, or "Touches no machine" when nothing is in front. |
+| INTERFACE | The name you gave the interface, or else the name of the machine it feeds. |
 | PATTERNS | The recipes it holds, as two numbers: the recipes held, and the capacity. |
 | MODE | "Exclusive" or "Not exclusive", as its modes ([](jsc:crafting_interfaces)). |
-| STATE | "Idle" or "Paused". |
+| STATE | "Idle", "Paused", "Touches no machine" when nothing it can feed is in front of it, or what it is making while it works. |
 | JOBS | "Auto" when the limit is 0, otherwise the limit. |
 
 Click the mode to switch it, and click the jobs to raise them by one. The jobs go up to 16 jobs, then wrap back to Auto, and a right-click lowers them. The interface's own screen allows up to 64 jobs. The Pause and Resume buttons pause and restart an interface.
@@ -63,8 +65,11 @@ Each card is listed with the interfaces it drives and how full its ROM is. A lin
 > [!PROBLEM] The screen says "No cards and no interfaces".
 > Give the computer a Crafting Card, and put interfaces on its cable.
 
-> [!PROBLEM] The screen says "Removable media: none".
-> Insert a disc into a linked drive.
+> [!PROBLEM] The pane says "Insert a disc into a linked drive".
+> The Crafting Manager has no disk to read. Insert a writable disc into a drive joined to the computer, or save your pattern to the computer's own disk from the Pattern Studio.
+
+> [!PROBLEM] The screen says the cable runs past a number of blocks, and "machines beyond it are out of reach".
+> Your crafting cable runs on past what the computer follows. Shorten the run: bring the machines closer to the Crafting Computer ([](jsc:how_autocrafting_works)).
 
 > [!PROBLEM] The screen says "No .craft files".
 > The medium holds no pattern. Burn the pattern again, or insert the right medium.

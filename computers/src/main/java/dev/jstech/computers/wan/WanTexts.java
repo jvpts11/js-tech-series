@@ -36,6 +36,12 @@ public final class WanTexts {
     public static final TextKey TOOK = TextKey.of("jsc.wan.op.took", "%s took %s of %s");
     public static final TextKey NONE_KEPT = TextKey.of("jsc.wan.op.none_kept",
             "No %s is kept here to send any more");
+    /** A send refused before anything left: the far network had no room for one of them. */
+    public static final TextKey NO_ROOM_THERE = TextKey.of("jsc.wan.op.no_room_there",
+            "%s has no room for the %s: nothing was moved");
+    /** What came back and found no room here at once, held by the Operation until there is. */
+    public static final TextKey HOLDING = TextKey.of("jsc.wan.op.holding",
+            "Holding %s to put back: no room here yet");
     public static final TextKey CRAFTING_THERE = TextKey.of("jsc.wan.op.crafting_there", "Being crafted on %s");
     public static final TextKey CRAFTED_THERE = TextKey.of("jsc.wan.op.crafted_there", "%s crafted %s");
     public static final TextKey CANCELLED_BOTH = TextKey.of("jsc.wan.op.cancelled_both",

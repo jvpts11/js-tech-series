@@ -286,6 +286,8 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
                 && (!quince.quince() || quince.start().hasChoices())) {
             bootMenu = true;
             menuAt = 0;
+            // The machine is told, so its self-test waits at its end for the choice instead of booting past it.
+            send(FirmwareActionPayload.of(computerPos, monitorPos, FirmwareActionPayload.ACTION_HOLD_POST, 0L, -1));
             return true;
         }
         /*
@@ -388,7 +390,7 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
     private boolean bootMenuKey(final int keyCode) {
         final List<FirmwareBootMenus.Choice> choices = bootable();
         if (choices.isEmpty()) {
-            bootMenu = false;
+            putMenuAway();
             return true;
         }
         switch (keyCode) {
@@ -400,9 +402,15 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
                 setupRequested = true;
                 bootOnce(chosen);
             }
-            default -> bootMenu = false;
+            default -> putMenuAway();
         }
         return true;
+    }
+
+    /* The one-time menu put away with no choice: the self-test it held ends into the saved order, as it would have. */
+    private void putMenuAway() {
+        bootMenu = false;
+        send(FirmwareActionPayload.of(computerPos, monitorPos, FirmwareActionPayload.ACTION_RELEASE_POST, 0L, -1));
     }
 
     /*

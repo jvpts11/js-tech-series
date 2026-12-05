@@ -10,6 +10,12 @@ covers: [jscore:copper_pipe, jscore:iron_gas_pipe, jscore:vacuum_jacketed_pipe]
 
 Three pipes with glass their whole length between the rails of their frame, which shows what flows inside at its level, moving the way it goes. Pipes of different kinds share a block, each in its own place of their cross: the Copper Pipe in the middle, the Iron Gas Pipe on top, the Vacuum-Jacketed Pipe on the right. A pipe alone in a block runs through its middle. A pipe and a cable never share a block.
 
+![Copper Pipe](item:jscore:copper_pipe)
+
+![Iron Gas Pipe](item:jscore:iron_gas_pipe)
+
+![Vacuum-Jacketed Pipe](item:jscore:vacuum_jacketed_pipe)
+
 ## What it is for
 
 Carrying liquids and gases from what makes them to what uses or keeps them.
@@ -25,6 +31,21 @@ Table: What each carries
 ## How to get it
 
 Craft six of a row of glass panes between two rows of copper ingots, or of iron ingots for the gas pipe; four cryogenic pipes of iron, glass panes and obsidian. With J's Industrial installed, they are its first pipes, made with its own recipes.
+
+```recipes
+type: minecraft:crafting
+making: jscore:copper_pipe
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:iron_gas_pipe
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:vacuum_jacketed_pipe
+```
 
 ## How to use it
 

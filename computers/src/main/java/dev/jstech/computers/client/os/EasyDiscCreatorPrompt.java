@@ -77,6 +77,11 @@ final class EasyDiscCreatorPrompt implements IDesktopApp {
         ActiveDesktop.openDialogFor(owner, showing);
     }
 
+    /** Whether a box of this program is up now, so another question waits for it to be closed. */
+    static boolean isShowing() {
+        return showing != null;
+    }
+
     /** The middle of the OK key of the box up now, or null, for a test. */
     @Nullable
     static int[] okPointShowing() {

@@ -10,6 +10,8 @@ covers: [jscore:basic_wrench]
 
 An open-ended spanner of iron, the series' shared wrench.
 
+![The Basic Wrench](item:jscore:basic_wrench)
+
 ## What it is for
 
 Setting how each end of a pipe or a line of items meets the block it plugs into.
@@ -26,6 +28,11 @@ Table: The modes of an end
 ## How to get it
 
 Craft it of four iron ingots: two at the top corners, two down the middle.
+
+```recipes
+type: minecraft:crafting
+making: jscore:basic_wrench
+```
 
 ## How to use it
 

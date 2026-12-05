@@ -47,6 +47,10 @@ final class RawAccess {
         out.accept(Instruction.of(Opcode.STLOC, new IOperand.Slot(address)));
         out.accept(Instruction.of(Opcode.NEWOBJ, new IOperand.Constructor(type.describe(), List.of())));
         for (final IMemberSymbol field : this.layout.fieldsOf(struct)) {
+            // An array inside the struct stays where it lies: a value read out of memory holds none of it.
+            if (this.layout.fixedLength(field) > 0) {
+                continue;
+            }
             out.accept(Instruction.of(Opcode.DUP));
             this.fieldAddress(address, struct, field, out);
             this.read(Layout.typeOf(field), body, out);
@@ -66,6 +70,9 @@ final class RawAccess {
         out.accept(Instruction.of(Opcode.STLOC, new IOperand.Slot(value)));
         out.accept(Instruction.of(Opcode.STLOC, new IOperand.Slot(address)));
         for (final IMemberSymbol field : this.layout.fieldsOf(struct)) {
+            if (this.layout.fixedLength(field) > 0) {
+                continue;
+            }
             this.fieldAddress(address, struct, field, out);
             out.accept(Instruction.of(Opcode.LDLOC, new IOperand.Slot(value)));
             out.accept(Instruction.of(Opcode.LDFLD, new IOperand.Field(body.ownerOf(field), field.name())));

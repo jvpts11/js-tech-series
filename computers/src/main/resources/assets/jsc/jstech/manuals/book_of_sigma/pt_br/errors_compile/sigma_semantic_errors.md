@@ -96,12 +96,27 @@ Table: Sobrescritas, abstratos e modificadores
 | `S3018` | '<type>' diz que é um '<kind>', mas não tem '<member>' | O tipo diz que implementa algo, mas falta um dos seus membros. Escreva o membro que falta. |
 | `S3051` | '<name>' não pode ser escrito com <modifier> | O modificador não combina com este tipo de membro. Remova-o. |
 
-Table: O ponto de entrada e o subconjunto
+Table: O ponto de entrada, e o que é do Sigma#
 
 | Código | Mensagem | O que significa e a correção |
 | --- | --- | --- |
 | `S3017` | um programa precisa de exatamente um ponto de entrada, seja uma classe que implemente IScript ou uma classe com Main estático, e este tem <count> | O programa não tem ponto de entrada, ou tem mais de um. Mantenha exatamente uma classe que implemente IScript ou tenha Main estático. |
 | `S3052` | Sigma não tem <feature>; <alternative> | Um arquivo Sigma usa um recurso que só o Sigma# tem. Escreva o arquivo em Sigma#, ou use a alternativa que a mensagem indica. |
+
+Table: As funções e as structs do Sigma
+
+| Código | Mensagem | O que significa e a correção |
+| --- | --- | --- |
+| `S3201` | '<name>' é um array sem tamanho: escreva-o entre os colchetes, ou dê a ele um valor que o diga | Um array é declarado com colchetes vazios e nada que dê o seu tamanho. Escreva o tamanho, como int values[16];. |
+| `S3202` | '<word>' é Σ#, não Σ: <alternative> | Um arquivo Sigma usa uma palavra do Sigma#, como class, string ou new. Use o que a mensagem indica no lugar. |
+| `S3203` | isto é o Σ antigo, escrito com classes: renomeie o arquivo para .sgs e compile-o com o sgsc, como Σ# | O arquivo foi escrito no Sigma de antes, que agora é Sigma#. Renomeie-o para terminar em .sgs, e compile-o com o sgsc. |
+| `S3204` | não há biblioteca chamada '<name>': use standard, kernel, create, ae2, refined ou cc | Uma linha use indica uma biblioteca que não existe. Use um dos nomes que a mensagem lista. |
+| `S3205` | esperava uma função, uma variável, uma struct, um enum, um typedef ou use, mas encontrou <token> | Há algo no topo do arquivo que não é nenhum desses. Coloque as instruções dentro de uma função. |
+| `S3206` | '<name>' tem um array, então vive na memória: declare um array dela, ou peça uma ao calloc | Uma struct que tem um array é usada como um valor sozinho. Declare um array dela, ou peça memória para ela ao calloc. |
+| `S3207` | <file> é um arquivo Σ; o Σ# é compilado só de Σ#: compile-o com o scc | Um arquivo .sg foi entregue ao compilador do Sigma#. Compile-o com o scc. |
+| `S3208` | o bus_items preenche um array de uma struct com um array de char chamado name e um int ou um long chamado amount | A struct entregue ao bus_items não tem um desses campos. Dê a ela os dois. |
+| `S3209` | '<name>' é um array dentro da sua struct: dê valores aos seus elementos, ou copie texto para ele com strcpy | Um array recebe um valor com =. Copie texto para ele com strcpy, ou dê valores aos seus elementos um a um. |
+| `S3210` | um programa começa em um main, ou em on_init e on_tick em um arquivo, e este tem <count> | Um programa Sigma não tem main, ou tem mais de um. Mantenha um main, ou escreva on_init e on_tick em um arquivo. |
 
 Table: Formatos printf
 

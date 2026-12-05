@@ -16,7 +16,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
-import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.IMediaDrive;
@@ -72,6 +72,8 @@ public final class DiscCopies {
     /** How long checking a copy takes, in ticks; the program counts it in the time a copy will take. */
     public static final int CHECK_TICKS = 40;
     private static final long BYTES_A_MEGABYTE = 1_048_576L;
+    private static final int BYTES_A_KILOBYTE = 1_024;
+    private static final int TICKS_A_SECOND = 20;
     public static final int MOST_COPIES = 9;
     private static final TextKey NOT_A_MEDIUM = TextKey.of("jsc.disc_copier.not_a_medium",
             "%s: holds nothing to copy.");
@@ -158,7 +160,8 @@ public final class DiscCopies {
         final MediaFormat blankFormat = format(to.medium());
         JOBS.put(key, new Job(from.pos(), to.pos(), from.letter(), to.letter(), format,
                 blankFormat == null ? format : blankFormat, bytes,
-                Math.max(1, Math.min(MOST_COPIES, copies)), Phase.READING, ticksFor(format, bytes), from.medium()));
+                Math.max(1, Math.min(MOST_COPIES, copies)), Phase.READING, ticksToRead(format, bytes),
+                from.medium()));
         return Text.EMPTY;
     }
 
@@ -187,7 +190,7 @@ public final class DiscCopies {
             return NOT_BLANK.with(Character.toString(job.targetLetter), job.format.text());
         }
         job.phase = Phase.WRITING;
-        job.left = ticksFor(format(to.medium()), job.bytes);
+        job.left = ticksToWrite(format(to.medium()), job.bytes);
         job.total = job.left;
         return Text.EMPTY;
     }
@@ -232,15 +235,13 @@ public final class DiscCopies {
     public static boolean blank(final ItemStack medium) {
         return medium.getItem() instanceof FormattedMediaItem item && item.writable()
                 && !medium.has(ComputingComponents.MEDIA_PAYLOAD.get())
-                && medium.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY).files()
-                .isEmpty() && MediaItem.data(medium).total() == 0;
+                && !DiskFiles.hasFiles(medium) && MediaItem.data(medium).total() == 0;
     }
 
     /** How many bytes copying {@code medium} moves: its files, and the system or program an install disc carries. */
     public static long bytesOf(final ItemStack medium) {
         long bytes = 0L;
-        for (final StoredFile file : medium.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                FilesystemContents.EMPTY).files().values()) {
+        for (final StoredFile file : DiskFiles.of(medium).files().values()) {
             bytes += file.byteSize();
         }
         final ResourceLocation payload = medium.getItem() instanceof MediaItem ? MediaItem.payload(medium) : null;
@@ -256,8 +257,9 @@ public final class DiscCopies {
 
     /** What a copy carries onto {@code onto}: the files, what an install disc installs and which disc, its label. */
     public static void copyOnto(final ItemStack image, final ItemStack onto) {
-        onto.set(ComputingComponents.FILESYSTEM.get(), image.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                FilesystemContents.EMPTY));
+        // The copy is a disc of its own: the files go under its own id, never the image's.
+        onto.remove(ComputingComponents.FILES_ID.get());
+        DiskFiles.set(onto, DiskFiles.of(image));
         if (image.has(ComputingComponents.MEDIA_KIND.get())) {
             onto.set(ComputingComponents.MEDIA_KIND.get(), image.get(ComputingComponents.MEDIA_KIND.get()));
         }
@@ -272,14 +274,50 @@ public final class DiscCopies {
         }
     }
 
-    /** How many ticks reading or writing {@code bytes} on {@code format} takes: its seek, then its bytes. */
-    public static int ticksFor(@Nullable final MediaFormat format, final long bytes) {
-        if (format == null) {
-            return 1;
-        }
-        final int speed = PatternEncoderBlockEntity.bytesPerTick(format);
+    /** How many ticks reading {@code bytes} off {@code format} takes: its seek, then its bytes. */
+    public static int ticksToRead(@Nullable final MediaFormat format, final long bytes) {
+        return format == null ? 1 : ticks(format, bytes, readBytesPerTick(format));
+    }
+
+    /** How many ticks writing {@code bytes} onto {@code format} takes: its seek, then its bytes. */
+    public static int ticksToWrite(@Nullable final MediaFormat format, final long bytes) {
+        return format == null ? 1 : ticks(format, bytes, writeBytesPerTick(format));
+    }
+
+    /*
+     * How fast a drive reads each kind of disc, in bytes a tick, as the drives of its era did: a floppy's 60 KB a
+     * second, a 24x CD's 3.6 MB, a 16x DVD's 21.6, a 12x Blu-ray's 54. A full disc takes minutes, as it did; a stick,
+     * nothing.
+     */
+    public static int readBytesPerTick(final MediaFormat format) {
+        return switch (format) {
+            case FLOPPY -> kilobytesASecond(60);
+            case CD -> kilobytesASecond(3_686);
+            case DVD -> kilobytesASecond(22_118);
+            case BLU_RAY -> kilobytesASecond(55_296);
+            case USB -> Integer.MAX_VALUE;
+        };
+    }
+
+    /* And writes one: a 16x CD writer's 2.4 MB a second, a 16x DVD writer's 21.6, a 6x Blu-ray writer's 27. */
+    public static int writeBytesPerTick(final MediaFormat format) {
+        return switch (format) {
+            case FLOPPY -> kilobytesASecond(60);
+            case CD -> kilobytesASecond(2_458);
+            case DVD -> kilobytesASecond(22_118);
+            case BLU_RAY -> kilobytesASecond(27_648);
+            case USB -> Integer.MAX_VALUE;
+        };
+    }
+
+    private static int ticks(final MediaFormat format, final long bytes, final int speed) {
         return (int) Math.min(Integer.MAX_VALUE, PatternEncoderBlockEntity.seekTicks(format)
                 + (speed == Integer.MAX_VALUE ? 0L : bytes / speed) + 1L);
+    }
+
+    /* A pace in kilobytes a second as bytes a tick. */
+    private static int kilobytesASecond(final int kilobytes) {
+        return kilobytes * BYTES_A_KILOBYTE / TICKS_A_SECOND;
     }
 
     /* A vinyl copy: the disc on a Vinyl RW Drive is recorded, then cut onto a blank vinyl there. */
@@ -338,7 +376,7 @@ public final class DiscCopies {
                 job.ask = job.phase == Phase.ASKING ? PUT_BLANK.with(Character.toString(job.sourceLetter),
                         job.format.text()) : Text.EMPTY;
                 // Written at the blank's own speed; with one drive the blank's pace is set when it goes in.
-                job.left = ticksFor(job.blankFormat, job.bytes);
+                job.left = ticksToWrite(job.blankFormat, job.bytes);
                 job.total = job.left;
             }
             case WRITING -> {

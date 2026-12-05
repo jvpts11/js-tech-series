@@ -261,6 +261,16 @@ public abstract class AbstractAssemblyComputerMenu extends CoreMenu {
         return assembly.assemblyOnNetwork();
     }
 
+    /** The chunks its anchor card's owner has loaded while the card is refused more, or 0 while it is not. */
+    public int anchorShortUsed() {
+        return assembly.anchorShortUsed();
+    }
+
+    /** The most its anchor card's owner may load while the card is refused more, or 0 while it is not. */
+    public int anchorShortLimit() {
+        return assembly.anchorShortLimit();
+    }
+
     /** Whether the machine worked its disk a moment ago, as its disk lamp shows it. */
     public boolean diskBusy() {
         return computer.visualDiskBusy();

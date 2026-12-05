@@ -26,6 +26,7 @@ import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.disk.PartitionScheme;
 import dev.jstech.computers.os.disk.ZfsMember;
 import dev.jstech.computers.os.disk.ZfsMirrors;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.StoredFile;
@@ -39,6 +40,7 @@ import dev.jstech.core.jstechseries.tier.Era;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -75,6 +77,9 @@ public final class DiskTools {
         final Set<String> mounted = mounted(machine);
         final List<ItemStack> all = disksOf(machine);
         final List<DiskReport.Disk> disks = new ArrayList<>();
+        // The letters the machine's drives go by, so every tool shows a volume at the letter it has.
+        final Map<String, Character> letters = DriveTable.volumeLetters(machine);
+        final ItemStack system = machine.systemDisk();
         int index = 0;
         for (int slot = 0; slot < machine.diskSlots(); slot++) {
             final ItemStack disk = machine.diskInSlot(slot);
@@ -82,11 +87,15 @@ public final class DiskTools {
                 continue;
             }
             final DiskLayout layout = DiskPartitions.layout(disk);
+            final int open = disk == system ? DiskPartitions.table(disk).open() : -1;
             final List<DiskReport.Part> parts = new ArrayList<>();
             for (final PartitionEntry partition : layout.partitions()) {
                 final boolean inUse = mounted.contains(index + ":" + partition.number());
                 final DiskReport.Part part = partOf(disk, partition, inUse);
-                parts.add(partition.holdsData() ? withSnapshotsAndPool(part, disk, partition, all) : part);
+                final Character letter = partition.number() == open ? Character.valueOf('C')
+                        : letters.get(DriveTable.placeOf(slot, partition.number()));
+                final DiskReport.Part lettered = letter == null ? part : part.lettered(String.valueOf(letter));
+                parts.add(partition.holdsData() ? withSnapshotsAndPool(lettered, disk, partition, all) : lettered);
             }
             disks.add(new DiskReport.Disk(index, slot, disk.getHoverName().getString(), layout.diskMb(),
                     layout.scheme(), parts));
@@ -114,11 +123,17 @@ public final class DiskTools {
         final DiskReport.Refusal refusal = switch (command.verb()) {
             case DELETE -> inUse ? DiskReport.Refusal.MOUNTED : write(disk, layout.delete(number), false);
             case CREATE -> {
-                final FileSystemType fs = command.word().isEmpty() ? null : FileSystemType.byName(command.word());
+                final String fsWord = command.createdFileSystem();
+                final FileSystemType fs = fsWord.isEmpty() ? null : FileSystemType.byName(fsWord);
                 final DiskLayout.Change made = layout.create(command.number(), command.amount(), fs,
                         PartitionRole.DATA);
-                yield fs != null && !fs.formattableIn(machine.installedEra()) ? DiskReport.Refusal.NOT_IN_THIS_ERA
-                        : write(disk, made, true);
+                if (fs != null && !fs.formattableIn(machine.installedEra())) {
+                    yield DiskReport.Refusal.NOT_IN_THIS_ERA;
+                }
+                final DiskReport.Refusal wrote = write(disk, made, true);
+                // A volume made and named in one go keeps the name it was given.
+                yield wrote == null && !command.createdLabel().isEmpty()
+                        ? label(disk, made.number(), command.createdLabel()) : wrote;
             }
             case FORMAT -> {
                 final FileSystemType fs = FileSystemType.byName(command.word());
@@ -256,8 +271,7 @@ public final class DiskTools {
                                                         final PartitionEntry partition, final List<ItemStack> all) {
         final ItemStack volume = DiskPartitions.view(disk, partition.number());
         final StorageVolume store = DriveVolumes.peek(volume);
-        final FilesystemContents files = volume.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                FilesystemContents.EMPTY);
+        final FilesystemContents files = DiskFiles.of(volume);
         final Era era = DiskFilesystem.eraOf(volume);
         final List<DiskReport.Snap> snaps = new ArrayList<>();
         for (final VolumeSnapshot kept : store.snapshots()) {

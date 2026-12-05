@@ -55,6 +55,22 @@ Table: As páginas do Frames 11
 | Cópia | "Instalando o Frames 11", com as etapas Copiando arquivos, Criando as pastas do sistema, Adicionando os programas integrados e Configurando a entrada de inicialização. |
 | Concluído | "O Setup terminou." O botão deste cartão é Reiniciar. |
 
+## A página do disco
+
+Na página do disco das três edições, o Setup lista os discos e as partições de cada um numa tabela com as colunas Disco, Tamanho, Livre e Contém. Embaixo da lista ficam os links Atualizar, Excluir, Formatar, Novo e Estender, e embaixo deles uma linha que diz o que o Avançar fará com a linha que você escolheu.
+
+Table: Os links embaixo da lista de partições
+
+| Link | Quando funciona |
+| --- | --- |
+| Atualizar | Sempre. Ele lê os discos de novo. |
+| Excluir | Numa partição. Ele pergunta antes, porque todo arquivo dela se perde. |
+| Formatar | Numa partição. Ele pergunta antes, pelo mesmo motivo. |
+| Novo | No espaço livre, enquanto o disco aceita mais uma partição. Ele abre uma caixa de tamanho. |
+| Estender | Numa partição com espaço livre depois dela, quando o sistema de arquivos dela pode crescer. |
+
+O Novo abre uma linha com uma caixa de tamanho, a unidade MB e os botões Aplicar e Cancelar. Digite quanto do espaço livre a nova partição ocupa. O resto fica não alocado, para outra partição mais tarde. Enquanto a caixa de tamanho está aberta, só o Atualizar e esse Novo ficam acesos.
+
 ## O pen drive USB
 
 O pen drive USB guarda o sistema do Frames 10 e do 11. Ele não entra no computador: entra na porta USB de uma Estação de Dock, e a Estação de Dock precisa estar conectada ao computador. A dica do pen drive diz "Conecte em um Dock Station conectado", e uma dica manda executar o programa de instalação ou instalar a partir de Este Computador.

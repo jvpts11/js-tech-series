@@ -680,12 +680,18 @@ public final class ManualScreen extends Screen {
                 continue;
             }
             for (final GuidePiece piece : this.shownPieces(index)) {
-                if (piece instanceof GuidePiece.Recipes rows
-                        && rows.first() < this.recipes.of(rows.type(), rows.output()).size()) {
-                    final int inputs = this.recipes.of(rows.type(), rows.output()).get(rows.first()).inputs().size();
-                    final int row = GuideLayout.recipeRow(this.style);
-                    return new int[] {this.left + page.x() + rows.x() + inputs * (SLOT + SLOT_GAP) + 4,
-                            this.top + page.y() + rows.y() + (row - SLOT) / 2 + SLOT / 2};
+                if (!(piece instanceof GuidePiece.Recipes rows)) {
+                    continue;
+                }
+                // The arrow is on a recipe's last row, which may be under the row the piece starts with.
+                final List<GuideRecipes.Line> lines = this.recipes.lines(rows.type(), rows.output());
+                for (int i = 0; i < rows.count() && rows.first() + i < lines.size(); i++) {
+                    final GuideRecipes.Line line = lines.get(rows.first() + i);
+                    if (line.last()) {
+                        final int row = GuideLayout.recipeRow(this.style);
+                        return new int[] {this.left + page.x() + rows.x() + line.inputs().size() * (SLOT + SLOT_GAP)
+                                + 4, this.top + page.y() + rows.y() + i * row + (row - SLOT) / 2 + SLOT / 2};
+                    }
                 }
             }
         }
@@ -2484,20 +2490,27 @@ public final class ManualScreen extends Screen {
 
     private void drawRecipes(final GuiGraphics g, final int x, final int y, final GuidePiece.Recipes rows,
                              final String chapter, final int mx, final int my) {
-        final List<GuideRecipes.View> views = this.recipes.of(rows.type(), rows.output());
+        final List<GuideRecipes.Line> lines = this.recipes.lines(rows.type(), rows.output());
         final TextSize nameSize = TextSize.SMALL;
         final int row = GuideLayout.recipeRow(this.style);
-        for (int i = 0; i < rows.count() && rows.first() + i < views.size(); i++) {
-            final GuideRecipes.View view = views.get(rows.first() + i);
+        for (int i = 0; i < rows.count() && rows.first() + i < lines.size(); i++) {
+            final GuideRecipes.Line line = lines.get(rows.first() + i);
+            final GuideRecipes.View view = line.view();
             final int rowY = y + i * row + (row - SLOT) / 2;
             if (mx >= x && mx < x + rows.width() && my >= rowY && my < rowY + SLOT && !view.outputs().isEmpty()) {
                 // A slot's item takes the place of what the row makes as soon as the pointer is found over it.
                 this.recipeUnder = view.outputs().getFirst();
             }
             int slotX = x;
-            for (final List<ItemStack> choices : view.inputs()) {
+            for (final List<ItemStack> choices : line.inputs()) {
                 this.drawSlot(g, slotX, rowY, this.cycle(choices), chapter, mx, my);
                 slotX += SLOT + SLOT_GAP;
+            }
+            if (!line.last()) {
+                // The recipe goes on in the row under it: a plus says the inputs there are added to these.
+                GuideFonts.draw(g, this.font, "+", TextSize.SMALL, this.style, slotX + 2, rowY + (SLOT - 6) / 2,
+                        this.colour(GuideStyle.FAINT, chapter));
+                continue;
             }
             // One output is named beside its slot, as long as the arrow keeps room enough to read.
             final boolean named = view.outputs().size() == 1 && rows.width() - slotX + x > 2 * NAME_ROOM;

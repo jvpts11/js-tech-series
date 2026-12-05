@@ -27,10 +27,10 @@ Table: Tabelas e árvores
 
 | Widget | Cria | Membros |
 | --- | --- | --- |
-| `Table` | `Table.new()` | `Table.AddColumn, Table.AddRow, Table.Clear, Table.Cell, Table.Count, Table.Selected, Table.OnSelect` |
+| `Table` | `Table.new()` | `Table.AddColumn, Table.AddRow, Table.AddItemRow, Table.Clear, Table.Cell, Table.Count, Table.Selected, Table.OnSelect` |
 | `TreeView` | `TreeView.new()` | `TreeView.Add, TreeView.Clear, TreeView.NodeText, TreeView.Count, TreeView.Selected, TreeView.OnSelect` |
 
-Table.AddRow aceita uma lista de textos, ou de um a quatro textos. Table.Cell(row, column) devolve o texto daquele lugar. TreeView.Add devolve o número do nó que criou, e TreeView.Add(text, parent) coloca o nó sob outro. TreeView.NodeText devolve o texto de um nó pelo número dele.
+Table.AddRow aceita uma lista de textos, ou de um a quatro textos. Table.AddItemRow aceita o id de um item e depois de um a três textos, e mostra o ícone do item na primeira célula da linha, ao lado do primeiro texto; é da versão 3. Table.Cell(row, column) devolve o texto daquele lugar. TreeView.Add devolve o número do nó que criou, e TreeView.Add(text, parent) coloca o nó sob outro. TreeView.NodeText devolve o texto de um nó pelo número dele.
 
 Table: Menus e barras
 
@@ -39,8 +39,9 @@ Table: Menus e barras
 | `MenuBar` | `MenuBar.new()` | `MenuBar.Add(menu, entry), MenuBar.Clear, MenuBar.Picked, MenuBar.PickedMenu, MenuBar.OnPick` |
 | `ContextMenu` | `ContextMenu.new(owner)` | `ContextMenu.Add, ContextMenu.Clear, ContextMenu.Picked, ContextMenu.OnPick` |
 | `StatusBar` | `StatusBar.new(), StatusBar.new(text)` | `StatusBar.Text, StatusBar.Add, StatusBar.Clear` |
+| `ToolBar` | `ToolBar.new()` | `ToolBar.Add(picture, word), ToolBar.Clear, ToolBar.Picked, ToolBar.OnPick` |
 
-Um ContextMenu abre com o outro botão do mouse sobre o widget para o qual foi criado. Um menu guarda 64 entradas.
+Uma ToolBar é uma fileira de botões, cada um com uma figura e uma palavra; você lê o último escolhido em ToolBar.Picked, e ToolBar.OnPick é avisado quando um é escolhido. ToolBar é da versão 3. Um ContextMenu abre com o outro botão do mouse sobre o widget para o qual foi criado. Um menu guarda 64 entradas.
 
 Table: Outros widgets
 

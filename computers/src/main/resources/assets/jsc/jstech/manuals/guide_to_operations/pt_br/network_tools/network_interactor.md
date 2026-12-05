@@ -48,7 +48,7 @@ Table: Abas da janela Rede
 | Favoritos | Os itens que você favoritou. | Nada favoritado ainda. |
 | Federated | Os itens de uma rede federada com esta, depois da aba Rede. | Nenhuma rede está federada com esta. |
 
-Pressione [[F]] sobre um item, ou sobre a estrela dele nos detalhes, para favoritá-lo. O cartão de status, na aba Status, mostra o estado da rede. O cabeçalho dele diz Esta rede, e depois Mainframe online ou Mainframe offline. Abaixo, um medidor STORAGE mostra o espaço de disco em uso e os itens guardados. Depois vêm as contagens de tipos de item, servidores, itens fabricáveis e favoritos, e a contagem de Operações em execução.
+Pressione [[F]] sobre um item, ou sobre a estrela dele nos detalhes, para favoritá-lo. O cartão de status, na aba Status, mostra o estado da rede. O cabeçalho dele diz Esta rede, e depois Mainframe online ou Mainframe offline. Abaixo, um medidor ARMAZENAMENTO mostra o espaço de disco em uso e os itens guardados. Depois vêm as contagens de tipos de item, servidores, itens fabricáveis e favoritos, e a contagem de Operações em execução.
 
 ## Requisições e o inventário
 
@@ -114,6 +114,8 @@ Abra uma linha para ver quanto da Operação já andou, e as suas partes: uma su
 Quando esta rede está federada com outra por [Computadores Gateway WAN](jsc:wan_gateways), a aba Federated mostra os itens daquela rede numa vista só deles, nunca misturados com os desta rede. O cartão dela diz por qual porta e linha ela é alcançada, o que esta rede pode fazer lá, e o que há nela. Com várias, Próxima rede passa de uma para a outra.
 
 Pedir traz itens daquela rede para o armazenamento local deste computador, e Fabricar lá faz ela fabricar algo, que fica naquela rede. Solte uma pilha na grade dela para enviá-la para lá. A outra rede decide quais dessas coisas permite, no BorderLink do seu próprio gateway, e cada uma atravessa a linha como uma Operation. Na aba Operations, a linha dela diz para qual rede foi, e os detalhes dizem até onde ela chegou.
+
+Os pedidos também usam as redes federadas por conta própria. Quando um pedido não tem itens suficientes, a rede preenche o que falta com as redes federadas cujos gateways deixam preencher pedidos ali, manda fabricar o que nenhuma tem numa que fabrica para os pedidos dela, e guarda o seu excedente numa que deixa. Essas linhas aparecem como FETCH e STORE na aba Operations ([](jsc:wan_gateways)). Um envio para uma rede sem espaço tira só o que cabe, e a linha diz o motivo quando falha.
 
 ## Se algo der errado
 

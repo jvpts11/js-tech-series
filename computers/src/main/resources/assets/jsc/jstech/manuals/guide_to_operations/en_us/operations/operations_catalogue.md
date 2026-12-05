@@ -35,8 +35,10 @@ Table: Every Operation
 | `VACUUM` | Removes the index entries that hold nothing, or point at a server that is no longer on the network. | `VACUUM` |
 | `LOCK` | Reserves items, so that other Operations wait for them. | `LOCK 64 iron_ingot` |
 | `UNLOCK` | Releases a reservation. | `UNLOCK iron_ingot` |
+| `FETCH` | Brings items in from a federated network, for an order that is short of them. | None: the network starts it. |
+| `STORE` | Keeps items on a federated network that the network has no room for. | None: the network starts it. |
 
-Each name in the first column is an IQL verb ([](jsc:query_and_select)). QUERY and COUNT only read the network, so they are not Operations. The Learning IQL book explains each verb in its own entry: UPDATE in [](jsc:update_cards), and LOCK in [](jsc:lock_unlock).
+Each name in the first column is an IQL verb ([](jsc:query_and_select)), except FETCH and STORE: no statement types them, because the network starts them itself for orders and overflow ([](jsc:wan_gateways)). QUERY and COUNT only read the network, so they are not Operations. The Learning IQL book explains each verb in its own entry: UPDATE in [](jsc:update_cards), and LOCK in [](jsc:lock_unlock).
 
 The Network program sends most of them for you when you click, so you do not have to type them. In IQL you can say exactly what you want ([](jsc:iql)).
 

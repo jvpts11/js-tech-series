@@ -13,6 +13,8 @@ The bays belong to the rack, not to the server. A drive stays in its bay when th
 
 A drive bay takes only a disk of the rack's era or an older one, as a computer's disk slots do ([](jsc:disks)).
 
+You fill the bays on the rack screen ([](jsc:server_racks)). The front slots of a machine's rows are its bays, open as far as its chassis cables them. Put a disk in one, or take one out, while the machine runs. Hold the pointer over an empty bay and it tells you what it is: "Drive bay - hotswap a disk here", or "Array member slot" and the array's mode when the server's drives form an array.
+
 Drives can join into one volume, called RAID. Depending on the mode, a RAID array keeps working when a drive is lost ([](jsc:raid_arrays)).
 
 > [!DEFINE] RAID

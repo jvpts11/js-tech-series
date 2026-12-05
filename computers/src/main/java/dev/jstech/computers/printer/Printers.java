@@ -15,7 +15,6 @@ import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -51,8 +50,6 @@ public final class Printers {
     private static final TextKey QUEUE_FULL = TextKey.of("jsc.printer.queue_full",
             "%s cannot take more documents: its queue is full.");
     public static final TextKey NOTHING = TextKey.of("jsc.printer.nothing_to_print", "There is nothing to print.");
-    private static final String PARALLEL = "LPT1";
-    private static final String USB = "USB";
 
     private Printers() {
     }
@@ -184,10 +181,6 @@ public final class Printers {
         return queued == 0 ? state : WAITING.with(state, queued);
     }
 
-    /** The port a printer is on, as a dialog's Location line says it: the parallel port of old, or USB. */
-    public static String port(final PrinterBlockEntity printer) {
-        return printer.model().era() == HardwareEra.VINTAGE ? PARALLEL : USB;
-    }
 
     /**
      * What became of a document sent to print.

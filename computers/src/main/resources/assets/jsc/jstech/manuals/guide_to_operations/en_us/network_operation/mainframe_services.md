@@ -31,12 +31,19 @@ Replacing an engine takes a while, and the network has no engine until the repla
 
 The Automation Engine keeps the network's jobs and fires them on time. You write and supervise those jobs in the Automation Manager ([](jsc:automation_engine)).
 
+## Installing and working them
+
+Every service but the first engine is one you install on the Mainframe yourself. Install an engine or the Automation Engine as you install any program, from its medium in a drive joined to the Mainframe ([](jsc:programs)). The Mirror installs with the mirror install command instead ([](jsc:mirror)).
+
+You work the engines from the Services tab of the Network Manager ([](jsc:network_manager)). Its card names the active engine and says how it stands, Running, Stopped or Replacing, with the buttons Configure..., Stop, Start... and Replace... under it. Start... and Replace... open a list of the engines installed on the Mainframe: choose one, and confirm with Start or Replace. Under the engines, OTHER SERVICES lists the Mainframe's other services, each running or not installed. Every button is explained on its own page ([](jsc:engine_services)).
+
 ## If something goes wrong
 
 > [!PROBLEM] The Services tab says No Network Operations Engine is running.
 > Install an engine, or start the installed one.
 
-## If something goes wrong
-
 > [!PROBLEM] A replacement will not start.
 > Another replacement is under way, the engine is not installed, the Mainframe is off, or the engine is already the running one.
+
+> [!PROBLEM] The Services tab says no engine is installed on this Mainframe.
+> Put the engine's install medium in a drive joined to the Mainframe, and install it there ([](jsc:engine_services)).

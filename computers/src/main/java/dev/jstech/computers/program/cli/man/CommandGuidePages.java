@@ -61,7 +61,7 @@ public final class CommandGuidePages {
         // The systems a command runs on, by the command; a command in two families' pages is one command.
         final Map<String, List<OnSystem>> found = new HashMap<>();
         for (final OsDef os : OsRegistry.oses()) {
-            final KernelDef kernel = OsRegistry.getKernel(os.kernelId());
+            final KernelDef kernel = OsRegistry.kernelOf(os);
             if (kernel == null) {
                 continue;
             }

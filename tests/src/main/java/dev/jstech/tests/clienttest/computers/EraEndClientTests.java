@@ -78,8 +78,7 @@ public final class EraEndClientTests {
     /** East of the computer, past its monitor, to put the case down facing east again. */
     private static final BlockPos EAST_OF_THE_COMPUTER = new BlockPos(11, 2, 2);
     private static final String CALCULATOR = "Calculator";
-    private static final String SIGMA_BEAT = "using Standard.*; namespace Beat; class Beat : Script {"
-            + " public override void OnTick() { } }";
+    private static final String SIGMA_BEAT = "void on_tick(void) { }";
     private static final String SHARP_BEAT = "using System.*; namespace Beat; class Beat : IScript {"
             + " public void OnInit() { } public void OnTick() { } public void OnDestroy() { } }";
 

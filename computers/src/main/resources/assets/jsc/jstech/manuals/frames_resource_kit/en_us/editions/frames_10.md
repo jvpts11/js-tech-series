@@ -17,7 +17,7 @@ Its look is Metro: a dark taskbar with a search box and a task view beside the S
 > [!DEFINE] Action Center
 > The panel at the right edge of the screen that gathers the notices.
 
-The file program is called File Explorer. Help is called Get Help, and its window is called Get Help too.
+The file program is called File Explorer. It opens on Quick access and has a navigation tree, a ribbon with tabs for each place, an address of crumbs, back and forward, a search box and a details pane. This PC shows your folders, the drives as tiles with a bar for how full each is, and the network locations ([](jsc:file_explorer)). Help is called Get Help, and its window is called Get Help too.
 
 ```table
 {"caption": "Frames 10 at a glance", "rows": [[{"words": "Minimum era"}, {"words": "Standard"}], [{"words": "Install medium"}, {"words": "USB stick, in the Dock Station"}], [{"words": "Footprint"}, {"amount": 16384, "unit": "MB"}], [{"words": "RAM held"}, {"amount": 3072, "unit": "MB"}], [{"words": "Version line"}, {"words": "Frames NT 10.0"}]]}

@@ -15,6 +15,8 @@ Um computador que copia arquivos ou instala um sistema não é carregado até te
 
 As máquinas grandes andam inteiras: o Mainframe, o Server Rack, o Mining Computer e o WAN Gateway. Uma contraption que leva um dos blocos delas leva todos, e elas descem funcionando.
 
+Os blocos do J's Core, do J's Industrial e do J's Space viajam em contraptions também: uma máquina continua o seu trabalho, e uma rede a bordo funciona pelos seus próprios cabos e pela sua energia. A página sobre Create e Sable dá as versões com que isso funciona ([](jscore:create_and_sable)).
+
 ## Computadores em naves
 
 O Create Aeronautics constrói naves que voam com os seus blocos. Um computador a bordo continua funcionando em voo. Uma nave fala com o chão por Wi-Fi: um computador a bordo com uma placa Wi-Fi entra num ponto de acesso no chão dentro do alcance dele, e um ponto de acesso a bordo alcança computadores no chão. Um cabo de dados nunca passa entre eles.
@@ -39,7 +41,7 @@ A alavanca RETER do Monitor de Estação retém o trem na plataforma, e ENVIAR o
 
 Duas Interfaces Computacionais Portáteis acopladas unem dois cabos de dados numa federação, ou deixam um Cabo Periférico alcançar o outro lado. Um conector só encontra um conector que leva o mesmo tipo de cabo.
 
-Cabos de longa distância que saem das portas de dois WAN Gateway Computers, um na traseira de cada interface, viram uma só linha enquanto as duas ficam acopladas. Os gateways se ligam como fariam por um único cabo, e as configurações do BorderLink de cada porta decidem o que a outra rede pode fazer. Um trem que leva um gateway une assim a sua rede à da estação enquanto está parado na plataforma.
+Cabos de longa distância que saem das portas de dois WAN Gateway Computers, um na traseira de cada interface, viram uma só linha enquanto as duas ficam acopladas. Os gateways se ligam como fariam por um único cabo, e as configurações do BorderLink de cada porta decidem o que a outra rede pode fazer. Um trem que leva um gateway federa assim a sua rede com a da estação enquanto está parado na plataforma, e as duas se separam quando ele parte.
 
 A janela do Uplink Logístico tem quatro abas. CONFIGURAR define o que o Create vê da rede, quantos de cada item ele guarda e nunca envia, se aceita os pedidos do Create, e se um craft da rede pede ao Create o que lhe falta. ESTOQUE CREATE mostra o que o Create tem e faz pedidos. ATIVIDADE lista cada pacote como uma Operation.
 

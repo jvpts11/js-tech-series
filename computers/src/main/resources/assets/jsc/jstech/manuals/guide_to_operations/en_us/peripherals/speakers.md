@@ -8,6 +8,18 @@ covers_family: jsc:speakers
 
 A speaker plays a computer's sound somewhere other than the monitor. The Vintage has no speaker; the Legacy and the later eras do. Join a speaker to the computer with a peripheral cable. It takes an audio output of the sound card, or of the board from the Transition on, and each audio output drives two speakers.
 
+Table: The speakers
+
+| Speaker | Era |
+| --- | --- |
+| Artisan ToneWorks | Legacy |
+| Artisan Inspira 2.1 | Transition, a satellite |
+| Artisan Inspira 2.1 Subwoofer | Transition, the subwoofer |
+| Artisan WattWorks T20 | Standard |
+| Artisan Cobble | Advanced |
+
+A speaker turns its front to you as you place it, and its cable plugs into the middle of its back; or you stand it against the computer. It takes no energy cable of its own, and its power light is lit while its computer runs. Click a speaker to open its window.
+
 > [!DEFINE] Stereo
 > A recording with two channels: a left side and a right side.
 
@@ -36,7 +48,31 @@ The speaker's window also shows what it PLAYS. A Legacy speaker plays "22 kHz, b
 
 Stand a subwoofer against one of the computer's linked Transition speakers, on any of that speaker's six faces. Then the Transition speakers of the computer play the bass too. A computer needs only one subwoofer: a second one adds nothing.
 
-Give each speaker a name of up to 32 characters. Programs find a speaker by its name, so no two speakers of one computer can share a name.
+Give each speaker a name of up to 32 characters. Programs find a speaker by its name, so no two speakers of one computer can share a name. Type the name in the NAME field of the speaker's window: it is kept as you type, with no button to press.
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_speaker
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_speaker
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:speaker
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_speaker
+```
 
 ## If something goes wrong
 

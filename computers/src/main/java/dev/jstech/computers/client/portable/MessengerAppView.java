@@ -49,9 +49,13 @@ final class MessengerAppView implements IMobileAppView {
         final MessengerStatePayload view = PortableApps.messenger();
         final String me = me();
         final boolean inRoom = !state.room().isEmpty();
+        // In a room, the line under its name says the network and how many people are on it, not the network's id.
+        String under = null;
+        if (inRoom) {
+            under = view != null && view.service().online() ? roomLine(view) : MobileParts.network(page.frame());
+        }
         final float y = page.kit().bar(page.c(), MobileApp.MESSENGER, page.top(),
-                inRoom ? roomName(state.room(), me) : MobileParts.name(MobileApp.MESSENGER),
-                inRoom ? MobileParts.network(page.frame()) : null, inRoom);
+                inRoom ? roomName(state.room(), me) : MobileParts.name(MobileApp.MESSENGER), under, inRoom);
         if (view == null) {
             return;
         }
@@ -119,32 +123,44 @@ final class MessengerAppView implements IMobileAppView {
         for (int n = lines.size() - 1; n >= 0; n--) {
             final MessengerStatePayload.Line line = lines.get(n);
             final boolean mine = line.from().equalsIgnoreCase(me);
-            final String said = line.nudge() ? MobileTexts.say(AppTexts.NUDGED.with(line.from()))
-                    : mine || MessengerLog.isPrivate(state.room()) ? line.text()
-                    : MobileTexts.say(AppTexts.SAID_BY.with(line.from(), line.text()));
+            final String said = line.nudge() ? MobileTexts.say(AppTexts.NUDGED.with(line.from())) : line.text();
+            // Somebody else's line in a room of many has their name over it, as a phone's group chat does.
+            final boolean named = !mine && !line.nudge() && !MessengerLog.isPrivate(state.room());
             final List<String> wrapped = c.wrap(said, w * 0.7F, MobileCanvas.SMALL);
             float wide = 0;
             for (final String part : wrapped) {
                 wide = Math.max(wide, c.width(part, MobileCanvas.SMALL));
             }
             final float h = 6 + LINE_H * wrapped.size();
-            y -= h;
+            y -= h + (named ? LINE_H : 0);
             if (y < top) {
                 break;
             }
             final float x = mine ? w - wide - 15 : 5;
-            c.rounded(x, y, wide + 10, h, 6, mine ? kit.ink(Tone.ACCENT) : kit.ink(Tone.SURFACE), null);
+            if (named) {
+                c.text(line.from(), x + 1, y, kit.ink(Tone.DIM), MobileCanvas.SMALL, Align.LEFT, false);
+            }
+            final float by = named ? y + LINE_H : y;
+            c.rounded(x, by, wide + 10, h, 6, mine ? kit.ink(Tone.ACCENT) : kit.ink(Tone.SURFACE), null);
             for (int k = 0; k < wrapped.size(); k++) {
-                c.text(wrapped.get(k), x + 5, y + 3 + k * LINE_H, mine ? kit.ink(Tone.SURFACE) : kit.ink(Tone.TEXT),
+                c.text(wrapped.get(k), x + 5, by + 3 + k * LINE_H, mine ? kit.ink(Tone.SURFACE) : kit.ink(Tone.TEXT),
                         MobileCanvas.SMALL, Align.LEFT, false);
             }
             y -= 5;
         }
     }
 
-    /* What a room is called: the lobby, or the other person a private one is with. */
+    /* What a room is called: Everybody, or the other person a private one is with. */
     private static String roomName(final String room, final String me) {
-        return MessengerLog.isPrivate(room) ? MessengerLog.otherIn(room, me) : MobileTexts.say(AppTexts.LOBBY);
+        return MessengerLog.isPrivate(room) ? MessengerLog.otherIn(room, me) : MobileTexts.say(AppTexts.EVERYBODY);
+    }
+
+    /* The line under a room's name: the network the service runs on and how many are on it. */
+    private static String roomLine(final MessengerStatePayload view) {
+        final int people = view.people().size();
+        final String network = view.service().network();
+        return MobileTexts.say(people == 1 ? AppTexts.ROOM_LINE_ONE.with(network)
+                : AppTexts.ROOM_LINE.with(network, people));
     }
 
     private static String me() {

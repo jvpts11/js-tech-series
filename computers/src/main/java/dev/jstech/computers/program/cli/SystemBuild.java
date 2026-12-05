@@ -8,7 +8,11 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.advancement.JscEvents;
+import dev.jstech.computers.machine.SystemImage;
+import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.edit.project.OsProject;
 import dev.jstech.computers.os.player.PlayerDesktop;
+import dev.jstech.computers.os.player.PlayerSystem;
 import dev.jstech.computers.sigma.DesktopFacts;
 import dev.jstech.computers.sigma.Diagnostic;
 import dev.jstech.computers.sigma.SigmaCompiler;
@@ -48,9 +52,19 @@ final class SystemBuild {
     /* The medium and the drive it is in, and the system's size. */
     private static final TextKey WRITING = TextKey.of("jsc.cli.system_build.writing",
             "Writing the installer to %s... done (%s MB)");
-    private static final TextKey NO_MEDIUM = TextKey.of("jsc.cli.system_build.no_medium",
-            "No blank medium that can be written is in a drive: the system is kept, and sgpack can publish it to"
-                    + " the Mirror.");
+    /* The image and its size; the install files' folder and how many. */
+    private static final TextKey IMAGE_LINE = TextKey.of("jsc.cli.system_build.image_line",
+            "System image:  %s   %s MB");
+    private static final TextKey MEDIA_LINE = TextKey.of("jsc.cli.system_build.media_line",
+            "Install files: %s   %s files");
+    private static final TextKey MEDIA_FILES = TextKey.of("jsc.cli.system_build.media_files",
+            "   setup.exe  autorun.inf  readme.txt  license.txt  sources\\install.img  sources\\setup.inf  support\\");
+    private static final TextKey WHAT_NEXT = TextKey.of("jsc.cli.system_build.what_next",
+            "Burn the image to a disc with Easy Disc Creator (Burn an image), copy the media folder to a USB stick,"
+                    + " or publish it to the Mirror: sgpack publish %s");
+    /** The folder a system's build writes its image and install files into, and the install files' own. */
+    private static final String OUT = "out";
+    private static final String MEDIA = "media";
     private static final TextKey NO_DESKTOP = TextKey.of("jsc.cli.system_build.no_desktop",
             "no folder here declares a desktop called %s");
     private static final TextKey NOT_BUILT = TextKey.of("jsc.cli.system_build.not_built",
@@ -77,6 +91,16 @@ final class SystemBuild {
 
     /** {@code sigma build --os <folder>}. */
     static void os(final CliContext ctx, final String verb, final String folder) {
+        // A system built of parts says what it is in its .osproj, and is built part by part.
+        for (final String entry : ctx.computer().fileNames(folder)) {
+            if (entry.endsWith("." + OsProject.EXTENSION)) {
+                final ICliComputer.FsResult read = ctx.computer().readFile(join(folder, entry));
+                if (read.ok()) {
+                    SystemPartsBuild.build(ctx, verb, folder, entry, OsProject.read(read.message().english()));
+                    return;
+                }
+            }
+        }
         final List<SourceFile> sources = sources(ctx, folder);
         if (sources.isEmpty()) {
             ctx.out().error(CliTexts.SAID_BY.with(verb, NO_SOURCES.with(folder)));
@@ -124,11 +148,54 @@ final class SystemBuild {
             ctx.out().error(CliTexts.SAID_BY.with(verb, kept.failure()));
             return;
         }
-        if (kept.medium().isEmpty()) {
-            ctx.out().dim(NO_MEDIUM.text());
-        } else {
+        if (!kept.medium().isEmpty()) {
             ctx.out().ok(WRITING.with(kept.medium(), kept.sizeMb()));
         }
+        writeOut(ctx, verb, folder, facts, kept.sizeMb());
+    }
+
+    /*
+     * What a system's build leaves in its folder's out, as an operating system's build does: the system image, which
+     * Easy Disc Creator burns onto a disc, and the install files, which go onto a USB stick or out to the Mirror.
+     */
+    static void writeOut(final CliContext ctx, final String verb, final String folder,
+                                 final SystemFacts facts, final int sizeMb) {
+        final String separator = ctx.computer().shellFamily() == ShellFamily.DOS ? "\\" : "/";
+        final String out = folder + separator + OUT;
+        final String media = out + separator + MEDIA;
+        final SystemImage image = new SystemImage(PlayerSystem.idOf(facts), facts.label(), facts.author(),
+                facts.memoryMb() + " MB, " + facts.isaWritten());
+        final String imageName = facts.name().replace(" ", "") + "-" + facts.version() + "." + SystemImage.EXTENSION;
+        final Map<String, String> files = new LinkedHashMap<>();
+        files.put(media + separator + "setup.exe", image.write());
+        files.put(media + separator + "autorun.inf", "[autorun]\nopen=setup.exe\nlabel=" + facts.label() + "\n");
+        files.put(media + separator + "readme.txt", facts.label() + "\nby " + facts.author() + "\n\nNeeds "
+                + image.needs() + ".\nBurn the image to a disc with Easy Disc Creator and start the machine"
+                + " from it.\n");
+        files.put(media + separator + "license.txt", facts.label() + " (C) " + facts.author() + "\n");
+        files.put(media + separator + "sources" + separator + "install.img", image.write());
+        files.put(media + separator + "sources" + separator + "setup.inf", "[setup]\nsystem=" + image.system()
+                + "\nlabel=" + facts.label() + "\nmemory=" + facts.memoryMb() + "\nisa=" + facts.isaId() + "\n");
+        for (final String made : List.of(out, media, media + separator + "sources", media + separator + "support")) {
+            ctx.computer().makeDir(made);
+        }
+        final ICliComputer.FsResult imaged = ctx.computer().writeMade(out + separator + imageName, image.write());
+        if (!imaged.ok()) {
+            ctx.out().error(CliTexts.SAID_BY.with(verb, imaged.message()));
+            return;
+        }
+        for (final Map.Entry<String, String> file : files.entrySet()) {
+            ctx.computer().writeMade(file.getKey(), file.getValue());
+        }
+        ctx.out().ok(IMAGE_LINE.with(out + separator + imageName, sizeMb));
+        ctx.out().ok(MEDIA_LINE.with(media + separator, files.size()));
+        ctx.out().dim(MEDIA_FILES.text());
+        ctx.out().warn(WHAT_NEXT.with(leafOf(folder)));
+    }
+
+    private static String leafOf(final String folder) {
+        final int slash = Math.max(folder.lastIndexOf('/'), folder.lastIndexOf('\\'));
+        return slash < 0 ? folder : folder.substring(slash + 1);
     }
 
     /**
@@ -210,7 +277,7 @@ final class SystemBuild {
     }
 
     /* Every file in the folder and the folders inside it, by its path inside the folder. */
-    private static Map<String, String> filesOf(final CliContext ctx, final String folder) {
+    static Map<String, String> filesOf(final CliContext ctx, final String folder) {
         final Map<String, String> files = new LinkedHashMap<>();
         gather(ctx, folder, "", files);
         return files;
@@ -231,7 +298,7 @@ final class SystemBuild {
     }
 
     /* Prints what the compiler said; answers whether it built. */
-    private static boolean reported(final CliContext ctx, final String verb, final SigmaCompiler.Result result) {
+    static boolean reported(final CliContext ctx, final String verb, final SigmaCompiler.Result result) {
         for (final Diagnostic diagnostic : result.diagnostics()) {
             if (diagnostic.isError()) {
                 ctx.out().error(diagnostic.text());
@@ -256,7 +323,7 @@ final class SystemBuild {
         return String.join(", ", names);
     }
 
-    private static Text eraText(final String named) {
+    static Text eraText(final String named) {
         final Era era = switch (named) {
             case "Vintage" -> HardwareEra.VINTAGE;
             case "Transition" -> HardwareEra.TRANSITION;
@@ -267,7 +334,7 @@ final class SystemBuild {
         return era.text();
     }
 
-    private static String join(final String folder, final String name) {
+    static String join(final String folder, final String name) {
         if (folder.isEmpty()) {
             return name;
         }

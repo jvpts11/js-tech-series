@@ -142,7 +142,12 @@ public final class SigmaSemantics {
 
         /** Every type, member and body, but no entry point, in the whole language. */
         static Options check() {
-            return new Options(false, false, LanguageLevel.SIGMA_SHARP, SigmaVersions.NEWEST, null,
+            return check(LanguageLevel.SIGMA_SHARP);
+        }
+
+        /** The same, held to that language. */
+        static Options check(final LanguageLevel level) {
+            return new Options(false, false, level, SigmaVersions.NEWEST, null,
                     SigmaVersions.defined(SigmaVersions.NEWEST));
         }
 
@@ -180,7 +185,8 @@ public final class SigmaSemantics {
         final LanguageLevel level = options.level();
         final int version = options.version();
         final List<CompilationUnit> units = new ArrayList<>();
-        for (final SourceFile source : sources) {
+        // A program of the new Σ that brings the kernel in is built with the kernel library's own source beside it.
+        for (final SourceFile source : KernelPrelude.with(sources)) {
             bag.setFile(source.name());
             units.add(SigmaFrontEnd.parse(source, bag, options.defined()));
         }

@@ -63,6 +63,22 @@ public final class TypeRules {
     }
 
     /** Whether the bitwise operators and the shifts apply. */
+    /**
+     * Whether a value of that type can be asked whether it holds: a bool anywhere, and in the new Σ a whole number,
+     * true unless it is 0, or an address or a function, true unless it is none, as a condition is written in C.
+     */
+    public boolean truth(final ITypeSymbol type) {
+        if (type == ITypeSymbol.Primitive.BOOL) {
+            return true;
+        }
+        if (!this.voidPointerFitsAll || type == null) {
+            return false;
+        }
+        final NamedType named = this.named(type);
+        return this.isIntegral(type) || type instanceof ITypeSymbol.PointerType
+                || named != null && named.kind() == NamedType.Kind.DELEGATE;
+    }
+
     public boolean isIntegral(final ITypeSymbol type) {
         return type == ITypeSymbol.Primitive.CHAR || type == ITypeSymbol.Primitive.BYTE
                 || type == ITypeSymbol.Primitive.INT || type == ITypeSymbol.Primitive.LONG;
@@ -110,6 +126,16 @@ public final class TypeRules {
         return type instanceof ITypeSymbol.GenericType generic ? generic.arguments() : List.of();
     }
 
+    /** Whether the type is a pointer to characters: the new Σ's text, an array of char in memory. */
+    public static boolean isCharPointer(final ITypeSymbol type) {
+        return type instanceof ITypeSymbol.PointerType pointer && pointer.pointee() == ITypeSymbol.Primitive.CHAR;
+    }
+
+    /** Whether the type is the language's text. */
+    public boolean isText(final ITypeSymbol type) {
+        return type != null && type == this.builtIns.stringType();
+    }
+
     /** Whether a value of {@code from} can be used where {@code to} is wanted. */
     public boolean isAssignable(final ITypeSymbol from, final ITypeSymbol to) {
         if (this.isError(from) || this.isError(to)) {
@@ -123,6 +149,14 @@ public final class TypeRules {
         }
         if (from instanceof ITypeSymbol.PointerType source && to instanceof ITypeSymbol.PointerType target) {
             return target.isVoid() || source.isVoid() && this.voidPointerFitsAll;
+        }
+        /*
+         * The new Σ has no strings, only characters in memory: text goes where a char* is wanted by being put in
+         * memory, and a char* where a library wants text by being read up to its zero (computers/docs/SIGMA.md).
+         */
+        if (this.voidPointerFitsAll && (this.isText(from) && isCharPointer(to)
+                || isCharPointer(from) && this.isText(to))) {
+            return true;
         }
         if (this.isNumeric(from) && this.isNumeric(to)) {
             final int start = WIDENING.indexOf((ITypeSymbol.Primitive) from);
@@ -209,7 +243,7 @@ public final class TypeRules {
             case LESS, LESS_EQUAL, GREATER, GREATER_EQUAL ->
                     this.promote(left, right) == null ? null : ITypeSymbol.Primitive.BOOL;
             case EQUAL, NOT_EQUAL -> this.comparable(left, right) ? ITypeSymbol.Primitive.BOOL : null;
-            case AND, OR -> left == ITypeSymbol.Primitive.BOOL && right == ITypeSymbol.Primitive.BOOL
+            case AND, OR -> this.truth(left) && this.truth(right)
                     ? ITypeSymbol.Primitive.BOOL : null;
             case BIT_AND, BIT_OR, BIT_XOR -> {
                 if (left == ITypeSymbol.Primitive.BOOL && right == ITypeSymbol.Primitive.BOOL) {
@@ -250,7 +284,7 @@ public final class TypeRules {
             return ITypeSymbol.Special.ERROR;
         }
         return switch (operator) {
-            case NOT -> operand == ITypeSymbol.Primitive.BOOL ? ITypeSymbol.Primitive.BOOL : null;
+            case NOT -> this.truth(operand) ? ITypeSymbol.Primitive.BOOL : null;
             case NEGATE, PLUS -> this.isNumeric(operand) ? this.widen(operand) : null;
             case COMPLEMENT -> this.isIntegral(operand) ? this.widen(operand) : null;
             case INCREMENT, DECREMENT -> this.isNumeric(operand) || this.readablePointer(operand) != null

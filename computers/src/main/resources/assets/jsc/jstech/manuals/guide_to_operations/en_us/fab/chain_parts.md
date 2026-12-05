@@ -3,6 +3,7 @@ section: fab
 order: 36
 icon: jsc:memory_chip_vintage
 covers_family: jsc:chain_parts
+shows: [jsc:mask_plate, jsc:ceramic_package, jsc:memory_chip_vintage, jsc:etched_board_vintage]
 ---
 # The chain's parts
 
@@ -22,5 +23,7 @@ Table: The chain's parts
 | Etched board | one for every era |
 
 The lasers of the CD, DVD and Blu-ray drives come in the eras of their drives, and each screen in the era its kind of monitor first stands on a desk.
+
+Chips come in classes: the Packaging Line sorts a wafer's dies into plain chips and classes A to F, and each model of a family takes its own class of the chip that makes it, a processor's die, a disk's memory or a controller. A part asking for "Class B" takes that class and no other ([](jsc:chip_factory_machines)).
 
 > [!SEE] jsc:electronics_workbench

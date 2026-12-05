@@ -54,6 +54,8 @@ final class EasyDiscCreatorTexts {
     static final TextKey RATE = TextKey.of("jsc.edc.rate", "%s KB/s");
     static final TextKey AT_ONCE = TextKey.of("jsc.edc.at_once", "at once");
     static final TextKey COPY = TextKey.of("jsc.edc.copy", "Copy");
+    static final TextKey BURN_IMAGE = TextKey.of("jsc.edc.burn_image", "Burn an image...");
+    static final TextKey IMAGES = TextKey.of("jsc.edc.images", "System images");
     static final TextKey CLOSE = TextKey.of("jsc.edc.close", "Close");
     static final TextKey CANCEL = TextKey.of("jsc.edc.cancel", "Cancel");
     static final TextKey OK = TextKey.of("jsc.edc.ok", "OK");

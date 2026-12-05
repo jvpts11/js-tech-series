@@ -18,16 +18,21 @@ import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.item.StorageCards;
+import dev.jstech.computers.menu.ServerRackMenu;
+import dev.jstech.computers.operation.payload.FirmwareStatePayload;
+import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RaidMode;
+import dev.jstech.computers.rack.ServerConsoles;
 import dev.jstech.computers.registry.ComputerRegistry;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.PartSheets;
@@ -42,15 +47,21 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -80,6 +91,51 @@ public final class RackUnitGameTests {
 
     private static ItemStack nvmeDrive() {
         return new ItemStack(ComputingModule.disk(StorageTier.NVME, DiskSize.TB_1));
+    }
+
+    /*
+     * Asking a mounted unit's bay how many it takes leaves the unit where it is: once, the question took it out and
+     * put it back, a running server's session lost. And a unit carried onto a row a taller unit covers stays in hand.
+     */
+    @GameTest(template = ARENA)
+    public static void rackMenu_aCoveredRowKeepsTheCarriedUnitAndABayKeepsItsServer(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeRack(helper, new BlockPos(2, 2, 2));
+        helper.assertTrue(rack.getServers().insertItem(2, ServerStacks.defaultStorageServer(), false).isEmpty(),
+                "a 2U storage server mounts at row 2, covering row 3");
+        final FakePlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
+        player.getInventory().clearContent();
+        final ServerRackMenu menu = new ServerRackMenu(0, player.getInventory(), rack);
+        final ItemStack mounted = rack.getServers().getStackInSlot(2);
+        helper.assertTrue(menu.getSlot(2).getMaxStackSize(ServerStacks.defaultServer()) == 1, "a bay takes one unit");
+        helper.assertTrue(rack.getServers().getStackInSlot(2) == mounted, "and asking leaves its server mounted");
+        menu.setCarried(ServerStacks.defaultServer());
+        menu.clicked(3, 0, ClickType.PICKUP, player);
+        helper.assertTrue(menu.getCarried().is(ComputingModule.SERVER.get())
+                        && rack.getServers().getStackInSlot(3).isEmpty(),
+                "a unit carried onto the covered row stays in hand; carried " + menu.getCarried()
+                        + ", row 3 " + rack.getServers().getStackInSlot(3));
+        helper.assertTrue(rack.getServers().getStackInSlot(2).is(ComputingModule.STORAGE_SERVER.get()),
+                "and the storage server stays mounted");
+        helper.succeed();
+    }
+
+    /* A Vent Panel carried onto a row of the rack's window mounts there, and the rack draws its face at that row. */
+    @GameTest(template = ARENA)
+    public static void rackMenu_mountsAVentPanelAtTheRowClicked(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeRack(helper, new BlockPos(2, 2, 2));
+        final FakePlayer player = FakePlayerFactory.getMinecraft(helper.getLevel());
+        player.getInventory().clearContent();
+        final ServerRackMenu menu = new ServerRackMenu(0, player.getInventory(), rack);
+        menu.setCarried(new ItemStack(ComputingModule.VENT_PANEL.get()));
+        menu.clicked(2, 0, ClickType.PICKUP, player);
+        helper.assertTrue(menu.getCarried().isEmpty()
+                        && rack.getServers().getStackInSlot(2).is(ComputingModule.VENT_PANEL.get()),
+                "the panel mounts at row 2; carried " + menu.getCarried() + ", row 2 "
+                        + rack.getServers().getStackInSlot(2));
+        helper.assertTrue(rack.unitCodeAt(2) == ServerRackBlockEntity.UNIT_VENT_PANEL_VINTAGE
+                        + HardwareEra.partsIndex(rack.rackEra()),
+                "and the rack draws the panel's face there; got " + rack.unitCodeAt(2));
+        helper.succeed();
     }
 
     /** A hit on the given face of {@code pos}, {@code up} blocks above the block's floor, at its centre. */
@@ -346,11 +402,79 @@ public final class RackUnitGameTests {
                     rackA.console().pushHistory("uname -a");
                     // Pulling the server flushes the live console onto the item.
                     final ItemStack moved = rackA.getServers().extractItem(0, 1, false);
-                    helper.assertTrue(moved.get(ComputingComponents.SERVER_CONSOLE.get()) != null,
+                    helper.assertTrue(!moved.has(ComputingComponents.SERVER_CONSOLE.get())
+                                    && ServerConsoles.of(moved) != null,
                             "the extracted server carries its console state");
                     rackB.getServers().setStackInSlot(0, moved);
                     helper.assertTrue(rackB.console().history().contains("uname -a"),
                             "the console history follows the server into the next rack");
+                })
+                .thenSucceed();
+    }
+
+    /* A rack server's firmware reads the server's own processor and memory, as a desk computer's does its own. */
+    @GameTest(template = ARENA)
+    public static void rackFirmware_readsTheServersProcessorAndMemory(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeRack(helper, new BlockPos(1, 2, 1));
+        rack.getServers().setStackInSlot(0, ServerStacks.defaultServer());
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final FirmwareStatePayload.Machine machine = FirmwarePayloads.buildFirmwareState(
+                            helper.getLevel(), rack, rack.getBlockPos()).machine();
+                    helper.assertTrue(machine.cores() > 0 && machine.ramMb() > 0 && !machine.cpuName().isEmpty(),
+                            "the firmware shows the server's processor and memory; got " + machine.cores()
+                                    + " cores and " + machine.ramMb() + " MB");
+                })
+                .thenSucceed();
+    }
+
+    /* A server saved while its session rode on the item hands it to the world's save, and comes up as itself. */
+    @GameTest(template = ARENA)
+    public static void rackHost_aSessionSavedOnTheItem_movesIntoTheWorld(final GameTestHelper helper) {
+        final ServerRackBlockEntity rackA = placeRack(helper, new BlockPos(1, 2, 1));
+        final ServerRackBlockEntity rackB = placeRack(helper, new BlockPos(4, 2, 4));
+        rackA.getServers().setStackInSlot(0, ServerStacks.defaultServer());
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    rackA.console().pushHistory("uptime");
+                    final ItemStack pulled = rackA.getServers().extractItem(0, 1, false);
+                    final CompoundTag session = ServerConsoles.of(pulled);
+                    helper.assertTrue(session != null, "the pulled server's session is in the world's save");
+                    // A server as one was saved before: no id, its whole session on the item.
+                    final ItemStack old = ServerStacks.defaultServer();
+                    old.set(ComputingComponents.SERVER_CONSOLE.get(), session.copy());
+                    rackB.getServers().setStackInSlot(0, old);
+                    helper.assertTrue(rackB.console().history().contains("uptime"),
+                            "a server saved with its session on the item comes up with it");
+                    final ItemStack mounted = rackB.getServers().getStackInSlot(0);
+                    final UUID id = mounted.get(ComputingComponents.SERVER_CONSOLE_ID.get());
+                    helper.assertTrue(!mounted.has(ComputingComponents.SERVER_CONSOLE.get()) && id != null
+                                    && !id.equals(pulled.get(ComputingComponents.SERVER_CONSOLE_ID.get())),
+                            "and from then on its item carries only the id of a session of its own");
+                })
+                .thenSucceed();
+    }
+
+    /* What a rack writes into the world's save as its chunk is saved is written again once the dimension is. */
+    @GameTest(template = ARENA)
+    public static void rackHost_sessionWrittenWithTheChunk_isSavedAfterIt(final GameTestHelper helper) {
+        final ServerRackBlockEntity rack = placeRack(helper, new BlockPos(1, 2, 1));
+        rack.getServers().setStackInSlot(0, ServerStacks.defaultServer());
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerConsoles store = ServerConsoles.get(helper.getLevel().getServer());
+                    rack.console().pushHistory("df -h " + System.nanoTime());
+                    // The rack as its chunk saves it: its machines' sessions go into the world's save.
+                    rack.saveWithoutMetadata(helper.getLevel().registryAccess());
+                    helper.assertTrue(store.isDirty(), "the session written with the chunk waits to be saved");
+                    NeoForge.EVENT_BUS.post(new LevelEvent.Save(helper.getLevel()));
+                    helper.assertTrue(!store.isDirty(), "and is written once the dimension's chunks are");
+                    final ItemStack server = rack.getServers().getStackInSlot(0);
+                    helper.assertTrue(!server.has(ComputingComponents.SERVER_CONSOLE.get())
+                                    && server.has(ComputingComponents.SERVER_CONSOLE_ID.get()),
+                            "while the item in the chunk carries only its id");
+                    helper.assertTrue(ServerConsoles.bootDisk(server) == rack.bootDiskSlot(),
+                            "and the disk it boots from, for the rack's screen: " + ServerConsoles.bootDisk(server));
                 })
                 .thenSucceed();
     }

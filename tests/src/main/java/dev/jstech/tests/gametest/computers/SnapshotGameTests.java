@@ -88,6 +88,10 @@ public final class SnapshotGameTests {
                             "du reads what it keeps");
                     shell.run("btrfs subvolume set-default 258 /dev/sdb1", cli);
                     helper.assertTrue(volume(pc, 1).count(diamond) == 10L, "set-default changes nothing yet");
+                    helper.assertTrue(TestCli.contains(shell.run("btrfs subvolume delete /.snapshots/day4", cli),
+                            "cannot delete default subvolume"), "the default subvolume is never deleted");
+                    helper.assertTrue(TestCli.contains(shell.run("df -T", cli), "btrfs"),
+                            "df -T names each file system's type");
                     pc.openBootPartitions();
                     helper.assertTrue(volume(pc, 1).count(diamond) == 40L,
                             "the next start mounts the snapshot: " + volume(pc, 1).count(diamond));

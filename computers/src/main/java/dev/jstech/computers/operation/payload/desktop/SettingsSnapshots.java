@@ -94,7 +94,7 @@ final class SettingsSnapshots {
             shares.add(new SettingsSnapshotPayload.ShareRow(share.name(), share.path(), share.writable()));
         }
         return new SettingsSnapshotPayload(pos, console.desktop().wallpaper(), console.computerName(),
-                st.accent(), st.clock12h(), st.guiScale(), st.brightness(),
+                st.accent(), st.clock12h(), DesktopListings.scaleOf(computer, st), st.brightness(),
                 String.valueOf(st.defaultSaveDrive()), st.removableAutoOpen(), st.themePreset(),
                 st.taskbarCentered(), st.darkMode(),
                 netshare, cpuLabel, computer.maxCpuMhz(), isaOf(computer),
@@ -102,7 +102,7 @@ final class SettingsSnapshots {
                 osLabel, platform, installed, disks, ledger.usedMb(), ramUses, shares, st.remoteAllowed(),
                 soundOf(computer, st), gpuOf(computer),
                 MachineEffects.of(computer, st), MachineEffects.indexOf(computer), swapOf(computer, ledger),
-                ramKindOf(computer));
+                ramKindOf(computer), ramUses.size());
     }
 
     /* The kind of the machine's memory as its modules' sheets name it ("DDR3"); empty for one with no build. */

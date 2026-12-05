@@ -17,7 +17,7 @@ Seu visual é o Metro: uma barra de tarefas escura com uma caixa de pesquisa e a
 > [!DEFINE] Central de Ações
 > O painel na borda direita da tela que reúne as notificações.
 
-O programa de arquivos se chama Explorador de Arquivos. A ajuda se chama Obter Ajuda, e a janela dela também se chama Obter Ajuda.
+O programa de arquivos se chama Explorador de Arquivos. Ele abre no Acesso rápido e tem uma árvore de navegação, uma faixa de opções com abas para cada local, um endereço de trechos, voltar e avançar, uma caixa de pesquisa e um painel de detalhes. O Este Computador mostra as suas pastas, as unidades como blocos com uma barra do quanto cada uma está cheia, e os locais de rede ([](jsc:file_explorer)). A ajuda se chama Obter Ajuda, e a janela dela também se chama Obter Ajuda.
 
 ```table
 {"caption": "Frames 10 em resumo", "rows": [[{"words": "Era mínima"}, {"words": "Standard"}], [{"words": "Mídia de instalação"}, {"words": "Pen drive USB, na Estação de Dock"}], [{"words": "Ocupação"}, {"amount": 16384, "unit": "MB"}], [{"words": "RAM em uso"}, {"amount": 3072, "unit": "MB"}], [{"words": "Linha de versão"}, {"words": "Frames NT 10.0"}]]}

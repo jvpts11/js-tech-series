@@ -2,6 +2,7 @@
 section: peripherals
 order: 68
 icon: jsc:peripheral_cable
+shows: [jsc:peripheral_cable]
 covers_family: jsc:peripheral_cables
 ---
 # Peripheral cables and hubs
@@ -22,6 +23,26 @@ source: jsc:peripheral_reach
 caption: How far each cable reaches, in cables
 heads: Era | Cable | Reach
 ```
+
+## Laying the cable
+
+Right-click with the cable to lay it, block by block, from the computer to the device. Click a cable block that already carries other lines, and your cable goes inside it, beside them; sneak as you click to lay a new block of cable against the face you clicked instead.
+
+A cable joins only the cables of its own era, so lay each run in one era's cable from end to end. Click a cable with a dye to colour it: two cables of different colours lying side by side do not join, so the cables of two computers can run beside each other, and an undyed cable joins every colour. A cable plugs into a block only on a face that takes it:
+
+Table: Where the cable plugs in
+
+| Block | Faces that take the cable |
+| --- | --- |
+| Personal Computer | Every face |
+| Hub | Every face, cables of every era |
+| Monitor | The middle of its back, behind its glass |
+| Drive, Dock Station, printer, scanner, speaker | The middle of its back |
+| Redstone Interface | The middle of its back, which faces you as you place it |
+
+A device turns its front to you as you place it, so its back faces away from you. Some computers take the cable on their back alone. Lay a cable against a face that does not take it, and the game tells you which face does.
+
+When a device finds its computer, the line over your hotbar says so: the device, the computer, where the computer stands, and how many blocks of cable lie between them, or that the device stands against it. A device loses its link the moment you cut its cable, and finds its computer again once you lay the cable back.
 
 Each kind of port takes its own kind of device. A drive, a printer, a Redstone Interface or a hub takes a device port. A monitor takes a video output of a graphics card. A speaker takes an audio output, and each audio output drives two speakers. The number of ports depends on the era of the board and of the card.
 
@@ -66,6 +87,35 @@ A cable after a hub reaches as far again as the cable before it, and a hub can h
 
 The Device Manager, the Frames tool that lists the hardware, shows what is on every port ([](jsc:device_manager)).
 
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_peripheral_cable
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_peripheral_cable
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_peripheral_cable
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:peripheral_cable
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_peripheral_cable
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The device is not seen.
@@ -73,5 +123,11 @@ The Device Manager, the Frames tool that lists the hardware, shows what is on ev
 
 > [!PROBLEM] A monitor joined through a hub stays dark.
 > Screens and speakers do not pass through a hub. Join them to the computer.
+
+> [!PROBLEM] The game says the block "does not take this cable on this side".
+> Lay the cable against the face the message names: the back of a device or of a monitor, and the back of a computer that takes the cable there alone.
+
+> [!PROBLEM] Two cables lie side by side and do not join.
+> Cables of different eras never join, and neither do two cables dyed different colours. Lay the whole run in one era's cable, in one colour or undyed. For a device that passes through a hub, a Hub between the two cables joins them, since it takes the cable of every era on every face.
 
 > [!SEE] jsc:monitors, jsc:drives, jsc:device_manager

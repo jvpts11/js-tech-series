@@ -261,6 +261,16 @@ final class BodyScope {
         }
     }
 
+    /**
+     * Says so when {@code named} would hold a struct with an array inside it as a value of its own: the new Σ keeps
+     * such a struct only in raw memory, where its arrays have their room.
+     */
+    void refuseArrayInAValue(final ITypeSymbol type, final String named, final int line, final int column) {
+        if (this.declarations().layout().holdsArray(type)) {
+            this.report(line, column, SigmaError.ARRAY_IN_A_VALUE, named);
+        }
+    }
+
     /** Stops anything being reported until {@link #speakAgain}, for a look-ahead that may be thrown away. */
     void hush() {
         this.quiet++;

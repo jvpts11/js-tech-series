@@ -38,21 +38,18 @@ class Hello {
 }
 ```
 
-O mesmo programa em Sigma fica assim. O Sigma imprime com printf, e você mesmo termina o texto com uma quebra de linha, escrita como uma barra invertida seguida de n.
+O mesmo programa em Sigma fica assim. O Sigma é escrito em funções: o programa é uma função chamada main no topo do arquivo, ele imprime com printf, e você mesmo termina o texto com uma quebra de linha, escrita como uma barra invertida seguida de n. A linha use standard; traz a biblioteca.
 
 ```sg Hello.sg
-using Standard.*;
+use standard;
 
-namespace Hello;
-
-class Hello {
-    static void Main() {
-        printf("Hello from Hello\n");
-    }
+int main(void) {
+    printf("Hello from Hello\n");
+    return 0;
 }
 ```
 
-Um programa precisa de exatamente um ponto de início: uma classe que implemente IScript, ou uma classe com um Main estático. Um Main é estático, retorna void ou int, e não recebe nada ou recebe os argumentos como um array de strings. Cada linha using traz uma biblioteca para o programa, para que os seus nomes possam ser escritos de forma curta.
+Um programa precisa de exatamente um ponto de início. No Sigma# é uma classe que implemente IScript, ou uma classe com um Main estático. Um Main é estático, retorna void ou int, e não recebe nada ou recebe os argumentos como um array de strings. No Sigma é uma função chamada main, ou as funções on_init e on_tick de um programa que fica no ar ([](jsc:sigma_entry_points)). Cada linha using, ou linha use no Sigma, traz uma biblioteca para o programa, para que os seus nomes possam ser escritos de forma curta.
 
 > [!DEFINE] Main
 > O método onde um programa de console começa.
@@ -78,6 +75,9 @@ O programa imprime Hello from Hello, e desaparece quando o Main retorna. A compi
 
 > [!PROBLEM] Aparece "um programa precisa de exatamente um ponto de início", com a quantidade de inícios encontrados.
 > Mantenha uma única classe com um Main estático, ou uma única classe que implemente IScript, e remova as outras.
+
+> [!PROBLEM] No Sigma, aparece "um programa começa em um main, ou em on_init e on_tick em um arquivo".
+> Mantenha uma única função chamada main no programa, ou escreva on_init e on_tick em um dos seus arquivos.
 
 > [!PROBLEM] A compilação imprime um erro que indica um arquivo e um ponto dentro dele, como hello.sgs(3,5): linha 3, quinto caractere.
 > Leia o erro, corrija a linha que ele indica e compile de novo ([](jsc:sigma_errors)).

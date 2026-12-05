@@ -28,6 +28,8 @@ Uma Operação cronometrada não termina na hora. Um SELECT primeiro leva um mom
 
 Algumas Operações se concluem de imediato, na hora: a manutenção dos índices (ANALYZE, REINDEX e VACUUM), LOCK, UNLOCK e DROP.
 
+Duas Operações nunca são digitadas: FETCH e STORE, que a rede inicia sozinha para trazer itens de uma rede federada para um pedido, ou para guardar nela o seu excedente ([](jsc:wan_gateways)).
+
 As Operações precisam de um Mainframe. Todo computador da rede é ligado por cabo de dados a um Mainframe, que executa o trabalho e mantém a lista do que está rodando ([](jsc:what_a_network_is)).
 
 ## Se algo der errado

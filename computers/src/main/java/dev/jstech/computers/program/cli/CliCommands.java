@@ -70,6 +70,8 @@ public final class CliCommands {
         commands.add(new ScreenfetchCommand());
         // So is netsh a Frames tool, from XP on, and no MC-DOS one.
         commands.add(new NetshCommand());
+        // And hostname, which every Frames edition answers with the computer's name.
+        commands.add(new PosixSystemCommands.Hostname());
         return commands;
     }
 

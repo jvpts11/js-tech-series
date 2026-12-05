@@ -110,7 +110,7 @@ public final class MediaLibrary {
         if (os == null) {
             return List.of();
         }
-        final String folder = SystemLayout.musicDirFor(os, OsRegistry.getKernel(os.kernelId()));
+        final String folder = SystemLayout.musicDirFor(os, OsRegistry.kernelOf(os));
         final List<Song> out = new ArrayList<>();
         for (final String path : SongFiles.under(level, computer, folder)) {
             if (out.size() == MOST_SONGS) {
@@ -134,7 +134,7 @@ public final class MediaLibrary {
         if (os == null) {
             return List.of();
         }
-        final String pictures = SystemLayout.picturesDirFor(os, OsRegistry.getKernel(os.kernelId()));
+        final String pictures = SystemLayout.picturesDirFor(os, OsRegistry.kernelOf(os));
         final List<Sequence> out = new ArrayList<>();
         final Sequence own = sequence(level, computer, pictures);
         if (!own.frames().isEmpty()) {

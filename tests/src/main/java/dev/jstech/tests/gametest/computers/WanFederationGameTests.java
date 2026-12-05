@@ -358,6 +358,74 @@ public final class WanFederationGameTests {
                 .thenSucceed();
     }
 
+    /* A MOVE to a network with no room is refused before anything leaves, and says so with the names. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void moveToAFullNetwork_isRefusedAndTakesNothing(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final ServerRackBlockEntity nearRack = nearRack(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.SEND, true));
+        final ServerRackBlockEntity farRack = farRack(helper);
+        line(helper);
+        final ServerCliComputer cli = new ServerCliComputer(near, helper.getLevel());
+        final CliShell shell = CliCommands.newShell(60);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> {
+                    nearRack.getServerStorage(0).insert(Items.COBBLESTONE, 64);
+                    fill(farRack);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(near.networkIndex().available(COBBLE) == 64, "stocked"))
+                .thenExecute(() -> {
+                    final String said = text(shell.run("iql MOVE ALL minecraft:cobblestone TO NETWORK '"
+                            + ShortId.of(far.networkUuid().asString()) + "'", cli));
+                    helper.assertTrue(said.contains("Refused") && said.contains("has no room for Cobblestone"),
+                            "refused, naming what has no room; got " + said);
+                })
+                .thenExecuteAfter(SETTLE, () -> helper.assertTrue(near.networkIndex().available(COBBLE) == 64
+                        && far.networkIndex().available(COBBLE) == 0, "and the 64 never left"))
+                .thenSucceed();
+    }
+
+    /*
+     * A far network with room for half of what is sent takes half, and the other half never leaves: nothing is taken
+     * out for room the far side does not have (the 12,000 cobblestone lost on 4 Dec), and the send says it was partial.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void farNetworkWithRoomForHalf_takesHalfAndTheRestStays(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final ServerRackBlockEntity nearRack = nearRack(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT).with(WanRight.SEND, true));
+        final ServerRackBlockEntity farRack = farRack(helper);
+        line(helper);
+        final FederatedOperation[] op = new FederatedOperation[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> {
+                    nearRack.getServerStorage(0).insert(Items.COBBLESTONE, 64);
+                    fill(farRack);
+                    farRack.getServerStorage(0).extract(Items.STONE, 32);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(near.networkIndex().available(COBBLE) == 64
+                        && FederatedOperation.roomFor(helper.getLevel(), far, COBBLE) == 32,
+                        "stocked, with room for 32 over there"))
+                .thenExecute(() -> op[0] = near.submitFederated(FederatedOperation.sendStored(helper.getLevel(),
+                        path(helper, near, far), COBBLE, 64), OperationPriority.DEFAULT))
+                .thenWaitUntil(() -> helper.assertTrue(op[0].isDone(), "the send settles"))
+                .thenExecute(() -> helper.assertTrue(
+                        op[0].toRecord().status() == OperationStatus.COMPLETED_PARTIAL.id(),
+                        "half went, and it says so; " + op[0].note()))
+                .thenWaitUntil(() -> helper.assertTrue(near.networkIndex().available(COBBLE) == 32
+                        && far.networkIndex().available(COBBLE) == 32, "32 went over and 32 stayed home; here "
+                        + near.networkIndex().available(COBBLE) + ", there " + far.networkIndex().available(COBBLE)))
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void portOff_borderLinkStillShowsTheFarEndAndWhatTheLineDid(final GameTestHelper helper) {
         nearMainframe(helper);
@@ -433,6 +501,13 @@ public final class WanFederationGameTests {
                             "and lists the port up, federating; got " + listed);
                 })
                 .thenSucceed();
+    }
+
+    /* Fills a rack's first server with stone until it takes no more: a network with no room. */
+    private static void fill(final ServerRackBlockEntity rack) {
+        for (int i = 0; i < 10_000 && rack.getServerStorage(0).insert(Items.STONE, 1_000_000) > 0; i++) {
+            // keeps writing until the server is full
+        }
     }
 
     private static String text(final CliShell.Response response) {

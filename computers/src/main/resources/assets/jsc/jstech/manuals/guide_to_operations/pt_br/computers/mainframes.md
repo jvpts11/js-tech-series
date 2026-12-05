@@ -2,6 +2,7 @@
 section: computers
 order: 52
 icon: jsc:mainframe
+shows: [jsc:mainframe]
 covers_family: jsc:mainframes
 ---
 # Mainframes
@@ -16,6 +17,8 @@ Um Mainframe é grande: três blocos de largura, dois de altura e dois de profun
 O Mainframe aceita uma placa-mãe MTX da sua própria era. Há um Mainframe para cada era: o Mainframe (Standard), e os Mainframes Vintage, Legacy, Transition e Advanced.
 
 Um Mainframe só executa a rede com um sistema em um dos seus discos, como o MC-NET ([](jsc:mc_net)). Instale-o como em qualquer computador ([](jsc:installing)); até lá, o Mainframe segura toda Operação que recebe. Da era Standard em diante, o backbone é de fibra, e o Mainframe só aceita fibra enquanto uma Placa de Rede Óptica está em um dos seus slots de placa ([](jsc:expansion_cards)).
+
+Todo bloco do gabinete aceita o que o Mainframe precisa, em qualquer face. Leve energia a ele com qualquer cabo que traga energia, e a fonte de alimentação dele a recebe ([](jsc:power_supplies)). Ligue o monitor dele com um Cabo Periférico, ou encoste o monitor bem no gabinete ([](jsc:monitors)). O cabo backbone da era dele, ou de uma era mais antiga, o liga aos roteadores e aos racks ([](jsc:first_network)). Ele não aceita cabo de acesso: leve os cabos de acesso dos seus computadores até um roteador, e o backbone do roteador até o Mainframe.
 
 ```table
 {"caption": "O que um Mainframe guarda", "rows": [[{"words": "Placa-mãe"}, {"literal": "1 MTX"}], [{"words": "Processadores"}, {"literal": "up to 4"}], [{"words": "Memória"}, {"literal": "up to 8"}], [{"words": "Placas de vídeo"}, {"literal": "up to 6"}], [{"words": "Discos"}, {"literal": "up to 4"}], [{"words": "Fonte de alimentação"}, {"literal": "1"}], [{"words": "Slots de armazenamento"}, {"literal": "up to 27"}]]}
@@ -66,6 +69,35 @@ Uma reserva assume uma rede que não tem proprietário. Depois de 3 segundos, ou
 
 Se você quebrar um Mainframe, ele deixa cair o Mainframe da sua própria era, e os itens do seu inventário se espalham. Se ele era o último Mainframe da sua rede, a rede fica órfã, não é apagada, então o seu armazenamento sobrevive ([](jsc:network_identity)).
 
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_mainframe
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_mainframe
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_mainframe
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:mainframe
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_mainframe
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O Mainframe não se forma.
@@ -85,5 +117,11 @@ Se você quebrar um Mainframe, ele deixa cair o Mainframe da sua própria era, e
 
 > [!PROBLEM] O chat informa um conflito de rede: dois Mainframes compartilham uma mesma rede.
 > Mantenha um Mainframe em cada rede, e separe os cabos entre elas.
+
+> [!PROBLEM] O cabo de acesso de um computador não se liga ao Mainframe.
+> O Mainframe só aceita o backbone. Leve o cabo de acesso até um roteador, e o backbone do roteador até o Mainframe ([](jsc:routers)).
+
+> [!PROBLEM] O Mainframe não liga quando você clica no botão de energia.
+> Nenhuma energia chega a ele, ou a montagem dele não está completa. Leve um cabo que traga energia a qualquer bloco do gabinete ([](jsc:power_supplies)), e veja na tela de montagem o que falta.
 
 > [!SEE] jsc:states_and_queues, jsc:failover

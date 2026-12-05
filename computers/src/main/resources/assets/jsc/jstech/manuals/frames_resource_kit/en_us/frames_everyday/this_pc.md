@@ -6,6 +6,14 @@ order: 219
 
 This PC is the window that shows the machine itself: its name, its disks, the drives linked to it, the hardware seated in it and the programs installed on it. Open it when you want to know what the computer holds. On Frames 7 the same window is called Computer.
 
+## On the Frames
+
+On the Frames, This PC on the desktop opens File Explorer on its This PC place ([](jsc:file_explorer)), which lists your disks and drives. The machine's facts are not there. They are in Settings, under System: the computer's name, its board, processor, memory, graphics, power supply and linked peripherals, then the edition of the system and whether the build comes up. On Frames XP and Frames 95 the same facts are in System Properties ([](jsc:system_properties)).
+
+To rename the machine on the Frames, type the new name in the Computer name field of Settings > System and press [[Enter]]. The field takes 24 characters at most. To rename a disk, right-click its drive in This PC and choose Rename. On Frames 10 the Computer tab of the ribbon has a Rename button too.
+
+The rest of this page describes This PC on the other desktops.
+
 ## The card at the top
 
 The top of the window is a card for the machine. It shows the machine's name, its kind, its era, its system and whether it is on a network. A machine with no system says "No system installed".

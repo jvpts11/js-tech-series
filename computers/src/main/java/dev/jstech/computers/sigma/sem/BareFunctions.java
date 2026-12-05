@@ -9,6 +9,7 @@ package dev.jstech.computers.sigma.sem;
 
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.SigmaVersions;
+import dev.jstech.computers.sigma.parse.CParser;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -76,7 +77,18 @@ public final class BareFunctions {
          * The text handed second, joined onto what the variable handed first holds: {@code strcat(ref d, s)} is
          * {@code d = d + s}.
          */
-        JOINED_ONTO
+        JOINED_ONTO,
+        /**
+         * The new Σ's sprintf: the format read while the program is compiled, as printf's, and the text it comes to
+         * written into the characters handed first: {@code sprintf(buf, "%d", n)} is
+         * {@code Memory.WriteText(buf,} the text {@code )}.
+         */
+        FORMATTED_INTO,
+        /**
+         * The network's stock written into an array of the player's own struct, by the names of its fields:
+         * {@code bus_items(list, 64)} fills each one's {@code name} and {@code amount}.
+         */
+        STOCK_INTO
     }
 
     /**
@@ -170,6 +182,10 @@ public final class BareFunctions {
     private static final String VOID_POINTER = "void*";
 
     private static final Map<String, Function> TABLE = new LinkedHashMap<>();
+    /** The new Σ's own, by name, each in place of the shared one of that name. */
+    private static final Map<String, Function> C_TABLE = new LinkedHashMap<>();
+    /** The new Σ's text: characters in memory up to a zero. */
+    private static final String CHAR_POINTER = "char*";
 
     static {
         add(new Function("printf", List.of(form("void", "string format", MORE)), Shape.PRINTED, "Console", "Print",
@@ -253,6 +269,40 @@ public final class BareFunctions {
         memory("memcpy", "Copy", form("void", "void* dest", "void* src", "long size"));
         memory("memset", "Fill", form("void", "void* block", "int value", "long size"));
         memory("memcmp", "Compare", form("int", "void* a", "void* b", "long size"));
+        // The new Σ's text, characters in memory: the calls that write it write there (computers/docs/SIGMA.md).
+        sigma("strcpy", "TextCopy", Shape.SAME_VALUES, form(CHAR_POINTER, "char* dest", "char* src"));
+        sigma("strncpy", "TextCopyN", Shape.SAME_VALUES, form(CHAR_POINTER, "char* dest", "char* src", "int n"));
+        sigma("strcat", "TextJoin", Shape.SAME_VALUES, form(CHAR_POINTER, "char* dest", "char* src"));
+        sigma("strlen", "TextLength", Shape.SAME_VALUES, form("int", "char* s"));
+        sigma("strstr", "TextFind", Shape.SAME_VALUES, form(CHAR_POINTER, "char* haystack", "char* needle"));
+        sigma("sprintf", "WriteText", Shape.FORMATTED_INTO, form("int", "char* dest", "string format", MORE));
+        sigma("bus_items", "PutStock", Shape.STOCK_INTO, form("int", "void* list", "int most"));
+        sigma("fgets", "ReadLineInto", Shape.SAME_VALUES, form(CHAR_POINTER, "char* s", "int n", FILE_VALUE));
+        sigma(CParser.COPY_TEXT, "CopyText", Shape.SAME_VALUES,
+                form("void", "char* into", "string text", "long room"));
+        // Why the last call of the library that answered no did so, as C's strerror(errno) says it.
+        C_TABLE.put("last_error", new Function("last_error", List.of(form("string")), Shape.SAME_VALUES, "Program",
+                "LastError", 0, SigmaVersions.FIRST, Set.of(LanguageLevel.SIGMA)));
+        // The machine's hardware, which the parts of a system of the player's own reach with use kernel.
+        kernel("inb", "In", form("int", "int port"));
+        kernel("outb", "Out", form("void", "int port", "int value"));
+        kernel("tty_push", "TtyPush", form("void", "char c"));
+        kernel("mem_kb", "MemoryKb", form("long"));
+        kernel("disk_mb", "DiskMb", form("long"));
+        kernel("disk_label", "DiskLabel", form("string"));
+        kernel("net_name", "NetName", form("string"));
+        kernel("task_count", "TaskCount", form("int"));
+        kernel("task_pid", "TaskPid", form("int", "int i"));
+        kernel("spawn", "Spawn", form("int", "string path"));
+        kernel("focus", "Focus", form("void", "int pid"));
+        kernel("sys", "Syscall", form("int", "int n", "int a", "int b", "int c"));
+        kernel("boot_done", "BootDone", form("void"));
+    }
+
+    /* One of the kernel library's, a call of the machine's hardware. */
+    private static void kernel(final String name, final String member, final Form form) {
+        C_TABLE.put(name, new Function(name, List.of(form), Shape.SAME_VALUES, "Hardware", member, 0,
+                SigmaVersions.FIRST, Set.of(LanguageLevel.SIGMA)));
     }
 
     private BareFunctions() {
@@ -298,8 +348,46 @@ public final class BareFunctions {
         add(new Function(name, List.of(form), Shape.SAME_VALUES, "Memory", member, 0, POINTERS, BOTH));
     }
 
+    /*
+     * One the new Σ has its own way, in place of the one of that name the old Σ and Σ# share: text in the new Σ is
+     * characters in memory, so a call that writes text writes it there.
+     */
+    private static void sigma(final String name, final String member, final Shape shape, final Form form) {
+        C_TABLE.put(name, new Function(name, List.of(form), shape, "Memory", member, 0, SigmaVersions.FIRST,
+                Set.of(LanguageLevel.SIGMA)));
+    }
+
     private static void add(final Function function) {
         TABLE.put(function.name(), function);
+    }
+
+    /**
+     * The one of them called {@code name} in that language: the new Σ's own where it has one, else the one the
+     * languages share; null when none is.
+     */
+    public static Function named(final String name, final LanguageLevel level) {
+        final Function own = level == LanguageLevel.SIGMA ? C_TABLE.get(name) : null;
+        return own != null ? own : TABLE.get(name);
+    }
+
+    /** The new Σ's own one called {@code name}, or null when it has none of its own. */
+    public static Function ownOf(final String name) {
+        return C_TABLE.get(name);
+    }
+
+    /**
+     * The new Σ's own ones whose names begin with {@code prefix}, ignoring case, leaving out those only the compiler
+     * writes.
+     */
+    public static List<Function> ownStartingWith(final String prefix) {
+        final List<Function> found = new ArrayList<>();
+        for (final Function function : C_TABLE.values()) {
+            if (!function.name().startsWith("__")
+                    && function.name().regionMatches(true, 0, prefix, 0, prefix.length())) {
+                found.add(function);
+            }
+        }
+        return found;
     }
 
     private static Form form(final String gives, final String... takes) {

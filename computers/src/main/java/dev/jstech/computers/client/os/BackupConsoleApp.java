@@ -170,6 +170,10 @@ public final class BackupConsoleApp implements IDesktopApp {
     private static final int DEFAULT_PARTS = BackupPart.mask(EnumSet.complementOf(EnumSet.of(BackupPart.IMAGES,
             BackupPart.WALLETS)));
     private static final int DEFAULT_HOUR = 2;
+    /* How tall Restore's lists grow before they scroll: the backups alone, beside a backup's detail, its images. */
+    private static final int MOST_BACKUP_ROWS = 12;
+    private static final int MOST_BACKUP_ROWS_WITH_DETAIL = 6;
+    private static final int MOST_IMAGE_ROWS = 4;
     private static final int JOBS = 0;
     private static final int BACK_UP = 1;
     private static final int RESTORE = 2;
@@ -230,8 +234,13 @@ public final class BackupConsoleApp implements IDesktopApp {
                     () -> (parts & bit) != 0, () -> parts ^= bit)));
             partDetails.put(part, root.add(new Label(() -> partDetail(part), Label.Tone.DIM)));
         }
-        itemsNote = root.add(new Label(GameText.resolve(BackupConsoleTexts.ITEMS_NOTE), Label.Tone.DIM)
-                );
+        /*
+         * The note under the parts says why Create stays greyed while the name is one a job cannot have, since a name
+         * refused with no word said looks like a broken button.
+         */
+        itemsNote = root.add(new Label(() -> GameText.resolve(nameRefused() ? BackupConsoleTexts.NAME_RULE
+                : BackupConsoleTexts.ITEMS_NOTE), Label.Tone.DIM)
+                .setTone(() -> nameRefused() ? Label.Tone.ACCENT : Label.Tone.DIM));
         whereHeading = root.add(new Label(GameText.resolve(BackupConsoleTexts.WHERE_HEADING)).setScale(HEADING));
         toLibrary = root.add(new Option(this::libraryOption, () -> whereKind == 0, () -> whereKind = 0));
         toDrive = root.add(new Option(this::driveOption, () -> whereKind == 1, () -> whereKind = 1));
@@ -673,7 +682,11 @@ public final class BackupConsoleApp implements IDesktopApp {
         };
         final String now = drive.tape() < 0 ? GameText.resolve(BackupConsoleTexts.DRIVE_IDLE)
                 : GameText.resolve(BackupConsoleTexts.DRIVE_BUSY.with(drive.tape() + 1, GameText.resolve(doing)));
-        return GameText.resolve(BackupConsoleTexts.TAPES_INTRO.with(rackRow(tapes.name()))) + " " + now;
+        // A backup larger than a tape: which of its tapes the drive is on, and how much of it the full ones hold.
+        final String spanning = drive.restoring() || drive.parts() <= 1 ? ""
+                : " " + GameText.resolve(BackupConsoleTexts.SPANNING.with(drive.job(), drive.part(), drive.parts(),
+                        DiskSpec.sizeLabel(drive.writtenMb()), DiskSpec.sizeLabel(drive.sizeMb())));
+        return GameText.resolve(BackupConsoleTexts.TAPES_INTRO.with(rackRow(tapes.name()))) + " " + now + spanning;
     }
 
     /* What a part is called in the Back up tab's list. */
@@ -700,6 +713,12 @@ public final class BackupConsoleApp implements IDesktopApp {
             case IMAGES -> BackupConsoleTexts.PART_IMAGES;
             case WALLETS -> BackupConsoleTexts.PART_WALLETS;
         };
+    }
+
+    /* Whether something is typed as the job's name that no job may have. */
+    private boolean nameRefused() {
+        final String typed = nameField.edit().strip();
+        return !typed.isEmpty() && !BackupJob.validName(typed);
     }
 
     private String partDetail(final BackupPart part) {
@@ -1211,7 +1230,9 @@ public final class BackupConsoleApp implements IDesktopApp {
         backupColumns.setVisible(true);
         backupColumns.setBounds(px, top, pw, HEADER_H);
         backupColumns.setColumnX(TabbedWindowLook.columns(px, pw, 21, 37, 68));
-        final int listRows = chosenBackup() == null ? 8 : 4;
+        // Each list as tall as what it shows, up to a share of the tab, so every backup is seen without a scroll.
+        final int listRows = Math.max(1, Math.min(backups().size(), chosenBackup() == null ? MOST_BACKUP_ROWS
+                : MOST_BACKUP_ROWS_WITH_DETAIL));
         backupList.setVisible(!backups().isEmpty());
         backupList.setBounds(px, top + HEADER_H, pw, ROW_H * listRows);
         noBackups.setVisible(backups().isEmpty());
@@ -1228,7 +1249,7 @@ public final class BackupConsoleApp implements IDesktopApp {
             alsoLine.setBounds(px, ry, pw, TEXT_H);
             ry += alsoLine.visible() ? LINE_H : 0;
             if (!imagesOfChosen().isEmpty()) {
-                final int rows = Math.min(imagesOfChosen().size(), items ? 1 : 3);
+                final int rows = Math.min(imagesOfChosen().size(), MOST_IMAGE_ROWS);
                 imageList.setVisible(true);
                 imageList.setBounds(px, ry, pw, ROW_H * rows);
                 ry += ROW_H * rows;
@@ -1334,8 +1355,12 @@ public final class BackupConsoleApp implements IDesktopApp {
                               final int index, final int x, final int y, final int w, final int h,
                               final boolean hovered, final boolean selectedRow) {
         ctx.skin().listRow(g, x + 2, y, w - 4, h, hovered, held.id().equals(chosen));
-        final String on = held.onTape() ? GameText.resolve(BackupConsoleTexts.ON_TAPE.with(held.tape() + 1))
-                : GameText.resolve(BackupConsoleTexts.DRIVE_OF.with(held.machine(), driveLetter(held.drive())));
+        // A backup larger than a tape is on its first tape through its last.
+        final String on = !held.onTape()
+                ? GameText.resolve(BackupConsoleTexts.DRIVE_OF.with(held.machine(), driveLetter(held.drive())))
+                : held.lastTape() >= 0 ? GameText.resolve(BackupConsoleTexts.ON_TAPES.with(held.tape() + 1,
+                        held.lastTape() + 1))
+                : GameText.resolve(BackupConsoleTexts.ON_TAPE.with(held.tape() + 1));
         cells(g, ctx, backupColumns, y, List.of(dayClock(held.clock()), held.job(), on,
                 DiskSpec.sizeLabel(held.sizeMb())), x + w - PAD);
     }
@@ -1365,13 +1390,18 @@ public final class BackupConsoleApp implements IDesktopApp {
                             final boolean hovered, final boolean selectedRow) {
         ctx.skin().listRow(g, x + 2, y, w - 4, h, hovered, selectedRow);
         final BackupStatePayload.Tapes tapes = tapes();
+        // A tape filled to the end says so; the last backup on it says which part it is of one spanning tapes.
+        final String used = tape.usedMb() == 0L ? "0" : tape.usedMb() >= tapes.capacityMb()
+                ? GameText.resolve(BackupConsoleTexts.TAPE_FULL.with(DiskSpec.sizeLabel(tape.usedMb())))
+                : DiskSpec.sizeLabel(tape.usedMb());
+        final String last = tape.lastClock() < 0L ? GameText.resolve(BackupConsoleTexts.NEVER)
+                : tape.lastParts() > 1 ? GameText.resolve(BackupConsoleTexts.PART_OF.with(dayClock(tape.lastClock()),
+                        tape.lastPart(), tape.lastParts()))
+                : dayClock(tape.lastClock());
         cells(g, ctx, tapeColumns, y, List.of(Integer.toString(tape.slot() + 1),
                 tape.label().isEmpty() ? GameText.resolve(BackupConsoleTexts.BLANK) : tape.label(),
                 GameText.resolve(BackupConsoleTexts.FORMAT.with(tapes.format(), DiskSpec.sizeLabel(
-                        tapes.capacityMb()))),
-                tape.usedMb() == 0L ? "0" : DiskSpec.sizeLabel(tape.usedMb()),
-                tape.lastClock() < 0L ? GameText.resolve(BackupConsoleTexts.NEVER) : dayClock(tape.lastClock())),
-                x + w - PAD);
+                        tapes.capacityMb()))), used, last), x + w - PAD);
     }
 
     /* A row's cells, each clipped to the room before the next column. */

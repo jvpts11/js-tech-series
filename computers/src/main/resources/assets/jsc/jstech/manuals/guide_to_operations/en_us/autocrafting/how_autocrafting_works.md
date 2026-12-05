@@ -50,9 +50,27 @@ Table: The steps of a craft
 
 The network needs two things before any of it works: a running Mainframe with an operating system, and the recipes held in a card or in an interface. A machine works with the network when it offers item, fluid and chemical access, whatever mod it comes from.
 
+## Setting up autocrafting
+
+1. Make sure your network has a running Mainframe with an operating system ([](jsc:mainframes)).
+2. Build a Crafting Computer. Right-click its case to open the assembly screen, and put a Crafting Card in an expansion slot ([](jsc:assembly_screen)).
+3. Join the Crafting Computer to a router of your network with the access cable of its era, at the back of its case, as you join a Personal Computer ([](jsc:first_network)). Bring it energy as you bring it to a Personal Computer, and switch it on.
+4. Lay Crafting Cable from the Crafting Computer to your machines. The Crafting Computer takes it on any face, and its wire has a lane of its own, so it can share a block with your data cable ([](jsc:data_cable_colours)).
+5. On that cable, put a Crafting Interface against each machine, and a Crafting Receiving Bus against the machine's output ([](jsc:crafting_interfaces)).
+6. Write your patterns in the Pattern Studio, and load them into the Crafting Computer ([](jsc:pattern_studio)).
+7. Ask for a craft ([](jsc:asking_for_a_craft)).
+
+Several Crafting Computers can touch one crafting cable. Their cards then drive its interfaces between them, in the order the cable reaches them. A Repeater carries the crafting cable on, as it carries the data lines. The computers follow the crafting cable for up to 1,024 cable blocks, and a machine further along is out of their reach.
+
 ## If something goes wrong
 
 > [!PROBLEM] The plan says "nothing on the network knows how to make", and then the item's name.
 > No pattern for that item is on the network. Add one, and load it into a card or an interface ([](jsc:patterns)).
+
+> [!PROBLEM] No craft starts at all.
+> Your Mainframe must be running with an operating system, and a Crafting Computer must be on your network, switched on, with a Crafting Card in it ([](jsc:when_a_craft_goes_wrong)).
+
+> [!PROBLEM] Machines far along the crafting cable are never used.
+> The computers follow the crafting cable for up to 1,024 cable blocks. Shorten the run: bring those machines and the Crafting Computer closer together.
 
 > [!SEE] jsc:crafting_computers, jsc:crafting_interfaces, jsc:pattern_encoders, jsc:asking_for_a_craft

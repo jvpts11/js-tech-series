@@ -12,7 +12,9 @@ O Mirror é um serviço do Mainframe. Ele precisa de 64 megabytes (MB) de disco 
 1. Ligue o Mainframe.
 2. Digite mirror install no terminal do Mainframe.
 3. Conecte os outros computadores à rede deste Mainframe.
-4. Instale um pacote do Mirror com o gerenciador de pacotes do seu sistema.
+4. Instale um pacote do Mirror com o gerenciador de pacotes do seu sistema ([](jsc:programs)).
+
+Você digita o comando mirror num prompt do próprio Mainframe, em qualquer um dos sistemas dele; outro computador da rede não o aceita.
 
 Table: Os comandos do Mirror
 
@@ -39,3 +41,6 @@ Você publica um pacote seu com o comando sgpack. Compile-o primeiro com sgpack 
 
 > [!PROBLEM] isto não é um package
 > Faça a compilação do pacote com sgpack build primeiro.
+
+> [!PROBLEM] o Mirror já está instalado
+> Não há nada de errado: o Mainframe já o tem. Digite mirror status para ver se ele está servindo, e ligue o Mainframe se ele disser que o Mainframe está desligado.

@@ -13,6 +13,8 @@ import dev.jstech.computers.vm.program.IWorldCall;
 import dev.jstech.computers.vm.program.OpenFile;
 import dev.jstech.computers.vm.program.Values;
 import dev.jstech.computers.vm.system.MemberId;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
 import java.util.Map;
 
 /**
@@ -21,9 +23,20 @@ import java.util.Map;
  * <p>Nothing here is free: a disk is slower than adding two numbers, and what each call costs is declared beside it. A
  * read or a write also says how many bytes it moved, since a large file costs more to move than a small one.
  */
+@TextHolder
 final class FileCalls {
 
     private static final String STRING = "string";
+    /* Why a call on files answered no, which a program in the new Σ reads back with last_error(). */
+    private static final TextKey NO_MODE = TextKey.of("jsc.vm.files.no_mode",
+            "'%s' is no mode fopen knows: use r, w, a, r+, w+ or a+");
+    private static final TextKey NO_PATH = TextKey.of("jsc.vm.files.no_path", "no file was named");
+    private static final TextKey TOO_MANY = TextKey.of("jsc.vm.files.too_many",
+            "the program has %s files open, as many as the machine allows");
+    private static final TextKey NOT_WRITTEN = TextKey.of("jsc.vm.files.not_written", "%s could not be written");
+    private static final TextKey NOT_DELETED = TextKey.of("jsc.vm.files.not_deleted", "%s could not be deleted");
+    private static final TextKey NOT_MADE = TextKey.of("jsc.vm.files.not_made", "the folder %s could not be made");
+    private static final TextKey NOT_MOVED = TextKey.of("jsc.vm.files.not_moved", "%s could not be moved");
 
     private FileCalls() {
     }
@@ -53,27 +66,37 @@ final class FileCalls {
         file(bindings, "Write", (files, call, target, arguments, line) -> {
             final String text = text(arguments);
             call.moved(FileService.bytesOf(text));
-            return files.write(path(arguments), text);
+            return said(call, files.write(path(arguments), text), NOT_WRITTEN, path(arguments));
         }, STRING, STRING);
         file(bindings, "Append", (files, call, target, arguments, line) -> {
             // Only what is added is moved: the file is added to where it ends, not read and written again.
             final String text = text(arguments);
             call.moved(FileService.bytesOf(text));
-            return files.append(path(arguments), text);
+            return said(call, files.append(path(arguments), text), NOT_WRITTEN, path(arguments));
         }, STRING, STRING);
-        file(bindings, "Delete", (files, call, target, arguments, line) -> files.delete(path(arguments)), STRING);
-        file(bindings, "MkDir", (files, call, target, arguments, line) -> files.makeFolder(path(arguments)), STRING);
+        file(bindings, "Delete", (files, call, target, arguments, line) ->
+                said(call, files.delete(path(arguments)), NOT_DELETED, path(arguments)), STRING);
+        file(bindings, "MkDir", (files, call, target, arguments, line) ->
+                said(call, files.makeFolder(path(arguments)), NOT_MADE, path(arguments)), STRING);
         file(bindings, "List", (files, call, target, arguments, line) -> {
             final Values.ListValue names = new Values.ListValue();
             names.items().addAll(files.list(path(arguments)));
             call.rows(names.items().size());
             return names;
         }, STRING);
-        file(bindings, "Move", (files, call, target, arguments, line) -> files.move(path(arguments), text(arguments)),
-                STRING, STRING);
+        file(bindings, "Move", (files, call, target, arguments, line) ->
+                said(call, files.move(path(arguments), text(arguments)), NOT_MOVED, path(arguments)), STRING, STRING);
         file(bindings, "Open", FileCalls::open, STRING, STRING);
         MachineCalls.bind(bindings, MachineServices::files, OpenFile.TYPE, "Close", FileCalls::close);
         directory(bindings);
+    }
+
+    /* What a call answered, with why it answered no told to the program when it did. */
+    private static boolean said(final IWorldCall call, final boolean done, final TextKey why, final String path) {
+        if (!done) {
+            call.failed(why.with(path).english());
+        }
+        return done;
     }
 
     /* The machine's folders, read from the same listing File.List gives, where a folder's name ends with a slash. */
@@ -114,7 +137,16 @@ final class FileCalls {
         final String path = path(arguments);
         final String mode = OpenFile.mode(text(arguments));
         // A machine holds a program to so many files open at once, and fopen says no to one more, as C's does.
-        if (mode == null || path.isBlank() || call.openFiles() >= files.openFileLimit()) {
+        if (mode == null) {
+            call.failed(NO_MODE.with(text(arguments)).english());
+            return null;
+        }
+        if (path.isBlank()) {
+            call.failed(NO_PATH.text().english());
+            return null;
+        }
+        if (call.openFiles() >= files.openFileLimit()) {
+            call.failed(TOO_MANY.with(call.openFiles()).english());
             return null;
         }
         String held = "";
@@ -123,6 +155,7 @@ final class FileCalls {
             if (read.ok()) {
                 held = read.message().english();
             } else if (OpenFile.needsFile(mode)) {
+                call.failed(read.message().english());
                 return null;
             }
         }

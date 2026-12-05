@@ -38,6 +38,15 @@ final class DrivePaths {
      */
     static String letterOf(final boolean posix, final List<DiskFilesPayload.WireVolume> volumes,
                            final String key) {
+        if (posix) {
+            return "";
+        }
+        // The letter the machine gave the volume, as its own drive table keeps it: D: and E: stay where they are.
+        for (final DiskFilesPayload.WireVolume volume : volumes) {
+            if (volume.key().equals(key) && !volume.letter().isEmpty()) {
+                return volume.letter() + ":";
+            }
+        }
         final List<String> removable = new ArrayList<>();
         for (final DiskFilesPayload.WireVolume volume : volumes) {
             if (volume.removable()) {

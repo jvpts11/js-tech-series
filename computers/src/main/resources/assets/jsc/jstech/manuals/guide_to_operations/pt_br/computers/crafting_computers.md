@@ -2,6 +2,7 @@
 section: computers
 order: 51
 icon: jsc:crafting_computer
+shows: [jsc:crafting_computer]
 covers_family: jsc:crafting_computers
 ---
 # Computadores de Fabricação
@@ -32,6 +33,48 @@ A Quince faz os seus próprios, nos gabinetes dos Russet Pro e do Russet Studio.
 
 Abra o Gerenciador de Fabricação nele para carregar os padrões e acompanhar as tarefas ([](jsc:crafting_manager)).
 
+## Como colocar e conectar
+
+Você o coloca, abre e liga como um Computador Pessoal: a frente dele se vira para você, o botão de energia fica na frente, e um clique em qualquer outro ponto do gabinete abre a janela dele ([](jsc:personal_computers)). Depois, ponha-o para trabalhar:
+
+1. Leve energia a qualquer face dele, com qualquer cabo que traga energia ([](jsc:power_supplies)).
+2. Ligue um monitor a ele com um Cabo Periférico, ou encoste o monitor bem nele ([](jsc:monitors)).
+3. Ligue o cabo de acesso da era dele, ou de uma era mais antiga, na traseira dele, e leve-o até um roteador, para que ele fique na rede de um Mainframe ([](jsc:first_network)).
+4. Coloque uma Placa de Fabricação em um dos slots de expansão dele ([](jsc:crafting_cards)).
+5. Passe o Cabo de Fabricação de qualquer face dele até as Interfaces de Fabricação das suas máquinas ([](jsc:crafting_interfaces)).
+6. No monitor, abra o Gerenciador de Fabricação e carregue os padrões dele ([](jsc:crafting_manager)).
+
+O Computador de Fabricação da Quince no gabinete do Russet Studio só aceita os cabos periféricos por trás, e o botão de energia dele também fica atrás; os dos gabinetes dos Russet Pro aceitam cabos como este ([](jsc:quince_computers)).
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_crafting_computer
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_crafting_computer
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_crafting_computer
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:crafting_computer
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_crafting_computer
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] Ele não fabrica nada.
@@ -39,5 +82,11 @@ Abra o Gerenciador de Fabricação nele para carregar os padrões e acompanhar a
 
 > [!PROBLEM] Um padrão de bancada sumiu.
 > Ela fica na placa. Foi junto com a placa para outro computador, então coloque a placa de volta.
+
+> [!PROBLEM] Ele comanda menos máquinas do que as que você ligou a ele.
+> Cada placa comanda só um certo número de Interfaces de Fabricação, conforme a era dela (a tabela acima). Coloque outra placa, ou uma placa de uma era mais nova: as placas de um computador se somam ([](jsc:crafting_cards)).
+
+> [!PROBLEM] Ele não está na rede, embora o cabo encoste nele.
+> Ele só aceita a rede na traseira, pelo cabo de acesso da era dele ou de uma mais antiga. Leve esse cabo até um roteador ([](jsc:routers)).
 
 > [!SEE] jsc:autocrafting

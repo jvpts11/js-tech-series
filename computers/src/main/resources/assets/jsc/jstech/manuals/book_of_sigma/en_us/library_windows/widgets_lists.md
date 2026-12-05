@@ -27,10 +27,10 @@ Table: Tables and trees
 
 | Widget | Makes | Members |
 | --- | --- | --- |
-| `Table` | `Table.new()` | `Table.AddColumn, Table.AddRow, Table.Clear, Table.Cell, Table.Count, Table.Selected, Table.OnSelect` |
+| `Table` | `Table.new()` | `Table.AddColumn, Table.AddRow, Table.AddItemRow, Table.Clear, Table.Cell, Table.Count, Table.Selected, Table.OnSelect` |
 | `TreeView` | `TreeView.new()` | `TreeView.Add, TreeView.Clear, TreeView.NodeText, TreeView.Count, TreeView.Selected, TreeView.OnSelect` |
 
-Table.AddRow takes a list of texts, or one to four texts. Table.Cell(row, column) gives the text in that place. TreeView.Add gives the number of the node it made, and TreeView.Add(text, parent) puts the node under another. TreeView.NodeText gives the text of a node by its number.
+Table.AddRow takes a list of texts, or one to four texts. Table.AddItemRow takes an item's id and then one to three texts, and shows the item's icon in the row's first cell, beside its first text; it is version 3. Table.Cell(row, column) gives the text in that place. TreeView.Add gives the number of the node it made, and TreeView.Add(text, parent) puts the node under another. TreeView.NodeText gives the text of a node by its number.
 
 Table: Menus and bars
 
@@ -39,8 +39,9 @@ Table: Menus and bars
 | `MenuBar` | `MenuBar.new()` | `MenuBar.Add(menu, entry), MenuBar.Clear, MenuBar.Picked, MenuBar.PickedMenu, MenuBar.OnPick` |
 | `ContextMenu` | `ContextMenu.new(owner)` | `ContextMenu.Add, ContextMenu.Clear, ContextMenu.Picked, ContextMenu.OnPick` |
 | `StatusBar` | `StatusBar.new(), StatusBar.new(text)` | `StatusBar.Text, StatusBar.Add, StatusBar.Clear` |
+| `ToolBar` | `ToolBar.new()` | `ToolBar.Add(picture, word), ToolBar.Clear, ToolBar.Picked, ToolBar.OnPick` |
 
-A ContextMenu opens with the other mouse button on the widget it was made for. A menu holds 64 entries.
+A ToolBar is a row of buttons, each with a picture and a word; you read the one picked last in ToolBar.Picked, and ToolBar.OnPick is told when one is picked. ToolBar is version 3. A ContextMenu opens with the other mouse button on the widget it was made for. A menu holds 64 entries.
 
 Table: Other widgets
 

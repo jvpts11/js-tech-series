@@ -102,9 +102,6 @@ public final class SubsetRules {
     private static final TextKey INTERFACES = TextKey.of("jsc.sigma.subset_rules.interfaces", "interfaces");
     private static final TextKey INTERFACES_INSTEAD = TextKey.of("jsc.sigma.subset_rules.interfaces_instead",
             "write a class whose methods are virtual and stand on it instead");
-    private static final TextKey DELEGATES = TextKey.of("jsc.sigma.subset_rules.delegates", "delegates");
-    private static final TextKey DELEGATES_INSTEAD = TextKey.of("jsc.sigma.subset_rules.delegates_instead",
-            "call the method by name, or keep the object and call it through that");
     private static final TextKey RECORDS = TextKey.of("jsc.sigma.subset_rules.records", "records");
     private static final TextKey RECORDS_INSTEAD = TextKey.of("jsc.sigma.subset_rules.records_instead",
             "write a struct with the same fields");
@@ -182,8 +179,6 @@ public final class SubsetRules {
             "write the name in quotes");
     private static final TextKey UNSAFE_INSTEAD = TextKey.of("jsc.sigma.subset_rules.unsafe_instead",
             "Sigma is unsafe throughout, as C was, so leave the word out");
-    private static final TextKey STACKALLOC_INSTEAD = TextKey.of("jsc.sigma.subset_rules.stackalloc_instead",
-            "take the memory with malloc, and give it back with free");
 
     private final DiagnosticBag diagnostics;
 
@@ -251,7 +246,12 @@ public final class SubsetRules {
     private void type(final IDecl.ITypeDecl declaration) {
         switch (declaration) {
             case IDecl.InterfaceDecl face -> this.refuse(face, INTERFACES.text(), INTERFACES_INSTEAD);
-            case IDecl.DelegateDecl delegate -> this.refuse(delegate, DELEGATES.text(), DELEGATES_INSTEAD);
+            // The new Σ has a kind of function only as C names one, with typedef, which is all its reader makes.
+            case IDecl.DelegateDecl delegate -> {
+                for (final IDecl.Parameter parameter : delegate.parameters()) {
+                    this.typeRef(parameter.type());
+                }
+            }
             case IDecl.EnumDecl numbers -> {
                 // An enum is a name for a number, which those machines had; what each number is written as is code.
                 for (final IDecl.EnumConstant constant : numbers.constants()) {
@@ -531,8 +531,8 @@ public final class SubsetRules {
                 this.refuse(tuple, TUPLES.text(), TUPLES_INSTEAD);
                 this.arguments(tuple.elements());
             }
+            // The new Σ's reader makes a local array's room this way; one written by hand it refuses itself.
             case IExpr.StackAlloc made -> {
-                this.refuse(made, Text.literal("stackalloc"), STACKALLOC_INSTEAD);
                 this.typeRef(made.elementType());
                 this.expression(made.length());
             }

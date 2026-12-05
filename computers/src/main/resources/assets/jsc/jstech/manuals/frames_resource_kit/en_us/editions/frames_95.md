@@ -28,6 +28,8 @@ Frames 95 is cooperative. Each program keeps the processor until it gives it up,
 
 The installer is a grey wizard, with a picture down one side, that moves through those pages in order.
 
+Its file window shows My Computer as a window of big icons, one for each drive, with the free space and the capacity of the drive you pick in the status bar. Its System Properties window has four tabs ([](jsc:file_explorer), [](jsc:system_properties)).
+
 Frames 95 names its help program Help. Its window is called "Help Topics: Frames Help" and has three tabs: Contents, Index and Find. A topic opens in a window called "Frames Help".
 
 On this edition the Device Manager is called System, and it sits inside the System dialog. Its Task Manager is a Close Program box.

@@ -24,7 +24,7 @@ As páginas do instalador são cartões claros, com uma pergunta por página.
 
 O visual dele é Modern: uma barra de tarefas escura, centralizada na parte de baixo da tela, e um Menu Iniciar que flutua acima dela, com uma caixa de pesquisa e uma grade de programas fixados.
 
-O programa de arquivos se chama Explorador de Arquivos, como no Frames 10.
+O programa de arquivos se chama Explorador de Arquivos, como no Frames 10, mas tem uma barra de comandos no lugar da faixa de opções: Novo, depois Recortar, Copiar, Colar, Renomear, Compartilhar e Excluir como imagens, depois Ordenar, Exibir e Filtro. O início dele é o Início, com uma Galeria, e o Este Computador dele lista só as unidades ([](jsc:file_explorer)).
 
 O Gerenciador de Dispositivos dele tem a forma plana e moderna. Os efeitos visuais ficam em Personalizar > Efeitos visuais, com uma opção, "Efeitos de animação". A nota dela diz "Janelas abrem, fecham e minimizam com movimento, os painéis deslizam".
 

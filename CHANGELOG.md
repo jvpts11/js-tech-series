@@ -730,6 +730,11 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core) What a riding structure carries: J's Core's API is at version 111. `IStructureBody.rides` says whether a
   structure rides another mod's moving structure, and so carries what stands on its blocks only while it stands there;
   `MovingStructure` and the player's game's structures answer it. Experimental.
+- (Core) Cable sides, drop-down options and saves after chunks: J's Core's API is at version 112. `CableTexts` names
+  the six sides of a block (`FRONT`, `BACK`, `LEFT`, `RIGHT`, `TOP`, `BOTTOM`, and `sideName` for a `RelativeFace`)
+  and says when the clicked block takes the cable on another side (`WRONG_SIDE`); `Dropdown.setOptions` changes what
+  a drop-down list offers; `MachineBlockEntity.onChunkUnloaded` tells a machine apart from one taken away; and
+  `SaveAfterChunks` saves a level's data again once its chunks are saved. Experimental.
 - (Core) Riding other mods' moving structures: J's Core's API is at version 109. `StructureRides` carries the blocks of
   the series another mod's moving structure takes as a structure of the kit's riding it (`ride`, `again`, `left`,
   `setDown`, `fall`, with `Carried` and `Landing`), moved by `RideMotion` where `IForeignKind.poseOf` and
@@ -858,6 +863,105 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Experimental.
 
 ### Added
+- (Computers) The manuals take a player through the whole game: where each of the chain's ores lies and how it is
+  refined, every chain machine drawn built with its recipes, the recipe of each era for every computer and device,
+  the abandoned buildings of each era and the settings that shape them, a first computer in survival, and how to
+  build, power, cool and connect each machine of a network, with what goes wrong at each. The file managers of every
+  system, Virtual Studio, Virtual Studio Code, Exposure, Knot, the Task Manager, Disk Management, backups across
+  tapes, the portables' apps and alerts, federation's rights and orders, and every integration with another mod have
+  their pages, in English and Brazilian Portuguese.
+- (Core) The Technical Reference explains the other mods the series works with: Create and Sable, claims and
+  permissions with FTB Chunks, Open Parties and Claims, LuckPerms and FTB Ranks, FTB Teams and FTB Quests, KubeJS and
+  CraftTweaker scripts, Mekanism's gases on the series' lines, and the mods it keeps working beside; and the Core's
+  blocks and items show their recipes on their pages.
+- (Computers) Σ, written in functions: the smaller language is now the language of the earliest machines, functions
+  and structs at the top of a file, pointers with `&`, `*` and `->`, arrays, `typedef`, `enum`, function pointers,
+  numbers written in hexadecimal, a number or an address as a condition, and `NULL`. Text is an array of `char`, as
+  `char name[32]`; there is no string type. `use standard;` brings its library in, and a program starts at
+  `int main(void)` or stays up with `on_init`, `on_tick` and `on_stop`. A function says it failed with what it gives
+  back, and `last_error()` says why. Its own calls on text write into the characters in memory: `strcpy`, `strncpy`,
+  `strcat`, `strlen`, `strstr` and `sprintf`; `fgets` reads a file's line into them, and `bus_items` writes the
+  network's stock into an array of the program's own struct. `scc` builds Σ and `sgsc` builds Σ#; a `.sg` file
+  written the old way, with classes, is told to become a `.sgs` file built with `sgsc`. The Book of Sigma's chapters
+  on Σ, the editors' templates and `computers/docs/SIGMA.md` are written for it.
+- (Computers) Systems built of parts: a system a player writes can be a solution of parts, each in a folder of its
+  own: `boot`, a boot sector of up to 512 bytes the machine runs first; `kernel`, from `kmain`, with memory in pages,
+  a scheduler the timer's interrupt calls at the end of every slice, `save_context` and `load_context`, interrupts
+  installed with `irq_install` and a table of the 24 system calls; `drivers`, which talk to the machine through its
+  ports and interrupts (the screen, a keyboard sending a PC's key codes, the disk and the network); `fs`, the mod's
+  `fs_fat` or one of the system's own; `init`, `shell`, `libstd` and `setup`. Each part may be written in Σ or Σ#,
+  and the kernel's reach the machine with `use kernel;`. A `.osproj` file says the system's name, version, author,
+  era, instruction set, memory and file system. `sigma build --os` builds it part by part, says what it made of
+  each, and refuses a kernel that lacks what a machine needs to boot it: an entry, a memory manager, a scheduler,
+  a timer and a keyboard handler and a system call's entry; a system call its table leaves out is a warning.
+  Installed, the machine runs the boot sector and then the kernel, whose tty hands the keys typed to the program in
+  front of it. Virtual Studio and Exposure start a new Σ system with every part, and the Book of Sigma has a chapter
+  on it (computers/docs/design/player-systems.md).
+- (Computers) System images: `sigma build --os` leaves the system's image in the folder's `out`, and the files that
+  install it in `out\media`: `setup.exe`, `autorun.inf`, a readme, a license, `sources\install.img` and
+  `sources\setup.inf`. Easy Disc Creator's Burn an image burns an image onto the blank disc in a drive, which then
+  installs the system.
+- (Computers) Programs built to run by name: `sigma build` makes a program the machine's system runs as it runs its
+  own, `Name.exe` on the Frames and MC-DOS, `Name.app` on Quince and a bare name on Linux and the BSDs, in
+  `bin\Debug`, or `bin\Release` with `--release`, beside the sources, with a `.config` that says its version, what it
+  was built for and the memory it asks for. `--listing` keeps the listing too, and `-o` still writes a listing where
+  it is asked to. A built program needs no runtime, starts by its name at the prompt and with a double click in the
+  file manager; `sigma run` of a source needs the Sigma Runtime. With no source named, `sigma build` builds the
+  program in the folder the prompt is in, or in a folder named, its `src` included, and `--start` starts it once it
+  built. `sigma package` packs a built program, and its package needs no runtime either.
+- (Computers) Other mods' storage in Σ#: `External.AE2` and `External.RefinedStorage` reach Applied Energistics 2's
+  and Refined Storage's networks through the Network Bridge nearest the machine: `MeNetwork.Nearest()` and
+  `RsNetwork.Nearest()`, with `Count`, `Items`, `Craft` (a job whose `Done`, `Brought` and `Failure` are read as it
+  goes), `Insert`, `Extract`, `Energy` and an ME system's `CraftingCpus`. Each namespace of `External` has a
+  `Present` that says whether its mod is installed; a call into one that is not stops the program saying so. In Σ,
+  `use ae2;`, `use refined;`, `use create;` and `use cc;` bring them in.
+- (Computers) System.UI: `Table.AddItemRow` shows an item's icon in a row's first cell, and `ToolBar` is a row of
+  buttons with a picture and a word each, with `Picked` and `OnPick`. A player's desktop shows icons that start
+  programs with a double click, and a button on its panel for each window.
+- (Computers) Virtual Studio: the Start Window keeps the recent projects between sessions, grouped by when they were
+  opened. New Project offers every shape in both languages, in a list that scrolls: Console App, Script, Class
+  Library, Desktop App, Service, Package, Operating System and Empty Project. Properties has pages (Application,
+  Build, Memory, Debug and References) with the project's kind, output, folder, memory and icon. Build writes the
+  program into `bin\Debug` or `bin\Release`, Start runs it with the memory it asks for, and Clean deletes both; a
+  Package project's Build packs each project it references. An empty project offers to become a Console App.
+- (Computers) Exposure: a New Project wizard with a tree of every kind in both languages, a workspace of projects
+  each with its `src`, `res` and `bin`, a Package Explorer with Run As, Build Project and Clean, the Problems, What
+  the compiler said and Console tabs, and F11 to run.
+- (Computers) Virtual Studio Code: a folder opens as the workspace, and Run builds the folder's program and starts
+  it. Select Language Mode, from the status bar's language or Ctrl+K M, sets the language a file is read in.
+- (Computers) Knot: a repository is a folder. Changes lists every file the working copy changed, by its path,
+  ticked to go into one commit together; History lists the commits with the files each saved; Clone brings a
+  repository from KnotHub into a folder, and a folder can be made a repository.
+- (Computers) File managers drawn as their systems drew them. Frames 10's File Explorer: This PC with its folders,
+  the drives' tiles with their bars and the network locations, Quick access as its home, the navigation tree, the
+  ribbon's tabs for each place, the address's crumbs, back and forward, search and a details pane. Frames 11's
+  command bar with New, Sort, View and Filter, and Home with Gallery. Frames 7's Computer with its drives grouped,
+  its command bar, Favorites and Libraries, and the details pane at the bottom. Frames XP's menu bar, toolbar,
+  address bar with Go, the blue task pane, Tiles and My Computer, and System Properties with its seven tabs. Frames
+  95's My Computer of big icons with the free space in its status bar. Dolphin's Places with capacity bars, its
+  Information panel and split view; GNOME Files' path buttons, sidebar with volumes to eject and Other Locations;
+  Nemo's menu bar, sidebar with usage bars and Computer view; CDE's File Manager with its menus, its iconic path and
+  Open Floppy and Open CD-ROM; Seeker's volumes on the desktop with their whole names, scroll bars, the grow box,
+  the list view's triangles and OS X's columns. This PC on the desktop opens File Explorer, and the machine's facts
+  are in Settings, under System.
+- (Computers) Disk Management: the New Simple Volume wizard (its size, how it is formatted, and its last page);
+  Shrink says the total size after; Delete and Format are greyed on a mounted partition and on the EFI one.
+- (Computers) Setup: the disk page of the Frames' Setup has a size box for New, and Refresh, Delete, Format and
+  Extend under the list of partitions.
+- (Computers) Backups across tapes: a backup larger than the room left on a tape fills that room and goes on onto
+  the next tape, each part marked as one of so many; a restore reads every part, and the library's tapes say "full"
+  and "part 1 of 2".
+- (Computers) Commands: `hostname` on the Frames; `diskpart`'s `list volume`, `select volume` and `detail volume`;
+  `rd /s /q`; `df -T` and `btrfs filesystem du`; `sudo`, and `lsblk` showing a stick mounted at `/media/<letter>`;
+  `systemctl` with `list-units`, `status`, `start`, `stop`, `restart` and `is-active`; on OpenBSD, `ifconfig`,
+  `netstat`, `disklabel`, `sysctl`, `swapctl`, `bioctl` and `pkg_add` from a disc; `datacomp status`; `tasklist`
+  lists the System process and the services on the Frames. `pckmgr list` and `apt list` read what is installed with
+  no network.
+- (Computers) The Task Manager opens with Ctrl+Shift+Esc on the Frames and from the taskbar's menu, and the tray
+  shows how much memory the programs hold.
+- (Computers) Villagers with no job take a Programmer's Desk or a Repair Bench as their work station.
+- (Computers) Messenger: Everybody, the network's own name and how many people are on it, each line under its
+  sender's name; Gallery says to whom a picture was sent. qOS settings show a storage bar.
 - (Computers) IQL: `CRAFT n PATTERN 'name'` orders what the network's pattern of that name makes, the way to ask for
   one kind of an item when its id names several (an empty server, one built, one given its firmware). The name is
   matched whatever its case; a name no pattern has, or one shared by patterns that make different things, is refused
@@ -4613,6 +4717,27 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   them back.
 
 ### Changed
+- (Computers) Σ# reaches Create's and ComputerCraft's blocks through `External.Create` and `External.ComputerCraft`,
+  where they were in `System.*`: a program that uses `Rotation`, `Scanner`, `Train`, `Uplink` or the Gateway adds
+  the `using` of its namespace.
+- (Computers) Saves: what a disk holds is kept by the world under the disk's id, not inside the item, and a machine
+  is sent only what is shown of it; a program's state and a rack server's session are saved apart from the chunk's
+  data, the snapshot held to the program's memory, so a world full of computers no longer grows its chunks past
+  what a chunk may hold.
+- (Computers) Programs hold the system's memory: from the Transition on, each process takes its share of the
+  machine's memory, so a program that starts copies of itself without end brings the Frames down on a blue page,
+  MEMORY_MANAGEMENT. Ending the system's own process brings them down with CRITICAL_PROCESS_DIED.
+- (Computers) A Mainframe's crafting dispatch looks its buses' interfaces up once and runs only while crafts are in
+  flight; reading a block from another chunk no longer asks the chunk to load; a formed machine's parts look for
+  their terminal when placed and loaded, not every tick. A world with many networks idles lighter.
+- (Computers) File Explorer on Frames 10 and 11 opens on Quick access and is titled by the place it is on.
+- (Computers) The printed page is typed in a monospaced font, and a print's table keeps its first column whole.
+- (Computers) Copying a disc takes as long as its medium's speed: a floppy slowest, a Blu-ray fastest, a stick at
+  once.
+- (Computers) The Performance tab shows its facts stacked beside the graph, which keeps a minute with the newest at
+  its right edge, its grid moving with it.
+- (Computers) A full Chunk Anchor card says how many places it holds and how many it may, in the tower's screen and
+  to whoever watches the console.
 - (Computers) A computer draws power and heats by how hard it works: with nothing to do its parts draw 30% of their
   watts, and all of them at full load. How hard it works is the most of what its programs spend of its processors,
   the share of its Operations' queues a Mainframe gives out (its Subframes working as hard) and the bench work it
@@ -5227,6 +5352,50 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Interactor, as the Operations list shows an Operation's; in the Network Manager and the network terminal too.
 
 ### Fixed
+- (Core) A manual's recipe shows every input it takes: an item a crafting grid holds in several slots is one input
+  with its count, and a recipe of more inputs than a row holds goes on in the row under it, with a plus. A recipe of
+  more than five inputs lost the rest before.
+- (Computers) Federation: items sent to a network with no room for them stay where they were, and the sending side
+  says the send failed and why, where they were taken and lost; a network that may not send says which network and
+  that its gateway grants sending.
+- (Computers) The Automation Engine's jobs run on NextgreIQL's and Prophet's engines too.
+- (Computers) A computer is named after the PC it is installed on, and keeps that name through the setup.
+- (Computers) The Frames' Setup under UEFI makes the 512 MB EFI system partition on an empty disk, first.
+- (Computers) POWER switches a computer on with AUTO START on.
+- (Computers) F12 during the self-test opens the boot menu, where the machine went on past it.
+- (Computers) Ubuntu's installer starts on installing alongside the system already there, and its first line can be
+  clicked.
+- (Computers) Programs installed on one of two systems on a disk no longer vanish when the other is opened.
+- (Computers) A setup open on a monitor closes when the computer loses power.
+- (Computers) bsdinstall says to remove the installation media, whatever it was, and the login banner counts every
+  disk of a ZFS pool.
+- (Computers) The crash page counts its percentage the same on every screen that shows it.
+- (Computers) A long GRUB entry is cut at the menu's edge, as GRUB does, where it wrapped.
+- (Computers) A new scale in Settings applies at once.
+- (Computers) A rack server's firmware shows its processor and memory.
+- (Computers) Drive letters stay with their drives after a restart.
+- (Computers) The Frames show paths from `C:\`, `C:\Users\Public` included; Enter on a path typed into a save
+  window saves there; a stick's path is its letter's.
+- (Computers) `dir` with `*` and with a file's name lists what they match.
+- (Computers) The boot subvolume of a Btrfs disk cannot be deleted; a ZFS snapshot shows the room it uses; the disks
+  are numbered the same in the firmware and at boot.
+- (Computers) A scanner's sweep is heard while it reads and stops when it is done.
+- (Computers) The Media Player opens what it is given in the window it has open, and Play on a folder of songs
+  plays the folder from its first song.
+- (Computers) Easy Disc Creator: a refused burn clears its question, and a question waits until no other box shows.
+- (Computers) The line a program halted on is not printed twice on its console.
+- (Computers) A Mainframe reports the memory of its video card, as a computer does.
+- (Computers) Running a program from the desktop by a path that starts with `/` finds it, and a program that cannot
+  start says so in a balloon.
+- (Computers) Programs a rack server runs are started and listed as a computer's are.
+- (Computers) Σ#: `Split` on a `char` splits on that letter.
+- (Computers) Two computers with a wallpaper of the same path each show their own.
+- (Computers) A system on one of the mod's kernels uses that kernel's paths.
+- (Computers) A cable laid on a block that takes it on another side says which side.
+- (Computers) A server in a rack keeps running when its bay is looked at from the rack's window; a bay takes one
+  unit.
+- (Computers) Virtual Studio: a click in the code moves the keyboard to it.
+- (Computers) Quince's desktop shows a volume's whole name.
 - (Computers) Nouvell BorderLink and the Lithography program, installed on a computer with a desktop, get their
   launcher in the start menu and its search, where their windows could not be opened there; BorderLink's window
   opens whole, its OK, Cancel and Apply inside its frame.

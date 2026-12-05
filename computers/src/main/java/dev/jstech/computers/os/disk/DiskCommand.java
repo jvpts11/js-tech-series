@@ -31,6 +31,9 @@ public record DiskCommand(Verb verb, int disk, long number, long amount, String 
     /** The word a new table is asked for with when the disk is to have none. */
     public static final String NO_TABLE = "none";
 
+    /* What parts a new partition's file system from the label it is given; no file system's name holds it. */
+    private static final char LABEL_JOIN = ':';
+
     public DiskCommand {
         word = word == null ? "" : word;
     }
@@ -53,6 +56,28 @@ public record DiskCommand(Verb verb, int disk, long number, long amount, String 
     /** Makes a partition of {@code sizeMb} at {@code startMb}, formatted with {@code fs} (empty for a raw one). */
     public static String create(final int disk, final long startMb, final long sizeMb, final String fs) {
         return path(Verb.CREATE, disk, startMb, sizeMb, fs);
+    }
+
+    /**
+     * Makes a partition as {@link #create(int, long, long, String)} does, and names its volume {@code label} in the
+     * same change, as a wizard that asks both does.
+     */
+    public static String create(final int disk, final long startMb, final long sizeMb, final String fs,
+                                final String label) {
+        return label.isBlank() ? create(disk, startMb, sizeMb, fs)
+                : path(Verb.CREATE, disk, startMb, sizeMb, fs + LABEL_JOIN + label.replace('/', ' '));
+    }
+
+    /** The file system a {@link Verb#CREATE} asks for, empty for a raw partition. */
+    public String createdFileSystem() {
+        final int join = this.word.indexOf(LABEL_JOIN);
+        return join < 0 ? this.word : this.word.substring(0, join);
+    }
+
+    /** The label a {@link Verb#CREATE} names the new volume, empty for none. */
+    public String createdLabel() {
+        final int join = this.word.indexOf(LABEL_JOIN);
+        return join < 0 ? "" : this.word.substring(join + 1);
     }
 
     /** Formats partition {@code number} with {@code fs}. */

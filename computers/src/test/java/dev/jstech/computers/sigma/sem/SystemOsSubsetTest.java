@@ -32,8 +32,7 @@ class SystemOsSubsetTest {
     }
 
     private static SigmaCompiler.Result built(final String body) {
-        final String source = "using Standard.*; namespace Tests; class Says : Script { "
-                + "public override void OnTick() { " + body + " } }";
+        final String source = "use standard;\nvoid on_tick(void) { " + body + " }\n";
         return SigmaCompiler.compile(List.of(new SourceFile("Says.sg", source)), "jsc:ia_16", LanguageLevel.SIGMA);
     }
 }

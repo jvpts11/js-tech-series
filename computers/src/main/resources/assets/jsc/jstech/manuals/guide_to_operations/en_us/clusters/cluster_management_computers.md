@@ -2,6 +2,7 @@
 section: clusters
 order: 61
 icon: jsc:cluster_management_computer
+shows: [jsc:cluster_management_computer]
 covers_family: jsc:cluster_management_computers
 ---
 # Cluster Management Computers
@@ -12,10 +13,12 @@ When you have one rack, you walk up to each server. When you have ten, you will 
 > A group of machines that one computer manages as one set.
 
 ```scene
-{"balloons": [{"detail": "It installs systems and programs on the machines of the racks, and switches their bays.", "number": 1, "part": {"x": 18, "y": 0, "z": 15}, "text": "Cluster Management Computer"}, {"number": 2, "part": {"x": 16, "y": 1, "z": 16}, "text": "A Server Rack it manages"}, {"number": 3, "part": {"x": 13, "y": 1, "z": 16}, "text": "A Server Rack it manages"}, {"detail": "It joins the computer to the back of every rack.", "number": 4, "part": {"x": 14, "y": 2, "z": 14}, "text": "Backbone cable"}], "blocks": [{"data": "{Units:[B;1b,10b,0b,4b,0b,1b,12b,11b],DisplayEra:3,BayPowerOff:0,ServicePanelOff:0b}", "state": "jsc:server_rack[facing=south]", "x": 16, "y": 0, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=false,front=false,compute=false]", "x": 16, "y": 0, "z": 15}, {"state": "jsc:server_rack_part[facing=south,top=false,front=true,compute=false]", "x": 15, "y": 0, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=false,front=false,compute=false]", "x": 15, "y": 0, "z": 15}, {"state": "jsc:server_rack_part[facing=south,top=false,front=true,compute=false]", "x": 16, "y": 1, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=false,front=false,compute=false]", "x": 16, "y": 1, "z": 15}, {"state": "jsc:server_rack_part[facing=south,top=false,front=true,compute=false]", "x": 15, "y": 1, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=false,front=false,compute=false]", "x": 15, "y": 1, "z": 15}, {"state": "jsc:server_rack_part[facing=south,top=true,front=false,compute=false]", "x": 16, "y": 2, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=true,front=false,compute=false]", "x": 16, "y": 2, "z": 15}, {"state": "jsc:server_rack_part[facing=south,top=true,front=false,compute=false]", "x": 15, "y": 2, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=true,front=false,compute=false]", "x": 15, "y": 2, "z": 15}, {"data": "{Units:[B;1b,1b,1b,1b,1b,1b,12b,11b],DisplayEra:3,BayPowerOff:0,ServicePanelOff:0b}", "state": "jsc:server_rack[facing=south]", "x": 13, "y": 0, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=false,front=false,compute=false]", "x": 13, "y": 0, "z": 15}, {"state": "jsc:server_rack_part[facing=south,top=false,front=true,compute=false]", "x": 12, "y": 0, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=false,front=false,compute=false]", "x": 12, "y": 0, "z": 15}, {"state": "jsc:server_rack_part[facing=south,top=false,front=true,compute=false]", "x": 13, "y": 1, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=false,front=false,compute=false]", "x": 13, "y": 1, "z": 15}, {"state": "jsc:server_rack_part[facing=south,top=false,front=true,compute=false]", "x": 12, "y": 1, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=false,front=false,compute=false]", "x": 12, "y": 1, "z": 15}, {"state": "jsc:server_rack_part[facing=south,top=true,front=false,compute=false]", "x": 13, "y": 2, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=true,front=false,compute=false]", "x": 13, "y": 2, "z": 15}, {"state": "jsc:server_rack_part[facing=south,top=true,front=false,compute=false]", "x": 12, "y": 2, "z": 16}, {"state": "jsc:server_rack_part[facing=south,top=true,front=false,compute=false]", "x": 12, "y": 2, "z": 15}, {"state": "jsc:cluster_management_computer[facing=south,optical=false]", "x": 18, "y": 0, "z": 15}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,2088,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 12, "y": 2, "z": 14}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,2104,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 13, "y": 2, "z": 14}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,48,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 14, "y": 2, "z": 14}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,2104,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 15, "y": 2, "z": 14}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,2104,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 16, "y": 2, "z": 14}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,48,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 17, "y": 2, "z": 14}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,17,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 18, "y": 2, "z": 14}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,3,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 18, "y": 1, "z": 14}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,2058,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 18, "y": 0, "z": 14}], "caption": "A Cluster Management Computer, cabled to the two Server Racks it manages. Drag it to follow the cable behind the racks.", "height": 130}
+{"balloons": [{"number": 1, "part": {"x": 18, "y": 0, "z": 18}, "text": "Cluster Management Computer", "detail": "It installs systems and programs on the machines of the racks, and switches their bays."}, {"number": 2, "part": {"x": 16, "y": 0, "z": 16}, "text": "Server Router", "detail": "The manager reaches each section of racks through it."}, {"number": 3, "part": {"x": 11, "y": 1, "z": 16}, "text": "A section of racks it manages"}, {"number": 4, "part": {"x": 21, "y": 1, "z": 16}, "text": "A section of racks it manages"}, {"number": 5, "part": {"x": 16, "y": 1, "z": 12}, "text": "A section of racks it manages"}, {"number": 6, "part": {"x": 16, "y": 0, "z": 18}, "text": "Your network's router"}], "blocks": [{"state": "jsc:server_router[facing=north]", "x": 16, "y": 0, "z": 16}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,3084,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 16, "y": 0, "z": 17}, {"state": "jsc:standard_router", "x": 16, "y": 0, "z": 18}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,8240,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 15, "y": 0, "z": 16}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,48,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 14, "y": 0, "z": 16}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,4144,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 13, "y": 0, "z": 16}, {"data": "{Units:[B;1b,1b,1b,1b,1b,1b,12b,11b],DisplayEra:3,BayPowerOff:0,ServicePanelOff:0b}", "state": "jsc:server_rack[facing=west]", "x": 11, "y": 0, "z": 16}, {"state": "jsc:server_rack_part[facing=west,top=false,front=false,compute=false]", "x": 12, "y": 0, "z": 16}, {"state": "jsc:server_rack_part[facing=west,top=false,front=true,compute=false]", "x": 11, "y": 0, "z": 15}, {"state": "jsc:server_rack_part[facing=west,top=false,front=false,compute=false]", "x": 12, "y": 0, "z": 15}, {"state": "jsc:server_rack_part[facing=west,top=false,front=true,compute=false]", "x": 11, "y": 1, "z": 16}, {"state": "jsc:server_rack_part[facing=west,top=false,front=false,compute=false]", "x": 12, "y": 1, "z": 16}, {"state": "jsc:server_rack_part[facing=west,top=false,front=true,compute=false]", "x": 11, "y": 1, "z": 15}, {"state": "jsc:server_rack_part[facing=west,top=false,front=false,compute=false]", "x": 12, "y": 1, "z": 15}, {"state": "jsc:server_rack_part[facing=west,top=true,front=false,compute=false]", "x": 11, "y": 2, "z": 16}, {"state": "jsc:server_rack_part[facing=west,top=true,front=false,compute=false]", "x": 12, "y": 2, "z": 16}, {"state": "jsc:server_rack_part[facing=west,top=true,front=false,compute=false]", "x": 11, "y": 2, "z": 15}, {"state": "jsc:server_rack_part[facing=west,top=true,front=false,compute=false]", "x": 12, "y": 2, "z": 15}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,4144,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 17, "y": 0, "z": 16}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,48,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 18, "y": 0, "z": 16}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,8240,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 19, "y": 0, "z": 16}, {"data": "{Units:[B;1b,10b,0b,4b,0b,1b,12b,11b],DisplayEra:3,BayPowerOff:0,ServicePanelOff:0b}", "state": "jsc:server_rack[facing=east]", "x": 21, "y": 0, "z": 16}, {"state": "jsc:server_rack_part[facing=east,top=false,front=false,compute=false]", "x": 20, "y": 0, "z": 16}, {"state": "jsc:server_rack_part[facing=east,top=false,front=true,compute=false]", "x": 21, "y": 0, "z": 17}, {"state": "jsc:server_rack_part[facing=east,top=false,front=false,compute=false]", "x": 20, "y": 0, "z": 17}, {"state": "jsc:server_rack_part[facing=east,top=false,front=true,compute=false]", "x": 21, "y": 1, "z": 16}, {"state": "jsc:server_rack_part[facing=east,top=false,front=false,compute=false]", "x": 20, "y": 1, "z": 16}, {"state": "jsc:server_rack_part[facing=east,top=false,front=true,compute=false]", "x": 21, "y": 1, "z": 17}, {"state": "jsc:server_rack_part[facing=east,top=false,front=false,compute=false]", "x": 20, "y": 1, "z": 17}, {"state": "jsc:server_rack_part[facing=east,top=true,front=false,compute=false]", "x": 21, "y": 2, "z": 16}, {"state": "jsc:server_rack_part[facing=east,top=true,front=false,compute=false]", "x": 20, "y": 2, "z": 16}, {"state": "jsc:server_rack_part[facing=east,top=true,front=false,compute=false]", "x": 21, "y": 2, "z": 17}, {"state": "jsc:server_rack_part[facing=east,top=true,front=false,compute=false]", "x": 20, "y": 2, "z": 17}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,2060,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 16, "y": 0, "z": 15}, {"data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,1036,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 16, "y": 0, "z": 14}, {"data": "{Units:[B;1b,1b,1b,1b,1b,1b,12b,11b],DisplayEra:3,BayPowerOff:0,ServicePanelOff:0b}", "state": "jsc:server_rack[facing=north]", "x": 16, "y": 0, "z": 12}, {"state": "jsc:server_rack_part[facing=north,top=false,front=false,compute=false]", "x": 16, "y": 0, "z": 13}, {"state": "jsc:server_rack_part[facing=north,top=false,front=true,compute=false]", "x": 17, "y": 0, "z": 12}, {"state": "jsc:server_rack_part[facing=north,top=false,front=false,compute=false]", "x": 17, "y": 0, "z": 13}, {"state": "jsc:server_rack_part[facing=north,top=false,front=true,compute=false]", "x": 16, "y": 1, "z": 12}, {"state": "jsc:server_rack_part[facing=north,top=false,front=false,compute=false]", "x": 16, "y": 1, "z": 13}, {"state": "jsc:server_rack_part[facing=north,top=false,front=true,compute=false]", "x": 17, "y": 1, "z": 12}, {"state": "jsc:server_rack_part[facing=north,top=false,front=false,compute=false]", "x": 17, "y": 1, "z": 13}, {"state": "jsc:server_rack_part[facing=north,top=true,front=false,compute=false]", "x": 16, "y": 2, "z": 12}, {"state": "jsc:server_rack_part[facing=north,top=true,front=false,compute=false]", "x": 16, "y": 2, "z": 13}, {"state": "jsc:server_rack_part[facing=north,top=true,front=false,compute=false]", "x": 17, "y": 2, "z": 12}, {"state": "jsc:server_rack_part[facing=north,top=true,front=false,compute=false]", "x": 17, "y": 2, "z": 13}, {"x": 17, "y": 0, "z": 18, "state": "jscore:cable", "data": "{Wires:[{cable:\"jsc:cx4_cable\"}],Links:[I;0,12336,0,0,0,0,0,0,0]}"}, {"x": 18, "y": 0, "z": 18, "state": "jsc:cluster_management_computer[facing=east,optical=false]"}], "caption": "A Cluster Management Computer on the network a Server Router's datacenter hangs from: it manages the racks behind each of the router's faces. Drag it to look at each section.", "height": 130, "view": {"zoom": 1.35}}
 ```
 
 Build it as you would a Personal Computer ([](jsc:personal_computers)), and give it a Cluster Interface Card. Without one, it is an ordinary computer ([](jsc:expansion_cards)). With one, it is the manager of its cluster: each card reaches a different set of machines, and installs on a set number of them at once.
+
+Its data cable goes on its back: the access line, which leads to a router, or the backbone directly, either up to the cable of its own era ([](jsc:data_cables)). From the Standard on, the backbone is fibre, and the computer takes it only while an Optical Network Card sits in one of its card slots. Every face takes a Peripheral Cable of its era or an earlier one, for the drives that hold your install discs ([](jsc:peripheral_cables)). It draws energy and needs cooling as a Personal Computer does ([](jsc:cooling)).
 
 > [!DEFINE] Datacenter
 > The Server Racks that one Server Router runs, grouped into sections behind its faces.
@@ -29,13 +32,23 @@ Table: Cluster Interface Cards
 | Fabric Host Adapter | Standard | Every rack type | 4 |
 | Fabric DPU | Advanced | Every rack type | 8 |
 
-The card decides what the manager reaches, not the era of the computer. The Serial Console Card of the Vintage era already reaches Server Racks, and every card reaches them.
+The card decides what the manager reaches, not the era of the computer. The Serial Console Card of the Vintage era already reaches Server Racks, and every card reaches them. One card is all the computer uses: a second Cluster Interface Card is refused with "The machine already has a cluster interface card".
 
-A job installs on several nodes at once, as the card allows. Each node takes its own install time: 280 ticks at 2 GHz, which is 14 seconds. A faster processor takes less time, but never under 60 ticks, which is 3 seconds, or over 1,200 ticks, which is 60 seconds.
+The manager finds its clusters over your network: each supercomputer by its HBW Interface ([](jsc:hbw_interface)), and each section of a datacenter by its Server Router ([](jsc:server_router)). So your racks must stand behind a face of a Server Router, or on a supercomputer's fabric, on the same network as the computer. Racks joined straight to the backbone, with no Server Router between, form no section, and the manager does not list them.
+
+A job installs on several nodes at once, as the card allows. A card that sits in an older slot than it was made for installs on fewer nodes at once, but never on fewer than one node. Each node takes its own install time: 280 ticks at 2 GHz, which is 14 seconds. A faster processor takes less time, but never under 60 ticks, which is 3 seconds, or over 1,200 ticks, which is 60 seconds. When a system is written, the node restarts into it.
 
 ALL ON and ALL OFF switch every bay of the cluster at once. Each node also has its own bay, which reads "Bay off" when it is switched off.
 
 A system or a program comes from a disc in a reader that is linked to the manager by cable ([](jsc:drives)). The manager looks for a system disc and a program disc in those linked readers.
+
+## Running your cluster
+
+1. Put a Cluster Interface Card in the computer, give it a system, and switch it on ([](jsc:installing)).
+2. Join its back to your network, where it reaches your Server Routers and HBW Interfaces.
+3. Link a drive to it with a Peripheral Cable, and put the system disc or the program disc in that drive ([](jsc:drives)).
+4. Install the Cluster Manager program, which runs only on this computer ([](jsc:programs)), and open it ([](jsc:cluster_manager)). You can also type cluster at its prompt instead ([](jsc:cluster_command)).
+5. Pick a cluster, and press SYSTEM ALL or PROGRAM ALL. Follow the job in the window, or type cluster status.
 
 Table: Messages of the Cluster Manager
 
@@ -54,6 +67,38 @@ Table: Messages of the Cluster Manager
 | this card does not reach that cluster | The card's reach stops short of that cluster. | Use a card from the table above that reaches it. |
 | no cluster interface card | The computer has no card. | Put a Cluster Interface Card in the computer. |
 | changed while writing | The node changed during the job. | Run the job again. |
+| no nodes in that cluster | The cluster has no server or node in its racks. | Mount servers or nodes in its racks ([](jsc:server_racks)). |
+| the system is built for another processor | The node's processor cannot run that system. | Use a system disc made for the node's processor ([](jsc:eras)). |
+| missing rack | A node's rack, or the node in it, was gone when its turn came. | Put it back, and run the job again. |
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_cluster_management_computer
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_cluster_management_computer
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_cluster_management_computer
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:cluster_management_computer
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_cluster_management_computer
+```
 
 ## If something goes wrong
 
@@ -63,4 +108,10 @@ Table: Messages of the Cluster Manager
 > [!PROBLEM] The manager says "A Cluster Interface Card is required."
 > Put a Cluster Interface Card in the computer.
 
-> [!SEE] jsc:expansion_cards, jsc:datacenters
+> [!PROBLEM] The Cluster Manager lists none of your Server Racks.
+> They stand behind no Server Router, or behind one on another network. Put a Server Router between your network and the racks, on the computer's own network ([](jsc:datacenters)).
+
+> [!PROBLEM] A second Cluster Interface Card will not go in.
+> The computer already has one, and one is all it uses.
+
+> [!SEE] jsc:expansion_cards, jsc:datacenters, jsc:cluster_manager

@@ -19,6 +19,15 @@ When the orchestrator falls and nobody runs the network for 60 ticks, the networ
 
 The Services tab lists the Subframes with what each lends, marks one that runs another engine as a reserve, and says who takes the network over if the orchestrator falls.
 
+## Adding a Subframe
+
+1. Build a second Mainframe and give it a system, as on its own page ([](jsc:mainframes)).
+2. Set its role before you join it to your network: tick Subframe on its Services tab, or type iqlengine role subframe at its prompt, which answers "this Mainframe's engine now plays subframe".
+3. Join it to your network with data cable ([](jsc:data_cables)).
+4. Keep it switched on, running the same engine as your orchestrator. A Subframe that is off, or whose engine is stopped, lends nothing.
+
+Typed with no word after it, iqlengine role tells you which role this Mainframe's engine plays now.
+
 ## If something goes wrong
 
 > [!PROBLEM] The screen says "No Subframes on this network."
@@ -26,5 +35,11 @@ The Services tab lists the Subframes with what each lends, marks one that runs a
 
 > [!PROBLEM] The screen says a Subframe will take no work until it runs the same engine too.
 > Make it run the same engine as its Mainframe ([](jsc:engines)).
+
+> [!PROBLEM] The network goes into conflict when you join the second Mainframe.
+> Its engine still plays the orchestrator. Set its role to Subframe, as in the steps above, and the conflict ends.
+
+> [!PROBLEM] The Services tab says a Subframe "takes no work".
+> Its own engine is stopped, or no orchestrator runs the network for it to lend to. Start its engine ([](jsc:engines)), and check that your orchestrator is switched on.
 
 > [!SEE] jsc:states_and_queues, jsc:engines

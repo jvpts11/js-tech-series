@@ -74,8 +74,9 @@ public final class PrintPayloads {
                 if (rows.size() >= PrintersPayload.MAX_PRINTERS) {
                     break;
                 }
+                // It reaches the machine by its peripheral cable, which the dialog names in its player's language.
                 rows.add(new PrintersPayload.Row(printer.getBlockPos().asLong(), printer.model().serializedName(),
-                        Printers.status(printer), Printers.port(printer), printer.paperCount()));
+                        Printers.status(printer), "", printer.paperCount()));
             }
             // The Large Scale Printers on its cable, after its printers: they print books, and only books.
             for (final LargeScalePrinterBlockEntity printer : LargeScalePrinters.of(level, host)) {

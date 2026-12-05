@@ -74,7 +74,8 @@ final class ExpressionChecker {
             return ITypeSymbol.Special.ERROR;
         }
         final ITypeSymbol type = switch (expression) {
-            case IExpr.Literal literal -> this.literalType(literal);
+            case IExpr.Literal literal -> this.nullZero(literal, expected) ? ITypeSymbol.Special.NULL
+                    : this.literalType(literal);
             case IExpr.Name name -> this.nameType(name, expected);
             case IExpr.This self -> this.thisType(self);
             case IExpr.Base base -> this.baseType(base);
@@ -208,6 +209,30 @@ final class ExpressionChecker {
         return ITypeSymbol.Primitive.VOID;
     }
 
+    /*
+     * In the new Σ, as in C, a 0 written where an address or a function is wanted is none of either: it is written
+     * down as null, which is the address 0 where an address is wanted.
+     */
+    private boolean nullZero(final IExpr.Literal literal, final ITypeSymbol expected) {
+        if (this.scope.declarations().level() != LanguageLevel.SIGMA || literal.kind() != TokenKind.INT_LITERAL
+                || !Integer.valueOf(0).equals(literal.value()) || !this.addressOrFunction(expected)) {
+            return false;
+        }
+        final IExpr.Literal none = new IExpr.Literal(TokenKind.NULL, null, literal.line(), literal.column());
+        this.scope.model().setType(none, ITypeSymbol.Special.NULL);
+        this.scope.model().setLowered(literal, none);
+        return true;
+    }
+
+    /* Whether a value of that type is an address or a function handed over by name. */
+    private boolean addressOrFunction(final ITypeSymbol type) {
+        if (type instanceof ITypeSymbol.PointerType) {
+            return true;
+        }
+        final NamedType named = type == null ? null : this.scope.rules().named(type);
+        return named != null && named.kind() == NamedType.Kind.DELEGATE;
+    }
+
     private ITypeSymbol literalType(final IExpr.Literal literal) {
         return switch (literal.kind()) {
             case INT_LITERAL -> ITypeSymbol.Primitive.INT;
@@ -231,6 +256,13 @@ final class ExpressionChecker {
             final List<IMemberSymbol> found = BodyScope.lookup(this.scope.currentType(), name.identifier());
             if (!found.isEmpty()) {
                 return this.members.bindMember(name, this.scope.currentType(), found, expected,
+                        BodyScope.Access.IMPLICIT);
+            }
+            // A global or a function of another file of a program in the new Σ, as linking finds it.
+            final NamedType linked = this.scope.declarations().linkedOwner(name.identifier(),
+                    this.scope.currentType());
+            if (linked != null) {
+                return this.members.bindMember(name, linked, BodyScope.lookup(linked, name.identifier()), expected,
                         BodyScope.Access.IMPLICIT);
             }
         }
@@ -299,7 +331,10 @@ final class ExpressionChecker {
 
     private ITypeSymbol binaryType(final IExpr.Binary binary) {
         final ITypeSymbol left = this.check(binary.left(), null);
-        final ITypeSymbol right = this.check(binary.right(), null);
+        // An address or a function compared with 0 in the new Σ is compared with none, so the 0 is read as null.
+        final boolean comparesAddress = (binary.operator() == Operator.EQUAL
+                || binary.operator() == Operator.NOT_EQUAL) && this.addressOrFunction(left);
+        final ITypeSymbol right = this.check(binary.right(), comparesAddress ? left : null);
         // An operator the values' own types give a meaning to comes before the language's own.
         final IMemberSymbol.MethodSymbol declared = this.calls.operator(binary.operator(),
                 List.of(binary.left(), binary.right()), List.of(left, right), binary);
@@ -519,6 +554,11 @@ final class ExpressionChecker {
         }
         if (!(binding instanceof IBinding.Member member)) {
             return true;
+        }
+        // An array inside a struct is where its elements lie, not an address that could be pointed somewhere else.
+        if (this.scope.declarations().layout().fixedLength(member.member()) > 0) {
+            this.scope.report(at.line(), at.column(), SigmaError.FIXED_NOT_ASSIGNABLE, member.member().name());
+            return false;
         }
         if (member.member() instanceof IMemberSymbol.FieldSymbol field && field.isReadOnly()
                 && !(this.scope.inConstructor() && field.owner() == this.scope.currentType())) {

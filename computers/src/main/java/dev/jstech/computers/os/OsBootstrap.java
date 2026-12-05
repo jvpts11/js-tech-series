@@ -414,12 +414,15 @@ public final class OsBootstrap {
              * Frames 95 keeps its Device Manager in System Properties, which its Control Panel calls System, and
              * its help is plain Help on the Start menu.
              */
+            // Frames 95 and XP call the machine My Computer.
             new DesktopEnvironmentDef(rl("frames_95"), "Frames 95", PanelStyle.FRAMES_95, FRAMES_APPS,
                     Map.of(rl("device_manager"), DesktopNames.FRAMES_95_SYSTEM, rl("help_viewer"),
-                            DesktopNames.FRAMES_95_HELP), SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
+                            DesktopNames.FRAMES_95_HELP, rl("this_pc"), DesktopNames.MY_COMPUTER),
+                    SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
             new DesktopEnvironmentDef(rl("frames_xp"), "Frames XP", PanelStyle.FRAMES_XP, FRAMES_APPS, Map.of(
                     rl("help_viewer"), DesktopNames.FRAMES_XP_HELP, rl("media_player"),
-                    DesktopNames.FRAMES_MEDIA_PLAYER), SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
+                    DesktopNames.FRAMES_MEDIA_PLAYER, rl("this_pc"), DesktopNames.MY_COMPUTER),
+                    SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
             // Frames 7 calls the machine Computer, and keeps its settings in a Control Panel of categories.
             new DesktopEnvironmentDef(rl("frames_7"), "Frames 7", PanelStyle.FRAMES_7, FRAMES_APPS, Map.of(
                     rl("this_pc"), DesktopNames.FRAMES_7_COMPUTER, rl("settings"), DesktopNames.FRAMES_7_CONTROL_PANEL,

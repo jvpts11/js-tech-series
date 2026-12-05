@@ -10,6 +10,8 @@ covers: [jscore:network_probe]
 
 A handheld instrument in an orange holster that reads a whole line at once, of any kind: energy, liquids, gases or items.
 
+![The Network Probe](item:jscore:network_probe)
+
 ## What it is for
 
 Finding what a line joins, what flows along it, where it is too narrow and what it loses on the way.

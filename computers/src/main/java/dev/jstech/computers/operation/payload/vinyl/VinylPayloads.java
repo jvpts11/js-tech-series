@@ -13,6 +13,7 @@ import dev.jstech.computers.audio.VinylDiscs;
 import dev.jstech.computers.audio.VinylRecordings;
 import dev.jstech.computers.blockentity.VinylDriveBlockEntity;
 import dev.jstech.computers.client.os.SoundfoundryVinyl;
+import dev.jstech.computers.machine.FileService;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.VinylActionPayload;
@@ -114,8 +115,10 @@ public final class VinylPayloads {
                 : (int) Math.min(drive.length(), level.getGameTime() - drive.started());
         final String folder = MusicImports.musicFolderOf(host) + "/" + VinylDriveBlockEntity.FOLDER;
         final String song = songName(level, drive.song());
-        final String saving = drive.work() == VinylDriveBlockEntity.Work.RECORDING ? folder + "/" + song + ".ogg"
+        final String kept = drive.work() == VinylDriveBlockEntity.Work.RECORDING ? folder + "/" + song + ".ogg"
                 : drive.lastSaved();
+        // Shown the way the system writes its paths: C:\Users\Public\Music\Vinyl\... on a Frames.
+        final String saving = kept.isEmpty() ? "" : FileService.shown(host, kept);
         final Text problem = drive.problem().words();
         return new VinylStatePayload(hostPos, drive.getBlockPos().asLong(), platter, clip(disc),
                 drive.work().id(), elapsed, drive.length(), clip(song), clip(drive.song()), upload, clip(saving),

@@ -2,6 +2,7 @@
 section: network_basics
 order: 99
 icon: jsc:standard_router
+shows: [jsc:standard_router, jsc:optical_router, jsc:standard_repeater, jsc:standard_hub]
 covers_family: jsc:routers
 ---
 # Roteadores e repetidores
@@ -24,7 +25,9 @@ As eras importam aqui. Uma porta aceita o cabo da sua própria era e de todas as
 
 A partir do Standard, a fibra da espinha dorsal corre só em linha reta. Um roteador óptico aceita apenas a fibra da espinha dorsal, desde a era Standard até a sua própria, e é o bloco que faz a fibra virar e se ramificar.
 
-Um repetidor renova o alcance de um cabo. Coloque-o num trecho de cabo, e o cabo depois dele recomeça a contar o seu alcance, de modo que o trecho pode continuar além do primeiro alcance. Um repetidor aceita todas as linhas da sua era e de todas as anteriores, exceto a linha de longa distância. Ele leva cada linha por conta própria e nunca une uma linha a outra; isso é trabalho de um roteador.
+Um repetidor renova o alcance de um cabo. Coloque-o num trecho de cabo, e o cabo depois dele recomeça a contar o seu alcance, de modo que o trecho pode continuar além do primeiro alcance. Um repetidor aceita todas as linhas da sua era e de todas as anteriores, exceto a linha de longa distância. Ele leva cada linha por conta própria e nunca une uma linha a outra; isso é trabalho de um roteador. Duas eras de uma mesma linha também se encontram num repetidor da era mais nova, que leva a linha adiante do cabo mais antigo para o mais novo.
+
+Roteadores e repetidores não precisam de energia e não têm tela. Coloque um como qualquer bloco, e depois encoste os seus cabos nas faces dele: cada uma das seis faces os aceita ([](jsc:data_cables)).
 
 ```scene
 {"balloons": [{"detail": "Ele liga a linha de acesso ao backbone.", "number": 1, "part": {"x": 0, "y": 0, "z": 0}, "text": "O Roteador Standard"}, {"detail": "Ele leva o backbone longe, mas só em linha reta.", "number": 2, "part": {"x": 1, "y": 0, "z": 0}, "text": "O Cabo de Fibra Óptica"}, {"detail": "Coloque-o em um trecho longo para renovar o alcance do cabo.", "number": 3, "part": {"x": 3, "y": 0, "z": 0}, "text": "O Repetidor Standard"}, {"detail": "Vire e ramifique a fibra aqui.", "number": 4, "part": {"x": 6, "y": 0, "z": 0}, "text": "O Roteador Óptico"}, {"detail": "Os cabos de acesso dos computadores distantes se conectam a ele.", "number": 5, "part": {"x": 6, "y": 0, "z": 3}, "text": "O roteador da outra ponta"}], "blocks": [{"state": "jsc:standard_router", "x": 0, "y": 0, "z": 0}, {"data": "{Wires:[{cable:\"jsc:fibre_cable\"}],Links:[I;0,4144,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 1, "y": 0, "z": 0}, {"data": "{Wires:[{cable:\"jsc:fibre_cable\"}],Links:[I;0,8240,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_repeater", "x": 3, "y": 0, "z": 0}, {"data": "{Wires:[{cable:\"jsc:fibre_cable\"}],Links:[I;0,4144,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 4, "y": 0, "z": 0}, {"data": "{Wires:[{cable:\"jsc:fibre_cable\"}],Links:[I;0,8240,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 5, "y": 0, "z": 0}, {"state": "jsc:optical_router", "x": 6, "y": 0, "z": 0}, {"data": "{Wires:[{cable:\"jsc:fibre_cable\"}],Links:[I;0,1036,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 6, "y": 0, "z": 1}, {"data": "{Wires:[{cable:\"jsc:fibre_cable\"}],Links:[I;0,2060,0,0,0,0,0,0,0]}", "state": "jscore:cable", "x": 6, "y": 0, "z": 2}, {"state": "jsc:standard_router", "x": 6, "y": 0, "z": 3}], "caption": "Roteadores, um repetidor e fibra óptica levando uma rede para longe. A fibra segue em linha reta, então o Roteador Óptico a faz virar. Arraste para vê-la pelo outro lado.", "height": 120, "view": {"zoom": 1.35}}
@@ -43,6 +46,35 @@ Table: Os hubs
 | Hub Advanced | 7 portas |
 
 O Roteador de Servidores é um bloco diferente, com página própria ([](jsc:server_router)).
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_router
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:personal_router
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_router
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:standard_router
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_router
+```
 
 ## Se algo der errado
 

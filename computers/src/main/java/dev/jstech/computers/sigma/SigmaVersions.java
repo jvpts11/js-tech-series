@@ -56,6 +56,8 @@ public final class SigmaVersions {
             Map.entry("AccessViolationException", 3),
             // The network's event log came to programs with Network.OnEvent.
             Map.entry("NetworkEvent", 3),
+            // The tool bar came with the third version's windows.
+            Map.entry("ToolBar", 3),
             // The machine's own readings: its power, its heat, its Wi-Fi.
             Map.entry("Power", 3), Map.entry("SupplyInfo", 3), Map.entry("UpsInfo", 3), Map.entry("Thermal", 3),
             Map.entry("Wireless", 3), Map.entry("DiskHealth", 3), Map.entry("Settings", 3), Map.entry("Sensors", 3),
@@ -70,8 +72,11 @@ public final class SigmaVersions {
             // Flying J's Core's moving structures, and Teracoin.
             Map.entry("Navigation", 3), Map.entry("Wallet", 3), Map.entry("Chain", 3), Map.entry("Miner", 3),
             Map.entry("Pool", 3),
-            // The blocks for Create.
-            Map.entry("Rotation", 3), Map.entry("Scanner", 3), Map.entry("Train", 3), Map.entry("Uplink", 3));
+            // The blocks for Create, and the other mods of the External namespaces.
+            Map.entry("Rotation", 3), Map.entry("Scanner", 3), Map.entry("Train", 3), Map.entry("Uplink", 3),
+            Map.entry("Create", 3), Map.entry("ComputerCraft", 3), Map.entry("MeNetwork", 3),
+            Map.entry("MeStack", 3), Map.entry("MeCpu", 3), Map.entry("CraftJob", 3), Map.entry("RsNetwork", 3),
+            Map.entry("RsStack", 3), Map.entry("RsCraftJob", 3));
     /**
      * The members that came after the first version on a type that was already there, each written as its owner,
      * its name and the types it takes, with the version it came in.

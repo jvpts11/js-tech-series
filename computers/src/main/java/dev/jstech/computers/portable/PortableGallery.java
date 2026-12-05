@@ -93,6 +93,15 @@ public final class PortableGallery implements IMediaUploadHandler {
     /** Sends {@code player} what the gallery of the device {@code device} shows, with {@code note} under it. */
     public static void view(final ServerPlayer player, final ServerLevel level, final UUID device,
                             final PortableState state, final Text note) {
+        view(player, level, device, state, note, "");
+    }
+
+    /**
+     * As {@link #view(ServerPlayer, ServerLevel, UUID, PortableState, Text)}, naming the computer a picture was just
+     * sent to, which the phone says over its gallery as a phone says a picture went.
+     */
+    private static void view(final ServerPlayer player, final ServerLevel level, final UUID device,
+                             final PortableState state, final Text note, final String sentTo) {
         final List<PortableGalleryPayload.Picture> pictures = new ArrayList<>();
         for (final PortablePicture picture : state.pictures()) {
             pictures.add(PortableGalleryPayload.Picture.of(picture));
@@ -107,7 +116,7 @@ public final class PortableGallery implements IMediaUploadHandler {
                         : pc.getValue().link().link()));
             }
         }
-        PacketDistributor.sendToPlayer(player, new PortableGalleryPayload(device, pictures, targets, note));
+        PacketDistributor.sendToPlayer(player, new PortableGalleryPayload(device, pictures, targets, note, sentTo));
     }
 
     /** Sends the picture numbered {@code number} to the personal computer of node {@code node}, as a PNG file. */
@@ -121,9 +130,14 @@ public final class PortableGallery implements IMediaUploadHandler {
         final IOsHost computer = computerOf(level, network, node);
         final NetworkNodeInfo info = computer == null ? null
                 : NetworkPayloads.personalComputers(level, network).get(new NodeUuid(UUID.fromString(node)));
-        final Text note = computer == null || info == null ? GONE.text()
-                : write(level, player, computer, nameOf(new NodeUuid(UUID.fromString(node)), info), picture);
-        view(player, level, device, state, note);
+        if (computer == null || info == null) {
+            view(player, level, device, state, GONE.text());
+            return;
+        }
+        final String name = nameOf(new NodeUuid(UUID.fromString(node)), info);
+        final Text note = write(level, player, computer, name, picture);
+        final boolean sent = note instanceof Text.Translated said && said.key().equals(SENT);
+        view(player, level, device, state, note, sent ? name : "");
     }
 
     /** Deletes the picture numbered {@code number}, which gives its room back. */
@@ -215,7 +229,7 @@ public final class PortableGallery implements IMediaUploadHandler {
             return NO_DISK.with(computerName);
         }
         final OsDef os = computer.installedOs();
-        final String dir = SystemLayout.picturesDirFor(os, os == null ? null : OsRegistry.getKernel(os.kernelId()));
+        final String dir = SystemLayout.picturesDirFor(os, os == null ? null : OsRegistry.kernelOf(os));
         if (!DiskFilesystem.mkdirs(disk, dir, kind)) {
             return NOT_SENT.with(picture.fileName(), computerName);
         }

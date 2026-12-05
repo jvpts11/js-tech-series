@@ -33,4 +33,14 @@ public interface IAssemblyComputer {
     boolean assemblyAutoStart();
 
     boolean assemblyOnNetwork();
+
+    /** The chunks its anchor card's owner has loaded while the card is refused more, or 0 while it is not. */
+    default int anchorShortUsed() {
+        return 0;
+    }
+
+    /** The most chunks its anchor card's owner may load while the card is refused more, or 0 while it is not. */
+    default int anchorShortLimit() {
+        return 0;
+    }
 }

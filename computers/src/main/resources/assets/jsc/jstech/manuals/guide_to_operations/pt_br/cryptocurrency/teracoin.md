@@ -16,7 +16,7 @@ Teracoin, TRC para abreviar, é a criptomoeda do mundo: uma cadeia de blocos par
 > [!DEFINE] Carteira Cripto
 > O programa da Blockwright que cria carteiras, mostra o saldo e o histórico delas, envia TRC e imprime com eles.
 
-Instale a Carteira Cripto num computador da Transition ou posterior. Na primeira vez que você a abre, ela oferece criar uma carteira: dê um nome, e ela salva o arquivo da carteira na pasta Wallets dos documentos do computador. Com um pen drive no computador, marque a caixa para salvar uma cópia nele também.
+Instale a Carteira Cripto num computador da Transition ou posterior, como você instala qualquer programa ([](jsc:programs)). Ela precisa de um sistema com área de trabalho, então não roda no MC-DOS nem no MC-NET. Na primeira vez que você a abre, ela oferece criar uma carteira: dê um nome, e ela salva o arquivo da carteira na pasta Wallets dos documentos do computador. Com um pen drive no computador, marque a caixa para salvar uma cópia nele também.
 
 As moedas vivem na cadeia, no endereço da carteira, não no arquivo dela. Copiar o arquivo copia o acesso, não as moedas: quem tiver uma cópia gasta o mesmo saldo. Perca todas as cópias e os TRC se vão para sempre, então guarde uma cópia em lugar seguro.
 
@@ -45,5 +45,8 @@ Um bloco vem mais ou menos a cada dez minutos. A cada segundo, a chance de cada 
 
 > [!PROBLEM] Um envio espera muito tempo.
 > Ele espera o próximo bloco. Quando nenhum vem por dez minutos, ele passa sozinho.
+
+> [!PROBLEM] A Carteira Cripto não se instala.
+> Ela precisa de um computador da Transition ou de uma era posterior, com um sistema que tenha área de trabalho. Instale-a no Frames, no Linux, num BSD, no UNIX ou num sistema da Quince, e não no MC-DOS nem no MC-NET.
 
 > [!SEE] jsc:mining, jsc:mining_pools, jsc:printers_3d

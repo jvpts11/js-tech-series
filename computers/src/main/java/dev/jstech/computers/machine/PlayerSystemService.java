@@ -22,6 +22,8 @@ import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.sigma.SystemFacts;
 import dev.jstech.computers.vm.program.IProgramParent;
+import dev.jstech.computers.vm.program.Process;
+import dev.jstech.computers.vm.program.ProgramEntry;
 import dev.jstech.computers.vm.program.ProgramPriority;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -56,6 +58,8 @@ public final class PlayerSystemService {
 
     /* The class of device a desktop is drawn on, as a system's drivers name it. */
     private static final String GRAPHICS = "graphics";
+    /* The longest label a FAT volume holds. */
+    private static final int FAT_LABEL = 11;
     private static final TextKey NO_GRAPHICS = TextKey.of("jsc.service.system.no_graphics",
             "the system drives no graphics screen, so it has nowhere to draw a desktop");
 
@@ -201,6 +205,109 @@ public final class PlayerSystemService {
         return null;
     }
 
+    // What a kernel the player wrote reaches of the machine (computers/docs/design/player-systems.md).
+
+    /** The machine's memory, in kilobytes. */
+    public long memoryKb() {
+        return this.machine.ramTotalMb() * 1024L;
+    }
+
+    /** The ticks the world has counted, which the timer's port reads. */
+    public long ticks() {
+        final BlockEntity block = this.machine.block();
+        return block == null || block.getLevel() == null ? 0L : block.getLevel().getGameTime();
+    }
+
+    /**
+     * The label the system's disk was given when it was installed: its name in capitals, as a FAT volume holds it,
+     * eleven letters at most.
+     */
+    public String diskLabel() {
+        final SystemFacts facts = this.facts();
+        final String name = facts == null ? "" : facts.name().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
+        return name.length() > FAT_LABEL ? name.substring(0, FAT_LABEL) : name;
+    }
+
+    /** The data network the machine is linked to, by its short name, or empty when it is on none. */
+    public String networkName() {
+        final NetworkReadService network = this.services.network();
+        final String current = network == null ? null : network.current();
+        return current == null ? "" : current;
+    }
+
+    /** The numbers of the programs the machine runs beside the system itself, in the order it lists them. */
+    public List<Integer> tasks() {
+        final ComputerInfoService info = this.services.computer();
+        final List<Integer> out = new ArrayList<>();
+        if (info != null) {
+            for (final ComputerInfoService.Running running : info.running()) {
+                if (running.id() != MachinePrograms.SYSTEM_PID) {
+                    out.add(running.id());
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Starts the program at that path as one of the system's; its number, or 0 when it could not start. */
+    public int spawn(final String path) {
+        final ProgramService programs = this.services.programs();
+        if (programs == null || path.isBlank()) {
+            return 0;
+        }
+        // A path that names no root is the system's own, in its folder, as its build wrote its programs there.
+        final ProgramLauncher.Launch launch = programs.start(rooted(path) ? path : this.folder() + path, List.of(),
+                new IProgramParent.Local(MachinePrograms.SYSTEM_PID), ProgramPriority.MEDIUM);
+        return launch.ok() ? launch.id() : 0;
+    }
+
+    /**
+     * Puts that program in front of the system's tty, and so of the machine's terminal: what is typed goes to it,
+     * and while it waits for a line it is waiting on the player, not left with nothing in front of it.
+     */
+    public void focus(final int pid) {
+        final SystemRun run = this.run();
+        final MachinePrograms programs = this.machine.programs();
+        if (run == null) {
+            return;
+        }
+        run.focus(pid);
+        if (programs != null && pid != MachinePrograms.SYSTEM_PID) {
+            programs.hold(pid);
+        }
+    }
+
+    /**
+     * A line the system's tty finished, handed to the program the input goes to as what it typed; a line for the
+     * system itself, or for a program that is gone, goes nowhere.
+     */
+    public void lineTyped(final String line) {
+        final SystemRun run = this.run();
+        final MachinePrograms programs = this.machine.programs();
+        if (run == null || programs == null || run.focus() == MachinePrograms.SYSTEM_PID) {
+            return;
+        }
+        final ProgramEntry<IMachineRuntime> program = programs.byId(run.focus());
+        if (program != null) {
+            program.process().offerInput(line);
+        }
+    }
+
+    /**
+     * A system call a program made into the kernel the player wrote: the kernel's syscall answers it at once, out of
+     * its own credits, or the call gets ENOSYS when there is no kernel to answer or it is busy.
+     */
+    public int syscall(final int number, final int a, final int b, final int c) {
+        final MachinePrograms programs = this.machine.programs();
+        final SigmaProgram kernel = programs == null ? null : programs.system();
+        if (kernel == null || kernel.busy() || !kernel.answers(KernelHooks.ON_SYSCALL, KernelHooks.SYSCALL_VALUES)) {
+            return -KernelHooks.ENOSYS;
+        }
+        final Process.Answer answer = kernel.answer(KernelHooks.ON_SYSCALL, List.of(number, a, b, c),
+                KernelHooks.SYSCALL_BUDGET);
+        return answer.given() && answer.value() instanceof Number result ? result.intValue() : -KernelHooks.ENOSYS;
+    }
+
     /** Gives a process another priority, by its word: high, normal, low or idle. Answers whether it is here. */
     public boolean setPriority(final int pid, final String level) {
         final MachinePrograms programs = this.machine.programs();
@@ -307,9 +414,12 @@ public final class PlayerSystemService {
     /* The system's own folder on its disk, with its slash, where its listings are. */
     /* A service's path as the system registered it, read from the disk's root when it names no root of its own. */
     private static String fromRoot(final String path) {
-        final boolean rooted = path.startsWith("/") || path.startsWith("\\")
-                || path.length() > 1 && path.charAt(1) == ':';
-        return rooted ? path : "/" + path;
+        return rooted(path) ? path : "/" + path;
+    }
+
+    /* Whether a path starts at a disk's root, or at a drive's letter. */
+    private static boolean rooted(final String path) {
+        return path.startsWith("/") || path.startsWith("\\") || path.length() > 1 && path.charAt(1) == ':';
     }
 
     /* The system's folder from the disk's root, wherever the machine's prompt stands. */

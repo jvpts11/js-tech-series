@@ -25,6 +25,70 @@ The window's Upgrades tab holds the machine's [upgrades](jscore:upgrades): two i
 
 Every machine but the Coke Oven draws its energy at low voltage through its Power Entry, and only while it works. The Coke Oven burns part of its own coal, as a real one does. On a server set to let its computers run free of energy, the machines run free too.
 
+## Making the blocks
+
+A crafting table makes the blocks of a machine's shape out of ingots, plates and glass: the casings, the entries, the working blocks and the terminal. Every casing is made four at a time.
+
+Table: The five casings
+
+| Casing | For | Made from |
+| --- | --- | --- |
+| Machine Casing | mechanical machines | iron ingots and zinc ingots |
+| Refractory Casing | heat | bricks and iron ingots |
+| Lined Casing | what corrodes | glass and iron ingots |
+| Vacuum Casing | vacuum and gases | copper ingots and stainless steel plates |
+| Clean Room Casing | the Lithography Stations | aluminium plates and glass fibre |
+
+![The Machine Terminal](item:jsc:machine_terminal)
+
+The Machine Terminal itself is made at the Vintage Electronics Workbench ([](jsc:electronics_workbench)). Each machine's working blocks and its terminal have recipes of their own, which the recipe viewer shows beside the machine.
+
+## Your first machine, the Crusher
+
+The Crusher needs only what a furnace and the Vintage bench give you. Raw zinc and raw manganese melt into ingots in the game's furnace ([](jsc:ore_and_metal_machines)).
+
+1. At the Vintage bench, make a Machine Terminal and an Electric Motor.
+2. At a crafting table, make Machine Casing, a Power Entry, an Item Inlet and an Item Outlet.
+3. Make the Crusher Drive from a Machine Casing, an Electric Motor and iron blocks, and the Crusher Roll from a Machine Casing, iron ingots and manganese ingots.
+4. Put the Machine Terminal and a Crusher Drive together: they make the Crusher Terminal.
+5. Build every block of the shape below, with the Crusher Terminal at the terminal's place, and bring low-voltage energy to the Power Entry.
+
+```multiblock
+id: jsc:chain/crusher
+caption: The Crusher, built
+height: 160
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:machine_casing
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:crusher_drive
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:crusher_roll
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:power_entry
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:item_inlet
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:crusher_terminal
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The machine's window says it is not formed.

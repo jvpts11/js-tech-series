@@ -15,7 +15,7 @@ Turning failover on removes the network this Mainframe owned, instead of leaving
 
 You make a failover member in three steps, and the screen tells you which role the Mainframe has.
 
-1. Open the Mainframe's screen and turn on the FAILOVER switch.
+1. Click the Mainframe's cabinet anywhere but its power button to open its assembly screen, and turn on the FAILOVER switch ([](jsc:mainframes)).
 2. Wire the failover Mainframe to the same segment as its owner.
 3. Check that the screen reads STANDBY.
 
@@ -37,8 +37,6 @@ A standby does not hold a conflict. Only a running owner can put a network into 
 
 > [!PROBLEM] The standby never takes over.
 > Another standby with a lower position is waiting first, or the standby is not on the owner's segment. A standby has nothing to back if it is not on that segment.
-
-## If something goes wrong
 
 > [!PROBLEM] The screen reads CONFLICT.
 > Two running owners share a segment. A standby does not cause a conflict. Separate the owners ([](jsc:network_identity)).

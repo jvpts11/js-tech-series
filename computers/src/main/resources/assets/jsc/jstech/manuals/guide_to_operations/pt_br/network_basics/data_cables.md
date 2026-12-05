@@ -2,6 +2,7 @@
 section: network_basics
 order: 97
 icon: jsc:ethernet_cable
+shows: [jsc:ethernet_cable, jsc:gigabit_cable, jsc:fibre_cable]
 covers_family: jsc:data_cables
 ---
 # Cabos de dados
@@ -44,6 +45,55 @@ Duas regras regem duas das linhas. A partir do Standard, a fibra do backbone só
 
 A fibra também só entra em um Mainframe ou em um Computador de Gerenciamento de Cluster enquanto essa máquina tem uma Placa de Rede Óptica ([](jsc:expansion_cards)), e só entra em um Rack de Servidores por uma Interface de Fibra Óptica montada nele ([](jsc:rack_equipment)).
 
+## Passando um cabo
+
+Você passa um cabo como coloca um bloco: use-o contra uma face, e ele ocupa o bloco ao lado dessa face. Usado em um bloco de cabos que tem lugar para ele, ele acrescenta o seu fio a esse bloco; agache enquanto o usa para começar um bloco novo mesmo assim. Quebrar um bloco de cabos tira só o fio que você está olhando e o devolve a você, e o bloco vai embora com o último fio ([](jscore:cable_block)). A Chave Inglesa Básica define como um fio encontra o bloco ao lado ([](jscore:basic_wrench)).
+
+Um cabo de dados só se liga a uma máquina nas faces que aceitam a linha dele:
+
+Table: Onde cada máquina recebe o seu cabo de dados
+
+| Máquina | Faces | Linhas |
+| --- | --- | --- |
+| Roteador | As seis | Acesso e backbone |
+| Roteador Óptico | As seis | A fibra do backbone |
+| Repetidor | As seis | Todas as linhas menos a de longa distância |
+| Mainframe | Qualquer face dos seus blocos | Backbone |
+| Rack de Servidores | A parte de trás | Backbone |
+| Computador Pessoal | A parte de trás | Acesso |
+| Computador de Fabricação | A parte de trás para a linha de acesso, qualquer face para a linha de fabricação | Acesso e fabricação |
+
+Assim, um computador pequeno nunca se liga direto no Mainframe: ele se liga a um roteador, e o roteador se liga ao backbone.
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:thin_coax_cable
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:ethernet_cable
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:cat5e_cable
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:gigabit_cable
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:cat6a_cable
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] A fibra não faz a curva.
@@ -51,3 +101,9 @@ A fibra também só entra em um Mainframe ou em um Computador de Gerenciamento d
 
 > [!PROBLEM] Um trecho não transporta nada além do seu alcance.
 > O trecho é mais longo que o seu alcance. Adicione um repetidor ou um roteador nele, para que o cabo depois dele volte a contar o alcance ([](jsc:routers)).
+
+> [!PROBLEM] Um cabo encosta em uma máquina mas não se liga a ela.
+> Essa face não aceita a linha dele. Um computador só recebe a linha de acesso na parte de trás, um Rack de Servidores só recebe o backbone na parte de trás, e o Mainframe só aceita o backbone. Leve o cabo até uma face que o aceite, ou ligue a máquina por um roteador.
+
+> [!PROBLEM] O seu cabo entra no bloco de cabos em que você clicou, e não no bloco ao lado.
+> Usado em um bloco de cabos com lugar para ele, um cabo acrescenta ali o seu fio. Agache enquanto o passa para começar um bloco novo.

@@ -6,7 +6,7 @@ order: 164
 
 Na frente dele, o Gateway se junta a uma rede cabeada do ComputerCraft. Um computador do ComputerCraft o vê como um periférico do tipo jsc_gateway. O nome dele é jsc_gateway_ seguido do nome do Gateway, com cada traço trocado por sublinhado: gateway-1 vira jsc_gateway_gateway_1.
 
-Um computador do ComputerCraft só encontra o Gateway quando ele está no fio dele. Coloque um cabo de rede ou um modem com fio encostado na frente do Gateway. Sem o CC: Tweaked, não existe lado do ComputerCraft de forma alguma.
+Um computador do ComputerCraft só encontra o Gateway quando ele está no fio dele, ou quando o computador está encostado na frente do Gateway. Coloque um cabo de rede ou um modem com fio encostado na frente do Gateway. As outras cinco faces dele não mostram nenhum periférico ao ComputerCraft. Sem o CC: Tweaked, não existe lado do ComputerCraft de forma alguma.
 
 > [!DEFINE] Orçamento
 > A parcela de cada tick do jogo que as chamadas do Gateway consomem dos programas do seu host, em porcentagem.
@@ -52,6 +52,6 @@ O progresso Conversando com os Vizinhos é conquistado quando um programa ouve u
 > O nome do método não é um dos métodos do periférico. Confira a grafia em [](jsc:computercraft_peripheral).
 
 > [!PROBLEM] Um computador do ComputerCraft não consegue ver o Gateway.
-> O Gateway não está no fio dele. Coloque um cabo de rede ou um modem com fio encostado na frente dele.
+> O Gateway não está no fio dele. Coloque um cabo de rede ou um modem com fio encostado na frente dele, ou encoste o computador na frente dele. Um cabo em qualquer outra face não o alcança.
 
 > [!SEE] jsc:gateway_manager, jsc:computercraft_peripheral

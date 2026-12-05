@@ -8,6 +8,8 @@ O Planejador de Fabricação é um programa que mostra uma fabricação antes de
 
 A rede calcula o catálogo e o plano, então eles mostram o que a rede tem agora. O botão Fabricar envia o mesmo pedido que o terminal e o Interator de Rede ([](jsc:asking_for_a_craft)).
 
+O Planejador de Fabricação não vem com nenhum sistema. Instale-o pela mídia de instalação dele, um DVD, ou, numa área de trabalho Linux, pelo Mirror, em um sistema com janelas: o Frames XP ou mais novo, ou uma área de trabalho Linux, FreeBSD ou UNIX ([](jsc:programs)). Ele roda em qualquer tipo de computador, e planeja com a rede a que esse computador está ligado, então um computador sem rede não mostra plano nenhum para você.
+
 ## Planejando uma fabricação
 
 1. Digite parte do nome do item na caixa de busca.
@@ -25,6 +27,8 @@ Table: Os textos do Planejador de Fabricação
 | planejando | O plano está sendo calculado. |
 | Nenhum padrão na rede fabrica isso. | Nenhuma receita é conhecida para o item, então não há plano. |
 | Fabricável | A rede pode fabricar o item com o que tem agora. |
+| Parcial | O plano não pode rodar inteiro, embora nenhum ingrediente esteja faltando. |
+| falta, depois um nome | O ingrediente que falta à rede. Quando faltam vários, a linha diz "faltam", o nome e "e mais N": faltam outros N ingredientes também. |
 | máx., uma quantidade e o número de etapas | A maior quantidade que a rede pode fabricar agora, e o número de etapas que ela leva. |
 | Passos e Árvore | Duas visões do plano: os passos em ordem, e a árvore de fabricação. |
 | INGREDIENTES | Os ingredientes brutos, cada um com a quantidade necessária e o que a rede tem. |
@@ -38,7 +42,7 @@ Table: Os textos do Planejador de Fabricação
 
 O planejador trabalha com o que a rede tem agora, então "máx." é o máximo que a rede pode fabricar neste momento. Ele só olha até certa profundidade: uma receita aninhada a mais de 16 níveis não é planejada. Uma receita que depende de si mesma é cortada, para que o plano não entre em laço.
 
-Imprimir manda o plano para a impressora do computador como uma lista de compras: o alvo, os estágios, cada ingrediente com o que você precisa e o que a rede guarda, e o que falta, cada linha em falta numa faixa cinza, com a máquina e a hora em que foi impresso.
+Imprimir usa a impressora conectada ao computador ([](jsc:printers)). Ele manda o plano para essa impressora como uma lista de compras: o alvo, os estágios, cada ingrediente com o que você precisa e o que a rede guarda, e o que falta, cada linha em falta numa faixa cinza, com a máquina e a hora em que foi impresso.
 
 ## Se algo der errado
 

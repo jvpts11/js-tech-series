@@ -36,7 +36,7 @@ A tela de montagem de todo computador tem um indicador DRAW: o consumo contra os
 
 Um computador cuja fonte fornece menos do que as peças consomem não liga. Ele permanece desligado, e um servidor diz o motivo.
 
-Um computador ligado puxa sua energia da rede elétrica através da fonte: os watts das peças sobre a eficiência da fonte, como J's Energy na classe de baixa tensão ou como FE, de qualquer cabo que traga energia. Sem energia ele não liga. Quando a energia para de chegar, ele se apaga na hora, e o log de eventos da rede registra isso. Um servidor pode desligar o consumo.
+Um computador ligado puxa sua energia da rede elétrica através da fonte: os watts das peças sobre a eficiência da fonte, como J's Energy na classe de baixa tensão ou como FE, de qualquer cabo que traga energia. O cabo pode chegar a qualquer face do computador, e um nobreak em que o computador está encostado também o alimenta ([](jsc:upses)). Sem energia ele não liga. Quando a energia para de chegar, ele se apaga na hora, e o log de eventos da rede registra isso. Um servidor pode desligar o consumo.
 
 Uma fonte se desgasta enquanto está ligada, e por fim falha. Quanto mais perto do seu limite trabalha, mais depressa se desgasta: até metade do limite ela vive oito vezes mais do que em carga total, até quatro quintos três vezes. Em carga total uma PowerBasic dura 60 dias de jogo, uma PowerGold 100, uma PowerPlat 150 e uma ServerPSU 250, e um rack quente demais corta isso pela metade. O desgaste aparece numa barra embaixo da fonte, como a durabilidade de um item. A partir de 80% de desgaste a fonte fica degradada, e você é avisado a cada boot; a 100% ela falha, e o computador se apaga até você pôr uma nova. A 3000P tem duas unidades: uma pode falhar, e a outra aguenta a carga.
 

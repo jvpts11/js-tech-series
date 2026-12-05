@@ -16,7 +16,7 @@ A Gateway's permissions limit what it lets through ([](jsc:gateway_permissions))
 using System.*;
 using System.IO.*;
 using System.Collections.*;
-using System.Network.*;
+using External.ComputerCraft.*;
 namespace Corpus;
 class GatewayCorpus {
     static void Main() {

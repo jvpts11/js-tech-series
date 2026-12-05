@@ -2,6 +2,7 @@
 section: storage
 order: 118
 icon: jsc:storage_server
+shows: [jsc:storage_server]
 ---
 # Storage servers
 
@@ -25,6 +26,43 @@ RAID (redundant array of independent disks) joins the disks of one server into o
 
 The network counts the room of every disk in every server of a rack. A server with no disks adds nothing to the network's room.
 
+## Putting it to work
+
+1. Hold the storage server and click the front of a Server Rack of its era or a newer one. It goes into the row under your crosshair, or, aimed elsewhere, into the first row that fits ([](jsc:server_racks)).
+2. Click the rack with an empty hand to open the rack screen, and put disks into the server's drive bays there ([](jsc:rack_drive_bays)).
+3. Bring energy to any block of the rack, and join the rack's back to the Mainframe's backbone cable ([](jsc:server_racks)).
+
+Each disk's tooltip says how much it holds, in items or in millibuckets of fluid. How many items that is depends on the disk's era as well as its size ([](jsc:items_as_data)).
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_storage_server
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_storage_server
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_storage_server
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:storage_server
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_storage_server
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] A slot says "Blocked - the chassis does not cable this slot".
@@ -32,5 +70,11 @@ The network counts the room of every disk in every server of a rack. A server wi
 
 > [!PROBLEM] A slot says "Blocked - no unit in this row cables these slots".
 > Use a slot that a unit in this row cables.
+
+> [!PROBLEM] The action bar says "This chassis belongs in a different rack".
+> A rack seats servers of its own era or an older one. Put the storage server in a Server Rack of its era or a newer one.
+
+> [!PROBLEM] The action bar says "That rack unit is taken or too small for this".
+> The row you aimed at holds something, or has too few free rack units under it for a server two units tall. Aim at another row, or click the rack away from its front to take the first row that fits.
 
 > [!SEE] jsc:server_racks, jsc:raid_arrays, jsc:local_storage

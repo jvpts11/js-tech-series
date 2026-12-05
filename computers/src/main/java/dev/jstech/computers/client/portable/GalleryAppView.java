@@ -95,6 +95,29 @@ final class GalleryAppView implements IMobileAppView {
             page.state().picture(-1);
         }));
         send(page, view, chosen, sendTop);
+        if (!view.sentTo().isEmpty()) {
+            sentToast(page, view.sentTo());
+        }
+    }
+
+    /*
+     * A picture just went: a tick and where it went, over the middle of the gallery, as a phone says it. Gone with the
+     * gallery's next look, a few seconds on.
+     */
+    private static void sentToast(final AppPage page, final String to) {
+        final MobileCanvas c = page.c();
+        final IAppKit kit = page.kit();
+        final float w = c.width();
+        final String said = MobileTexts.say(AppTexts.SENT_TO);
+        final String where = c.fit(to, w - 24, MobileCanvas.SMALL);
+        final float boxW = Math.max(c.width(said, MobileCanvas.SMALL), c.width(where, MobileCanvas.SMALL)) + 16;
+        final float boxH = 32;
+        final float x = (w - boxW) / 2;
+        final float y = (page.top() + page.bottom()) / 2 - boxH / 2;
+        c.rect(x, y, boxW, boxH, kit.ink(Tone.TEXT));
+        c.glyph(TICK, w / 2 - 2.5F, y + 4, kit.ink(Tone.SURFACE), 1);
+        c.text(said, w / 2, y + 12, kit.ink(Tone.SURFACE), MobileCanvas.SMALL, Align.CENTRE, false);
+        c.text(where, w / 2, y + 21, kit.ink(Tone.SURFACE), MobileCanvas.SMALL, Align.CENTRE, false);
     }
 
     /* The computers the chosen picture goes to, each pressed to send it. */

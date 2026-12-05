@@ -9,6 +9,8 @@ Um servidor em um rack recebe a sua função dos serviços instalados nele. O ha
 
 Um serviço só responde enquanto a sua máquina está em funcionamento. Desligue o servidor, e os seus serviços param junto. Cada servidor mantém a sua própria lista de serviços ([](jsc:server_racks)).
 
+Um serviço só se instala em um servidor montado em um rack, nunca em um Computador Pessoal ou no Mainframe. Para dar um a um servidor, sente-se nesse servidor: chegue à tela dele por um monitor ligado ao rack, cujo KVM Switch escolhe o servidor quando o rack tem vários ([](jsc:kvm_switch)), ou assuma o controle dele com o Controle Remoto a partir de uma área de trabalho da rede ([](jsc:remote_control)). Depois instale o serviço ali como você instala qualquer programa ([](jsc:programs)), e ele roda dali em diante, sempre que o servidor estiver em funcionamento.
+
 Table: Os serviços de uma baia de servidores
 
 | Serviço | O que faz | Era |
@@ -49,7 +51,8 @@ O Serviço de Backup faz o backup da rede e a devolve. Ele tem a sua própria p�
 > [!PROBLEM] Um serviço não responde.
 > O servidor dele está desligado. Ligue o servidor.
 
-## Se algo der errado
-
 > [!PROBLEM] O índice diz que uma baia não está confirmada depois de uma troca a quente.
 > A baia não tem um Monitor de Integridade. Instale-o nessa baia, ou reconstrua o índice manualmente com o comando reindex.
+
+> [!PROBLEM] A instalação diz que um serviço só instala em um servidor em um rack.
+> Você está instalando-o em um computador que não é um servidor de rack. Assuma o controle de um servidor do rack com o Controle Remoto, ou chegue a ele pelo monitor do rack, e instale-o ali.

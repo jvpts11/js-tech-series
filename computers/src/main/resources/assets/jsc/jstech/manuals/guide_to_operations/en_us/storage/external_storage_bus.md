@@ -2,6 +2,7 @@
 section: storage
 order: 121
 icon: jsc:external_storage_bus
+shows: [jsc:external_storage_bus]
 ---
 # The External Storage Bus
 
@@ -11,6 +12,10 @@ An External Storage Bus lets the network use a chest, a tank or a machine as sto
 > Any chest, tank or machine that holds items or fluid, and that a bus can face.
 
 Its tooltip reads "Right-click a data cable beside an inventory; the network uses the inventory as its storage". A bus mounts on cables of its own era or an earlier one.
+
+1. Run a data cable of your network to the chest, tank or machine.
+2. Hold the bus and right-click the cable on the face that touches the inventory ([](jsc:buses)).
+3. Right-click the bus to open its window, and set its access and its filter there ([](jsc:bus_window)).
 
 Its storage is much slower than the network's own disks. The speed below shows by how much.
 
@@ -41,7 +46,9 @@ Table: Access of the bus
 | READ ONLY | Only takes items out, and never fills the inventory. |
 | WRITE ONLY | Only puts items in; what is in the inventory is never taken or seen. |
 
-The filter decides which items the bus lets through. With no item listed, the bus lets everything through. With items listed, only those pass, or with "ALL BUT THESE" everything except them.
+To change the access, click the setting you want on the ACCESS row of the bus window.
+
+The filter decides which items the bus lets through. With no item listed, the bus lets everything through. With items listed, only those pass, or with "ALL BUT THESE" everything except them. You list the items as on the other buses ([](jsc:bus_filters_and_tags)).
 
 The bus window shows what the inventory holds under "HOLDS", as slots and how many are used, with the note "shown to the network as its storage".
 
@@ -56,6 +63,35 @@ The network looks at the inventory again every 10 ticks. So a change in the inve
 ## Room and refusals
 
 The room the bus offers is the inventory's free room. A READ ONLY bus offers none. An INSERT skips the bus when it is READ ONLY, or when its filter does not let the item through.
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_external_storage_bus
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_external_storage_bus
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_external_storage_bus
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:external_storage_bus
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_external_storage_bus
+```
 
 ## If something goes wrong
 

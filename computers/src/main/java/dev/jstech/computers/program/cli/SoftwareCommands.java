@@ -172,8 +172,10 @@ final class SoftwareCommands {
          */
         private static void listPackages(final CliContext ctx, final String filter,
                                          final boolean onlyInstalled) {
-            final List<ICliComputer.PackageInfo> packages = ctx.computer().packagesAvailable();
-            if (packages.isEmpty()) {
+            // What the machine has is read from the machine, so a plain list answers off the network too.
+            final List<ICliComputer.PackageInfo> packages = onlyInstalled ? ctx.computer().packagesInstalled()
+                    : ctx.computer().packagesAvailable();
+            if (packages.isEmpty() && !onlyInstalled) {
                 ctx.out().error(NO_MIRROR);
                 return;
             }

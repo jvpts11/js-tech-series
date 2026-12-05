@@ -378,7 +378,22 @@ public final class InstallerFlow {
      * one: asked again once the installer knows the machine, since what fits depends on it.
      */
     public void suggestDisk() {
-        if (this.started() || this.roomOn(this.target())) {
+        if (this.started()) {
+            return;
+        }
+        /*
+         * Ubuntu's guided page opens on installing beside the system a disk already holds, as Ubuntu's own does: never
+         * on erasing it, where a careless ENTER would be one question away from losing that system.
+         */
+        if (this.style == InstallerStyle.UBUNTU) {
+            for (final Disk disk : this.disks) {
+                if (InstallPlan.besideOf(this, disk) != null) {
+                    this.select(disk.slot());
+                    return;
+                }
+            }
+        }
+        if (this.roomOn(this.target())) {
             return;
         }
         for (final Disk disk : this.disks) {

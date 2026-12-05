@@ -183,7 +183,7 @@ final class StatementChecker {
     /** Whatever an expression is being used as a condition has to be a yes or a no. */
     void condition(final IExpr expression) {
         final ITypeSymbol type = this.expressions.check(expression, ITypeSymbol.Primitive.BOOL);
-        if (!this.scope.rules().isError(type) && type != ITypeSymbol.Primitive.BOOL) {
+        if (!this.scope.rules().isError(type) && !this.scope.rules().truth(type)) {
             this.scope.report(expression.line(), expression.column(),
                     SigmaError.CONDITION_MUST_BE_BOOL, type.describe());
         }
@@ -533,6 +533,7 @@ final class StatementChecker {
 
     private ITypeSymbol written(final IStmt.LocalDecl local) {
         final ITypeSymbol declared = this.scope.declarations().resolve(local.type(), this.scope.currentType());
+        this.scope.refuseArrayInAValue(declared, local.name(), local.line(), local.column());
         if (local.initializer() != null) {
             this.scope.expect(this.expressions.check(local.initializer(), declared), declared,
                     local.initializer());

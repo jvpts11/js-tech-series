@@ -13,13 +13,14 @@ Here is the smallest network that does something useful.
 ```
 
 1. Build a Mainframe and give it its parts: an MTX motherboard, a power supply, processors, memory, a disk and a graphics card ([](jsc:mainframes)).
-2. Install a system on the Mainframe, such as MC-NET, as on any computer: a monitor on its graphics card, and the install medium in a drive joined to it ([](jsc:installing)). A Mainframe without a system runs nothing.
-3. Build a Server Rack and put servers with disks in its bays ([](jsc:server_racks)).
-4. Join the Mainframe and the rack with the backbone cable of their era: HBW in the Legacy, Fibre Optic in the Standard. Fibre goes into the Mainframe only while it holds an Optical Network Card ([](jsc:expansion_cards)), and into the rack only through a Fibre Optic Interface mounted in it ([](jsc:rack_equipment)).
-5. Place a router, and join your Personal Computer to it with the access cable, Ethernet or Gigabit ([](jsc:routers)). Run the backbone from the router to the Mainframe.
-6. At the computer, open the Network program ([](jsc:network_interactor)). Put items in, and they are stored on the servers' disks; ask for them back, and they come out.
+2. Bring it energy: lay a cable that brings energy, J's Energy or FE, against any face of it ([](jsc:power_supplies)). The Server Rack and your Personal Computer take their energy the same way, on any face. A router and a repeater need none.
+3. Switch the Mainframe on with the power button on its sill, in the middle of its front. Install a system on it, such as MC-NET, as on any computer: a monitor on its graphics card, and the install medium in a drive joined to it ([](jsc:installing)). A Mainframe without a system runs nothing.
+4. Build a Server Rack and put servers with disks in its bays ([](jsc:server_racks)).
+5. Join the Mainframe and the rack with the backbone cable of their era: HBW in the Legacy, Fibre Optic in the Standard. The rack takes the backbone at its back. Fibre goes into the Mainframe only while it holds an Optical Network Card ([](jsc:expansion_cards)), and into the rack only through a Fibre Optic Interface mounted in it ([](jsc:rack_equipment)).
+6. Place a router, and join your Personal Computer to it with the access cable, Ethernet or Gigabit ([](jsc:routers)). The computer takes that cable at its back and on no other face. Run the backbone from the router to the Mainframe: of the data cables, the Mainframe takes only the backbone, so a small computer always reaches it through a router.
+7. At the computer, open the Network program ([](jsc:network_interactor)). Put items in, and they are stored on the servers' disks; ask for them back, and they come out.
 
-The Mainframe joins every data cable that touches any side of its footprint, so a backbone can meet it on whichever side is nearest. Fibre is the one cable it takes only with the card.
+The Mainframe joins every backbone cable that touches any side of its footprint, so a backbone can meet it on whichever side is nearest. Fibre is the one cable it takes only with the card.
 
 That is it. From here everything else is more of the same: more racks for more storage, more computers on the access line, a Crafting Computer for autocrafting.
 
@@ -36,3 +37,9 @@ That is it. From here everything else is more of the same: more racks for more s
 
 > [!PROBLEM] The fibre does not join the Mainframe or the rack.
 > Put an Optical Network Card in the Mainframe's card slots ([](jsc:expansion_cards)), and mount a Fibre Optic Interface in the rack ([](jsc:rack_equipment)).
+
+> [!PROBLEM] The Mainframe does not start when you press its button.
+> It has no energy, or its build is not valid. Lay an energy cable against any face of it ([](jsc:power_supplies)), then click the cabinet away from the button and check its parts on its assembly screen ([](jsc:mainframes)).
+
+> [!PROBLEM] The access cable lies against the computer but does not join it.
+> A Personal Computer takes its access cable only at its back. Bring the cable to the face behind its front.

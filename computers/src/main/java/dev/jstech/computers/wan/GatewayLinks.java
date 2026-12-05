@@ -58,6 +58,8 @@ public final class GatewayLinks {
     /* The gateway's own cables as the last tick found them: what letting go undoes, with no look at the world. */
     private Set<Long> local = Set.of();
 
+    /** How long the far end may stay silent, or the mode read otherwise, before an up line changes: two seconds. */
+    private static final int GRACE_TICKS = 40;
     private static final TextKey LINE_UP = TextKey.of("jsc.event_log.wan_line_up", "Port %s: line up to %s, %s");
     private static final TextKey LINE_DOWN = TextKey.of("jsc.event_log.wan_line_down", "Port %s: line down");
     private static final TextKey EXTENSION = TextKey.of("jsc.wan.mode.extension", "Extension");
@@ -186,13 +188,31 @@ public final class GatewayLinks {
         } else if (far != null) {
             p.farName = far.displayName();
         }
-        if (link == null || far == null || link.tooLong(index) || !answers(port, link.line())
-                || !far.links().answers(link.farPort(), link.line())) {
+        // A cable cut or this end switched off takes the line down at once: that is this side's own doing.
+        if (link == null || !answers(port, link.line())) {
             p.clear(WanGatewayBlockEntity.LINE_DOWN);
             return;
         }
+        /*
+         * The far end not answering for a moment (its chunk between loads, its machine between two states) leaves an
+         * up line as it was; only a far end silent for longer takes it down. Taken down on the first silent tick, a
+         * line flickered down and up in the log for as long as the far place was busy.
+         */
+        if (far == null || link.tooLong(index) || !far.links().answers(link.farPort(), link.line())) {
+            if (p.state != WanGatewayBlockEntity.LINE_UP || ++p.unansweredFor >= GRACE_TICKS) {
+                p.clear(WanGatewayBlockEntity.LINE_DOWN);
+            }
+            return;
+        }
+        p.unansweredFor = 0;
+        final WanMode now = ownerHere && far.links().ownerHere() ? WanMode.FEDERATION : WanMode.EXTENSION;
+        // The same for the mode: a Mainframe's moment between two states does not turn a federation into an extension.
+        if (p.state == WanGatewayBlockEntity.LINE_UP && now != p.mode && ++p.otherModeFor < GRACE_TICKS) {
+            return;
+        }
+        p.otherModeFor = 0;
         p.state = WanGatewayBlockEntity.LINE_UP;
-        p.mode = ownerHere && far.links().ownerHere() ? WanMode.FEDERATION : WanMode.EXTENSION;
+        p.mode = now;
         p.lastMode = p.mode;
         p.farNetwork = p.mode == WanMode.FEDERATION ? far.networkUuid() : null;
     }
@@ -295,12 +315,17 @@ public final class GatewayLinks {
         private String farName = "";
         @Nullable
         private NetworkUuid farNetwork;
+        /* Ticks in a row the far end has not answered, and that the mode has read otherwise, while the line was up. */
+        private int unansweredFor;
+        private int otherModeFor;
 
         /* The line is down, or the port has no card: it does nothing now, and with no card nothing is remembered. */
         private void clear(final int to) {
             state = to;
             mode = WanMode.NONE;
             farNetwork = null;
+            unansweredFor = 0;
+            otherModeFor = 0;
             if (to == WanGatewayBlockEntity.LINE_NONE) {
                 farName = "";
                 lastMode = WanMode.NONE;

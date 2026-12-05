@@ -6,7 +6,9 @@ order: 64
 
 Quando você tem muitos Racks de Servidores, você os agrupa em um datacenter. Um Roteador de Servidores faz o agrupamento: ele divide os racks em seções.
 
-Uma seção são os racks que uma face de saída de um Roteador de Servidores alcança, sem atravessar o roteador de volta. A face que liga o roteador à rede é o seu uplink, e o roteador a detecta. Até cinco seções saem de um roteador, uma para cada outra face.
+Uma seção são os racks que uma face de saída de um Roteador de Servidores alcança, sem atravessar o roteador de volta. A face que liga o roteador à rede é o seu uplink, e ela é sempre a parte de trás do roteador, a face que fica do lado oposto a você quando você o coloca. Até cinco seções saem de um roteador, uma para cada outra face.
+
+A parte de trás nunca tem seção, e nem uma face cujo cabo leva de volta ao Mainframe. Ligue a parte de trás de cada rack ao cabo da face dele com o cabo de backbone, como na página do rack ([](jsc:server_racks)). Um Rack de Supercomputador nunca entra numa seção: ele pertence ao seu supercomputador ([](jsc:supercomputers)).
 
 > [!DEFINE] Uplink
 > A face de um Roteador de Servidores que o conecta à rede.
@@ -31,5 +33,8 @@ Mais faces não aumentam o orçamento. Para gerenciar mais racks, use um segundo
 
 > [!PROBLEM] Uma seção tem racks não gerenciados.
 > Tire racks desse roteador, ou coloque alguns em um segundo Roteador de Servidores ([](jsc:server_router)).
+
+> [!PROBLEM] Os racks de uma face do roteador não formam seção.
+> Essa face é a parte de trás do roteador, o uplink dele, ou o cabo dela leva de volta ao Mainframe. Ligue esses racks a outra face, num cabo que não chegue ao Mainframe.
 
 > [!SEE] jsc:server_router, jsc:load_balancing

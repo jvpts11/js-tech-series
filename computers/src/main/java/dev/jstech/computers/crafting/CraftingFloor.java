@@ -59,6 +59,12 @@ public final class CraftingFloor {
     private final List<Site> looseRouters = new ArrayList<>();
     private final Map<Site, Reach> reaches = new HashMap<>();
     private final Map<Site, BlockPos> drivenBy = new HashMap<>();
+    /*
+     * Each bus's interfaces and each block's machine, as first worked out: the Mainframe asks for them every tick its
+     * jobs run, and a network is read again often enough (and at once when a part changes) for them to stand.
+     */
+    private final Map<Site, List<Site>> ties = new HashMap<>();
+    private final Map<BlockPos, BlockPos> machines = new HashMap<>();
 
     /** The most cable blocks one crafting network is followed through, so a huge or looping run stays bounded. */
     public static final int MOST_BLOCKS = 1024;
@@ -156,27 +162,13 @@ public final class CraftingFloor {
      * interface or the routers on its inlets.
      */
     public List<Site> tiedTo(final Site site) {
-        final ReceivingBusPart bus = site.part(level, ReceivingBusPart.class);
-        if (bus == null) {
-            return List.of();
+        final List<Site> known = ties.get(site);
+        if (known != null) {
+            return known;
         }
-        final List<Site> out = new ArrayList<>();
-        if (!bus.tiedByHand().isEmpty()) {
-            for (final UUID id : bus.tiedByHand()) {
-                final Site tied = interfaceById(id);
-                if (tied != null) {
-                    out.add(tied);
-                }
-            }
-            return out;
-        }
-        final BlockPos faced = site.faced();
-        for (final Site candidate : interfaces) {
-            if (sameMachine(faced, reach(candidate).machine())) {
-                out.add(candidate);
-            }
-        }
-        return out;
+        final List<Site> found = List.copyOf(readTies(site));
+        ties.put(site, found);
+        return found;
     }
 
     /** The Receiving Buses that credit the interface at {@code site}. */
@@ -393,15 +385,46 @@ public final class CraftingFloor {
         return new Reach(Mode.CABLE, machine, List.copyOf(routers), reachesAt, shared, several);
     }
 
+    /* The interfaces the bus at {@code site} credits, read from the world (see tiedTo). */
+    private List<Site> readTies(final Site site) {
+        final ReceivingBusPart bus = site.part(level, ReceivingBusPart.class);
+        if (bus == null) {
+            return List.of();
+        }
+        final List<Site> out = new ArrayList<>();
+        if (!bus.tiedByHand().isEmpty()) {
+            for (final UUID id : bus.tiedByHand()) {
+                final Site tied = interfaceById(id);
+                if (tied != null) {
+                    out.add(tied);
+                }
+            }
+            return out;
+        }
+        final BlockPos faced = site.faced();
+        for (final Site candidate : interfaces) {
+            if (sameMachine(faced, reach(candidate).machine())) {
+                out.add(candidate);
+            }
+        }
+        return out;
+    }
+
     /*
      * The machine the block at {@code pos} is part of: a formed multiblock's terminal for any of its blocks (each port
-     * keeps the terminal it belongs to), or the block itself.
+     * keeps the terminal it belongs to), or the block itself. Read from the world once for this network.
      */
     private BlockPos machineOf(final BlockPos pos) {
+        final BlockPos known = machines.get(pos);
+        if (known != null) {
+            return known;
+        }
         final BlockEntity entity = Loaded.blockEntity(level, pos);
         final BlockPos terminal = entity instanceof MultiblockPartBlockEntity part ? part.terminalPos()
                 : entity instanceof FormedPartBlockEntity formed ? formed.terminal() : null;
-        return terminal != null ? terminal : pos;
+        final BlockPos machine = terminal != null ? terminal : pos.immutable();
+        machines.put(pos.immutable(), machine);
+        return machine;
     }
 
     private static boolean holdsCrafting(final ServerLevel level, final BlockPos pos) {

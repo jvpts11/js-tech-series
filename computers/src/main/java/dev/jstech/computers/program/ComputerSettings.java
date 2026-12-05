@@ -47,6 +47,8 @@ public final class ComputerSettings {
     public static final int MAX_RECIPE_CHOICES = 64;
     /** The most extensions one machine remembers a program for; the oldest choice makes room past that. */
     public static final int MAX_DEFAULT_APPS = 64;
+    /** The most volumes whose letters are remembered: more than the letters there are, for volumes since gone. */
+    public static final int MAX_DRIVE_LETTERS = 64;
     /** The most folders one machine opens to the others on its network. */
     public static final int MAX_SHARES = 16;
     /** The most visual effects one machine keeps switched off, far more than any system has. */
@@ -140,6 +142,11 @@ public final class ComputerSettings {
     private final StartTiles startTiles = StartTiles.defaults();
     /** Default program id per lowercase file extension (e.g. {@code "txt" -> "jsc:editor"}). */
     private final Map<String, String> defaultApps = new LinkedHashMap<>();
+    /**
+     * The letter each volume was given, by the volume's id, as Frames remembers its mounted devices: a volume keeps
+     * its letter when a partition is made or another disk goes in.
+     */
+    private final Map<String, String> driveLetters = new LinkedHashMap<>();
     /**
      * The data the Network Interactor keeps starred, by data id ({@code item|minecraft:iron_ingot}), in the
      * order the player starred it. Kept by the machine, so every window on it shows the same stars.
@@ -705,6 +712,38 @@ public final class ComputerSettings {
         defaultApps.clear();
         if (map != null) {
             map.forEach(this::setDefaultApp);
+        }
+    }
+
+    /** The letter the volume {@code volume} was given, or 0 when it was never given one. */
+    public char driveLetter(final String volume) {
+        final String letter = driveLetters.get(volume);
+        return letter == null || letter.length() != 1 ? 0 : letter.charAt(0);
+    }
+
+    /** Remembers {@code letter} as the volume's; the volume given one longest ago goes past the cap. */
+    public void rememberDriveLetter(final String volume, final char letter) {
+        driveLetters.remove(volume);
+        while (driveLetters.size() >= MAX_DRIVE_LETTERS) {
+            driveLetters.remove(driveLetters.keySet().iterator().next());
+        }
+        driveLetters.put(volume, String.valueOf(letter));
+    }
+
+    /** An unmodifiable view of the volumes' letters, for saving. */
+    public Map<String, String> driveLetters() {
+        return Collections.unmodifiableMap(driveLetters);
+    }
+
+    /** Replaces the volumes' letters (used on load). */
+    public void putDriveLetters(final Map<String, String> map) {
+        driveLetters.clear();
+        if (map != null) {
+            map.forEach((volume, letter) -> {
+                if (letter.length() == 1) {
+                    rememberDriveLetter(volume, letter.charAt(0));
+                }
+            });
         }
     }
 

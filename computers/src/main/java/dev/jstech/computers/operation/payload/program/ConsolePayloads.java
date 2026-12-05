@@ -25,6 +25,9 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.PartitionEntry;
+import dev.jstech.computers.os.disk.ZfsMirrors;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
@@ -38,6 +41,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -316,8 +320,11 @@ public final class ConsolePayloads {
                 }
             }
         }
-        // The drives the shell sees, in any family (a DOS machine's A: and C: too), which the banner counts.
-        final int drives = live || cli == null ? devices.size() : cli.mounts().size();
+        /*
+         * The drives the shell sees, in any family (a DOS machine's A: and C: too), which the banner counts; a ZFS
+         * mirror mounts once over two disks, and its second disk is a drive all the same.
+         */
+        final int drives = live || cli == null ? devices.size() : cli.mounts().size() + mirrorSeconds(host);
         PacketDistributor.sendToPlayer(player, new ConsoleInitPayload(
                 ((BlockEntity) host).getBlockPos(),
                 List.copyOf(history), commands, devices, drives));
@@ -350,4 +357,24 @@ public final class ConsolePayloads {
         CommandPromptScreen.accept(payload);
     }
 
+    /* How many of the machine's disks carry the second member of a ZFS mirror, which no mount names. */
+    private static int mirrorSeconds(final IComputerTerminalHost host) {
+        if (!(host instanceof IOsHost machine)) {
+            return 0;
+        }
+        int seconds = 0;
+        for (int i = 0; i < machine.diskSlots(); i++) {
+            final ItemStack disk = machine.diskInSlot(i);
+            if (!DriveVolumes.isDisk(disk)) {
+                continue;
+            }
+            for (final PartitionEntry partition : DiskPartitions.layout(disk).partitions()) {
+                if (ZfsMirrors.secondMember(DiskPartitions.view(disk, partition.number()))) {
+                    seconds++;
+                    break;
+                }
+            }
+        }
+        return seconds;
+    }
 }

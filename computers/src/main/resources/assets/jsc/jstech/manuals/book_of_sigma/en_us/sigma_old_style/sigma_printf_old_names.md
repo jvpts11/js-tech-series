@@ -4,7 +4,7 @@ order: 427
 ---
 # printf and the old names
 
-Sigma keeps a set of short names from an older style of programming, such as printf, strlen and puts. You call them with no type in front, and they work in Sigma and in Sigma#. The one you meet first is printf, which prints a text with values in it.
+Sigma keeps a set of short names from an older style of programming, such as printf, strlen and puts. You call them with no type in front. In Sigma they are the library itself, and Sigma# has them too, beside the long way of each. The one you meet first is printf, which prints a text with values in it.
 
 > [!DEFINE] Format string
 > The text that printf prints, with holes in it where values go.
@@ -15,21 +15,17 @@ Sigma keeps a set of short names from an older style of programming, such as pri
 printf takes a format string and then one value for each hole. It prints the text to the console and gives nothing back. The format string must be written in the call itself, in quotes, so that the compiler can check its holes against the values.
 
 ```sg Old.sg
-using Standard.*;
+use standard;
 
-namespace Old;
-
-class Tool
-{
-    static void Main()
-    {
-        int n = 42;
-        printf("n = %d, text = %s", n, "ok");
-    }
+int main(void) {
+    int n = 42;
+    char word[8] = "ok";
+    printf("n = %d, text = %s\n", n, word);
+    return 0;
 }
 ```
 
-This program prints n = 42, text = ok. The first hole takes the whole number n, and the second takes the text ok.
+This program prints n = 42, text = ok. The first hole takes the whole number n, and the second takes the text in word. In Sigma, %s takes an array of characters, read up to the zero that ends it, or a text written in quotes.
 
 Table: The holes of a format string
 
@@ -48,9 +44,9 @@ Table: The holes of a format string
 
 The number of holes must match the number of values. Each hole also wants a kind of value: %d wants a whole number, %s wants text, and %c wants a char. The compiler checks all of this before the program runs.
 
-sprintf takes the same format and values, and gives back the text instead of printing it. scanf reads one value from the console into a variable. Its format has exactly one hole and nothing else, and the variable is written with out, as in scanf("%d", out n). It gives back 1 when it read a value, and 0 when what was typed was not one. Every old name except printf needs version 2 of the project.
+sprintf takes the same format and values, and gives back the text instead of printing it. In Sigma it writes the text into the characters you hand it first, as sprintf(line, "%d of %s", n, word), and gives back how many characters it wrote. scanf reads one value from the console into a variable. Its format has exactly one hole and nothing else, and the variable is written with out, as in scanf("%d", out n). It gives back 1 when it read a value, and 0 when what was typed was not one. Every old name except printf needs version 2 of the project.
 
-Each old name is one call of the library, and it gives the same value as the long way. strlen(text) gives the same as text.Length. A method or a variable of your own with the same name wins over the old name.
+In Sigma#, each old name is one call of the library, and it gives the same value as the long way. strlen(text) gives the same as text.Length. A method or a variable of your own with the same name wins over the old name. In Sigma, the names that work on text work on characters in memory: strcpy, strcat, strlen, strcmp and strstr, which the [Sigma, a language of functions](jsc:sigma_c_programs) page shows.
 
 Table: Some old names and their long way
 

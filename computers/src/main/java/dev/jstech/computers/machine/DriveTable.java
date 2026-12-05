@@ -25,7 +25,9 @@ import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MachineMedia;
+import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
@@ -33,7 +35,13 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -90,38 +98,112 @@ public final class DriveTable {
         final ItemStack system = computer.systemDisk();
         final OsDef os = computer.installedOs();
         // C: is the system's, with a system disk or without: a data disk is never read as the system.
-        char letter = 'D';
         if (!system.isEmpty()) {
             final KernelDef kernel = os != null ? OsRegistry.kernelOf(os) : null;
             final FilesystemKind kind = kernel != null ? kernel.filesystem() : FilesystemKind.NONE;
             table.add(new Drive('C', system, kind, computer::setChanged));
         }
-        // Then every other volume the running system reads: the system disk's other partitions, then the other disks'.
-        for (int i = 0; i < computer.diskSlots() && letter <= 'Z'; i++) {
+        // Then every other volume the running system reads, each at the letter it keeps (volumeLetters).
+        final Map<String, Character> letters = volumeLetters(computer);
+        final Set<Character> taken = new HashSet<>(letters.values());
+        taken.add('C');
+        for (int i = 0; i < computer.diskSlots(); i++) {
             final ItemStack disk = computer.diskInSlot(i);
             if (disk.isEmpty() || !DriveVolumes.isDisk(disk)) {
                 continue;
             }
             for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
-                if (letter > 'Z' || volume.stack() == system || !reads(os, computer.installedEra(), volume)) {
-                    continue;
+                final Character letter = letters.get(placeOf(i, volume));
+                if (letter != null) {
+                    table.add(new Drive(letter, volume.stack(), FilesystemKind.HIERARCHICAL, () -> {
+                        volume.commit();
+                        computer.setChanged();
+                    }));
                 }
-                table.add(new Drive(letter, volume.stack(), FilesystemKind.HIERARCHICAL, () -> {
-                    volume.commit();
-                    computer.setChanged();
-                }));
-                letter++;
             }
         }
-        // Then the removable drives, in the order the machine keeps them, so a letter stays with its drive.
+        // Then the removable drives at the letters left, in the order the machine keeps them.
+        char letter = 'D';
         for (final IMediaDrive drive : MachineMedia.of(computer, level).drives()) {
+            while (letter <= 'Z' && taken.contains(letter)) {
+                letter++;
+            }
             if (letter > 'Z') {
                 break;
             }
             table.add(new Drive(letter, drive.medium(), FilesystemKind.HIERARCHICAL, drive::commit));
-            letter++;
+            taken.add(letter);
         }
+        table.sort(Comparator.comparing(Drive::drive));
         return new DriveTable(table);
+    }
+
+    /**
+     * The letter of each volume the running system reads besides its own C:, by {@code "slot:partition"} (see
+     * {@link #placeOf}): the letter the machine gave the volume before, while no other volume has it, else the lowest
+     * free from D:, remembered by the volume from then on, as Frames remembers its mounted devices. A partition made
+     * or a disk put in leaves every other volume its letter.
+     */
+    public static Map<String, Character> volumeLetters(final IOsHost computer) {
+        final ItemStack system = computer.systemDisk();
+        final OsDef os = computer.installedOs();
+        final Map<String, String> volumes = new LinkedHashMap<>();
+        for (int i = 0; i < computer.diskSlots(); i++) {
+            final ItemStack disk = computer.diskInSlot(i);
+            if (disk.isEmpty() || !DriveVolumes.isDisk(disk)) {
+                continue;
+            }
+            for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+                if (volume.stack() != system && reads(os, computer.installedEra(), volume)) {
+                    final UUID id = volume.stack().get(ComputingComponents.DISK_VOLUME.get());
+                    volumes.put(placeOf(i, volume), id == null ? placeOf(i, volume) : id.toString());
+                }
+            }
+        }
+        final ComputerSettings settings = computer.console() == null ? null : computer.console().settings();
+        final Map<String, Character> out = new LinkedHashMap<>();
+        final Set<Character> taken = new HashSet<>(Set.of('C'));
+        if (settings != null) {
+            volumes.forEach((place, id) -> {
+                final char kept = settings.driveLetter(id);
+                if (kept >= 'D' && kept <= 'Z' && taken.add(kept)) {
+                    out.put(place, kept);
+                }
+            });
+        }
+        char next = 'D';
+        boolean given = false;
+        for (final Map.Entry<String, String> volume : volumes.entrySet()) {
+            if (out.containsKey(volume.getKey())) {
+                continue;
+            }
+            while (next <= 'Z' && taken.contains(next)) {
+                next++;
+            }
+            if (next > 'Z') {
+                break;
+            }
+            taken.add(next);
+            out.put(volume.getKey(), next);
+            if (settings != null) {
+                settings.rememberDriveLetter(volume.getValue(), next);
+                given = true;
+            }
+        }
+        if (given) {
+            computer.markChanged();
+        }
+        return out;
+    }
+
+    /** Where a volume is among a machine's disks: its disk's slot and its partition's number, 0 for a whole disk. */
+    public static String placeOf(final int slot, final DiskPartitions.Volume volume) {
+        return placeOf(slot, volume.partition() == null ? 0 : volume.partition().number());
+    }
+
+    /** The same, from the disk's slot and the partition's number. */
+    public static String placeOf(final int slot, final int partition) {
+        return slot + ":" + partition;
     }
 
     /** Every drive, in letter order. */

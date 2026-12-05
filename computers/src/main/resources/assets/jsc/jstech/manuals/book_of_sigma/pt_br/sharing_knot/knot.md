@@ -4,79 +4,87 @@ order: 499
 ---
 # Knot
 
-O Knot é um programa de área de trabalho que guarda o código-fonte de um arquivo que você ainda está escrevendo. Cada vez que você envia o arquivo, o Knot salva uma cópia como revisão no repositório da rede. Uma revisão guarda um estado salvo do arquivo, com o seu autor, a sua mensagem e a hora em que foi salvo.
+O Knot é um programa de área de trabalho que guarda o histórico do código-fonte que você ainda está escrevendo. Um repositório é uma pasta do seu computador. Cada vez que você faz um commit, o Knot lê os arquivos da pasta no disco do sistema, salva os que você marcou como um só commit no KnotHub da rede, e numera o commit r1, r2 e assim por diante. Uma revisão guarda um estado salvo de um arquivo, com o seu autor, a sua mensagem e a hora em que foi salvo.
 
-Em seguida, o Knot mostra quem mudou o quê, linha por linha. Ele só funciona onde um KnotHub está em execução na rede ([](jsc:knothub_service)). O Knot não é um gerenciador de pacotes: um pacote é um programa pronto entregue a outros, e o Knot guarda o código-fonte antes disso.
+Em seguida, o Knot mostra o que mudou, linha por linha. Ele só funciona onde um KnotHub está em execução na rede ([](jsc:knothub_service)). O Knot não é um gerenciador de pacotes: um pacote é um programa pronto entregue a outros, e o Knot guarda o código-fonte antes disso.
 
 ## A janela
 
-Table: Parte da janela
+O repositório e o seu branch, main, ficam no alto, com Pull e Atualizar. À esquerda ficam duas abas, Alterações e Histórico. À direita fica o que mudou no arquivo que você escolheu, ou o que o commit que você escolheu salvou, como uma árvore das suas pastas.
+
+Table: Partes da janela
 
 | Parte | O que faz |
 | --- | --- |
-| Push, Pull e Refresh | Push salva uma nova revisão, Pull grava de volta no disco a revisão escolhida, e Refresh pede ao KnotHub o estado novamente. |
-| Arquivo | O caminho completo do arquivo que um Push lê. Um Pull não o usa. |
-| Caixa de mensagem | A nota que um envio carrega, de até 128 caracteres. |
-| Histórico | As revisões mais recentes, cada uma com o seu número, autor e mensagem. Mostra 4 linhas e rola. |
-| Comparação | As mudanças da revisão escolhida em relação à anterior: um sinal de mais para uma linha acrescentada, um sinal de menos para uma linha removida, e linhas simples que não mudaram. |
-| Barra de status | À esquerda, a última resposta, ou o nome de host do KnotHub. À direita, o número de revisões e o tamanho do repositório. |
+| Repositório | O nome da cópia de trabalho, com o seu caminho. Abra o menu dele para trocar por outra cópia de trabalho deste computador, para escolher Outro repositório para clonar, ou para adicionar uma pasta que já é um. A janela lembra as últimas cópias de trabalho. |
+| Pull | Grava os arquivos mais novos do repositório na cópia de trabalho, cada arquivo que difere. |
+| Atualizar | Pergunta ao KnotHub o estado de novo. |
+| Alterações | Lista todo arquivo que a cópia de trabalho alterou, pelo caminho, cada um com uma marca: arquivo novo, modificado ou excluído. Um visto numa linha diz que o arquivo entra no próximo commit. |
+| Resumo e Descrição | A mensagem do commit. O resumo é obrigatório. |
+| Botão de commit | Diz "Fazer commit de" e o número de arquivos marcados. Ele os salva como um só commit. |
+| Histórico | Lista os commits, do mais novo ao mais antigo, cada um com a sua mensagem, o seu autor, a sua hora e quantos arquivos salvou. |
+| Comparação | As linhas do arquivo escolhido que mudaram: um sinal de mais para uma linha acrescentada, um sinal de menos para uma linha removida, e linhas simples que não mudaram. |
 
-Clique em uma linha do histórico para escolher aquela revisão. O campo Arquivo então mostra o arquivo da revisão, e a comparação mostra as suas mudanças. A revisão mais recente é escolhida quando a janela abre.
+## Fazendo um commit
 
-## Enviando um arquivo
+1. Pressione Alterações e leia a lista de arquivos alterados. Todo arquivo começa marcado.
+2. Clique no visto de um arquivo para deixá-lo fora do commit, ou para pô-lo de volta.
+3. Clique no nome de um arquivo para ver o que mudou nele.
+4. Digite um Resumo, e uma Descrição se quiser.
+5. Pressione o botão de commit.
+6. Leia a resposta, como `Commit de 3 arquivos feito como r12`.
 
-1. Digite o caminho completo do arquivo no campo Arquivo.
-2. Digite uma mensagem na caixa de mensagem, se quiser.
-3. Pressione Push.
-4. Leia a resposta na barra de status, como "Enviado plant.sgs".
+Um commit vai para o hub na hora. O hub guarda a única cópia do histórico. O Knot lê os arquivos do disco do sistema do computador em que você está, não de texto na janela, então o hub guarda o que a máquina realmente tem. Os arquivos que uma compilação escreve, nas pastas bin e obj, não são código-fonte e ficam fora de um repositório.
 
-O Knot lê o arquivo do disco do sistema do computador em que você está, e não o texto da janela. Um envio com a mensagem vazia é salvo como "sem mensagem". Um envio com o mesmo texto da revisão mais recente daquele arquivo não muda nada, então o Knot o recusa.
+## O histórico
 
-## Puxando uma revisão
+Pressione Histórico para listar os commits. Clique num commit para ver os arquivos que ele salvou, cada um marcado como novo ou alterado, e clique num desses arquivos para ver as suas linhas.
 
-1. Clique na revisão no histórico.
-2. Pressione Pull.
-3. Leia a resposta, como "Gravado r3 em plant.sgs".
+## Fazendo um repositório e clonando um
 
-Um Pull grava a revisão de volta no arquivo a que ela pertence, no disco do sistema. Ele não grava no caminho do campo Arquivo.
+Uma máquina sem cópia de trabalho ainda oferece três botões. Fazer um repositório de uma pasta pede uma pasta, e põe todos os arquivos dela num primeiro commit com o nome da pasta. O KnotHub o recusa quando já guarda um repositório com esse nome. Adicionar uma pasta que já é um repositório abre uma pasta que já é uma cópia de trabalho. Clonar um repositório lista os repositórios do KnotHub, com os seus commits. Filtre a lista, escolha um, dê um caminho local, que começa como uma pasta com o nome do repositório dentro da pasta progs, e pressione Clonar. O Knot traz a árvore inteira do repositório para essa pasta.
 
-Table: Respostas na barra de status
+Table: Respostas na linha de status
 
-| Resposta | Quando você vê |
+| Resposta | Quando você a vê |
 | --- | --- |
-| `No Computer` | A janela não está em um computador. |
-| `No System Disk` | O computador não tem disco do sistema. |
-| `No <file> on this machine` | O Push não encontra o arquivo no disco do sistema. |
-| `Nothing changed since the last revision` | O arquivo tem o mesmo texto da sua revisão mais recente, ou é um arquivo novo e o repositório já tem 64 arquivos. |
-| `Pushed <file>` | O Push salvou uma revisão. |
-| `No such revision` | A revisão escolhida sumiu do histórico, ou o KnotHub foi reiniciado. |
-| `Not enough free space` | O Pull não conseguiu gravar: o disco está cheio. |
-| `Could not write <file>` | O Pull falhou por outro motivo. |
-| `Wrote r<number> to <file>` | O Pull gravou a revisão. |
+| `Nenhum computador` | A janela não está num computador. |
+| `Nenhum disco de sistema` | O computador não tem disco de sistema. |
+| `Nenhum arquivo está marcado` | Você pressionou o commit sem nada marcado. |
+| `Nada mudou desde a última revisão` | Os arquivos marcados têm o texto que o hub já guarda. |
+| `Commit de <n> arquivos feito como r<número>` | O commit foi salvo. |
+| `<n> arquivos trazidos para <pasta>` | O Pull gravou os arquivos que diferiam. |
+| `<nome> clonado em <pasta>` | O Clonar trouxe o repositório. |
+| `Repositório <nome> feito com <n> arquivos` | A pasta virou um repositório. |
+| `O KnotHub não guarda nenhum repositório chamado <nome>` | Você clonou um nome que o hub não guarda. |
+| `Espaço livre insuficiente` | O Pull ou o Clonar não conseguiu gravar: o disco está cheio. |
+| `Não foi possível gravar <arquivo>` | O Pull ou o Clonar falhou por outro motivo. |
+| `O KnotHub guarda tantos arquivos quanto pode` | O hub não tem espaço para os arquivos novos. |
 
 ## Revisões e a comparação
 
-O número de uma revisão conta de forma crescente em todo o repositório, não arquivo por arquivo, e um número nunca é reaproveitado enquanto o repositório existir. A primeira revisão de um arquivo é comparada com um texto vazio, então cada linha dela aparece como acrescentada.
+O número de um commit cresce em todo o KnotHub, e um número nunca é reutilizado enquanto o hub vive. Um arquivo que é novo num commit é comparado com texto vazio, então toda linha dele aparece como acrescentada.
 
-A comparação roda linha por linha, na ordem de leitura. Uma linha que as duas versões têm em comum é mostrada como está. Uma linha só na versão mais antiga é removida, e uma linha só na versão mais nova é acrescentada. Ela não procura o menor conjunto de mudanças, então pode mostrar mais linhas do que isso.
+A comparação corre linha por linha, na ordem de leitura. Uma linha que as duas versões compartilham aparece como está. Uma linha só na versão mais antiga é removida, e uma linha só na versão mais nova é acrescentada. Ela não procura o menor conjunto de mudanças, então pode mostrar mais linhas do que isso.
 
 Table: Limites
 
 | Limite | Valor |
 | --- | --- |
 | Revisões guardadas por arquivo | 64 revisões |
-| Arquivos em um repositório | 64 arquivos |
-| Linhas de comparação mostradas | 128 linhas |
-| Caminho no campo Arquivo | 160 caracteres |
-| Mensagem | 128 caracteres |
+| Arquivos em um KnotHub | 256 arquivos |
+| Arquivos que um commit pode levar | 64 arquivos |
+| Arquivos lidos de uma cópia de trabalho | 128 arquivos |
+| Caminho na janela | 160 caracteres |
+| Mensagem | 256 caracteres |
 
-> [!WARNING] Quando um arquivo já tem 64 revisões, o próximo envio dele descarta a mais antiga, e nada avisa você disso.
+> [!WARNING] Quando um arquivo já tem 64 revisões, o próximo commit dele descarta a mais antiga, e nada avisa você disso.
 
 > [!DEFINE] Knot
-> O programa de área de trabalho que salva as revisões de um arquivo e mostra o que mudou entre elas.
+> O programa de área de trabalho que salva os commits de uma pasta e mostra o que mudou entre eles.
 
 > [!DEFINE] Repositório
-> O armazenamento de todos os arquivos e de todas as revisões que um KnotHub guarda.
+> O armazenamento de todos os arquivos e de todas as revisões que um KnotHub guarda para uma pasta.
 
 > [!DEFINE] Revisão
 > Um estado salvo de um arquivo no repositório, com o seu autor, a sua mensagem e a hora em que foi salvo.
@@ -86,22 +94,22 @@ Table: Limites
 
 ## Se algo der errado
 
-> [!PROBLEM] O Push diz "Sem Disco do Sistema".
+> [!PROBLEM] O commit diz "Nenhum disco de sistema".
 > Coloque um disco do sistema no computador. O Knot lê os arquivos dele.
 
-> [!PROBLEM] O Push diz "Nenhum <file> nesta máquina".
-> Confira o caminho no campo Arquivo. O Knot lê o arquivo do disco do sistema, pelo caminho completo.
+> [!PROBLEM] O commit diz "Nenhum arquivo está marcado".
+> Clique no visto de pelo menos um arquivo alterado e digite um Resumo.
 
-> [!PROBLEM] O Push diz "Nada mudou desde a última revisão".
-> O arquivo tem o mesmo texto da sua revisão mais recente, então nada novo foi salvo. Altere o arquivo e faça o push de novo. Um arquivo novo também é recusado quando o repositório já tem 64 arquivos, e a janela mostra a mesma mensagem nesse caso.
+> [!PROBLEM] O commit diz "Nada mudou desde a última revisão".
+> Os arquivos marcados têm o mesmo texto da revisão mais nova do hub. Altere um arquivo e faça o commit de novo.
 
-> [!PROBLEM] O Pull diz "Espaço livre insuficiente".
-> O disco do sistema está cheio. Libere algum espaço nele e puxe de novo.
+> [!PROBLEM] O Pull ou o Clonar diz "Espaço livre insuficiente".
+> O disco do sistema está cheio. Libere espaço nele e tente de novo.
 
-> [!PROBLEM] O Pull diz "Nenhuma revisão desse tipo".
-> A revisão foi descartada, ou o KnotHub foi reiniciado. Escolha outra revisão no histórico.
-
-> [!PROBLEM] A janela diz "Nenhum KnotHub nesta rede".
+> [!PROBLEM] A janela diz "Nenhum KnotHub alcança esta rede".
 > Nenhum Servidor com KnotHub está em execução. Veja a entrada do KnotHub ([](jsc:knothub_service)).
+
+> [!PROBLEM] O commit diz que a rede do KnotHub não deixa esta enviar a ele.
+> O KnotHub pertence a outra rede, cuja porta não deixa a sua enviar. Veja a entrada do KnotHub ([](jsc:knothub_service)).
 
 > [!SEE] jsc:knothub_service, jsc:sigma_projects

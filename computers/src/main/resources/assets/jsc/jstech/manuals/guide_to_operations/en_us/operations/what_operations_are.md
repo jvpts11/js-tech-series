@@ -28,6 +28,8 @@ A timed Operation does not finish on the spot. A SELECT first takes a moment to 
 
 Some Operations settle at once, on the spot: the index upkeep (ANALYZE, REINDEX and VACUUM), LOCK, UNLOCK and DROP.
 
+Two Operations are never typed: FETCH and STORE, which the network starts itself to bring in items for an order from a federated network, or to keep its overflow there ([](jsc:wan_gateways)).
+
 Operations need a Mainframe. Every computer on the network is joined by data cable to one Mainframe, which runs the work and keeps the list of what is running ([](jsc:what_a_network_is)).
 
 ## If something goes wrong

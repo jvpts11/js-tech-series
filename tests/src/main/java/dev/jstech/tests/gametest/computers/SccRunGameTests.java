@@ -59,32 +59,28 @@ public final class SccRunGameTests {
     private static final ResourceLocation UNIX = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "unix");
     private static final ResourceLocation SCC = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "scc");
 
-    /** A program the smaller language holds a source for, in Σ's own library. */
+    /** A program of the smaller language that stays up, printing each tick through its library. */
     private static final String WATCH_SOURCE = """
-            using Standard.*;
-            namespace Programs;
-            class Watch : Script {
-                public override void OnTick() { Console.PrintLine("hello"); }
+            use standard;
+
+            void on_tick(void) {
+                puts("hello");
             }
             """;
 
     /** A script that does nothing each tick, which is the least a script can be. */
     private static final String BEAT_SOURCE = """
-            using Standard.*;
-            namespace Beat;
-            class Beat : Script {
-                public override void OnTick() { }
+            void on_tick(void) {
             }
             """;
 
     /** A plain console program: no service, no loop, just what it prints before it returns. */
     private static final String HELLO_SOURCE = """
-            using Standard.*;
-            namespace Programs;
-            class Hello {
-                static void Main() {
-                    Console.PrintLine("Hello from the base.");
-                }
+            use standard;
+
+            int main(void) {
+                puts("Hello from the base.");
+                return 0;
             }
             """;
 

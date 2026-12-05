@@ -21,6 +21,7 @@ import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Popup;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
@@ -60,6 +61,7 @@ final class VirtualStudioWizard {
             .setLayouter(this::layoutTemplates);
     private final TextField templateSearch = new TextField(32);
     private final ListView<ProjectTemplate.Offer> templateList;
+    private final ScrollBar templateBar;
     private final ListView<ProjectTemplate.Offer> recentList;
     private final Button templateKind;
     private final Button templateLanguage;
@@ -86,6 +88,7 @@ final class VirtualStudioWizard {
     /** A template row: its title, what it is, and its tags, one under the other. */
     private static final int TEMPLATE_ROW_H = 28;
     private static final int RECENT_ROW_H = 19;
+    private static final int SCROLL_W = 4;
 
     /** What the wizard opens on: the shape most programs are, in the language most of them are written in. */
     private static final ProjectTemplate.Offer FIRST_OFFER =
@@ -119,6 +122,10 @@ final class VirtualStudioWizard {
         this.templateList = this.templates.add(
                 new ListView<>(this::matchingTemplates, TEMPLATE_ROW_H, this::drawTemplate)
                 .setOnClick((index, button, mx, my) -> pickTemplate(index)));
+        // Every shape in both languages is more than the list shows at once, so it says where it is scrolled to.
+        this.templateBar = this.templates.add(new ScrollBar(
+                () -> Math.max(0, matchingTemplates().size() - this.templateList.visibleRows()),
+                this.templateList::scroll, this.templateList::setScroll));
         this.templateBack = this.templates.add(new Button(GameText.resolve(VirtualStudioTexts.BACK), () -> { }));
         this.templateBack.setEnabled(false);
         this.templateNext = this.templates.add(new Button(GameText.resolve(VirtualStudioTexts.NEXT), this::toConfigure)
@@ -235,8 +242,11 @@ final class VirtualStudioWizard {
     private static FileIcons.Kind iconOf(final ProjectTemplate template) {
         return switch (template) {
             case CONSOLE_APP -> FileIcons.Kind.PROGRAM;
-            case SCRIPT -> FileIcons.Kind.SOURCE;
+            case DESKTOP_APP -> FileIcons.Kind.EXE;
+            case SCRIPT, SERVICE -> FileIcons.Kind.SOURCE;
             case CLASS_LIBRARY -> FileIcons.Kind.BUNDLE;
+            case PACKAGE -> FileIcons.Kind.PKG;
+            case OPERATING_SYSTEM -> FileIcons.Kind.BIN;
             case EMPTY_PROJECT -> FileIcons.Kind.FOLDER;
         };
     }
@@ -405,6 +415,10 @@ final class VirtualStudioWizard {
         if (!first.isEmpty()) {
             this.loader.saveFile(join(join(dir, project), first), template.source(project));
         }
+        // A system written in Σ starts with every one of its parts.
+        for (final Map.Entry<String, String> more : template.moreFiles(project).entrySet()) {
+            this.loader.saveFile(join(join(dir, project), more.getKey()), more.getValue());
+        }
         /*
          * The files are on their way; asking for the solution now reads them once they have landed. The
          * first source waits for the solution to be in, since one file is waited for at a time.
@@ -459,7 +473,8 @@ final class VirtualStudioWizard {
         this.templatePlatform.setBounds(rx + third + 4, y, third, 11);
         this.templateKind.setBounds(rx + 2 * (third + 4), y, rw - 2 * (third + 4), 11);
         y += 13;
-        this.templateList.setBounds(rx, y, rw, bottom - y);
+        this.templateList.setBounds(rx, y, rw - SCROLL_W - 1, bottom - y);
+        this.templateBar.setBounds(rx + rw - SCROLL_W, y, SCROLL_W, bottom - y);
         final int by = p.bottom() - 14;
         c.get(c.size() - 1).setBounds(x, by, 40, 11);
         this.templateBack.setBounds(p.right() - 82, by, 36, 11);

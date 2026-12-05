@@ -16,10 +16,14 @@ Table: The towers
 | Extended CD Drive (Transition) | Transition | DVDs and CDs |
 | Extended CD Drive (Advanced) | Advanced | Blu-ray discs, DVDs and CDs |
 
+Place the tower where the block above it is free, since it stands in both blocks. Click either of its blocks to open its screen. It takes no cable and no energy.
+
 1. Put the disc to copy in the READ tray of its screen.
 2. Put a blank disc of the same format, or a larger one, in each writing tray you want a copy in.
 3. Press COPY. The tower reads the disc, then writes every blank, its lamps blinking while they write and staying lit once their copy is done.
 4. Take the copies out of their trays, or press EJECT.
+
+In the screen, shift-click a disc to move it between its tray and your inventory.
 
 It copies at the write speed of the medium, and copies what Easy Disc Creator copies ([](jsc:easy_disc_creator)): install discs too, but never a disc that holds the network's storage.
 
@@ -32,6 +36,6 @@ It copies at the write speed of the medium, and copies what Easy Disc Creator co
 > The disc holds the network's storage, and the tower does not copy items.
 
 > [!PROBLEM] The screen says NO BLANKS.
-> Put blank discs of a format the tower writes in its writing trays.
+> Put blank discs of a format the tower writes in its writing trays. A blank must hold at least as much as the disc you copy, so a DVD never goes onto a blank CD.
 
 > [!SEE] jsc:drives, jsc:easy_disc_creator

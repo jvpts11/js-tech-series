@@ -59,15 +59,22 @@ public final class SigmaListingsGameTests {
         helper.succeed();
     }
 
-    /* Whether a listing has a place for a program to start: a Main, or a script. */
+    /* Whether a listing has a place for a program to start: a Main or a script, or in Σ a main or an on_tick. */
     private static boolean startsSomewhere(final String text) {
-        return text.contains(" Main(") || text.contains("IScript") || text.contains(": Script");
+        return text.contains(" Main(") || text.contains("IScript") || text.contains(": Script")
+                || text.contains("int main(") || text.contains("void on_tick(");
     }
 
-    /* A listing of the languages that stands on its own: its namespace and a type of its own. */
+    /*
+     * A listing that stands on its own: in Σ#, its namespace and a type of its own; in Σ, which is written in
+     * functions, the function a program starts at.
+     */
     private static boolean wholeProgram(final GuideBlock.Listing listing) {
         final String text = listing.text();
-        return ("sg".equals(listing.language()) || "sgs".equals(listing.language()))
-                && text.contains("namespace ") && (text.contains("class ") || text.contains("struct "));
+        if ("sg".equals(listing.language())) {
+            return startsSomewhere(text);
+        }
+        return "sgs".equals(listing.language()) && text.contains("namespace ")
+                && (text.contains("class ") || text.contains("struct "));
     }
 }

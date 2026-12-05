@@ -19,10 +19,10 @@ Table: The two kinds of program
 
 | Kind | Starts with | Ends when |
 | --- | --- | --- |
-| Console program | `static void Main()` | Main returns. |
-| Resident program | A class that stands on Script, or, in Sigma#, a class that implements IScript. | It calls Program.Exit, or the program is removed. |
+| Console program | `static void Main()` in Sigma#, `int main(void)` in Sigma | Main returns. |
+| Resident program | A class that implements IScript in Sigma#, the functions on_init and on_tick in Sigma | It calls Program.Exit, or exit in Sigma, or the program is removed. |
 
-A class that both stands on Script and implements IScript is a resident program, because writing the interface is a deliberate act. A file with no start place is refused, and so is a file with more than one.
+A file with no start place is refused, and so is a file with more than one.
 
 Table: The forms of Main
 
@@ -35,44 +35,39 @@ Table: The forms of Main
 
 Main must be static, in the class that holds it. A project is held to the version it names, so a form of Main that a later version adds is refused in an earlier project.
 
-A resident program has three methods that the machine calls. OnInit runs once when the program starts. OnTick runs once per game tick, and a new tick waits until the last OnTick has finished, so a slow OnTick never piles up. OnDestroy runs when the program is stopped, if the machine still has time to run it. In Sigma#, write public void for each of them in an IScript class. In Sigma, write public override void for the ones you use, in a class that stands on Script.
+A resident program has three methods that the machine calls. OnInit runs once when the program starts. OnTick runs once per game tick, and a new tick waits until the last OnTick has finished, so a slow OnTick never piles up. OnDestroy runs when the program is stopped, if the machine still has time to run it. In Sigma#, write public void for each of them in an IScript class. In Sigma, write the functions on_init, on_tick and on_stop, and leave out the ones you do not need.
 
-A console program in Sigma looks like this, with one line that prints when it runs.
+A console program in Sigma is a function called main. It gives back an int, the program's exit code, where 0 means that all went well.
 
 ```sg Greeter.sg
-using Standard.*;
+use standard;
 
-namespace Hello;
-
-class Greeter
-{
-    static void Main()
-    {
-        printf("Hello");
-    }
+int main(void) {
+    printf("Hello\n");
+    return 0;
 }
 ```
 
-A resident program in Sigma stands on Script, and it overrides only the methods it needs. Each game tick, the machine calls OnTick, as the [credits page](jsc:credits_per_tick) explains.
+A resident program in Sigma writes on_tick, and on_init when it has something to set up. Each game tick, the machine calls on_tick, as the [credits page](jsc:credits_per_tick) explains. The variables written outside the functions keep their values from one tick to the next.
 
 ```sg Light.sg
-using Standard.*;
+use standard;
 
-namespace Lamp;
+static int ticks = 0;
 
-class Light : Script
-{
-    public override void OnTick()
-    {
-        // runs every game tick
-    }
+void on_init(void) {
+    printf("the light is on\n");
+}
+
+void on_tick(void) {
+    ticks++;
 }
 ```
 
 ## If something goes wrong
 
 > [!PROBLEM] The compiler says the program needs exactly one place to start, and this one has none.
-> Add a class with a static method named Main, or a class that stands on Script, or implements IScript in Sigma#.
+> In Sigma#, add a class with a static method named Main, or a class that implements IScript. In Sigma, write a function called main, or on_init and on_tick.
 
 > [!PROBLEM] The compiler says 'Main' needs version 2; this project is version 1.
 > Write the Main that your project's version has, or change the version the project names.

@@ -11,43 +11,115 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextCodecs;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.List;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.List;
-
 /**
- * Server to client: what the network's repository is keeping, and the comparison the window is showing.
+ * Server to client: what the network's KnotHub keeps and what the window is looking at. The hub and its
+ * repositories; the working copy, its repository and what it changed; that repository's history and the files of
+ * the commit shown; and the comparison of the file picked.
  *
  * <p>The comparison comes worked out rather than as two whole texts, because the window only draws it and
- * sending two revisions to be compared on the client would cost several times as much for the same
- * picture.
+ * sending two texts to be compared on the client would cost several times as much for the same picture.
  */
 @TextHolder
-public record KnotStatePayload(Service service, List<String> files, List<Revision> revisions,
-                               int shownRevision, List<DiffLine> diff) implements CustomPacketPayload {
+public record KnotStatePayload(Hub hub, Copy copy, Log log, Diff diff) implements CustomPacketPayload {
 
-    public KnotStatePayload {
-        files = List.copyOf(files);
-        revisions = List.copyOf(revisions);
-        diff = List.copyOf(diff);
+    // What the machine says about a commit, a pull or a clone; a file's or a repository's name is data.
+    public static final TextKey NO_COMPUTER = TextKey.of("jsc.knot.note.no_computer", "No computer");
+    public static final TextKey NO_SYSTEM_DISK = TextKey.of("jsc.knot.note.no_system_disk", "No system disk");
+    public static final TextKey NOTHING_CHANGED =
+            TextKey.of("jsc.knot.note.nothing_changed", "Nothing changed since the last commit");
+    public static final TextKey COMMITTED = TextKey.of("jsc.knot.note.committed", "Committed %s files as r%s");
+    public static final TextKey MAY_NOT_SEND =
+            TextKey.of("jsc.knot.note.may_not_send", "That KnotHub's network does not let this one send to it");
+    public static final TextKey NO_ROOM = TextKey.of("jsc.knot.note.no_room", "Not enough free space");
+    public static final TextKey COULD_NOT_WRITE = TextKey.of("jsc.knot.note.could_not_write", "Could not write %s");
+    public static final TextKey PULLED = TextKey.of("jsc.knot.note.pulled", "Pulled %s files into %s");
+    public static final TextKey CLONED = TextKey.of("jsc.knot.note.cloned", "Cloned %s into %s");
+    public static final TextKey MADE = TextKey.of("jsc.knot.note.made", "Made the repository %s of %s files");
+    public static final TextKey ALREADY_A_REPOSITORY =
+            TextKey.of("jsc.knot.note.already_a_repository", "The KnotHub already keeps a repository called %s");
+    public static final TextKey NO_SUCH_REPOSITORY =
+            TextKey.of("jsc.knot.note.no_such_repository", "The KnotHub keeps no repository called %s");
+    public static final TextKey NOTHING_PICKED = TextKey.of("jsc.knot.note.nothing_picked", "No file is ticked");
+    public static final TextKey NO_ROOM_IN_HUB =
+            TextKey.of("jsc.knot.note.no_room_in_hub", "The KnotHub holds as many files as it can");
+
+    public static final int MAX_LIST = 64;
+    public static final int MAX_DIFF = 128;
+    public static final int MAX_PATH = KnotActionPayload.MAX_PATH;
+
+    /** No hub reached: what the window shows when the network has no KnotHub. */
+    public static KnotStatePayload none() {
+        return new KnotStatePayload(new Hub(new Service(false, "", 0L), List.of()),
+                new Copy("", "", List.of()), new Log(List.of(), 0, List.of()), new Diff("", List.of()));
     }
 
-    /**
-     * What the service is and what it costs.
-     *
-     * <p>Grouped for the same reason the messenger's is: a stream codec is built of at most six pairs, and
-     * these three are the service rather than the source it keeps.
-     */
+    /** The hub: the machine keeping it, and the repositories it keeps. */
+    public record Hub(Service service, List<Repo> repos) {
+
+        public Hub {
+            repos = List.copyOf(repos);
+        }
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Hub> STREAM_CODEC = StreamCodec.composite(
+                Service.STREAM_CODEC, Hub::service,
+                Repo.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_LIST)), Hub::repos,
+                Hub::new);
+    }
+
+    /** The working copy: the repository it is of, its folder, and what it changed against that repository. */
+    public record Copy(String repo, String folder, List<Change> changes) {
+
+        public Copy {
+            changes = List.copyOf(changes);
+        }
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Copy> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(MAX_PATH), Copy::repo,
+                ByteBufCodecs.stringUtf8(MAX_PATH), Copy::folder,
+                Change.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_LIST)), Copy::changes,
+                Copy::new);
+    }
+
+    /** The repository's history, newest first, the commit shown, and the files that commit saved. */
+    public record Log(List<Commit> commits, int shown, List<Change> files) {
+
+        public Log {
+            commits = List.copyOf(commits);
+            files = List.copyOf(files);
+        }
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Log> STREAM_CODEC = StreamCodec.composite(
+                Commit.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_LIST)), Log::commits,
+                ByteBufCodecs.VAR_INT, Log::shown,
+                Change.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_LIST)), Log::files,
+                Log::new);
+    }
+
+    /** The comparison of the file picked: its path and its lines. */
+    public record Diff(String file, List<DiffLine> lines) {
+
+        public Diff {
+            lines = List.copyOf(lines);
+        }
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Diff> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(MAX_PATH), Diff::file,
+                DiffLine.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_DIFF)), Diff::lines,
+                Diff::new);
+    }
+
+    /** The machine keeping the hub: whether it is reached, its name, what it holds, and what it said last. */
     public record Service(boolean online, String host, long bytes, Text note) {
 
-        /** The longest name of the machine keeping it that travels; a machine may be named far longer. */
         public static final int MAX_HOST = 64;
 
-        /** What the machine has to say about the last thing asked of it, or nothing. */
         public Service(final boolean online, final String host, final long bytes) {
             this(online, host, bytes, Text.EMPTY);
         }
@@ -61,52 +133,42 @@ public record KnotStatePayload(Service service, List<String> files, List<Revisio
                         Service::new);
     }
 
-    // What the machine says about a push or a pull; a file's name is data.
-    public static final TextKey NO_COMPUTER = TextKey.of("jsc.knot.note.no_computer", "No computer");
-    public static final TextKey NO_SYSTEM_DISK = TextKey.of("jsc.knot.note.no_system_disk", "No system disk");
-    public static final TextKey NO_SUCH_FILE = TextKey.of("jsc.knot.note.no_such_file", "No %s on this machine");
-    public static final TextKey NOTHING_CHANGED =
-            TextKey.of("jsc.knot.note.nothing_changed", "Nothing changed since the last revision");
-    public static final TextKey PUSHED = TextKey.of("jsc.knot.note.pushed", "Pushed %s");
-    /** The KnotHub is on a network this one is federated with, whose port lets this one read it and not push to it. */
-    public static final TextKey MAY_NOT_SEND =
-            TextKey.of("jsc.knot.note.may_not_send", "That KnotHub's network does not let this one send to it");
-    public static final TextKey NO_SUCH_REVISION = TextKey.of("jsc.knot.note.no_such_revision", "No such revision");
-    public static final TextKey NO_ROOM = TextKey.of("jsc.knot.note.no_room", "Not enough free space");
-    public static final TextKey COULD_NOT_WRITE = TextKey.of("jsc.knot.note.could_not_write", "Could not write %s");
-    public static final TextKey WROTE = TextKey.of("jsc.knot.note.wrote", "Wrote r%s to %s");
+    /** A repository the hub keeps: its name, who started it, its commits, and when the newest was. */
+    public record Repo(String name, String owner, int commits, long lastAt) {
 
-    /** How many revisions the history panel lists. */
-    public static final int MAX_REVISIONS = 64;
-
-    /** How many lines of a comparison travel at a time. */
-    public static final int MAX_DIFF = 128;
-
-    /** How many files are listed. */
-    public static final int MAX_FILES = 64;
-
-    /**
-     * The longest path that travels, which is exactly what a push may name.
-     *
-     * <p>The two have to agree. A path longer than this one but short enough for the request was committed
-     * and then could not be sent back, which left the window refusing to draw anything at all for a
-     * repository that was perfectly sound.
-     */
-    public static final int MAX_PATH = KnotActionPayload.MAX_PATH;
-
-    /** One saved state of a file, as the history lists it. */
-    public record Revision(int number, String author, String message, String file) {
-
-        public static final StreamCodec<RegistryFriendlyByteBuf, Revision> STREAM_CODEC =
-                StreamCodec.composite(
-                        ByteBufCodecs.VAR_INT, Revision::number,
-                        ByteBufCodecs.stringUtf8(48), Revision::author,
-                        ByteBufCodecs.stringUtf8(KnotActionPayload.MAX_MESSAGE), Revision::message,
-                        ByteBufCodecs.stringUtf8(MAX_PATH), Revision::file,
-                        Revision::new);
+        public static final StreamCodec<RegistryFriendlyByteBuf, Repo> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(MAX_PATH), Repo::name,
+                ByteBufCodecs.stringUtf8(48), Repo::owner,
+                ByteBufCodecs.VAR_INT, Repo::commits,
+                ByteBufCodecs.VAR_LONG, Repo::lastAt,
+                Repo::new);
     }
 
-    /** One line of the comparison: 0 is context, 1 arrived, 2 went away. */
+    /** One commit of the history: its number, who made it, what they said, when, and how many files it saved. */
+    public record Commit(int number, String author, String message, long at, int files) {
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Commit> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Commit::number,
+                ByteBufCodecs.stringUtf8(48), Commit::author,
+                ByteBufCodecs.stringUtf8(KnotActionPayload.MAX_MESSAGE), Commit::message,
+                ByteBufCodecs.VAR_LONG, Commit::at,
+                ByteBufCodecs.VAR_INT, Commit::files,
+                Commit::new);
+    }
+
+    /** A file a commit saved or the working copy changed: its path, and whether it came new, changed or went. */
+    public record Change(String path, int kind) {
+
+        public static final int ADDED = 0;
+        public static final int MODIFIED = 1;
+        public static final int DELETED = 2;
+
+        public static final StreamCodec<RegistryFriendlyByteBuf, Change> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(MAX_PATH), Change::path,
+                ByteBufCodecs.VAR_INT, Change::kind,
+                Change::new);
+    }
+
     public record DiffLine(int kind, String text) {
 
         public static final int CONTEXT = 0;
@@ -125,13 +187,10 @@ public record KnotStatePayload(Service service, List<String> files, List<Revisio
 
     public static final StreamCodec<RegistryFriendlyByteBuf, KnotStatePayload> STREAM_CODEC =
             StreamCodec.composite(
-                    Service.STREAM_CODEC, KnotStatePayload::service,
-                    ByteBufCodecs.stringUtf8(MAX_PATH).apply(ByteBufCodecs.list(MAX_FILES)),
-                    KnotStatePayload::files,
-                    Revision.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_REVISIONS)),
-                    KnotStatePayload::revisions,
-                    ByteBufCodecs.VAR_INT, KnotStatePayload::shownRevision,
-                    DiffLine.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_DIFF)), KnotStatePayload::diff,
+                    Hub.STREAM_CODEC, KnotStatePayload::hub,
+                    Copy.STREAM_CODEC, KnotStatePayload::copy,
+                    Log.STREAM_CODEC, KnotStatePayload::log,
+                    Diff.STREAM_CODEC, KnotStatePayload::diff,
                     KnotStatePayload::new);
 
     @Override

@@ -30,7 +30,10 @@ public interface IGuideText {
     /** How many pixels wide that text is drawn at that size. */
     int width(String text, TextSize size);
 
-    /** How many recipes of that type, making that item when one is named, the game holds. */
+    /**
+     * How many rows a page draws the recipes of that type in, making that item when one is named: a row a recipe,
+     * and a row more for each row of inputs past the first; none when the game holds no such recipe.
+     */
     int recipeCount(String type, String output);
 
     /** An amount written the reader's way, with its unit after it: "12,000 FE". */

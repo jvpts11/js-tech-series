@@ -45,6 +45,12 @@ final class ProcessCalls {
     private static final String LONG = "long";
     /** An address that says nothing of what lies there, as the calls of raw memory take and give it. */
     private static final String VOID_POINTER = "void*";
+    /** The new Σ's text: characters in memory up to a zero. */
+    private static final String CHAR_POINTER = "char*";
+    private static final String TEXT = STRING;
+    /** What one character takes in memory, and the most a text read out of memory runs to. */
+    private static final int CHAR_BYTES = 2;
+    private static final int MOST_TEXT = 1 << 16;
     /** The type the calls of raw memory are on, beside what the machine's memory answers. */
     private static final String MEMORY = "Memory";
     /** The kinds of variable a read of one value fills in, each a version of Console.Scan of its own. */
@@ -130,6 +136,130 @@ final class ProcessCalls {
             return process.memory().compare(Numbers.toLong(arguments[0]), Numbers.toLong(arguments[1]),
                     Numbers.toLong(arguments[2]), line);
         }, VOID_POINTER, VOID_POINTER, LONG);
+        bind(bindings, MEMORY, "PutText", null, (process, target, arguments, line) -> {
+            final String text = String.valueOf(arguments[0]);
+            final long at = process.memory().allocate((text.length() + 1L) * CHAR_BYTES, false, line);
+            writeText(process, at, text, text.length() + 1L, line);
+            return at;
+        }, TEXT);
+        bind(bindings, MEMORY, "ReadText", null, (process, target, arguments, line) ->
+                readText(process, Numbers.toLong(arguments[0]), line), CHAR_POINTER);
+        bind(bindings, MEMORY, "CopyText", null, (process, target, arguments, line) -> {
+            writeText(process, Numbers.toLong(arguments[0]), String.valueOf(arguments[1]),
+                    Numbers.toLong(arguments[2]), line);
+            return null;
+        }, CHAR_POINTER, TEXT, LONG);
+        bind(bindings, MEMORY, "TextCopy", null, (process, target, arguments, line) -> {
+            final long into = Numbers.toLong(arguments[0]);
+            final String text = readText(process, Numbers.toLong(arguments[1]), line);
+            writeText(process, into, text, text.length() + 1L, line);
+            return into;
+        }, CHAR_POINTER, CHAR_POINTER);
+        bind(bindings, MEMORY, "TextCopyN", null, (process, target, arguments, line) -> {
+            final long into = Numbers.toLong(arguments[0]);
+            final String text = readText(process, Numbers.toLong(arguments[1]), line);
+            final int most = Math.max(0, Numbers.toInt(arguments[2]));
+            // As strncpy: at most n characters, and the zero only when the text was shorter than that.
+            for (int i = 0; i < most; i++) {
+                process.memory().write(into + (long) i * CHAR_BYTES, RawMemory.Width.CHAR,
+                        i < text.length() ? (int) text.charAt(i) : 0, line);
+            }
+            chargeBytes(process, (long) most * CHAR_BYTES);
+            return into;
+        }, CHAR_POINTER, CHAR_POINTER, INT);
+        bind(bindings, MEMORY, "TextJoin", null, (process, target, arguments, line) -> {
+            final long into = Numbers.toLong(arguments[0]);
+            final String held = readText(process, into, line);
+            final String text = readText(process, Numbers.toLong(arguments[1]), line);
+            writeText(process, into + (long) held.length() * CHAR_BYTES, text, text.length() + 1L, line);
+            return into;
+        }, CHAR_POINTER, CHAR_POINTER);
+        bind(bindings, MEMORY, "TextLength", null, (process, target, arguments, line) ->
+                readText(process, Numbers.toLong(arguments[0]), line).length(), CHAR_POINTER);
+        bind(bindings, MEMORY, "TextFind", null, (process, target, arguments, line) -> {
+            final long in = Numbers.toLong(arguments[0]);
+            final int at = readText(process, in, line).indexOf(readText(process, Numbers.toLong(arguments[1]), line));
+            // As strstr: where the text is found inside the other, or no address when it is not there.
+            return at < 0 ? 0L : in + (long) at * CHAR_BYTES;
+        }, CHAR_POINTER, CHAR_POINTER);
+        bind(bindings, MEMORY, "WriteText", null, (process, target, arguments, line) -> {
+            final String text = String.valueOf(arguments[1]);
+            writeText(process, Numbers.toLong(arguments[0]), text, text.length() + 1L, line);
+            return text.length();
+        }, CHAR_POINTER, TEXT);
+        bind(bindings, MEMORY, "PutStock", null, ProcessCalls::putStock, VOID_POINTER, INT, INT, INT, INT, INT, INT,
+                "List<StockInfo>");
+        bind(bindings, MEMORY, "ReadLineInto", null, (process, target, arguments, line) -> {
+            // As fgets: the line, cut to fit with its zero after it, and no address once the file is read to its end.
+            final Object[] read = new Object[1];
+            if (!OpenFile.readLine(process, (Values.Obj) process.heap().alive(arguments[2], line), read, line)) {
+                return 0L;
+            }
+            final long into = Numbers.toLong(arguments[0]);
+            writeText(process, into, String.valueOf(read[0]), Numbers.toInt(arguments[1]), line);
+            return into;
+        }, CHAR_POINTER, INT, OpenFile.TYPE);
+    }
+
+    /*
+     * The network's stock written row by row into the player's array of structs, as many rows as it has room for:
+     * each row's name copied into its characters (cut to fit, with the zero after it) and its amount into its whole
+     * number of four or eight bytes. It gives back how many rows it wrote.
+     */
+    private static Object putStock(final Process process, final Object target, final Object[] arguments,
+                                   final int line) {
+        final long list = Numbers.toLong(arguments[0]);
+        final int most = Numbers.toInt(arguments[1]);
+        final int stride = Numbers.toInt(arguments[2]);
+        final int nameAt = Numbers.toInt(arguments[3]);
+        final int nameRoom = Numbers.toInt(arguments[4]);
+        final int amountAt = Numbers.toInt(arguments[5]);
+        final RawMemory.Width amountWidth = Numbers.toInt(arguments[6]) == Long.BYTES
+                ? RawMemory.Width.LONG : RawMemory.Width.INT;
+        int written = 0;
+        if (arguments[7] instanceof Values.ListValue rows) {
+            for (final Object row : rows.items()) {
+                if (written >= most || !(row instanceof Values.Obj stock)) {
+                    break;
+                }
+                final long at = list + (long) written * stride;
+                writeText(process, at + nameAt, String.valueOf(stock.get("Item")), nameRoom, line);
+                process.memory().write(at + amountAt, amountWidth, Numbers.toLong(stock.get("Amount")), line);
+                written++;
+            }
+        }
+        return written;
+    }
+
+    /* Text written into memory a character at a time, as much as {@code room} holds with the zero after it. */
+    private static void writeText(final Process process, final long at, final String text, final long room,
+                                  final int line) {
+        final int count = (int) Math.max(0, Math.min(text.length(), room - 1));
+        chargeBytes(process, (count + 1L) * CHAR_BYTES);
+        for (int i = 0; i < count; i++) {
+            process.memory().write(at + (long) i * CHAR_BYTES, RawMemory.Width.CHAR, (int) text.charAt(i), line);
+        }
+        if (room > 0) {
+            process.memory().write(at + (long) count * CHAR_BYTES, RawMemory.Width.CHAR, 0, line);
+        }
+    }
+
+    /* The characters at an address up to their zero, as text; a null address is no text. */
+    private static String readText(final Process process, final long at, final int line) {
+        if (at == 0L) {
+            return "";
+        }
+        final StringBuilder out = new StringBuilder();
+        for (int i = 0; i < MOST_TEXT; i++) {
+            final int letter = Numbers.toInt(process.memory().read(at + (long) i * CHAR_BYTES, RawMemory.Width.CHAR,
+                    line));
+            if (letter == 0) {
+                break;
+            }
+            out.append((char) letter);
+        }
+        chargeBytes(process, (out.length() + 1L) * CHAR_BYTES);
+        return out.toString();
     }
 
     /* What a count of bytes moved, set or compared costs beyond its call: one for every 64 of them started. */
@@ -337,6 +467,7 @@ final class ProcessCalls {
             process.exit(Numbers.toInt(arguments[0]));
             return null;
         }, "int");
+        bind(bindings, "Program", "LastError", null, (process, target, arguments, line) -> process.lastError());
         bind(bindings, "Program", "OnMessage", null, (process, target, arguments, line) -> {
             process.hearMessages(arguments[0] instanceof Values.DelegateValue handler ? handler : null);
             return null;
@@ -463,6 +594,9 @@ final class ProcessCalls {
         drawn(bindings, "Table", "AddRow", STRING, STRING);
         drawn(bindings, "Table", "AddRow", STRING, STRING, STRING);
         drawn(bindings, "Table", "AddRow", STRING, STRING, STRING, STRING);
+        drawn(bindings, "Table", "AddItemRow", STRING, STRING);
+        drawn(bindings, "Table", "AddItemRow", STRING, STRING, STRING);
+        drawn(bindings, "Table", "AddItemRow", STRING, STRING, STRING, STRING);
         drawn(bindings, "Table", "Clear");
         read(bindings, "Table", "Cell", "int", "int");
         drawn(bindings, "TreeView", "Add", STRING);
@@ -471,6 +605,8 @@ final class ProcessCalls {
         read(bindings, "TreeView", "NodeText", "int");
         drawn(bindings, "MenuBar", "Add", STRING, STRING);
         drawn(bindings, "MenuBar", "Clear");
+        drawn(bindings, "ToolBar", "Add", STRING, STRING);
+        drawn(bindings, "ToolBar", "Clear");
         drawn(bindings, "Chart", "Add", "double");
         drawn(bindings, "Chart", "Clear");
         drawn(bindings, "OperationView", "Show", "OperationInfo");

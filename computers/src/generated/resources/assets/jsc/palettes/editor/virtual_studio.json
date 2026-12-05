@@ -1,7 +1,9 @@
 {
+  "barEdge": "#FFE0C96D",
+  "barGround": "#FFFFF4CE",
+  "barText": "#FF1E1E1E",
   "complaint": "#FFC0392B",
   "failed": "#FFC0392B",
-  "platformOff": "#FFB35C00",
-  "platformOn": "#FF2E7D32",
-  "succeeded": "#FF1E8449"
+  "succeeded": "#FF1E8449",
+  "warning": "#FFB35900"
 }

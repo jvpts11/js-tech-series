@@ -67,11 +67,15 @@ public final class EndScreenClientTests {
                 .thenServer(0, level -> build(ctx, level))
                 .thenGive(0, new ItemStack(SharedTools.WRENCH.get()))
                 .thenServer(0, level -> ctx.give(BUCKET_SLOT, new ItemStack(Items.WATER_BUCKET)))
+                // Crouched before aiming, as a player does: the eyes drop as they crouch, and a look taken standing
+                // passes under a pipe as thin as this one.
                 .then(2, () -> {
                     ctx.selectHotbar(0);
-                    ctx.lookAt(Vec3.atCenterOf(ctx.abs(LAST)));
+                    ctx.sneak(true);
                 })
-                .thenSneakClick(2, LAST, Direction.EAST)
+                .then(2, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(LAST))))
+                .then(2, () -> ctx.rightClick(LAST, Direction.EAST))
+                .then(1, () -> ctx.sneak(false))
                 .thenWaitUntil(() -> shown(ctx, end -> true), WAIT, "the east end's screen to open")
                 .thenScreenshot(5, "end-open")
                 .then(0, () -> ctx.clickGui(CableEndLayout.modeX(1) + 4, CableEndLayout.MODE_Y + 4))

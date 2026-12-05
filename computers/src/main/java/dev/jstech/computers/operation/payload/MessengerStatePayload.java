@@ -37,7 +37,13 @@ public record MessengerStatePayload(Service service, List<String> people, List<S
      * pairs, and because these belong together: they are the service, and the rest is the talk. {@code keeper} says
      * the window is at the service's own server, where the conversations it keeps are there to delete.
      */
-    public record Service(boolean online, String host, long historyBytes, int ramMb, boolean keeper) {
+    public record Service(boolean online, String host, long historyBytes, int ramMb, boolean keeper, String network) {
+
+        /** A service with no network to name, which no window shows it on. */
+        public Service(final boolean online, final String host, final long historyBytes, final int ramMb,
+                       final boolean keeper) {
+            this(online, host, historyBytes, ramMb, keeper, "");
+        }
 
         /**
          * The longest name of the machine running it that travels.
@@ -55,6 +61,7 @@ public record MessengerStatePayload(Service service, List<String> people, List<S
                         ByteBufCodecs.VAR_LONG, Service::historyBytes,
                         ByteBufCodecs.VAR_INT, Service::ramMb,
                         ByteBufCodecs.BOOL, Service::keeper,
+                        ByteBufCodecs.stringUtf8(MAX_HOST), Service::network,
                         Service::new);
     }
 

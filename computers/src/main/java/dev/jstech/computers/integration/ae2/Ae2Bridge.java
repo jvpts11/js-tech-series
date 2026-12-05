@@ -17,6 +17,7 @@ import appeng.api.networking.IGridNodeListener;
 import appeng.api.networking.IInWorldGridNodeHost;
 import appeng.api.networking.IManagedGridNode;
 import appeng.api.networking.crafting.CalculationStrategy;
+import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.networking.crafting.ICraftingLink;
 import appeng.api.networking.crafting.ICraftingPlan;
 import appeng.api.networking.crafting.ICraftingProvider;
@@ -32,7 +33,9 @@ import appeng.api.storage.IStorageProvider;
 import appeng.api.storage.MEStorage;
 import appeng.api.util.AECableType;
 import com.google.common.collect.ImmutableSet;
+import dev.jstech.computers.integration.ForeignGrids;
 import dev.jstech.computers.integration.IBridgeAdapter;
+import dev.jstech.computers.integration.IForeignGrid;
 import dev.jstech.computers.integration.NetworkBridgeBlockEntity;
 import dev.jstech.computers.integration.NetworkBridgeTexts;
 import dev.jstech.computers.integration.NetworkBridges;
@@ -71,7 +74,7 @@ import java.util.concurrent.Future;
  * chemicals with Applied Mekanistics installed.
  */
 final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNodeListener<Ae2Bridge>,
-        IStorageProvider, ICraftingProvider, ICraftingRequester {
+        IStorageProvider, ICraftingProvider, ICraftingRequester, IForeignGrid {
 
     private final NetworkBridgeBlockEntity bridge;
     private final IManagedGridNode node;
@@ -231,6 +234,81 @@ final class Ae2Bridge implements IBridgeAdapter, IInWorldGridNodeHost, IGridNode
     @Override
     public @Nullable IGridNode getActionableNode() {
         return node.getNode();
+    }
+
+    @Override
+    public String mod() {
+        return IForeignGrid.AE2;
+    }
+
+    @Override
+    public Map<StorageKey, Long> held() {
+        return lent.readNow();
+    }
+
+    @Override
+    public long give(final StorageKey key, final long amount) {
+        final ServerLevel server = level;
+        final NetworkUuid at = network;
+        if (server == null || at == null || amount <= 0L) {
+            return 0L;
+        }
+        final long taken = NetworkBridges.extract(server, at, key, amount, false);
+        final long given = lent.give(key, taken);
+        if (given < taken) {
+            NetworkBridges.insert(server, at, key, taken - given, false);
+        }
+        return given;
+    }
+
+    @Override
+    public long take(final StorageKey key, final long amount) {
+        final ServerLevel server = level;
+        final NetworkUuid at = network;
+        if (server == null || at == null || amount <= 0L) {
+            return 0L;
+        }
+        final long taken = lent.take(key, amount);
+        final long put = NetworkBridges.insert(server, at, key, taken, false);
+        if (put < taken) {
+            lent.give(key, taken - put);
+        }
+        return put;
+    }
+
+    @Override
+    public @Nullable Job craft(final StorageKey key, final long amount) {
+        final ServerLevel server = level;
+        final NetworkUuid at = network;
+        if (server == null || at == null || amount <= 0L) {
+            return null;
+        }
+        // What AE2 makes for a program comes to our network, as what it makes for an order does.
+        return ForeignGrids.jobOf(supply.bring(key, amount, true,
+                (made, count, simulate) -> NetworkBridges.insert(server, at, made, count, simulate)));
+    }
+
+    @Override
+    public List<Cpu> cpus() {
+        final IGrid grid = node.getGrid();
+        final List<Cpu> out = new ArrayList<>();
+        if (grid == null) {
+            return out;
+        }
+        int number = 1;
+        for (final ICraftingCPU cpu : grid.getCraftingService().getCpus()) {
+            final Component named = cpu.getName();
+            out.add(new Cpu(named == null ? "CPU " + number : named.getString(), cpu.isBusy(),
+                    cpu.getAvailableStorage()));
+            number++;
+        }
+        return out;
+    }
+
+    @Override
+    public double energy() {
+        final IGrid grid = node.getGrid();
+        return grid == null ? 0D : grid.getEnergyService().getStoredPower();
     }
 
     private IActionSource source() {

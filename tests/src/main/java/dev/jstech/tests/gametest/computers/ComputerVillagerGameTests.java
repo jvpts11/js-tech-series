@@ -32,10 +32,12 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.PoiTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
@@ -97,6 +99,22 @@ public final class ComputerVillagerGameTests {
             ComputersServerConfig.FILE.set(VillagerSettings.PROGRAMMER, true);
         }
         helper.succeed();
+    }
+
+    /* A villager with no job by a Programmer's Desk goes to it and becomes a Programmer, as one does at a lectern. */
+    @GameTest(template = SMALL, timeoutTicks = 1200)
+    public static void aVillagerWithNoJob_takesTheProgrammersDesk(final GameTestHelper helper) {
+        helper.assertTrue(BuiltInRegistries.POINT_OF_INTEREST_TYPE.getHolderOrThrow(
+                        ComputerVillagers.PROGRAMMER_POI.getKey()).is(PoiTypeTags.ACQUIRABLE_JOB_SITE)
+                        && BuiltInRegistries.POINT_OF_INTEREST_TYPE.getHolderOrThrow(
+                        ComputerVillagers.IT_TECHNICIAN_POI.getKey()).is(PoiTypeTags.ACQUIRABLE_JOB_SITE),
+                "both job sites are among those a villager with no job looks for");
+        helper.setBlock(new BlockPos(1, 2, 1), ComputerVillagers.PROGRAMMERS_DESK.get());
+        final Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 3));
+        villager.setVillagerData(villager.getVillagerData().setProfession(VillagerProfession.NONE));
+        helper.succeedWhen(() -> helper.assertTrue(
+                villager.getVillagerData().getProfession() == ComputerVillagers.PROGRAMMER.get(),
+                "the villager by the desk takes it; it is " + villager.getVillagerData().getProfession()));
     }
 
     @GameTest(template = SMALL)

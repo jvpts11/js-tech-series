@@ -529,7 +529,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         if (state == null || state.bootSlot() < 0) {
             return of(AUTOMATIC);
         }
-        final Text slot = DISK.with(state.bootSlot());
+        final Text slot = DISK.with(diskNumber(state.bootSlot()));
         for (final FirmwareStatePayload.Entry e : state.entries()) {
             if (e.kind() == FirmwareStatePayload.KIND_DISK && e.ref() == state.bootSlot()) {
                 return of(BESIDE.with(slot, e.label()));
@@ -542,10 +542,28 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
      * Where an entry lives, as a setup page names it: the disk by its slot and its model, or a drive by the
      * kind of drive it is, with whatever stands in the way of booting it said after.
      */
-    private static String entryWhere(final FirmwareStatePayload.Entry e) {
+    private String entryWhere(final FirmwareStatePayload.Entry e) {
         final Text where = e.kind() == FirmwareStatePayload.KIND_DISK
-                ? DISK_NAMED.with(e.ref(), e.device()) : e.device();
+                ? DISK_NAMED.with(diskNumber(e.ref()), e.device()) : e.device();
         return of(e.note().isEmpty() ? where : WHERE_BUT.with(where, e.note()));
+    }
+
+    /*
+     * The number a disk goes by: its place among the machine's disks, as the self-test counts them, never the bay it
+     * sits in, which on a rack's server is far past the disks it has.
+     */
+    private int diskNumber(final long slot) {
+        if (state == null) {
+            return (int) slot;
+        }
+        final List<Long> disks = new ArrayList<>();
+        for (final FirmwareStatePayload.Entry e : state.entries()) {
+            if (e.kind() == FirmwareStatePayload.KIND_DISK && !disks.contains(e.ref())) {
+                disks.add(e.ref());
+            }
+        }
+        final int at = disks.indexOf(slot);
+        return at < 0 ? (int) slot : at;
     }
 
     /**

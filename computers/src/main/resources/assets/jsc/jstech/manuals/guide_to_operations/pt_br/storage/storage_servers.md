@@ -2,6 +2,7 @@
 section: storage
 order: 118
 icon: jsc:storage_server
+shows: [jsc:storage_server]
 ---
 # Servidores de armazenamento
 
@@ -25,6 +26,43 @@ RAID (redundant array of independent disks) junta os discos de um servidor num �
 
 A rede conta o espaço de cada disco em cada servidor de um rack. Um servidor sem discos não acrescenta nada ao espaço da rede.
 
+## Pondo-o para trabalhar
+
+1. Segure o Servidor de Armazenamento e clique na frente de um Rack de Servidores da era dele ou de uma mais nova. Ele entra na fileira sob a sua mira, ou, mirado em outro lugar, na primeira fileira em que couber ([](jsc:server_racks)).
+2. Clique no rack com a mão vazia para abrir a tela do rack, e coloque discos nas baias de disco do servidor ali ([](jsc:rack_drive_bays)).
+3. Leve energia a qualquer bloco do rack, e ligue a traseira do rack ao cabo backbone do Mainframe ([](jsc:server_racks)).
+
+A dica de cada disco diz quanto ele contém, em itens ou em milibaldes de fluido. Quantos itens isso dá depende da era do disco, além do tamanho dele ([](jsc:items_as_data)).
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_storage_server
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_storage_server
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_storage_server
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:storage_server
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_storage_server
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] Um slot mostra "Bloqueado - o chassi não fornece cabeamento para este slot".
@@ -32,5 +70,11 @@ A rede conta o espaço de cada disco em cada servidor de um rack. Um servidor se
 
 > [!PROBLEM] Um slot mostra "Bloqueado - nenhuma unidade nesta fileira fornece cabeamento para estes slots".
 > Use um slot que uma unidade desta linha ligue por cabo.
+
+> [!PROBLEM] A barra de ação diz "Este chassi pertence a um rack diferente".
+> Um rack aceita servidores da era dele ou de uma mais antiga. Coloque o Servidor de Armazenamento num Rack de Servidores da era dele ou de uma mais nova.
+
+> [!PROBLEM] A barra de ação diz "Essa unidade do rack está ocupada ou é pequena demais para isso".
+> A fileira que você mirou já tem algo, ou tem poucas unidades de rack livres abaixo dela para um servidor de duas unidades de altura. Mire outra fileira, ou clique no rack fora da frente dele para ocupar a primeira fileira em que ele couber.
 
 > [!SEE] jsc:server_racks, jsc:raid_arrays, jsc:local_storage

@@ -10,6 +10,8 @@ covers: [jscore:basic_wrench]
 
 Uma chave de boca de ferro, a chave compartilhada da série.
 
+![Chave Inglesa Básica](item:jscore:basic_wrench)
+
 ## Para que serve
 
 Ajustar como cada ponta de um cano ou de uma linha de itens encontra o bloco em que se liga.
@@ -26,6 +28,11 @@ Table: Os modos de uma ponta
 ## Como conseguir
 
 Fabrique-a com quatro barras de ferro: duas nos cantos de cima e duas descendo pelo meio.
+
+```recipes
+type: minecraft:crafting
+making: jscore:basic_wrench
+```
 
 ## Como usar
 

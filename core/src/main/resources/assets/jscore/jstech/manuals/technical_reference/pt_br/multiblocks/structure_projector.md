@@ -10,6 +10,8 @@ covers: [jscore:structure_projector]
 
 Um projetor que mostra no mundo qualquer multibloco de qualquer mod que você tenha, antes de você construí-lo: os blocos que ainda faltam como fantasmas pálidos, um bloco errado contornado de vermelho, e acima da estrutura quanto já está no lugar.
 
+![Projetor de Estruturas](item:jscore:structure_projector)
+
 ## Para que serve
 
 Montar um multibloco certo de primeira, bloco a bloco, sem contar camadas numa figura.

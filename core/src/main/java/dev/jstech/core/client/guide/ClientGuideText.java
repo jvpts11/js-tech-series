@@ -67,7 +67,8 @@ public final class ClientGuideText implements IGuideText {
 
     @Override
     public int recipeCount(final String type, final String output) {
-        return this.recipes.of(type, output).size();
+        // The rows they take: a recipe of more inputs than a row holds takes a row more.
+        return this.recipes.lines(type, output).size();
     }
 
     @Override

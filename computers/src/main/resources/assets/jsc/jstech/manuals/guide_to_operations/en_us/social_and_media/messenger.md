@@ -21,13 +21,17 @@ Table: Parts of Messenger
 
 | Part | What it does |
 | --- | --- |
-| Roster | The people on the network, under On the network; Everybody is the one room they all read. |
-| Conversation | What has been said, on the right. |
+| Roster | The people on the network, under On the network; Everybody is the one room they all read, and it shows the network's own name and how many people are on it. |
+| Conversation | What has been said, on the right, each line under the name of its sender. |
 | Compose line | Where you type a message. |
 | Send | Sends the message. |
 | Nudge | Sends a nudge to the others. |
 
 Press [[Enter]] to send a message. A message holds at most 200 characters. The window asks the server for news every 2 seconds. When you nudge, the other computers show a line that says a nudge was sent, with the name of the sender.
+
+## Messenger on a portable
+
+A smartphone or a tablet of the Standard era or later can install the Messenger too ([](jsc:portables)). It talks to the same Messenger Service, so it needs a server in a rack of the network that runs it, and it shows the same people. It lists the rooms and the people you can talk to alone. Open a room to read what was said, with your own words on the right, and type in the field under it. In a room of many, another person's line has their name over it. When you put the phone or tablet down with the app open, the room is told you have gone.
 
 ## Limits and cost
 

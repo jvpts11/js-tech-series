@@ -25,6 +25,8 @@ Table: Rack units that are not computers
 
 The KVM Switch, the Rack UPS and the Cooling Unit come in every era, from the Vintage to the Advanced. A rack seats the units of its own era and of the earlier ones, as it does servers: a Vintage KVM Switch goes in a Standard rack, a Standard one never in a Vintage rack.
 
+You mount each of them as you mount a server: hold it and click the front of the rack, or put it in a row on the rack screen ([](jsc:server_racks)).
+
 The KVM Switch lets one monitor reach every machine in the rack, so you do not need a screen for each. A rack with two or more computers needs one to choose between them.
 
 The Cooling Unit raises the heat the rack can carry, a newer era's more than an older one's, as explained in ([](jsc:rack_cooling_and_heat)). The Vent Panel is a perforated blank that adds 500 W, and only one is made for every era: it takes the colour of the rack it is mounted in.
@@ -34,6 +36,8 @@ From the Standard on, the backbone is fibre, and a rack takes it only through a 
 A server's storage cards go in its expansion slots, not in the rack: the RAID controller joins the server's drives into one array, and the read cache cuts the time each read from them takes ([](jsc:raid_arrays)).
 
 The Rack UPS carries the whole rack when the power goes: every one mounted holds 2.7 MJ and carries 3 kW, and every UPS Battery Expansion adds 2.7 MJ more, as many as the rack has room for. While the line brings enough, it charges on top of what the machines draw. On the battery, the rack's screen says ON BATTERY, each server's system says so, and at 10% they shut themselves down cleanly. Above what it carries the UPS is in bypass and protects nothing. Click a unit's faceplate to see its card.
+
+The Rack UPS's card gives its state, its charge, what it holds, the load, how long it lasts at that load, and that it shuts the servers down at 10%. A UPS Battery Expansion adds only to a Rack UPS in the same rack: without one it holds nothing, and its card says none under UPS.
 
 The PDU measures what each bay draws, and its card lists it. It lays the bays' power open to the network: QUERY power lists every server of a rack with a PDU, with its watts and whether it is on, and UPDATE power SET on = no WHERE server = 'VAULT-01' switches it off, from a prompt or from a job ([](jsc:iql_jobs)).
 
@@ -60,6 +64,9 @@ A Tape Library holds ten tapes of its own era, and a drive that winds them: cold
 
 > [!PROBLEM] The servers shut themselves down while the power was out.
 > The Rack UPS's battery fell to 10%. Add UPS Battery Expansions to last longer.
+
+> [!PROBLEM] A UPS Battery Expansion's card says none under UPS.
+> It adds only to a Rack UPS. Mount a Rack UPS in the same rack.
 
 > [!PROBLEM] UPDATE power says no bay is so.
 > The rack needs a PDU, and the server has to be on the network.

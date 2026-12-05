@@ -12,11 +12,12 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
-import dev.jstech.computers.client.os.ThisPcApp;
+import dev.jstech.computers.client.os.FilesApp;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.fs.InstallerLayout;
 import dev.jstech.computers.os.install.SetupTiming;
 import dev.jstech.computers.os.media.InstallMedia;
 import dev.jstech.computers.os.media.InstallerStacks;
@@ -170,19 +171,38 @@ public final class EraInstallClientTests {
         }
     }
 
-    /* This PC opened from Start, and the drive's Install button pressed once its row offers one. */
+    /*
+     * This PC opened from Start, the drive with the disc opened from it, and its setup opened as a double click opens
+     * it. On the Frames This PC is File Explorer's own place, where an installer's drive is named for what it installs.
+     */
     private static void fromThisPc(final ClientTestContext ctx, final EraKit kit, final ProgramSpec program) {
         final String thisPc = thisPc(kit);
+        final String drive = program.displayName();
         EraJourney.launch(ctx, kit, thisPc)
-                .thenWaitUntil(() -> installableRow(ctx, thisPc) >= 0, WAIT,
-                        thisPc + " to offer " + program.displayName() + "'s disc to install")
-                // A frame must have drawn the Install button before its centre can be read.
-                .then(EraJourney.SETTLE, () -> {
-                    final DesktopWindow window = ctx.screen(DesktopScreen.class).windowFor(thisPc);
-                    final ThisPcApp app = (ThisPcApp) window.app();
-                    ctx.clickDesktop(DesktopSteps.contentPoint(window,
-                            app.installButtonCenter(installableRow(ctx, thisPc))));
-                });
+                .thenWaitUntil(() -> explorer(ctx, thisPc) != null && explorer(ctx, thisPc).volumeNames().stream()
+                                .anyMatch(name -> name.contains(drive)), WAIT,
+                        thisPc + " to show the drive with " + drive + "'s disc",
+                        () -> explorer(ctx, thisPc) == null ? "no window" : "drives "
+                                + explorer(ctx, thisPc).volumeNames())
+                .then(EraJourney.SETTLE, () -> ctx.assertTrue(explorer(ctx, thisPc).openDrive(drive),
+                        "the drive opens as a double click on it does"))
+                .thenWaitUntil(() -> setupOf(explorer(ctx, thisPc)) != null, WAIT,
+                        "the drive to list " + drive + "'s setup", () -> "listed " + explorer(ctx, thisPc).names())
+                .then(EraJourney.SETTLE, () -> ctx.assertTrue(
+                        explorer(ctx, thisPc).open(setupOf(explorer(ctx, thisPc))),
+                        "the setup runs as a double click on it runs it"));
+    }
+
+    /* The explorer This PC opened, or null while it is not open. */
+    private static FilesApp explorer(final ClientTestContext ctx, final String thisPc) {
+        final DesktopWindow window = ctx.screen(DesktopScreen.class).windowFor(thisPc);
+        return window != null && window.app() instanceof FilesApp app ? app : null;
+    }
+
+    /* The setup the open drive lists, or null while it lists none. */
+    private static String setupOf(final FilesApp explorer) {
+        return explorer == null ? null
+                : explorer.names().stream().filter(InstallerLayout::isSetup).findFirst().orElse(null);
     }
 
     /* Closes the screen at the desk, so the player's hands are free for the drive. */
@@ -194,23 +214,13 @@ public final class EraInstallClientTests {
         }).thenAwaitNoScreen(WAIT);
     }
 
-    /* The first row of This PC whose disc can be installed, or -1 while none is listed yet. */
-    private static int installableRow(final ClientTestContext ctx, final String thisPc) {
-        final DesktopWindow window = ctx.screen(DesktopScreen.class).windowFor(thisPc);
-        if (window == null || !(window.app() instanceof ThisPcApp app)) {
-            return -1;
-        }
-        for (int row = 0; row < 16; row++) {
-            if (app.isInstallable(row)) {
-                return row;
-            }
-        }
-        return -1;
-    }
-
-    /** What the era's desktop calls the machine's own page: Frames 7 calls it Computer. */
+    /** What the era's desktop calls the machine's own page: Frames XP My Computer, Frames 7 Computer. */
     private static String thisPc(final EraKit kit) {
-        return kit == EraKit.TRANSITION ? "Computer" : "This PC";
+        return switch (kit) {
+            case LEGACY -> "My Computer";
+            case TRANSITION -> "Computer";
+            default -> "This PC";
+        };
     }
 
     /* The drive that reads the era's program discs: a CD drive, then DVD, then Blu-ray; the Vintage has none. */

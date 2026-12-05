@@ -19,10 +19,10 @@ Table: Os dois tipos de programa
 
 | Tipo | Começa com | Termina quando |
 | --- | --- | --- |
-| Programa de console | `static void Main()` | Main retorna. |
-| Programa residente | Uma classe que herda de Script ou, no Sigma#, uma classe que implementa IScript. | Ele chama Program.Exit, ou o programa é removido. |
+| Programa de console | `static void Main()` no Sigma#, `int main(void)` no Sigma | Main retorna. |
+| Programa residente | Uma classe que implementa IScript no Sigma#, as funções on_init e on_tick no Sigma | Ele chama Program.Exit, ou exit no Sigma, ou o programa é removido. |
 
-Uma classe que herda de Script e implementa IScript é um programa residente, porque escrever a interface é um ato deliberado. Um arquivo sem ponto de início é recusado, e também é recusado um arquivo com mais de um.
+Um arquivo sem ponto de início é recusado, e também é recusado um arquivo com mais de um.
 
 Table: As formas de Main
 
@@ -35,44 +35,39 @@ Table: As formas de Main
 
 Main precisa ser static, na classe que o contém. Um projeto está preso à versão que indica, então uma forma de Main que uma versão posterior acrescenta é recusada em um projeto anterior.
 
-Um programa residente tem três métodos que a máquina chama. OnInit executa uma vez, quando o programa começa. OnTick executa uma vez por tick do jogo, e um novo tick espera até que o último OnTick termine, então um OnTick lento nunca se acumula. OnDestroy executa quando o programa é parado, se a máquina ainda tiver tempo para executá-lo. No Sigma#, escreva public void em cada um deles dentro de uma classe IScript. No Sigma, escreva public override void nos que você usa, em uma classe que herda de Script.
+Um programa residente tem três métodos que a máquina chama. OnInit executa uma vez, quando o programa começa. OnTick executa uma vez por tick do jogo, e um novo tick espera até que o último OnTick termine, então um OnTick lento nunca se acumula. OnDestroy executa quando o programa é parado, se a máquina ainda tiver tempo para executá-lo. No Sigma#, escreva public void em cada um deles dentro de uma classe IScript. No Sigma, escreva as funções on_init, on_tick e on_stop, e deixe de fora as que você não precisa.
 
-Um programa de console em Sigma tem esta forma, com uma linha que imprime algo quando executa.
+Um programa de console em Sigma é uma função chamada main. Ela devolve um int, o código de saída do programa, em que 0 quer dizer que tudo correu bem.
 
 ```sg Greeter.sg
-using Standard.*;
+use standard;
 
-namespace Hello;
-
-class Greeter
-{
-    static void Main()
-    {
-        printf("Hello");
-    }
+int main(void) {
+    printf("Hello\n");
+    return 0;
 }
 ```
 
-Um programa residente em Sigma herda de Script, e sobrescreve somente os métodos de que precisa. A cada tick do jogo, a máquina chama OnTick, como explica a [página de créditos](jsc:credits_per_tick).
+Um programa residente em Sigma escreve on_tick, e on_init quando tem algo para preparar. A cada tick do jogo, a máquina chama on_tick, como explica a [página de créditos](jsc:credits_per_tick). As variáveis escritas fora das funções guardam os seus valores de um tick para o outro.
 
 ```sg Light.sg
-using Standard.*;
+use standard;
 
-namespace Lamp;
+static int ticks = 0;
 
-class Light : Script
-{
-    public override void OnTick()
-    {
-        // runs every game tick
-    }
+void on_init(void) {
+    printf("the light is on\n");
+}
+
+void on_tick(void) {
+    ticks++;
 }
 ```
 
 ## Se algo der errado
 
 > [!PROBLEM] O compilador diz que o programa precisa de exatamente um ponto de início, e este não tem nenhum.
-> Adicione uma classe com um método static chamado Main, ou uma classe que herde de Script, ou que implemente IScript no Sigma#.
+> No Sigma#, adicione uma classe com um método static chamado Main, ou uma classe que implemente IScript. No Sigma, escreva uma função chamada main, ou on_init e on_tick.
 
 > [!PROBLEM] O compilador diz que 'Main' precisa da versão 2; este projeto é da versão 1.
 > Escreva o Main que a versão do seu projeto tem, ou altere a versão que o projeto indica.

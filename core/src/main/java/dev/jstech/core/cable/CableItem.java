@@ -8,6 +8,9 @@
 package dev.jstech.core.cable;
 
 import dev.jstech.core.blockentity.ClientUpdates;
+import dev.jstech.core.connect.Connection;
+import dev.jstech.core.connect.IFaceConnector;
+import dev.jstech.core.connect.RelativeFace;
 import dev.jstech.core.overhead.OverheadLines;
 import dev.jstech.core.text.GameText;
 import java.util.Collection;
@@ -180,6 +183,31 @@ public final class CableItem extends Item {
                 sound.getPitch() * 0.8F);
         level.gameEvent(GameEvent.BLOCK_PLACE, target, GameEvent.Context.of(player, state));
         context.getItemInHand().consume(1, player);
+        sayWrongSide(player, level, clicked, context.getClickedFace());
         return InteractionResult.CONSUME;
+    }
+
+    /*
+     * The cable was laid against the side the player clicked of a block that takes this cable, but only on another
+     * side: it lies there plugged into nothing, so the player is told which side the block takes it on. Asked only of
+     * the block clicked, so a run laid past a block's side says nothing.
+     */
+    private void sayWrongSide(@Nullable final Player player, final Level level, final BlockPos clicked,
+                              final Direction side) {
+        final BlockState state = level.getBlockState(clicked);
+        final Connection line = type().line();
+        if (player == null || !(state.getBlock() instanceof IFaceConnector device)
+                || !device.lines().contains(line.line()) || device.accepts(state, side, line)) {
+            return;
+        }
+        final Optional<Direction> facing = RelativeFace.facingOf(state);
+        for (final Direction face : Direction.values()) {
+            if (facing.isPresent() && device.accepts(state, face, line)) {
+                player.displayClientMessage(GameText.component(CableTexts.WRONG_SIDE.with(
+                        GameText.of(state.getBlock().getName()),
+                        CableTexts.sideName(RelativeFace.of(facing.get(), face)).text())), true);
+                return;
+            }
+        }
     }
 }

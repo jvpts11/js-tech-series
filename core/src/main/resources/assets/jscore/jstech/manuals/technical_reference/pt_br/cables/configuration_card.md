@@ -10,6 +10,8 @@ covers: [jscore:configuration_card]
 
 Um cartão que lembra como uma máquina está configurada.
 
+![Cartão de Configuração](item:jscore:configuration_card)
+
 ## Para que serve
 
 Configurar muitas máquinas iguais: uma fila de fornos, uma parede de trituradores.
@@ -25,6 +27,11 @@ Table: O que ele leva
 ## Como conseguir
 
 Faça-o com uma folha de papel, um pó de redstone e uma pepita de ouro.
+
+```recipes
+type: minecraft:crafting
+making: jscore:configuration_card
+```
 
 ## Como usar
 

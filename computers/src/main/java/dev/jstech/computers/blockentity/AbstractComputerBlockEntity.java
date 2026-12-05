@@ -53,8 +53,10 @@ import dev.jstech.computers.machine.FileCopyJobs;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.NetworkReadService;
+import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.monitor.VideoMemory;
+import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
 import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
@@ -117,6 +119,7 @@ import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.audio.StereoSide;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.IFieldPart;
+import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.LongField;
 import dev.jstech.core.energy.IEnergyPort;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
@@ -277,6 +280,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private final LongField vramTotalKb = fields().longInteger("VramTotalKb", 0L).toClient();
     private final LongField vramMonitorsKb = fields().longInteger("VramMonitorsKb", 0L).toClient();
     /*
+     * The memory the machine's ledger says is in use, sent to the players who see it so every desktop and monitor
+     * showing the machine draws its tray meter from the one figure, and not from the windows each view holds itself.
+     */
+    private final IntField ramUsedMb = fields().integer("RamUsedMb", 0).toClient();
+    /*
      * The id of the system the machine boots, sent to the players who see it: the disks it is read from stay on the
      * server, so without it the player's side never knows the system and a help program cannot open its book.
      */
@@ -293,6 +301,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private final DerivedInt energizedShown = fields().derived("Energized", this::energized).toMenu();
     /* How its heat stands, shown on its assembly screen while that is open. */
     private final DerivedInt tempShown = fields().derived("TempShown", () -> thermal().celsius()).toMenu();
+    /* Its Network Anchor Card's quota while the card is refused chunks, which its case's panel shows. */
+    private final DerivedInt anchorUsedShown = fields().derived("AnchorUsed", () -> anchor.shortUsed()).toMenu();
+    private final DerivedInt anchorLimitShown = fields().derived("AnchorLimit", () -> anchor.shortLimit()).toMenu();
     private final DerivedInt clockShown = fields().derived("ClockShown", () -> thermal().clockPercent()).toMenu();
     private final DerivedInt budgetShown = fields().derived("BudgetShown", () -> thermal().budgetWatts()).toMenu();
     private final DerivedInt ambientShown = fields().derived("AmbientShown", () -> thermal().ambient()).toMenu();
@@ -306,6 +317,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     /** How often the system it boots is looked at again for the players who see it: once a second. */
     private static final int OS_CHECK_TICKS = 20;
+    /** How often the memory in use is told to the players who see the machine: twice a second. */
+    private static final int RAM_PUBLISH_TICKS = 10;
     /* The bits of its heat's flags as its screen is told them. */
     private static final int HEAT_KNOWN = 1;
     private static final int HEAT_THROTTLED = 2;
@@ -1134,6 +1147,16 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     @Override
     public void holdBootMenu() {
         power.holdMenu();
+    }
+
+    /** F12 opened the one-time boot menu over the self-test: it waits at its end for the choice. */
+    public void holdPost() {
+        power.phases().holdPost();
+    }
+
+    /** The one-time boot menu was put away: the self-test ends as it would have. */
+    public void releasePost() {
+        power.phases().releasePost();
     }
 
     /** Leaves the menu and brings the chosen system up, or stands at the menu the choice hands over to. */
@@ -2419,9 +2442,26 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
                 ControlLinks.keep(level, worldPosition, this);
             }
         }
+        publishVideoMemory(level);
+    }
+
+    /**
+     * Tells the client the machine's video memory and what its monitors take of it, which its desktop asks before it
+     * opens a window that draws. Every computer's own tick calls this, a Mainframe's included, whose tick is its own.
+     */
+    protected void publishVideoMemory(final ServerLevel level) {
         final VramLedger video = VideoMemory.of(level, this).ledger();
         vramTotalKb.set(video.totalKb());
         vramMonitorsKb.set(video.usedKb(VramLedger.Kind.MONITOR));
+        // The ledger reads every program the machine has, so twice a second is often enough for a meter.
+        if (level.getGameTime() % RAM_PUBLISH_TICKS == 0L) {
+            ramUsedMb.set(ramLedger().usedMb());
+        }
+    }
+
+    /** The memory the machine's ledger last said was in use, as its tray meter shows it; 0 before it was told. */
+    public int ramUsedMb() {
+        return ramUsedMb.get();
     }
 
     /*
@@ -2432,10 +2472,35 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         final int reach = isRunning() ? ChunkAnchor.reachOf(currentBuild()) : -1;
         final ChunkAnchor.Refusal refused =
                 anchor.tick(level, worldPosition, MachineOperators.idOf(this).orElse(null), reach);
-        if (refused != null && networkUuid() != null && nodeUuid() != null) {
-            logEvent(level, EventLevel.WARN, NetworkEvents.ANCHOR_SHORT.with(refused.kept(), refused.wanted()));
-            anchor.told();
+        if (refused == null) {
+            return;
         }
+        /*
+         * A machine on no network yet has no log to say it in: it is told again once it joins one, and its case's
+         * panel shows the quota meanwhile.
+         */
+        if (networkUuid() == null || nodeUuid() == null) {
+            return;
+        }
+        logEvent(level, EventLevel.WARN, NetworkEvents.ANCHOR_SHORT.with(refused.kept(), refused.wanted()));
+        // Its desktop says so too, to whoever is at it.
+        final DesktopBalloonPayload balloon = new DesktopBalloonPayload(worldPosition, ChunkAnchor.CARD.text(),
+                (refused.server() ? ChunkAnchor.SERVER_FULL : ChunkAnchor.QUOTA_FULL).with(refused.used(),
+                        refused.limit(), RemoteComputerService.typeOf(this)), "");
+        for (final ServerPlayer viewer : consoleViewers(level)) {
+            PacketDistributor.sendToPlayer(viewer, balloon);
+        }
+        anchor.told();
+    }
+
+    /** The chunks its card's owner has loaded while the card is refused more, or 0, as its case's panel shows. */
+    public int anchorShortUsed() {
+        return anchorUsedShown.getAsInt();
+    }
+
+    /** The most its card's owner may load while the card is refused more, or 0, as its case's panel shows. */
+    public int anchorShortLimit() {
+        return anchorLimitShown.getAsInt();
     }
 
     /** The video memory this machine has, in kilobytes, as its players were last told. */

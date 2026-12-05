@@ -32,16 +32,36 @@ public record MediaVolume(long readerPos, int bay) {
     private static final int FIRST_FRONT = -2;
     /* Far more slots than any front has, and few enough that counting them down stays a bay below MEDIUM. */
     private static final int MOST_FRONT_SLOTS = 64;
+    /* What marks a volume on one of the computer's own disks in a key: its disk's slot, then its partition. */
+    private static final String INTERNAL = "i";
+    /* The bays below the front slots number the computer's own volumes: a slot's partitions, then the next slot's. */
+    private static final int FIRST_INTERNAL = FIRST_FRONT - MOST_FRONT_SLOTS;
+    /* More partitions than any disk's table holds, so a slot's numbers never reach the next slot's. */
+    private static final int MOST_PARTITIONS = 256;
+    /* More disk slots than any computer has. */
+    private static final int MOST_DISK_SLOTS = 64;
 
     /** The medium in slot {@code slot} of the front of the computer at {@code computerPos}: a bay's, then a port's. */
     public static MediaVolume front(final long computerPos, final int slot) {
         return new MediaVolume(computerPos, FIRST_FRONT - slot);
     }
 
-    /** The key of a reader's medium, of a dock's tray, or of a slot on a computer's front. */
+    /**
+     * A volume on one of the computer's own disks other than the system's: partition {@code partition} (0 for a whole
+     * disk) of the disk in {@code slot}, which the running system reads and letters as D: and on.
+     */
+    public static MediaVolume internal(final long computerPos, final int slot, final int partition) {
+        return new MediaVolume(computerPos, FIRST_INTERNAL - (slot * MOST_PARTITIONS + partition));
+    }
+
+    /** The key of a reader's medium, of a dock's tray, of a slot on a computer's front, or of one of its volumes. */
     public static String key(final long readerPos, final int bay) {
         if (bay >= 0) {
             return PREFIX + readerPos + "." + bay;
+        }
+        if (bay <= FIRST_INTERNAL) {
+            final int at = FIRST_INTERNAL - bay;
+            return PREFIX + readerPos + "." + INTERNAL + at / MOST_PARTITIONS + "." + at % MOST_PARTITIONS;
         }
         return bay == MEDIUM ? PREFIX + readerPos : PREFIX + readerPos + "." + FRONT + (FIRST_FRONT - bay);
     }
@@ -62,6 +82,14 @@ public record MediaVolume(long readerPos, int bay) {
                 return new MediaVolume(reader, MEDIUM);
             }
             final String place = token.substring(dot + 1);
+            if (place.startsWith(INTERNAL)) {
+                final int split = place.indexOf('.');
+                final int slot = Integer.parseInt(place.substring(INTERNAL.length(), split < 0 ? place.length()
+                        : split));
+                final int partition = split < 0 ? 0 : Integer.parseInt(place.substring(split + 1));
+                return slot < 0 || slot >= MOST_DISK_SLOTS || partition < 0 || partition >= MOST_PARTITIONS ? null
+                        : internal(reader, slot, partition);
+            }
             if (place.startsWith(FRONT)) {
                 final int slot = Integer.parseInt(place.substring(FRONT.length()));
                 return slot < 0 || slot >= MOST_FRONT_SLOTS ? null : front(reader, slot);
@@ -95,7 +123,22 @@ public record MediaVolume(long readerPos, int bay) {
 
     /** Whether it is a slot on a computer's own front: a drive in one of its bays, or one of its ports. */
     public boolean onFront() {
-        return bay <= FIRST_FRONT;
+        return bay <= FIRST_FRONT && bay > FIRST_INTERNAL;
+    }
+
+    /** Whether it is a volume on one of the computer's own disks rather than a removable one. */
+    public boolean internal() {
+        return bay <= FIRST_INTERNAL;
+    }
+
+    /** The disk slot of a volume {@link #internal() on the computer's own disks}. */
+    public int diskSlot() {
+        return (FIRST_INTERNAL - bay) / MOST_PARTITIONS;
+    }
+
+    /** The partition of a volume on the computer's own disks: 0 for a whole disk. */
+    public int partition() {
+        return (FIRST_INTERNAL - bay) % MOST_PARTITIONS;
     }
 
     /** The slot on the computer's front, for a volume {@link #onFront() on its front}. */

@@ -10,6 +10,8 @@ covers: [jscore:multiblock_builder]
 
 Um instrumento de mão que constrói para você um multibloco em volta do terminal dele, bloco a bloco, do seu inventário: diz o que vai colocar e quanto de cada um você tem, e pergunta o que vai onde um lugar aceita vários blocos.
 
+![Construtor de Multiblocos](item:jscore:multiblock_builder)
+
 ## Para que serve
 
 Construir um multibloco grande sem colocar cada bloco dele à mão.

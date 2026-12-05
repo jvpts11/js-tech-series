@@ -148,6 +148,10 @@ public final class NetworkBridgeBlockEntity extends SyncedBlockEntity {
         }
         if (adapter != null) {
             adapter.tick(server, network);
+            // Programs on our network reach the other mod's network through the bridge (computers/docs/SIGMA.md).
+            if (network != null && adapter instanceof IForeignGrid grid) {
+                ForeignGrids.of(server).publish(worldPosition, network, grid, server.getGameTime());
+            }
         }
     }
 

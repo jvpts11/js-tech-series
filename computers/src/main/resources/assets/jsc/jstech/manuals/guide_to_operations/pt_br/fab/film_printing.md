@@ -27,6 +27,13 @@ A impressora imprime o filme no tempo de uma página e o põe na sua saída, gas
 id: jsc:command/mc_net/litho
 ```
 
+A Película Virgem é feita na Bancada de Eletrônica Vintage:
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:blank_film
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O programa diz que nenhuma Estação de Litografia está ligada a este computador.

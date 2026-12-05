@@ -38,21 +38,18 @@ class Hello {
 }
 ```
 
-The same program in Sigma looks like this. Sigma prints with printf, and you end the text with a line break yourself, written as a backslash and an n.
+The same program in Sigma looks like this. Sigma is written in functions: the program is a function called main at the top of the file, it prints with printf, and you end the text with a line break yourself, written as a backslash and an n. The line use standard; brings the library in.
 
 ```sg Hello.sg
-using Standard.*;
+use standard;
 
-namespace Hello;
-
-class Hello {
-    static void Main() {
-        printf("Hello from Hello\n");
-    }
+int main(void) {
+    printf("Hello from Hello\n");
+    return 0;
 }
 ```
 
-A program needs exactly one place to start: a class that implements IScript, or a class with a static Main. A Main is static, returns void or int, and takes nothing or the arguments as a string array. Each using line brings a library into the program, so its names can be written short.
+A program needs exactly one place to start. In Sigma# it is a class that implements IScript, or a class with a static Main. A Main is static, returns void or int, and takes nothing or the arguments as a string array. In Sigma it is a function called main, or the functions on_init and on_tick of a program that stays up ([](jsc:sigma_entry_points)). Each using line, or use line in Sigma, brings a library into the program, so its names can be written short.
 
 > [!DEFINE] Main
 > The method where a console program starts.
@@ -78,6 +75,9 @@ The program prints Hello from Hello, and it is gone when Main returns. Compiling
 
 > [!PROBLEM] "a program needs exactly one place to start" appears, with the count of starts it found.
 > Keep one class with a static Main, or one class that implements IScript, and remove the others.
+
+> [!PROBLEM] In Sigma, "a program starts at one main, or at on_init and on_tick in one file" appears.
+> Keep one function called main in the program, or write on_init and on_tick in one of its files.
 
 > [!PROBLEM] The build prints an error that names a file and a place in it, such as hello.sgs(3,5): line 3, fifth character.
 > Read the error and fix the line it names, then build again ([](jsc:sigma_errors)).

@@ -32,6 +32,15 @@ public final class SystemLayout {
     /** The directory whose files are shown as icons on the desktop background. */
     public static final String DESKTOP_DIR = "Users/Public/Desktop";
 
+    /** A person's documents on a Frames system. */
+    public static final String DOCUMENTS_DIR = "Users/Public/Documents";
+
+    /** What a person brings in from elsewhere, on a Frames system. */
+    public static final String DOWNLOADS_DIR = "Users/Public/Downloads";
+
+    /** A person's videos on a Frames system. */
+    public static final String VIDEOS_DIR = "Users/Public/Videos";
+
     /** The directory songs are kept in on a Frames system, made the first time one is brought. */
     public static final String MUSIC_DIR = "Users/Public/Music";
 
@@ -54,8 +63,13 @@ public final class SystemLayout {
             SYSTEM_DIR,
             "Users",
             "Users/Public",
-            "Users/Public/Desktop",
-            "Users/Public/Documents"
+            DESKTOP_DIR,
+            DOCUMENTS_DIR,
+            // The other folders This PC shows a person's own, so each is there to open from the first day.
+            DOWNLOADS_DIR,
+            MUSIC_DIR,
+            PICTURES_DIR,
+            VIDEOS_DIR
     );
 
     /**

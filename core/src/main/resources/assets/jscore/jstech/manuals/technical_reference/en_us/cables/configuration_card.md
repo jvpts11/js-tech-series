@@ -10,6 +10,8 @@ covers: [jscore:configuration_card]
 
 A card that remembers how a machine is set up.
 
+![The Configuration Card](item:jscore:configuration_card)
+
 ## What it is for
 
 Setting up many machines alike: a row of furnaces, a wall of crushers.
@@ -25,6 +27,11 @@ Table: What it carries
 ## How to get it
 
 Craft it of a sheet of paper, a redstone dust and a gold nugget.
+
+```recipes
+type: minecraft:crafting
+making: jscore:configuration_card
+```
 
 ## How to use it
 

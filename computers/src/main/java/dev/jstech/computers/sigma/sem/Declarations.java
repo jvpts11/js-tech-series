@@ -13,9 +13,11 @@ import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.SigmaVersions;
 import dev.jstech.computers.sigma.ast.CompilationUnit;
 import dev.jstech.computers.sigma.ast.IDecl;
+import dev.jstech.computers.sigma.ast.IExpr;
 import dev.jstech.computers.sigma.ast.INode;
 import dev.jstech.computers.sigma.ast.Operator;
 import dev.jstech.computers.sigma.ast.TypeRef;
+import dev.jstech.computers.sigma.parse.CParser;
 import dev.jstech.computers.vm.listing.Shape;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -534,6 +536,18 @@ public final class Declarations {
 
     private void fillMemberOf(final NamedType type, final IDecl.IMemberDecl member) {
         switch (member) {
+            case IDecl.FieldDecl field when field.modifiers().contains(IDecl.Modifier.FIXED) -> {
+                // An array inside a struct, as the new Σ writes it: the address of its first element when read.
+                final IMemberSymbol.FieldSymbol made = new IMemberSymbol.FieldSymbol(type, field.name(),
+                        new ITypeSymbol.PointerType(this.resolve(field.type())), field.modifiers());
+                if (field.initializer() instanceof IExpr.Literal length && length.value() instanceof Integer count
+                        && count > 0) {
+                    this.layout.fix(made, count);
+                } else {
+                    this.diagnostics.error(field.line(), field.column(), SigmaError.NO_ARRAY_LENGTH, field.name());
+                }
+                this.addUnique(type, made, field);
+            }
             case IDecl.FieldDecl field -> this.addUnique(type, new IMemberSymbol.FieldSymbol(
                     type, field.name(), this.resolve(field.type()), field.modifiers()), field);
             case IDecl.MethodDecl method -> {
@@ -859,6 +873,12 @@ public final class Declarations {
      */
     private ITypeSymbol pointerType(final TypeRef reference) {
         final ITypeSymbol pointee = this.resolveIn(reference.arguments().getFirst());
+        // In the new Σ, as C writes FILE *f, a pointer to one of the library's objects is that object itself.
+        final NamedType object = this.rules.named(pointee);
+        if (this.level == LanguageLevel.SIGMA && object != null
+                && (object.kind() == NamedType.Kind.CLASS || object.kind() == NamedType.Kind.INTERFACE)) {
+            return pointee;
+        }
         // A signature is read again when its body is checked, and what was wrong with it was said the first time.
         if (this.pointersRead.add(reference)) {
             if (!this.unsafeHere && this.level != LanguageLevel.SIGMA) {
@@ -878,6 +898,28 @@ public final class Declarations {
         if (!this.rules.isError(pointee) && !this.layout.pointable(pointee)) {
             this.diagnostics.error(at.line(), at.column(), SigmaError.POINTER_TARGET, pointee.describe());
         }
+    }
+
+    /**
+     * The class of another file of a program in the new Σ that holds a global or a function called {@code name}, as
+     * linking finds one: only what that file did not keep to itself with static. Null when none does, or when the
+     * class asking is no file's.
+     */
+    public NamedType linkedOwner(final String name, final NamedType from) {
+        if (from == null || !CParser.isFileClass(from.name())) {
+            return null;
+        }
+        for (final NamedType type : this.model.declaredTypes()) {
+            if (type == from || !CParser.isFileClass(type.name())) {
+                continue;
+            }
+            for (final IMemberSymbol member : BodyScope.lookup(type, name)) {
+                if (member.isStatic() && !member.modifiers().contains(IDecl.Modifier.PRIVATE)) {
+                    return type;
+                }
+            }
+        }
+        return null;
     }
 
     /** How values lie in raw memory, for the checks that ask where a field sits or what a type takes. */
@@ -1153,7 +1195,9 @@ public final class Declarations {
             if (type.kind() != NamedType.Kind.CLASS) {
                 continue;
             }
-            if (type.isOrDescendsFrom(this.builtIns.systemType())) {
+            // A kernel the player wrote in the new Σ is a system as well, its facts kept in its project.
+            if (type.isOrDescendsFrom(this.builtIns.systemType())
+                    || type.isOrDescendsFrom(this.builtIns.kernelBase())) {
                 systems.add(type);
             } else if (type.isOrDescendsFrom(this.builtIns.scriptType())) {
                 scripts.add(type);
@@ -1176,13 +1220,15 @@ public final class Declarations {
             return;
         }
         if (scripts.size() + consoles.size() != 1) {
-            this.diagnostics.error(line, column, SigmaError.ENTRY_POINT,
-                    scripts.size() + consoles.size());
+            // The new Σ starts at a function, so it is told in functions.
+            this.diagnostics.error(line, column, this.level == LanguageLevel.SIGMA ? SigmaError.C_ENTRY_POINT
+                    : SigmaError.ENTRY_POINT, scripts.size() + consoles.size());
             return;
         }
         this.model.setEntryPoint(scripts.isEmpty() ? consoles.getFirst() : scripts.getFirst(),
                 scripts.isEmpty() ? Shape.CONSOLE : Shape.SCRIPT);
-        if (scripts.isEmpty()) {
+        // Σ# took the shapes of Main one version at a time; the new Σ has started at int main since its first.
+        if (scripts.isEmpty() && this.level != LanguageLevel.SIGMA) {
             this.reportIfLaterMain(mainOf(consoles.getFirst()), line, column);
         }
     }

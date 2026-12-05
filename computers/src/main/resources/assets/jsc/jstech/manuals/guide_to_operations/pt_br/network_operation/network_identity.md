@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Identidade de rede, conflitos e redes órfãs
 
-Toda rede tem uma identidade, que a distingue de todas as outras redes. Você nunca digita essa identidade; a rede mostra uma forma curta dela.
+Toda rede tem uma identidade, que a distingue de todas as outras redes. Você nunca digita essa identidade; a rede mostra uma forma curta dela, acima das abas do Gerenciador de Rede no seu Mainframe ([](jsc:network_manager)).
 
 Um Mainframe sem rede ainda cria uma rede nova própria. Um Mainframe ligado a um segmento que já pertence a uma rede assume essa rede. Um segmento são os cabos unidos por um Mainframe, ligados em um só.
 
@@ -42,8 +42,6 @@ Quando o último Mainframe de uma rede é quebrado, a rede fica órfã. Uma rede
 
 > [!PROBLEM] A tela diz CONFLICT, e os dois Mainframes param.
 > Dois Mainframes compartilham um mesmo segmento. Remova o cabo que une os segmentos deles, para que cada rede tenha um Mainframe.
-
-## Se algo der errado
 
 > [!PROBLEM] A rede fica órfã depois que você quebrou um Mainframe.
 > Esse Mainframe era o último da sua rede, então nenhum Mainframe a executa agora. O armazenamento dele é mantido, como descrito na seção acima.

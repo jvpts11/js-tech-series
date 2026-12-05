@@ -173,6 +173,11 @@ final class DesktopLaunchers {
         if (desktop.quince()) {
             icons.add(new Launcher(WindowKeys.of(FILES), GameText.resolve(DiskFilesPayload.QUINCE_DISK),
                     QUINCE_DISK_ICON, () -> new FilesApp(host, desktopId.getPath(), DISK_ROOT, monitorPos)));
+            // Then every other volume mounted, each by its whole name, opening the Seeker at its root.
+            for (final DiskFilesPayload.WireVolume volume : desktop.volumes()) {
+                icons.add(new Launcher(WindowKeys.of(FILES) + "/" + volume.key(), GameText.resolve(volume.label()),
+                        QUINCE_DISK_ICON, () -> new FilesApp(host, desktopId.getPath(), volume.key(), monitorPos)));
+            }
         }
         final DeskTrash trash = desktop.trash();
         if (trash.onWallpaper()) {

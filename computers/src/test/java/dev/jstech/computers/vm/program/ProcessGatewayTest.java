@@ -122,7 +122,8 @@ class ProcessGatewayTest {
     }
 
     private static final String PRELUDE =
-            "using System.*; using System.IO.*; using System.Collections.*; using System.Network.*; namespace Tests; ";
+            "using System.*; using System.IO.*; using System.Collections.*; using External.ComputerCraft.*;"
+                    + " namespace Tests; ";
 
     private static ProgramImage load(final String source) {
         final SigmaCompiler.Result built =

@@ -37,6 +37,8 @@ final class PosixFileCommands {
 
     /** Which column {@code df} writes where a filesystem is mounted in. */
     private static final int MOUNT_AT = 44;
+    /* How much further df -T puts where a drive is mounted: the width of its type column. */
+    private static final int TYPE_WIDTH = 6;
 
     private PosixFileCommands() {
     }
@@ -586,6 +588,9 @@ final class PosixFileCommands {
         /* The spacing of the heading lines up with the columns of the rows printed under it. */
         private static final TextKey HEADING = TextKey.of("jsc.cli.posix.df.heading",
                 "Filesystem       Size   Used   Avail  Use%  Mounted on");
+        // df -T: the same, with each file system's type after its device.
+        private static final TextKey TYPED_HEADING = TextKey.of("jsc.cli.posix.df.typed_heading",
+                "Filesystem   Type      Size   Used   Avail  Use%  Mounted on");
         /*
          * Said after where the drive is mounted, where its length cannot push anything out of line, since a
          * drive with nothing in it has no figures to line up.
@@ -613,18 +618,26 @@ final class PosixFileCommands {
              * right edge instead, every row ran the width of the glass and folded in half on a window
              * narrower than a monitor.
              */
-            ctx.out().header(HEADING);
+            boolean typed = false;
+            for (int i = 0; i < ctx.argCount(); i++) {
+                typed |= ctx.arg(i).startsWith("-") && ctx.arg(i).contains("T");
+            }
+            ctx.out().header(typed ? TYPED_HEADING : HEADING);
             for (final ICliComputer.MountInfo m : mounts) {
                 final String mount = PosixPath.render(ctx.computer().tree(), DosPath.Location.root(m.drive()));
+                final String device = typed ? String.format(Locale.ROOT, "/dev/%-7s %-6s", m.device(), m.type())
+                        : "/dev/" + m.device();
                 if (!m.ready()) {
-                    ctx.out().line(NO_MEDIUM.with(Text.literal(CliText.pad("/dev/" + m.device(), MOUNT_AT) + mount)));
+                    ctx.out().line(NO_MEDIUM.with(Text.literal(CliText.pad(device, MOUNT_AT) + mount)));
                     continue;
                 }
                 final long used = Math.max(0L, m.capacityMbEq() - m.freeMbEq());
                 final int pct = m.capacityMbEq() <= 0 ? 0 : (int) (used * 100 / m.capacityMbEq());
-                ctx.out().line(Text.literal(CliText.pad(String.format(Locale.ROOT, "/dev/%-8s %6s %6s %6s %3d%%",
-                        m.device(), size(m.capacityMbEq()), size(used), size(m.freeMbEq()), pct), MOUNT_AT)
-                        + mount));
+                final String figures = String.format(Locale.ROOT, "%6s %6s %6s %3d%%", size(m.capacityMbEq()),
+                        size(used), size(m.freeMbEq()), pct);
+                ctx.out().line(Text.literal(CliText.pad(typed ? device + " " + figures
+                        : String.format(Locale.ROOT, "/dev/%-8s %s", m.device(), figures),
+                        typed ? MOUNT_AT + TYPE_WIDTH : MOUNT_AT) + mount));
             }
         }
 

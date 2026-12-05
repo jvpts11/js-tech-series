@@ -2,9 +2,9 @@
 section: mod_integrations
 order: 159
 ---
-# Recipe viewers: JEI and EMI
+# Recipe viewers: JEI, EMI and REI
 
-A recipe viewer is a screen that lists how things are made. JEI and EMI are two of them, and each one is optional. With JEI installed, you can send a recipe from the viewer to the Pattern Studio, which writes the patterns for autocrafting ([](jsc:pattern_studio)).
+A recipe viewer is a screen that lists how things are made. JEI, EMI and REI are three of them, and each one is optional. REI shows everything JEI and EMI show of the series. With JEI installed, you can send a recipe from the viewer to the Pattern Studio, which writes the patterns for autocrafting ([](jsc:pattern_studio)).
 
 In JEI, each recipe you can send has a transfer button. Pressing it moves the recipe's ingredients into the Pattern Studio. The Studio has two tabs for this, and the recipe goes to the one it fits.
 
@@ -39,11 +39,27 @@ The Pattern Studio must be the front window of its desktop, or the transfer butt
 
 You can also drag an item from the ingredient list onto a cell of the Studio. The cell takes that item, as if you had clicked it with the item on your cursor.
 
-## EMI and Industrial
+## EMI, REI and Industrial
 
-EMI lists the same recipes and can show one of its categories. A recipe does not move from EMI into the Pattern Studio, so use JEI when you want a transfer.
+EMI and REI list the same recipes and can show one of their categories. A recipe does not move from EMI or REI into the Pattern Studio, so use JEI when you want a transfer.
 
-When J's Industrial is installed, its macerating and compressing recipes also appear in JEI and EMI, each in its own category.
+When J's Industrial is installed, its macerating and compressing recipes also appear in JEI, EMI and REI, each in its own category.
+
+## What the viewers show
+
+JEI, EMI and REI draw the machines of the series the same way.
+
+- A machine with a face of its own, as every chain machine of J's Computers has, shows each recipe on that face at work: its loop playing, its RUN lamp lit and its screen saying how long the recipe takes. The recipe's items sit in the face's ports, and its liquids and gases in the face's sight glasses, each saying on its tooltip how much the recipe takes or makes.
+- A multiblock that can be shown before it is built has a page of its own, with a preview of it and its materials. Look up a block's uses and you find the multiblocks built of it.
+- A wafer's steps have a page each: Lithography, Plasma Etching, Ion Implantation, Deposition and Packaging. Each page shows the step running on its machine's own face. Press U on a wafer in process to see the steps it goes through.
+- The Air Separation Unit has its page too, on its face.
+- Click the progress arrow on a machine's screen and the viewer opens on the recipes that machine works. The arrow's tooltip says "Show recipes".
+
+## Putting a recipe into a machine
+
+With a machine's screen open, the recipes of that kind of machine have a button that moves a recipe into the machine: the plus in JEI and in REI, the fill button in EMI. It moves one set of the inputs, or a stack's worth when you ask the viewer for more. The inputs appear on the machine's Main tab.
+
+The button is greyed out, and says why, when the machine does not work that kind of recipe, when the machine has too few input slots for the recipe, or when you do not have everything the recipe takes.
 
 ## If something goes wrong
 

@@ -60,6 +60,12 @@ public final class CrashScreen extends AbstractComputerScreen<MonitorSessionMenu
     private final boolean endsDark;
     private boolean held;
     private int ticks;
+    /*
+     * The game time the page's time runs out at. How far through it the page is comes from the game's clock, which
+     * every view of one machine shares: a monitor's face, a touch monitor and the screen a player opens show the same
+     * percentage however often each is moved on.
+     */
+    private long endsAt;
     /** Where a Quince bomb's Restart was last drawn on the glass, {@code {x, y, w, h}}; null on every other page. */
     @Nullable
     private int[] restartButton;
@@ -121,21 +127,25 @@ public final class CrashScreen extends AbstractComputerScreen<MonitorSessionMenu
         this.imageHeight = H;
         this.titleLabelX = OFF_SCREEN;
         this.inventoryLabelY = OFF_SCREEN;
-        final OpenCrashPayload shown = forFace != null ? forFace : pending;
-        forFace = null;
+        // A face takes what was handed to it; a screen a player opens, only what the machine said, never a face's.
+        final OpenCrashPayload shown = onFace() ? forFace : pending;
+        if (onFace()) {
+            forFace = null;
+        }
         this.host = menu.hostPos();
         if (shown == null) {
             this.page = new CrashPage(CrashStyle.CONSOLE, CrashCause.MEMORY, "", "", "", List.of(), FALLBACK_TICKS,
                     false);
             this.totalTicks = FALLBACK_TICKS;
             this.endsDark = false;
+            this.endsAt = gameTime() + FALLBACK_TICKS;
             return;
         }
         this.page = shown.page();
         this.totalTicks = Math.max(1, this.page.totalTicks());
         this.endsDark = shown.endsDark();
         this.held = shown.held();
-        this.ticks = Math.max(0, this.totalTicks - Math.max(0, shown.remainingTicks()));
+        runsOutIn(shown.remainingTicks());
     }
 
     /** The page the machine crashed onto, said before the session that shows it is opened. */
@@ -144,7 +154,7 @@ public final class CrashScreen extends AbstractComputerScreen<MonitorSessionMenu
         // A player already on the page is not sent a new session: the page they are on takes what changed.
         if (Minecraft.getInstance().screen instanceof CrashScreen open && open.host.equals(crash.hostPos())) {
             open.held = crash.held();
-            open.ticks = Math.max(0, open.totalTicks - Math.max(0, crash.remainingTicks()));
+            open.runsOutIn(crash.remainingTicks());
         }
     }
 
@@ -223,10 +233,12 @@ public final class CrashScreen extends AbstractComputerScreen<MonitorSessionMenu
     protected void containerTick() {
         super.containerTick();
         if (this.held) {
+            // A key stopped the reboot: the page stays where it stood, and its end moves on with the clock.
+            this.endsAt = gameTime() + (this.totalTicks - this.ticks);
             return;
         }
+        this.ticks = (int) Math.clamp(this.totalTicks - (this.endsAt - gameTime()), 0L, this.totalTicks);
         if (this.ticks < this.totalTicks) {
-            this.ticks++;
             return;
         }
         // A machine left with no computer has nothing to start over: the page sees itself out and the monitor is dark.
@@ -582,6 +594,19 @@ public final class CrashScreen extends AbstractComputerScreen<MonitorSessionMenu
         }
         rows.add(rest);
         return rows;
+    }
+
+    /* The page's time runs out {@code remaining} ticks from now, as the machine said it; where it stands follows. */
+    private void runsOutIn(final int remaining) {
+        final int left = Math.max(0, remaining);
+        this.endsAt = gameTime() + left;
+        this.ticks = Math.max(0, this.totalTicks - left);
+    }
+
+    /* The game's clock on this side, which the server's keeps in step with. */
+    private static long gameTime() {
+        final Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0L : mc.level.getGameTime();
     }
 
     /** The pages' colours, as the palette above names them. */

@@ -18,6 +18,7 @@ import dev.jstech.computers.sigma.sem.IBinding;
 import dev.jstech.computers.sigma.sem.IMemberSymbol;
 import dev.jstech.computers.sigma.sem.ITypeSymbol;
 import dev.jstech.computers.sigma.sem.NamedType;
+import dev.jstech.computers.sigma.sem.TypeRules;
 import dev.jstech.computers.vm.listing.IOperand;
 import dev.jstech.computers.vm.listing.Opcode;
 import dev.jstech.computers.vm.system.IntrinsicTypes;
@@ -51,6 +52,9 @@ final class ExpressionWriter {
      */
     private static final String DELEGATE = IntrinsicTypes.DELEGATE;
     private static final String STRING = IntrinsicTypes.TEXT;
+    /** The library type the new Σ's text in memory is handled by, and that text's type. */
+    private static final String MEMORY = "Memory";
+    private static final String CHAR_POINTER = "char*";
 
     /** What is not built yet when a string with holes reaches this stage without having been reduced. */
     private static final TextKey UNREDUCED_INTERPOLATION = TextKey.of(
@@ -96,7 +100,10 @@ final class ExpressionWriter {
         if (this.emitter.model.inRawMemory(expression)) {
             final ITypeSymbol type = this.emitter.model.typeOf(expression);
             this.address(expression);
-            this.emitter.raw.read(type, this.body, this.body::emit);
+            // An array inside a struct reads as the address of its first element, as an array does in C.
+            if (!this.insideArray(expression)) {
+                this.emitter.raw.read(type, this.body, this.body::emit);
+            }
             this.coerce(type, wanted);
             return;
         }
@@ -158,6 +165,13 @@ final class ExpressionWriter {
             }
             default -> this.value(place, null);
         }
+    }
+
+    /* Whether the place is a struct's field that is an array lying inside it, char name[32] in the new Σ. */
+    private boolean insideArray(final IExpr place) {
+        return place instanceof IExpr.Member member
+                && this.emitter.model.bindingOf(member) instanceof IBinding.Member held
+                && this.emitter.declarations.layout().fixedLength(held.member()) > 0;
     }
 
     /** Puts the value on top of the stack into a variable whose address was taken, which lives in raw memory. */
@@ -1137,6 +1151,12 @@ final class ExpressionWriter {
         }
         if (this.emitter.rules.isNumeric(from) && this.emitter.rules.isNumeric(to)) {
             this.convert(to);
+        }
+        // The new Σ's text is characters in memory: text put there where a char* is wanted, read back where text is.
+        if (this.emitter.rules.isText(from) && TypeRules.isCharPointer(to)) {
+            this.body.emit(Opcode.CALL, new IOperand.Method(MEMORY, "PutText", List.of(STRING), CHAR_POINTER));
+        } else if (TypeRules.isCharPointer(from) && this.emitter.rules.isText(to)) {
+            this.body.emit(Opcode.CALL, new IOperand.Method(MEMORY, "ReadText", List.of(CHAR_POINTER), STRING));
         }
     }
 

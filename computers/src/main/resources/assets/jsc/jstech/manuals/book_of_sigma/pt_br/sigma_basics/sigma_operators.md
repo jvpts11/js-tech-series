@@ -62,8 +62,10 @@ int x = 3;
 int y = x * 2 + 1;        // 7
 bool ok = y > 5 && y != 9;
 int shifted = 1 << 4;     // 16
-string label = "y = " + y;
+printf("y = %d\n", y);
 ```
+
+No Sigma#, o + também junta texto: "y = " + y dá o texto y = 7.
 
 > [!DEFINE] Expressão
 > Um trecho de código que devolve um valor, como 2 + 3 ou um nome.

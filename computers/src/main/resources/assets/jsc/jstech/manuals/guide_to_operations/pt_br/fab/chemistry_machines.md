@@ -14,4 +14,31 @@ O Forno de Coque coze carvão em coque e alcatrão de hulha, e não precisa de e
 {"caption": "O tamanho de cada máquina, a sua etapa e o seu consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Forno de Coque"}, {"words": "3 × 3 × 3"}, {"amount": 30, "unit": "s"}, {"amount": 0, "unit": "W"}], [{"words": "Reator Químico"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Unidade de Separação de Ar"}, {"words": "3 × 3 × 4"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/coke_oven
+caption: O Forno de Coque, montado
+height: 160
+```
+
+```recipes
+type: jsc:coke_oven
+```
+
+```multiblock
+id: jsc:chain/chemical_reactor
+caption: O Reator Químico, montado
+height: 160
+```
+
+```recipes
+type: jsc:chemical_reactor
+making: jscore:alumina_dust
+```
+
+```multiblock
+id: jsc:chain/air_separation_unit
+caption: A Unidade de Separação de Ar, montada
+height: 180
+```
+
 > [!SEE] jsc:building_chain_machines, jsc:silicon_machines

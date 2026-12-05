@@ -6,24 +6,22 @@ order: 437
 
 A program reaches the machine through the library. The library is a set of named types, and each type has members you call, such as the terminal, files, the clock and the network.
 
-Sigma and Sigma# both use the library, but they do not reach the same part of it. Sigma is the smaller language, and it reaches only the library's Standard namespace. Sigma# is the whole language, and it reaches every System namespace, such as System.IO and System.Sound.
+Sigma and Sigma# both use the library, but they do not reach the same part of it. Sigma is the smaller language, and it reaches only the library's Standard namespace, most of it as functions with short names. Sigma# is the whole language, and it reaches every System namespace, such as System.IO and System.Sound.
 
-Every name in Standard is a type Sigma# also has, under the namespace it has always had. A using line, explained in [](jsc:sigma_namespaces_using), brings a namespace in.
+Every type in Standard is one Sigma# also has, under the namespace it has always had. A using line, explained in [](jsc:sigma_namespaces_using), brings a namespace in; in Sigma, the line use standard; brings Standard in.
 
 ## Bringing names into a program
 
-1. Write using Standard.\*; at the top of the file, to bring in everything in Standard.
-2. Below the using line, write namespace, then a name of your own and a semicolon, such as namespace MyProgram;.
+1. In Sigma, write use standard; at the top of the file. In Sigma#, write a using line for each namespace, such as using System.IO.\*;.
+2. In Sigma#, below the using lines, write namespace, then a name of your own and a semicolon, such as namespace MyProgram;.
 3. Write the entry point of your kind of program, as the table below shows.
 
 Table: Where a program starts
 
-| Kind of program | What you write |
-| --- | --- |
-| A console program | `static void Main()` |
-| A script | A class that extends Script, with OnInit, OnTick or OnDestroy written in it. |
-
-Script is a base class in Standard. Its three methods do nothing until your class writes its own.
+| Kind of program | In Sigma | In Sigma# |
+| --- | --- | --- |
+| A console program | `int main(void)` | `static void Main()` |
+| A script | The functions on_init, on_tick and on_stop | A class that implements IScript, with OnInit, OnTick and OnDestroy. |
 
 Table: The two languages
 
@@ -62,8 +60,8 @@ A member that Sigma does not offer is refused too. The compiler lists the member
 > [!DEFINE] Version
 > The level of the language a build is held to: 1 is the first level, and 2 is the newest.
 
-> [!DEFINE] Subset
-> The smaller language, Sigma, which offers fewer names than Sigma#.
+> [!DEFINE] Standard
+> The part of the library Sigma reaches, which offers fewer names than Sigma# has.
 
 ## If something goes wrong
 
@@ -74,7 +72,7 @@ A member that Sigma does not offer is refused too. The compiler lists the member
 > Write .\* after the namespace to bring in everything in it.
 
 > [!PROBLEM] The compiler says Sigma has no System library, and that everything Sigma has is in Standard.
-> Write using Standard.\*; and use the names it holds, or write the program in Sigma#.
+> Write use standard; and use the names it holds, or write the program in Sigma#.
 
 > [!PROBLEM] The compiler refuses List, Map or Thread.
 > Use the replacement in the table of names Sigma refuses, or write the program in Sigma#, which has all of them. Threads have their own page ([](jsc:threads_and_locks)).

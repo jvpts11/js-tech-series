@@ -2,6 +2,7 @@
 section: storage
 order: 121
 icon: jsc:external_storage_bus
+shows: [jsc:external_storage_bus]
 ---
 # O Barramento de Armazenamento Externo
 
@@ -11,6 +12,10 @@ Um Barramento de Armazenamento Externo permite que a rede use um baú, um tanque
 > Qualquer baú, tanque ou máquina que guarde itens ou fluido, e que um barramento consiga encarar.
 
 O texto de dica diz "Clique com o botão direito em um cabo de dados ao lado de um inventário; a rede usa o inventário como armazenamento seu". Um barramento se conecta a cabos da sua própria era ou de uma anterior.
+
+1. Leve um cabo de dados da sua rede até o baú, o tanque ou a máquina.
+2. Segure o barramento e clique com o botão direito no cabo, na face que toca o inventário ([](jsc:buses)).
+3. Clique com o botão direito no barramento para abrir a janela dele, e defina ali o acesso e o filtro ([](jsc:bus_window)).
 
 O armazenamento dele é muito mais lento que os discos próprios da rede. A velocidade abaixo mostra o quanto.
 
@@ -41,7 +46,9 @@ Table: Acesso do barramento
 | SÓ LER | Apenas tira itens, e nunca preenche o Inventário. |
 | SÓ ESCREVER | Apenas põe itens; o que está no Inventário nunca é retirado nem visto. |
 
-O filtro decide quais itens o barramento deixa passar. Sem nenhum item listado, o barramento deixa tudo passar. Com itens listados, só esses passam, ou, com "EXCETO ESTES", tudo menos eles.
+Para mudar o acesso, clique na configuração que você quer na linha ACESSO da janela do barramento.
+
+O filtro decide quais itens o barramento deixa passar. Sem nenhum item listado, o barramento deixa tudo passar. Com itens listados, só esses passam, ou, com "EXCETO ESTES", tudo menos eles. Você lista os itens como nos outros barramentos ([](jsc:bus_filters_and_tags)).
 
 A janela do barramento mostra o que o inventário guarda em "HOLDS", como slots e quantos estão usados, com a nota "mostrado à rede como armazenamento seu".
 
@@ -56,6 +63,35 @@ A rede olha o inventário de novo a cada 10 ticks. Por isso, uma mudança no inv
 ## Espaço e recusas
 
 O espaço que o barramento oferece é o espaço livre do inventário. Um barramento SÓ LER não oferece nenhum. Um INSERT pula o barramento quando ele está SÓ LER, ou quando o filtro dele não deixa o item passar.
+
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_external_storage_bus
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_external_storage_bus
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_external_storage_bus
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:external_storage_bus
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_external_storage_bus
+```
 
 ## Se algo der errado
 

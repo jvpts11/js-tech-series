@@ -2,6 +2,7 @@
 section: peripherals
 order: 77
 icon: jsc:kvm_switch
+shows: [jsc:kvm_switch]
 ---
 # The KVM Switch
 
@@ -9,6 +10,8 @@ A KVM Switch lets one monitor reach every computer of a rack. It is a rack unit 
 
 > [!DEFINE] Rack unit
 > One slot of height in a rack, counted in U. A KVM Switch takes one.
+
+To mount it, hold it and click the front of the rack, as you mount any rack unit. Then join a monitor to the rack with a peripheral cable, or stand the monitor against the rack: the rack takes the cable on every face of its cabinet.
 
 Each computer of the rack is a channel. A rack with one computer needs no KVM Switch: the monitor shows that computer. With two or more, the monitor first shows the channel bar, and you pick the machine you want.
 
@@ -25,7 +28,36 @@ Table: The channel bar
 | Name | The name of the machine. A machine with no name shows its place in the rack, such as "bay 3U". |
 | Status | ONLINE when the machine runs, and OFF when it does not. |
 
-Pick a channel with a click on its row, or with the number keys 1 to 8. The machine's own screen then opens on top. The bar holds 8 channels at most.
+Pick a channel with a click on its row, or with the number keys 1 to 8. The machine's own screen then opens on top. The bar holds 8 channels at most. Each time you sit at the monitor, the bar comes up first, so you can pick another machine.
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_kvm_switch
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_kvm_switch
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_kvm_switch
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:kvm_switch
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_kvm_switch
+```
 
 ## If something goes wrong
 

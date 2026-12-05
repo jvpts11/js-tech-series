@@ -22,7 +22,7 @@ Table: Os dois níveis da linguagem
 
 | Nível | Marca | O arquivo-fonte termina em | O que tem |
 | --- | --- | --- | --- |
-| Sigma | Σ | `sg` | O subconjunto menor, que as máquinas mais antigas aceitam. |
+| Sigma | Σ | `sg` | A linguagem menor, escrita em funções e structs, que as máquinas mais antigas aceitam. |
 | Sigma# | Σ# | `sgs` | Tudo o que a linguagem tem. |
 
 O compilador compila um programa para o conjunto de instruções mais antigo que roda todas as instruções que o programa usa. Se você pedir um conjunto de instruções mais novo, o compilador respeita a sua escolha.

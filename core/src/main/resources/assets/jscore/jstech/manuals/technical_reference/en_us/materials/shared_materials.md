@@ -24,6 +24,8 @@ Table: The materials made today
 | Iron Plate | From an iron ingot, in a Compressor |
 | Copper Plate | From a copper ingot, in a Compressor |
 
+Bronze is made at the Crafting Table from 3 copper ingots and 1 tin ingot, which give 4 bronze ingots, near real bronze's share of tin. Tin's ore lies in every world ([](jscore:veins)), and raw tin and tin ore smelt in the furnace and the blast furnace, as the game's raw iron and iron ore do.
+
 ## How to get it
 
 Make them with the machines of J's Industrial, or take them from its creative tab, where they are shown.

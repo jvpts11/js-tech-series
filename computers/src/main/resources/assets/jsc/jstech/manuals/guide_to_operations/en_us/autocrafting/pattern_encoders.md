@@ -2,11 +2,14 @@
 section: autocrafting
 order: 144
 icon: jsc:pattern_encoder
+shows: [jsc:pattern_encoder]
 covers_family: jsc:pattern_encoders
 ---
 # The Pattern Encoder
 
 A pattern on one computer is no use to another, so a pattern must travel. The Pattern Encoder is the device that burns patterns onto media, such as floppy disks, discs and USB sticks, and you carry the medium from one computer to another. The encoder joins to a computer with a Peripheral Cable ([](jsc:peripheral_cables)).
+
+Run that cable from the encoder to the computer that runs the Pattern Studio. Right-click the encoder with a medium to put the medium in its bay, and sneak-right-click the encoder to take the medium out. A right-click with an empty hand opens the small panel of the bay.
 
 1. Write the pattern in the Pattern Studio ([](jsc:pattern_studio)).
 2. Put a blank medium in a Pattern Encoder that is joined to the computer, and burn the pattern onto it.
@@ -85,10 +88,45 @@ Table: Messages of the encoder
 | The bay already holds a disc - sneak-click to eject it. | The bay holds one disc, so take it out first. |
 | The encoder is writing - wait for it to finish. | A burn is running, so the bay and the eject button are locked. |
 
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_pattern_encoder
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_pattern_encoder
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_pattern_encoder
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:pattern_encoder
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_pattern_encoder
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The Pattern Studio sees no encoder.
 > It is not joined to that computer. Join it with a Peripheral Cable.
+
+> [!PROBLEM] The Pattern Studio says "The encoder's bay is empty".
+> Put a medium that the encoder writes into its bay, and press Burn again.
+
+> [!PROBLEM] The panel says "Write failed: medium full".
+> The medium has no room left for the file. Put in an empty medium that the encoder writes, and burn the pattern again.
 
 > [!PROBLEM] The disc is not read, and the burn does not start.
 > The disc lies on an open tray. Close the tray with the eject button, or push it in with an empty hand.

@@ -15,13 +15,16 @@ import dev.jstech.computers.operation.payload.workshop.WorkshopActionPayload;
 import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.fs.SystemTree;
+import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Where the pointer and the keyboard go on the desktop. A click travels down one layer at a time: whatever is modal
@@ -59,6 +62,9 @@ final class DesktopInput {
     /** Linux Mint's Update Manager, which its shield on the panel opens. */
     private static final ResourceLocation UPDATE_MANAGER =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "update_manager");
+    /* The Frames whose Ctrl+Shift+Esc opens the Task Manager: every one since the first with a Task Manager. */
+    private static final Set<PanelStyle> TASK_MANAGER_KEYS = EnumSet.of(PanelStyle.FRAMES_XP, PanelStyle.FRAMES_7,
+            PanelStyle.FRAMES_10, PanelStyle.FRAMES_11);
 
     DesktopInput(final DesktopScreen screen, final DesktopState desktop) {
         this.screen = screen;
@@ -293,6 +299,12 @@ final class DesktopInput {
         }
         // An open launcher owns the keyboard ahead of the desktop, so Escape closes it rather than the desktop.
         if (desktop.start().keyPressed(key)) {
+            return Click.TAKEN;
+        }
+        // Ctrl+Shift+Esc opens the Task Manager on the Frames that have one, whatever has the focus, as theirs does.
+        if (key == GLFW.GLFW_KEY_ESCAPE && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0
+                && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 && TASK_MANAGER_KEYS.contains(desktop.panelStyle())) {
+            desktop.opener().openTaskManager();
             return Click.TAKEN;
         }
         // The program with the focus has first refusal, except of Escape, which closes the desktop.
@@ -743,6 +755,10 @@ final class DesktopInput {
                     return Click.TAKEN;
                 }
             }
+        }
+        if (button == 0 && desktop.player() != null && desktop.playerShell().clickIcon(mouseX, mouseY,
+                view.height())) {
+            return Click.TAKEN;
         }
         final DesktopIcons grid = desktop.iconGrid();
         final int slot = grid.slotAt(mouseX, mouseY, grid.perColumn());

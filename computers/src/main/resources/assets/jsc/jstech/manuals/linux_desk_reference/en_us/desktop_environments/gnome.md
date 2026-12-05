@@ -33,6 +33,13 @@ Table: GNOME's own names
 
 To install it, use the form for your system in [](jsc:install_a_desktop). On Fedora, that is dnf install gnome. The boot lines show it as "Starting gnome Display Manager".
 
+## Files, its file manager
+
+The path of the folder you are in is a row of buttons: click one to go back to that folder. The sidebar lists Recent, your home folder and its folders, and the Trash; then every drive, each removable one with an eject button; then Other Locations. What you have picked is told in a floating status in the corner of the view, in place of a status bar.
+
+Other Locations lists On This Computer, with how much of each drive is available, and Networks. At its foot, Connect to Server takes a server address, and the Connect button opens it.
+
+
 ## If something goes wrong
 
 > [!PROBLEM] The package manager says "gnome needs Legacy hardware or later".

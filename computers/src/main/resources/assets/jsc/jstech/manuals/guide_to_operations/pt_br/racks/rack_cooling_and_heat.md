@@ -30,11 +30,11 @@ Table: Algumas cargas, nas planícies
 | 5.000 W | 1.000 W | 108 °C | Desligamento térmico: todas as máquinas desligam |
 | 5.000 W | 2.500 W, com uma Unidade de Refrigeração Standard | 90 °C | 50% |
 
-A tela do rack mostra a temperatura, e THROTTLED com a proporção enquanto as máquinas desaceleram. A redução corta a capacidade de cada servidor, inclusive o bônus de suas placas de vídeo, e gasta as fontes dos servidores duas vezes mais rápido.
+A tela do rack mostra a temperatura, e LIMITADO com a proporção enquanto as máquinas desaceleram. A redução corta a capacidade de cada servidor, inclusive o bônus de suas placas de vídeo, e gasta as fontes dos servidores duas vezes mais rápido.
 
 ## Se algo der errado
 
-> [!PROBLEM] O rack mostra THROTTLED.
+> [!PROBLEM] O rack mostra LIMITADO.
 > Desligue as baias das máquinas de que você não precisa, ou adicione uma Unidade de Refrigeração ou um Painel de Ventilação ([](jsc:rack_equipment)).
 
 > [!PROBLEM] Todos os servidores do rack apagaram ao mesmo tempo.

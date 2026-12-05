@@ -14,4 +14,31 @@ The Coke Oven bakes coal into coke and coal tar, and needs no energy. The Chemic
 {"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Coke Oven"}, {"words": "3 × 3 × 3"}, {"amount": 30, "unit": "s"}, {"amount": 0, "unit": "W"}], [{"words": "Chemical Reactor"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Air Separation Unit"}, {"words": "3 × 3 × 4"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/coke_oven
+caption: The Coke Oven, built
+height: 160
+```
+
+```recipes
+type: jsc:coke_oven
+```
+
+```multiblock
+id: jsc:chain/chemical_reactor
+caption: The Chemical Reactor, built
+height: 160
+```
+
+```recipes
+type: jsc:chemical_reactor
+making: jscore:alumina_dust
+```
+
+```multiblock
+id: jsc:chain/air_separation_unit
+caption: The Air Separation Unit, built
+height: 180
+```
+
 > [!SEE] jsc:building_chain_machines, jsc:silicon_machines

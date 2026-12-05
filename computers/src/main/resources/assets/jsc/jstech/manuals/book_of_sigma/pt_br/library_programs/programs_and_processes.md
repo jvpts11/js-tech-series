@@ -16,6 +16,7 @@ Table: Membros de programa
 | `Program.Name` | O nome que o programa tem, como texto. |
 | `Program.Args` | Os argumentos com que o programa foi iniciado, como uma lista de texto. |
 | `Program.Exit(status)` | Encerra o programa com esse status. |
+| `Program.LastError()` | Por que a última chamada da biblioteca que respondeu não fez isso, ou texto vazio; no Sigma é `last_error()`. |
 | `Program.DroppedEvents` | Quantos eventos o programa perdeu, porque a fila dele estava cheia. Somente Sigma#. |
 | `Program.Start(path)` | Inicia o programa no caminho, com argumentos e prioridade opcionais, e devolve um Process. Somente Sigma#. |
 | `Program.Current` | O próprio programa, como um Process. Somente Sigma#. |

@@ -33,6 +33,18 @@ Uma estação não grava máscara enquanto expõe um wafer: troque a máscara qu
 id: jsc:command/mc_net/litho
 ```
 
+Um Mask Blank é feito de uma placa de máscara e uma pepita de cromo na Câmara de Deposição, e a placa de máscara na Polidora Óptica:
+
+```recipes
+type: jsc:deposition_chamber
+making: jsc:mask_blank
+```
+
+```recipes
+type: jsc:optical_polisher
+making: jsc:mask_plate
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O programa diz que nenhuma Estação de Litografia está ligada a este computador.

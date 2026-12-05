@@ -180,9 +180,12 @@ final class InstallerFrames {
      * @param held the button the player is holding down, which is drawn pressed in
      * @param asks whether the next button opens a question rather than moving on (bsdinstall's Auto row that
      *             erases a disk), which makes it live even while the page itself cannot move on yet
+     * @param holdNext whether the page has something open that has to be finished first (the size of a new partition
+     *                 being typed), which greys Next on the setups that ask it
      */
     static Frame paint(final GuiGraphics g, final Font font, final InstallerFlow flow, final int ticksDone,
-                       final int sx, final int sy, final int sw, final int sh, final Held held, final boolean asks) {
+                       final int sx, final int sy, final int sw, final int sh, final Held held, final boolean asks,
+                       final boolean holdNext) {
         return switch (flow.chrome()) {
             case FULL_TEXT -> fullText(g, font, flow, sx, sy, sw, sh);
             case BOXED_TEXT -> boxedText(g, font, flow, sx, sy, sw, sh);
@@ -190,8 +193,8 @@ final class InstallerFrames {
             case SIDE_PANEL -> sidePanel(g, font, flow, ticksDone, sx, sy, sw, sh, held);
             case CARD -> card(g, font, flow, sx, sy, sw, sh, held);
             case DIALOG_BOX -> dialogBox(g, font, flow, sx, sy, sw, sh, held, asks);
-            case GLASS -> glass(g, font, flow, ticksDone, sx, sy, sw, sh, held);
-            case METRO -> metro(g, font, flow, sx, sy, sw, sh, held);
+            case GLASS -> glass(g, font, flow, ticksDone, sx, sy, sw, sh, held, holdNext);
+            case METRO -> metro(g, font, flow, sx, sy, sw, sh, held, holdNext);
             case FIRST_SETUP -> firstSetup(g, font, flow, sx, sy, sw, sh, held);
             case QUINCE_DESKTOP -> InstallerQuince.paint(g, font, flow, ticksDone, sx, sy, sw, sh, held);
             // OpenBSD's terminal and Mint's live desktop draw the whole page themselves, buttons and all.
@@ -539,7 +542,8 @@ final class InstallerFrames {
      * phases, the one it is in lit and a bar beside them while it copies. Its welcome is one big Install now.
      */
     private static Frame glass(final GuiGraphics g, final Font font, final InstallerFlow flow, final int ticksDone,
-                               final int sx, final int sy, final int sw, final int sh, final Held held) {
+                               final int sx, final int sy, final int sw, final int sh, final Held held,
+                               final boolean holdNext) {
         final Glass c = GLASS.get();
         g.blit(SEVEN_GROUND, sx, sy, sw, sh, 0.0F, 0.0F, GROUND_W, GROUND_H, GROUND_W, GROUND_H);
         final int stripY = sy + sh - PHASE_STRIP;
@@ -614,7 +618,7 @@ final class InstallerFrames {
         final int[] next = working ? null : sevenButton(g, font, c, ix + iw - 8 - 56, by, 56, BUTTON,
                 GameText.resolve(flow.page() == InstallerPage.DONE ? InstallerScreenTexts.FRAME_RESTART
                         : InstallerScreenTexts.FRAME_NEXT),
-                flow.canContinue() || flow.page() == InstallerPage.DONE, held == Held.NEXT, false);
+                flow.canContinue() && !holdNext || flow.page() == InstallerPage.DONE, held == Held.NEXT, false);
         return new Frame(ix + 12, top, iw - 24, by - 4 - top, paint, next, null, null, null);
     }
 
@@ -623,7 +627,7 @@ final class InstallerFrames {
      * title, flat grey buttons, the edition's name in blue on the welcome with a big Install now.
      */
     private static Frame metro(final GuiGraphics g, final Font font, final InstallerFlow flow, final int sx,
-                               final int sy, final int sw, final int sh, final Held held) {
+                               final int sy, final int sw, final int sh, final Held held, final boolean holdNext) {
         final Metro c = METRO.get();
         g.blit(TEN_GROUND, sx, sy, sw, sh, 0.0F, 0.0F, GROUND_W, GROUND_H, GROUND_W, GROUND_H);
         final int wx = sx + 40;
@@ -663,7 +667,8 @@ final class InstallerFrames {
         }
         final int by = wy + wh - 8 - BUTTON;
         final int[] next = tenButton(g, font, c, wx + ww - 10 - 56, by, 56, BUTTON,
-                GameText.resolve(InstallerScreenTexts.FRAME_NEXT), flow.canContinue(), held == Held.NEXT);
+                GameText.resolve(InstallerScreenTexts.FRAME_NEXT), flow.canContinue() && !holdNext,
+                held == Held.NEXT);
         return new Frame(wx + 16, top, ww - 32, by - 4 - top, paint, next, null, null, null);
     }
 

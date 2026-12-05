@@ -147,6 +147,8 @@ public final class SnapshotCommands {
                 "ERROR: target path already exists: %s");
         private static final TextKey NO_DEFAULT = TextKey.of("jsc.cli.snapshot.btrfs.no_default",
                 "ERROR: unable to set a default subvolume: No such file or directory");
+        private static final TextKey DEFAULT_KEPT = TextKey.of("jsc.cli.snapshot.btrfs.default_kept",
+                "ERROR: cannot delete default subvolume '%s'");
 
         @Override public CommandScope scope() {
             return CommandScope.on(Platform.LINUX);
@@ -259,8 +261,14 @@ public final class SnapshotCommands {
             if (found == null) {
                 return;
             }
-            if (found.part().snapshot(nameOf(path)) == null) {
+            final DiskReport.Snap snap = found.part().snapshot(nameOf(path));
+            if (snap == null) {
                 ctx.out().error(NO_PATH.with(path));
+                return;
+            }
+            // The subvolume the next start mounts as / is the default one, which btrfs never deletes.
+            if (snap.startsNext()) {
+                ctx.out().error(DEFAULT_KEPT.with(path));
                 return;
             }
             DiskToolLines.ask(ctx.computer(), DiskCommand.destroy(found.disk().index(), found.part().number(),
@@ -276,9 +284,18 @@ public final class SnapshotCommands {
             final DiskReport.Snap snap = found.part().snapshot(nameOf(path));
             ctx.out().line(DU_HEADER);
             if (snap == null) {
-                // The partition as it stands: what it holds, which the snapshots share without a count of their own.
-                ctx.out().line(String.format(Locale.ROOT, "%10s  %10s  %10s  %s", btrfsSize(found.part().usedMb()),
-                        "-", "-", path));
+                /*
+                 * The partition as it stands: what it holds, of which what a snapshot still holds the same of is shared
+                 * and the rest is its own alone.
+                 */
+                final long used = found.part().usedMb();
+                long shared = 0L;
+                for (final DiskReport.Snap each : found.part().snapshots()) {
+                    shared = Math.max(shared, each.referMb() - each.onlyMb());
+                }
+                shared = Math.min(used, shared);
+                ctx.out().line(String.format(Locale.ROOT, "%10s  %10s  %10s  %s", btrfsSize(used),
+                        btrfsSize(used - shared), btrfsSize(shared), path));
                 return;
             }
             ctx.out().line(String.format(Locale.ROOT, "%10s  %10s  %10s  %s", btrfsSize(snap.referMb()),

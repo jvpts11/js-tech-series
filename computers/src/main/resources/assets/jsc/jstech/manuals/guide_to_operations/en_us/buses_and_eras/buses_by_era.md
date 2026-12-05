@@ -4,7 +4,7 @@ order: 125
 ---
 # Buses by era
 
-Each era of hardware has its own buses, and the newer buses carry more. You get each bus from the creative tabs, as with everything in this mod. Exa and Singularity use the Advanced bus.
+Each era of hardware has its own buses, and the newer buses carry more. You get each bus from the creative tabs, as with everything in this mod. Exa and Singularity use the Advanced bus. In survival, you make them instead: the bench of each era makes that era's buses ([](jsc:electronics_workbench)).
 
 Table: Bus items by era
 

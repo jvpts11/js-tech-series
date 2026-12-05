@@ -11,6 +11,7 @@ import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.SystemdUnits;
 import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.computers.program.job.JobWhen;
@@ -221,6 +222,20 @@ public interface ICliMachine {
      * @return false for a daemon there is none of, or one of the base system's that always runs
      */
     default boolean startDaemon(final String name, final boolean on) {
+        return false;
+    }
+
+    /** A Linux distribution's services as {@code systemctl} lists them, by name; none on any other system. */
+    default List<SystemdUnits.Unit> units() {
+        return List.of();
+    }
+
+    /**
+     * Starts or stops that unit now, until the machine starts over.
+     *
+     * @return false for a unit there is none of
+     */
+    default boolean startUnit(final String name, final boolean on) {
         return false;
     }
 

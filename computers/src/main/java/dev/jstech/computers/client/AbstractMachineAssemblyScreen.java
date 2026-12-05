@@ -394,6 +394,12 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
                         r.gauge().colour(), r.gauge().marks());
             }
         }
+        // A notice the machine has for the player, under its readouts where the column leaves room for one.
+        final Readout notice = shownFace() == Face.BOARD ? notice() : null;
+        final Box below = geo.readout(geo.readouts());
+        if (notice != null && below.y() + below.h() <= geo.inventoryY() - 2) {
+            AssemblyPainter.drawReadout(g, font, x, y, below, notice.label(), notice.value(), notice.colour());
+        }
         drawOperations(g, geo, x, y);
         // The inventory, the service switches and the lamps.
         for (int row = 0; row < 3; row++) {
@@ -645,6 +651,12 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
 
     /** Where everything stands on this machine's screen. */
     protected abstract AssemblyGeometry makeGeometry();
+
+    /** What the machine has to tell the player under its readouts (its anchor card refused chunks), or null. */
+    @Nullable
+    protected Readout notice() {
+        return null;
+    }
 
     /** The machine's short name in the header. */
     protected abstract String machineTitle();

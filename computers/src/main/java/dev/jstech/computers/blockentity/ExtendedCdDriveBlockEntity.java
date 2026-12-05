@@ -119,7 +119,7 @@ public class ExtendedCdDriveBlockEntity extends SyncedBlockEntity {
         written.set(0);
         bytes.set(DiscCopies.bytesOf(source));
         work.set(Work.READING);
-        total.set(DiscCopies.ticksFor(format, bytes.get()));
+        total.set(DiscCopies.ticksToRead(format, bytes.get()));
         left.set(total.get());
     }
 
@@ -189,7 +189,7 @@ public class ExtendedCdDriveBlockEntity extends SyncedBlockEntity {
             int slowest = 1;
             for (int tray = 0; tray < TRAYS; tray++) {
                 if (writing(tray)) {
-                    slowest = Math.max(slowest, DiscCopies.ticksFor(formatOf(write.getStackInSlot(tray)),
+                    slowest = Math.max(slowest, DiscCopies.ticksToWrite(formatOf(write.getStackInSlot(tray)),
                             bytes.get()));
                 }
             }

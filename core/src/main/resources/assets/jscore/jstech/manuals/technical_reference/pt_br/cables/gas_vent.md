@@ -10,6 +10,8 @@ covers: [jscore:gas_vent]
 
 A ponta de uma linha de gás que solta no ar todo o gás que a linha traz até a entrada na sua frente, em baforadas da cor do gás saindo de baixo do seu chapéu.
 
+![Respiro de Gás](item:jscore:gas_vent)
+
 ## Para que serve
 
 Livrar-se de um gás que ninguém quer, para a máquina que o produz nunca parar cheia: o nitrogênio da Unidade de Separação de Ar, ou o cloro de uma Célula Eletrolítica trabalhando sem sal.
@@ -17,6 +19,11 @@ Livrar-se de um gás que ninguém quer, para a máquina que o produz nunca parar
 ## Como conseguir
 
 Fabrique com seis barras de ferro em volta de um Cano de Gás de Ferro, com uma grade de ferro em cima, por onde o gás sai.
+
+```recipes
+type: minecraft:crafting
+making: jscore:gas_vent
+```
 
 ## Como usar
 

@@ -62,8 +62,10 @@ int x = 3;
 int y = x * 2 + 1;        // 7
 bool ok = y > 5 && y != 9;
 int shifted = 1 << 4;     // 16
-string label = "y = " + y;
+printf("y = %d\n", y);
 ```
+
+In Sigma#, + also joins text: "y = " + y gives the text y = 7.
 
 > [!DEFINE] Expression
 > A piece of code that gives back a value, such as 2 + 3 or a name.

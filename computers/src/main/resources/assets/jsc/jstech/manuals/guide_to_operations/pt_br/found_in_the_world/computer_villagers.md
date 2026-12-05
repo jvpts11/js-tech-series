@@ -11,3 +11,19 @@ Um aldeão que toma uma Mesa do Programador vira Programador, que vende a você 
 O nível de um aldeão é a era do que ele vende: Novato a Vintage, Aprendiz a Legacy, Experiente a Transition, Especialista a Standard, Mestre a Advanced. Ele guarda as trocas dos níveis abaixo, e um sistema pode ser comprado três vezes antes de reabastecer.
 
 Todo tipo de aldeia pode ter uma loja de computadores com as duas estações de trabalho e um computador de demonstração Vintage com MC-DOS. Cada estação são duas coisas do ofício sobre quatro tábuas: o disquete e o papel para a mesa, a solda e o lingote de ferro para a bancada.
+
+Um aldeão sem profissão toma uma Mesa do Programador ou uma Bancada de Reparos como estação de trabalho.
+
+Um servidor pode impedir isso em `jscomputers-server.toml`: `villagers.programmer` e `villagers.it_technician` decidem se os aldeões tomam cada estação, e `villagers.computer_shop` se as aldeias têm a loja de computadores. As três vêm ligadas.
+
+Os dois postos de trabalho são feitos numa mesa de trabalho:
+
+```recipes
+type: minecraft:crafting
+making: jsc:programmers_desk
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:repair_bench
+```

@@ -28,6 +28,8 @@ Its look is the Luna look: a taskbar along the bottom of the screen and a Start 
 
 The copy happens in two stages: the first before the name, and the second after it. The installer changes shape between them, and the second stage shows its steps in a side panel.
 
+Its file window has a menu bar, a toolbar and an address bar with a Go button, and the blue task pane down its left. My Computer lists the drives, folders can be shown as Tiles, and System Tasks in the pane leads to System Properties, which has seven tabs ([](jsc:file_explorer), [](jsc:system_properties)).
+
 Frames XP calls its help program Help and Support. Its window is the Help and Support Center, with one pane called "Technical Reference".
 
 Its Task Manager has four tabs: Applications, Processes, Performance and Networking, with a menu bar and a status bar. Its Device Manager is a console window: the views are in the View menu, and a right-click opens its actions.

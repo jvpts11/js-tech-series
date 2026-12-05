@@ -52,16 +52,8 @@ final class SocialTexts {
     static final TextKey KEPT_CLOSE = TextKey.of("jsc.messenger.kept.close", "Close");
 
     // Knot.
-    static final TextKey PUSH = TextKey.of("jsc.knot.push", "Push");
     static final TextKey PULL = TextKey.of("jsc.knot.pull", "Pull");
     static final TextKey REFRESH = TextKey.of("jsc.knot.refresh", "Refresh");
-    static final TextKey FILE = TextKey.of("jsc.knot.file", "File");
-    static final TextKey NOTHING_PUSHED = TextKey.of("jsc.knot.nothing_pushed", "Nothing pushed yet");
-    static final TextKey NO_KNOTHUB = TextKey.of("jsc.knot.no_knothub", "No KnotHub on this network");
-    static final TextKey NO_CHANGE = TextKey.of("jsc.knot.no_change", "No change in r%s");
-    static final TextKey PICK_A_REVISION = TextKey.of("jsc.knot.pick_a_revision", "Pick a revision");
-    static final TextKey ONE_REVISION = TextKey.of("jsc.knot.one_revision", "%s revision");
-    static final TextKey REVISIONS = TextKey.of("jsc.knot.revisions", "%s revisions");
 
     private SocialTexts() {
     }

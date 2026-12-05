@@ -16,4 +16,36 @@ Ponha os ingredientes pela sua Entrada de Itens, em qualquer ordem, e tire as pe
 {"caption": "O tamanho de cada linha, a sua etapa e o seu consumo", "heads": ["Linha", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Linha de Montagem Eletrônica Vintage"}, {"words": "3 × 2 × 2"}, {"words": "a da receita"}, {"amount": 40, "unit": "W"}], [{"words": "Linha de Montagem Eletrônica Legacy"}, {"words": "3 × 2 × 2"}, {"words": "a da receita"}, {"amount": 60, "unit": "W"}], [{"words": "Linha de Montagem Eletrônica Transition"}, {"words": "3 × 2 × 2"}, {"words": "a da receita"}, {"amount": 300, "unit": "W"}], [{"words": "Linha de Montagem Eletrônica Standard"}, {"words": "3 × 2 × 2"}, {"words": "a da receita"}, {"amount": 80, "unit": "W"}], [{"words": "Linha de Montagem Eletrônica Advanced"}, {"words": "3 × 2 × 2"}, {"words": "a da receita"}, {"amount": 120, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/assembly_vintage
+caption: A Linha de Montagem Eletrônica Vintage, montada
+height: 160
+```
+
+```multiblock
+id: jsc:chain/assembly_legacy
+caption: A Linha de Montagem Eletrônica Legacy, montada
+height: 160
+```
+
+```multiblock
+id: jsc:chain/assembly_transition
+caption: A Linha de Montagem Eletrônica Transition, montada
+height: 160
+```
+
+```multiblock
+id: jsc:chain/assembly_standard
+caption: A Linha de Montagem Eletrônica Standard, montada
+height: 160
+```
+
+```multiblock
+id: jsc:chain/assembly_advanced
+caption: A Linha de Montagem Eletrônica Advanced, montada
+height: 160
+```
+
+Uma placa-mãe é montada no gabarito do seu formato. Um trabalho empresta o gabarito à linha e o pega de volta, e um gabarito nunca se gasta. Os corpos, as estruturas, as molduras e as capas que as peças pedem vêm da Injetora, e você corta os moldes dela num Bloco de Molde Virgem ([](jsc:board_machines), [](jsc:mould_cutting)).
+
 > [!SEE] jsc:building_chain_machines, jsc:electronics_workbench, jsc:computer_making_machines

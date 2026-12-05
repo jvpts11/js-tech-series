@@ -87,6 +87,10 @@ public record FirmwareActionPayload(BlockPos hostPos, BlockPos monitorPos, int a
     public static final int ACTION_OPEN_SETUP = 8;
     /** Start the machine over from the boot manager, for a manager that lists that among what it offers. */
     public static final int ACTION_RESTART_FROM_MENU = 9;
+    /** F12 opened the one-time boot menu over the self-test: the test waits at its end for the choice. */
+    public static final int ACTION_HOLD_POST = 10;
+    /** The one-time boot menu was put away without a choice: the self-test ends into the saved order. */
+    public static final int ACTION_RELEASE_POST = 11;
 
     public static final CustomPacketPayload.Type<FirmwareActionPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "firmware_action"));

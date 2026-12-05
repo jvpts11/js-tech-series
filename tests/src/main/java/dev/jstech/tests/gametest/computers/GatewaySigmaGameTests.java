@@ -53,6 +53,7 @@ public final class GatewaySigmaGameTests {
             using System.*;
             using System.IO.*;
             using System.Network.*;
+            using External.ComputerCraft.*;
             namespace Plant;
             class Bridge : IScript {
                 public void OnInit() {

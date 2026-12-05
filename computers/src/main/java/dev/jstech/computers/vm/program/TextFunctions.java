@@ -182,7 +182,10 @@ final class TextFunctions {
                                 final int line) {
         final Values.ListValue made = new Values.ListValue();
         context.allocate(made, made.bytes(), line);
-        for (final String part : String.valueOf(target).split(Pattern.quote(String.valueOf(arguments[0])), -1)) {
+        // A char runs as its number: Split(' ') splits on the space, never on "32".
+        final String on = arguments[0] instanceof CharSequence text ? text.toString()
+                : String.valueOf(letter(arguments[0]));
+        for (final String part : String.valueOf(target).split(Pattern.quote(on), -1)) {
             made.items().add(context.text(part, line));
         }
         context.resize(made, made.bytes(), line);

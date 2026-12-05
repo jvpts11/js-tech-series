@@ -19,23 +19,20 @@ Table: As cinco palavras
 O que está desligado e o que está ignorado pertence ao programa em execução, e é salvo com ele quando o mundo é guardado. Os dois começam limpos cada vez que o programa começa.
 
 ```sg Odd.sg
-namespace Tools;
+use standard;
 
-class Odd
-{
-    static void Main()
+int main(void) {
+    int count = 1;
+    ignore count;
+    count = 99;
+    remember count;
+    abstainfrom loud;
     {
-        int count = 1;
-        ignore count;
-        count = 99;
-        remember count;
-        abstainfrom loud;
-        {
-        loud:
-            printf("never printed\n");
-        }
-        printf("%d\n", count);
+    loud:
+        printf("never printed\n");
     }
+    printf("%d\n", count);
+    return 0;
 }
 ```
 

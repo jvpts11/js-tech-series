@@ -194,7 +194,33 @@ public final class PackageService {
             out.add(new ICliComputer.PackageInfo(spec.commandName(), spec.displayName()
                     + (spec.kind().runsInBackground() ? " (service)" : ""), this.has(spec)));
         }
-        out.addAll(this.mirror.shelved());
+        // A player's package this machine has is marked so, as one of the mod's is.
+        final ComputerConsoleState console = this.terminal.console();
+        for (final ICliComputer.PackageInfo shelved : this.mirror.shelved()) {
+            out.add(new ICliComputer.PackageInfo(shelved.name(), shelved.description(),
+                    console != null && console.communityProgram(shelved.name()) != null, true));
+        }
+        return out;
+    }
+
+    /**
+     * What this machine has installed, the mod's programs and the players' alike. Read from the machine itself, so it
+     * answers off the network as well as on it.
+     */
+    public List<ICliComputer.PackageInfo> installed() {
+        final List<ICliComputer.PackageInfo> out = new ArrayList<>();
+        for (final ProgramSpec spec : this.offered()) {
+            if (this.has(spec)) {
+                out.add(new ICliComputer.PackageInfo(spec.commandName(), spec.displayName()
+                        + (spec.kind().runsInBackground() ? " (service)" : ""), true));
+            }
+        }
+        final ComputerConsoleState console = this.terminal.console();
+        if (console != null) {
+            for (final ComputerConsoleState.Community program : console.community()) {
+                out.add(new ICliComputer.PackageInfo(program.name(), program.house(), true, true));
+            }
+        }
         return out;
     }
 

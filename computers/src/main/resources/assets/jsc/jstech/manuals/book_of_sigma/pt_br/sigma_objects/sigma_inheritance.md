@@ -8,7 +8,7 @@ A herança permite que uma classe se construa sobre outra. Uma classe que herda 
 
 Um método que uma classe derivada pode substituir precisa ser marcado como virtual na classe base. A classe derivada o substitui com override, e mantém os mesmos parâmetros. Sem override, um método com o mesmo nome e os mesmos parâmetros de um método acima dele é recusado, assim um método nunca fica oculto por acidente.
 
-```sg Garage.sg
+```sgs Garage.sgs
 namespace Garage;
 
 class Vehicle
@@ -24,13 +24,13 @@ class Car : Vehicle
 
 Table: Palavras da herança
 
-| Palavra | Sigma | Sigma# |
-| --- | --- | --- |
-| `virtual` | Sim | Sim |
-| `override` | Sim | Sim |
-| `abstract` | Não | Sim |
+| Palavra | O que ela diz |
+| --- | --- |
+| `virtual` | Uma classe construída sobre esta pode substituir o método. |
+| `override` | O método substitui o da classe base. |
+| `abstract` | O método não tem corpo aqui, e cada classe construída sobre esta escreve um. |
 
-Um método abstrato não tem corpo. Ele diz que cada classe que deriva desta deve escrever um. Um método marcado como abstract exige uma classe abstract, e uma classe abstract não pode ser criada com new. O Sigma tem virtual e override, mas não tem classes abstratas nem métodos abstratos. O seu compilador os recusa e sugere uma classe com métodos virtuais que não fazem nada.
+Um método abstrato não tem corpo. Ele diz que cada classe que deriva desta deve escrever um. Um método marcado como abstract exige uma classe abstract, e uma classe abstract não pode ser criada com new. As classes, e portanto a herança, são do Sigma#: o Sigma não tem nenhuma, e guarda os seus dados em structs ([](jsc:sigma_c_programs)).
 
 Para chamar a versão de um método que você substituiu, escreva base.Name(args). Isso chama a versão da classe base. Uma struct não pode ter classe base, e um método estático não pode ser virtual, override ou abstract.
 

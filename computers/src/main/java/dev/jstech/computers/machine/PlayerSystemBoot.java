@@ -19,6 +19,7 @@ import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.operation.payload.desktop.PlayerScreenPayloads;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.vm.program.ProgramEntry;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.core.BlockPos;
@@ -39,6 +40,11 @@ public final class PlayerSystemBoot {
 
     /** How long the machine waits for a player's system to say it is up: as long as it takes. */
     public static final int BOOT_TICKS = Integer.MAX_VALUE / 4;
+    /** Where a system built of parts keeps its boot sector and its kernel, in its folder. */
+    public static final String BOOT_SECTOR = "boot.bin";
+    public static final String KERNEL_IMAGE = "kernel.img";
+    /** The most instructions a boot sector runs before its kernel is started: a sector holds little code. */
+    private static final int BOOT_SECTOR_BUDGET = 20_000;
     private static final TextKey NO_LISTING = TextKey.of("jsc.machine.player_system.no_listing",
             "the system's listing, %s, is not on its disk");
     private static final TextKey WENT_DOWN = TextKey.of("jsc.machine.player_system.went_down", "%s went down.");
@@ -89,8 +95,9 @@ public final class PlayerSystemBoot {
         }
         final MachinePrograms programs = machine.programs();
         final SigmaProgram running = programs == null ? null : programs.system();
-        return SchedulePolicy.of(system.facts().kernel(),
-                running != null && running.answers(SchedulePolicy.ON_SCHEDULE, 1));
+        // A kernel the player wrote in the new Σ chooses at each slice's end, with its timer's interrupt.
+        return SchedulePolicy.of(system.facts().kernel(), running != null
+                && (running.answers(SchedulePolicy.ON_SCHEDULE, 1) || running.answers(KernelHooks.ON_SLICE, 1)));
     }
 
     /** Whether the system said it is up, which ends its coming up. */
@@ -118,6 +125,13 @@ public final class PlayerSystemBoot {
             panic(machine, os, WENT_DOWN.with(nameOf(os)).english(),
                     List.of(faulted ? system.message().english() : ENDED.english()));
             return;
+        }
+        // A kernel the player wrote shows on its tty what the program in front of it prints, as a terminal does.
+        if (programs != null && programs.runsKernel() && run.focus() != MachinePrograms.SYSTEM_PID) {
+            final ProgramEntry<IMachineRuntime> front = programs.byId(run.focus());
+            if (front != null) {
+                run.showConsole(front.id(), front.process().console());
+            }
         }
         // Whoever watches the block sees this machine only while its monitors show it: a rack shows one server.
         final boolean shown = machine.shownOnItsMonitors();
@@ -178,9 +192,23 @@ public final class PlayerSystemBoot {
         run.reset();
         final PlayerSystem system = PlayerSystems.withFiles(os.id());
         // From the disk's root: a POSIX prompt starts in its home, and the system's folder is not there.
-        final String listing = "/" + (system == null ? "" : system.folder() + "/") + PlayerSystem.LISTING;
+        final String folder = "/" + (system == null ? "" : system.folder() + "/");
         final FileService files = machine.services() == null ? null : machine.services().files();
-        final ICliComputer.FsResult read = files == null ? null : files.readFile(listing);
+        // A system built of parts comes up from its boot sector, which prints what it does before its kernel runs.
+        final ICliComputer.FsResult sector = files == null ? null : files.readFile(folder + BOOT_SECTOR);
+        if (sector != null && sector.ok()) {
+            for (final String line : MachineListing.runBootSector(sector.message().english(), block,
+                    BOOT_SECTOR_BUDGET)) {
+                run.screen().writeLine(line);
+            }
+            run.screenChanged();
+        }
+        String listing = folder + PlayerSystem.LISTING;
+        ICliComputer.FsResult read = files == null ? null : files.readFile(listing);
+        if (files != null && (read == null || !read.ok())) {
+            listing = folder + KERNEL_IMAGE;
+            read = files.readFile(listing);
+        }
         if (read == null || !read.ok()) {
             panic(machine, os, WENT_DOWN.with(nameOf(os)).english(), List.of(NO_LISTING.with(listing).english()));
             return;

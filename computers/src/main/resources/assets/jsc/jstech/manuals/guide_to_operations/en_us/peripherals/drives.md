@@ -11,6 +11,8 @@ A drive reads removable media: a disk or a disc that you put in, and take out ag
 > [!DEFINE] Linked drive
 > A drive joined to the computer, into which you put a disc or a stick, such as a CD Drive or a Dock Station.
 
+When you place a drive, its front, with the slot or the tray, turns to face you, and its cable plugs into the middle of its back. You can also stand the drive against the computer, with no cable at all. A drive takes no energy cable of its own.
+
 Media are named after their formats. CD stands for compact disc, DVD for digital versatile disc, and USB for Universal Serial Bus. A read-only memory (ROM) medium can only be read; a rewritable one (RW or RE) can also be written to.
 
 > [!DEFINE] Format

@@ -90,6 +90,7 @@ import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RackThermals;
 import dev.jstech.computers.rack.RaidMode;
+import dev.jstech.computers.rack.ServerConsoles;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.Corruption;
 import dev.jstech.computers.storage.DiskCorruption;
@@ -474,8 +475,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         public ItemStack extractItem(final int slot, final int amount, final boolean simulate) {
             if (!simulate) {
                 /*
-                 * The software state lives with the item: write the running console back onto the
-                 * stack before it leaves, so the machine's history travels between racks with it. A
+                 * The software state goes with the item: write the running console back as the session the
+                 * item names before it leaves, so the machine's history travels between racks with it. A
                  * server pulled out loses its power, so the programs it was running end first.
                  */
                 final UnitState leaving = unitStates.get(slot);
@@ -547,7 +548,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         /** The desktop this machine booted into, fixed at POST so later package changes wait for a reboot. */
         @Nullable
         ResourceLocation bootedDesktopId;
-        /** The windows open on this machine's desktop; machine state that rides on the Server item. */
+        /** The windows open on this machine's desktop; machine state that goes with the Server item. */
         final List<OpenWindow> openWindows = new ArrayList<>();
         /*
          * What this machine's own services are keeping. They ride on the Server item with everything else,
@@ -638,8 +639,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         final UnitState unit = unitStates.computeIfAbsent(slot, s -> {
             final UnitState state = new UnitState(new ProgramHost(this));
             final ItemStack stack = servers.getStackInSlot(s);
-            final CompoundTag saved =
-                    stack.get(ComputingComponents.SERVER_CONSOLE.get());
+            final CompoundTag saved = ServerConsoles.of(stack);
             if (saved != null) {
                 state.console.load(saved);
                 // One name for the server and its system: the server's own wins, and a system that carries a
@@ -813,7 +813,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         serviceUninstalled(soleComputerSlot(), program);
     }
 
-    /** Writes the in-memory console of the unit at {@code slot} back onto its Server item. */
+    /** Writes the in-memory console of the unit at {@code slot} back as its Server item's session (ServerConsoles). */
     private void flushConsole(final int slot) {
         final UnitState state = unitStates.get(slot);
         final ItemStack stack = servers.getStackInSlot(slot);
@@ -876,7 +876,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             state.studio.save(studioTag, getLevel().registryAccess());
             tag.put("Studio", studioTag);
         }
-        stack.set(ComputingComponents.SERVER_CONSOLE.get(), tag);
+        ServerConsoles.write(stack, tag);
     }
 
     private void flushConsoles() {
@@ -1296,6 +1296,16 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         tapeQueues.get(row).addLast(work);
         tapeJobs++;
         return true;
+    }
+
+    /**
+     * Puts {@code next} at the drive of the Tape Library topped at {@code row} in place of the work there: the next
+     * part of a backup spanning tapes, which goes on before anything queued behind it.
+     */
+    public void continueTapeWork(final int row, final TapeWork next) {
+        if (row >= 0 && row < CAPACITY_U && tapeQueues.get(row).pollFirst() != null) {
+            tapeQueues.get(row).addFirst(next);
+        }
     }
 
     /** Lets the work at the drive of the Tape Library topped at {@code row} go, done or cut short. */
@@ -2393,7 +2403,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         final int slot = soleComputerSlot();
         if (slot >= 0) {
             unitState(slot).pendingInstallSlot = value;
-            flushConsole(slot); // rides on the Server item, like the rest of the machine's session
+            flushConsole(slot); // goes with the Server item, like the rest of the machine's session
             setChanged();
         }
     }
@@ -3279,8 +3289,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
 
     private void saveRack(final CompoundTag tag, final HolderLookup.Provider registries) {
         /*
-         * Console state persists WITH each Server item, so flush the live sessions onto their
-         * stacks before the stacks themselves are serialized.
+         * Each Server item names its machine's session in the world's save, so the live sessions are written there
+         * before the stacks themselves are serialized.
          */
         flushConsoles();
         tag.put("Servers", servers.serializeNBT(registries));

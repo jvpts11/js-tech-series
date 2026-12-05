@@ -56,6 +56,9 @@ public final class SigmaLanguage implements IProgrammingLanguage {
     /** The smaller language, which builds for the earliest machines unless a project says otherwise. */
     public static final SigmaLanguage SIGMA = new SigmaLanguage(LanguageLevel.SIGMA);
 
+    /** The words of the new Σ the lexer reads as names, coloured as the language's own. */
+    private static final Set<String> C_WORDS = Set.of("use", "typedef", "sizeof", "NULL");
+
     private SigmaLanguage(final LanguageLevel level) {
         this.level = level;
         this.id = ResourceLocation.parse(level.id());
@@ -121,8 +124,11 @@ public final class SigmaLanguage implements IProgrammingLanguage {
             if (token.kind() == TokenKind.END_OF_FILE) {
                 break;
             }
+            // The new Σ's own words are names to the lexer, and keywords to whoever reads them.
+            final boolean cWord = this.level == LanguageLevel.SIGMA && token.kind() == TokenKind.IDENTIFIER
+                    && C_WORDS.contains(token.text());
             out.add(new IProgrammingLanguage.Token(token.line(), token.column(),
-                    token.text().length(), kindOf(token.kind())));
+                    token.text().length(), cWord ? Kind.KEYWORD : kindOf(token.kind())));
         }
         // A directive reads as a word of the language, and a line its condition leaves out as a note.
         for (final Preprocessor.Directive directive : lexer.preprocessor().directives()) {

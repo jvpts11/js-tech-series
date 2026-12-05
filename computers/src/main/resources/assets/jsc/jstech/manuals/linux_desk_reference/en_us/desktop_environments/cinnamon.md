@@ -24,6 +24,11 @@ Cinnamon gives its programs its own names: Nemo for Files, xed for the Editor, T
 
 To install it, use the form for your system in [](jsc:install_a_desktop). The boot lines show it as "Starting cinnamon Display Manager".
 
+## Nemo, its file manager
+
+Nemo has a menu bar with File, Edit, View, Go and Help. Its sidebar starts with My Computer, with your home folder, its folders, Recent, the File System and the Trash; then Devices, then Network. Each drive in the sidebar has a thin bar that shows how full it is. Computer is a view of its own, in which each drive is an icon with its name, its bar and two lines that say how much is free and of how much. Inside a folder, the right end of the status bar says the free space of the disk it is on.
+
+
 ## If something goes wrong
 
 > [!PROBLEM] The package manager says "cinnamon needs Standard hardware or later".

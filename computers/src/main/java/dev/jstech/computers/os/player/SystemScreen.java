@@ -78,6 +78,14 @@ public final class SystemScreen {
         }
     }
 
+    /** Takes back the character before the cursor, as a terminal does for a backspace; none at a row's start. */
+    public void backspace() {
+        if (this.column > 0) {
+            this.column--;
+            this.cells[this.row][this.column] = ' ';
+        }
+    }
+
     /** Writes text and goes to the start of the next row. */
     public void writeLine(final String text) {
         this.write(text);

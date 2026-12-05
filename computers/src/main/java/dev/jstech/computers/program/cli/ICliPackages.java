@@ -84,6 +84,11 @@ public interface ICliPackages {
         return List.of();
     }
 
+    /** The packages this computer has installed, read from the machine and so known off the network too. */
+    default List<ICliComputer.PackageInfo> packagesInstalled() {
+        return List.of();
+    }
+
     /**
      * Installs the named package from the network mirror: resolves it, checks the OS/hardware gates, and
      * installs it, or, for a manager that builds from source, leaves the build running in front of the

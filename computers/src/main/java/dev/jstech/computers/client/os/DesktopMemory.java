@@ -120,7 +120,22 @@ final class DesktopMemory {
 
     /** The memory meter's text, "used/total MB", shared by the panels so they can keep room for it. */
     String meterText() {
-        return usedMb() + "/" + totalMb + " MB";
+        return shownUsedMb() + "/" + totalMb + " MB";
+    }
+
+    /**
+     * The memory in use as the tray meter shows it: the machine's own ledger, which counts every window open on it
+     * from any view, so a desktop and a monitor showing the same machine read the same figure. Before the machine
+     * has said, what this view holds itself.
+     */
+    int shownUsedMb() {
+        final Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null && desktop.host() != null
+                && minecraft.level.getBlockEntity(desktop.host()) instanceof AbstractComputerBlockEntity machine
+                && machine.ramUsedMb() > 0) {
+            return machine.ramUsedMb();
+        }
+        return usedMb();
     }
 
     /**
@@ -255,7 +270,7 @@ final class DesktopMemory {
     /** A cooperative kernel (Frames 95's) has no memory protection, and no warning before it goes down. */
     private boolean cooperative() {
         final OsDef os = OsRegistry.getOs(osId);
-        final KernelDef kernel = os == null ? null : OsRegistry.getKernel(os.kernelId());
+        final KernelDef kernel = os == null ? null : OsRegistry.kernelOf(os);
         return kernel != null && kernel.scheduler() == SchedulerKind.COOPERATIVE;
     }
 }

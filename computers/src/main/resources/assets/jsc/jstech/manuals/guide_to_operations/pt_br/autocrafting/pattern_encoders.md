@@ -2,11 +2,14 @@
 section: autocrafting
 order: 144
 icon: jsc:pattern_encoder
+shows: [jsc:pattern_encoder]
 covers_family: jsc:pattern_encoders
 ---
 # O Codificador de Padrões
 
 Um padrão em um computador não serve para outro, então um padrão precisa viajar. O Codificador de Padrões é o aparelho que grava padrões em mídias, como disquetes, discos e pen drives, e você leva a mídia de um computador para outro. O codificador se conecta a um computador com um Cabo Periférico ([](jsc:peripheral_cables)).
+
+Passe esse cabo do codificador até o computador que roda o Pattern Studio. Clique com o botão direito no codificador com uma mídia na mão para colocá-la no compartimento dele, e agache e clique com o botão direito no codificador para tirar a mídia. Um clique com o botão direito de mão vazia abre o painel pequeno do compartimento.
 
 1. Escreva o padrão no Pattern Studio ([](jsc:pattern_studio)).
 2. Coloque uma mídia virgem em um Codificador de Padrões conectado ao computador e grave o padrão nela.
@@ -85,10 +88,45 @@ Table: Mensagens do codificador
 | A baia já tem um disco: agache e clique para ejetá-lo. | A baia tem um disco só, então tire-o primeiro. |
 | O codificador está gravando: espere terminar. | Uma gravação está em andamento, então a baia e o botão de ejetar estão travados. |
 
+## Como fazer
+
+A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_pattern_encoder
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_pattern_encoder
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_pattern_encoder
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:pattern_encoder
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_pattern_encoder
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O Pattern Studio não vê nenhum codificador.
 > Ele não está conectado a esse computador. Conecte-o com um Cabo Periférico.
+
+> [!PROBLEM] O Pattern Studio diz "O compartimento do codificador está vazio".
+> Coloque no compartimento uma mídia que o codificador grava, e pressione Gravar de novo.
+
+> [!PROBLEM] O painel diz "Falha na gravação: mídia cheia".
+> A mídia não tem mais espaço para o arquivo. Coloque uma mídia vazia que o codificador grava, e grave o padrão de novo.
 
 > [!PROBLEM] O disco não é lido, e a gravação não começa.
 > O disco está em uma bandeja aberta. Feche a bandeja com o botão de ejetar, ou empurre-a para dentro com a mão vazia.

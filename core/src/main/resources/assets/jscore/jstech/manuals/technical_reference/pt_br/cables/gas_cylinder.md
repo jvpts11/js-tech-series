@@ -25,6 +25,8 @@ Table: Ombros pelo código europeu
 
 Um gás que o código não nomeia mostra a sua própria cor.
 
+![Cilindro de Gás](item:jscore:gas_cylinder)
+
 ## Para que serve
 
 Levar um gás na mão de onde ele é feito até onde é usado, e nomear um gás onde um gás é escolhido, como um balde nomeia um fluido.
@@ -32,6 +34,16 @@ Levar um gás na mão de onde ele é feito até onde é usado, e nomear um gás 
 ## Como conseguir
 
 Fabrique com sete placas de aço nos lados e no fundo e uma barra de bronze em cima, o registro. Num mundo em que nenhum mod faz placas de aço, sete barras de ferro ficam no lugar delas. O bronze sai de três barras de cobre e uma de estanho na bancada, que dão quatro.
+
+```recipes
+type: minecraft:crafting
+making: jscore:gas_cylinder
+```
+
+```recipes
+type: minecraft:crafting
+making: jscore:bronze_ingot
+```
 
 ## Como usar
 

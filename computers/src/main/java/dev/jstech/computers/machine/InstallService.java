@@ -7,13 +7,13 @@
  */
 package dev.jstech.computers.machine;
 
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.StoredFile;
@@ -323,10 +323,8 @@ public final class InstallService {
         if (!DriveVolumes.isDisk(disk)) {
             return;
         }
-        final FilesystemContents was =
-                disk.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
-        disk.set(ComputingComponents.FILESYSTEM.get(),
-                was.withDir("/etc").withDir(dir).with(new StoredFile(path, FileType.CFG, content)));
+        final FilesystemContents was = DiskFiles.of(disk);
+        DiskFiles.set(disk, was.withDir("/etc").withDir(dir).with(new StoredFile(path, FileType.CFG, content)));
     }
 
     /**

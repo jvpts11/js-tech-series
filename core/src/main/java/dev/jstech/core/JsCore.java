@@ -234,6 +234,7 @@ import dev.jstech.core.jstechseries.operation.OperationTypeRegistry;
 import dev.jstech.core.jstechseries.operation.RegisterOperationTypesEvent;
 import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.persistence.NetworkRegistry;
+import dev.jstech.core.persistence.SaveAfterChunks;
 import dev.jstech.core.jstechseries.tier.Eras;
 import dev.jstech.core.jstechseries.tier.SeriesAxes;
 import dev.jstech.core.progression.KnowledgeShapedRecipe;
@@ -574,6 +575,8 @@ public final class JsCore {
         // of its pipes, the capsules in its tubes, and the ledger of its recordings.
         CoreStates.register(NetworkRegistry.NETWORKS);
         CoreStates.register(NetworkNames.NAMES);
+        // And what was written into saved data while a dimension's chunks were saved, written again after them.
+        SaveAfterChunks.listen();
         LineWear.declare();
         CapsuleTransit.declare();
         CapsuleTransit.listen();

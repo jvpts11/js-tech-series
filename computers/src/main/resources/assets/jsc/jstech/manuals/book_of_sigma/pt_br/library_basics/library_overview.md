@@ -6,24 +6,22 @@ order: 437
 
 Um programa alcança a máquina pela biblioteca. A biblioteca é um conjunto de tipos com nome, e cada tipo tem membros que você chama, como o terminal, os arquivos, o relógio e a rede.
 
-Sigma e Sigma# usam ambos a biblioteca, mas não alcançam a mesma parte dela. O Sigma é a linguagem menor, e alcança apenas o namespace Standard da biblioteca. O Sigma# é a linguagem inteira, e alcança todos os namespaces System, como System.IO e System.Sound.
+Sigma e Sigma# usam ambos a biblioteca, mas não alcançam a mesma parte dela. O Sigma é a linguagem menor, e alcança apenas o namespace Standard da biblioteca, quase todo ele como funções de nomes curtos. O Sigma# é a linguagem inteira, e alcança todos os namespaces System, como System.IO e System.Sound.
 
-Todo nome em Standard é um tipo que o Sigma# também tem, sob o namespace que sempre teve. Uma linha using, explicada em [](jsc:sigma_namespaces_using), traz um namespace para dentro.
+Todo tipo em Standard é um que o Sigma# também tem, sob o namespace que sempre teve. Uma linha using, explicada em [](jsc:sigma_namespaces_using), traz um namespace para dentro; no Sigma, a linha use standard; traz o Standard.
 
 ## Trazendo nomes para dentro de um programa
 
-1. Escreva using Standard.\*; no topo do arquivo, para trazer tudo o que está em Standard.
-2. Abaixo da linha using, escreva namespace, depois um nome seu e um ponto e vírgula, como namespace MyProgram;.
+1. No Sigma, escreva use standard; no topo do arquivo. No Sigma#, escreva uma linha using para cada namespace, como using System.IO.\*;.
+2. No Sigma#, abaixo das linhas using, escreva namespace, depois um nome seu e um ponto e vírgula, como namespace MyProgram;.
 3. Escreva o ponto de entrada do seu tipo de programa, como mostra a tabela abaixo.
 
 Table: Onde um programa começa
 
-| Tipo de programa | O que você escreve |
-| --- | --- |
-| Um programa de console | `static void Main()` |
-| Um script | Uma classe que estende Script, com OnInit, OnTick ou OnDestroy escritos dentro dela. |
-
-Script é uma classe base em Standard. Seus três métodos não fazem nada até que a sua classe escreva os próprios.
+| Tipo de programa | No Sigma | No Sigma# |
+| --- | --- | --- |
+| Um programa de console | `int main(void)` | `static void Main()` |
+| Um script | As funções on_init, on_tick e on_stop | Uma classe que implementa IScript, com OnInit, OnTick e OnDestroy. |
 
 Table: As duas linguagens
 
@@ -62,8 +60,8 @@ Um membro que o Sigma não oferece também é recusado. O compilador lista os me
 > [!DEFINE] Versão
 > O nível da linguagem que uma compilação deve seguir: 1 é o primeiro nível, e 2 é o mais recente.
 
-> [!DEFINE] Subconjunto
-> A linguagem menor, Sigma, que oferece menos nomes do que o Sigma#.
+> [!DEFINE] Standard
+> A parte da biblioteca que o Sigma alcança, que oferece menos nomes do que o Sigma# tem.
 
 ## Se algo der errado
 
@@ -74,7 +72,7 @@ Um membro que o Sigma não oferece também é recusado. O compilador lista os me
 > Escreva .\* depois do namespace para trazer tudo que há nele.
 
 > [!PROBLEM] O compilador diz que o Sigma não tem a biblioteca System, e que tudo o que o Sigma tem está em Standard.
-> Escreva using Standard.\*; e use os nomes que ele contém, ou escreva o programa em Sigma#.
+> Escreva use standard; e use os nomes que ele contém, ou escreva o programa em Sigma#.
 
 > [!PROBLEM] O compilador recusa List, Map ou Thread.
 > Use a substituição da tabela de nomes que o Sigma recusa, ou escreva o programa em Sigma#, que tem todos eles. Threads têm a sua própria página ([](jsc:threads_and_locks)).

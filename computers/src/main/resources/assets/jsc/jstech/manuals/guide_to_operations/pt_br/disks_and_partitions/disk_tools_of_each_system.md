@@ -19,7 +19,9 @@ Table: As ferramentas por sistema
 | FreeBSD | \- | `gpart show` |
 | OpenBSD | \- | `fdisk, disklabel -h` |
 
-O Gerenciamento de Disco mostra cada volume numa lista e cada disco como uma barra. Clique com o botão direito num volume para formatá-lo, diminuí-lo, estendê-lo ou excluí-lo, e no espaço livre para criar um novo. No Frames XP ele não redimensiona volumes. O KDE Partition Manager guarda as suas mudanças como operações pendentes e só as grava quando você pressiona Aplicar. O Discos mostra um disco de cada vez, com os seus volumes numa barra.
+O Gerenciamento de Disco mostra cada volume numa lista e cada disco como uma barra. Clique com o botão direito num volume para formatá-lo, diminuí-lo, estendê-lo ou excluí-lo, e no espaço livre para criar um novo. No Frames XP ele não redimensiona volumes, e chama o novo volume de Nova Partição.
+
+Novo Volume Simples é um assistente de três páginas. A primeira pede o tamanho, entre o máximo e o mínimo que o espaço livre permite. A segunda pergunta se o volume será formatado, e com qual sistema de arquivos, rótulo e formatação rápida. A última, Concluindo o Assistente para Novo Volume Simples, lista o que você escolheu, e Concluir cria o volume. Voltar e Avançar andam entre as páginas. Diminuir Volume mostra o tamanho total antes, o espaço que pode ser liberado, a quantidade que você digita e o tamanho total após a redução. Formatar e Excluir ficam apagados no volume de onde o sistema roda e na partição EFI, porque essas nunca são formatadas nem excluídas. O KDE Partition Manager guarda as suas mudanças como operações pendentes e só as grava quando você pressiona Aplicar. O Discos mostra um disco de cada vez, com os seus volumes numa barra.
 
 ## O que toda ferramenta recusa
 
@@ -27,12 +29,12 @@ A partição de onde o sistema em execução roda, e um swap que ele usa, nunca 
 
 1. Abra o Gerenciamento de Disco, ou a ferramenta do seu sistema.
 2. Clique com o botão direito no volume e escolha Diminuir Volume.
-3. Digite quantos megabytes liberar e pressione Diminuir.
+3. Digite quantos megabytes liberar, leia o tamanho total após a redução e pressione Diminuir.
 4. Clique com o botão direito no espaço livre e crie nele um novo volume.
 
 ## No prompt
 
-O FDISK do MC-DOS e o fdisk do UNIX abrem um menu: criar uma partição, definir a ativa, excluir uma, ou mostrá-las. O diskpart do Frames recebe comandos no seu próprio prompt: "list disk", "select disk 1", depois "create partition primary", "format fs=ntfs quick" e "exit". No Linux, mkfs.ext4 /dev/sdb1 formata uma partição, e recusa aquela de onde o sistema roda.
+O FDISK do MC-DOS e o fdisk do UNIX abrem um menu: criar uma partição, definir a ativa, excluir uma, ou mostrá-las. O diskpart do Frames recebe comandos no seu próprio prompt: "list disk", "select disk 1", "list volume" para todo volume de todo disco, "select volume 0" e "detail volume" para a capacidade e o espaço livre do que você escolheu, depois "create partition primary", "format fs=ntfs quick" e "exit". No Linux, mkfs.ext4 /dev/sdb1 formata uma partição, e recusa aquela de onde o sistema roda.
 
 ```session
 {"lines": [{"prompt": "player@pc:~$ ", "text": "mkfs.ext4 /dev/sda1", "typed": true}, {"text": "/dev/sda1 is mounted; will not make a filesystem here!"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}

@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -20,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -77,6 +79,44 @@ public final class AutomationEngineGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(stock(helper, mainframe) < STOCK,
                         "back on the Automation Engine the job fires; left " + stock(helper, mainframe)))
                 .thenSucceed();
+    }
+
+    /*
+     * NextgreIQL and Prophet keep no views or procedures, yet the Automation Engine's jobs are made and fire on them as
+     * on the Midsoft IQL Server: a job is the Automation Engine's whichever engine plans the network's work.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void jobs_areMadeAndFireOnNextgreAndProphet(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = storageNetwork(helper);
+        final ResourceLocation nextgre = NetworkEngines.NEXTGRE_IQL.program();
+        final ResourceLocation prophet = NetworkEngines.PROPHET_YOURIQL.program();
+        final long[] before = {0L};
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    rack(helper).getServerStorage(0).insert(Items.COBBLESTONE, STOCK);
+                    mainframe.installAutomationEngine();
+                    runOn(helper, mainframe, nextgre);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(stock(helper, mainframe) < STOCK,
+                        "the job fires on NextgreIQL; left " + stock(helper, mainframe)))
+                .thenExecute(() -> {
+                    query(mainframe, new ServerCliComputer(mainframe, helper.getLevel()), "DROP JOB drainer");
+                    runOn(helper, mainframe, prophet);
+                    before[0] = stock(helper, mainframe);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(stock(helper, mainframe) < before[0],
+                        "and on Prophet YourIQL; left " + stock(helper, mainframe)))
+                .thenSucceed();
+    }
+
+    /* Puts {@code engine} in charge of the network and makes the drainer job on it. */
+    private static void runOn(final GameTestHelper helper, final MainframeBlockEntity mainframe,
+                              final ResourceLocation engine) {
+        mainframe.installEngine(engine);
+        helper.assertTrue(mainframe.activateEngine(engine), engine + " plans the network's work");
+        final IqlEngine.Outcome made = query(mainframe, new ServerCliComputer(mainframe, helper.getLevel()),
+                "CREATE JOB drainer AS DROP 10 cobblestone EVERY 5t");
+        helper.assertTrue(made.ok(), "the job is made on " + engine + "; said " + made.message());
     }
 
     private static IqlEngine.Outcome query(final MainframeBlockEntity mainframe, final ServerCliComputer machine,

@@ -153,6 +153,17 @@ public final class EraEverydayClientTests {
         final String[] home = new String[1];
         open(ctx, kit, label)
                 .thenWaitUntil(() -> !files(ctx, label).waiting(), WAIT, "the file manager to list its folder")
+                /*
+                 * File Explorer opens on Quick access, a place of its own: the files are on the system disk, which
+                 * the player reaches by typing it into the address bar of the same window.
+                 */
+                .then(EraJourney.SETTLE, () -> {
+                    if (files(ctx, label).currentDir().endsWith(":")) {
+                        files(ctx, label).goToAddress("C:\\");
+                    }
+                })
+                .thenWaitUntil(() -> !files(ctx, label).currentDir().endsWith(":") && !files(ctx, label).waiting(),
+                        WAIT, "the file manager to list a folder of the system disk")
                 .then(0, () -> home[0] = files(ctx, label).currentDir())
                 // Maximised, as a player makes it to see the whole folder rather than scroll a small window.
                 .then(EraJourney.SETTLE, () -> ctx.clickDesktop(ctx.screen(DesktopScreen.class).windowFor(label)
@@ -163,6 +174,8 @@ public final class EraEverydayClientTests {
         fromNewMenu(ctx, label, textDocument, FILE);
         // The file cut with the keyboard, the folder opened, and pasted into it with the keyboard: moved.
         ctx.then(EraJourney.SETTLE, () -> ctx.clickDesktop(files(ctx, label).rowPoint(FILE)))
+                .thenWaitUntil(() -> FILE.equals(files(ctx, label).selectedName()), WAIT,
+                        "the click to select the file", () -> "selected " + files(ctx, label).selectedName())
                 .then(EraJourney.SETTLE, () -> ctx.key(GLFW.GLFW_KEY_X, GLFW.GLFW_MOD_CONTROL))
                 .then(EraJourney.SETTLE, () -> ctx.assertTrue(files(ctx, label).open(FOLDER),
                         "the folder opens as a double click opens it"))
@@ -170,7 +183,8 @@ public final class EraEverydayClientTests {
                         && !files(ctx, label).waiting(), WAIT, "the file manager to go into the folder")
                 .then(EraJourney.SETTLE, () -> ctx.key(GLFW.GLFW_KEY_V, GLFW.GLFW_MOD_CONTROL))
                 .thenWaitUntil(() -> files(ctx, label).names().contains(FILE), WAIT,
-                        "Ctrl+V to move the cut file into the folder");
+                        "Ctrl+V to move the cut file into the folder",
+                        () -> "in " + files(ctx, label).currentDir() + ": " + files(ctx, label).names());
         ctx.thenWaitUntilServer(level -> exists(ctx, level, join(home[0], FOLDER, FILE))
                         && !exists(ctx, level, join(home[0], FILE)), WAIT,
                 "the file to have moved into the folder on the disk", level -> "home=" + home[0]);

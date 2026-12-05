@@ -87,10 +87,17 @@ final class ProgramFeed {
             return;
         }
         final List<WireLine> wire = new ArrayList<>();
+        /*
+         * The program wrote why it stopped on its own console as it halted, so that line is the one shown in the
+         * error's colour; adding the reason again printed it twice.
+         */
+        boolean haltShown = false;
         for (final Text line : fresh) {
-            wire.add(new WireLine(line, CliStyle.PLAIN.id()));
+            final boolean isHalt = halt != null && !haltShown && line.english().equals(halt.english());
+            haltShown |= isHalt;
+            wire.add(new WireLine(line, isHalt ? CliStyle.ERROR.id() : CliStyle.PLAIN.id()));
         }
-        if (halt != null) {
+        if (halt != null && !haltShown) {
             wire.add(new WireLine(halt, CliStyle.ERROR.id()));
         }
         if (over) {

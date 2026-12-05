@@ -8,6 +8,8 @@ The Craft Planner is a program that shows you a craft before you make it. You pi
 
 The network works out the catalogue and the plan, so they show what the network holds now. The Craft button sends the same request as the terminal and the Network Interactor ([](jsc:asking_for_a_craft)).
 
+The Craft Planner does not come with any system. Install it from its install medium, a DVD, or on a Linux desktop from the Mirror, on a system with windows: Frames XP or newer, or a Linux, FreeBSD or UNIX desktop ([](jsc:programs)). It runs on any kind of computer, and it plans with the network that computer is joined to, so a computer on no network shows you no plan.
+
 ## Planning a craft
 
 1. Type part of the item's name in the search box.
@@ -25,6 +27,8 @@ Table: The texts of the Craft Planner
 | planning | The plan is being worked out. |
 | No pattern on the network makes this. | No recipe is known for the item, so there is no plan. |
 | Craftable | The network can make the item from what it holds now. |
+| Partial | The plan cannot run whole, though no ingredient is missing. |
+| A name, then short | The ingredient the network lacks. When several are missing, the line reads the name and "and N more short": N more ingredients are missing too. |
 | max, an amount, and a stage count | The largest amount the network can make now, and the number of stages it takes. |
 | Steps and Tree | Two views of the plan: the steps in order, and the craft tree. |
 | INGREDIENTS | The raw ingredients, each with the amount needed and what the network has. |
@@ -38,7 +42,7 @@ Table: The texts of the Craft Planner
 
 The planner works from what the network holds now, so "max" is the most the network can make at this moment. It looks only so deep: a recipe nested more than 16 levels down is not planned. A recipe that depends on itself is cut, so the plan does not loop.
 
-Print sends the plan to the computer's printer as a shopping list: the target, the stages, each ingredient with what you need and what the network holds, and what is missing, each missing line on a grey band, with the machine and the time it was printed.
+Print uses the printer linked to the computer ([](jsc:printers)). It sends the plan to that printer as a shopping list: the target, the stages, each ingredient with what you need and what the network holds, and what is missing, each missing line on a grey band, with the machine and the time it was printed.
 
 ## If something goes wrong
 

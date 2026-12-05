@@ -11,12 +11,14 @@ import static dev.jstech.computers.client.os.VirtualStudioLoader.join;
 
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.audio.SystemSound;
+import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
 import dev.jstech.computers.operation.payload.MachineSoundPayload;
 import dev.jstech.computers.operation.payload.RequestFolderContentPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
+import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.sigma.SigmaVersions;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -47,7 +49,7 @@ import org.jetbrains.annotations.Nullable;
 final class VirtualStudioBuild {
 
     /** What a line of the Output pane reports, which is the colour it is drawn in. */
-    enum Tone { PLAIN, SUCCEEDED, FAILED }
+    enum Tone { PLAIN, SUCCEEDED, FAILED, WARNING }
 
     /** One line of the Output pane: its words, and what it reports. */
     record OutputLine(Text text, Tone tone) {
@@ -72,6 +74,11 @@ final class VirtualStudioBuild {
     /** Whether a build is the Debug one, made for the debugger, and what starts a listing under the debugger. */
     private BooleanSupplier forDebugger = () -> false;
     private BiConsumer<String, String> debugListing = (path, name) -> { };
+    /** Told the name of an Empty Project that Start found built but with nothing to start. */
+    private Consumer<String> emptyStarted = name -> { };
+
+    /* What the file beside a built program that says its version and memory ends with. */
+    private static final String CONFIG = ".config";
 
     /**
      * Makes the build of one studio window.
@@ -101,6 +108,11 @@ final class VirtualStudioBuild {
     void withDebugger(final BooleanSupplier debugBuild, final BiConsumer<String, String> start) {
         this.forDebugger = debugBuild;
         this.debugListing = start;
+    }
+
+    /** Says what to do when Start finds the startup project an Empty one, built, with nothing to start. */
+    void onEmptyStarted(final Consumer<String> then) {
+        this.emptyStarted = then;
     }
 
     /** The lines of the Output pane. */
@@ -139,7 +151,8 @@ final class VirtualStudioBuild {
         print(VirtualStudioTexts.BUILD_STARTED.with(this.loader.solution().name()));
         this.buildQueue.clear();
         for (final ProjectFile project : this.loader.projects().values()) {
-            if (project.buildsAListing()) {
+            if (project.buildsAListing() || project.kind() == ProjectFile.Kind.PACKAGE
+                    || project.kind() == ProjectFile.Kind.SYSTEM) {
                 this.buildQueue.add(project.name());
             }
         }
@@ -202,14 +215,18 @@ final class VirtualStudioBuild {
         buildProject(startup);
     }
 
-    /** Clean: the listings every project built are deleted, and the tree stops showing them. */
+    /** Clean: the programs every project built, Debug and Release, are deleted, and the tree stops showing them. */
     void cleanSolution() {
         this.output.clear();
         for (final ProjectFile project : this.loader.projects().values()) {
             if (project.buildsAListing()) {
-                PacketDistributor.sendToServer(new DeleteFilePayload(this.host,
-                        join(this.loader.projectDir(project.name()), project.entry())));
-                print(VirtualStudioTexts.DELETED_OF.with(project.entry(), project.name()));
+                for (final boolean release : List.of(false, true)) {
+                    final String built = project.output(ActiveDesktop.platform(), release);
+                    final String path = join(this.loader.projectDir(project.name()), built);
+                    PacketDistributor.sendToServer(new DeleteFilePayload(this.host, path));
+                    PacketDistributor.sendToServer(new DeleteFilePayload(this.host, path + CONFIG));
+                    print(VirtualStudioTexts.DELETED_OF.with(built, project.name()));
+                }
             }
         }
         FilesApps.diskChanged();
@@ -247,7 +264,7 @@ final class VirtualStudioBuild {
                 InstalledCompilers.options(language, "", this.loader.projectVersionOf(doc.path()),
                         this.withDebug(List.of())));
         finishBuild(doc.name(), doc.path().replaceAll("\\.[^.]+$", "") + ".asm", result,
-                Map.of(doc.path(), doc.name()));
+                Map.of(doc.path(), doc.name()), null);
     }
 
     private void buildNext() {
@@ -268,6 +285,18 @@ final class VirtualStudioBuild {
         final Map<String, ProjectFile> projects = this.loader.projects();
         final ProjectFile project = projects.get(name);
         if (project == null) {
+            buildNext();
+            return;
+        }
+        if (project.kind() == ProjectFile.Kind.PACKAGE) {
+            packageReferences(project);
+            buildNext();
+            return;
+        }
+        // A system written in Σ is built of parts, by the machine's own build of a system, at the terminal.
+        if (project.kind() == ProjectFile.Kind.SYSTEM && LanguageLevel.SIGMA.id().equals(project.language())) {
+            final String dir = this.loader.projectDir(name);
+            this.terminal.accept(List.of("sigma build --os \\" + dir.replace('/', '\\')));
             buildNext();
             return;
         }
@@ -339,10 +368,33 @@ final class VirtualStudioBuild {
         final IProgrammingLanguage.CompileResult result = language.compile(sources,
                 InstalledCompilers.options(language, project.platform(), project.languageVersion(),
                         this.withDebug(project.defines())));
-        // A library makes no listing of its own: building it checks it, and writes nothing.
-        finishBuild(project.name(), project.buildsAListing()
-                ? join(this.loader.projectDir(project.name()), project.entry()) : null, result, names);
+        if (result.ok() && project.kind() == ProjectFile.Kind.EMPTY) {
+            print(VirtualStudioTexts.EMPTY_HAS_NO_OUTPUT.with(project.name()));
+        }
+        // A library makes no program of its own: building it checks it, and writes nothing.
+        finishBuild(project.name(), project.buildsAListing() ? builtPath(project) : null, result, names, project);
         buildNext();
+    }
+
+    /* Where the project's program goes: bin\Debug or bin\Release, by the configuration chosen. */
+    private String builtPath(final ProjectFile project) {
+        return join(this.loader.projectDir(project.name()),
+                project.output(ActiveDesktop.platform(), !this.forDebugger.getAsBoolean()));
+    }
+
+    /* A package project's Build: the machine's own packaging, at the terminal, in each project it wraps. */
+    private void packageReferences(final ProjectFile project) {
+        if (project.references().isEmpty()) {
+            print(VirtualStudioTexts.PACKAGE_WRAPS_NOTHING.with(project.name()), Tone.WARNING);
+            return;
+        }
+        final List<String> lines = new ArrayList<>();
+        for (final String wrapped : project.references()) {
+            lines.add("cd \\" + this.loader.projectDir(wrapped).replace('/', '\\'));
+            lines.add("sigma package");
+            print(VirtualStudioTexts.PACKAGING.with(wrapped, project.name()));
+        }
+        this.terminal.accept(lines);
     }
 
     /** The text of a source as the player sees it: the open buffer when there is one, else the disk's. */
@@ -357,7 +409,7 @@ final class VirtualStudioBuild {
 
     private void finishBuild(final String what, @Nullable final String outputPath,
                              final IProgrammingLanguage.CompileResult result,
-                             final Map<String, String> names) {
+                             final Map<String, String> names, @Nullable final ProjectFile project) {
         if (result.ok() && outputPath == null) {
             print(VirtualStudioTexts.BUILD_SUCCEEDED_NAMED.with(what), Tone.SUCCEEDED);
             this.workspace.say(GameText.resolve(VirtualStudioTexts.BUILD_SUCCEEDED));
@@ -367,7 +419,10 @@ final class VirtualStudioBuild {
             return;
         }
         if (result.ok()) {
-            if (!FileSaves.send(this.host, outputPath, result.binary())) {
+            // A project's program is written as the machine's own build writes one; a lone file's listing beside it.
+            final boolean sent = project == null ? FileSaves.send(this.host, outputPath, result.binary())
+                    : FileSaves.sendBuilt(this.host, outputPath, result.binary(), heapOf(project), project.platform());
+            if (!sent) {
                 // A listing longer than a file holds is not written, and the build is not called a success.
                 PacketDistributor.sendToServer(new MachineSoundPayload(this.host, SystemSound.ERROR));
                 print(FileSaves.tooLong(outputPath, result.binary()), Tone.FAILED);
@@ -411,16 +466,42 @@ final class VirtualStudioBuild {
 
     private void runStartup() {
         final ProjectFile project = this.loader.projects().get(this.loader.startupName());
-        if (project != null && project.buildsAListing() && this.buildErrors.isEmpty()) {
-            runListing(join(this.loader.projectDir(project.name()), project.entry()));
+        if (project == null || !this.buildErrors.isEmpty() || nothingToStart(project)) {
+            return;
         }
+        /*
+         * A built program is run by its own name, as the system runs any program: it needs no runtime, and the
+         * memory it asks for went into the .config Build wrote beside it.
+         */
+        this.terminal.accept(List.of("cd \\", "\"" + builtPath(project).replace('/', '\\') + "\""));
     }
 
     private void debugStartup() {
         final ProjectFile project = this.loader.projects().get(this.loader.startupName());
-        if (project != null && project.buildsAListing() && this.buildErrors.isEmpty()) {
-            this.debugListing.accept(join(this.loader.projectDir(project.name()), project.entry()), project.name());
+        if (project != null && this.buildErrors.isEmpty() && !nothingToStart(project)) {
+            this.debugListing.accept(builtPath(project), project.name());
         }
+    }
+
+    /*
+     * Whether the startup project built nothing that starts, which Start says rather than doing nothing: an Empty
+     * Project that builds clean has its Main, and the studio offers to make it a program.
+     */
+    private boolean nothingToStart(final ProjectFile project) {
+        if (project.buildsAListing()) {
+            return false;
+        }
+        print(VirtualStudioTexts.NOTHING_TO_START.text(), Tone.WARNING);
+        this.workspace.say(GameText.resolve(VirtualStudioTexts.NOTHING_TO_START_STATUS));
+        if (project.kind() == ProjectFile.Kind.EMPTY) {
+            this.emptyStarted.accept(project.name());
+        }
+        return true;
+    }
+
+    /* The memory a project's program asks for: its own, or the machine's default. */
+    private static int heapOf(final ProjectFile project) {
+        return project.heap() > 0 ? project.heap() : MachinePrograms.DEFAULT_HEAP_MB;
     }
 
     /* The symbols a build defines, with DEBUG when it is the Debug one, made for the debugger. */

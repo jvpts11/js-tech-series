@@ -3414,5 +3414,12 @@
   "jscore.valve.per_tick": "mB por tick",
   "jscore.machine.screen.tip.recipes": "Ver todas as receitas",
   "jscore.operation.assemble": "Montar",
-  "jscore.material.glass": "Vidro"
+  "jscore.material.glass": "Vidro",
+  "jscore.cable.side.back": "parte de trás",
+  "jscore.cable.side.bottom": "parte de baixo",
+  "jscore.cable.side.front": "frente",
+  "jscore.cable.side.left": "lado esquerdo",
+  "jscore.cable.side.right": "lado direito",
+  "jscore.cable.side.top": "parte de cima",
+  "jscore.cable.wrong_side": "%s não aceita este cabo deste lado. Encoste-o do lado certo: %s."
 }

@@ -72,7 +72,7 @@ public final class IqlEngine {
             "IQL stopped after %s statements for one request (procedures running others too many times?)");
     private static final TextKey SYNTAX = TextKey.of("jsc.service.iql.syntax", "syntax: %s");
     private static final TextKey NO_SAVED_OBJECTS = TextKey.of("jsc.service.iql.no_saved_objects",
-            "the network's engine keeps no views, procedures or jobs");
+            "the network's engine keeps no views or procedures");
     private static final TextKey GUARD_NOT_MET =
             TextKey.of("jsc.service.iql.guard_not_met", "the IF did not hold, so the %s was not run");
     /** Why a job is not made: jobs are the Automation Engine's, whichever engine plans the network's work. */
@@ -272,7 +272,9 @@ public final class IqlEngine {
     }
 
     private Outcome runDefinition(final IqlDefinition definition, final int depth) {
-        if (!savedObjects) {
+        // Jobs are the Automation Engine's, kept whichever engine plans the network's work; views and procedures only
+        // where that engine keeps them.
+        if (!savedObjects && definition.objectType() != IqlDefinition.ObjectType.JOB) {
             return Outcome.fail(NO_SAVED_OBJECTS.text());
         }
         return switch (definition.verb()) {

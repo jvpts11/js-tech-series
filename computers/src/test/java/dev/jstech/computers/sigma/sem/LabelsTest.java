@@ -208,9 +208,8 @@ class LabelsTest {
 
     @Test
     void sigma_hasGotoToALabelButNoGotoCase() {
-        final List<String> found = SigmaCompiler.compile(List.of(new SourceFile("Tool.sg", "namespace Tests; "
-                        + "class Tool { static void Main() { again: goto again;"
-                        + " switch (1) { case 1: goto case 1; } } }")),
+        final List<String> found = SigmaCompiler.compile(List.of(new SourceFile("tool.sg",
+                        "int main(void) { again: goto again; switch (1) { case 1: goto case 1; } return 0; }")),
                 AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA).lines();
         assertEquals(1, found.stream().filter(line -> line.contains("S3052")).count(), found::toString);
     }

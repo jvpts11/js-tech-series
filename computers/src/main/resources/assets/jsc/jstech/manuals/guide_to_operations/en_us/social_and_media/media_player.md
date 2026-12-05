@@ -35,7 +35,9 @@ A recording needs a sound card. On a computer with none, the player says so and 
 
 Draw the pictures of a film in Paint, or take them with a camera, and keep them in one folder, named so they sort in order: frame01, frame02 and on. The player shows them one after another, 12 a second at first; its Pictures a second option goes from 1 to 20. Each folder of pictures inside your Pictures folder is a sequence the player lists. CDE's Audio shows the picture where it draws a recording's wave.
 
-In Files, a folder's menu has Play, which plays its pictures and its songs, and Add to the player's list, which adds its songs to the computer's list without playing them. A song or a picture also opens in the player from Open with.
+In Files, a folder's menu has Play, which plays its pictures and its songs, and Add to the player's list, which adds its songs to the computer's list without playing them. Play on a folder of songs puts the folder's songs in place of the list and plays the folder from its first song. A song or a picture also opens in the player from Open with.
+
+The player opens what it is given in the window it already has open, so a song or a folder you send it from Files shows there.
 
 ## If something goes wrong
 

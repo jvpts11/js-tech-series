@@ -18,6 +18,7 @@ Table: Network members
 | `Network.Used` | What the network's servers hold, as a long whole number. |
 | `Network.Total(item)` | The number of that item on the whole network. |
 | `Network.Types()` | The names of the items the network holds, as a list. |
+| `Network.Stock()` | Everything the network holds, as a list of StockInfo: each with its `StockInfo.Item` and its `StockInfo.Amount`. In Sigma, `bus_items` writes it into an array of your own struct. |
 | `Network.Find(item)` | A list of HoldingInfo, one for each server that holds the item. |
 | `Network.Servers()` | A list of ServerInfo, one for each server. |
 | `Network.Watch(item, handler)` | Calls the handler when the network total of the item changes. Gives a Subscription. |

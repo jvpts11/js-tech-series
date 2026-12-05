@@ -13,6 +13,8 @@ O visual dele é o de vidro. A barra de tarefas é uma Superbarra, e os ícones 
 
 O Menu Iniciar tem duas colunas, e uma delas é um painel de vidro com os lugares. No Frames 7 o programa Este Computador se chama Computador, e o programa de Configurações se chama Painel de Controle.
 
+A janela de arquivos do Frames 7 mostra o Computador com as unidades agrupadas em unidades de disco rígido e dispositivos com armazenamento removível, uma barra de comandos com Organizar, um painel de navegação com Favoritos e Bibliotecas, e um painel de detalhes ao longo do pé da janela ([](jsc:file_explorer)).
+
 ```table
 {"caption": "O Frames 7 em resumo", "rows": [[{"words": "Era mínima"}, {"words": "Transition"}], [{"words": "Mídia de instalação"}, {"words": "DVD, na Unidade de DVD"}], [{"words": "Ocupação"}, {"amount": 16384, "unit": "MB"}], [{"words": "RAM em uso"}, {"amount": 1024, "unit": "MB"}], [{"words": "Linha de versão"}, {"words": "Frames NT 6.1"}]]}
 ```

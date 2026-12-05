@@ -55,6 +55,22 @@ Table: The pages of Frames 11
 | Copy | "Installing Frames 11", with the steps Copying files, Creating the system folders, Adding the built-in programs and Setting up the boot entry. |
 | Done | "Setup is finished." The button on this card is Restart. |
 
+## The disk page
+
+On the disk page of all three editions, Setup lists the disks and the partitions of each in a table with the columns Disk, Size, Free and Holds. Under the list are the links Refresh, Delete, Format, New and Extend, and under them a line that says what Next will do with the row you picked.
+
+Table: The links under the list of partitions
+
+| Link | When it works |
+| --- | --- |
+| Refresh | Always. It reads the disks again. |
+| Delete | On a partition. It asks first, because every file on it is lost. |
+| Format | On a partition. It asks first, for the same reason. |
+| New | On free space, while the disk can take another partition. It opens a size box. |
+| Extend | On a partition with free space after it, when its file system can grow. |
+
+New opens a row with a size box, the unit MB, and the buttons Apply and Cancel. Type how much of the free space the new partition takes. The rest stays unallocated, for another partition later. While the size box is open, only Refresh and that New stay lit.
+
 ## The USB stick
 
 The USB stick holds the system for Frames 10 and 11. It does not go into the computer: it goes into the USB port of a Dock Station, and the Dock Station must be joined to the computer. The stick's tooltip says "Plug into a linked Dock Station", and a hint says to run the setup program or to install from This PC.

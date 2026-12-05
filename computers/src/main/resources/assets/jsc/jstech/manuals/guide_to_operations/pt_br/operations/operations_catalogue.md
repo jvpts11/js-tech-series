@@ -35,8 +35,10 @@ Table: Todas as Operações
 | `VACUUM` | Remove as entradas do índice que não guardam nada ou que apontam para um servidor que não está mais na rede. | `VACUUM` |
 | `LOCK` | Reserva itens, para que outras Operações esperem por eles. | `LOCK 64 iron_ingot` |
 | `UNLOCK` | Libera uma reserva. | `UNLOCK iron_ingot` |
+| `FETCH` | Traz itens de uma rede federada, para um pedido que não os tem em quantidade suficiente. | Nenhum: a rede a inicia. |
+| `STORE` | Guarda numa rede federada itens para os quais a rede não tem espaço. | Nenhum: a rede a inicia. |
 
-Cada nome da primeira coluna é um verbo do IQL ([](jsc:query_and_select)). QUERY e COUNT apenas leem a rede, por isso não são Operações. O livro Aprendendo IQL explica cada verbo em sua própria entrada: UPDATE em [](jsc:update_cards), e LOCK em [](jsc:lock_unlock).
+Cada nome da primeira coluna é um verbo do IQL ([](jsc:query_and_select)), exceto FETCH e STORE: nenhuma instrução os digita, porque a rede os inicia sozinha para pedidos e excedentes ([](jsc:wan_gateways)). QUERY e COUNT apenas leem a rede, por isso não são Operações. O livro Aprendendo IQL explica cada verbo em sua própria entrada: UPDATE em [](jsc:update_cards), e LOCK em [](jsc:lock_unlock).
 
 O programa Rede envia a maioria delas para você quando você clica, então você não precisa digitá-las. No IQL você pode dizer exatamente o que quer ([](jsc:iql)).
 

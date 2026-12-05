@@ -7,7 +7,7 @@ order: 167
 The gateway command manages the Gateways from the command line of a computer. It works on any computer with peripheral ports, even one with no Gateway, so it can tell you what is missing.
 
 1. Type gateway list to see the Gateways on this computer's ports.
-2. Type the Gateway's name, then status, perms, computers or log, to see its details.
+2. Type gateway, the Gateway's name, then status, perms, computers or log, to see its details, as in gateway gateway-1 perms.
 
 Table: The forms of the command
 
@@ -29,6 +29,8 @@ Table: The forms of the command
 
 Names are matched without regard to capitals, so Gateway-1 and gateway-1 name the same Gateway.
 
+Every form in the table starts with the word gateway: to turn reading on for gateway-1, you type gateway gateway-1 set read on. A name with nothing after it shows that Gateway's status, and gateway alone or gateway ls lists the Gateways, as gateway list does. Each change you make here goes into the Gateway's log, the same as one made in the Gateway Manager ([](jsc:gateway_manager)).
+
 ## If something goes wrong
 
 > [!PROBLEM] The command says no gateways on this computer's ports.
@@ -42,3 +44,8 @@ Names are matched without regard to capitals, so Gateway-1 and gateway-1 name th
 
 > [!PROBLEM] The command says this terminal is not on a computer.
 > Run the command from the command line of a computer.
+
+> [!PROBLEM] The command answers with its usage line.
+> The word after the Gateway's name is not one it knows. Use one of the forms in the table above.
+
+> [!SEE] jsc:gateway_manager, jsc:gateway_permissions

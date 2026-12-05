@@ -26,6 +26,12 @@ final class VsCodeTexts {
     static final TextKey GO_TO_LINE = TextKey.of("jsc.vs_code.go_to_line", "Go to Line");
     static final TextKey EMPTY = TextKey.of("jsc.vs_code.empty", "Pick a file in the Explorer, or Ctrl+P");
     static final TextKey NO_FOLDER = TextKey.of("jsc.vs_code.no_folder", "No folder open");
+    static final TextKey RUN_LINE = TextKey.of("jsc.vs_code.run_line", "> Run: %s");
+    static final TextKey RUN_STATUS = TextKey.of("jsc.vs_code.run_status", "Run: %s");
+    static final TextKey SELECT_LANGUAGE = TextKey.of("jsc.vs_code.select_language", "Select Language Mode");
+    static final TextKey AUTO_DETECT = TextKey.of("jsc.vs_code.auto_detect", "Auto Detect");
+    static final TextKey PLAIN_TEXT = TextKey.of("jsc.vs_code.plain_text", "Plain Text");
+    static final TextKey CONFIGURED = TextKey.of("jsc.vs_code.configured", "configured: %s");
     static final TextKey SPACES = TextKey.of("jsc.vs_code.spaces", "Spaces: %s");
 
     // The Welcome page.

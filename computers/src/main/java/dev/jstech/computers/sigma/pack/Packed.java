@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.sigma.pack;
 
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A built package: what it says about itself, and everything it is made of.
@@ -51,6 +54,8 @@ public record Packed(Manifest manifest, Map<String, String> files) {
 
     /** The folder a player's packages are installed into on a machine, one folder each. */
     public static final String INSTALL_DIR = "PROGRAMS";
+    /* Where the Unix systems keep the programs they did not come with. */
+    private static final String OPT = "opt";
 
     /* A file the manifest and the package disagree about, on the manifest's files line, which goes in as data. */
     private static final TextKey NAMED_NOT_PACKED = TextKey.of("jsc.sigma.packed.named_not_packed",
@@ -186,6 +191,22 @@ public record Packed(Manifest manifest, Map<String, String> files) {
     /** The folder the package of that name is installed into on a machine. */
     public static String folderOf(final String name) {
         return INSTALL_DIR + "/" + name;
+    }
+
+    /**
+     * The folder a program package of that name is installed into on a system of {@code platform}, from its disk's
+     * root, where that system keeps the programs it did not come with: {@code Program Files} on Frames, {@code opt} on
+     * the Unix systems, and the packages' own folder on any other.
+     */
+    public static String programFolderOf(@Nullable final Platform platform, final String name) {
+        if (platform == null) {
+            return folderOf(name);
+        }
+        return switch (platform) {
+            case FRAMES -> ProgramFilesProjection.PROGRAM_FILES + "/" + name;
+            case LINUX, UNIX, FREEBSD, OPENBSD -> OPT + "/" + name;
+            default -> folderOf(name);
+        };
     }
 
     /**

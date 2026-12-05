@@ -9,6 +9,8 @@ A server in a rack gets its role from the services installed on it. Its hardware
 
 A service answers only while its machine is up. Stop the server, and its services stop with it. Each server keeps its own list of services ([](jsc:server_racks)).
 
+A service installs only on a server mounted in a rack, never on a Personal Computer or the Mainframe. To give a server one, sit at the server: reach its screen through a monitor joined to the rack, whose KVM Switch picks the server when the rack holds several ([](jsc:kvm_switch)), or take it over with Remote Control from a desktop of the network ([](jsc:remote_control)). Then install the service there as you install any program ([](jsc:programs)), and it runs from then on, each time the server is up.
+
 Table: The services of a server bay
 
 | Service | What it does | Era |
@@ -49,7 +51,8 @@ Backup Service backs the network up and puts it back. It is the subject of its o
 > [!PROBLEM] A service does not answer.
 > Its server is off. Turn the server on.
 
-## If something goes wrong
-
 > [!PROBLEM] The index says a bay is unconfirmed after a hot swap.
 > The bay has no Integrity Monitor. Install it on that bay, or rebuild the index by hand with the reindex command.
+
+> [!PROBLEM] The install says a service only installs on a server in a rack.
+> You are installing it on a computer that is not a rack server. Take over a server of the rack with Remote Control, or reach it through the rack's monitor, and install it there.

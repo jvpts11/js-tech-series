@@ -25,6 +25,70 @@ A aba Upgrades da janela guarda os [upgrades](jscore:upgrades) da máquina: dois
 
 Toda máquina, menos o Forno de Coque, consome a sua energia em baixa tensão pela sua Entrada de Energia, e só enquanto trabalha. O Forno de Coque queima parte do seu próprio carvão, como um de verdade. Num servidor configurado para deixar os seus computadores funcionarem sem energia, as máquinas também funcionam sem.
 
+## Fazendo os blocos
+
+Uma mesa de trabalho faz os blocos da forma de uma máquina a partir de lingotes, placas e vidro: as carcaças, as entradas e saídas, os blocos de trabalho e o terminal. Toda carcaça sai de quatro em quatro.
+
+Table: As cinco carcaças
+
+| Carcaça | Para | Feita de |
+| --- | --- | --- |
+| Carcaça de Máquina | máquinas mecânicas | lingotes de ferro e lingotes de zinco |
+| Carcaça Refratária | calor | tijolos e lingotes de ferro |
+| Carcaça Revestida | o que corrói | vidro e lingotes de ferro |
+| Carcaça de Vácuo | vácuo e gases | lingotes de cobre e placas de aço inoxidável |
+| Carcaça de Sala Limpa | as Estações de Litografia | placas de alumínio e fibra de vidro |
+
+![O Terminal de Máquina](item:jsc:machine_terminal)
+
+O próprio Terminal de Máquina é feito na Bancada de Eletrônica Vintage ([](jsc:electronics_workbench)). Os blocos de trabalho de cada máquina e o seu terminal têm receitas próprias, que o visualizador de receitas mostra junto da máquina.
+
+## Sua primeira máquina, o Britador
+
+O Britador precisa só do que uma fornalha e a bancada Vintage dão a você. O zinco bruto e o manganês bruto derretem em lingotes na fornalha do jogo ([](jsc:ore_and_metal_machines)).
+
+1. Na bancada Vintage, faça um Terminal de Máquina e um Motor Elétrico.
+2. Numa mesa de trabalho, faça Carcaça de Máquina, uma Entrada de Energia, uma Entrada de Itens e uma Saída de Itens.
+3. Faça o Acionamento do Britador com uma Carcaça de Máquina, um Motor Elétrico e blocos de ferro, e o Rolo do Britador com uma Carcaça de Máquina, lingotes de ferro e lingotes de manganês.
+4. Junte o Terminal de Máquina e um Acionamento do Britador: eles fazem o Terminal do Britador.
+5. Construa todos os blocos da forma abaixo, com o Terminal do Britador no lugar do terminal, e leve energia de baixa tensão à Entrada de Energia.
+
+```multiblock
+id: jsc:chain/crusher
+caption: O Britador, montado
+height: 160
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:machine_casing
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:crusher_drive
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:crusher_roll
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:power_entry
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:item_inlet
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:crusher_terminal
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] A janela da máquina diz que ela não está formada.

@@ -10,6 +10,8 @@ covers: [jscore:multiblock_builder]
 
 A handheld instrument that builds a multiblock around its terminal for you, block by block, from your inventory: it says what it will place and how much of each you have, and asks what goes where a place takes several blocks.
 
+![The Multiblock Builder](item:jscore:multiblock_builder)
+
 ## What it is for
 
 Building a large multiblock without placing every block of it by hand.

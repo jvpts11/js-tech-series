@@ -3,6 +3,7 @@ section: fab
 order: 35
 icon: jsc:vintage_electronics_workbench
 covers_family: jsc:electronics_workbench
+shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc:transition_electronics_workbench, jsc:standard_electronics_workbench, jsc:advanced_electronics_workbench]
 ---
 # The Electronics Workbench
 
@@ -17,15 +18,33 @@ The bench works as a furnace does: each part takes its time, and you may close i
 
 It draws energy through the socket on its back and nowhere else, while it works. The power strip on its window has a lamp lit while energy reaches the bench, what it draws, and the energy it holds. Each era's parts are a kind of recipe of their own, which recipe viewers show with the benches that make them.
 
-Table: What each bench draws while it works
+Table: Each bench, its draw while it works and where it is made
 
-| Bench | Draw |
-| --- | --- |
-| Vintage Electronics Workbench | 40 W |
-| Legacy Electronics Workbench | 60 W |
-| Transition Electronics Workbench | 300 W |
-| Standard Electronics Workbench | 80 W |
-| Advanced Electronics Workbench | 120 W |
+| Bench | Draw | Made at |
+| --- | --- | --- |
+| Vintage Electronics Workbench | 40 W | a crafting table |
+| Legacy Electronics Workbench | 60 W | the Vintage bench |
+| Transition Electronics Workbench | 300 W | the Legacy bench |
+| Standard Electronics Workbench | 80 W | the Transition bench |
+| Advanced Electronics Workbench | 120 W | the Standard bench |
+
+![The Vintage Electronics Workbench](item:jsc:vintage_electronics_workbench)
+
+At the Vintage bench, the first things to make are the cabinet of every chain machine's terminal and the electric motor:
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:machine_terminal
+```
+
+```recipes
+type: jsc:vintage_electronics
+making: jscore:electric_motor
+```
+
+## Jigs, bodies, frames, bezels and jackets
+
+A motherboard is assembled on the jig of its form factor, "Board Jig (ATX)": at the bench the jig stays in its tray and is never used up. A socket, a slot or a connector asks for its own plastic body, a case fan for its own frame, a case, a monitor or a rack for its own bezel and a cable for its own jacket. The Injection Moulder makes them from the moulds and dies you cut ([](jsc:board_machines), [](jsc:mould_cutting)).
 
 ## If something goes wrong
 

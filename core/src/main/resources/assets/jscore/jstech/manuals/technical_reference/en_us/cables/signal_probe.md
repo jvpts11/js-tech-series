@@ -10,6 +10,8 @@ covers: [jscore:signal_probe]
 
 A handheld instrument of the network probe's family, for redstone and for signals sent without wire by frequency.
 
+![The Signal Probe](item:jscore:signal_probe)
+
 ## What it is for
 
 Reading the redstone on a wire, and finding which frequencies are heard where you stand: whose they are, where they come from, how well they arrive and what they carry.

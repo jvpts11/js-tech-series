@@ -8,6 +8,8 @@ covers_family: jsc:crafting_cards
 
 The Crafting Card is the part that lets a Crafting Computer craft. You put it in an expansion slot of the computer. Without a card the computer does not craft at all ([](jsc:crafting_computers)).
 
+To put a card in, right-click the Crafting Computer to open its assembly screen, and place the card in an expansion slot ([](jsc:assembly_screen)). Each card draws power from the computer's power supply, as the table of the expansion cards shows ([](jsc:expansion_cards)).
+
 A card sets how much its computer can do. It drives a number of Crafting Interfaces, and it keeps a number of bench recipes in its own memory. The recipes stay on the card, so they go with it to another computer.
 
 > [!DEFINE] ROM

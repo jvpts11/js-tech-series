@@ -215,8 +215,9 @@ public final class DiskToolCommands {
             if (fs == null || !fs.holdsData() || !fs.readBy(Platform.LINUX, era)) {
                 return "";
             }
-            return "/media/" + (part.label().isEmpty() ? disk + part.number()
-                    : part.label().toLowerCase(Locale.ROOT));
+            // Where the shell has it, so the path lsblk shows is one cd takes: the media folder, by its drive.
+            return "/media/" + (part.letter().isEmpty() ? disk + part.number()
+                    : part.letter().toLowerCase(Locale.ROOT));
         }
     }
 
@@ -391,8 +392,10 @@ public final class DiskToolCommands {
             }
             final long sectors = disk.sizeMb() * DiskToolLines.SECTORS_PER_MB;
             ctx.out().line("# /dev/r" + named + "c:");
-            ctx.out().line("type: ESDI");
-            ctx.out().line("disk: ESDI/IDE disk");
+            // An sd disk is reached through the SCSI layer, SATA ones included; only a wd disk is an IDE one.
+            final boolean ide = named.startsWith("wd");
+            ctx.out().line(ide ? "type: ESDI" : "type: SCSI");
+            ctx.out().line(ide ? "disk: ESDI/IDE disk" : "disk: SCSI disk");
             ctx.out().line("label: " + disk.model());
             ctx.out().line("total sectors: " + sectors);
             ctx.out().line("");

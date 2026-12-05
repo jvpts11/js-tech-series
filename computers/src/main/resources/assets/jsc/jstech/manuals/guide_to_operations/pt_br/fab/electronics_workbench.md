@@ -3,6 +3,7 @@ section: fab
 order: 35
 icon: jsc:vintage_electronics_workbench
 covers_family: jsc:electronics_workbench
+shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc:transition_electronics_workbench, jsc:standard_electronics_workbench, jsc:advanced_electronics_workbench]
 ---
 # A Bancada de Eletrônica
 
@@ -17,15 +18,33 @@ A bancada trabalha como uma fornalha: cada peça leva o seu tempo, e você pode 
 
 Ela puxa energia pela tomada das costas e por nenhum outro lugar, enquanto trabalha. A régua de tomada da janela tem uma luz acesa enquanto a energia chega à bancada, o que ela consome e a energia que guarda. As peças de cada era são um tipo de receita próprio, que os visualizadores de receitas mostram com as bancadas que as fazem.
 
-Table: O que cada bancada consome enquanto trabalha
+Table: Cada bancada, o seu consumo enquanto trabalha e onde ela é feita
 
-| Bancada | Consumo |
-| --- | --- |
-| Bancada de Eletrônica Vintage | 40 W |
-| Bancada de Eletrônica Legacy | 60 W |
-| Bancada de Eletrônica Transition | 300 W |
-| Bancada de Eletrônica Standard | 80 W |
-| Bancada de Eletrônica Advanced | 120 W |
+| Bancada | Consumo | Feita em |
+| --- | --- | --- |
+| Bancada de Eletrônica Vintage | 40 W | uma mesa de trabalho |
+| Bancada de Eletrônica Legacy | 60 W | a bancada Vintage |
+| Bancada de Eletrônica Transition | 300 W | a bancada Legacy |
+| Bancada de Eletrônica Standard | 80 W | a bancada Transition |
+| Bancada de Eletrônica Advanced | 120 W | a bancada Standard |
+
+![A Bancada de Eletrônica Vintage](item:jsc:vintage_electronics_workbench)
+
+Na bancada Vintage, as primeiras coisas a fazer são o armário do terminal de toda máquina da cadeia e o motor elétrico:
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:machine_terminal
+```
+
+```recipes
+type: jsc:vintage_electronics
+making: jscore:electric_motor
+```
+
+## Gabaritos, corpos, estruturas, molduras e capas
+
+Uma placa-mãe é montada no gabarito do seu formato, "Gabarito de Placa (ATX)": na bancada o gabarito fica na sua bandeja e nunca se gasta. Um soquete, um slot ou um conector pede o seu próprio corpo de plástico, um ventilador de gabinete a sua própria estrutura, um gabinete, um monitor ou um rack a sua própria moldura e um cabo a sua própria capa. A Injetora os faz com os moldes e as matrizes que você corta ([](jsc:board_machines), [](jsc:mould_cutting)).
 
 ## Se algo der errado
 

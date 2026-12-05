@@ -100,4 +100,9 @@ final class WorldCalls implements IWorldCall {
     public void chooseGateway(final String name) {
         this.process.chooseGateway(name);
     }
+
+    @Override
+    public void failed(final String why) {
+        this.process.failed(why);
+    }
 }

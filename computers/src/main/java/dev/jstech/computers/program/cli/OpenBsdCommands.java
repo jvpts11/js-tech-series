@@ -32,7 +32,7 @@ final class OpenBsdCommands {
 
     /** Every one of them, each on OpenBSD alone. */
     static List<ICliCommand> all() {
-        return List.of(new Rcctl(), new Syspatch(), new Pfctl(), new Doas());
+        return List.of(new Rcctl(), new Syspatch(), new Pfctl(), new Doas(), new Netstat(), new Bioctl());
     }
 
     /** {@code rcctl}: which daemons start with the system, and starting and stopping them now. */
@@ -549,6 +549,137 @@ final class OpenBsdCommands {
                 return;
             }
             ctx.out().error(CliTexts.USAGE.with(name(), usage()));
+        }
+    }
+
+    /**
+     * {@code netstat}: the machine's connections. A remote shell it has open is one; with -a, the ssh daemon waiting
+     * for one is listed too.
+     */
+    @TextHolder
+    static final class Netstat implements ICliCommand {
+
+        private static final String ROW = "%-5s %6s %6s  %-22s %-22s %s";
+        private static final TextKey SUMMARY = TextKey.of("jsc.cli.openbsd.netstat.summary",
+                "list the machine's network connections");
+        private static final TextKey ABOUT = TextKey.of("jsc.cli.openbsd.netstat.about", "Lists the connections"
+                + " this machine has open: a remote shell it is in. With -a, what waits for one is listed as well:"
+                + " sshd, while it runs.");
+        private static final TextKey HEADING = TextKey.of("jsc.cli.openbsd.netstat.heading",
+                "Active Internet connections");
+        private static final TextKey HEADING_ALL = TextKey.of("jsc.cli.openbsd.netstat.heading_all",
+                "Active Internet connections (including servers)");
+
+        @Override
+        public CommandScope scope() {
+            return CommandScope.on(Platform.OPENBSD);
+        }
+
+        @Override
+        public String name() {
+            return "netstat";
+        }
+
+        @Override
+        public CommandGroup group() {
+            return CommandGroup.NETWORK;
+        }
+
+        @Override
+        public Text summary() {
+            return SUMMARY.text();
+        }
+
+        @Override
+        public Text usage() {
+            return Text.literal("[-an]");
+        }
+
+        @Override
+        public List<Text> description() {
+            return List.of(ABOUT.text());
+        }
+
+        @Override
+        public void run(final CliContext ctx) {
+            boolean all = false;
+            for (final String arg : ctx.args()) {
+                if (!arg.matches("-[an]+")) {
+                    ctx.out().error(CliTexts.USAGE.with(name(), usage()));
+                    return;
+                }
+                all |= arg.indexOf('a') >= 0;
+            }
+            final ICliComputer computer = ctx.computer();
+            ctx.out().line(all ? HEADING_ALL : HEADING);
+            ctx.out().line(String.format(Locale.ROOT, ROW, "Proto", "Recv-Q", "Send-Q", "Local Address",
+                    "Foreign Address", "(state)"));
+            if (!computer.sshSession().isEmpty()) {
+                ctx.out().line(String.format(Locale.ROOT, ROW, "tcp", 0, 0, computer.hostname() + ".40122",
+                        computer.sshSession() + ".ssh", "ESTABLISHED"));
+            }
+            if (all && computer.daemons().stream().anyMatch(d -> d.name().equals("sshd") && d.started())) {
+                ctx.out().line(String.format(Locale.ROOT, ROW, "tcp", 0, 0, "*.ssh", "*.*", "LISTEN"));
+            }
+        }
+    }
+
+    /**
+     * {@code bioctl}: the RAID volumes softraid keeps. This machine's disks are plain ones, so softraid0 has no volume
+     * and a disk named is no volume of it, as the real one says of a disk that is not.
+     */
+    @TextHolder
+    static final class Bioctl implements ICliCommand {
+
+        private static final String SOFTRAID = "softraid0";
+        private static final TextKey SUMMARY = TextKey.of("jsc.cli.openbsd.bioctl.summary",
+                "show the RAID volumes softraid keeps");
+        private static final TextKey ABOUT = TextKey.of("jsc.cli.openbsd.bioctl.about", "Shows the volumes of"
+                + " softraid0, the disks it joins into one, or of a volume named. A plain disk is none of them.");
+        private static final TextKey CANNOT_LOCATE = TextKey.of("jsc.cli.openbsd.bioctl.cannot_locate",
+                "bioctl: Can't locate %s device via /dev/bio");
+
+        @Override
+        public CommandScope scope() {
+            return CommandScope.on(Platform.OPENBSD);
+        }
+
+        @Override
+        public String name() {
+            return "bioctl";
+        }
+
+        @Override
+        public CommandGroup group() {
+            return CommandGroup.MACHINE;
+        }
+
+        @Override
+        public Text summary() {
+            return SUMMARY.text();
+        }
+
+        @Override
+        public Text usage() {
+            return Text.literal("device");
+        }
+
+        @Override
+        public List<Text> description() {
+            return List.of(ABOUT.text());
+        }
+
+        @Override
+        public void run(final CliContext ctx) {
+            if (ctx.argCount() != 1) {
+                ctx.out().error(CliTexts.USAGE.with(name(), usage()));
+                return;
+            }
+            if (!ctx.arg(0).equals(SOFTRAID)) {
+                ctx.out().error(CANNOT_LOCATE.with(ctx.arg(0)));
+                return;
+            }
+            ctx.out().line("Volume      Status               Size Device");
         }
     }
 }

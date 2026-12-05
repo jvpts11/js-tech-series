@@ -16,4 +16,90 @@ The Electrolytic Cell splits water into hydrogen and oxygen and salt into chlori
 {"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Crusher"}, {"words": "3 × 3 × 3"}, {"amount": 8, "unit": "s"}, {"amount": 2000, "unit": "W"}], [{"words": "Grinder"}, {"words": "2 × 2 × 2"}, {"amount": 4, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Induction Furnace"}, {"words": "3 × 3 × 3"}, {"amount": 8, "unit": "s"}, {"amount": 4000, "unit": "W"}], [{"words": "Electrolytic Cell"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Rolling Mill"}, {"words": "3 × 2 × 2"}, {"amount": 4, "unit": "s"}, {"amount": 1500, "unit": "W"}], [{"words": "Wire Drawer"}, {"words": "3 × 2 × 1"}, {"amount": 4, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/crusher
+caption: The Crusher, built
+height: 160
+```
+
+```recipes
+type: jsc:crusher
+making: jscore:aluminium_crushed
+```
+
+```multiblock
+id: jsc:chain/grinder
+caption: The Grinder, built
+height: 160
+```
+
+```recipes
+type: jsc:grinder
+making: jscore:iron_dust
+```
+
+```multiblock
+id: jsc:chain/induction_furnace
+caption: The Induction Furnace, built
+height: 160
+```
+
+```recipes
+type: jsc:induction_furnace
+making: jscore:metallurgical_silicon_lump
+```
+
+```multiblock
+id: jsc:chain/electrolytic_cell
+caption: The Electrolytic Cell, built
+height: 160
+```
+
+```recipes
+type: jsc:electrolytic_cell
+making: jscore:aluminium_ingot
+```
+
+```multiblock
+id: jsc:chain/rolling_mill
+caption: The Rolling Mill, built
+height: 160
+```
+
+```recipes
+type: jsc:rolling_mill
+making: jscore:copper_plate
+```
+
+```multiblock
+id: jsc:chain/wire_drawer
+caption: The Wire Drawer, built
+height: 160
+```
+
+```recipes
+type: jsc:wire_drawer
+```
+
+## Where the ores lie
+
+The chain's ores lie in veins in the Overworld ([](jscore:veins)), and the later the era of a metal, the deeper and the rarer its veins. Each ore lies in the stone and the deepslate, except the metals of the last row, which lie in the deepslate only. Tin is not in this table: its veins are the series' own, and its ore lies in every world.
+
+Table: The chain's ores
+
+| Ores | Their middle lies | A vein every | Across, up and down |
+| --- | --- | --- | --- |
+| Lead, zinc, nickel, aluminium, tantalum, chromium, manganese, mercury | from y 0 to 80 | 12 chunks | 18 blocks, 6 |
+| Fluorspar, in its five rocks | from y -32 to 80, down to the tuff, one of its rocks | 12 chunks | 18 blocks, 6 |
+| Cobalt, silver, lithium | from y -16 to 40 | 16 chunks | 18 blocks, 6 |
+| Zirconium, tungsten, molybdenum, ruthenium | from y -64 to 0, in the deepslate only | 24 chunks | 18 blocks, 6 |
+
+## Smelting, crushing and refining
+
+Raw tin, lead, zinc, silver, nickel, cobalt and manganese, and their ores, melt into an ingot in the game's furnace and blast furnace, so the first step needs no machine. For the rest, crush the ore in the Crusher, grind it if you need its dust, and melt it in the Induction Furnace.
+
+Ruthenium ore lies in veins of its own in the deepslate, as the Advanced's other metals do. Crush it in the Crusher and melt it in the Induction Furnace: it gives the ruthenium that every Advanced wafer's wiring takes, which the small by-product of nickel ore could not keep up with.
+
+Crushed zirconium ore refines to hafnium in the Induction Furnace: 4 crushed zirconium ores make 1 hafnium dust.
+
 > [!SEE] jsc:building_chain_machines, jsc:chemistry_machines

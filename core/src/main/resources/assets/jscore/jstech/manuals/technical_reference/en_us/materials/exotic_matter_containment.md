@@ -10,6 +10,8 @@ covers: [jscore:exotic_matter_containment]
 
 A heavy vessel whose field holds one exotic form of matter: neutronium, strange matter, dark matter and the rest, every one but antimatter.
 
+![Exotic Matter Containment](item:jscore:exotic_matter_containment)
+
 ## What it is for
 
 Keeping the exotic matter the series' mods make or gather, which nothing else holds.

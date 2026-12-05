@@ -246,8 +246,18 @@ public final class SigmaTextWindows {
             case "TabView" -> tabsWide(widget);
             case "GroupBox" -> widget.text().length() + 4;
             case "ScrollView", "ListBox", "TreeView" -> 20;
+            case "ToolBar" -> toolBarWide(widget);
             default -> 0;
         };
+    }
+
+    /* A tool bar's room on a screen of letters: each button's words between brackets, a space after each. */
+    private static int toolBarWide(final UiWindowPayload.Widget widget) {
+        int wide = 0;
+        for (final String button : widget.rows()) {
+            wide += button.length() + 3;
+        }
+        return wide;
     }
 
     private static int tallOf(final UiWindowPayload.Widget widget) {
@@ -338,6 +348,14 @@ public final class SigmaTextWindows {
             case "ListBox", "LogView" -> this.lines(s, widget, r, focused, widget.rows());
             case "Table" -> this.table(s, widget, r, focused);
             case "TreeView" -> this.tree(s, widget, r, focused);
+            // A tool bar on a screen of letters: each button its words between brackets, its picture left out.
+            case "ToolBar" -> {
+                final StringBuilder bar = new StringBuilder();
+                for (final String button : widget.rows()) {
+                    bar.append('[').append(button).append("] ");
+                }
+                s.put(r.x(), r.y(), clip(bar.toString(), r.w()), ink, face);
+            }
             default -> {
                 // A row or a column is only where its widgets are.
             }
@@ -417,7 +435,8 @@ public final class SigmaTextWindows {
         final int first = this.scrolledTo(widget, widget.rows().size(), shown);
         for (int i = 0; i < shown && first + i < widget.rows().size(); i++) {
             final boolean picked = first + i == widget.number(4) - 1;
-            final String[] cells = widget.rows().get(first + i).split("\t", -1);
+            // A text screen has no pictures: a row given an item shows its own cells alone.
+            final String[] cells = UiWidgets.cellsOf(widget.rows().get(first + i));
             int x = r.x() + 1;
             for (int c = 0; c < widths.length; c++) {
                 final int ground = TextScreen.cga(picked ? PICKED : FACE);
@@ -435,7 +454,7 @@ public final class SigmaTextWindows {
         for (int c = 0; c < columns; c++) {
             wants[c] = (c < widget.details().size() ? widget.details().get(c).length() : 0) + 2;
             for (int r = 0; r < Math.min(widget.rows().size(), 64); r++) {
-                final String[] cells = widget.rows().get(r).split("\t", -1);
+                final String[] cells = UiWidgets.cellsOf(widget.rows().get(r));
                 wants[c] = Math.max(wants[c], (c < cells.length ? cells[c].length() : 0) + 2);
             }
             total += wants[c];
@@ -722,6 +741,18 @@ public final class SigmaTextWindows {
                     return;
                 }
                 at += menu.length() + 3;
+            }
+            return;
+        }
+        if ("ToolBar".equals(hit.kind())) {
+            int at = r.x();
+            for (int i = 0; i < hit.rows().size(); i++) {
+                final int wide = hit.row(i).length() + 2;
+                if (column >= at && column < at + wide) {
+                    this.send(window, "pick", hit.id(), "", i + 1);
+                    return;
+                }
+                at += wide + 1;
             }
             return;
         }

@@ -10,6 +10,8 @@ covers: [jscore:space_persistor]
 
 Um carregador de chunks: mantém uma área ao redor dele carregada e trabalhando enquanto ninguém está perto, para que uma pedreira distante, uma estação ou uma nave deixada em órbita continue.
 
+![Persistor Espacial](item:jscore:space_persistor)
+
 ## Para que serve
 
 Manter máquinas trabalhando longe de você, até onde quiser alcançar, dentro do número de chunks que pode manter e do orçamento do servidor.

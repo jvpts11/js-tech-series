@@ -17,6 +17,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * The package managers of each family, one command per manager, over the network Mirror.
@@ -55,6 +56,9 @@ final class PackageCommands {
         private final PackageManagerKind kind;
         /* The word it is typed as: the manager's own, or one of OpenBSD's three tools, which share the one manager. */
         private final String name;
+
+        /* The Data Compressor as it is asked for: by its package's name or by its command's. */
+        private static final Set<String> DATA_COMPRESSOR = Set.of("data_compressor", "datacomp");
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.package.summary",
                 "install and remove packages from the network mirror");
@@ -368,6 +372,9 @@ final class PackageCommands {
                 ctx.out().error(usageLine());
                 return;
             }
+            if (kind == PackageManagerKind.PKG_ADD && fromDisc(ctx, pkg)) {
+                return;
+            }
             final ICliPackages.Installing result = ctx.computer().packageInstall(pkg, ask);
             if (result.tool() != null) {
                 // A manager that builds what it installs holds the terminal from here until the build is over.
@@ -385,9 +392,36 @@ final class PackageCommands {
             }
             if (result.ok()) {
                 done(ctx, result.message());
+                // The Data Compressor acts on bay drives alone, which a server with none never gives it.
+                if (DATA_COMPRESSOR.contains(pkg.toLowerCase(Locale.ROOT))
+                        && DatacompCommand.bayDrives(ctx.computer()) == 0) {
+                    ctx.out().styled(DatacompCommand.INSTALLED_NO_BAYS.with(ctx.computer().hostname()),
+                            CliStyle.WARN);
+                }
             } else {
                 ctx.out().error(refusal(result.message()));
             }
+        }
+
+        /*
+         * pkg_add reads a package from a disc as well as from the Mirror, as it reads from any place it is given: a
+         * path names the package on a disc in a drive, and a name the Mirror does not serve is looked for on one. True
+         * when it was taken from a disc; otherwise the Mirror is asked, and says what it says.
+         */
+        private static boolean fromDisc(final CliContext ctx, final String typed) {
+            final String file = typed.substring(typed.lastIndexOf('/') + 1);
+            final String name = file.endsWith(".tgz") ? file.substring(0, file.length() - ".tgz".length()) : file;
+            final boolean path = typed.indexOf('/') >= 0;
+            if (!path && ctx.computer().mirrorReachable() && ctx.computer().packagesAvailable().stream()
+                    .anyMatch(p -> p.name().equalsIgnoreCase(name))) {
+                return false;
+            }
+            final ICliComputer.OpResult result = ctx.computer().install(name);
+            if (!result.ok() && !path) {
+                return false;
+            }
+            ctx.out().styled(result.message(), result.ok() ? CliStyle.OK : CliStyle.ERROR);
+            return true;
         }
 
         private void remove(final CliContext ctx, final String pkg) {
@@ -425,16 +459,14 @@ final class PackageCommands {
             }
         }
 
+        /* What the machine has, read from the machine, so it is listed off the network as well. */
         private void installed(final CliContext ctx) {
-            boolean any = false;
-            for (final ICliComputer.PackageInfo p : ctx.computer().packagesAvailable()) {
-                if (p.installed()) {
-                    any = true;
-                    ctx.out().row(p.name(), p.description());
-                }
+            final List<ICliComputer.PackageInfo> installed = ctx.computer().packagesInstalled();
+            for (final ICliComputer.PackageInfo p : installed) {
+                ctx.out().row(p.name(), p.description());
             }
-            if (!any) {
-                ctx.out().dim(ctx.computer().mirrorReachable() ? NONE_INSTALLED : NO_MIRROR);
+            if (installed.isEmpty()) {
+                ctx.out().dim(NONE_INSTALLED);
             }
         }
     }

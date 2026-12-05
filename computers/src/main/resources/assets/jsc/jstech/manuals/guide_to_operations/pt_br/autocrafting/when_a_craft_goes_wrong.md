@@ -12,7 +12,7 @@ Table: Antes de uma fabricação começar
 | --- | --- | --- |
 | Nenhuma fabricação começa. | Uma fabricação só começa enquanto o Mainframe estiver rodando e tiver um sistema operacional. | Ligue o Mainframe e instale o sistema operacional dele. |
 | O texto "nada na rede sabe fabricar", seguido do item. | Nenhum padrão na rede fabrica o item. | Adicione uma bancada, máquina ou padrão de várias etapas para ele ([](jsc:patterns)). |
-| O texto "nenhum computador de fabricação estava livre para fabricar", seguido do item. | Nenhum Computador de Fabricação está ligado com um Cartão de Fabricação, ou todos estão ocupados. | Ligue um Computador de Fabricação, dê a ele um Cartão de Fabricação, ou espere até que um fique livre. |
+| O texto "nenhum computador de fabricação estava livre para fabricar", seguido do item. | Nenhum Computador de Fabricação está ligado com uma Placa de Fabricação, ou todos estão ocupados. | Ligue um Computador de Fabricação, dê a ele uma Placa de Fabricação, ou espere até que um fique livre. |
 | A receita não aparece no plano. | A receita está na ROM de um Computador de Fabricação que não está rodando. | Ligue esse Computador de Fabricação. |
 
 ## Enquanto uma fabricação roda
@@ -56,10 +56,11 @@ Table: Interfaces e cabos
 
 | O que você vê | O que significa | A solução |
 | --- | --- | --- |
-| A tela diz "Comandada por nenhum Computador de Fabricação". | A interface não está em um cabo que um Computador de Fabricação comande, ou os cartões comandam menos interfaces do que o cabo alcança. | Coloque-a em um cabo que um Computador de Fabricação comande, ligue o computador, ou dê ao computador outro cartão. |
+| A tela diz "Comandada por nenhum Computador de Fabricação". | A interface não está em um cabo que um Computador de Fabricação comande, ou as placas comandam menos interfaces do que o cabo alcança. | Coloque-a em um cabo que um Computador de Fabricação comande, ligue o computador, ou dê ao computador outra placa. |
 | A tela diz "nenhum roteador do cabo aceita: este padrão não pode correr". | Nenhum roteador no cabo da interface aceita uma das entradas. | Coloque um Roteador de Entrada de Fabricação nesse cabo, com um filtro que aceite a entrada ([](jsc:input_routers_and_receiving_buses)). |
+| A tela diz "Nenhum Computador de Fabricação neste cabo de fabricação: nada a comanda." | Nenhum Computador de Fabricação encosta no cabo de fabricação em que a interface está. | Passe o cabo de fabricação de modo que ele encoste em um Computador de Fabricação. |
 
-As outras mensagens dos roteadores e dos barramentos estão listadas em [](jsc:input_routers_and_receiving_buses).
+As outras mensagens dos roteadores e dos barramentos estão listadas em [](jsc:input_routers_and_receiving_buses). As caixas vermelhas na própria janela de uma interface, e como você corrige cada uma, estão em [](jsc:crafting_interfaces).
 
 ## Limites do planejador
 
@@ -68,7 +69,7 @@ O planejador para em 16 níveis de receitas, e corta uma receita que depende de 
 ## Se algo der errado
 
 > [!PROBLEM] Uma fabricação nem começa.
-> Verifique se o Mainframe está rodando com um sistema operacional, e se um Computador de Fabricação está ligado com um cartão.
+> Verifique se o Mainframe está rodando com um sistema operacional, e se um Computador de Fabricação está ligado com uma placa.
 
 > [!PROBLEM] Uma fabricação produz menos do que você pediu.
 > A fabricação terminou como parcial. Peça o restante depois que os itens que faltam estiverem no armazenamento.

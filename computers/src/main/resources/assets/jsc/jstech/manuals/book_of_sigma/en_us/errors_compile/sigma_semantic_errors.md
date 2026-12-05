@@ -96,12 +96,27 @@ Table: Overrides, abstract and modifiers
 | `S3018` | '<type>' says it is a '<kind>' but does not have '<member>' | The type says it implements something but misses one of its members. Write the missing member. |
 | `S3051` | '<name>' cannot be written with <modifier> | The modifier does not fit this kind of member. Remove it. |
 
-Table: The entry point and the subset
+Table: The entry point, and what is Sigma#'s
 
 | Code | Message | What it means and the fix |
 | --- | --- | --- |
 | `S3017` | a program needs exactly one place to start, either a class that implements IScript or a class with a static Main, and this one has <count> | The program has no place to start, or more than one. Keep exactly one class that implements IScript or has a static Main. |
 | `S3052` | Sigma has no <feature>; <alternative> | A Sigma file uses a feature only Sigma# has. Write the file in Sigma#, or use the alternative the message names. |
+
+Table: Sigma's functions and structs
+
+| Code | Message | What it means and the fix |
+| --- | --- | --- |
+| `S3201` | '<name>' is an array with no length: write it in the brackets, or give it a value that says it | An array is declared with empty brackets and nothing that gives its length. Write the length, as int values[16];. |
+| `S3202` | '<word>' is Σ#, not Σ: <alternative> | A Sigma file uses a word of Sigma#, such as class, string or new. Use what the message names instead. |
+| `S3203` | this is the old Σ, written with classes: rename the file to .sgs and build it with sgsc, as Σ# | The file was written in the Sigma of before, which is Sigma# now. Rename it to end in .sgs, and build it with sgsc. |
+| `S3204` | there is no library called '<name>': use standard, kernel, create, ae2, refined or cc | A use line names a library there is none of. Use one of the names the message lists. |
+| `S3205` | expected a function, a variable, a struct, an enum, a typedef or use, but found <token> | Something stands at the top of the file that is none of those. Put statements inside a function. |
+| `S3206` | '<name>' holds an array, so it lives in memory: declare an array of it, or get one from calloc | A struct that holds an array is used as a value on its own. Declare an array of it, or get memory for it from calloc. |
+| `S3207` | <file> is a Σ file; Σ# is built from Σ# alone: build it with scc | A .sg file was handed to the Sigma# compiler. Build it with scc. |
+| `S3208` | bus_items fills an array of a struct with a char array called name and an int or a long called amount | The struct handed to bus_items lacks one of those fields. Give it both. |
+| `S3209` | '<name>' is an array inside its struct: give its elements values, or copy text in with strcpy | An array is given a value with =. Copy text into it with strcpy, or set its elements one by one. |
+| `S3210` | a program starts at one main, or at on_init and on_tick in one file, and this one has <count> | A Sigma program has no main, or more than one. Keep one main, or write on_init and on_tick in one file. |
 
 Table: Printf formats
 

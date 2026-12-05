@@ -26,6 +26,10 @@ Table: The Mining Panel's tabs
 | Blocks | The blocks the pool found, and who found each. |
 | Settings | Only at the pool's own server: its name, its fee, its owner's address, who may join, and the miners asking to. |
 
+The Mining Panel is a desktop program of the Transition on, which you install on any computer of the network as you install any program ([](jsc:programs)).
+
+On the Settings tab, Who may join is either "Any miner on the network" or "Miners I accept". With the second, each miner that asks to join waits in the list under "Asking to join": pick one, and press Accept or Refuse.
+
 ## If something goes wrong
 
 > [!PROBLEM] A miner says its pool is not on the network.
@@ -33,5 +37,8 @@ Table: The Mining Panel's tabs
 
 > [!PROBLEM] A miner says it waits for the owner.
 > The pool takes only the miners its owner accepts. The owner accepts it in the Settings tab, at the pool's own server.
+
+> [!PROBLEM] The Mining Panel says "No Mining Pool on this network".
+> No server of the network runs the pool. Install the Mining Pool on a server in one of the network's racks.
 
 > [!SEE] jsc:mining, jsc:network_services

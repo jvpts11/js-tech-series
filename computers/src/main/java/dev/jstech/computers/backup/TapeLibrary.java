@@ -177,21 +177,59 @@ public final class TapeLibrary {
         return used;
     }
 
-    /** The slot of the first tape with {@code size} items of room after what is written on it, or -1 for none. */
-    public int tapeWithRoom(final long size) {
+    /** The room left on tape {@code n} for one more backup, in items: none once it keeps all the backups it may. */
+    public long roomOn(final int n) {
+        return tape(n).isEmpty() || contents(n).spots().size() >= TapeContents.MOST_SPOTS ? 0L
+                : Math.max(0L, format().capacityItems() - contents(n).used());
+    }
+
+    /** The room left on all its tapes together, which a backup spanning them may fill. */
+    public long room() {
+        long room = 0L;
         for (int n = 0; n < slots(); n++) {
-            if (!tape(n).isEmpty() && contents(n).spots().size() < TapeContents.MOST_SPOTS
-                    && format().capacityItems() - contents(n).used() >= size) {
+            room += roomOn(n);
+        }
+        return room;
+    }
+
+    /** The slot of the first tape with any room left, where the next part of a backup goes; -1 for none. */
+    public int tapeWithAnyRoom() {
+        for (int n = 0; n < slots(); n++) {
+            if (roomOn(n) > 0L) {
                 return n;
             }
         }
         return -1;
     }
 
+    /** How many tapes a backup of {@code size} items takes, filling each one's room in turn; 0 when they cannot. */
+    public int partsFor(final long size) {
+        long left = size;
+        int parts = 0;
+        for (int n = 0; n < slots() && left > 0L; n++) {
+            final long room = roomOn(n);
+            if (room > 0L) {
+                left -= room;
+                parts++;
+            }
+        }
+        return left > 0L ? 0 : parts;
+    }
+
     /** The slot of the tape holding {@code backup}, or -1 when none of its tapes does. */
     public int tapeHolding(final UUID backup) {
         for (int n = 0; n < slots(); n++) {
             if (!tape(n).isEmpty() && contents(n).spotOf(backup) != null) {
+                return n;
+            }
+        }
+        return -1;
+    }
+
+    /** The slot of the tape holding part {@code part} of {@code backup}, or -1 when none of its tapes does. */
+    public int tapeHolding(final UUID backup, final int part) {
+        for (int n = 0; n < slots(); n++) {
+            if (!tape(n).isEmpty() && contents(n).spotOf(backup, part) != null) {
                 return n;
             }
         }

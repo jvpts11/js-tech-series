@@ -19,23 +19,20 @@ Table: The five words
 What is switched off and what is ignored belongs to the running program, and is saved with it when the world is put away. Both start clean each time the program starts.
 
 ```sg Odd.sg
-namespace Tools;
+use standard;
 
-class Odd
-{
-    static void Main()
+int main(void) {
+    int count = 1;
+    ignore count;
+    count = 99;
+    remember count;
+    abstainfrom loud;
     {
-        int count = 1;
-        ignore count;
-        count = 99;
-        remember count;
-        abstainfrom loud;
-        {
-        loud:
-            printf("never printed\n");
-        }
-        printf("%d\n", count);
+    loud:
+        printf("never printed\n");
     }
+    printf("%d\n", count);
+    return 0;
 }
 ```
 

@@ -63,6 +63,10 @@ public final class PlayerScreenPayloads {
             return;
         }
         final MachinePrograms programs = machine.programs();
+        // A kernel the player wrote reads every key at its port, and its tty hands the lines on itself.
+        if (programs.deliverKernelKey(machine.systemRun(), payload.sent())) {
+            return;
+        }
         final int focus = machine.systemRun().focus();
         if (focus == MachinePrograms.SYSTEM_PID || programs.byId(focus) == null) {
             programs.deliverSystemInput(payload.sent());

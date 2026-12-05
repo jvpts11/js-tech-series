@@ -358,9 +358,16 @@ public final class QosLook implements IMobileLook {
             new SettingRow("alerts", MobileTexts.say(MobileTexts.ALERTS_ROW), "", MobileTap.open(MobileApp.ALERTS)),
             new SettingRow("settings", MobileTexts.say(MobileTexts.BATTERY_WORD), MobileParts.say(
                     MobileTexts.PERCENT.with(f.battery())), null)});
+        final float storageTop = y;
         y = group(c, y, new SettingRow[] {
-            new SettingRow("store", MobileTexts.say(MobileTexts.STORE), "", MobileTap.STORE),
-            new SettingRow("gallery", MobileTexts.say(MobileTexts.STORAGE), MobileParts.storage(model), null)});
+            new SettingRow("gallery", MobileTexts.say(MobileTexts.STORAGE), MobileParts.storage(model), null),
+            new SettingRow("store", MobileTexts.say(MobileTexts.STORE), "", MobileTap.STORE)});
+        // Under the storage, the bar of how much of it is taken, as the Settings of the real one has.
+        final float barTop = storageTop + 11;
+        final float share = model.totalStorageMb() <= 0 ? 0F
+                : Math.min(1F, (float) model.system().footprintMb() / model.totalStorageMb());
+        c.rect(19, barTop, w - 28, 2, k.rowLine());
+        c.rect(19, barTop, Math.max(1F, (w - 28) * share), 2, k.storeBlue());
         c.text(MobileTexts.say(MobileTexts.ABOUT_CAPS), 6, y, k.aboutWords(), MobileCanvas.SMALL);
         y += 9;
         final String[][] about = {
@@ -445,7 +452,9 @@ public final class QosLook implements IMobileLook {
             final SettingRow row = rows[n];
             icon(c, row.glyph(), 4, y + 2, 11);
             c.text(row.name(), 19, y + 4, k.black(), MobileCanvas.SMALL);
-            c.text(c.fit(row.value(), w / 2, MobileCanvas.SMALL), w - 9, y + 4, k.grey(), MobileCanvas.SMALL,
+            // The value has what the label leaves of the row, so it is shortened rather than drawn under the label.
+            final float room = w - 9 - (19 + c.width(row.name(), MobileCanvas.SMALL) + 6);
+            c.text(c.fit(row.value(), room, MobileCanvas.SMALL), w - 9, y + 4, k.grey(), MobileCanvas.SMALL,
                     Align.RIGHT, false);
             c.glyph(MobileArt.CHEVRON, w - 6, y + 5, k.chevron(), 1);
             if (n < rows.length - 1) {

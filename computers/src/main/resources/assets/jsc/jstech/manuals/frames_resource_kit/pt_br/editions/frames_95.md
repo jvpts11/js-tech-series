@@ -28,6 +28,8 @@ O Frames 95 é cooperativo. Cada programa mantém o processador até abrir mão 
 
 O instalador é um assistente cinza, com uma imagem em um dos lados, que passa por essas páginas em ordem.
 
+A janela de arquivos dele mostra o Meu computador como uma janela de ícones grandes, um para cada unidade, com o espaço livre e a capacidade da unidade que você escolhe na barra de status. A janela de Propriedades do sistema dele tem quatro abas ([](jsc:file_explorer), [](jsc:system_properties)).
+
 O Frames 95 chama o programa de ajuda de Ajuda. A janela dele se chama "Tópicos da Ajuda: Ajuda do Frames" e tem três abas: Conteúdo, Índice e Localizar. Um tópico abre em uma janela chamada "Ajuda do Frames".
 
 Nesta edição o Gerenciador de Dispositivos se chama Sistema, e fica dentro da caixa de diálogo Sistema. O Gerenciador de Tarefas dele é uma caixa Fechar Programa.

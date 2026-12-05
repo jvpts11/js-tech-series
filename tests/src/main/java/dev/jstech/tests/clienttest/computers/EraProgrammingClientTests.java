@@ -79,12 +79,11 @@ public final class EraProgrammingClientTests {
     private static final int STONE = 32;
 
     /* The programs, each on one line, the way they are typed. */
-    private static final String SIGMA_BROKEN = "using Standard.*; namespace Lamp; class Lamp { static void Main() {"
-            + " Redstone.Named(\"Gate\").Out(15) } }";
-    private static final String SIGMA_LAMP = "using Standard.*; namespace Lamp; class Lamp { static void Main() {"
-            + " Redstone.Named(\"Gate\").Out(15); printf(\"lit\\n\"); } }";
-    private static final String SIGMA_BEAT = "using Standard.*; namespace Beat; class Beat : Script {"
-            + " public override void OnTick() { } }";
+    private static final String SIGMA_BROKEN = "use standard; int main(void) { Redstone.Named(\"Gate\").Out(15)"
+            + " return 0; }";
+    private static final String SIGMA_LAMP = "use standard; int main(void) { Redstone.Named(\"Gate\").Out(15);"
+            + " printf(\"lit\\n\"); return 0; }";
+    private static final String SIGMA_BEAT = "void on_tick(void) { }";
     private static final String SHARP_BROKEN = "using System.Machine.*; namespace Lamp; class Lamp {"
             + " static void Main() { Redstone.Named(\"Gate\").Out(15) } }";
     private static final String SHARP_LAMP = "using System.Machine.*; using System.IO.*; namespace Lamp; class Lamp {"

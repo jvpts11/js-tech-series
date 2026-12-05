@@ -90,6 +90,11 @@ final class SettingsStorage {
             settings.defaultApps().forEach(apps::putString);
             s.put("DefaultApps", apps);
         }
+        if (!settings.driveLetters().isEmpty()) {
+            final CompoundTag letters = new CompoundTag();
+            settings.driveLetters().forEach(letters::putString);
+            s.put("DriveLetters", letters);
+        }
         if (!settings.variables().isEmpty()) {
             final CompoundTag named = new CompoundTag();
             settings.variables().forEach(named::putString);
@@ -159,6 +164,7 @@ final class SettingsStorage {
         settings.putPartitions(blocks);
         settings.setThemePreset(s.getString("Theme"));
         settings.putDefaultApps(texts(s.getCompound("DefaultApps")));
+        settings.putDriveLetters(texts(s.getCompound("DriveLetters")));
         settings.putVariables(texts(s.getCompound("Variables")));
     }
 

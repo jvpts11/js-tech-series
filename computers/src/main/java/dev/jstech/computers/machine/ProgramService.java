@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.machine;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
@@ -245,8 +244,9 @@ public final class ProgramService {
      * The machine a program's number is on: this one when no host is named, or the one of the network the name picks
      * out. Null when that one is not on the network any more, or cannot run programs at all.
      *
-     * <p>A server in a rack is asked after only by its own programs: from another machine, its rack would answer for
-     * whichever server its switch is turned to, which need not be the one named.
+     * <p>A server in a rack is reached through its rack, which answers for the server it shows, as a program started
+     * there from elsewhere is started on it: what that program prints, whether it runs and how it ended are asked of
+     * the same machine it was started on.
      */
     @Nullable
     private IOsHost machineFor(final String host) {
@@ -256,6 +256,6 @@ public final class ProgramService {
         final ServerCliComputer remote = this.remotes.find(host);
         // Another machine is reached only while it runs and lets programs from elsewhere in, as any remote call is.
         return remote != null && remote.running() && remote.remoteAllowed()
-                && remote.machine() instanceof AbstractComputerBlockEntity there ? there : null;
+                && remote.machine() instanceof IOsHost there ? there : null;
     }
 }

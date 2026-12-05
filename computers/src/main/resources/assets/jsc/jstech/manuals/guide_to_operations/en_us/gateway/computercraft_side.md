@@ -6,7 +6,7 @@ order: 164
 
 On its front, the Gateway joins a ComputerCraft wired network. A ComputerCraft computer sees it as a peripheral of the type jsc_gateway. Its name is jsc_gateway_ followed by the Gateway's name, with each dash turned into an underscore: gateway-1 becomes jsc_gateway_gateway_1.
 
-A ComputerCraft computer finds the Gateway only when the Gateway is on its wire. Put a networking cable or a wired modem against the Gateway's front. Without CC: Tweaked there is no ComputerCraft side at all.
+A ComputerCraft computer finds the Gateway only when the Gateway is on its wire, or when the computer stands against the Gateway's front. Put a networking cable or a wired modem against the Gateway's front. Its other five faces show ComputerCraft no peripheral. Without CC: Tweaked there is no ComputerCraft side at all.
 
 > [!DEFINE] Budget
 > The share of each game tick that the Gateway's calls take from the programs of its host, in percent.
@@ -52,6 +52,6 @@ The advancement Talking to the Neighbours is earned when a program hears a Compu
 > The method name is not one of the peripheral's methods. Check the spelling against [](jsc:computercraft_peripheral).
 
 > [!PROBLEM] A ComputerCraft computer cannot see the Gateway.
-> The Gateway is not on its wire. Put a networking cable or a wired modem against its front.
+> The Gateway is not on its wire. Put a networking cable or a wired modem against its front, or stand the computer against its front. A cable on any other face does not reach it.
 
 > [!SEE] jsc:gateway_manager, jsc:computercraft_peripheral

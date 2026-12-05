@@ -10,6 +10,8 @@ covers: [jscore:antimatter_trap]
 
 Uma armadilha de Penning: o campo de um ímã e eletrodos num vácuo frio que mantêm a antimatéria longe de qualquer parede, como o CERN guarda o seu anti-hidrogênio.
 
+![Armadilha de Antimatéria](item:jscore:antimatter_trap)
+
 ## Para que serve
 
 Guardar antimatéria, que se aniquila com qualquer matéria que toca e por isso não cabe em nenhum outro recipiente.

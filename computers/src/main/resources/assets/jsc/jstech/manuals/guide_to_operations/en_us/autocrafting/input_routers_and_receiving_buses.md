@@ -7,11 +7,17 @@ icon: jsc:crafting_input_router
 
 A Crafting Input Router sits on the cable that leaves a Crafting Interface, against one input face of a machine that has several. Its tooltip reads "On the cable that leaves a Crafting Interface, against one input face of a machine with several".
 
+To place a router, hold it and right-click the interface's own cable on the face against the machine's input, or right-click that face of the machine. Right-click a placed router or bus to open its window.
+
 The interface sends each input of a pattern through the router chosen for it. A router moves nothing on its own: the interface feeds through it, and the interface measures and accounts for every item.
 
 Each router has a filter, set the same way as the filters of the buses ([](jsc:buses)). The filter takes an item, or a tag, and the screen asks for "item, or #tag". A tag looks like "c:ores".
 
 The default router for an input is the one whose filter takes it. The screen says "Chosen in the interface", so you can choose a different router in the interface.
+
+A router with nothing in its filter takes anything. When several such routers stand on one cable, the interface sends an input through one against a face of the machine that takes that kind of input, as a liquid cannot go in through an item inlet.
+
+To choose a router by hand, open the interface's window, and on its CONFIGURE tab click a pattern. Then click the router beside one of its inputs to step to the next router on the cable, and right-click it to go back to the one its filter picks. Each input then reads "chosen by hand", "its filter takes it" or "it takes anything" ([](jsc:crafting_interfaces)).
 
 Table: What the interface says about a router
 
@@ -39,6 +45,14 @@ Table: The tie texts of a bus
 | by hand | You tied the bus to the interface yourself. |
 | TIE TO INTERFACE | The button that ties the bus to an interface by hand. |
 
+To tie a bus by hand:
+
+1. Right-click the bus to open its window.
+2. Press the TIE TO INTERFACE... button, and a list of the interfaces on its crafting cable opens under the button.
+3. Click an interface to tie the bus to it, and its box reads "[x]". Click it again to untie it.
+
+A bus you untie from every interface ties itself again. Tied to several interfaces, the bus credits what arrives to them in the order it arrives.
+
 While a job of its interfaces runs, what comes out of the machine is credited to that job, up to what the job fed in. What was in the machine before the job began stays there while the job runs. A fluid or a chemical that no pattern lists stays in the machine as its buffer. While none of its interfaces is at work, the bus sends whatever comes out of the machine to the network, as an Import Bus does: an ore you put in the machine by hand comes out crushed and goes to the network.
 
 Table: The statuses on a bus
@@ -61,6 +75,9 @@ The routers and the buses are cable parts, so they mount on the crafting cable. 
 
 > [!PROBLEM] The screen says that an input is routed here, but the filter does not take it.
 > Change the filter so that it takes that input, or pick another router.
+
+> [!PROBLEM] An input goes in through the wrong face of the machine.
+> A router with an empty filter takes anything. Give each router a filter that takes only the inputs of its face, or choose the router by hand in the interface.
 
 > [!PROBLEM] The bus says "on no network".
 > Put the bus on the crafting cable of a network, next to an interface.

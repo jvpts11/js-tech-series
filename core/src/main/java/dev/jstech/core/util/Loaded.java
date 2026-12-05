@@ -11,6 +11,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,10 +35,32 @@ public final class Loaded {
     private Loaded() {
     }
 
-    /** The block entity at {@code pos}, or null when there is none or its chunk is not loaded now. */
+    /**
+     * The block entity at {@code pos}, or null when there is none or its chunk is not loaded now. On the server it is
+     * read from the loaded chunk itself: the game's own read asks for the chunk as if it might have to load it, which
+     * leaves a ticket on it for the next tick to clear, and a few machines reading round the world each tick left
+     * thousands.
+     */
     @Nullable
     public static BlockEntity blockEntity(final Level level, final BlockPos pos) {
+        if (level instanceof ServerLevel server) {
+            final LevelChunk chunk = serverChunk(server, pos);
+            return chunk == null ? null : chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
+        }
         return at(level, pos) ? level.getBlockEntity(pos) : null;
+    }
+
+    /**
+     * The block at {@code pos}, or null when its chunk is not loaded now; read on the server from the loaded chunk
+     * itself, leaving no ticket on it (see {@link #blockEntity}).
+     */
+    @Nullable
+    public static BlockState blockState(final Level level, final BlockPos pos) {
+        if (level instanceof ServerLevel server) {
+            final LevelChunk chunk = serverChunk(server, pos);
+            return chunk == null ? null : chunk.getBlockState(pos);
+        }
+        return at(level, pos) ? level.getBlockState(pos) : null;
     }
 
     /**
@@ -65,5 +89,15 @@ public final class Loaded {
             }
         }
         return true;
+    }
+
+    /**
+     * The chunk holding {@code pos} when it is loaded now, to read without leaving a ticket on it; null outside the
+     * world's height, when it is not loaded, or off the server's thread.
+     */
+    @Nullable
+    public static LevelChunk serverChunk(final ServerLevel level, final BlockPos pos) {
+        return level.isOutsideBuildHeight(pos) ? null
+                : level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
     }
 }

@@ -6,6 +6,10 @@ order: 455
 
 With Create installed, J's Computers has blocks for it, and your program reaches four of them: Rotation for a Rotational Interface, Scanner for a Rotational Scanner, Train for a train a Station Monitor watches, and Uplink for a Logistics Uplink. The blocks themselves are explained in [](jsc:create).
 
+They live in the namespace External.Create, so a file that uses them starts with `using External.Create.*;`. `Create.Present` says whether Create is installed in this world: ask it first, because reaching for a block of a mod that is not there stops the program.
+
+Rotation, Scanner, Train and Uplink used to be in System. They moved to External.Create, so a program written before that needs the `using` line of its namespace added.
+
 A Rotational Interface, a Rotational Scanner and a Station Monitor are linked to the machine by cable, as a Redstone Interface is. A Logistics Uplink belongs to the whole network. Each is found by the name typed into its window, ignoring capitals.
 
 > [!DEFINE] su
@@ -77,8 +81,11 @@ An interface with no name of its own answers to Rotational Interface, a scanner 
 > [!PROBLEM] The program stops and says no block with that name is linked to this machine.
 > Link the block to the machine with cable, and check its name in its window. A train must be watched by one of this machine's Station Monitors, and an uplink must be on this machine's network.
 
+> [!PROBLEM] The program stops and says Create is not installed in this world.
+> Ask `Create.Present` before reaching for the blocks, and leave them alone when it is false.
+
 > [!PROBLEM] Named gives null.
-> Create is not installed, or no block of the machine has that name. Check the name in the block's window.
+> No block of the machine has that name. Check the name in the block's window.
 
 > [!PROBLEM] Uplink.Order gives false.
 > The uplink has no Packager with a Stock Link against it, the order asks for none of the item, or the item is not one Create's logistics network can send.

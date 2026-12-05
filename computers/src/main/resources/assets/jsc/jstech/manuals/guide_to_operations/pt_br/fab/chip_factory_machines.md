@@ -16,4 +16,65 @@ Um chip de uma era mais nova dá mais trabalho no mesmo tempo, então o Gravador
 {"caption": "O tamanho de cada máquina, a sua etapa e o seu consumo", "heads": ["Máquina", "Tamanho", "Etapa", "Consumo base"], "rows": [[{"words": "Gravador a Plasma"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Implantador de Íons"}, {"words": "3 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 4000, "unit": "W"}], [{"words": "Câmara de Deposição"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 3000, "unit": "W"}], [{"words": "Linha de Encapsulamento"}, {"words": "3 × 2 × 2"}, {"amount": 20, "unit": "s"}, {"amount": 2000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/plasma_etcher
+caption: O Gravador a Plasma, montado
+height: 160
+```
+
+```multiblock
+id: jsc:chain/ion_implanter
+caption: O Implantador de Íons, montado
+height: 160
+```
+
+```multiblock
+id: jsc:chain/deposition_chamber
+caption: A Câmara de Deposição, montada
+height: 160
+```
+
+```multiblock
+id: jsc:chain/packaging_line
+caption: A Linha de Encapsulamento, montada
+height: 160
+```
+
+## Um chip, passo a passo
+
+Siga um chip de memória Vintage pela cadeia: um wafer de silício é exposto na Estação de Litografia Vintage, e depois gravado, dopado, ligado e encapsulado.
+
+```recipes
+type: jsc:vintage_lithography
+making: jsc:exposed_wafer_memory_vintage
+```
+
+```recipes
+type: jsc:plasma_etcher
+making: jsc:etched_wafer_memory_vintage
+```
+
+```recipes
+type: jsc:ion_implanter
+making: jsc:doped_wafer_memory_vintage
+```
+
+```recipes
+type: jsc:deposition_chamber
+making: jsc:finished_wafer_memory_vintage
+```
+
+```recipes
+type: jsc:packaging_line
+making: jsc:memory_chip_vintage
+```
+
+## Classes de chip
+
+A Linha de Encapsulamento também testa os dies de um wafer pronto e os separa numa fileira de sete caixas sob a sua janela: os chips comuns e as classes A a F, como uma fábrica classifica os seus dies. Um wafer dá tantos chips comuns quanto antes, e outros tantos de cada classe que o seu chip tem, de 2 a 6 classes, então nenhum modelo custa mais wafers.
+
+Cada modelo de uma família leva a sua própria classe do chip que o faz: o die para um processador ou uma placa de vídeo, a memória para um disco ou um módulo, o controlador para o resto. Assim o lote de um modelo maior nunca faz um menor: alimentada com os nove chips de memória de um NVMe 8T, a linha de Eletrônica Advanced chegou a fazer um 4T. Um modelo que não cabe em nenhum outro fica com o chip comum, e um chip comum serve a toda peça que só precisa do chip.
+
+Um chip de classe diz a sua classe no nome, "Chip de Memória (Advanced, Classe A)", e na dica, e leva um pingo de tinta no canto do encapsulamento na cor da sua classe. O visualizador de receitas lista as classes à parte, e as páginas da Linha de Encapsulamento dele mostram as caixas.
+
 > [!SEE] jsc:building_chain_machines, jsc:lithography_stations

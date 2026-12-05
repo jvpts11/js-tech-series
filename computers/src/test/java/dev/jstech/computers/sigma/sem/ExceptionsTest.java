@@ -269,10 +269,11 @@ class ExceptionsTest {
                 + "class Tool { static void Main() { try { } finally { } throw null; } }")), AsmProgram.DEFAULT_ISA,
                 LanguageLevel.SIGMA_SHARP, 2);
         assertEquals(2, older.lines().stream().filter(line -> line.contains("S2014")).count(), older.lines()::toString);
+        // The new Σ says a function failed with what it gives back: its reader refuses try where it is written.
         final SigmaCompiler.Result sigma = SigmaCompiler.compile(List.of(new SourceFile("tool.sg",
-                "namespace Tests; class Tool { static void Main() { try { } finally { } } }")),
-                AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA);
-        assertEquals(1, sigma.lines().stream().filter(line -> line.contains("S3052")).count(), sigma.lines()::toString);
+                "int main(void) { try { } finally { } return 0; }")), AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA);
+        assertTrue(sigma.lines().stream().anyMatch(line -> line.contains("S3202") && line.contains("try")),
+                sigma.lines()::toString);
     }
 
     /** What the language's spec charges for a throw, and for each call it leaves. */

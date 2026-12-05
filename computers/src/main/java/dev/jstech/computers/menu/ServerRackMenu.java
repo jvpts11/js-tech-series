@@ -29,6 +29,7 @@ import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RackThermals;
 import dev.jstech.computers.rack.RaidMode;
+import dev.jstech.computers.rack.ServerConsoles;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -43,7 +44,6 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -434,8 +434,7 @@ public class ServerRackMenu extends CoreMenu {
      * missing choice only means the first disk with a system answers, which is what the firmware does too.
      */
     private int preferredBootDisk(final int topRow) {
-        final CompoundTag console = serverInBay(topRow).get(ComputingComponents.SERVER_CONSOLE.get());
-        return console != null && console.contains("BootDiskSlot") ? console.getInt("BootDiskSlot") : -1;
+        return ServerConsoles.bootDisk(serverInBay(topRow));
     }
 
     /** A row's server slot: hidden while the unit mounted above takes its row, which leaves it nothing to hold. */
@@ -449,6 +448,15 @@ public class ServerRackMenu extends CoreMenu {
         public boolean isActive() {
             final int top = unitTopOf(getSlotIndex());
             return hasItem() || top < 0 || top == getSlotIndex();
+        }
+
+        /*
+         * A bay takes one unit. The handler's own answer is found by emptying the bay and putting its unit back, which
+         * here takes a running server out and in again, its session lost, on any click that only asked.
+         */
+        @Override
+        public int getMaxStackSize(final ItemStack stack) {
+            return 1;
         }
     }
 

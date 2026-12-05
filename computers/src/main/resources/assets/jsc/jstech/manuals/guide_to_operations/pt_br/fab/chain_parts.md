@@ -3,6 +3,7 @@ section: fab
 order: 36
 icon: jsc:memory_chip_vintage
 covers_family: jsc:chain_parts
+shows: [jsc:mask_plate, jsc:ceramic_package, jsc:memory_chip_vintage, jsc:etched_board_vintage]
 ---
 # As peças da cadeia
 
@@ -22,5 +23,7 @@ Table: As peças da cadeia
 | Placa gravada | uma para cada era |
 
 Os lasers dos drives de CD, DVD e Blu-ray chegam nas eras dos seus drives, e cada tela na era em que o seu tipo de monitor aparece pela primeira vez numa mesa.
+
+Os chips vêm em classes: a Linha de Encapsulamento separa os dies de um wafer em chips comuns e classes A a F, e cada modelo de uma família leva a sua própria classe do chip que o faz, o die de um processador, a memória de um disco ou um controlador. Uma peça que pede "Classe B" leva essa classe e nenhuma outra ([](jsc:chip_factory_machines)).
 
 > [!SEE] jsc:electronics_workbench

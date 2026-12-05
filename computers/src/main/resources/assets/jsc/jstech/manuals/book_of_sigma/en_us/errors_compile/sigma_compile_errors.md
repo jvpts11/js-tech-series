@@ -22,7 +22,7 @@ Table: The two language levels
 
 | Level | Mark | Source file ends in | What it has |
 | --- | --- | --- | --- |
-| Sigma | Σ | `sg` | The smaller subset, which the oldest machines take. |
+| Sigma | Σ | `sg` | The smaller language, written in functions and structs, which the oldest machines take. |
 | Sigma# | Σ# | `sgs` | Everything the language has. |
 
 The compiler builds a program for the oldest instruction set that runs every instruction the program uses. If you ask for a newer instruction set, the compiler keeps your choice.

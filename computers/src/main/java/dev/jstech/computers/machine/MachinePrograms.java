@@ -11,7 +11,9 @@ import com.mojang.logging.LogUtils;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.IsaFit;
+import dev.jstech.computers.os.EraMemory;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.sigma.SigmaVersions;
 import dev.jstech.computers.vm.program.IProgramParent;
@@ -26,6 +28,7 @@ import dev.jstech.computers.api.language.ExecutionBalance;
 import dev.jstech.computers.api.language.ILanguageProcess;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.LongText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -249,6 +252,16 @@ public final class MachinePrograms {
     }
 
     /**
+     * What a running program holds of its machine's memory besides its heap: its code, its stack and the kernel's books
+     * on it, as a real process holds, by the machine's era; nothing on the earliest machines, whose systems ran a
+     * program in what memory there was. A program started over and over (a fork bomb) fills the memory with it, which a
+     * Frames machine goes down for and a Unix kernel ends processes for.
+     */
+    public static int processMb(@Nullable final Era era) {
+        return era != null && era.isAtLeast(HardwareEra.TRANSITION) ? EraMemory.scaled(1, era) : 0;
+    }
+
+    /**
      * Whether a machine runs files with that extension: its own listings, the files a language runs, and the source
      * of a language that only compiles, which the machine compiles on the way in.
      */
@@ -321,7 +334,9 @@ public final class MachinePrograms {
                          final ProgramPriority priority) {
         final int dot = name.lastIndexOf('.');
         final String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
-        final boolean listing = MachineListing.claims(extension);
+        // A built program (an .exe, an .app, or a Unix's bare name) is the listing under the name its system runs.
+        final boolean listing = MachineListing.claims(extension)
+                || MachineListing.mayBeBuilt(extension) && MachineListing.isListing(binary);
         final IProgrammingLanguage runner = listing ? null : JsComputersApi.languages().runnerOf(extension);
         final IProgrammingLanguage compiler = listing || runner != null ? null : compilerOnly(extension);
         if (!listing && runner == null && compiler == null) {
@@ -427,6 +442,30 @@ public final class MachinePrograms {
     public boolean deliverSystemInput(final InputSent sent) {
         final SigmaProgram system = this.system();
         return system != null && system.deliverInput(sent);
+    }
+
+    /**
+     * Hands a key from the monitor to a kernel the player wrote: its codes, down and up, put at its keyboard's port
+     * one after another, each followed by the kernel's {@code OnKey}. False when the system is no such kernel, so the
+     * key goes the way a system written with ISystem takes it.
+     */
+    public boolean deliverKernelKey(final SystemRun run, final InputSent sent) {
+        final SigmaProgram system = this.system();
+        if (system == null || !system.answers(KernelHooks.ON_KEY, 0)) {
+            return false;
+        }
+        for (final int code : KernelHooks.codesOf(sent)) {
+            if (run.pushKey(code)) {
+                system.deliverKey();
+            }
+        }
+        return true;
+    }
+
+    /** Whether the system running here is a kernel the player wrote in the new Σ. */
+    public boolean runsKernel() {
+        final SigmaProgram system = this.system();
+        return system != null && system.answers(KernelHooks.ON_SLICE, 1);
     }
 
     /**

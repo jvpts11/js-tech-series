@@ -186,9 +186,10 @@ class OperatorsAndIndexersTest {
         final SigmaCompiler.Result older = SigmaCompiler.compile(List.of(new SourceFile("Tool.sgs", PRELUDE + source)),
                 AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA_SHARP, 2);
         assertEquals(3, older.lines().stream().filter(line -> line.contains("S3057")).count(), older.lines()::toString);
+        // Operators and indexers belong to classes, which the new Σ has none of: such a file is told to become Σ#.
         final SigmaCompiler.Result sigma = SigmaCompiler.compile(List.of(new SourceFile("tool.sg",
                 "namespace Tests;\n" + source)), AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA);
-        assertEquals(3, sigma.lines().stream().filter(line -> line.contains("S3052")).count(), sigma.lines()::toString);
+        assertEquals(1, sigma.lines().stream().filter(line -> line.contains("S3203")).count(), sigma.lines()::toString);
     }
 
     private static List<String> errors(final String source) {

@@ -20,7 +20,9 @@ Table: The lane of each line
 | Crafting | Right |
 | Peripheral | Middle left |
 
-You can dye a wire. Use a dye on the wire you are looking at, and that wire takes its colour. The sixteen colours of the game are all there.
+You can dye a wire. Use a dye on the wire you are looking at, and that wire takes its colour. The sixteen colours of the game are all there. Each dyeing uses up one dye, and the other wires of the block keep their own colours.
+
+A wire keeps its colour until you take it out. Break it out of its block, and the cable comes back to you bare: lay it again, and it is a wire with no colour.
 
 Two wires of one line and era join when their colours agree: the same colour, or either of them with no colour. So an uncoloured wire joins every colour, and two wires of different colours stop at each other. Wires of different lines or eras never join, whatever their colour.
 

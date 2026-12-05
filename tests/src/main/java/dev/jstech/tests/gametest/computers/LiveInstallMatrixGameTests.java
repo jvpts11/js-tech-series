@@ -16,12 +16,12 @@ import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.operation.payload.program.TerminalTools;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.program.install.MakeOpts;
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.EraKit;
@@ -320,9 +320,8 @@ public final class LiveInstallMatrixGameTests {
             failures.add(config + ": the machine is called "
                     + (machine.console() == null ? "nothing" : machine.console().computerName()));
         }
-        final FilesystemContents disk = machine.diskInSlot(config.disks == Disks.TWO ? 1 : 0)
-                .get(ComputingComponents.FILESYSTEM.get());
-        final String table = disk == null || disk.files().get("/etc/fstab") == null ? ""
+        final FilesystemContents disk = DiskFiles.of(machine.diskInSlot(config.disks == Disks.TWO ? 1 : 0));
+        final String table = disk.files().get("/etc/fstab") == null ? ""
                 : disk.files().get("/etc/fstab").content();
         if (!table.contains(config.distro == LiveInstallState.Distro.ARCH ? "# /dev/" + dev + "2" : "UUID=")) {
             failures.add(config + ": the filesystem table on the disk is " + table);

@@ -27,6 +27,13 @@ The printer prints the film in a page's time and puts it in its output, a Blank 
 id: jsc:command/mc_net/litho
 ```
 
+Blank Film is made at the Vintage Electronics Workbench:
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:blank_film
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The program says no Lithography Station is linked to this computer.

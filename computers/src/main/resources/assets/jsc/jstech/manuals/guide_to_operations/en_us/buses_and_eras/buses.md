@@ -2,6 +2,7 @@
 section: buses_and_eras
 order: 124
 icon: jsc:import_bus
+shows: [jsc:import_bus, jsc:export_bus]
 covers_family: jsc:buses
 ---
 # Buses
@@ -45,6 +46,8 @@ If you point at the chest or the machine instead, the bus looks for a cable behi
 
 A bus mounts only on an access or a backbone cable of its own era or of an earlier one ([](jsc:data_cables), [](jsc:eras)). On any other cable it does not fit. A face that already holds a part, or that a wire crosses, takes no bus, and nothing happens.
 
+To take a bus off, sneak and use a wrench on it, such as the Basic Wrench. The bus comes back into your inventory, and the cable stays.
+
 ## When a bus moves
 
 A bus moves only when every requirement in this table holds. Check them in the bus's window when a bus stays still.
@@ -63,6 +66,35 @@ Table: What a bus needs before it moves
 > A rule a bus checks before it moves, such as a stock count or an hour of the day.
 
 A bus that has moved something in the last 60 ticks, which is 3 seconds, shows a busy model on its cable, and that model blinks.
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_import_bus
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_import_bus
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_import_bus
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:import_bus
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_import_bus
+```
 
 ## If something goes wrong
 

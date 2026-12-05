@@ -8,6 +8,8 @@ covers_family: jsc:crafting_cards
 
 A Placa de Fabricação é a peça que permite a um Computador de Fabricação fabricar. Você a coloca em um slot de expansão do computador. Sem placa, o computador não fabrica nada ([](jsc:crafting_computers)).
 
+Para colocar uma placa, clique com o botão direito no Computador de Fabricação para abrir a tela de montagem dele, e ponha a placa em um slot de expansão ([](jsc:assembly_screen)). Cada placa puxa energia da fonte de alimentação do computador, como mostra a tabela das placas de expansão ([](jsc:expansion_cards)).
+
 Uma placa define o quanto o computador pode fazer. Ela comanda certo número de Interfaces de Fabricação e guarda certo número de receitas de bancada na própria memória. As receitas ficam na placa, então vão com ela para outro computador.
 
 > [!DEFINE] ROM
@@ -58,7 +60,7 @@ Você carrega uma receita de bancada com o botão Carregar do Pattern Studio ou 
 ## Se algo der errado
 
 > [!PROBLEM] O Computador de Fabricação não fabrica nada.
-> Ele não tem uma Placa de Fabricação, ou ela está desligada. Coloque uma placa nele e ligue-a.
+> Ele não tem uma Placa de Fabricação, ou ele está desligado. Coloque uma placa nele e ligue-o.
 
 > [!PROBLEM] Uma receita de bancada não está mais no computador.
 > A placa que a guardava foi para outro computador junto com a receita. Pegue a placa de volta, ou carregue a receita de novo.

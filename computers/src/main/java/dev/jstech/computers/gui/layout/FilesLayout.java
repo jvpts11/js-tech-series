@@ -62,15 +62,22 @@ public final class FilesLayout {
     /** A command on the ribbon's body, two stacked in a column, and the caption under its group. */
     public static final int RIBBON_BUTTON_H = 10;
     public static final int RIBBON_CAPTION_H = 8;
+    /** The menu bar of the file managers that have one, over the toolbar, and their own address row under it. */
+    public static final int MENU_H = 11;
+    public static final int ADDRESS_ROW_H = 14;
 
     /**
-     * The bar a file manager wears besides its toolbar: none, Frames 7's command bar under it, or Frames 10's ribbon
-     * tabs above it. What it adds above the toolbar and under it moves everything below.
+     * The bar a file manager wears besides its toolbar: none, Frames 7's command bar under it, Frames 10's ribbon
+     * tabs above it, or a menu bar above it with an address row of its own under it. What it adds above the toolbar
+     * and under it moves everything below.
      */
     public enum Bar {
         NONE(0, 0),
         COMMAND(0, COMMAND_H),
-        RIBBON(RIBBON_TABS_H, 0);
+        RIBBON(RIBBON_TABS_H, 0),
+        MENU(MENU_H, ADDRESS_ROW_H),
+        /** A menu bar over the toolbar alone, the toolbar carrying the path as Nemo's does. */
+        MENU_ONLY(MENU_H, 0);
 
         private final int above;
         private final int below;
@@ -100,6 +107,11 @@ public final class FilesLayout {
     /** The command bar's buttons' top, under the toolbar's rule. */
     public static int commandY(final Bar bar) {
         return toolY(bar) + TOOL_H + 1 + (COMMAND_H - 1 - COMMAND_BUTTON_H) / 2;
+    }
+
+    /** The address row's top, under the toolbar's rule, on a file manager with a menu bar. */
+    public static int addressRowY(final Bar bar) {
+        return toolY(bar) + TOOL_H + 1;
     }
 
     /** The ribbon's body, dropped down under its tabs over the toolbar and whatever is below. */
@@ -265,6 +277,12 @@ public final class FilesLayout {
         final GuiLayout l = new GuiLayout(width, height);
         if (bar == Bar.RIBBON) {
             l.box("ribbon-tabs", 0, 0, width, RIBBON_TABS_H);
+        }
+        if (bar == Bar.MENU || bar == Bar.MENU_ONLY) {
+            l.box("menu", 0, 0, width, MENU_H);
+        }
+        if (bar == Bar.MENU) {
+            l.box("address-row", 0, addressRowY(bar), width, ADDRESS_ROW_H - 1);
         }
         for (int i = 0; i < 3; i++) {
             l.box("nav" + i, navX(i), navY(bar), NAV_W, NAV_H);

@@ -1,6 +1,7 @@
 ---
 section: clusters
 order: 62
+shows: [jsc:supercomputer_rack, jsc:supercomputer_node]
 ---
 # Supercomputers
 
@@ -26,7 +27,7 @@ Table: Integra Phi co-processors
 | Integra Phi 7290 | 1 to 4 | 72 cores at 1.5 GHz | 270 W |
 | Integra Phi 9000 | 1 to 6 | 96 cores at 1.8 GHz | 300 W |
 
-A Phi's tooltip gives its slots as "Supercomputer slots 1-2" for the Integra Phi 5100. The nodes are counted across the racks on the run, from the top down, and the first six nodes are the rated slots, numbered 1 to 6.
+A Phi's tooltip gives its slots as "Supercomputer slots 1-2" for the Integra Phi 5100. The nodes are counted across the racks on the run, from the top down, and the first six nodes are the rated slots, numbered 1 to 6. The interface takes the racks in the order it finds them along the cable, the nearest first.
 
 Each slot gives parallel crafts: slot 1 gives 8 crafts, slot 2 gives 16 crafts, doubling up to slot 6 with 256 crafts. Together the six slots give up to 504 parallel crafts. Each slot shows its state:
 
@@ -39,7 +40,34 @@ Table: What a slot shows
 | BAY OFF | The node's bay is switched off. |
 | NO NODE | No node sits in that slot. |
 
-The supercomputer is ONLINE when its interface is on a network and at least one slot runs crafts. A slot runs crafts when its node holds a Phi that fits, it is assembled, and its bay is on. An operation can hold several slots, as many as are free, and the Mainframe shows the crafts in use out of the total.
+The supercomputer is ONLINE when its interface is on a network and at least one slot runs crafts. A slot runs crafts when its node holds a Phi that fits, it is assembled, and its bay is on. An operation can hold several slots, as many as are free, and the Mainframe shows the crafts in use out of the total. You read each slot's state, and whether the supercomputer is ONLINE, on the Supercomputers tab of the Cluster Manager ([](jsc:cluster_manager)).
+
+## Building a supercomputer
+
+A Supercomputer Rack is the same cabinet as a Server Rack, two blocks wide, three tall and two deep, and you place it and mount its nodes the same way ([](jsc:server_racks)). It seats only Supercomputer Nodes, of its own era or an earlier one. A node takes 2 rack units, so one rack holds four nodes.
+
+To build a node, hold it and use it: its Server Assembly opens, where you put in its parts. A Supercomputer Node has room for two expansion cards, its Phi and a graphics card, and the Advanced Supercomputer Node for four, its Phi and three graphics cards.
+
+The rack's back takes only the fabric cable of its era or an earlier one: no data cable and no Peripheral Cable. Your supercomputer meets the network through its HBW Interface alone. Like a Server Rack, the cabinet draws energy for the nodes in its powered bays, each through its own power supply ([](jsc:power_supplies)).
+
+1. Place your Supercomputer Racks, and mount assembled nodes in them, each with a Phi.
+2. Lay one run of high compute cable that touches every rack at its back, and join that run to an HBW Interface ([](jsc:hbw_interface)).
+3. Join the interface to your network's backbone.
+4. Check that each node's bay is on, then open the Cluster Manager to see the slots.
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:supercomputer_rack
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_supercomputer_rack
+```
 
 ## If something goes wrong
 
@@ -51,5 +79,8 @@ The supercomputer is ONLINE when its interface is on a network and at least one 
 
 > [!PROBLEM] A node past six adds nothing.
 > Only the first six nodes count, in rack order from the top. Put the ones you want first.
+
+> [!PROBLEM] A Supercomputer Rack will not join the backbone.
+> It takes only the high compute cable. Join it to an HBW Interface with that cable, and the interface to the backbone ([](jsc:hbw_interface)).
 
 > [!SEE] jsc:server_racks, jsc:hbw_interface

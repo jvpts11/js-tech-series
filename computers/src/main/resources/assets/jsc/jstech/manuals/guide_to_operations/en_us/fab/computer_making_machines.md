@@ -18,6 +18,28 @@ It takes one thing to write onto at a time: a computer with its parts, a loose m
 {"caption": "Each machine's size, its step and its draw", "heads": ["Machine", "Size", "Step", "Draw"], "rows": [[{"words": "Prebuilder"}, {"words": "3 × 3 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}], [{"words": "Preinstaller"}, {"words": "2 × 2 × 2"}, {"amount": 10, "unit": "s"}, {"amount": 1000, "unit": "W"}]]}
 ```
 
+```multiblock
+id: jsc:chain/prebuilder
+caption: The Prebuilder, built
+height: 160
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:prebuilder_terminal
+```
+
+```multiblock
+id: jsc:chain/preinstaller
+caption: The Preinstaller, built
+height: 160
+```
+
+```recipes
+type: minecraft:crafting
+making: jsc:preinstaller_terminal
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The Prebuilder builds nothing and names a part.

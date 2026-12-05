@@ -6,6 +6,10 @@ order: 454
 
 A Gateway links the network to ComputerCraft computers on the wire. A program can list those computers and their peripherals, call a method of a peripheral, switch a computer on, off or reboot it, and send it a message. The block is explained in [](jsc:network_gateway).
 
+Gateway and its records live in the namespace External.ComputerCraft, so a file that uses them starts with `using External.ComputerCraft.*;`. `ComputerCraft.Present` says whether ComputerCraft is installed in this world.
+
+The Gateway and its records used to be in System. They moved to External.ComputerCraft, so a program written before that needs the `using` line of its namespace added.
+
 Table: Gateway members
 
 | Member | What it does |

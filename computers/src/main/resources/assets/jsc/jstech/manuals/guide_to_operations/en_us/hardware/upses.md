@@ -2,6 +2,7 @@
 section: hardware
 order: 25
 icon: jsc:standard_ups
+shows: [jsc:standard_ups, jsc:rack_ups]
 covers_family: jsc:upses
 ---
 # UPSes
@@ -10,6 +11,8 @@ A UPS keeps your computers running when the power goes. The MF PowerGuard is a w
 
 > [!DEFINE] UPS
 > Uninterruptible power supply: a battery between the line and the computer, which carries the computer when the line goes.
+
+When you place it, its front faces you, so the inlet is on the face away from you and on the faces to your left and right. Your computers need no cable of their own: the UPS feeds each one through the face they share. A Mainframe counts too, standing against it with any of its blocks. A rack does not: it takes its own UPS, mounted inside it.
 
 Table: The UPSes
 
@@ -26,11 +29,42 @@ The battery lasts its joules over the draw: 480 kJ carry 800 W for ten minutes. 
 
 Above what it carries the UPS goes into bypass, and the green lamp blinks: the computers run straight from the line, and the battery protects nothing.
 
+You also hear it. Its relay clicks as the battery takes the load from the line and as it gives it back, and it beeps for as long as the battery carries your computers. The Device Manager of a computer it feeds lists it by name, with its state and its charge, and with Jade installed, looking at it shows whether it is on the line, on its battery or in bypass, and its charge ([](jsc:jade)).
+
 The red lamp asks for a new battery once the battery is near its end, down to the 10% at which the systems shut themselves down.
 
 It also stands between the computers and a line of the wrong class. A line one class too high, or a surge, does not reach them: the UPS takes nothing from it and carries them on its battery. Two classes too high, not even a UPS holds.
 
 A rack has its own UPS, the Rack UPS, which takes a rack unit ([](jsc:rack_equipment)).
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_ups
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_ups
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_ups
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:standard_ups
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_ups
+```
 
 ## If something goes wrong
 
@@ -42,5 +76,11 @@ A rack has its own UPS, the Rack UPS, which takes a rack unit ([](jsc:rack_equip
 
 > [!PROBLEM] The cable does not plug into the UPS.
 > It plugs in on the back and the sides only. Turn the UPS, or bring the cable to one of those.
+
+> [!PROBLEM] A rack standing against the UPS goes dark when the power goes.
+> A UPS feeds no rack. Mount a Rack UPS in the rack instead ([](jsc:rack_equipment)).
+
+> [!PROBLEM] The UPS beeps.
+> The line is gone or brings too little, and the battery carries your computers. Bring the line back, and it stops.
 
 > [!SEE] jsc:power_supplies, jsc:rack_equipment

@@ -31,6 +31,21 @@ Table: What each machine does at full load
 
 The rack's window shows a **drop** before its state while water cools it: blue while it gets all it asks for, amber when it is short. Point at the drop to see the watts the water takes away and the flow.
 
+## The machines' shapes
+
+The Chiller and the Cooling Tower are chain machines: you build each block by block, with its terminal at the terminal's place, as [Building a chain machine](jsc:building_chain_machines) tells you, and a Structure Projector shows you their shapes ([](jscore:structure_projector)).
+
+Table: The blocks of each machine
+
+| Machine | Size | Blocks |
+| --- | --- | --- |
+| Chiller | 3 wide, 2 deep, 2 tall | 3 Machine Casing, a Chiller Evaporator, a Chiller Condenser, a Chiller Compressor, 2 Liquid Inlets, 2 Liquid Outlets, a Power Entry and the Chiller Terminal |
+| Cooling Tower | 3 wide, 3 deep, 4 tall | 19 Machine Casing, a Cooling Tower Basin, 8 Cooling Tower Louvres, 2 Cooling Tower Fills, a Cooling Tower Fan, 2 Liquid Inlets, a Liquid Outlet, a Power Entry and the Cooling Tower Terminal |
+
+The Chiller's terminal stands at one end of the top of its front, over its Power Entry. The Cooling Tower stands in four layers: at the bottom a ring of casing round its basin, above it a ring of louvres round a fill, then the layer with its terminal in the middle of its front, its entries round a second fill, and on top a ring of casing round its fan.
+
+The CDU is placed whole, as a rack is ([](jsc:server_racks)): the block you place becomes its bottom front corner on your right, its front facing you, and it grows two blocks wide, three tall and two deep. Click it to open its window, with its tanks and the energy it holds.
+
 ## If something goes wrong
 
 > [!PROBLEM] The drop is amber.
@@ -38,5 +53,11 @@ The rack's window shows a **drop** before its state while water cools it: blue w
 
 > [!PROBLEM] The Chiller stands still with hot water in it.
 > It cools nothing without the tower's cold water to carry its heat away. Check the tower's loop and its FILL water.
+
+> [!PROBLEM] A pipe does not join a Server Rack.
+> Only a Supercomputer Rack is cooled with water. Cool a Server Rack with Cooling Units and Vent Panels ([](jsc:rack_equipment)).
+
+> [!PROBLEM] The Chiller or the Cooling Tower is not formed.
+> A block is missing or out of place. Check it against the table above, or with a Structure Projector, with the terminal at its place ([](jsc:building_chain_machines)).
 
 > [!SEE] jsc:rack_cooling_and_heat, jsc:server_racks

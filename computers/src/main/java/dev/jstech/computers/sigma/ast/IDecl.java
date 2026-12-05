@@ -44,7 +44,12 @@ public sealed interface IDecl extends INode {
         /** One of the two methods an indexer is written as, the one that reads and the one that writes. */
         INDEXER("this"),
         /** A method whose body, and whose parameters and answer, may hold pointers. */
-        UNSAFE("unsafe");
+        UNSAFE("unsafe"),
+        /**
+         * A field of a struct that is an array lying inside it, as C writes {@code char name[32]}: its type is the
+         * element's, and its initializer is the length.
+         */
+        FIXED("fixed");
 
         private final String text;
 

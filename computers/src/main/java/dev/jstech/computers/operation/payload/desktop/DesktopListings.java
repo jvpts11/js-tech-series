@@ -59,6 +59,15 @@ final class DesktopListings {
     }
 
     /**
+     * The scale the machine's desktop is drawn at: the one its settings chose, or, without its display driver (a
+     * system file of its own the player deleted), the basic one, as large as it is drawn with the fewest pixels. The
+     * desktop and the Settings window both answer with this, so a scale chosen there is the one drawn at once.
+     */
+    static int scaleOf(final IOsHost computer, final ComputerSettings settings) {
+        return computer.missingRoles().contains(SystemTree.Role.VIDEO) ? BASIC_SCALE : settings.guiScale();
+    }
+
+    /**
      * The listing for that machine.
      *
      * @param computer the machine as a system host, or null when it is not one, which gets an empty desktop
@@ -80,8 +89,7 @@ final class DesktopListings {
         final List<DiskFilesPayload.WireFile> files = desktopFiles(computer, disk);
         // What the system goes without, for files of its own the player deleted, and the programs whose file is gone.
         final Set<SystemTree.Role> missing = computer.missingRoles();
-        // Without its display driver the picture is the basic one: as large as it is drawn, the fewest pixels.
-        final int scale = missing.contains(SystemTree.Role.VIDEO) ? BASIC_SCALE : settings.guiScale();
+        final int scale = scaleOf(computer, settings);
         return new DesktopFilesPayload(files, console.desktop().wallpaper(), console.desktop().cdeStyle().encoded(),
                 console.computerName(), installedApps(computer), sourceBuilt(console), iconCells(computer, files),
                 new DesktopFilesPayload.Prefs(settings.accent(), settings.brightness(), settings.clock12h(),
@@ -132,7 +140,7 @@ final class DesktopListings {
         }
         final OsDef os = computer.installedOs();
         final String desktopDir = SystemLayout.desktopDirFor(os,
-                os == null ? null : OsRegistry.getKernel(os.kernelId()));
+                os == null ? null : OsRegistry.kernelOf(os));
         // The packet's list codec refuses more than MAX_FILES entries, so a crowded folder is clipped here
         // (folders first) instead of making the whole desktop packet fail to encode.
         for (final String dir : DiskFilesystem.listDirs(disk, desktopDir, kind)) {

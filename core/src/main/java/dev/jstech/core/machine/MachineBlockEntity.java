@@ -156,6 +156,8 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
     private @Nullable MachineShaft shaft;
     /* Its structure, for a multiblock's terminal; declared from its constructor. */
     private @Nullable MachineStructure structure;
+    /* Whether it leaves the level as its chunk unloads, rather than taken away. */
+    private boolean unloading;
     /* What each of its structure's redstone ports that read hears, by the port's place. */
     private final Map<BlockPos, Integer> portSignals = new HashMap<>();
     /* The part of a tick its place's rate of time has left it, towards its next work. */
@@ -862,7 +864,16 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
         }
         if (structure != null && level instanceof ServerLevel server) {
             structure.removed(server, worldPosition);
+            if (!unloading) {
+                structure.terminalGone(server);
+            }
         }
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        unloading = true;
     }
 
     /** Moved with a moving structure: its fields' places follow, and so does its multiblock, which stays formed. */

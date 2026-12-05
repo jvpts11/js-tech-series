@@ -6,7 +6,9 @@ order: 64
 
 When you have many Server Racks, you group them into a datacenter. A Server Router does the grouping: it splits the racks into sections.
 
-A section is the racks that one output face of a Server Router reaches, without crossing back through the router. The face joining the router to the network is its uplink, and the router detects it. Up to five sections hang off one router, one for each other face.
+A section is the racks that one output face of a Server Router reaches, without crossing back through the router. The face joining the router to the network is its uplink, and it is always the router's back, the face away from you as you place it. Up to five sections hang off one router, one for each other face.
+
+The back never holds a section, and neither does a face whose cable leads back to the Mainframe. Join each rack's back to its face's cable with the backbone cable, as on the rack's own page ([](jsc:server_racks)). A Supercomputer Rack never joins a section: it belongs to its supercomputer ([](jsc:supercomputers)).
 
 > [!DEFINE] Uplink
 > The face of a Server Router that joins it to the network.
@@ -31,5 +33,8 @@ More faces do not add budget. To manage more racks, use a second Server Router, 
 
 > [!PROBLEM] A section has racks that are unmanaged.
 > Take racks off that router, or put some on a second Server Router ([](jsc:server_router)).
+
+> [!PROBLEM] Racks on one face of the router form no section.
+> That face is the router's back, its uplink, or its cable leads back to the Mainframe. Join those racks to another face, on a cable that does not reach the Mainframe.
 
 > [!SEE] jsc:server_router, jsc:load_balancing

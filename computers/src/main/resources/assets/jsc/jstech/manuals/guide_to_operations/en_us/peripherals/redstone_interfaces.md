@@ -2,6 +2,7 @@
 section: peripherals
 order: 76
 icon: jsc:standard_redstone_interface
+shows: [jsc:standard_redstone_interface]
 covers_family: jsc:redstone_interfaces
 ---
 # Redstone Interfaces
@@ -31,6 +32,8 @@ Table: The two modes
 
 A program sets the mode and the strength. The window says which program set them last.
 
+You can set them by hand too. Click the interface to open its window, then click IN or OUT. While the interface is linked and emits, click a cell of the STRENGTH row to set the strength it emits. A setting you make clears the mark of the program that set it last. Emitting, the interface powers the block in front of its lens strongly, as a lever powers the block it stands on.
+
 Name the interface in its window, with up to 32 characters. Programs find an interface by that name, and no two interfaces of one computer can share a name.
 
 The interface has no power of its own. With no computer at the other end of its cable, its window says "Off, no power", and it reads and emits nothing. It keeps its mode and its strength until a computer is linked to it again.
@@ -42,10 +45,40 @@ Table: Part of the window
 | Part | What it shows |
 | --- | --- |
 | NAME | The name of the interface. Programs find it by this name. |
+| COMPUTER | The computer the interface is linked to, or "None". |
 | SIGNAL | Whether the interface reads or emits, with the strength. |
-| STRENGTH | The signal strength, from 0 to 15. |
-| MODE | IN or OUT. |
-| SOFTWARE | The program that last set the mode and the strength, after "Set by". |
+| STRENGTH | The signal strength, from 0 to 15, and the row of cells you click to set it while the interface emits. |
+| MODE | IN or OUT, two buttons you click. Beside them, "Set by" and the name of the program that last set the mode and the strength. |
+| SOFTWARE | The IQL statement and the Sigma call that set the interface as it stands now, as a program would write them. |
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_redstone_interface
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_redstone_interface
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_redstone_interface
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:standard_redstone_interface
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_redstone_interface
+```
 
 ## If something goes wrong
 

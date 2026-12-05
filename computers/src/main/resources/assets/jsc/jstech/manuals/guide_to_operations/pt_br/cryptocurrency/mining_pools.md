@@ -26,6 +26,10 @@ Table: As abas do Painel de Mineração
 | Blocos | Os blocos que o pool achou, e quem achou cada um. |
 | Configurações | Só no próprio servidor do pool: o nome, a taxa, o endereço do dono, quem pode entrar e os mineradores que pedem para entrar. |
 
+O Painel de Mineração é um programa de área de trabalho a partir da Transition, que você instala em qualquer computador da rede como instala qualquer programa ([](jsc:programs)).
+
+Na aba Configurações, Quem pode entrar é "Qualquer minerador da rede" ou "Mineradores que eu aceito". Com a segunda opção, cada minerador que pede para entrar espera na lista sob "Pedindo para entrar": escolha um e aperte Aceitar ou Recusar.
+
 ## Se algo der errado
 
 > [!PROBLEM] Um minerador diz que o seu pool não está na rede.
@@ -33,5 +37,8 @@ Table: As abas do Painel de Mineração
 
 > [!PROBLEM] Um minerador diz que espera o dono.
 > O pool só aceita os mineradores que o dono aprova. O dono o aprova na aba Configurações, no próprio servidor do pool.
+
+> [!PROBLEM] O Painel de Mineração diz "Nenhum Pool de Mineração nesta rede".
+> Nenhum servidor da rede roda o pool. Instale o Pool de Mineração num servidor de um dos racks da rede.
 
 > [!SEE] jsc:mining, jsc:network_services

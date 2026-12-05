@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.os.edit.CodeRuns;
 import dev.jstech.computers.os.edit.InkPalette;
@@ -94,8 +95,14 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     private final CodeWorkspace workspace;
     private OsSkin skin = OsSkin.fallback();
     private boolean folderOpen;
+    /** The program the last Run started, which the status bar names; empty before one. */
+    private String runName = "";
+    /** Where the status bar drew the file's language, which a click turns into a choice: x, y, width, height. */
+    private int[] languageSpan;
     private Side side = Side.EXPLORER;
     private boolean typingInTerminal;
+    /** Whether Ctrl+K was the last key, so the next one finishes a two-key shortcut, as Ctrl+K M does. */
+    private boolean chordStarted;
     private int tabSize = 4;
 
     private final Panel root = new Panel();
@@ -270,6 +277,18 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     /** Whether the palette is up. */
     public boolean paletteOpen() {
         return this.palette.isOpen();
+    }
+
+    /** What the palette offers, top to bottom; empty when it is not up. */
+    public List<String> paletteLabels() {
+        return this.palette.isOpen() ? this.palette.matching().stream().map(CommandPalette.Entry::label).toList()
+                : List.of();
+    }
+
+    /** The middle of the status bar's language, a click on which opens Select Language Mode; null until drawn. */
+    public int[] languagePoint() {
+        final int[] span = this.languageSpan;
+        return span == null ? null : new int[] {span[0] + span[2] / 2, span[1] + span[3] / 2};
     }
 
     /** Opens a file, as clicking it in the explorer or picking this program with "Open with" does. */
@@ -629,6 +648,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
                         this.panelTabs.selected() == PANEL_PROBLEMS ? PANEL_TERMINAL : PANEL_PROBLEMS)),
                 command(view, VsCodeTexts.EXPLORER, "", () -> this.side = Side.EXPLORER),
                 command(view, VsCodeTexts.EXTENSIONS, "", () -> this.side = Side.EXTENSIONS),
+                command(view, VsCodeTexts.SELECT_LANGUAGE, "Ctrl+K M", this::selectLanguageMode),
                 new CommandPalette.Entry(GameText.resolve(VsCodeTexts.GO_TO_FILE_ITEM), "Ctrl+P", this::goToFile),
                 new CommandPalette.Entry(GameText.resolve(VsCodeTexts.GO_TO_LINE_ITEM), "Ctrl+G", this::goToLine),
                 command(VsCodeTexts.PREFERENCES.text(), VsCodeTexts.OPEN_SETTINGS, "Ctrl+,", this::openSettings),
@@ -642,6 +662,35 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         return new CommandPalette.Entry(GameText.resolve(VsCodeTexts.COMMAND.with(category, name)), keys, action);
     }
 
+    /*
+     * Select Language Mode, as a click on the status bar's language opens it: Auto Detect, each language with the
+     * extensions it claims and the one this file's extension is configured to, then plain text.
+     */
+    private void selectLanguageMode() {
+        final CodeWorkspace.Doc doc = this.workspace.current();
+        if (doc == null) {
+            return;
+        }
+        final String path = doc.path();
+        final IProgrammingLanguage configured = CodeWorkspace.languageOf(path);
+        final int dot = path.lastIndexOf('.');
+        final String extension = dot < 0 ? "" : path.substring(dot);
+        final List<CommandPalette.Entry> entries = new ArrayList<>();
+        entries.add(new CommandPalette.Entry(GameText.resolve(VsCodeTexts.AUTO_DETECT), "",
+                () -> this.workspace.setLanguageMode(path, "")));
+        for (final IProgrammingLanguage language : JsComputersApi.languages().all()) {
+            final String claims = "." + String.join(" .", language.sourceExtensions());
+            final String detail = "(" + language.id().getPath() + ")  " + (language == configured
+                    ? GameText.resolve(VsCodeTexts.CONFIGURED.with(extension)) : claims);
+            entries.add(new CommandPalette.Entry(language.displayName(), detail,
+                    () -> this.workspace.setLanguageMode(path, language.id().toString())));
+        }
+        entries.add(new CommandPalette.Entry(GameText.resolve(VsCodeTexts.PLAIN_TEXT),
+                "(" + CodeWorkspace.PLAIN_TEXT + ")  .txt",
+                () -> this.workspace.setLanguageMode(path, CodeWorkspace.PLAIN_TEXT)));
+        this.palette.open(entries, "");
+    }
+
     private void openPalette() {
         this.palette.open(commands(), ">");
     }
@@ -652,6 +701,13 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     private static String recentName(final String entry) {
         return shortName(entry.endsWith(FOLDER_MARK) ? entry.substring(0, entry.length() - FOLDER_MARK.length())
                 : entry);
+    }
+
+    /* A key that only changes another, which a two-key shortcut waits through. */
+    private static boolean modifierKey(final int key) {
+        return key == GLFW.GLFW_KEY_LEFT_CONTROL || key == GLFW.GLFW_KEY_RIGHT_CONTROL
+                || key == GLFW.GLFW_KEY_LEFT_SHIFT || key == GLFW.GLFW_KEY_RIGHT_SHIFT
+                || key == GLFW.GLFW_KEY_LEFT_ALT || key == GLFW.GLFW_KEY_RIGHT_ALT;
     }
 
     /* A recent folder is kept with a slash after it, so a folder named with a dot opens as the folder it is. */
@@ -797,12 +853,34 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     }
 
     private void runFile() {
+        if (this.folderOpen) {
+            runFolder();
+            return;
+        }
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc == null || LanguageLevel.ofSource(doc.path()) == null) {
             return;
         }
         buildFile();
         enqueue("sigma run " + outputFor(doc.path()), true);
+    }
+
+    /*
+     * Run with a folder open: the folder is the program, built the way the machine builds one, into its bin, and
+     * started once it built.
+     */
+    private void runFolder() {
+        for (final CodeWorkspace.Doc each : this.workspace.docs()) {
+            if (each.dirty()) {
+                this.workspace.setCurrent(this.workspace.docs().indexOf(each));
+                this.workspace.save();
+            }
+        }
+        final String folder = this.workspace.folder();
+        this.runName = shortName(folder);
+        focusTerminal();
+        this.terminal.say(GameText.resolve(VsCodeTexts.RUN_LINE.with(this.runName)), CliStyle.ACCENT);
+        enqueue("sigma build \"\\" + folder.replace('/', '\\') + "\" --start", false);
     }
 
     /**
@@ -863,21 +941,22 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             return;
         }
         /*
-         * A folder builds all of its sources into one program. One written wholly in the smaller language is
-         * built by that language's compiler and so held to it; with a single Σ# source among them the full
-         * compiler builds the lot, since everything Σ has is Σ# as well.
+         * A folder builds its sources of one language into one program, by that language's own compiler: Σ by scc
+         * and Σ# by sgsc. The language is the open file's, or the first source's when the open file is none.
          */
-        final StringBuilder sources = new StringBuilder();
-        LanguageLevel level = null;
+        final CodeWorkspace.Doc open = this.workspace.current();
+        LanguageLevel level = open == null ? null : LanguageLevel.ofSource(open.path());
         for (final DiskFilesPayload.WireFile file : files) {
-            final LanguageLevel written = LanguageLevel.ofSource(file.path());
-            if (written != null) {
-                sources.append(' ').append(file.path());
-                level = level == null || written.full() ? written : level;
-            }
+            level = level == null ? LanguageLevel.ofSource(file.path()) : level;
         }
         if (level == null) {
             return;
+        }
+        final StringBuilder sources = new StringBuilder();
+        for (final DiskFilesPayload.WireFile file : files) {
+            if (LanguageLevel.ofSource(file.path()) == level) {
+                sources.append(' ').append(file.path());
+            }
         }
         final StringBuilder line = new StringBuilder(level.compiler()).append(sources);
         final String folder = this.workspace.folder();
@@ -1254,13 +1333,18 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
                             final int width, final CodeWorkspace.Doc doc) {
         this.skin.statusBar(g, x, y, width, STATUS_H);
         final String where = this.folderOpen ? "[+] " + shortName(this.workspace.folder())
+                + (this.runName.isEmpty() ? "" : "   " + GameText.resolve(VsCodeTexts.RUN_STATUS.with(this.runName)))
                 : GameText.resolve(VsCodeTexts.NO_FOLDER);
         Draw.text(g, font, where, x + 3, y + 1, this.skin.dim());
         int right = x + width - 3;
         final IProgrammingLanguage language = this.workspace.language();
-        if (language != null) {
-            right -= font.width(language.displayName());
-            Draw.text(g, font, language.displayName(), right, y + 1, this.skin.dim());
+        this.languageSpan = null;
+        if (doc != null) {
+            // The language is a button: a click on it picks the language the file is read in.
+            final String named = language != null ? language.displayName() : GameText.resolve(VsCodeTexts.PLAIN_TEXT);
+            right -= font.width(named);
+            Draw.text(g, font, named, right, y + 1, this.skin.dim());
+            this.languageSpan = new int[] {right, y, font.width(named), STATUS_H};
             right -= 8;
         }
         if (doc != null) {
@@ -1328,6 +1412,12 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             return;
         }
         this.completions.close();
+        final int[] span = this.languageSpan;
+        if (span != null && mouseX >= span[0] && mouseX < span[0] + span[2] && mouseY >= span[1]
+                && mouseY < span[1] + span[3]) {
+            selectLanguageMode();
+            return;
+        }
         // The rail.
         if (mouseX >= this.root.x() && mouseX < this.root.x() + RAIL_W && mouseY >= this.root.y() + MenuBar.HEIGHT) {
             final int slot = (int) ((mouseY - (this.root.y() + MenuBar.HEIGHT + 3)) / 13);
@@ -1450,6 +1540,18 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             return this.palette.keyPressed(key, scanCode, modifiers);
         }
         if (this.menuBar.keyPressed(key, scanCode, modifiers)) {
+            return true;
+        }
+        if (this.chordStarted && !modifierKey(key)) {
+            // The key after Ctrl+K finishes the shortcut; any other than M ends it with nothing done.
+            this.chordStarted = false;
+            if (key == GLFW.GLFW_KEY_M) {
+                selectLanguageMode();
+            }
+            return true;
+        }
+        if (ctrl && !shift && key == GLFW.GLFW_KEY_K) {
+            this.chordStarted = true;
             return true;
         }
         if (ctrl && shift && key == GLFW.GLFW_KEY_P) {

@@ -32,7 +32,7 @@ Qualquer outra coisa que sai da máquina é uma saída inesperada. Ela vai para 
 
 Uma entrada pode ser marcada como estimada quando a sua quantidade veio de um medidor que mede por tick, e não do autor do padrão. O Pattern Studio então mostra "por execução (estimada)" depois da quantidade, e a receita continua rodando.
 
-Uma entrada também pode durar várias execuções. A ferramenta de uma receita, como a máscara de uma Lithography Station, é uma delas: um padrão feito da receita a mantém na máquina em todas as execuções. Dê Shift-clique em qualquer entrada e escolha "Uma dura quantas execuções": com 8, a célula passa a mostrar "/8" no canto de cima, à esquerda, como uma saída mostra a sua chance. Uma entrada assim é mantida na máquina. Enquanto um trabalho roda, a Crafting Interface só põe mais quando a máquina tem menos do que a quantidade, então uma posta à mão também é usada. Quando a rede planeja uma fabricação, conta uma a cada oito execuções em todas as etapas que a usam.
+Uma entrada também pode durar várias execuções. A ferramenta de uma receita, como a máscara de uma Lithography Station, é uma delas: um padrão feito da receita a mantém na máquina em todas as execuções. Dê Shift-clique em qualquer entrada e escolha "Uma dura quantas execuções": com 8 execuções, a célula passa a mostrar "/8" no canto de cima, à esquerda, como uma saída mostra a sua chance. Uma entrada assim é mantida na máquina. Enquanto um trabalho roda, a Interface de Fabricação só põe mais quando a máquina tem menos do que a quantidade, então uma posta à mão também é usada. Quando a rede planeja uma fabricação, conta uma a cada oito execuções em todas as etapas que a usam.
 
 > [!DEFINE] Entrada mantida
 > Uma entrada de um padrão de máquina que dura várias execuções: a interface a mantém na máquina e repõe quando a máquina fica sem.
@@ -49,6 +49,10 @@ Um padrão multietapas é um pipeline: uma lista ordenada de etapas, e cada etap
 Fluidos funcionam somente dentro de etapas de máquina. Um pipeline não pode conter outro pipeline, e comporta até 16 etapas.
 
 A rede calcula quanto cada etapa precisa produzir, começando pela última e voltando. Por exemplo, uma etapa que faz um bloco de ferro precisa de nove lingotes da etapa anterior, e uma etapa que faz um lingote precisa de nove pepitas da etapa anterior.
+
+## Pedir pelo nome de um padrão
+
+O nome de um padrão também é um jeito de pedi-lo. `CRAFT n PATTERN 'name'` no IQL pede o que o padrão da rede com esse nome fabrica, que é como você pede um tipo de um item quando o id dele nomeia vários. O nome vale com qualquer caixa de letras. É recusado quando nenhum padrão tem esse nome, ou quando padrões com esse nome fabricam coisas diferentes ([](jsc:iql_craft)).
 
 ## Se algo der errado
 

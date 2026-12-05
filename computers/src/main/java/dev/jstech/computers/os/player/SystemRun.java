@@ -14,7 +14,9 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,11 @@ public final class SystemRun {
     private final Map<String, Integer> started = new LinkedHashMap<>();
     /* What has been typed for a program the system handed the input to, until Enter sends it. */
     private final StringBuilder typed = new StringBuilder();
+    /* The keyboard's codes not yet read at its port, oldest first, for a kernel the player wrote. */
+    private final Deque<Integer> keys = new ArrayDeque<>();
+    /* The program whose console the tty of a kernel the player wrote shows, and how many of its lines it has shown. */
+    private int shownPid;
+    private int shownLines;
     private String logo = "";
     private String line = "";
     private int progress;
@@ -60,6 +67,8 @@ public final class SystemRun {
     public static final String OWN = "own";
     /** The longest line a program the system handed the input to is typed at once. */
     public static final int MOST_TYPED = 256;
+    /** The most keyboard codes waiting at the port; a key pressed past them is lost, as a full buffer loses it. */
+    public static final int MOST_KEYS = 64;
 
     /** Forgets everything the last run said, as a machine starting the system again does. */
     public void reset() {
@@ -67,6 +76,9 @@ public final class SystemRun {
         this.screen.clear();
         this.registered.clear();
         this.started.clear();
+        this.keys.clear();
+        this.shownPid = 0;
+        this.shownLines = 0;
         this.logo = "";
         this.line = "";
         this.progress = 0;
@@ -233,6 +245,52 @@ public final class SystemRun {
         final String line = this.typed.toString();
         this.typed.setLength(0);
         return line;
+    }
+
+    /** Takes back the last character of the line typed so far; false when the line is empty. */
+    public boolean untype() {
+        if (this.typed.isEmpty()) {
+            return false;
+        }
+        this.typed.setLength(this.typed.length() - 1);
+        return true;
+    }
+
+    /** Puts a keyboard code at the port; false when the codes waiting fill it. */
+    public boolean pushKey(final int code) {
+        if (this.keys.size() >= MOST_KEYS) {
+            return false;
+        }
+        this.keys.addLast(code);
+        return true;
+    }
+
+    /** The oldest keyboard code waiting at the port, which reading takes; 0 when none waits. */
+    public int takeKey() {
+        final Integer code = this.keys.pollFirst();
+        return code == null ? 0 : code;
+    }
+
+    /** Whether a keyboard code waits at the port. */
+    public boolean hasKey() {
+        return !this.keys.isEmpty();
+    }
+
+    /**
+     * Writes on the screen the lines the program in front printed since the tty last looked, as a terminal shows
+     * what the program at it writes; a program newly in front is shown from its first line.
+     */
+    public void showConsole(final int pid, final List<String> console) {
+        // A program newly in front, or one whose console let its oldest lines go, is read from its start.
+        if (pid != this.shownPid || console.size() < this.shownLines) {
+            this.shownPid = pid;
+            this.shownLines = 0;
+        }
+        for (int i = this.shownLines; i < console.size(); i++) {
+            this.screen.writeLine(console.get(i));
+            this.screenChanged = true;
+        }
+        this.shownLines = console.size();
     }
 
     public void save(final CompoundTag tag) {

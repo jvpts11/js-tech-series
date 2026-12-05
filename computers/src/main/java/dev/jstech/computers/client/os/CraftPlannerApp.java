@@ -86,6 +86,8 @@ import static dev.jstech.computers.client.os.CraftPlannerTexts.WHEEL_TO_SCROLL;
 public final class CraftPlannerApp implements IDesktopApp {
 
     private static final int REFRESH_FRAMES = 60;
+    /* The spaces a printed table leaves between its columns. */
+    private static final int NAME_GAP = 2;
     /* The program's id, which names it as the desktop does on what it prints. */
     private static final String PROGRAM = "jsc:craft_planner";
     /**
@@ -580,7 +582,9 @@ public final class CraftPlannerApp implements IDesktopApp {
                         figure(JsTechTheme.fmt(row.need() - row.have()), needW)));
             }
         }
-        final int first = firstColumn(stages, ingredients, lacking);
+        // The names take what the figures leave of the sheet's width, so a long one is printed whole.
+        final int first = Math.min(PrintLayout.PORTRAIT_COLUMNS - 2 * NAME_GAP - needW - haveW,
+                firstColumn(stages, ingredients, lacking));
         final List<String> lines = new ArrayList<>();
         lines.add(GameText.resolve(PRINT_TARGET.with(JsTechTheme.fmt(qty), selected.displayName().getString())));
         lines.add("");
@@ -612,7 +616,7 @@ public final class CraftPlannerApp implements IDesktopApp {
             cells.set(0, cells.getFirst() + " ".repeat(Math.max(0, first - cells.getFirst().length())));
             padded.add(cells);
         }
-        final String[] lines = PrintLayout.table(padded, false).split("\n");
+        final String[] lines = PrintLayout.table(padded, false, first).split("\n");
         final List<String> out = new ArrayList<>();
         for (int i = 0; i < lines.length; i++) {
             out.add(shaded.contains(i) ? PrintLayout.shaded(lines[i]) : lines[i]);
@@ -620,7 +624,7 @@ public final class CraftPlannerApp implements IDesktopApp {
         return out;
     }
 
-    /* The widest first cell of these tables, as wide as a printed column goes. */
+    /* The widest first cell of these tables. */
     @SafeVarargs
     private static int firstColumn(final List<List<String>>... tables) {
         int widest = 0;
@@ -629,7 +633,7 @@ public final class CraftPlannerApp implements IDesktopApp {
                 widest = Math.max(widest, row.getFirst().length());
             }
         }
-        return Math.min(widest, PrintLayout.MAX_COLUMN);
+        return widest;
     }
 
     /* A figure right-aligned in {@code width} characters. */

@@ -52,6 +52,16 @@ final class NetworkCalls {
             }
             return all;
         }, STRING);
+        onNetwork(bindings, "Stock", (net, call, target, arguments, line) -> {
+            final Values.ListValue all = new Values.ListValue();
+            for (final String item : net.types()) {
+                final Values.Obj made = new Values.Obj("StockInfo");
+                made.set("Item", item);
+                made.set("Amount", net.total(item));
+                all.items().add(made);
+            }
+            return all;
+        });
         onNetwork(bindings, "Servers", (net, call, target, arguments, line) -> {
             final Values.ListValue all = new Values.ListValue();
             for (final ICliComputer.ServerUse row : net.servers()) {

@@ -12,7 +12,9 @@ The Mirror is a Mainframe service. It needs 64 megabytes (MB) of disk and 32 MB 
 1. Turn the Mainframe on.
 2. Type mirror install on the Mainframe's terminal.
 3. Connect the other computers to the network of this Mainframe.
-4. Install a package from the Mirror with the package manager of your system.
+4. Install a package from the Mirror with the package manager of your system ([](jsc:programs)).
+
+You type the mirror command at a prompt of the Mainframe itself, on any of its systems; another computer of the network does not take it.
 
 Table: The Mirror's commands
 
@@ -39,3 +41,6 @@ You publish a package of your own with the sgpack command. Build it first with s
 
 > [!PROBLEM] this is not a package
 > Build the package with sgpack build first.
+
+> [!PROBLEM] the Mirror is already installed
+> Nothing is wrong: the Mainframe has it. Type mirror status to see whether it is serving, and turn the Mainframe on if it says the Mainframe is off.

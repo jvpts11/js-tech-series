@@ -13,6 +13,8 @@ As baias pertencem ao rack, não ao servidor. Uma unidade permanece na baia quan
 
 Uma baia de unidades aceita apenas um disco da era do rack ou de uma anterior, como os compartimentos de disco de um computador ([](jsc:disks)).
 
+Você preenche as baias na tela do rack ([](jsc:server_racks)). Os slots da frente das fileiras de uma máquina são as baias dela, abertas até onde o chassi dela fornece cabeamento a elas. Ponha um disco num deles, ou tire um, enquanto a máquina roda. Passe o ponteiro sobre uma baia vazia e ela diz o que é: "Compartimento de disco - troque um disco a quente aqui", ou "Slot de membro do array" e o modo do array quando os discos do servidor formam um array.
+
 As unidades podem se juntar em um único volume, chamado RAID. Dependendo do modo, um array RAID continua funcionando quando uma unidade se perde ([](jsc:raid_arrays)).
 
 > [!DEFINE] RAID
@@ -30,7 +32,7 @@ Table: Retirando uma unidade
 
 Em um array RAID 1 ou RAID 5, o conteúdo de uma unidade retirada passa para as unidades que permanecem, na medida em que elas têm espaço para isso.
 
-Uma reconstrução leva 20 ticks para cada 1.000 itens de capacidade do array. Nunca leva menos de 40 ticks, que são 2 segundos, nem mais de 3 minutos. Enquanto roda, o rack mostra REBUILD e uma porcentagem. O rack também marca um array como DEGRADED ou FAILED.
+Uma reconstrução leva 20 ticks para cada 1.000 itens de capacidade do array. Nunca leva menos de 40 ticks, que são 2 segundos, nem mais de 3 minutos. Enquanto roda, o rack mostra RECONSTR. e uma porcentagem. O rack também marca um array como DEGRADADO ou COM FALHA.
 
 ## Se algo der errado
 

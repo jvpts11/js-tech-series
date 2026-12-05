@@ -22,6 +22,12 @@ The two networks share their storage and their crafts.
 
 Each network sees only what the other holds of its own, so nothing is counted twice. Items and fluids cross. So do Mekanism's chemicals, its gases among them, when both sides keep them: AE2 with Applied Mekanistics, Refined Storage with its Mekanism integration.
 
+## From a program
+
+The two interface blocks are the Network Bridge that a program reaches: the ME Computational Interface for AE2, and the Refined Computational Interface for Refined Storage. The programming pages call the pair a Network Bridge, and `MeNetwork.Nearest()` and `RsNetwork.Nearest()` find the one nearest the machine ([](jsc:storage_mods_library)).
+
+A program asks the bridge for what the other network holds, and moves items between the two networks. To get what only the other mod makes, a program calls `MeNetwork.Craft` or `RsNetwork.Craft`: the other mod makes it, and it comes to your network's storage, as it does when you order it yourself. The calls live in `External.AE2` and `External.RefinedStorage`, and `MeNetwork.Present` and `RsNetwork.Present` say whether the mod is installed.
+
 > [!DEFINE] ME network
 > AE2's storage network: its drives, terminals and crafting CPUs, joined by its cables.
 

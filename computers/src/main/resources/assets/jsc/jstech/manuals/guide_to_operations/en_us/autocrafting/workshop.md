@@ -7,12 +7,25 @@ icon: jsc:crafting_table_card
 
 A Personal Computer can do more than run programs. Its Workshop program works with four personal-use cards. You put a card in the computer, and the program uses it for one kind of work: the Crafting Table Card, the Furnace Card, the Enchanting Card or the Anvil Card ([](jsc:expansion_cards)).
 
+The Workshop does not come with any system, and it runs only on a Personal Computer. Install it from its CD, or on a Linux desktop from the Mirror, on a system with windows: Frames XP or newer, or a Linux, FreeBSD or UNIX desktop ([](jsc:programs)).
+
 The Workshop has four tabs: Crafting, Furnace, Enchanting and Anvil. A tab whose card is not in the computer is dim, and it reads "no card".
 
 ## Using a card
 
-1. Put the card in the Personal Computer.
+1. Put the card in the Personal Computer: right-click the case to open its assembly screen, and place the card in an expansion slot ([](jsc:assembly_screen)).
 2. Open the Workshop, and choose the tab of that card.
+
+The stations take your own items, as the blocks do, and your inventory sits in a band under them. Closing the window gives back what you left in the grid, the enchanting slot and the anvil, as a crafting table gives back what was left on it. The Furnace tab keeps smelting while the computer is on, with the window closed too.
+
+Table: What each tab shows
+
+| Tab | What you find there |
+| --- | --- |
+| Crafting | The grid and its result, how many more your inventory is enough for, and the buttons Craft, Craft all and Clear grid. |
+| Furnace | What is smelting, how many are left and done, and the speed against a furnace. It takes no fuel: it runs on the computer. |
+| Enchanting | Your experience and the three offers. Click an offer to enchant the item. It takes no lapis. |
+| Anvil | The item and what goes with it, a Name field, and Take it to take the result. |
 
 Table: The personal-use cards
 

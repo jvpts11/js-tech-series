@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.disk;
 
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.RemovedFiles;
@@ -126,8 +127,7 @@ public final class ZfsMirrors {
             }
         }
         if (files && !store.corruptedFiles().files().isEmpty()) {
-            FilesystemContents now = volume.getOrDefault(ComputingComponents.FILESYSTEM.get(),
-                    FilesystemContents.EMPTY);
+            FilesystemContents now = DiskFiles.of(volume);
             for (final StoredFile file : new ArrayList<>(store.corruptedFiles().files().values())) {
                 // A file the system makes itself comes back by the system making it again.
                 if (!RemovedFiles.giveBack(volume, file.path())) {
@@ -136,7 +136,7 @@ public final class ZfsMirrors {
                 store.settleFile(file.path());
                 weight += file.weight(DiskFilesystem.eraOf(volume));
             }
-            volume.set(ComputingComponents.FILESYSTEM.get(), now);
+            DiskFiles.set(volume, now);
         }
         if (weight > 0L) {
             volume.set(ComputingComponents.ZFS_MEMBER.get(), member.repairedMore(weight));

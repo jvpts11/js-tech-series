@@ -37,6 +37,13 @@ Each window has a title bar in the Motif style. The button at its left opens the
 
 To install CDE, use the form for your system in [](jsc:install_a_desktop). On Debian and Ubuntu, that is apt install cde.
 
+## The File Manager
+
+CDE's File Manager has a menu bar, with File, Selected, View and Help, and no toolbar of buttons. In place of the toolbar, an iconic path shows the folders from the root to the one you are in, each as a small folder icon you can click. Under it, Current Folder: shows the path as a field you can type over. File makes a New Folder or a New File, goes Home, Up or To a path, opens a Terminal, and has Open Floppy and Open CD-ROM, which are greyed when the computer has no such drive. Selected opens, renames, copies, cuts and pastes what you picked, and Put in Trash removes it. View can Show Hidden Objects, the files that start with a dot.
+
+The File Manager starts in icons. The message line says how many items the folder has and how many are hidden, and it says how much of the disk is available. At the root, each disk appears as a folder named after the disk, such as cdrom or floppy, which is how CDE mounts them under the root.
+
+
 ## If something goes wrong
 
 > [!PROBLEM] You look for a Start menu, and there is none.

@@ -10,6 +10,10 @@ covers: [jscore:saw, jscore:microblock]
 
 Uma lâmina de ferro num cabo de madeira, a serra partilhada da série, e os microblocos que ela corta: peças de qualquer bloco inteiro, de qualquer mod.
 
+![Serra](item:jscore:saw)
+
+![Microbloco](item:jscore:microblock)
+
 ## Para que serve
 
 Construir com peças menores que um bloco e vestir cabos: várias peças, cabos e as partes neles dividem um mesmo espaço de bloco.
@@ -35,6 +39,11 @@ Table: Onde a serra fica na grade de fabricação
 ## Como conseguir
 
 Fabrique a serra com um graveto e dois lingotes de ferro em fila. Cada corte a gasta um pouco, e ela fica na grade.
+
+```recipes
+type: minecraft:crafting
+making: jscore:saw
+```
 
 ## Como usar
 

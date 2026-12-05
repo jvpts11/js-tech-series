@@ -187,6 +187,8 @@ final class DesktopState {
     private final List<DiskFilesPayload.WireFile> desktopItems = new ArrayList<>();
     /** The media in the machine's drives, as its last listing said. */
     private final List<DiskFilesPayload.WireVolume> media = new ArrayList<>();
+    /** Every volume mounted besides the system disk, which Quince's desktops show as icons. */
+    private final List<DiskFilesPayload.WireVolume> volumes = new ArrayList<>();
     /** The computer's name, synced from the server. */
     private String computerName = "";
     /** The version each installed package is at, by id path, as the machine last said. */
@@ -242,7 +244,7 @@ final class DesktopState {
         // A desktop nobody registered is drawn as the first Frames edition, as its look is.
         this.panel = chrome != null ? chrome.panelStyle() : PanelStyle.FRAMES_95;
         final OsDef os = OsRegistry.getOs(osId);
-        this.desktopDir = SystemLayout.desktopDirFor(os, os == null ? null : OsRegistry.getKernel(os.kernelId()));
+        this.desktopDir = SystemLayout.desktopDirFor(os, os == null ? null : OsRegistry.kernelOf(os));
         this.theme = DesktopTheme.forDesktop(desktopId);
         this.prefs = new DesktopPrefs(this, desktopId);
     }
@@ -625,11 +627,26 @@ final class DesktopState {
     /** Takes the removable media a listing names, which are the machine's whichever folder was listed. */
     void takeVolumes(final DiskFilesPayload payload) {
         media.clear();
+        final List<DiskFilesPayload.WireVolume> mounted = new ArrayList<>();
         for (final DiskFilesPayload.WireVolume volume : payload.volumes()) {
             if (volume.removable()) {
                 media.add(volume);
             }
+            if (!volume.key().isEmpty() && !volume.key().startsWith("net:")) {
+                mounted.add(volume);
+            }
         }
+        // Quince's desktops show every mounted volume beside the startup disk, so a change of them redraws the icons.
+        if (quince() && !mounted.equals(volumes)) {
+            volumes.clear();
+            volumes.addAll(mounted);
+            catalogue.rebuildIcons();
+        }
+    }
+
+    /** Every volume mounted besides the system disk and the network, as the machine last said. */
+    List<DiskFilesPayload.WireVolume> volumes() {
+        return volumes;
     }
 
     /** Asks the machine which media are in its drives, which a listing of its root says. */

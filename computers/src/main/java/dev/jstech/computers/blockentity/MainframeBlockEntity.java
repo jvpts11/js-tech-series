@@ -265,6 +265,8 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
              */
             be.tickBootPhases(serverLevel);
             be.tickSounds(serverLevel);
+            // Its desktop asks for its video memory as any computer's does, and tickNode is never run for it.
+            be.publishVideoMemory(serverLevel);
             OsInstallRunner.tick(be, serverLevel, be.getBlockPos());
             be.tick(serverLevel);
         }

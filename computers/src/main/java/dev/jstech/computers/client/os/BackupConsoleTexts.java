@@ -84,6 +84,8 @@ final class BackupConsoleTexts {
     static final TextKey NONE_CHOSEN = TextKey.of("jsc.backup_console.none_chosen", "none chosen");
     static final TextKey ITEMS_NOTE = TextKey.of("jsc.backup_console.items_note",
             "Items come back only when they stopped existing: lost to a failure, a virus or a DROP.");
+    static final TextKey NAME_RULE = TextKey.of("jsc.backup_console.name_rule",
+            "A job's name is one word of letters, digits and underscores, so a job on time can name it.");
     static final TextKey WHERE_HEADING = TextKey.of("jsc.backup_console.where_heading", "Where");
     static final TextKey TO_LIBRARY = TextKey.of("jsc.backup_console.to_library",
             "The Tape Library: %s (%s free)");
@@ -102,6 +104,9 @@ final class BackupConsoleTexts {
     static final TextKey ON_COLUMN = TextKey.of("jsc.backup_console.column.on", "On");
     static final TextKey SIZE_COLUMN = TextKey.of("jsc.backup_console.column.size", "Size");
     static final TextKey ON_TAPE = TextKey.of("jsc.backup_console.on_tape", "Tape Library, tape %s");
+    static final TextKey ON_TAPES = TextKey.of("jsc.backup_console.on_tapes", "Tape Library, tapes %s + %s");
+    static final TextKey TAPE_FULL = TextKey.of("jsc.backup_console.tape_full", "%s  full");
+    static final TextKey PART_OF = TextKey.of("jsc.backup_console.part_of", "%s, part %s of %s");
     static final TextKey NO_BACKUPS = TextKey.of("jsc.backup_console.no_backups", "No backups on this network yet.");
     static final TextKey IN_BACKUP = TextKey.of("jsc.backup_console.in_backup", "In this backup");
     static final TextKey IMAGE_ROW = TextKey.of("jsc.backup_console.image_row", "System image of %s: %s, %s");
@@ -137,6 +142,8 @@ final class BackupConsoleTexts {
             "The tapes in the Tape Library (%s).");
     static final TextKey DRIVE_IDLE = TextKey.of("jsc.backup_console.drive.idle", "The drive is idle.");
     static final TextKey DRIVE_BUSY = TextKey.of("jsc.backup_console.drive.busy", "Tape %s is in the drive, %s.");
+    static final TextKey SPANNING = TextKey.of("jsc.backup_console.drive.spanning",
+            "%s goes on tape %s of %s: %s of %s written on the tapes before.");
     static final TextKey IDLE = TextKey.of("jsc.backup_console.drive.state.idle", "idle");
     static final TextKey WINDING_STATE = TextKey.of("jsc.backup_console.drive.state.winding", "winding");
     static final TextKey READING = TextKey.of("jsc.backup_console.drive.state.reading", "reading");

@@ -4,13 +4,13 @@ order: 405
 ---
 # Duas linguagens, uma família
 
-Sigma e Sigma# são as duas linguagens de programação dos computadores daqui. Elas formam uma só família: tudo o que é escrito em Sigma também é um programa válido em Sigma#. Você aprende uma e consegue ler a outra.
+Sigma e Sigma# são as duas linguagens de programação dos computadores daqui. Elas formam uma só família: compartilham uma biblioteca e um runtime, e as suas listagens rodam nas mesmas máquinas. Mas são escritas de dois jeitos. O Sigma é escrito em funções: funções no topo do arquivo, structs, ponteiros e texto guardado em arrays de caracteres. O Sigma# é escrito em classes: classes, objetos, um tipo próprio para texto e a biblioteca inteira.
 
 > [!DEFINE] Sigma
-> A menor das duas linguagens de programação. Seus arquivos-fonte terminam em .sg, e seu compilador é scc.
+> A menor das duas linguagens de programação, escrita em funções e structs. Seus arquivos-fonte terminam em .sg, e seu compilador é scc.
 
 > [!DEFINE] Sigma#
-> A linguagem de programação completa, que aceita tudo o que o Sigma aceita. Seus arquivos-fonte terminam em .sgs, e seu compilador é sgsc.
+> A linguagem de programação completa, escrita em classes e objetos. Seus arquivos-fonte terminam em .sgs, e seu compilador é sgsc.
 
 Table: As duas linguagens
 
@@ -19,7 +19,7 @@ Table: As duas linguagens
 | Sigma | `scc` | `.sg` |
 | Sigma# | `sgsc` | `.sgs` |
 
-O Sigma mantém [classe](jsc:sigma_classes), struct, array, laço e chamada, e nada além disso do tipo avançado. O Sigma# acrescenta o que o Sigma deixa de fora, como threads, coleções, interfaces e genéricos. Um programa escrito em Sigma compila sem mudanças em Sigma#.
+Cada compilador compila a sua própria linguagem e nada mais: o scc recusa um arquivo .sgs, o sgsc recusa um arquivo .sg, e cada um diz qual compilador compila o arquivo. O Sigma mantém função, struct, array, ponteiro, laço e chamada. O Sigma# acrescenta as classes e o que vem com elas, como threads, coleções, interfaces e genéricos. A página [](jsc:sigma_c_programs) mostra do que é feito um programa em Sigma.
 
 Qual delas escolher? Primeiro, o seu computador decide. Um computador Vintage só comporta o compilador Sigma, então o Sigma é a sua única linguagem. Um computador Legacy ou superior comporta toda a cadeia de ferramentas, e aí o Sigma# lhe dá a biblioteca completa.
 
@@ -72,24 +72,28 @@ Table: O conjunto de instruções de cada era
 
 Quando você não escolhe um conjunto de instruções, a compilação usa o mais antigo em que a linguagem roda: IA-16 para o Sigma, e x86 para o Sigma#. Assim, um programa Sigma# compilado por padrão roda de um computador Legacy para cima, e nunca em um Vintage.
 
-O Sigma tem uma biblioteca menor que a do Sigma#. Suas classes ficam no namespace Standard, com Console, File, Math e Convert entre elas. O capítulo [](jsc:sigma_library) lista o que cada uma faz.
+O Sigma tem uma biblioteca menor que a do Sigma#, trazida com `use standard;`. Quase toda ela são funções de nomes curtos, como printf, strcpy e calloc, e o resto são os tipos da própria biblioteca, como Console e File. O capítulo [](jsc:sigma_library) lista o que cada uma faz.
 
-Table: O que o Sigma deixa de fora
+Table: As mesmas coisas nas duas linguagens
 
-| Ausente no Sigma | O que o compilador sugere escrever |
+| Em Sigma | Em Sigma# |
 | --- | --- |
-| Interfaces | Uma classe cujos métodos são virtuais, e construa sobre ela em vez disso. |
-| Records | Uma struct com os mesmos campos. |
-| Classes abstratas | Uma classe com métodos virtuais que não fazem nada, e construa sobre ela. |
-| Métodos abstratos | Dê a ele um corpo que não faz nada, e marque-o como virtual. |
-| Delegates | Chame o método pelo nome, ou guarde o objeto e chame por ele. |
-| Eventos | Guarde o objeto que precisa ser avisado, e chame um método nele. |
-| Propriedades | Um campo, ou um método que devolve o valor. |
-| Genéricos, como List<T> | Um array, ou uma classe que guarda exatamente o que você precisa. |
-| Lista | Um array, e um contador seu ao lado dele. |
-| Mapa | Dois arrays, ou um array pesquisado pela chave. |
+| `use standard;` | `using System.IO.*;` |
+| `int main(void) { ... }` | `class Tool { static void Main() { ... } }` |
+| `void on_tick(void) { ... }` | `class Tool : IScript { public void OnTick() { ... } }` |
+| `struct stock { char name[32]; int amount; };` | `class Stock { public string Name; public int Amount; }` |
+| `char name[32]; strcpy(name, "iron");` | `string name = "iron";` |
+| `struct stock *list = calloc(64, sizeof(struct stock));` | `List<Stock> list = new List<Stock>();` |
+| `typedef int (*counter)(int n);` | `delegate int Counter(int n);` |
+| `return -1;` e `last_error()` | `throw new Exception("why");` |
 
 ## Se algo der errado
+
+> [!PROBLEM] O scc diz "isto é o Σ antigo, escrito com classes: renomeie o arquivo para .sgs e compile-o com o sgsc, como Σ#".
+> O arquivo foi escrito no Sigma de antes, com namespaces e classes. Isso agora é Sigma#: renomeie o arquivo para terminar em .sgs e compile-o com o sgsc.
+
+> [!PROBLEM] O compilador diz que um arquivo é da outra linguagem, e diz qual compilador o compila.
+> Compile cada arquivo com o seu compilador: um arquivo .sg com o scc, e um arquivo .sgs com o sgsc.
 
 > [!PROBLEM] A compilação para com a mensagem "IA-16 roda apenas Σ; escreva em Σ, em um projeto Σ".
 > Escreva o programa em Sigma, em um projeto Sigma. Ou defina o alvo da plataforma como x86 ou x86-64.

@@ -55,6 +55,7 @@ Table: The words of a finished craft
 | partial | The craft made part of what it asked for. |
 | locked | Another operation held what the craft needed, so the craft timed out waiting. |
 | failed | The craft could not be made. |
+| dropped | The craft was discarded, as a craft you cancel while its plan is still being worked out is. |
 
 ## Cancelling a craft
 

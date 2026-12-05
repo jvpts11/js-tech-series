@@ -113,10 +113,18 @@ public final class PrintLayout {
      * to it and two spaces between, the first row underlined when {@code header} is set.
      */
     public static String table(final List<List<String>> rows, final boolean header) {
+        return table(rows, header, MAX_COLUMN);
+    }
+
+    /**
+     * As {@link #table(List, boolean)}, the first column allowed {@code firstMax} characters: a list of names beside a
+     * few figures gives its names the room the figures leave on the sheet.
+     */
+    public static String table(final List<List<String>> rows, final boolean header, final int firstMax) {
         final List<Integer> widths = new ArrayList<>();
         for (final List<String> row : rows) {
             for (int c = 0; c < row.size(); c++) {
-                final int w = Math.min(MAX_COLUMN, row.get(c).length());
+                final int w = Math.min(c == 0 ? firstMax : MAX_COLUMN, row.get(c).length());
                 if (c >= widths.size()) {
                     widths.add(w);
                 } else if (w > widths.get(c)) {
@@ -129,8 +137,8 @@ public final class PrintLayout {
             final List<String> row = rows.get(r);
             final StringBuilder line = new StringBuilder();
             for (int c = 0; c < row.size(); c++) {
-                final String cell = row.get(c).length() > MAX_COLUMN ? row.get(c).substring(0, MAX_COLUMN)
-                        : row.get(c);
+                final int most = c == 0 ? firstMax : MAX_COLUMN;
+                final String cell = row.get(c).length() > most ? row.get(c).substring(0, most) : row.get(c);
                 line.append(cell);
                 if (c < row.size() - 1) {
                     line.append(" ".repeat(widths.get(c) - cell.length())).append(GUTTER);

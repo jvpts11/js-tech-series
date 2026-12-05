@@ -110,12 +110,13 @@ class ExtensionMethodsTest {
                 class Tool { static void Main() { } }
                 """)), AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA_SHARP, 2);
         assertEquals(1, older.lines().stream().filter(line -> line.contains("S3057")).count(), older.lines()::toString);
+        // An extension is a method of a class, and the new Σ has none: a file written so is told to become Σ#.
         final SigmaCompiler.Result sigma = SigmaCompiler.compile(List.of(source("tool.sg", """
                 namespace Tests;
                 class Numbers { public static int Twice(this int value) { return value * 2; } }
                 class Tool { static void Main() { } }
                 """)), AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA);
-        assertEquals(1, sigma.lines().stream().filter(line -> line.contains("S3052")).count(), sigma.lines()::toString);
+        assertEquals(1, sigma.lines().stream().filter(line -> line.contains("S3203")).count(), sigma.lines()::toString);
     }
 
     private static SourceFile source(final String name, final String text) {

@@ -77,6 +77,14 @@ final class CallChecker {
                 return this.callMembers(call, name, this.scope.currentType(), found,
                         name.identifier(), BodyScope.Access.IMPLICIT);
             }
+            // A function of another file of a program in the new Σ, as linking finds it.
+            final NamedType linked = found.isEmpty()
+                    ? this.scope.declarations().linkedOwner(name.identifier(), this.scope.currentType()) : null;
+            if (linked != null && BodyScope.lookup(linked, name.identifier()).getFirst()
+                    instanceof IMemberSymbol.MethodSymbol) {
+                return this.callMembers(call, name, linked, BodyScope.lookup(linked, name.identifier()),
+                        name.identifier(), BodyScope.Access.IMPLICIT);
+            }
         }
         // Only once the program has been asked: a function of its own under one of these names is its own.
         final BareFunctions.Function bareFunction = this.bare.named(call);

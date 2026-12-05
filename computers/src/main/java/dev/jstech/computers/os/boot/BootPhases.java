@@ -30,6 +30,11 @@ public final class BootPhases {
      */
     private boolean needsPost;
     private long postEndsAt;
+    /*
+     * F12 opened the one-time boot menu over the self-test: the test does not end into the saved order while it is
+     * open, but waits at its end for the choice, as a real machine's does.
+     */
+    private boolean postHeld;
 
     /*
      * The self-test ended and there was nothing to boot. The machine stands at its own failure with no clock
@@ -91,6 +96,7 @@ public final class BootPhases {
     public void setNeedsPost(final boolean value) {
         this.needsPost = value;
         this.postEndsAt = 0L;
+        this.postHeld = false;
         if (value) {
             this.halted = false;
             this.upSince = 0L;
@@ -223,9 +229,19 @@ public final class BootPhases {
         this.postEndsAt = endsAt;
     }
 
-    /** Whether the self-test has run its course and it is time to boot. */
+    /** Whether the self-test has run its course and it is time to boot: never while its one-time menu is open. */
     public boolean postDone(final long now) {
-        return this.needsPost && this.postEndsAt != 0L && now >= this.postEndsAt;
+        return this.needsPost && this.postEndsAt != 0L && now >= this.postEndsAt && !this.postHeld;
+    }
+
+    /** F12 opened the one-time boot menu: the self-test waits at its end for a choice. */
+    public void holdPost() {
+        this.postHeld = this.needsPost;
+    }
+
+    /** The one-time boot menu was put away, or a choice made from it: the self-test ends as it would have. */
+    public void releasePost() {
+        this.postHeld = false;
     }
 
     /**
@@ -351,6 +367,7 @@ public final class BootPhases {
          */
         this.halted = false;
         this.upSince = 0L;
+        this.postHeld = false;
         endDown();
         endMenu();
         endBoot();

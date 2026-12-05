@@ -2,6 +2,7 @@
 section: peripherals
 order: 67
 icon: jsc:monitor
+shows: [jsc:monitor, jsc:touch_monitor]
 covers_family: jsc:monitors
 ---
 # Monitors
@@ -13,6 +14,8 @@ The monitor is the screen of a computer. Everything you do with its programs, yo
 
 > [!DEFINE] Peripheral Cable
 > The cable that joins a computer to its devices. It carries no network: the network has its own data cables.
+
+When you place a monitor, its glass turns to face you, and the port for its cable sits in the middle of its back. Lay the peripheral cable against that back, or stand the monitor against any face of the computer. A monitor takes no energy cable of its own. Once it finds its computer, the line over your hotbar names that computer, where it stands, and how many blocks of cable lie between them, or says that the monitor stands against it.
 
 Ten monitors come in five eras. The Vintage has four: the Mono I with paper-white, the Mono II with green, the Amber, and the CGA with sixteen colours. The Legacy is the first full colour tube. The Transition, Standard and Advanced monitors are flat colour panels, and the Standard and the Advanced also come as touch monitors.
 
@@ -55,6 +58,8 @@ The computer gives its video memory first to its graphics windows, then to the m
 
 Every monitor has a power button on its bezel. Click the button to switch that monitor on or off. It switches the monitor alone: the computer behind it keeps running, and you switch the computer at its case. On a big screen, the button in the corner switches the whole screen. Every monitor starts switched on.
 
+To sit at a monitor, right-click its glass anywhere but on the power button. The computer's screen opens over the game, and what you click and type goes to the computer. On a big screen, a click on any of its monitors opens the same screen.
+
 From the Legacy on, a monitor that is switched on with no picture sleeps, and its lamp glows amber. A Vintage monitor keeps its lamp lit. A switched-off monitor opens nothing: a click on its face says "The monitor is off".
 
 The monitor shows what its computer is doing at each stage: the self-test when the computer powers up, the Boot Menu, the Setup, the installer and the progress of an install. On a rack with a [KVM Switch](jsc:kvm_switch), it also shows the picker of the channels.
@@ -75,6 +80,30 @@ Touch monitors join only touch monitors of their own kind, into one big touch sc
 > [!DEFINE] Touch monitor
 > A flat monitor you use by touching its glass in the world: the Touch Monitor of the Standard and the Advanced Touch Monitor.
 
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:vintage_electronics
+making: jsc:vintage_monitor
+```
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_monitor
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_monitor
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:monitor
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] No computer found in range over a Peripheral Cable
@@ -94,6 +123,12 @@ Touch monitors join only touch monitors of their own kind, into one big touch sc
 
 > [!PROBLEM] No signal - the computer is on, but its parts do not make a computer: its assembly screen lists why
 > Open the computer and fix what its CHECKS list names ([](jsc:build_refusals)).
+
+> [!PROBLEM] No signal - the computer is on, but its motherboard has no firmware: a Preinstaller writes it
+> Write the firmware onto the board with a Preinstaller ([](jsc:firmware)).
+
+> [!PROBLEM] The game says the monitor "does not take this cable on this side".
+> Lay the cable against the back of the monitor, the face behind its glass.
 
 > [!PROBLEM] No signal - the computer has disabled this monitor
 > Enable the monitor again ([](jsc:disable_device)).

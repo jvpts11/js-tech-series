@@ -14,6 +14,7 @@ import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -40,8 +41,23 @@ final class PlayerShell {
     private boolean open;
     /* What the menu lists this frame, which a click acts on: the desktop's programs, then the mod's two. */
     private List<Row> rows = List.of();
+    /* The panel's window buttons as last drawn, for a click. */
+    private final List<WindowSpan> windowSpans = new ArrayList<>();
+    /* The icon picked on the desktop, and when, so a second click soon after runs it. */
+    private int iconPicked = -1;
+    private long iconPickedAt;
 
     private static final TextKey SHUT_DOWN = TextKey.of("jsc.desktop.player.shut_down", "Shut down");
+    /* A window's button on the panel, at most this wide, and the room between buttons. */
+    private static final int WINDOW_BUTTON_W = 70;
+    private static final int WINDOW_GAP = 2;
+    /* The desktop's icons: their column, the picture, each icon's room down the column, and the margin over them. */
+    private static final int ICON_X = 6;
+    private static final int ICON_CELL = 40;
+    private static final int ICON_SIZE = 24;
+    private static final int ICON_PITCH = 40;
+    private static final int ICON_MARGIN = 6;
+    private static final long DOUBLE_CLICK_MS = 300L;
 
     PlayerShell(final DesktopState desktop) {
         this.desktop = desktop;
@@ -80,7 +96,98 @@ final class PlayerShell {
         final boolean lit = this.open || onName(player, font, lmx, lmy, sh);
         Draw.text(g, font, player.facts().menu(), nameX, textY, lit ? c.title() : c.accent());
         final String clock = this.desktop.prefs().clockText();
-        Draw.text(g, font, clock, sw - PlayerPanelLayout.PAD_X - font.width(clock), textY, c.text());
+        final int clockX = sw - PlayerPanelLayout.PAD_X - font.width(clock);
+        Draw.text(g, font, clock, clockX, textY, c.text());
+        // A button for each window up, between the name and the clock, lit on the one in front.
+        this.windowSpans.clear();
+        int bx = nameX + font.width(player.facts().menu()) + WINDOW_GAP * 3;
+        final DesktopWindow front = this.desktop.wm().focused();
+        for (final DesktopWindow window : this.desktop.wm().all()) {
+            if (window.dialog()) {
+                continue;
+            }
+            final String title = Texts.clip(font, window.titleOn(player.def()), WINDOW_BUTTON_W - 8);
+            final int bw = font.width(title) + 8;
+            if (bx + bw > clockX - WINDOW_GAP) {
+                break;
+            }
+            final boolean shown = window == front && !window.minimized();
+            g.fill(bx, barY + 2, bx + bw, barY + barH - 2, shown ? c.lit() : c.menu());
+            Draw.text(g, font, title, bx + 4, textY, shown ? c.title() : c.text());
+            this.windowSpans.add(new WindowSpan(bx, bx + bw, window));
+            bx += bw + WINDOW_GAP;
+        }
+    }
+
+    /**
+     * The desktop's programs as icons down its left edge, each its picture over its name, the one picked lit: one
+     * click picks it, a second soon after runs it.
+     */
+    void renderIcons(final GuiGraphics g, final int sh, final int lmx, final int lmy) {
+        final PlayerDesktop player = this.desktop.player();
+        if (player == null) {
+            return;
+        }
+        final PlayerLooks.Colours c = PlayerLooks.colours(player.facts());
+        final Font font = this.desktop.textFont();
+        final List<String> programs = player.facts().programs();
+        for (int i = 0; i < programs.size(); i++) {
+            final int y = iconTop(player) + i * ICON_PITCH;
+            if (y + ICON_PITCH > iconFoot(player, sh)) {
+                break;
+            }
+            final Optional<PixImage> icon = SigmaImages.get(this.desktop.hostPos(),
+                    player.iconPath(programs.get(i)));
+            final int ix = ICON_X + (ICON_CELL - ICON_SIZE) / 2;
+            if (icon.isPresent()) {
+                picture(g, icon.get(), ix, y, ICON_SIZE);
+            } else {
+                g.fill(ix + 4, y + 4, ix + ICON_SIZE - 4, y + ICON_SIZE - 4, c.accent());
+            }
+            final String name = Texts.clip(font, named(programs.get(i)), ICON_CELL + 8);
+            final int nx = ICON_X + (ICON_CELL - font.width(name)) / 2;
+            if (i == this.iconPicked) {
+                g.fill(nx - 1, y + ICON_SIZE + 1, nx + font.width(name) + 1, y + ICON_SIZE + 11, c.lit());
+            }
+            Draw.text(g, font, name, nx, y + ICON_SIZE + 2, c.title());
+        }
+    }
+
+    /**
+     * A click on the desktop's icons: one picks the icon under it, a second soon after runs its program. Answers
+     * whether the click was on an icon.
+     */
+    boolean clickIcon(final double x, final double y, final int sh) {
+        final PlayerDesktop player = this.desktop.player();
+        if (player == null || x < ICON_X || x >= ICON_X + ICON_CELL) {
+            return false;
+        }
+        final List<String> programs = player.facts().programs();
+        final int index = (int) Math.floor((y - iconTop(player)) / ICON_PITCH);
+        if (y < iconTop(player) || index >= programs.size() || iconTop(player) + (index + 1) * ICON_PITCH
+                > iconFoot(player, sh)) {
+            this.iconPicked = -1;
+            return false;
+        }
+        final long now = System.currentTimeMillis();
+        final boolean again = index == this.iconPicked && now - this.iconPickedAt < DOUBLE_CLICK_MS;
+        this.iconPicked = index;
+        this.iconPickedAt = now;
+        if (again) {
+            PacketDistributor.sendToServer(new RunProgramPayload(this.desktop.hostPos(),
+                    player.programPath(programs.get(index))));
+        }
+        return true;
+    }
+
+    /* Where the icons start: under the panel on a desktop that wears it along the top. */
+    private static int iconTop(final PlayerDesktop player) {
+        return (top(player) ? DesktopScreen.TASKBAR_H : 0) + ICON_MARGIN;
+    }
+
+    /* Where the icons must stop: over the panel on a desktop that wears it along the foot. */
+    private static int iconFoot(final PlayerDesktop player, final int sh) {
+        return top(player) ? sh : sh - DesktopScreen.TASKBAR_H;
     }
 
     /** The menu, when it is down, over everything on the desktop. */
@@ -154,7 +261,21 @@ final class PlayerShell {
             return true;
         }
         final int barY = barY(player, sh);
-        return y >= barY && y < barY + DesktopScreen.TASKBAR_H;
+        final boolean onBar = y >= barY && y < barY + DesktopScreen.TASKBAR_H;
+        if (onBar) {
+            // A window's button brings it forward, or back from where it was put away.
+            for (final WindowSpan span : this.windowSpans) {
+                if (x >= span.left() && x < span.right()) {
+                    if (span.window().minimized()) {
+                        this.desktop.wm().restoreGroup(span.window().groupKey());
+                    } else {
+                        this.desktop.wm().focus(span.window());
+                    }
+                    break;
+                }
+            }
+        }
+        return onBar;
     }
 
     /* Runs the row picked: a program of the desktop's, one of the mod's two, or Shut down. */
@@ -189,7 +310,7 @@ final class PlayerShell {
                 out.add(new Row(GameText.resolve(def.nativeNames().get(id)), "", "", launcher, null));
             }
         }
-        // The panel lists no windows, so one put away is listed here, and picking it brings it back.
+        // A window put away is listed here as well as on the panel, and picking it brings it back.
         for (final DesktopWindow window : this.desktop.wm().all()) {
             if (window.minimized() && !window.dialog()) {
                 out.add(new Row(window.titleOn(def), "", "", null, window));
@@ -260,5 +381,9 @@ final class PlayerShell {
      */
     private record Row(String label, String listing, String icon, @Nullable Launcher launcher,
                        @Nullable DesktopWindow window) {
+    }
+
+    /* One window's button on the panel: where it is drawn, and its window. */
+    private record WindowSpan(int left, int right, DesktopWindow window) {
     }
 }

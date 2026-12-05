@@ -33,6 +33,18 @@ A station writes no mask while it exposes a wafer: change its mask when the wafe
 id: jsc:command/mc_net/litho
 ```
 
+A Mask Blank is made from a mask plate and a chromium nugget at the Deposition Chamber, and the mask plate at the Optical Polisher:
+
+```recipes
+type: jsc:deposition_chamber
+making: jsc:mask_blank
+```
+
+```recipes
+type: jsc:optical_polisher
+making: jsc:mask_plate
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The program says no Lithography Station is linked to this computer.

@@ -12,6 +12,8 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ExperienceIndex;
 import dev.jstech.computers.operation.payload.RequestFirmwarePayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
+import dev.jstech.computers.operation.payload.RequestThisPcPayload;
+import dev.jstech.computers.operation.payload.ThisPcPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.TestSoundPayload;
@@ -20,6 +22,7 @@ import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.gui.EffectsPages;
 import dev.jstech.computers.gui.layout.SettingsLayout;
 import dev.jstech.computers.gui.layout.SettingsProgramsLayout;
+import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
@@ -77,6 +80,8 @@ public final class SettingsApp implements IDesktopApp {
     /** The most speakers the Sound page lists by name; past that it says how many more there are. */
     private static final int SPEAKER_ROWS = 2;
     private static final int NAV_W = 78;
+    /** How far a Frames 11 card reaches past the facts it holds. */
+    private static final int CARD_PAD = 2;
     private static final int NAV_ROW_H = 15;
     private static final int BTN_H = 13;
     private static final int NAME_MAX = 24;
@@ -106,6 +111,10 @@ public final class SettingsApp implements IDesktopApp {
     private SettingsSnapshotPayload data;
     /** What the Mirror has newer for the machine, by the id of each package, which the Programs page marks. */
     private Map<String, UpdatePayloads.Update> updates = Map.of();
+    /** The machine's parts and build, which the System page lists under its device specifications. */
+    private ThisPcPayload.WireMachine machine = ThisPcPayload.WireMachine.EMPTY;
+    /** The cards Frames 11 sets the System page's groups on, each {x, y, w, h}; none on the other systems. */
+    private final List<int[]> cards = new ArrayList<>();
     private int page;
     private int snapshots;
     private int lastMouseX;
@@ -343,15 +352,23 @@ public final class SettingsApp implements IDesktopApp {
         loadingLabel = root.add(new Label(GameText.resolve(SettingsTexts.LOADING), Label.Tone.DIM));
         root.add(pagePanel);
         OPEN.add(this);
-        PacketDistributor.sendToServer(new RequestSettingsPayload(host));
-        PacketDistributor.sendToServer(new UpdatePayloads.Ask(host));
+        ask();
     }
 
     @Override
     public void onRestored() {
         OPEN.add(this);
-        PacketDistributor.sendToServer(new RequestSettingsPayload(host));
-        PacketDistributor.sendToServer(new UpdatePayloads.Ask(host));
+        ask();
+    }
+
+    /** Routes the machine's parts to every Settings window open on that computer, for the System page. */
+    public static void acceptMachine(final ThisPcPayload payload) {
+        for (final SettingsApp open : List.copyOf(OPEN)) {
+            if (open.host.equals(payload.host()) && !open.machine.equals(payload.machine())) {
+                open.machine = payload.machine();
+                open.snapshots++;
+            }
+        }
     }
 
     @Override
@@ -424,6 +441,13 @@ public final class SettingsApp implements IDesktopApp {
         this.skin = osSkin;
     }
 
+    /* Asks for the settings, what the Mirror has newer, and the machine's parts the System page lists. */
+    private void ask() {
+        PacketDistributor.sendToServer(new RequestSettingsPayload(host));
+        PacketDistributor.sendToServer(new UpdatePayloads.Ask(host));
+        PacketDistributor.sendToServer(new RequestThisPcPayload(host));
+    }
+
     private void set(final String key, final String value) {
         PacketDistributor.sendToServer(new SetSettingPayload(host, key, value));
     }
@@ -483,6 +507,11 @@ public final class SettingsApp implements IDesktopApp {
         loadingLabel.setBounds(px, y + 8, pw, 8);
         pagePanel.setBounds(px, py, pw, ph);
         ensurePage(px, py, pw, ph, font);
+        // Frames 11 sets each group of the System page's facts on a card of its own.
+        for (final int[] card : cards) {
+            g.fill(card[0], card[1], card[0] + card[2], card[1] + card[3], skin.fieldBg());
+            Draw.outline(g, card[0], card[1], card[2], card[3], skin.edge());
+        }
         root.render(g, ctx);
     }
 
@@ -510,6 +539,7 @@ public final class SettingsApp implements IDesktopApp {
         // Read before the page lets go of its fields, which takes the keyboard from the one being typed into.
         shareTyping = shareField != null && shareField.isFocused();
         pagePanel.clear();
+        cards.clear();
         nameField = null;
         effectsEntry = null;
         if (page != 2) {
@@ -577,6 +607,11 @@ public final class SettingsApp implements IDesktopApp {
 
     private Label heading(final TextKey title, final int x, final int y, final int w) {
         return heading(pagePanel, title, x, y, w);
+    }
+
+    /* A heading whose words are filled in, such as the specifications named after the system's house. */
+    private void heading(final Text title, final int x, final int y, final int w) {
+        pagePanel.add(new Label(GameText.resolve(title))).setBounds(x, y, w, 8);
     }
 
     private Label heading(final Panel target, final TextKey title, final int x, final int y, final int w) {
@@ -702,21 +737,49 @@ public final class SettingsApp implements IDesktopApp {
         nameField = field;
         y += 20;
 
-        heading(SettingsTexts.ABOUT, x, y, w);
+        // The machine's facts, under the headings Frames 10's System page gives them.
+        final ThisPcPayload.WireMachine m = machine;
+        final Text none = ThisPcTexts.NONE.text();
+        final boolean carded = skin.form() == OsSkin.Form.FLAT;
+        // Frames 7's Control Panel names the groups its own way: System, and the system's edition.
+        final boolean seven = skin.form() == OsSkin.Form.AERO;
+        final int deviceTop = y;
+        heading(seven ? SettingsTexts.SYSTEM : SettingsTexts.DEVICE_SPECS, x, y, w);
         y += 12;
+        y = specRow(x, y, w, SettingsTexts.DEVICE_NAME,
+                d.computerName().isEmpty() ? SettingsTexts.UNNAMED.text() : Text.literal(d.computerName()));
+        y = specRow(x, y, w, SettingsTexts.BOARD, m.boardLabel().isEmpty() ? none : m.boardLabel());
         y = specRow(x, y, w, SettingsTexts.PROCESSOR, SettingsTexts.PROCESSOR_VALUE.with(d.cpuLabel(), d.cpuMhz()));
         if (!d.cpuArch().isEmpty()) {
-            y = specRow(x, y, w, SettingsTexts.ARCHITECTURE, d.cpuArch());
+            y = specRow(x, y, w, SettingsTexts.SYSTEM_TYPE, ThisPcTexts.OS_TYPE_VALUE.with(
+                    (m.about().bits64() ? ThisPcTexts.BITS_64 : ThisPcTexts.BITS_32).text(), d.cpuArch()));
         }
-        if (d.ramMb() > 0) {
-            y = specRow(x, y, w, SettingsTexts.MEMORY, SettingsTexts.MEGABYTES.with(group(d.ramMb())));
+        y = specRow(x, y, w, SettingsTexts.INSTALLED_MEMORY,
+                d.ramMb() > 0 ? SettingsTexts.MEGABYTES.with(group(d.ramMb())) : none);
+        y = specRow(x, y, w, SettingsTexts.GRAPHICS, m.gpuCount() > 0
+                ? ThisPcTexts.GRAPHICS_VALUE.with(m.gpuCount(), m.vramMb())
+                : d.vramMb() > 0 ? SettingsTexts.VRAM.with(d.vramMb()) : none);
+        y = specRow(x, y, w, SettingsTexts.POWER_SUPPLY, m.psuLabel().isEmpty() ? none : m.psuLabel());
+        y = specRow(x, y, w, SettingsTexts.PERIPHERALS,
+                m.peripherals().isEmpty() ? ThisPcTexts.NONE_LINKED.text() : m.peripherals());
+        if (carded) {
+            cards.add(new int[] {x - CARD_PAD, deviceTop - CARD_PAD, w + CARD_PAD * 2, y - deviceTop + CARD_PAD});
         }
-        if (d.vramMb() > 0) {
-            y = specRow(x, y, w, SettingsTexts.GRAPHICS, SettingsTexts.VRAM.with(d.vramMb()));
-        }
-        y = specRow(x, y, w, SettingsTexts.SYSTEM,
+        y += 6;
+        final int systemTop = y;
+        final String house = d.osLabel().isEmpty() ? "" : Branding.houseOf(d.osLabel()).name();
+        final String named = house.isEmpty() ? GameText.resolve(SettingsTexts.SYSTEM) : house;
+        heading(seven ? SettingsTexts.EDITION_HEADING.with(named) : SettingsTexts.SYSTEM_SPECS.with(named), x, y, w);
+        y += 12;
+        y = specRow(x, y, w, SettingsTexts.EDITION,
                 d.osLabel().isEmpty() ? ThisPcTexts.NO_SYSTEM.text() : Text.literal(d.osLabel()));
         y = specRow(x, y, w, SettingsTexts.PLATFORM, Text.literal(d.platform()));
+        y = specRow(x, y, w, SettingsTexts.BUILD,
+                (m.buildValid() ? ThisPcTexts.COMES_UP : ThisPcTexts.NOT_VALID).text());
+        if (carded) {
+            cards.add(new int[] {x - CARD_PAD, systemTop - CARD_PAD, w + CARD_PAD * 2, y - systemTop + CARD_PAD});
+            y += CARD_PAD;
+        }
         if (skin.form() == OsSkin.Form.AERO) {
             y = experience(x, y, w, d.experience());
         }

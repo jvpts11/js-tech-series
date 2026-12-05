@@ -48,6 +48,8 @@ public final class PosixCommands {
         out.addAll(SnapshotCommands.posix());
         // OpenBSD's own tools for keeping the machine: its daemons, its patches, its firewall and doas.
         out.addAll(OpenBsdCommands.all());
+        // And the Linux distributions' systemd, which keeps their services.
+        out.addAll(SystemdCommands.all());
         // And the Wi-Fi card's: Linux's of each age, FreeBSD's interfaces and its netif service.
         out.addAll(WifiLinuxCommands.all());
         out.addAll(WifiBsdCommands.all());

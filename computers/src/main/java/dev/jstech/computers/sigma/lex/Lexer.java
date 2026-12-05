@@ -42,6 +42,9 @@ public final class Lexer {
      */
     private static final String INT_MIN_DIGITS = "2147483648";
     private static final String LONG_MIN_DIGITS = "9223372036854775808";
+    /* Hexadecimal's base, and the most an int written in it holds: its 32 bits all set, as C# reads 0xFFFFFFFF. */
+    private static final int HEX = 16;
+    private static final long MOST_HEX_INT = 0xFFFFFFFFL;
 
     public Lexer(final SourceFile source, final DiagnosticBag diagnostics) {
         this(source, diagnostics, 1, 1);
@@ -316,6 +319,11 @@ public final class Lexer {
      * the whole run is quoted back: "12abc" reads better than "12" followed by a stray name.
      */
     private Token scanNumber(final int startIndex, final int startLine, final int startColumn) {
+        // 0x60: a whole number written in hexadecimal, as the ports and the keyboard's codes are.
+        if (this.peek() == '0' && (this.peek(1) == 'x' || this.peek(1) == 'X')
+                && Character.digit(this.peek(2), HEX) >= 0) {
+            return this.scanHex(startIndex, startLine, startColumn);
+        }
         while (this.index < this.source.length() && Character.isDigit(this.peek())) {
             this.advance();
         }
@@ -349,6 +357,34 @@ public final class Lexer {
         }
         final String text = this.textFrom(startIndex);
         return this.numberToken(digits, suffix, real, text, startLine, startColumn);
+    }
+
+    /* "0x1F", "0xFFL": hexadecimal digits after 0x, an int unless an L makes it a long. */
+    private Token scanHex(final int startIndex, final int startLine, final int startColumn) {
+        this.advance();
+        this.advance();
+        while (this.index < this.source.length() && Character.digit(this.peek(), HEX) >= 0) {
+            this.advance();
+        }
+        final String digits = this.textFrom(startIndex).substring(2);
+        final boolean wide = this.peek() == 'L' || this.peek() == 'l';
+        if (wide) {
+            this.advance();
+        }
+        final String text = this.textFrom(startIndex);
+        try {
+            final long value = Long.parseUnsignedLong(digits, HEX);
+            if (wide) {
+                return new Token(TokenKind.LONG_LITERAL, text, value, startLine, startColumn);
+            }
+            if (value <= MOST_HEX_INT) {
+                return new Token(TokenKind.INT_LITERAL, text, (int) value, startLine, startColumn);
+            }
+        } catch (final NumberFormatException tooLong) {
+            // Reported below, as a number too big for its type is.
+        }
+        this.diagnostics.error(startLine, startColumn, SigmaError.MALFORMED_NUMBER, text);
+        return new Token(TokenKind.INT_LITERAL, text, 0, startLine, startColumn);
     }
 
     private Token numberToken(final String digits, final char suffix, final boolean real,

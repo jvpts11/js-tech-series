@@ -53,6 +53,8 @@ Tirar um disco de um array RAID 1 ou RAID 5 mantém os seus itens nos outros dis
 
 ## Espaço em um disco
 
+A dica de um disco diz quanto ele pode conter, como "Contém" e uma contagem de itens, ou de milibaldes de fluido. Quando ele já guarda algo, uma linha que começa com "Usado" diz quanto dele está em uso, e em quantos tipos de coisa. Quantos itens um disco contém depende da era dele, além do tamanho ([](jsc:items_as_data)). O medidor ARMAZENAMENTO do programa Rede mostra o espaço em uso na rede inteira ([](jsc:network_interactor)).
+
 ## Se algo der errado
 
 > [!PROBLEM] Uma Operação mostra "a rede não tinha mais espaço para <item>".

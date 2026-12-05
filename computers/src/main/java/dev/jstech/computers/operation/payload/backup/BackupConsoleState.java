@@ -164,7 +164,7 @@ final class BackupConsoleState {
         for (final BackupHolders.Held one : first(held, BackupStatePayload.MOST_ROWS)) {
             out.add(new BackupStatePayload.Held(one.id(), one.job(), one.clock(), BackupPart.mask(one.parts()),
                     one.items(), one.sizeMb(), one.onTape(), one.tape(), clip(one.library()), clip(one.machine()),
-                    one.drive()));
+                    one.drive(), one.lastTape()));
         }
         return out;
     }
@@ -235,14 +235,20 @@ final class BackupConsoleState {
         final List<BackupStatePayload.Tape> slots = new ArrayList<>();
         for (int n = 0; n < shown.slots(); n++) {
             final TapeContents on = shown.contents(n);
+            final TapeContents.Spot last = on.spots().isEmpty() ? null : on.spots().getLast();
             slots.add(new BackupStatePayload.Tape(n, !shown.tape(n).isEmpty(), clip(on.label()),
-                    on.used() * mbPerItem, on.spots().isEmpty() ? -1L : on.spots().getLast().madeAt()));
+                    on.used() * mbPerItem, last == null ? -1L : last.madeAt(), last == null ? 1 : last.part(),
+                    last == null ? 1 : last.parts()));
         }
         final TapeDrive drive = shown.drive();
         final TapeWork work = shown.work();
+        // A backup written over several tapes says which of them the drive is on and how much is written.
+        final TapeWork.Write write = work instanceof TapeWork.Write w ? w : null;
         final BackupStatePayload.Drive state = work == null ? BackupStatePayload.Drive.IDLE
                 : new BackupStatePayload.Drive(drive.tape(), drive.state().id(), drive.permille(),
-                drive.ticksLeft(), work.job(), work instanceof TapeWork.Read);
+                drive.ticksLeft(), work.job(), work instanceof TapeWork.Read, write == null ? 1 : write.part(),
+                write == null ? 1 : write.parts(), write == null ? 0L : write.written() * mbPerItem,
+                write == null ? 0L : write.size() * mbPerItem);
         return new BackupStatePayload.Tapes(BackupJob.Target.library(shown.rack().getBlockPos().asLong(), shown.row()),
                 BackupHolders.libraryName(shown), libraries.size(), shown.format().label(),
                 shown.format().capacityMb(), slots, state);

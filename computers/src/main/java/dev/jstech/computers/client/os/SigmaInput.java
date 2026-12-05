@@ -106,6 +106,12 @@ final class SigmaInput {
                     / SigmaPainter.ROW_H), hit.rows().size());
             case "TreeView" -> this.treeClicked(hit, rect, x, y);
             case "MenuBar" -> this.menuBarClicked(font, hit, rect, x);
+            case "ToolBar" -> {
+                final int pressed = SigmaToolBars.at(font, hit, rect, x);
+                if (pressed >= 0) {
+                    this.app.send("pick", hit.id(), "", pressed + 1, 0);
+                }
+            }
             case "ItemPicker" -> this.pickerClicked(hit, rect, x, y);
             case "Canvas" -> this.app.send("click", hit.id(), "", (int) (x - rect.x() - 1), (int) (y - rect.y() - 1));
             case "GenericComponent" -> this.genericClicked(hit, x, y, button);

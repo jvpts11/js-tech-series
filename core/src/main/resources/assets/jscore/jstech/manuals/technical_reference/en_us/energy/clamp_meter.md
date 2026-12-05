@@ -10,6 +10,8 @@ covers: [jscore:clamp_meter]
 
 A handheld instrument that reads energy. Clamped on a wire of a line, it reads what crosses the wire and which way; clamped on a machine or a store, what goes in and out of each of its faces.
 
+![The Clamp Meter](item:jscore:clamp_meter)
+
 ## What it is for
 
 Finding where the energy goes, how much a line carries against its ceiling, and which machine draws it.

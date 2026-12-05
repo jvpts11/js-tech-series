@@ -492,6 +492,20 @@ public final class MachineStructure implements IFieldPart, IStructureWatcher {
     }
 
     /*
+     * Its terminal was taken away without its block breaking (replaced at once, by a command or another mod), never as
+     * its chunk unloads: its merged blocks look for it at once and turn back, since they look for it only now and then
+     * (FormedPartBlock.tick). Broken as a player breaks it, they were given back already, and none are left to look.
+     */
+    void terminalGone(final ServerLevel level) {
+        for (final long place : this.merged) {
+            final BlockPos at = MultiblockPatterns.decode(place);
+            if (Loaded.at(level, at)) {
+                level.scheduleTick(at, FormedParts.BLOCK.get(), 1);
+            }
+        }
+    }
+
+    /*
      * Its blocks moved together, a moving structure made, set down or taken to another dimension: the places of its
      * structure follow the blocks standing in them and it stands turned as they turned, so it stays formed where it is
      * now, its merged blocks merged, and never forms again. It is checked again soon all the same, and filed again

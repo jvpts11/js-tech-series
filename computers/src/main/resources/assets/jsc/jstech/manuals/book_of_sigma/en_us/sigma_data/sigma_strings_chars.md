@@ -4,7 +4,7 @@ order: 423
 ---
 # Text and characters
 
-Text is a string: a row of characters between double quotes. A string is a reference type, so it can be null. A char is one character, written between single quotes, and inside the machine it is its number.
+Text is a string: a row of characters between double quotes. A string is a reference type, so it can be null. A char is one character, written between single quotes, and inside the machine it is its number. This page is Sigma#'s text; Sigma keeps text in arrays of characters, as the [text and memory](jsc:sigma_c_text_memory) page shows.
 
 You join text with +. When one side is text, the result is text, so "n = " + 5 gives n = 5. Two texts are equal with == when they hold the same characters. Text cannot be compared with < or >: to put texts in order, use string.Compare, which needs version 2 of the project. It gives back a number below zero, zero or above zero.
 
@@ -19,7 +19,7 @@ Table: Members of text
 | `Contains, StartsWith, EndsWith` | A bool | Whether the text holds, starts with or ends with the piece you give. |
 | `ToUpper(), ToLower(), Trim()` | Text | A new text in capitals, in small letters, or without spaces at the ends. |
 | `Replace(old, new)` | Text | A new text with every old piece changed to new. |
-| `Split(char)` | A List of text, Sigma# only | The pieces between the character you give. |
+| `Split(char)` | A List of text | The pieces between the character you give. |
 | `string.Format(format, value)` | Text | Builds a text from a format and the values for its holes. |
 | `string.Compare(a, b)` | An int | Puts two texts in order: below zero, zero or above zero. |
 
@@ -29,7 +29,7 @@ A char has its own tests: char.IsDigit(c), char.IsLetter(c), char.IsWhiteSpace(c
 
 A char in arithmetic becomes a number. 'A' + 1 is an int, not a character.
 
-```sg Names.sg
+```sgs Names.sgs
 string name = "Ada Lovelace";
 int first = name.IndexOf(" ");
 string given = name.Substring(0, first);     // "Ada"

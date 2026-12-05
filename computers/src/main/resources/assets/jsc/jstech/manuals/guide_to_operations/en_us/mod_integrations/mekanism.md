@@ -22,6 +22,10 @@ Table: Chemical names
 
 Computers adds no Mekanism recipe and no Mekanism machine of its own. Autocrafting works with any machine that offers the usual item, fluid, energy and chemical access, from any mod ([](jsc:how_autocrafting_works)).
 
+Chemicals also cross an ME Computational Interface or a Refined Computational Interface, but only when both sides keep them: AE2 needs Applied Mekanistics, and Refined Storage needs its Mekanism integration ([](jsc:ae2_and_refined_storage)).
+
+The gases of J's Core and Mekanism's gas lines also meet: the lines fill and empty Mekanism's tanks. Of Mekanism's four kinds of chemical, only its gases and slurries travel on the Core's gas lines; its infusions and pigments do not ([](jscore:mekanism_and_gas_lines)).
+
 The buffer of a Network Gateway takes items only, so a chemical pulled through a Gateway moves nothing into its buffer ([](jsc:computercraft_peripheral)).
 
 ## If something goes wrong
