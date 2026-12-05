@@ -7,6 +7,9 @@
  */
 package dev.jstech.tests.gametest.computers;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
@@ -25,6 +28,9 @@ import dev.jstech.core.material.MaterialUses;
 import dev.jstech.core.matter.MatterStack;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -39,6 +45,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -50,6 +57,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -71,18 +79,30 @@ public final class ComputersRecipesGameTests {
     private static final String FOLDER = "recipe/";
     private static final String JSON = ".json";
     private static final int SHOWN = 5;
+    /* A recipe file's conditions, and the one that waits for another mod. */
+    private static final String CONDITIONS = "neoforge:conditions";
+    private static final String MOD_LOADED = "neoforge:mod_loaded";
 
     private ComputersRecipesGameTests() {
     }
 
+    /**
+     * Every recipe file of the mod loads, but one that loads only with another mod while that mod is absent: the
+     * blocks for Create, AE2 and Refined Storage are made only with their mod.
+     */
     @GameTest(template = ARENA)
     public static void recipes_everyFileLoads(final GameTestHelper helper) {
-        final Set<ResourceLocation> files = helper.getLevel().getServer().getResourceManager()
+        final Map<ResourceLocation, Resource> found = helper.getLevel().getServer().getResourceManager()
                 .listResources("recipe", id -> id.getNamespace().equals(JsComputers.MODID)
-                        && id.getPath().endsWith(JSON)).keySet().stream()
-                .map(id -> ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath()
-                        .substring(FOLDER.length(), id.getPath().length() - JSON.length())))
-                .collect(Collectors.toSet());
+                        && id.getPath().endsWith(JSON));
+        final Set<ResourceLocation> files = new HashSet<>();
+        for (final Map.Entry<ResourceLocation, Resource> file : found.entrySet()) {
+            if (itsModsAreHere(file.getValue())) {
+                final String path = file.getKey().getPath();
+                files.add(ResourceLocation.fromNamespaceAndPath(file.getKey().getNamespace(),
+                        path.substring(FOLDER.length(), path.length() - JSON.length())));
+            }
+        }
         final Set<ResourceLocation> loaded = new HashSet<>();
         for (final RecipeHolder<?> holder : helper.getLevel().getRecipeManager().getRecipes()) {
             loaded.add(holder.id());
@@ -291,6 +311,26 @@ public final class ComputersRecipesGameTests {
 
     private static String first(final List<?> list) {
         return list.stream().limit(SHOWN).map(Object::toString).collect(Collectors.joining("; "));
+    }
+
+    /* Whether every mod a recipe file says it loads only with is installed, as its mod_loaded conditions say. */
+    private static boolean itsModsAreHere(final Resource file) {
+        try (Reader reader = file.openAsReader()) {
+            final JsonObject recipe = JsonParser.parseReader(reader).getAsJsonObject();
+            if (!recipe.has(CONDITIONS)) {
+                return true;
+            }
+            for (final JsonElement condition : recipe.getAsJsonArray(CONDITIONS)) {
+                final JsonObject each = condition.getAsJsonObject();
+                if (MOD_LOADED.equals(each.get("type").getAsString())
+                        && !ModList.get().isLoaded(each.get("modid").getAsString())) {
+                    return false;
+                }
+            }
+            return true;
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /* A Standard bench at {@code pos}, facing east. */
