@@ -47,6 +47,7 @@
     "GuiGraphicsMixin",
     "InputConstantsMixin",
     "LevelRendererMixin",
+    "LevelRendererOverSodiumMixin",
     "LivingEntityRendererMixin",
     "LocalPlayerMixin",
     "MouseHandlerMixin",

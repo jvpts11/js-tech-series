@@ -11,7 +11,6 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexBuffer;
 import dev.jstech.core.client.moving.ClientMovingStructures;
 import dev.jstech.core.client.moving.ClientStructure;
 import dev.jstech.core.client.moving.StructureMeshes;
@@ -44,8 +43,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *   <li>the game draws an entity only where the section of the world it stands in is built, and a structure's entity
  *       stands at its pivot, which may be in a section hidden or not built while its blocks are in sight; a
  *       structure's entity is drawn wherever it stands, its own box deciding whether it is seen.</li>
- *   <li>while a mod draws a level's ground itself ({@link GroundCovers}), the game's own blocks and clouds are not
- *       drawn, though everything hung on the stages of the blocks still is.</li>
+ *   <li>while a mod draws a level's ground itself ({@link GroundCovers}), the game's own clouds are not drawn, and
+ *       its blocks are not either ({@link LevelRendererOverSodiumMixin}), though everything hung on the stages of the
+ *       blocks still is.</li>
  * </ul>
  * Every other section, particle and entity is let be.
  */
@@ -89,14 +89,6 @@ public abstract class LevelRendererMixin {
     private boolean jscore$drawStructuresWhereverTheyStand(final LevelRenderer renderer, final BlockPos pos,
                                                            final Operation<Boolean> original) {
         return original.call(renderer, pos) || ClientMovingStructures.pivotAt(pos);
-    }
-
-    @WrapOperation(method = "renderSectionLayer", at = @At(value = "INVOKE",
-            target = "Lcom/mojang/blaze3d/vertex/VertexBuffer;draw()V"))
-    private void jscore$groundDrawnByItsMod(final VertexBuffer section, final Operation<Void> original) {
-        if (!GroundCovers.covered()) {
-            original.call(section);
-        }
     }
 
     @WrapOperation(method = "renderSnowAndRain", at = @At(value = "INVOKE",

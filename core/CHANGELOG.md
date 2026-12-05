@@ -6,6 +6,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Fixed
+- Sodium: the game starts with Sodium installed, where J's Core stopped it as it loaded ("Mixin apply for mod
+  jscore failed"): Sodium draws the land itself, and J's Core reached into the game's own drawing of it, which Sodium
+  replaces. With Sodium, the land is still drawn under a ground a mod draws itself, as on the way from a world up to
+  its space.
+
 ## [0.6.0a] - 2026-12-05 - The Cryptobro Update
 
 Codename: Carbon.
