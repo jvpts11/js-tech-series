@@ -6,7 +6,14 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.0a] - 2026-12-05 - The Cryptobro Update
+
+Codename: Carbon.
+
 ### API
+- Versions: at this release J's Core's API is at version 113, J's Computers' at
+  version 23, J's Industrial's at version 1 and J's Space's at version 19. The entries below say what each version
+  brought.
 - Each thing where it belongs: J's Core's API stays at version 12 and J's Computers' is at version
   8. The series' model has its own package: `dev.jstech.core.network`, `operation`, `peripheral` and `tier` are now
   `dev.jstech.core.jstechseries.network`, `.operation`, `.peripheral` and `.tier`, and the client side of the series'

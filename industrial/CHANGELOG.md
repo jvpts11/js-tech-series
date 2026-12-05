@@ -6,7 +6,14 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.0a] - 2026-12-05 - The Cryptobro Update
+
+Codename: Carbon.
+
 ### API
+- Versions: at this release J's Core's API is at version 113, J's Computers' at
+  version 23, J's Industrial's at version 1 and J's Space's at version 19. The entries below say what each version
+  brought.
 - Machines that fail safe, and J's Industrial's own API: J's Core's API stays at version 12 and
   J's Industrial's is at version 1, all experimental. A machine declares from its constructor that it fails safe
   (`MachineBlockEntity.failsSafe`, and its port's `EnergyStore.failsSafe`). `MachineStatus.OVERVOLTAGE` is a machine

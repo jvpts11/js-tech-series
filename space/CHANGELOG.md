@@ -6,7 +6,14 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.0a] - 2026-12-05 - The Cryptobro Update
+
+Codename: Carbon.
+
 ### API
+- Versions: at this release J's Core's API is at version 113, J's Computers' at
+  version 23, J's Industrial's at version 1 and J's Space's at version 19. The entries below say what each version
+  brought.
 - The promise: J's Space's API is at version 1, in `dev.jstech.space.api`, experimental. For now it holds
   only its number, `JsSpaceApi.VERSION`; each registry an add-on adds to (worlds and their generators and modifiers,
   landmarks, rocket parts, starship sections, kinds of satellite and probe, what can be discovered of a world) joins

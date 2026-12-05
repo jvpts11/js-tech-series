@@ -9,7 +9,14 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+## [0.6.0a] - 2026-12-05 - The Cryptobro Update
+
+Codename: Carbon.
+
 ### API
+- (Core, Computers, Industrial, Space) Versions: at this release J's Core's API is at version 113, J's Computers' at
+  version 23, J's Industrial's at version 1 and J's Space's at version 19. The entries below say what each version
+  brought.
 - (Core) The promise: J's Core's API is at version 5. Beside its api packages, `JsCoreApi.PROMISED_PACKAGES` lists
   the packages of the Core that are part of the API, each a kit a mod may build on; a kit enters the list once it is
   documented for a reader who knows nothing of it. Every part of a mod is internal, experimental or stable, and a part
