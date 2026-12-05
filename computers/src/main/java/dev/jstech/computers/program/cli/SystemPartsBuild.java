@@ -60,8 +60,9 @@ final class SystemPartsBuild {
     private static final int BOOT_SECTOR_BYTES = 512;
     private static final int INSTRUCTION_BYTES = 4;
     private static final int KILOBYTE = 1024;
-    /* The listings the build writes for the shell and the setup, in the system's folder. */
+    /* The listings the build writes for the shell and the setup, with the boot sector and kernel, in its obj folder. */
     private static final String LISTING = ".asm";
+    private static final String OBJ = "obj";
     /* What a driver's file is called, by the class of device it drives. */
     private static final Map<String, String> DRIVERS = Map.of(
             "screen", "text", "vga", "graphics", "graphics", "graphics", "disk", "disks", "net", "network",
@@ -163,8 +164,11 @@ final class SystemPartsBuild {
             SystemBuild.reported(ctx, verb, libstd);
             return;
         }
+        // What the build makes on the way to the image goes in obj, as a real build keeps it apart from the sources.
+        final String obj = SystemBuild.join(folder, OBJ);
+        ctx.computer().makeDir(obj);
         for (final Map.Entry<String, String> file : written.entrySet()) {
-            final ICliComputer.FsResult wrote = ctx.computer().writeMade(SystemBuild.join(folder, file.getKey()),
+            final ICliComputer.FsResult wrote = ctx.computer().writeMade(SystemBuild.join(obj, file.getKey()),
                     file.getValue());
             if (!wrote.ok()) {
                 ctx.out().error(CliTexts.SAID_BY.with(verb, wrote.message()));
@@ -173,12 +177,34 @@ final class SystemPartsBuild {
         }
         final List<String> drivers = say(ctx, parts, bootBytes, kernel.assembly(), kernelSources);
         final SystemFacts facts = factsOf(project, drivers, !parts.get("fs").isEmpty());
-        final ICliSystems.Kept kept = ctx.computer().keepSystem(facts, folder, SystemBuild.filesOf(ctx, folder));
+        final ICliSystems.Kept kept = ctx.computer().keepSystem(facts, folder, installedTree(ctx, folder));
         if (!kept.kept()) {
             ctx.out().error(CliTexts.SAID_BY.with(verb, kept.failure()));
             return;
         }
         SystemBuild.writeOut(ctx, verb, folder, facts, kept.sizeMb());
+    }
+
+    /*
+     * The files the system is installed with: the project's, and what the build left in obj at the system's own root,
+     * where an installed system keeps its boot sector and kernel and its kernel starts the shell from. A piece left
+     * loose by an older build gives way to the one just built.
+     */
+    private static Map<String, String> installedTree(final CliContext ctx, final String folder) {
+        final Map<String, String> files = SystemBuild.filesOf(ctx, folder);
+        final String prefix = OBJ + "/";
+        final Map<String, String> tree = new LinkedHashMap<>();
+        files.forEach((path, text) -> {
+            if (!path.startsWith(prefix)) {
+                tree.put(path, text);
+            }
+        });
+        files.forEach((path, text) -> {
+            if (path.startsWith(prefix)) {
+                tree.put(path.substring(prefix.length()), text);
+            }
+        });
+        return tree;
     }
 
     /*

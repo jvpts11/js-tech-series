@@ -161,8 +161,9 @@ public enum InstallerStyle implements IStableName {
             "Installing %s...");
     private static final TextKey FRAMES_7_NAME = TextKey.of("jsc.install.installer_style.frames_7_name",
             "Choose a name for your computer to distinguish it on the network.");
+    // The page asks the machine's own name, which is what it is called on the network; a person's name is not asked.
     private static final TextKey FRAMES_10_NAME = TextKey.of("jsc.install.installer_style.frames_10_name",
-            "Who's going to use this PC?");
+            "Name your PC");
     private static final TextKey STEP_COPYING_SYSTEM_FILES =
             TextKey.of("jsc.install.installer_style.step_copying_system_files", "Copying %s files");
     private static final TextKey STEP_EXPANDING_SYSTEM_FILES =

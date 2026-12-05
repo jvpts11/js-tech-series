@@ -162,7 +162,12 @@ public final class PortableComputationalInterfaceRenderer
                 x0, y1, z0, x0, y1, z1, x0, y0, z1, x0, y0, z0);
     }
 
-    /* One face: four corners from its top left, the sprite's first {@code u} by {@code v} texels across it. */
+    /*
+     * One face: four corners from its top left going clockwise as seen from outside, the sprite's first {@code u} by
+     * {@code v} texels across it. They are handed to the game the other way round, counter-clockwise, which is the
+     * side a solid face is drawn from: handed over as given, every face looked inwards and the box was drawn inside
+     * out, its near sides missing and its far ones showing through.
+     */
     private static void quad(final VertexConsumer consumer, final PoseStack.Pose pose, final int light,
                              final int tint, final float shade, final float nx, final float ny, final float nz,
                              final TextureAtlasSprite sprite, final float u, final float v, final float... corners) {
@@ -174,7 +179,7 @@ public final class PortableComputationalInterfaceRenderer
         final int r = (int) ((tint >> 16 & 0xFF) * shade);
         final int g = (int) ((tint >> 8 & 0xFF) * shade);
         final int b = (int) ((tint & 0xFF) * shade);
-        for (int k = 0; k < 4; k++) {
+        for (int k = 3; k >= 0; k--) {
             consumer.addVertex(pose, corners[k * 3], corners[k * 3 + 1], corners[k * 3 + 2]).setColor(r, g, b, 255)
                     .setUv(uvs[k][0], uvs[k][1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
                     .setNormal(pose, nx, ny, nz);

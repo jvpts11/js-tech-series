@@ -118,6 +118,11 @@ public final class PlayerBuilds {
         return NO_BLANK.text();
     }
 
+    /** Whether what {@link #burn} said is that the disc was burned, rather than why it was not. */
+    public static boolean burned(final Text said) {
+        return said instanceof Text.Translated translated && translated.key().equals(BURNED);
+    }
+
     /** Keeps the desktop, for any machine to install as it installs one of the mod's desktop packages. */
     public static ICliSystems.Kept keepDesktop(final ServerLevel level, final DesktopFacts facts, final String folder,
                                                final Map<String, String> files) {

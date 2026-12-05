@@ -122,7 +122,7 @@ public final class TrashPayloads {
         if (trash == null || disk.isEmpty()) {
             return;
         }
-        final long now = level.getGameTime();
+        final long now = level.getDayTime();
         if (trash.holds(path)) {
             if (DiskTrash.destroyWithin(disk, trash, path, now)) {
                 computer.setChanged();
@@ -159,7 +159,7 @@ public final class TrashPayloads {
         if (trash == null || disk.isEmpty()) {
             return;
         }
-        final long now = level.getGameTime();
+        final long now = level.getDayTime();
         boolean changed = false;
         switch (payload.action()) {
             case EMPTY -> changed = DiskTrash.empty(disk, trash);

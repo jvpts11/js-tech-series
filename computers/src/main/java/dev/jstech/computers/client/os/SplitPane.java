@@ -107,7 +107,7 @@ final class SplitPane {
         if (crumbH > 0) {
             drawCrumbs(g, font, skin, x, y, w);
         }
-        g.enableScissor(x, y + crumbH, x + w, y + h);
+        Draw.pushScissor(g, x, y + crumbH, x + w, y + h);
         final int rowsShown = visibleRows();
         for (int i = scroll; i < files.size() && i < scroll + rowsShown; i++) {
             final DiskFilesPayload.WireFile f = files.get(i);
@@ -129,7 +129,7 @@ final class SplitPane {
                 }
             }
         }
-        g.disableScissor();
+        Draw.popScissor(g);
         Draw.outline(g, x, y, w, h, skin.edge());
     }
 

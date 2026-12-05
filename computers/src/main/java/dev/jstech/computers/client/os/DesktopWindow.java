@@ -73,6 +73,8 @@ public final class DesktopWindow {
     private final IDesktopApp app;
     private final String appKey;
     private final int serial = nextSerial++;
+    /** Where it stands in the opening order: its serial, unless it was brought back to the place it had. */
+    private int openedOrder = serial;
     /**
      * The window this one is a dialog of, or null for a program's own window. A dialog is listed with
      * its owner on the panel, always sits in front of it, and keeps the owner from taking input while
@@ -169,6 +171,19 @@ public final class DesktopWindow {
     /** The order this window was opened in among every window of the session, lowest first. */
     public int serial() {
         return serial;
+    }
+
+    /**
+     * Where the window stands in the order its programs were opened in, which the panel lists them by: its serial,
+     * or, for a window brought back when the monitor was opened again, the place it had when it was left.
+     */
+    public int openedOrder() {
+        return openedOrder;
+    }
+
+    /** Puts the window back at the place in the opening order it had when the machine's desktop was left. */
+    void restoreOpenedOrder(final int order) {
+        this.openedOrder = order;
     }
 
     /** The window this is a dialog of, or null. */
@@ -527,7 +542,8 @@ public final class DesktopWindow {
                 x + w, y + h);
         g.enableScissor(clip.x(), clip.y(), clip.x() + clip.w(), clip.y() + clip.h());
         final ProgramSpec program = WindowKeys.program(appKey);
-        final ResourceLocation icon = program != null ? program.iconId() : app.iconId();
+        final ResourceLocation icon = app.placeIconId() != null ? app.placeIconId()
+                : program != null ? program.iconId() : app.iconId();
         final int textLeft;
         if (icon != null) {
             ProgramIcons.draw(g, x + 3, y + 2, ICON, ICON, icon, skin.iconSet());
@@ -577,7 +593,8 @@ public final class DesktopWindow {
                 OsRegistry.getDesktop(
                         ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, skin.osPath()));
         final ProgramSpec program = WindowKeys.program(appKey);
-        final ResourceLocation icon = program != null ? program.iconId() : app.iconId();
+        final ResourceLocation icon = app.placeIconId() != null ? app.placeIconId()
+                : program != null ? program.iconId() : app.iconId();
         final boolean titleIcon = icon != null && !skin.titleCentered();
         if (titleIcon) {
             ProgramIcons.draw(g, wx + 3, wy + 2, ICON, ICON, icon, skin.iconSet());

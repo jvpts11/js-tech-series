@@ -16,6 +16,7 @@ import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.os.DiskSystems;
 import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.FramesTree;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
@@ -225,8 +226,12 @@ public final class BackupContents {
         if (os == null || os.platform() == Platform.MC_NET) {
             return "";
         }
-        if (os.platform() == Platform.MC_DOS || os.platform() == Platform.FRAMES) {
-            return "Users/Public";
+        if (os.platform() == Platform.MC_DOS) {
+            return FramesTree.MODERN.home();
+        }
+        // A Frames system keeps a person's files where its edition does: My Documents on 95, under Users from 7 on.
+        if (os.platform() == Platform.FRAMES) {
+            return FramesTree.of(os).home();
         }
         return UnixTree.of(os.platform(), os.familyRank()).homePath();
     }

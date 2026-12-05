@@ -294,7 +294,7 @@ public final class DroidixLook implements IMobileLook {
         y = card(c, y, new SettingRow[] {
             new SettingRow("settings", MobileTexts.say(MobileTexts.BATTERY_WORD),
                     MobileParts.say(MobileTexts.BATTERY_LEFT.with(f.battery(), MobileParts.timeLeft(f))), null),
-            new SettingRow("gallery", MobileTexts.say(MobileTexts.STORAGE), MobileParts.storage(model), null)});
+            new SettingRow("gallery", MobileTexts.say(MobileTexts.STORAGE), MobileParts.storage(f), null)});
         card(c, y, new SettingRow[] {
             new SettingRow("store", MobileParts.say(MobileFamily.DROIDIX.store().text()),
                     MobileTexts.say(MobileTexts.FROM_THE_MIRROR), MobileTap.STORE),

@@ -296,6 +296,7 @@ public final class BareFunctions {
         kernel("spawn", "Spawn", form("int", "string path"));
         kernel("focus", "Focus", form("void", "int pid"));
         kernel("sys", "Syscall", form("int", "int n", "int a", "int b", "int c"));
+        kernel("boot_progress", "BootProgress", form("void", "int percent"));
         kernel("boot_done", "BootDone", form("void"));
     }
 

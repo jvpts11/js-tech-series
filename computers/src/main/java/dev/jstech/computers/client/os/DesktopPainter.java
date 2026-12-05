@@ -471,6 +471,13 @@ final class DesktopPainter {
          * zone shows the real slot's item.
          */
         final DesktopWindow front = desktop.wm().front();
+        // The menus and lists the front program has open, past its window's edge, under the hints.
+        if (front != null && !front.minimized()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.POPUP - 2);
+            front.app().renderPopups(g, font, lmx, lmy, partialTick);
+            g.pose().popPose();
+        }
         if (front != null) {
             /*
              * A hint fades in when it comes up over something new: the thing the program shows under the pointer, or

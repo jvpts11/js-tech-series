@@ -15,11 +15,13 @@ import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.machine.DriveTable;
+import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.PatternStudioPayloads;
 import dev.jstech.computers.operation.payload.PatternStudioStatePayload;
 import dev.jstech.computers.operation.payload.crafting.CraftManagerPayloads;
 import dev.jstech.computers.operation.payload.files.FileAccess;
+import dev.jstech.computers.operation.payload.files.FilePayloads;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
@@ -75,6 +77,29 @@ public final class CaseDrivesSystemGameTests {
     private static final ResourceLocation ARCH = id("arch");
 
     private CaseDrivesSystemGameTests() {
+    }
+
+    /**
+     * A drive with nothing in it is listed among the machine's drives with no size, as a Frames My Computer shows an
+     * empty CD drive, named by what it is; with a disc in it, it is the disc.
+     */
+    @GameTest(template = ARENA)
+    public static void emptyDrive_isListedWithNoMediumUntilADiscGoesIn(final GameTestHelper helper) {
+        final ServerLevel level = helper.getLevel();
+        final PersonalComputerBlockEntity pc = legacy(helper, HardwareItems.INTERNAL_CD_DRIVE.get());
+        final String key = pc.front().volume(0).key();
+        final DiskFilesPayload.WireVolume empty = FilePayloads.driveVolumes(pc, level).stream()
+                .filter(v -> v.key().equals(key)).findFirst().orElse(null);
+        helper.assertTrue(empty != null && empty.noMedium(), "the empty CD drive is listed, with no medium");
+        helper.assertTrue(empty != null && !empty.letter().isEmpty(), "and it has its drive letter");
+        final CaseFront front = pc.front();
+        front.tray(0).press(level, pc.getBlockPos());
+        front.insert(0, new ItemStack(ComputingModule.CD_ROM.get()));
+        front.tray(0).press(level, pc.getBlockPos());
+        final DiskFilesPayload.WireVolume full = FilePayloads.driveVolumes(pc, level).stream()
+                .filter(v -> v.key().equals(key)).findFirst().orElse(null);
+        helper.assertTrue(full != null && !full.noMedium(), "with a disc in it, the drive is the disc");
+        helper.succeed();
     }
 
     @GameTest(template = ARENA)

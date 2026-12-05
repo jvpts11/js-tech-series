@@ -10,6 +10,7 @@ package dev.jstech.tests.gametest.computers;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.machine.DiscCopies;
@@ -26,12 +27,14 @@ import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.os.fs.RecordingFile;
 import dev.jstech.computers.os.fs.StoredFile;
+import dev.jstech.computers.os.fs.SystemLayout;
 import dev.jstech.computers.program.DesktopLayout;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.audio.media.MediaId;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -785,8 +788,38 @@ public final class OsFilesystemGameTests {
                     helper.assertTrue(!fs.directories().isEmpty(),
                             "the disk must hold its folders after a desktop install");
                     helper.assertTrue(fs.hasDir("Program Files"), "Program Files must be seeded");
-                    helper.assertTrue(fs.hasDir("Users/Public/Desktop"),
-                            "the desktop folder must be seeded");
+                    // Frames XP keeps its person under Documents and Settings, and has no Users.
+                    helper.assertTrue(fs.hasDir("Documents and Settings/player/Desktop"),
+                            "the desktop folder must be seeded where Frames XP keeps it");
+                    helper.assertTrue(fs.hasDir("Documents and Settings/All Users/Documents"),
+                            "the shared documents must be seeded");
+                    helper.assertFalse(fs.hasDir("Users"), "Frames XP has no Users folder");
+                    helper.assertFalse(fs.hasDir("Program Files (x86)"), "a 32 bit Frames has one Program Files");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Frames 95 lays down its own tree: My Documents and the desktop in its system folder, and the two files it starts
+     * by at the root of the disk, autoexec.bat and config.sys; no Users folder of the later editions.
+     */
+    @GameTest(template = ARENA)
+    public static void os_framesNinetyFiveSeedsItsOwnTree(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(
+                new BlockPos(2, 2, 2), ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_95"));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final FilesystemContents fs = DiskFiles.of(pc.systemDisk());
+                    helper.assertTrue(fs.hasDir("My Documents"), "My Documents is at the root of the disk");
+                    helper.assertTrue(fs.hasDir("Frames/Desktop"), "the desktop is in the system folder");
+                    helper.assertTrue(fs.files().containsKey("autoexec.bat"), "autoexec.bat is at the root");
+                    helper.assertTrue(fs.files().containsKey("config.sys"), "config.sys is at the root");
+                    helper.assertFalse(fs.hasDir("Users"), "Frames 95 has no Users folder");
+                    helper.assertFalse(fs.hasDir("Program Files (x86)"), "Frames 95 has one Program Files");
+                    // The desktop the machine shows is the one its edition keeps.
+                    helper.assertTrue(SystemLayout.desktopDirFor(pc.installedOs(),
+                            OsRegistry.kernelOf(pc.installedOs())).equals("Frames/Desktop"),
+                            "the machine's desktop folder is Frames 95's");
                 })
                 .thenSucceed();
     }

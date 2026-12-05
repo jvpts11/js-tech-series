@@ -57,7 +57,8 @@ public final class FilesLayoutTest {
     @Test
     public void bar_movesTheTreeAndTheListDownByWhatItAdds() {
         for (final FilesLayout.Bar bar : FilesLayout.Bar.values()) {
-            final int added = bar.above() + bar.below();
+            // A window with no toolbar gives back the toolbar's row and its rule.
+            final int added = bar.above() + bar.below() - (bar.toolbar() ? 0 : FilesLayout.TOOL_H + 1);
             assertEquals(FilesLayout.treeY() + added, FilesLayout.treeY(bar), bar.name());
             assertEquals(FilesLayout.listY() + added, FilesLayout.listY(bar), bar.name());
             assertEquals(FilesLayout.navY() + bar.above(), FilesLayout.navY(bar), bar.name());

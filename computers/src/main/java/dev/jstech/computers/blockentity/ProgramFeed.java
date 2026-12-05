@@ -15,6 +15,7 @@ import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.TerminalKeyboard;
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.operation.payload.program.ProgramKeyboard;
+import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.api.language.ILanguageProcess;
 import dev.jstech.core.text.Text;
@@ -75,6 +76,8 @@ final class ProgramFeed {
                 : one.process().written() + "\n" + one.process().openLine();
         final boolean askedAnew = !Objects.equals(asking, this.asked);
         this.asked = asking;
+        // The prompt that comes back is the one of the shell that started it, in the folder it stood in.
+        final CliLine given = over ? programs.heldPrompt() : null;
         if (over) {
             programs.release();
             this.terminal.changed();
@@ -101,7 +104,8 @@ final class ProgramFeed {
             wire.add(new WireLine(halt, CliStyle.ERROR.id()));
         }
         if (over) {
-            say(viewers, wire, this.terminal.prompt().text(), false, TerminalKeyboard.PROMPT, TerminalKeyboard.PROMPT);
+            say(viewers, wire, (given != null ? given : this.terminal.prompt()).text(), false, TerminalKeyboard.PROMPT,
+                    TerminalKeyboard.PROMPT);
         } else {
             say(viewers, wire, "", true, ProgramKeyboard.onDesktop(one.process()),
                     ProgramKeyboard.atTerminal(one.process()));

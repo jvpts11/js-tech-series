@@ -17,7 +17,7 @@ import dev.jstech.computers.client.os.IDesktopApp;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.os.boot.SystemIntegrity;
-import dev.jstech.computers.os.fs.DiskFilesystem;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -104,7 +104,8 @@ public final class WreckedMachineClientTests {
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
                 .thenServer(0, level -> {
                     final CraftingComputerBlockEntity computer = machine(ctx, level);
-                    ctx.assertTrue(DiskFilesystem.exists(computer.systemDisk(),
+                    // The loader is one of the system's own files, listed as the explorer lists it.
+                    ctx.assertTrue(ProgramFilesProjection.isFile(computer,
                                     SystemIntegrity.loaderOf(computer.installedOs())),
                             "the system wrote the file that starts it, or there is nothing here to delete");
                 });
@@ -112,15 +113,29 @@ public final class WreckedMachineClientTests {
 
     /** Opens the explorer on the system folder and deletes the file that starts the system. */
     private static ClientTestContext deleteTheLoader(final ClientTestContext ctx) {
+        final int[][] wheelAt = new int[1][];
         return ctx.then(SETTLE, () -> DesktopScreen.requestOpenFiles(SYSTEM_DIR))
                 .thenWaitUntil(() -> files(ctx) != null && files(ctx).names().contains(LOADER), SCREEN_WAIT,
                         "the explorer to open the system folder and show the file that starts the system")
+                // The system folder holds more than the window shows: the list is turned down, a row a notch.
+                .then(SETTLE, () -> wheelAt[0] = files(ctx).rowPoint(files(ctx).names().getFirst()))
+                .thenWaitUntil(() -> {
+                    if (files(ctx).rowPoint(LOADER) != null) {
+                        return true;
+                    }
+                    ctx.scrollDesktop(wheelAt[0], -1);
+                    return false;
+                }, SCREEN_WAIT, "the list to be turned down to the file that starts the system")
                 .thenScreenshot(SETTLE, "wrecked-loader-in-explorer")
                 .then(SETTLE, () -> ctx.rightClickDesktop(files(ctx).rowPoint(LOADER)))
                 .thenWaitUntil(() -> files(ctx).contextOpen(), SCREEN_WAIT, "the file's menu to open")
                 .then(SETTLE, () -> ctx.assertTrue(files(ctx).contextLabels().contains("Delete"),
                         "and its menu offers to delete it; got " + files(ctx).contextLabels()))
                 .then(0, () -> ctx.clickDesktop(files(ctx).contextPoint("Delete")))
+                // A system file is not deleted without a question, which the player answers Yes.
+                .thenWaitUntil(() -> desktop(ctx).question() != null, SCREEN_WAIT,
+                        "the machine to ask before the file that starts it goes")
+                .then(SETTLE, () -> ctx.clickDesktop(desktop(ctx).question().firstButtonCentre()))
                 .thenWaitUntil(() -> !files(ctx).names().contains(LOADER), SCREEN_WAIT,
                         "Delete to take the file out of the system folder");
     }

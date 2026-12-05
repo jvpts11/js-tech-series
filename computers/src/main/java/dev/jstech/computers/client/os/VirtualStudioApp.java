@@ -22,6 +22,7 @@ import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.ProjectTemplate;
 import dev.jstech.computers.os.edit.project.SolutionFile;
 import dev.jstech.computers.sigma.LanguageLevel;
+import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.Stamps;
 import dev.jstech.core.client.gui.component.AmountStepper;
 import dev.jstech.core.client.gui.component.Button;
@@ -234,7 +235,15 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         this.debug = new StudioDebug(host);
         this.debugging = new VirtualStudioDebug(this.root, this.debug, this.workspace, () -> this.skin,
                 this::pathOfSource);
-        this.build.withDebugger(() -> !this.debugging.release(), this.debug::start);
+        /*
+         * Start runs the program under the debugger, and what it prints lands in the Terminal, as Visual Studio shows
+         * a console program its own console: the dock is turned to it, and it is what shows once the program ends.
+         */
+        this.debug.setOnPrinted(line -> this.terminal.say(line, CliStyle.PLAIN));
+        this.build.withDebugger(() -> !this.debugging.release(), (listing, name) -> {
+            showDock(DOCK_TERMINAL);
+            this.debug.start(listing, name);
+        });
         this.root.add(this.menuBar);
         buildMenuBar();
         this.loader.readRecent();
@@ -870,7 +879,18 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     }
 
     private List<ContextMenu.Item> editMenu() {
+        // Visual Studio's Edit menu: the history and the clipboard first, then finding and the code's own.
+        final CodeWorkspace.Doc doc = this.workspace.current();
+        final CodeArea area = doc == null ? null : doc.area();
         return List.of(
+                item(StudioTexts.UNDO, area != null, () -> area.undo()),
+                item(StudioTexts.REDO, area != null, () -> area.redo()),
+                ContextMenu.Item.separator(),
+                item(StudioTexts.CUT, area != null, () -> area.cut()),
+                item(StudioTexts.COPY, area != null, () -> area.copy()),
+                item(StudioTexts.PASTE, area != null, () -> area.paste()),
+                item(StudioTexts.SELECT_ALL, area != null, () -> area.selectAll()),
+                ContextMenu.Item.separator(),
                 item(StudioTexts.FIND_ITEM, hasDoc(), this::find),
                 item(StudioTexts.GO_TO_LINE_ITEM, hasDoc(), this::goToLine),
                 item(StudioTexts.TOGGLE_LINE_COMMENT, hasDoc(), this::toggleComment));

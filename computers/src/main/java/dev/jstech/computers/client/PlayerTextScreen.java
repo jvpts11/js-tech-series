@@ -98,7 +98,14 @@ public final class PlayerTextScreen extends AbstractComputerScreen<MonitorSessio
                 }
                 final char ch = row.charAt(c);
                 if (ch != ' ') {
-                    Draw.textScaled(g, font, String.valueOf(ch), cx, cy + 1,
+                    /*
+                     * Centred in its cell, as a terminal's fixed-width face sets it: drawn from the cell's left edge, a
+                     * narrow letter such as i or l left a gap after it that read as a space ("mi nos").
+                     */
+                    final String glyph = String.valueOf(ch);
+                    final float width = font.width(glyph) * SCALE;
+                    final int left = cx + Math.max(0, Math.round((next - cx - width) / 2f));
+                    Draw.textScaled(g, font, glyph, left, cy + 1,
                             at < screen.fore().length ? OPAQUE | screen.fore()[at] : glass.text(), SCALE);
                 }
             }

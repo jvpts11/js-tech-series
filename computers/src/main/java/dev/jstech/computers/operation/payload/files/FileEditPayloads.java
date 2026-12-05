@@ -140,7 +140,7 @@ public final class FileEditPayloads {
                 final long free = media ? mediaFreeWeight(vol) + oldWeight
                         : computer.systemDiskFreeWeight() + oldWeight;
                 final var result = DiskFilesystem.write(
-                        vol, real, type, payload.content(), free, kind, level.getGameTime());
+                        vol, real, type, payload.content(), free, kind, level.getDayTime());
                 switch (result) {
                     case OK -> {
                         if (media) {

@@ -328,6 +328,8 @@ public final class PortableState {
         final long taken = Math.min(amount, freeItems());
         if (taken > 0L) {
             stored.merge(key, taken, Long::sum);
+            // What it keeps is part of what its settings say fills its room.
+            version++;
         }
         return taken;
     }
@@ -340,6 +342,9 @@ public final class PortableState {
             stored.remove(key);
         } else if (taken > 0L) {
             stored.put(key, held - taken);
+        }
+        if (taken > 0L) {
+            version++;
         }
         return taken;
     }
@@ -356,6 +361,8 @@ public final class PortableState {
         }
         final PortablePicture picture = new PortablePicture(nextPicture++, media, width, height, day, thumbnail);
         pictures.add(picture);
+        // Its settings say what fills its room, and a picture is part of that.
+        version++;
         return picture;
     }
 
@@ -372,7 +379,11 @@ public final class PortableState {
 
     /** Deletes the picture numbered {@code number}; false when the gallery has none. */
     boolean deletePicture(final int number) {
-        return pictures.removeIf(picture -> picture.number() == number);
+        final boolean gone = pictures.removeIf(picture -> picture.number() == number);
+        if (gone) {
+            version++;
+        }
+        return gone;
     }
 
     /** Marks it in {@code carrier}'s inventory, or in its dock for none, at {@code now}. */

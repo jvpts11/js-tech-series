@@ -19,6 +19,7 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.client.gui.Font;
@@ -48,8 +49,11 @@ public final class PlayerPages {
     private static final TextKey STOPPED = TextKey.of("jsc.player_pages.stopped", "%s stopped and has to start again.");
     /* The system, its author, the process that went down and the memory it held. */
     private static final TextKey FACTS = TextKey.of("jsc.player_pages.facts", "%s by %s   pid %s   %s MB");
+    private static final TextKey FACTS_NO_AUTHOR = TextKey.of("jsc.player_pages.facts_no_author",
+            "%s   pid %s   %s MB");
     private static final TextKey RESTARTING = TextKey.of("jsc.player_pages.restarting", "Restarting in %s seconds.");
-    private static final TextKey RESTART_IT = TextKey.of("jsc.player_pages.restart_it", "Restart the computer.");
+    private static final TextKey RESTART_IT = TextKey.of("jsc.player_pages.restart_it",
+            "Press a key to restart the computer.");
 
     /* The picture each machine's system is coming up with, as the server last said it. */
     private static final Map<BlockPos, PlayerBoot> BOOTING = new HashMap<>();
@@ -116,8 +120,10 @@ public final class PlayerPages {
             y += PlayerPagesLayout.ROW;
         }
         y += panic.trace().isEmpty() ? 0 : PlayerPagesLayout.ROW;
-        small(g, font, GameText.resolve(FACTS.with(panic.system(), panic.author(), panic.pid(), panic.memoryMb())),
-                PlayerPagesLayout.MARGIN, y, c.light());
+        // A system whose project names no author says nothing of who wrote it rather than "by" and a gap.
+        final Text facts = panic.author().isBlank() ? FACTS_NO_AUTHOR.with(panic.system(), panic.pid(),
+                panic.memoryMb()) : FACTS.with(panic.system(), panic.author(), panic.pid(), panic.memoryMb());
+        small(g, font, GameText.resolve(facts), PlayerPagesLayout.MARGIN, y, c.light());
         if (!endsDark) {
             small(g, font, GameText.resolve(panic.standsUntilRestarted() ? RESTART_IT.text()
                     : RESTARTING.with(Math.max(0, (remainingTicks + 19) / 20))), PlayerPagesLayout.MARGIN,

@@ -226,7 +226,7 @@ public final class BackupService {
         }
         final String path = DiskFilesystem.uniquePath(drive, FsPaths.join(FOLDER, job.name()), ".bak", content);
         final DiskFilesystem.WriteResult wrote = DiskFilesystem.write(drive, path, FileType.BAK, content,
-                DriveTable.freeWeightOf(drive), kind, level.getGameTime());
+                DriveTable.freeWeightOf(drive), kind, level.getDayTime());
         if (wrote != DiskFilesystem.WriteResult.OK) {
             return wrote == DiskFilesystem.WriteResult.DISK_FULL
                     ? new Outcome(BackupJob.RunState.NO_ROOM, BackupTexts.NO_ROOM.with(job.name()))

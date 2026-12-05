@@ -74,6 +74,11 @@ final class KernelCalls {
         }, INT);
         hardware(bindings, "Syscall", (system, call, target, arguments, line) -> system.syscall(number(arguments, 0),
                 number(arguments, 1), number(arguments, 2), number(arguments, 3)), INT, INT, INT, INT);
+        // How far the kernel has come up, which the bar of the machine's coming-up page shows.
+        hardware(bindings, "BootProgress", (system, call, target, arguments, line) -> {
+            run(system, "boot_progress", line).progress(number(arguments, 0));
+            return null;
+        }, INT);
         // The kernel is up once its kmain returns: the machine shows its screen, and starts what it registered.
         hardware(bindings, "BootDone", (system, call, target, arguments, line) -> {
             run(system, "boot_done", line).finish();

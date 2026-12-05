@@ -20,6 +20,7 @@ import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.FramesTree;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FsPaths;
@@ -63,7 +64,7 @@ public final class TrashClientTests {
      */
     @ClientTest(timeoutTicks = 2400)
     public static void recycleBin_keepsADeletedFileAndPutsItBack(final ClientTestContext ctx) {
-        framesDesktop(ctx, "Users/Public/Desktop/" + NOTES)
+        framesDesktop(ctx, FramesTree.XP.desktop() + "/" + NOTES)
                 .thenAssert(0, () -> desktop(ctx).deskIconLabels().getFirst().equals("Recycle Bin"),
                         "the Recycle Bin is the first icon on the desktop")
                 .thenAssert(0, () -> !desktop(ctx).trashFull(), "and it starts empty")
@@ -154,7 +155,7 @@ public final class TrashClientTests {
     @ClientTest(timeoutTicks = 3600)
     public static void aFileOnADisc_isDeletedForGoodOnlyAfterAQuestion(final ClientTestContext ctx) {
         final String[] medium = {""};
-        mainframeDesktop(ctx, "frames_xp", null, "Users/Public/Desktop/readme.txt")
+        mainframeDesktop(ctx, "frames_xp", null, FramesTree.XP.desktop() + "/readme.txt")
                 .thenBuild(0, world -> {
                     world.setBlock(DRIVE, ComputingModule.CD_DRIVE.get());
                     final ItemStack disc = new ItemStack(ComputingModule.CD_ROM.get());

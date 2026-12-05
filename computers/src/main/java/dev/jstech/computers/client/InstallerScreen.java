@@ -128,6 +128,7 @@ import dev.jstech.computers.operation.payload.InstallerActionPayload;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.RequestFirmwareStatePayload;
 import dev.jstech.computers.os.FileSystemType;
+import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.install.DiskChoices;
 import dev.jstech.computers.os.install.DiskSpot;
 import dev.jstech.computers.os.install.InstallPlan;
@@ -179,6 +180,10 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     private static final int CARET_TICKS = 10;
     /** The most digits a new partition's size takes: more megabytes than any disk here holds. */
     private static final int SIZE_DIGITS = 9;
+    /* The partition question's buttons: their height, the room either side of a word, and the gap between two. */
+    private static final int ASK_BUTTON_H = 12;
+    private static final int ASK_BUTTON_PAD = 8;
+    private static final int ASK_BUTTON_GAP = 6;
 
     /** A gigabyte, which is what LEFT and RIGHT move Ubuntu's size beside another system by. */
     private static final long MB_PER_GB = 1_024L;
@@ -201,6 +206,12 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     /** The size New is giving a partition, with the size row open under the links, or null. */
     @Nullable
     private InstallerDiskPages.Sizing sizing;
+    /** The size Apply asked the machine for, until the partition it makes is on the table and chosen, or null. */
+    @Nullable
+    private InstallerDiskPages.Sizing made;
+    /** Where the partition question's OK and Cancel were drawn, {x, y, w, h} each, or null when it asks for keys. */
+    @Nullable
+    private int[][] askButtons;
     /** What the disk step's own pages drew last, so a click finds the row or the link under it; null on the rest. */
     @Nullable
     private InstallerDiskPages.Drawn drawn;
@@ -336,6 +347,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         this.own = this.ownPage(was == this.flow.page());
         if (was == this.flow.page()) {
             this.selection = Math.max(0, Math.min(this.selection, Math.max(0, this.rowCount() - 1)));
+            this.selectPartitionMade();
             return;
         }
         this.typed = this.flow.computerName();
@@ -550,6 +562,15 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
         if (this.own != null) {
             return this.own.click(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
+        }
+        // The graphical Setups' question answers its OK and Cancel; a click anywhere else on it does nothing.
+        if (this.partitionAsk != null && this.askButtons != null) {
+            if (hit(this.askButtons[0], mouseX, mouseY)) {
+                this.partitionKey(GLFW.GLFW_KEY_ENTER);
+            } else if (hit(this.askButtons[1], mouseX, mouseY)) {
+                this.partitionKey(GLFW.GLFW_KEY_ESCAPE);
+            }
+            return true;
         }
         if (this.erasePrompt != InstallerFlow.NO_DISK || this.partitionAsk != null) {
             return true;
@@ -956,7 +977,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         }
         final int slot = pick.disk().slot();
         switch (link) {
-            // Setup asks how big the new partition is first, offering all the free space.
+            // Setup asks how big the new partition is first, offering half the free space.
             case InstallerDiskPages.Link.NEW -> this.sizing = InstallerDiskPages.Sizing.of(pick);
             case InstallerDiskPages.Link.EXTEND -> this.send(InstallerActionPayload.of(this.computerPos,
                     this.monitorPos, InstallerActionPayload.ACTION_EXTEND_PARTITION, slot, pick.spot().number()));
@@ -989,8 +1010,32 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         final InstallerDiskPages.Sizing given = this.sizing;
         this.sizing = null;
         if (given != null && given.sizeMb() > 0L) {
+            this.made = given;
             this.send(InstallerActionPayload.newPartition(this.computerPos, this.monitorPos, given.slot(),
                     given.startMb(), given.sizeMb()));
+        }
+    }
+
+    /*
+     * Once the partition New made is on the table, the row chosen is that partition, as Setup leaves it, and the
+     * machine is told so Next installs there: not the system partition Setup put in front of it, nor the space after.
+     */
+    private void selectPartitionMade() {
+        final InstallerDiskPages.Sizing given = this.made;
+        if (given == null || this.flow.page() != InstallerPage.DISK || !this.flow.style().listsPartitions()) {
+            return;
+        }
+        final List<DiskChoices.Pick> picks = DiskChoices.picks(this.flow);
+        for (int i = 0; i < picks.size(); i++) {
+            final DiskChoices.Pick pick = picks.get(i);
+            final DiskSpot spot = pick.spot();
+            if (pick.disk().slot() == given.slot() && !spot.isFree() && spot.role() != PartitionRole.EFI
+                    && spot.startMb() >= given.startMb()) {
+                this.made = null;
+                this.selection = i;
+                this.chose();
+                return;
+            }
         }
     }
 
@@ -2233,8 +2278,34 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                 by + InstallerLayout.ERASE_LINE2_DY, c.dialogInk());
         Draw.text(g, font, of(CANNOT_UNDO), bx + InstallerLayout.ERASE_TEXT_X, by + InstallerLayout.ERASE_LINE4_DY,
                 c.dialogDim());
-        Draw.text(g, font, of(deleting ? InstallerScreenTexts.DELETE_KEYS : InstallerScreenTexts.FORMAT_KEYS),
-                bx + InstallerLayout.ERASE_TEXT_X, by + InstallerLayout.ERASE_LINE5_DY, c.alarm());
+        // Frames XP's Setup is a text screen and asks for keys; the graphical Setups that followed ask with buttons.
+        if (this.flow.style() == InstallerStyle.FRAMES_XP) {
+            this.askButtons = null;
+            Draw.text(g, font, of(deleting ? InstallerScreenTexts.DELETE_KEYS : InstallerScreenTexts.FORMAT_KEYS),
+                    bx + InstallerLayout.ERASE_TEXT_X, by + InstallerLayout.ERASE_LINE5_DY, c.alarm());
+            return;
+        }
+        final String ok = of(InstallerScreenTexts.ASK_OK);
+        final String cancel = of(InstallerScreenTexts.FRAME_CANCEL);
+        final int okW = font.width(ok) + ASK_BUTTON_PAD * 2;
+        final int cancelW = font.width(cancel) + ASK_BUTTON_PAD * 2;
+        final int cancelX = bx + InstallerLayout.ERASE_DIALOG_W - InstallerLayout.ERASE_TEXT_X - cancelW;
+        final int okX = cancelX - ASK_BUTTON_GAP - okW;
+        final int buttonY = by + InstallerLayout.ERASE_LINE5_DY - 2;
+        this.askButton(g, okX, buttonY, okW, ok, c.alarm());
+        this.askButton(g, cancelX, buttonY, cancelW, cancel, c.dialogDim());
+        this.askButtons = new int[][]{{okX, buttonY, okW, ASK_BUTTON_H}, {cancelX, buttonY, cancelW, ASK_BUTTON_H}};
+    }
+
+    /* One of the question's buttons: its word on the dialog's paper, in a frame of {@code edge}. */
+    private void askButton(final GuiGraphics g, final int x, final int y, final int w, final String word,
+                           final int edge) {
+        final PageColours c = PAGE.get();
+        g.fill(x, y, x + w, y + 1, edge);
+        g.fill(x, y + ASK_BUTTON_H - 1, x + w, y + ASK_BUTTON_H, edge);
+        g.fill(x, y, x + 1, y + ASK_BUTTON_H, edge);
+        g.fill(x + w - 1, y, x + w, y + ASK_BUTTON_H, edge);
+        Draw.text(g, font, word, x + ASK_BUTTON_PAD, y + 2, c.dialogInk());
     }
 
     /* The veil over the page and the paper of a question, with its alarm along the top and its edge. */

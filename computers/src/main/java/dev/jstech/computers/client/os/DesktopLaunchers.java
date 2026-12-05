@@ -61,6 +61,11 @@ final class DesktopLaunchers {
     /** The startup disk's picture on Quince's desktops, drawn from the program pictures of each set. */
     private static final ResourceLocation QUINCE_DISK_ICON =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "quince_disk");
+    /** A disc's picture on Quince's desktops, the disc each set draws for its optical drives. */
+    private static final ResourceLocation QUINCE_DISC_ICON =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "quince_disc");
+    /* The drives whose volume is a disc. */
+    private static final Set<String> OPTICAL = Set.of("cd_drive", "dvd_drive", "blu_ray_drive");
     /* The system disk's root as the explorer asks for it: no path, where "/" would ask for a folder of that name. */
     private static final String DISK_ROOT = "";
 
@@ -175,8 +180,10 @@ final class DesktopLaunchers {
                     QUINCE_DISK_ICON, () -> new FilesApp(host, desktopId.getPath(), DISK_ROOT, monitorPos)));
             // Then every other volume mounted, each by its whole name, opening the Seeker at its root.
             for (final DiskFilesPayload.WireVolume volume : desktop.volumes()) {
+                // A disc in an optical drive wears a disc; a disk and a stick the startup disk's picture.
+                final ResourceLocation picture = OPTICAL.contains(volume.icon()) ? QUINCE_DISC_ICON : QUINCE_DISK_ICON;
                 icons.add(new Launcher(WindowKeys.of(FILES) + "/" + volume.key(), GameText.resolve(volume.label()),
-                        QUINCE_DISK_ICON, () -> new FilesApp(host, desktopId.getPath(), volume.key(), monitorPos)));
+                        picture, () -> new FilesApp(host, desktopId.getPath(), volume.key(), monitorPos)));
             }
         }
         final DeskTrash trash = desktop.trash();

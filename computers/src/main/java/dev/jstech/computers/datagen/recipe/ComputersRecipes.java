@@ -46,6 +46,7 @@ public final class ComputersRecipes extends RecipeProvider {
         PowerRecipes.write(classing);
         WirelessRecipes.write(classing);
         VillagerRecipes.write(classing);
+        IntegrationRecipes.write(classing);
         classing.finish();
         // The Packaging Line sorts each chip's dies into the classes the recipes above gave it.
         WaferRecipes.packaging(output.withConditions(ownChain), classing::classesOf);

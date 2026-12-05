@@ -35,9 +35,12 @@ import net.minecraft.resources.ResourceLocation;
  * @param mirror    whether its network's Mirror is serving it now
  * @param alertsOn  the kinds of alert it takes
  * @param watched   the items it watches, with the level of each
+ * @param items     how much of its room the items it keeps take, in thousandths of an item
+ * @param pictures  how much of its room its gallery's pictures take, in thousandths of an item
  */
 public record PortableViewPayload(UUID device, Set<MobileApp> installed, List<PortableAlert> alerts, boolean mirror,
-                                  Set<AlertKind> alertsOn, List<Watch> watched) implements CustomPacketPayload {
+                                  Set<AlertKind> alertsOn, List<Watch> watched, long items, long pictures)
+        implements CustomPacketPayload {
 
     /* The longest an app's or a kind's name runs on the wire. */
     private static final int MOST_NAME = 32;
@@ -70,6 +73,8 @@ public record PortableViewPayload(UUID device, Set<MobileApp> installed, List<Po
                     StorageKey.STREAM_CODEC.encode(buf, watch.key());
                     buf.writeVarLong(watch.level());
                 }
+                buf.writeVarLong(Math.max(0L, p.items()));
+                buf.writeVarLong(Math.max(0L, p.pictures()));
             },
             buf -> {
                 final UUID device = UUIDUtil.STREAM_CODEC.decode(buf);
@@ -97,7 +102,8 @@ public record PortableViewPayload(UUID device, Set<MobileApp> installed, List<Po
                 for (int i = 0; i < watches; i++) {
                     watched.add(new Watch(StorageKey.STREAM_CODEC.decode(buf), buf.readVarLong()));
                 }
-                return new PortableViewPayload(device, installed, alerts, mirror, on, watched);
+                return new PortableViewPayload(device, installed, alerts, mirror, on, watched, buf.readVarLong(),
+                        buf.readVarLong());
             });
 
     public PortableViewPayload {

@@ -49,6 +49,9 @@ final class FilesTexts {
 
     // The status bar.
     static final TextKey WITH_SELECTED = TextKey.of("jsc.files.with_selected", "%s · %s selected");
+    // Frames 10's and 11's status bar: the items, then how many are chosen.
+    static final TextKey ONE_SELECTED = TextKey.of("jsc.files.one_selected", "%s    %s item selected");
+    static final TextKey MANY_SELECTED = TextKey.of("jsc.files.many_selected", "%s    %s items selected");
     static final TextKey WITH_NAME = TextKey.of("jsc.files.with_name", "%s · %s");
     static final TextKey READ_ONLY_MEDIUM = TextKey.of("jsc.files.read_only_medium", "read-only medium");
     static final TextKey USED = TextKey.of("jsc.files.used", "%s mB used");
@@ -154,6 +157,14 @@ final class FilesTexts {
     static final TextKey ITEMS_FREE = TextKey.of("jsc.files.items_free", "Free space: %s");
     static final TextKey ABOUT_SYSTEM = TextKey.of("jsc.files.about_system", "About this computer");
     static final TextKey SELECT_ALL = TextKey.of("jsc.files.select_all", "Select All");
+    static final TextKey BACK_BUTTON = TextKey.of("jsc.files.back_button", "Back");
+    // Frames 95's Explorer: the headings over its panes, and its title.
+    static final TextKey ALL_FOLDERS = TextKey.of("jsc.files.all_folders", "All Folders");
+    static final TextKey CONTENTS_OF = TextKey.of("jsc.files.contents_of", "Contents of '%s'");
+    static final TextKey EXPLORING = TextKey.of("jsc.files.exploring", "Exploring - %s");
+    static final TextKey OBJECTS = TextKey.of("jsc.files.objects", "%s object(s)");
+    static final TextKey OBJECTS_SELECTED = TextKey.of("jsc.files.objects_selected", "%s object(s) selected");
+    static final TextKey DISK_FREE = TextKey.of("jsc.files.disk_free", "%s (Disk free space: %s)");
     static final TextKey SEARCH_BUTTON = TextKey.of("jsc.files.search_button", "Search");
     static final TextKey FOLDERS_BUTTON = TextKey.of("jsc.files.folders_button", "Folders");
     static final TextKey VIEWS_BUTTON = TextKey.of("jsc.files.views_button", "Views");
@@ -178,6 +189,12 @@ final class FilesTexts {
     static final TextKey SHARE_THIS = TextKey.of("jsc.files.share_this", "Share this folder");
     static final TextKey UP_PLACE = TextKey.of("jsc.files.up_place", "The folder this one is in");
     static final TextKey LOCAL_DISK_KIND = TextKey.of("jsc.files.local_disk_kind", "Local Disk");
+    // A drive's own menu and its properties.
+    static final TextKey OPEN_NEW_WINDOW = TextKey.of("jsc.files.open_new_window", "Open in new window");
+    static final TextKey REMOVABLE_KIND = TextKey.of("jsc.files.removable_kind", "Removable medium");
+    static final TextKey USED_SPACE = TextKey.of("jsc.files.used_space", "Used space");
+    static final TextKey FREE_SPACE_LABEL = TextKey.of("jsc.files.free_space_label", "Free space");
+    static final TextKey CAPACITY = TextKey.of("jsc.files.capacity", "Capacity");
     static final TextKey FREE_SPACE = TextKey.of("jsc.files.free_space", "Free Space: %s");
     static final TextKey TOTAL_SIZE = TextKey.of("jsc.files.total_size", "Total Size: %s");
     static final TextKey SYSTEM_FOLDER = TextKey.of("jsc.files.system_folder", "System Folder");
@@ -191,7 +208,10 @@ final class FilesTexts {
     static final TextKey RECENT = TextKey.of("jsc.files.recent", "Recent");
     static final TextKey RECENT_FILES = TextKey.of("jsc.files.recent_files", "Recent Files");
     static final TextKey DEVICES = TextKey.of("jsc.files.devices", "Devices");
+    static final TextKey BOOKMARKS = TextKey.of("jsc.files.bookmarks", "Bookmarks");
+    static final TextKey INFORMATION = TextKey.of("jsc.files.information", "Information");
     static final TextKey DOLPHIN_TITLE = TextKey.of("jsc.files.dolphin_title", "%s - Dolphin");
+    static final TextKey CDE_TITLE = TextKey.of("jsc.files.cde_title", "File Manager - %s");
     // GNOME Files' floating status.
     static final TextKey SELECTED_ONE = TextKey.of("jsc.files.selected_one", "\"%s\" selected");
     static final TextKey SELECTED_MANY = TextKey.of("jsc.files.selected_many", "%s items selected");

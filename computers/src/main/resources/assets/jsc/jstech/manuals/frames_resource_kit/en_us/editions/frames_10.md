@@ -29,7 +29,7 @@ The file program is called File Explorer. It opens on Quick access and has a nav
 2. Start the computer from the stick. If the computer does not start from it, open the Boot Menu ([](jsc:boot_menu)).
 3. Choose a disk on the disk page.
 4. Wait while the installer goes through "Copying Frames files", "Getting files ready for installation", "Installing features", "Installing updates" and "Finishing up".
-5. Answer the question "Who's going to use this PC?".
+5. Give the PC its name on the page "Name your PC".
 6. Wait until the installer finishes.
 
 The installer is a white window with a thin blue border over a dark ground. When you reach the set-up that follows, it fills the screen in blue.

@@ -84,11 +84,21 @@ public final class SystemPartsGameTests {
                         helper.assertTrue(said.contains(line), "the build says '" + line + "'; got " + said);
                     }
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
-                    for (final String file : List.of("/ember/boot.bin", "/ember/kernel.img", "/ember/shell.asm",
-                            "/ember/setup.asm", "/ember/out/Ember-1.0.img", "/ember/out/media/setup.exe",
-                            "/ember/out/media/autorun.inf", "/ember/out/media/sources/install.img")) {
+                    for (final String file : List.of("/ember/obj/boot.bin", "/ember/obj/kernel.img",
+                            "/ember/obj/shell.asm", "/ember/obj/setup.asm", "/ember/out/Ember-1.0.img",
+                            "/ember/out/media/setup.exe", "/ember/out/media/autorun.inf",
+                            "/ember/out/media/sources/install.img")) {
                         helper.assertTrue(cli.readFile(file).ok(), "the build wrote " + file);
                     }
+                    // What it builds on the way is kept apart from the sources, none of it loose beside them.
+                    for (final String loose : List.of("/ember/boot.bin", "/ember/kernel.img", "/ember/shell.asm")) {
+                        helper.assertTrue(!cli.readFile(loose).ok(), "the build leaves nothing loose: " + loose);
+                    }
+                    // Installed, the system has its boot sector and kernel at its own root, where its boot reads them.
+                    final Map<String, String> kept = PlayerSystems.withFiles(idOf("Ember")).files();
+                    helper.assertTrue(kept.containsKey("boot.bin") && kept.containsKey("kernel.img")
+                            && kept.containsKey("shell.asm") && !kept.containsKey("obj/boot.bin"),
+                            "the kept system holds its pieces at its root; got " + kept.keySet());
                     final SystemImage image = SystemImage.read(cli.readFile("/ember/out/Ember-1.0.img").message()
                             .english());
                     helper.assertTrue(image != null && image.system().equals(idOf("Ember")),
@@ -113,8 +123,8 @@ public final class SystemPartsGameTests {
                     helper.assertTrue(said.contains(SigmaError.NO_MEMORY_MANAGER.code()),
                             "the build says the kernel has no memory manager; got " + hand.transcript(TRANSCRIPT));
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
-                    helper.assertTrue(!cli.readFile("/ash/boot.bin").ok() && !cli.readFile("/ash/kernel.img").ok(),
-                            "and writes nothing");
+                    helper.assertTrue(!cli.readFile("/ash/obj/boot.bin").ok()
+                            && !cli.readFile("/ash/obj/kernel.img").ok(), "and writes nothing");
                     helper.assertTrue(PlayerSystems.withFiles(idOf("Ash")) == null, "nor keeps a system");
                 })
                 .thenSucceed();

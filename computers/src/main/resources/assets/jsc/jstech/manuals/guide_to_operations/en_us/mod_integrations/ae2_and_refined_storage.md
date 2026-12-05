@@ -5,7 +5,7 @@ covers_family: jsc:ae2_and_refined_storage
 ---
 # AE2 and Refined Storage
 
-Applied Energistics 2 and Refined Storage keep their own storage networks. An interface block joins one of them to yours: the ME Computational Interface for AE2, and the Refined Computational Interface for Refined Storage. Each joins the creative tab only when its mod is installed, from the Vintage era on.
+Applied Energistics 2 and Refined Storage keep their own storage networks. An interface block joins one of them to yours: the ME Computational Interface for AE2, and the Refined Computational Interface for Refined Storage. Each joins the creative tab only when its mod is installed, from the Vintage era on. You make each at the Vintage Electronics Workbench ([](jsc:electronics_workbench)), from its mod's own interface (AE2's ME Interface, Refined Storage's Interface), a steel plate, an etched board and a controller chip.
 
 ## Placing one
 

@@ -23,7 +23,7 @@ O Create Aeronautics constrói naves que voam com os seus blocos. Um computador 
 
 ## Os blocos para o Create
 
-Com o Create instalado, cinco blocos entram na aba criativa, da era Vintage em diante. Cada um é um aparelho que um programa encontra pelo nome que você digita na tela dele.
+Com o Create instalado, cinco blocos entram na aba criativa, da era Vintage em diante. Cada um é um aparelho que um programa encontra pelo nome que você digita na tela dele. Você faz cada um na Electronics Workbench Vintage ([](jsc:electronics_workbench)), com a peça do Create com que ele trabalha, uma placa gravada e um chip controlador; o visualizador de receitas mostra o que cada um leva.
 
 Table: Os blocos para o Create
 

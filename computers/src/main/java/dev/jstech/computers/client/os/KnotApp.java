@@ -305,21 +305,34 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
         }
     }
 
+    /*
+     * Choose picks the folder the clone goes in, and the local path is a folder of the repository's name inside it,
+     * as GitHub Desktop's is: the working copy is known by its folder's name, so it must be the repository's.
+     */
     private void chooseClonePath() {
-        this.dialog.openFolder(KnotTexts.PICK_FOLDER.text(), CodeWorkspace.HOME,
-                chosen -> this.clonePath.set(shownPath(chosen)));
+        this.dialog.openFolder(KnotTexts.PICK_FOLDER.text(), CodeWorkspace.HOME, chosen -> {
+            final List<KnotStatePayload.Repo> rows = cloneRows();
+            final int index = this.cloneList.selected();
+            final String repo = index >= 0 && index < rows.size() ? rows.get(index).name() : "";
+            final String parent = typedPath(chosen);
+            this.clonePath.set(shownPath(repo.isEmpty() || leafOf(parent).equals(repo) ? parent
+                    : parent.isEmpty() ? repo : parent + "/" + repo));
+        });
     }
 
     private void cloneNow() {
         final List<KnotStatePayload.Repo> rows = cloneRows();
         final int index = this.cloneList.selected();
-        final String path = typedPath(this.clonePath.edit());
-        if (index < 0 || index >= rows.size() || path.isEmpty()) {
+        final String typed = typedPath(this.clonePath.edit());
+        if (index < 0 || index >= rows.size() || typed.isEmpty()) {
             return;
         }
+        // A working copy is known by its folder's name, so a path that names another folder is the one it goes in.
+        final String repo = rows.get(index).name();
+        final String path = leafOf(typed).equals(repo) ? typed : typed + "/" + repo;
         this.clone.close();
         PacketDistributor.sendToServer(new KnotActionPayload(this.host, this.monitorPos, KnotActionPayload.CLONE,
-                new KnotActionPayload.Where(rows.get(index).name(), path), "", "", 0, List.of()));
+                new KnotActionPayload.Where(repo, path), "", "", 0, List.of()));
         FilesApps.diskChanged();
         useFolder(path);
     }
@@ -531,7 +544,12 @@ public final class KnotApp implements IDesktopApp, CodeFileReplies.IReader {
         Draw.text(g, font, GameText.resolve(KnotTexts.NO_REPOSITORY), x + MARGIN * 3, y + MARGIN * 3,
                 this.skin.text());
         int by = y + MARGIN * 3 + 16;
-        final int bw = Math.min(width - MARGIN * 6, 150);
+        // As wide as the longest of the three says, so none of them is cut, as far as the window goes.
+        int widest = 0;
+        for (final Button button : List.of(this.cloneButton, this.makeButton, this.addButton)) {
+            widest = Math.max(widest, font.width(button.label()) + 16);
+        }
+        final int bw = Math.min(width - MARGIN * 6, Math.max(150, widest));
         for (final Button button : List.of(this.cloneButton, this.makeButton, this.addButton)) {
             button.setBounds(x + MARGIN * 3, by, bw, BOX_H + 1);
             by += BOX_H + 5;

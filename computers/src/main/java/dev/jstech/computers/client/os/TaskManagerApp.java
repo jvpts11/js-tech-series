@@ -500,7 +500,7 @@ public final class TaskManagerApp implements IDesktopApp {
         final int lx = x + pad;
         final int lw = width - 2 * pad;
         skin.field(g, lx, y + pad, lw, listH, false);
-        drawRows(g, font, tasks(), lx + 2, y + pad + 2, lw - 4, listH - 4, false);
+        drawRows(g, font, tasks(), lx + 2, y + pad + 2, lw - 4, listH - 4, null);
         final int textY = y + pad + listH + 3;
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.MAY_LOSE_WORK), lx, textY, skin.dim());
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.RESTARTS), lx, textY + 8, skin.dim());
@@ -536,7 +536,7 @@ public final class TaskManagerApp implements IDesktopApp {
                 skin.field(g, px, py, pw, listH, false);
                 columns(g, font, px + 2, py + 1, pw - 4, words(TaskManagerTexts.TASK, TaskManagerTexts.STATUS),
                         new int[] {0, pw - 52});
-                drawRows(g, font, tasks(), px + 2, py + 10, pw - 4, listH - 11, false);
+                drawRows(g, font, tasks(), px + 2, py + 10, pw - 4, listH - 11, null);
                 final int by = py + listH + 3;
                 final int bw = (pw - 8) / 3;
                 button(g, font, px + pw - 3 * bw - 8, by, bw, 13, TaskManagerTexts.END_TASK, canEnd());
@@ -546,11 +546,11 @@ public final class TaskManagerApp implements IDesktopApp {
             case 1 -> {
                 final int listH = ph - 17;
                 skin.field(g, px, py, pw, listH, false);
+                final int[] at = {0, pw - 118, pw - 74, pw - 48};
                 columns(g, font, px + 2, py + 1, pw - 4,
                         words(TaskManagerTexts.IMAGE_NAME, TaskManagerTexts.KIND, TaskManagerTexts.CPU,
-                                TaskManagerTexts.MEM_USAGE),
-                        new int[] {0, pw - 118, pw - 74, pw - 48});
-                drawRows(g, font, processes(), px + 2, py + 10, pw - 4, listH - 11, true);
+                                TaskManagerTexts.MEM_USAGE), at);
+                drawRows(g, font, processes(), px + 2, py + 10, pw - 4, listH - 11, at);
                 button(g, font, px + pw - 60, py + listH + 3, 60, 13, TaskManagerTexts.END_PROCESS, canEnd());
             }
             case 2 -> renderPerformance(g, font, px, py, pw, ph);
@@ -787,8 +787,11 @@ public final class TaskManagerApp implements IDesktopApp {
                 GameText.resolve(TaskManagerTexts.MEGABYTES.with(swap().usedMb()))},
             {GameText.resolve(TaskManagerTexts.LIMIT), GameText.resolve(TaskManagerTexts.MEGABYTES.with(limitMb()))}}
             : new String[][] {
-                {GameText.resolve(TaskManagerTexts.IN_USE), RamLedger.heldLabel(heldBytes())},
-                {GameText.resolve(TaskManagerTexts.FREE_MB), JsTechTheme.fmt(Math.max(0, totalMb() - usedMb()))},
+                // Both in whole megabytes, grouped the same way, so the two figures read as one machine's memory.
+                {GameText.resolve(TaskManagerTexts.IN_USE),
+                    GameText.resolve(TaskManagerTexts.MEGABYTES.with(JsTechTheme.fmt(usedMb())))},
+                {GameText.resolve(TaskManagerTexts.FREE_MB), GameText.resolve(TaskManagerTexts.MEGABYTES.with(
+                    JsTechTheme.fmt(Math.max(0, totalMb() - usedMb()))))},
                 {GameText.resolve(TaskManagerTexts.PROCESSOR), clock()}});
         if (gpu.present()) {
             stackedFacts(g, font, x + 2 * box + 2, fy, box - 4, new String[][] {
@@ -937,9 +940,9 @@ public final class TaskManagerApp implements IDesktopApp {
             case MODERN_POWER -> renderModernPower(g, font, px, y + 4, pw, height - 8);
             default -> {
                 button(g, font, x + width - 48, y + 3, 44, 12, TaskManagerTexts.END_TASK_LOWER, canEnd());
-                columns(g, font, px, y + 18, pw, listColumns(TaskManagerTexts.NAME),
-                        new int[] {0, pw - 104, pw - 62, pw - 40});
-                drawRows(g, font, rows(), px, y + 27, pw, height - 31, true);
+                final int[] at = {0, pw - 104, pw - 62, pw - 40};
+                columns(g, font, px, y + 18, pw, listColumns(TaskManagerTexts.NAME), at);
+                drawRows(g, font, rows(), px, y + 27, pw, height - 31, at);
             }
         }
     }
@@ -991,9 +994,9 @@ public final class TaskManagerApp implements IDesktopApp {
         }
         final int ty = page == 0 ? y + cardH + 8 : y + 4;
         button(g, font, x + width - 46, ty - 1, 42, 11, TaskManagerTexts.END, canEnd());
-        columns(g, font, px, ty + 12, pw, listColumns(TaskManagerTexts.NAME),
-                new int[] {0, pw - 104, pw - 62, pw - 40});
-        drawRows(g, font, rows(), px, ty + 21, pw, y + height - (ty + 25), true);
+        final int[] at = {0, pw - 104, pw - 62, pw - 40};
+        columns(g, font, px, ty + 12, pw, listColumns(TaskManagerTexts.NAME), at);
+        drawRows(g, font, rows(), px, ty + 21, pw, y + height - (ty + 25), at);
     }
 
     private void renderGnome(final GuiGraphics g, final Font font, final int x, final int y,
@@ -1022,9 +1025,9 @@ public final class TaskManagerApp implements IDesktopApp {
             case 1 -> renderPerformance(g, font, x + 4, py + 2, width - 8, height - barH - 8);
             case 2 -> renderDisks(g, font, x + 4, py + 2, width - 8, height - barH - 8);
             default -> {
-                columns(g, font, x + 4, py, width - 8, listColumns(TaskManagerTexts.PROCESS_NAME),
-                        new int[] {0, width - 112, width - 70, width - 48});
-                drawRows(g, font, rows(), x + 4, py + 9, width - 8, y + height - (py + 12), true);
+                final int[] at = {0, width - 112, width - 70, width - 48};
+                columns(g, font, x + 4, py, width - 8, listColumns(TaskManagerTexts.PROCESS_NAME), at);
+                drawRows(g, font, rows(), x + 4, py + 9, width - 8, y + height - (py + 12), at);
             }
         }
     }
@@ -1188,11 +1191,13 @@ public final class TaskManagerApp implements IDesktopApp {
     }
 
     /**
-     * The process rows themselves. {@code detailed} adds the kind and the load beside the memory; the older
-     * managers' task list shows only the name and whether it is running.
+     * The process rows themselves. With the header's column offsets {@code at} (name, kind, load, memory, from
+     * {@code x}) each row puts its kind, its load and its memory under their headings, every row at the same places;
+     * without them it is the older managers' task list, the name and whether it is running.
      */
     private void drawRows(final GuiGraphics g, final Font font, final List<RamUse> list, final int x,
-                          final int y, final int w, final int h, final boolean detailed) {
+                          final int y, final int w, final int h, @Nullable final int[] at) {
+        final boolean detailed = at != null && at.length >= 4;
         final int fit = Math.max(1, h / ROW_H);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, list.size() - fit)));
         for (int i = 0; i < fit && scroll + i < list.size(); i++) {
@@ -1209,14 +1214,15 @@ public final class TaskManagerApp implements IDesktopApp {
             if (detailed) {
                 // What it is holding, not what it was promised: the number that moves while a program runs.
                 final String mb = RamLedger.heldLabel(use.heldBytes());
-                final int mbW = Texts.smallWidth(font, mb);
                 final String cpu = cpuOf(use) + "%";
-                final int cpuW = Texts.smallWidth(font, cpu);
                 final String kind = kindLabel(use.kind());
-                Texts.small(g, font, Texts.clip(font, shownName(use), w - mbW - cpuW - 62), x + 1, ry + 2, text);
-                Texts.small(g, font, kind, x + w - mbW - cpuW - 52, ry + 2, dim);
-                Texts.small(g, font, cpu, x + w - mbW - cpuW - 6, ry + 2, dim);
-                Texts.small(g, font, mb, x + w - mbW - 1, ry + 2, dim);
+                final int kindX = x + at[1];
+                final int cpuX = x + at[2];
+                final int memX = x + at[3];
+                Texts.small(g, font, Texts.clip(font, shownName(use), kindX - x - 4), x + 1, ry + 2, text);
+                Texts.small(g, font, Texts.clip(font, kind, cpuX - kindX - 2), kindX, ry + 2, dim);
+                Texts.small(g, font, cpu, cpuX, ry + 2, dim);
+                Texts.small(g, font, Texts.clip(font, mb, x + w - memX), memX, ry + 2, dim);
             } else {
                 // The task list has only the two columns its own manager had, at the header's own offsets.
                 Texts.small(g, font, Texts.clip(font, shownName(use), w - 54), x + 1, ry + 2, text);

@@ -72,6 +72,7 @@ class SystemPartsTemplateTest {
         assertEquals(Process.State.FINISHED, process.state(), () -> process.message() + "\n" + machine.screen);
         assertTrue(machine.screen.toString().contains("Sample kernel 1.0"), machine.screen::toString);
         assertTrue(machine.bootDone, "it says it is up once kmain returns");
+        assertEquals(100, machine.progress, "the coming-up bar fills as kmain takes its steps");
         /*
          * On a machine of many gigabytes the machine ends each slice with the timer's interrupt while kmain still
          * runs, the first even before it took a step: the kernel comes up all the same, and soon, since it never
@@ -106,6 +107,7 @@ class SystemPartsTemplateTest {
 
         private final StringBuilder screen = new StringBuilder();
         private boolean bootDone;
+        private int progress;
         private long memoryKb = 65_536L;
 
         @Override
@@ -135,6 +137,10 @@ class SystemPartsTemplateTest {
                 }
                 case "BootDone" -> {
                     this.bootDone = true;
+                    yield null;
+                }
+                case "BootProgress" -> {
+                    this.progress = ((Number) arguments[0]).intValue();
                     yield null;
                 }
                 case "MemoryKb" -> this.memoryKb;

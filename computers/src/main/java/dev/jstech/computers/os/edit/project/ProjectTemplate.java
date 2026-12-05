@@ -81,6 +81,9 @@ public enum ProjectTemplate {
     /* What the list adds under a shape in the smaller language, which runs where the full one does not. */
     private static final TextKey RUNS_EVERYWHERE = TextKey.of("jsc.project.runs_everywhere",
             "%s Runs on every machine, the earliest included.");
+    private static final TextKey CONSOLE_APP_SIGMA = TextKey.of("jsc.project.console_app.description_sigma",
+            "A program that starts at its int main, runs at the terminal it was started from, prints as it goes, "
+                    + "and is gone when main returns.");
     /* The types a script's starter stands on, in the smaller language and in the full one. */
     private static final Set<String> SCRIPT_BASES = Set.of("Script", "IScript");
 
@@ -115,10 +118,14 @@ public enum ProjectTemplate {
             return this.template.title();
         }
 
-        /** What the list says under the title, which for the smaller language says where it runs. */
+        /**
+         * What the list says under the title, which for the smaller language says where it runs. A console program in
+         * Σ starts at int main, not at a Main, and says so.
+         */
         public Text description() {
-            return this.language.full() ? this.template.description()
-                    : RUNS_EVERYWHERE.with(this.template.description());
+            final Text own = this.template == CONSOLE_APP && this.language == LanguageLevel.SIGMA
+                    ? CONSOLE_APP_SIGMA.text() : this.template.description();
+            return this.language.full() ? own : RUNS_EVERYWHERE.with(own);
         }
 
         /** The words the filters match: the language, the platforms, and the kind. */

@@ -580,10 +580,10 @@ public final class SigmaEditorClientTests {
                 .thenScreenshot(2, "sigma-wizard-configure")
                 .then(SETTLE, () -> studio(ctx).createProject(SIGMA_CONSOLE, "Old"))
                 .thenWaitUntilServer(level -> onDisk(ctx, level, "progs/Old/Old.sln")
-                                && onDisk(ctx, level, "progs/Old/Old/Old.sgproj")
-                                && onDisk(ctx, level, "progs/Old/Old/Old.sg"),
+                                && onDisk(ctx, level, "progs/Old/Old.sgproj")
+                                && onDisk(ctx, level, "progs/Old/Old.sg"),
                         SCREEN_WAIT, "the solution, the Sigma project and its source to be on the disk", level -> "")
-                .thenWaitUntil(() -> studio(ctx).openFile().equals("progs/Old/Old/Old.sg"),
+                .thenWaitUntil(() -> studio(ctx).openFile().equals("progs/Old/Old.sg"),
                         SCREEN_WAIT, "the first source to be open")
                 .thenAssert(0, () -> studio(ctx).text().contains("use standard;")
                                 && studio(ctx).text().contains("int main(void)"),
@@ -639,10 +639,10 @@ public final class SigmaEditorClientTests {
                 .then(SETTLE, () -> studio(ctx).buildSolution())
                 .thenWaitUntil(() -> studio(ctx).outputLines().stream().anyMatch(l -> l.startsWith("Build succeeded")),
                         SCREEN_WAIT, "the build to succeed")
-                .thenWaitUntilServer(level -> diskText(ctx, level, "progs/Old/Old/bin/Debug/Old.exe")
+                .thenWaitUntilServer(level -> diskText(ctx, level, "progs/Old/bin/Debug/Old.exe")
                                 .contains(".arch jsc:ia_16"), SCREEN_WAIT,
                         "the built program to say it was built for the oldest machines",
-                        level -> diskText(ctx, level, "progs/Old/Old/bin/Debug/Old.exe"))
+                        level -> diskText(ctx, level, "progs/Old/bin/Debug/Old.exe"))
                 .thenScreenshot(2, "sigma-built")
                 .then(SETTLE, () -> studio(ctx).startProgram())
                 .thenWaitUntil(() -> studio(ctx).terminalText().contains("Hello from Old"),
@@ -681,13 +681,13 @@ public final class SigmaEditorClientTests {
                 .thenScreenshot(2, "wizard-configure")
                 .then(SETTLE, () -> studio(ctx).createProject(SHARP_CONSOLE, "Hello"))
                 .thenWaitUntilServer(level -> onDisk(ctx, level, "progs/Hello/Hello.sln")
-                                && onDisk(ctx, level, "progs/Hello/Hello/Hello.sgsproj")
-                                && onDisk(ctx, level, "progs/Hello/Hello/Hello.sgs"),
+                                && onDisk(ctx, level, "progs/Hello/Hello.sgsproj")
+                                && onDisk(ctx, level, "progs/Hello/Hello.sgs"),
                         SCREEN_WAIT, "the solution, project and source to be on the disk", level -> "")
                 .thenWaitUntil(() -> studio(ctx).solutionName().equals("Hello")
                                 && studio(ctx).projectNames().contains("Hello"),
                         SCREEN_WAIT, "the studio to open the solution it made")
-                .thenWaitUntil(() -> studio(ctx).openFile().equals("progs/Hello/Hello/Hello.sgs"),
+                .thenWaitUntil(() -> studio(ctx).openFile().equals("progs/Hello/Hello.sgs"),
                         SCREEN_WAIT, "the first source to be open")
                 .thenAssert(0, () -> studio(ctx).text().contains("Hello from Hello"),
                         "the template's program is in the editor")
@@ -704,7 +704,7 @@ public final class SigmaEditorClientTests {
                 .then(SETTLE, () -> studio(ctx).buildSolution())
                 .thenWaitUntil(() -> studio(ctx).outputLines().stream().anyMatch(l -> l.startsWith("Build succeeded")),
                         SCREEN_WAIT, "the build to succeed")
-                .thenWaitUntilServer(level -> onDisk(ctx, level, "progs/Hello/Hello/bin/Debug/Hello.exe"),
+                .thenWaitUntilServer(level -> onDisk(ctx, level, "progs/Hello/bin/Debug/Hello.exe"),
                         SCREEN_WAIT, "the program to be built into the project's bin\\Debug", level -> "")
                 .thenScreenshot(2, "built")
                 .then(SETTLE, () -> studio(ctx).startProgram())
@@ -728,6 +728,13 @@ public final class SigmaEditorClientTests {
                 .thenScreenshot(2, "debugging")
                 .then(SETTLE, () -> studio(ctx).debugger().stop())
                 .thenWaitUntil(() -> !studio(ctx).debugger().active(), SCREEN_WAIT, "the debugging to end")
+                // With the breakpoint off, Start runs it under the debugger, and what it prints lands in the Terminal.
+                .then(SETTLE, () -> studio(ctx).debugger().toggle(studio(ctx).openFile(),
+                        lineOf(studio(ctx).text(), "Hello from Hello")))
+                .then(SETTLE, () -> studio(ctx).startDebugging())
+                .thenWaitUntil(() -> studio(ctx).terminalText().split("Hello from Hello", -1).length >= 3,
+                        SCREEN_WAIT * 3, "the program Start ran under the debugger to print at the Terminal")
+                .thenWaitUntil(() -> !studio(ctx).debugger().active(), SCREEN_WAIT, "that run to end")
                 // The system's file window, opened for a solution: the folder is entered, the file picked, Open opens it.
                 .then(SETTLE, () -> studio(ctx).showOpenSolutionDialog())
                 .thenWaitUntil(() -> studio(ctx).dialog().isOpen() && studio(ctx).dialog().rowNames().contains("Hello"),

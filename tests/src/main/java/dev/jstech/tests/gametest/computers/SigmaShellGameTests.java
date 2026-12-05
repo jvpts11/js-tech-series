@@ -81,7 +81,9 @@ public final class SigmaShellGameTests {
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
                     final CliShell shell = CliCommands.shellFor(cli, 52);
                     final String before = text(shell.run("vim progs/a.sgs", cli));
-                    helper.assertTrue(before.contains("not found"), "vim is no command before it is installed; got " + before);
+                    // The Crafting Computer runs Frames, whose cmd says the word is not recognized.
+                    helper.assertTrue(before.contains("is not recognized"),
+                            "vim is no command before it is installed; got " + before);
                     computer.console().install(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "vim").toString());
                     computer.console().install(ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "emacs").toString());
                     final CliShell.Response vim = shell.run("vim progs/a.sgs", cli);

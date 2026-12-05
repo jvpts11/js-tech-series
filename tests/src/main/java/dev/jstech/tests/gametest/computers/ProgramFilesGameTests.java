@@ -85,25 +85,24 @@ public final class ProgramFilesGameTests {
                     helper.assertFalse(before.contains("Minesweeper"), "nothing installed, nothing listed; got " + before);
 
                     /*
-                     * Minesweeper is a program of the generation before Frames XP's, so it goes where a
-                     * system of the day put programs made for the one before it; the studio, written for
-                     * XP, goes in Program Files proper.
+                     * Frames XP is a 32 bit edition, with one Program Files: Minesweeper, of the generation
+                     * before XP's, goes there as the studio, written for XP, does; only a 64 bit edition keeps
+                     * a second folder for the older ones.
                      */
                     computer.console().install(jsc("minesweeper").toString());
                     computer.console().install(jsc("virtual_studio").toString());
                     final String after = run(shell, cli, "dir \"Program Files\"");
-                    helper.assertTrue(after.contains("Virtual Studio") && !after.contains("Minesweeper"),
-                            "an installed program of the system's own generation has a folder there; got " + after);
-                    final String older = run(shell, cli, "dir \"Program Files (x86)\"");
-                    helper.assertTrue(older.contains("Minesweeper"),
-                            "one of an older generation goes under (x86); got " + older);
-                    final String inside = run(shell, cli, "dir \"Program Files (x86)\\Minesweeper\"");
+                    helper.assertTrue(after.contains("Virtual Studio") && after.contains("Minesweeper"),
+                            "every installed program has a folder there; got " + after);
+                    helper.assertFalse(run(shell, cli, "dir").contains("Program Files (x86)"),
+                            "a 32 bit edition has no (x86); got " + run(shell, cli, "dir"));
+                    final String inside = run(shell, cli, "dir \"Program Files\\Minesweeper\"");
                     helper.assertTrue(inside.contains("mines.exe") && inside.contains("readme.txt")
                             && inside.contains("uninstall.exe"), "with its program in it; got " + inside);
-                    final String readme = run(shell, cli, "type \"Program Files (x86)\\Minesweeper\\readme.txt\"");
+                    final String readme = run(shell, cli, "type \"Program Files\\Minesweeper\\readme.txt\"");
                     helper.assertTrue(readme.contains("Minesweeper 5.1"),
                             "the readme names the program and its version; got " + readme);
-                    final String moved = run(shell, cli, "cd \"Program Files (x86)\\Minesweeper\"");
+                    final String moved = run(shell, cli, "cd \"Program Files\\Minesweeper\"");
                     helper.assertFalse(moved.contains("not found") || moved.contains("No such"),
                             "the prompt can enter it; got " + moved);
                     // Read from inside the folder the prompt entered, so the listing proves the cd as well.

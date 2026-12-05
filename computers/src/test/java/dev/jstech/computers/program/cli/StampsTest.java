@@ -21,9 +21,9 @@ class StampsTest {
     }
 
     @Test
-    void day_countsFromZeroAtTheFirstMorning() {
-        assertEquals(0L, Stamps.day(23_999L));
-        assertEquals(1L, Stamps.day(24_000L));
+    void day_countsFromOneAtTheFirstMorning() {
+        assertEquals(1L, Stamps.day(23_999L));
+        assertEquals(2L, Stamps.day(24_000L));
     }
 
     @Test

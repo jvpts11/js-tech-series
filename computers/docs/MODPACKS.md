@@ -67,6 +67,20 @@ One tag per kind of thing, holding it in every era:
 What every era shares, in the tab J's Computers, is in the tags of its kind and in no era's tag. An installer is in
 the tags of its blank medium.
 
+One tag per part of another mod that a block for that mod is made of, holding that part while its mod is installed
+and nothing without it. A modpack adds to one to let its blocks be made of something else as well:
+
+| Tag | Holds |
+| --- | --- |
+| `#jsc:integration/create/andesite_casing` | Create's Andesite Casing. |
+| `#jsc:integration/create/shaft` | Create's Shaft. |
+| `#jsc:integration/create/stressometer` | Create's Stressometer. |
+| `#jsc:integration/create/railway_casing` | Create's Train Casing. |
+| `#jsc:integration/create/display_link` | Create's Display Link. |
+| `#jsc:integration/create/stock_link` | Create's Stock Link. |
+| `#jsc:integration/ae2/interface` | AE2's ME Interface. |
+| `#jsc:integration/refinedstorage/interface` | Refined Storage's Interface. |
+
 ## The manuals
 
 *Added 2026-11-11.* The Guide to Operations and the six books beside it are written in Markdown, one file for each

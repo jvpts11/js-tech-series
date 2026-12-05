@@ -393,10 +393,15 @@ final class MachineToolCommands {
         @Override @Nullable public String lineToRun(final String typedAfter) {
             final List<String> words = new ArrayList<>(List.of(typedAfter.split("\\s+")));
             words.removeIf(String::isEmpty);
+            String as = "root";
             while (!words.isEmpty() && words.getFirst().startsWith("-")) {
                 if (words.removeFirst().equals("-u") && !words.isEmpty()) {
-                    words.removeFirst();
+                    as = words.removeFirst();
                 }
+            }
+            // Asked who it runs as, it says the user it runs the command as: root, or the one -u names.
+            if (words.size() == 1 && words.getFirst().equals("whoami")) {
+                return "echo " + as;
             }
             return words.isEmpty() ? null : String.join(" ", words);
         }

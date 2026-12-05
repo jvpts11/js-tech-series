@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -42,6 +43,8 @@ public final class StudioDebug {
     /** The listing being debugged, to start it again, and the name it is shown under. */
     private String listing = "";
     private String name = "";
+    /** Told each line the program prints, for a window that shows the program's console as it runs. */
+    private Consumer<String> onPrinted = line -> { };
 
     /** The most lines of output and of events kept, the oldest going first. */
     private static final int MOST_KEPT = 200;
@@ -51,6 +54,11 @@ public final class StudioDebug {
 
     public StudioDebug(final BlockPos host) {
         this.host = host.immutable();
+    }
+
+    /** Says who is told each line the program being debugged prints, as it comes. */
+    public void setOnPrinted(final Consumer<String> action) {
+        this.onPrinted = action;
     }
 
     /** Hands a state the machine sent to the debugger it belongs to. */
@@ -300,6 +308,7 @@ public final class StudioDebug {
         for (final String line : next.output()) {
             keep(this.output, line);
             keep(this.events, GameText.resolve(DebugTexts.EVENT_OUTPUT.with(line)));
+            this.onPrinted.accept(line);
         }
         if (next.status() == DebugStatePayload.PAUSED && !wasPaused && !next.stack().isEmpty()) {
             final DebugStatePayload.Frame top = next.stack().getFirst();
@@ -318,9 +327,11 @@ public final class StudioDebug {
             }
         }
         if (next.status() == DebugStatePayload.ENDED && this.state != null && this.state.live()) {
-            keep(this.output, GameText.resolve(next.halt().english().isEmpty()
+            final String ended = GameText.resolve(next.halt().english().isEmpty()
                     ? DebugTexts.EXITED.with(this.name, next.exitCode())
-                    : DebugTexts.HALTED.with(this.name, next.halt())));
+                    : DebugTexts.HALTED.with(this.name, next.halt()));
+            keep(this.output, ended);
+            this.onPrinted.accept(ended);
         } else if (next.status() == DebugStatePayload.ENDED && !next.halt().english().isEmpty()) {
             keep(this.output, GameText.resolve(DebugTexts.NOT_STARTED.with(next.halt())));
         }

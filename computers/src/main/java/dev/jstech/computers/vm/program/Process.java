@@ -993,6 +993,14 @@ public final class Process {
      */
     public void offerInput(final String line) {
         this.console.print((line == null ? "" : line) + "\n");
+        offerShownInput(line);
+    }
+
+    /**
+     * Hands the process a line a terminal already showed as it was typed, as a kernel's tty does: the program reads it
+     * as it reads any line, and it is not written into the console a second time.
+     */
+    public void offerShownInput(final String line) {
         this.input.offer(line);
         if (this.waitingForInput()) {
             this.resume();

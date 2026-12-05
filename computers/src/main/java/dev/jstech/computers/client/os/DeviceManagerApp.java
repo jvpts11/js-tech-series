@@ -588,11 +588,11 @@ public final class DeviceManagerApp implements IDesktopApp {
         }
         final int shown = DeviceManagerLayout.rowsShown(h);
         final int rowW = rowWidth();
-        g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
+        Draw.pushScissor(g, x + 1, y + 1, x + w - 1, y + h - 1);
         for (int i = 0; i < shown && this.scroll + i < this.rows.size(); i++) {
             renderRow(g, font, this.rows.get(this.scroll + i), x + 2, y + 2 + i * ROW_H, rowW);
         }
-        g.disableScissor();
+        Draw.popScissor(g);
         this.bar.setBounds(x + w - 1 - SCROLL_W, y + 1, SCROLL_W, h - 2);
         this.bar.render(g, new UiContext(this.skin, font, this.mouseX, this.mouseY, 0f));
     }

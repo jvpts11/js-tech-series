@@ -29,6 +29,7 @@ import dev.jstech.computers.operation.payload.RequestThisPcPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.ThisPcPayload;
+import dev.jstech.computers.os.FramesTree;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsDef;
@@ -91,6 +92,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * The file explorer, shown as a desktop window in the Windows-Explorer mould: a toolbar with back,
@@ -116,7 +118,15 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     private static final String APP_BUNDLE = ".app";
 
     private static final long DOUBLE_CLICK_MS = 300L;
+    /* One of the status bar's two view keys, its gap included. */
+    private static final int VIEW_KEY_W = 11;
+    /* Where each group of Frames 95's Explorer toolbar starts among its buttons: Cut's, Delete's and the views'. */
+    private static final Set<Integer> NINETY_FIVE_GROUPS = Set.of(1, 5, 7);
+    /* This PC's own program, whose icon the window wears while it shows This PC. */
+    private static final ResourceLocation THIS_PC = ResourceLocation.fromNamespaceAndPath("jsc", "this_pc");
     private static final int HISTORY_MAX = 32;
+    /* How many places the recent places' list shows, as File Explorer's caret does. */
+    private static final int HISTORY_SHOWN = 9;
     private static final int ICON_CELL_W = 52;
     /* One of Frames XP's Tiles: two to a row in a window of the usual size. */
     private static final int TILE_CELL_W = 104;
@@ -140,6 +150,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     private static final int CONNECT_ROW_H = 15;
     private static final int SERVER_MAX = 120;
     private static final int ICON_CELL_H = 30;
+    private static final int BIG_ICON_CELL_H = 46;
     private static final int NAME_MAX = 64;
     private static final int VOLUME_LABEL_MAX = 32;
     private static final int SEARCH_MAX = 40;
@@ -233,6 +244,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     private List<Row> rows = new ArrayList<>();
     private int selected = -1;
     private List<DiskFilesPayload.WireVolume> volumes = new ArrayList<>();
+    /** Where the status bar's two view keys were drawn, {x, y, w, h}, or null where the explorer has none. */
+    @Nullable
+    private int[] viewToggles;
     /** When the place being waited for was asked for, on the motion clock, or NaN while nothing is awaited. */
     private double awaitingSince = Double.NaN;
     /* What This PC or Quick access drew where, for a click; the place or file chosen on it, and when it was. */
@@ -356,6 +370,18 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     private final Button foldersButton;
     private final Button viewsButton;
     private final Button goButton;
+    /** Frames XP's address caret: the places the address can be set to, as the tree lists them. */
+    private final Button placesButton;
+    /** Frames 95's Explorer toolbar: its place box, and its buttons of a picture each, in their order. */
+    private final Button placeBox;
+    private final List<Button> ninetyFiveButtons;
+    /** GNOME's and Dolphin's menu button, at the bar's right end. */
+    private final Button menuButton;
+    /* Frames 10's history caret, its address's caret and refresh, and the ribbon's help. */
+    private final Button historyButton;
+    private final Button addressCaret;
+    private final Button refreshButton;
+    private final Button helpButton;
     /** Dolphin's Split, which opens a second view beside the first. */
     private final Button splitButton;
     /* Quince OS X's third view, the columns, and its action menu. */
@@ -465,18 +491,27 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         this.style = desktop == null ? null : desktop.panelStyle();
         this.menuStrip = style == PanelStyle.FRAMES_XP || style == PanelStyle.FRAMES_95
                 ? new MenuStrip(classicMenus()) : style == PanelStyle.CINNAMON ? new MenuStrip(nemoMenus())
-                : style == PanelStyle.CDE && seeker == null ? new MenuStrip(cdeMenus()) : null;
+                : style == PanelStyle.CDE && seeker == null ? new MenuStrip(cdeMenus(), true) : null;
         // Frames XP opens a folder in Tiles, its task pane where the tree is; Frames 95's Explorer shows its tree, its
         // My Computer is a window of one pane.
         this.foldersShown = style == PanelStyle.FRAMES_95 && !initialDir.equals(ExplorerHome.COMPUTER);
-        // The Seeker opens on its icons, as Quince's systems always did; Frames XP on its Tiles, GNOME on its grid.
+        /*
+         * The Seeker opens on its icons, as Quince's systems always did; Frames XP on its Tiles, GNOME, Nemo and
+         * Dolphin on their grids, and CDE on its icons.
+         */
         this.iconView = this.seeker != null || style == PanelStyle.FRAMES_XP || style == PanelStyle.GNOME
-                || style == PanelStyle.CDE;
+                || style == PanelStyle.CDE || style == PanelStyle.CINNAMON || style == PanelStyle.KDE;
 
         backButton = root.add(new Button("<", this::goBack));
         forwardButton = root.add(new Button(">", this::goForward));
         upButton = root.add(new Button("^", this::goUp));
         address = root.add(new Breadcrumbs(this::crumbs, this::go).setOnEmptyClick(this::startAddressEdit));
+        if (pathBarStyle() && style != PanelStyle.KDE) {
+            // GNOME's Files and Nemo: the path as a row of buttons, Home wearing the house on its folder; Dolphin keeps
+            // its breadcrumb in a field.
+            address.setButtons(true, (g, ix, iy) -> SkinSprites.draw(g, SkinSprites.find("file", "home", "folder",
+                    iconSet()), ix, iy, XpToolbar.ICON, XpToolbar.ICON, FileIcons.SIZE));
+        }
         /*
          * The same field as text: a click past the last crumb turns the trail into a path that can be
          * typed over, copied and pasted, the way an address bar behaves everywhere.
@@ -508,6 +543,73 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                 () -> foldersShown = !foldersShown));
         viewsButton = root.add(new Button(GameText.resolve(FilesTexts.VIEWS_BUTTON) + " v", this::openViews));
         goButton = root.add(new Button(GameText.resolve(FilesTexts.GO), () -> goTyped(addressEdit.edit())));
+        placesButton = root.add(new Button("v", this::openPlaces));
+        placesButton.setVisible(false);
+        placeBox = root.add(new Button("", this::openPlaces).setFace(Frames95Toolbar.place(this::placeName,
+                this::iconSet)));
+        placeBox.setVisible(false);
+        // Up; Cut, Copy, Paste and Undo; Delete and Properties; the four views: the groups NINETY_FIVE_GROUPS starts.
+        ninetyFiveButtons = List.of(
+                root.add(new Button("", this::goUp).setFace(Frames95Toolbar.picture(Frames95Toolbar.UP, false))),
+                root.add(new Button("", () -> onSelected(this::cut))
+                        .setFace(Frames95Toolbar.picture(Frames95Toolbar.CUT, false))),
+                root.add(new Button("", () -> onSelected(this::copy))
+                        .setFace(Frames95Toolbar.picture(Frames95Toolbar.COPY, false))),
+                root.add(new Button("", this::paste).setFace(Frames95Toolbar.picture(Frames95Toolbar.PASTE, false))),
+                root.add(new Button("", () -> { }).setFace(Frames95Toolbar.picture(Frames95Toolbar.UNDO, false))),
+                root.add(new Button("", this::deleteSelected)
+                        .setFace(Frames95Toolbar.picture(Frames95Toolbar.DELETE, false))),
+                root.add(new Button("", () -> onSelected(this::openProperties))
+                        .setFace(Frames95Toolbar.picture(Frames95Toolbar.PROPERTIES, false))),
+                root.add(new Button("", () -> showIcons(true))
+                        .setFace(Frames95Toolbar.picture(Frames95Toolbar.LARGE, true))),
+                root.add(new Button("", () -> showIcons(true))
+                        .setFace(Frames95Toolbar.picture(Frames95Toolbar.SMALL, true))),
+                root.add(new Button("", () -> showIcons(false))
+                        .setFace(Frames95Toolbar.picture(Frames95Toolbar.LIST, true))),
+                root.add(new Button("", () -> showIcons(false))
+                        .setFace(Frames95Toolbar.picture(Frames95Toolbar.DETAILS, true))));
+        for (final Button button : ninetyFiveButtons) {
+            button.setVisible(false);
+        }
+        menuButton = root.add(new Button("", this::openPathBarMenu));
+        menuButton.setVisible(false);
+        historyButton = root.add(new Button("", this::openHistory).setFace(PathBarFaces.flat(PathBarFaces.CARET)));
+        addressCaret = root.add(new Button("", this::openHistory).setFace(PathBarFaces.flat(PathBarFaces.CARET)));
+        refreshButton = root.add(new Button("", this::refresh).setFace(PathBarFaces.flat(PathBarFaces.REFRESH)));
+        helpButton = root.add(new Button("?", () -> DesktopScreen.requestOpen("jsc:help_viewer")));
+        for (final Button button : List.of(historyButton, addressCaret, refreshButton, helpButton)) {
+            button.setVisible(false);
+        }
+        if (style == PanelStyle.FRAMES_10) {
+            // File Explorer's flat arrows, and its address with the place's picture first.
+            backButton.setFace(PathBarFaces.flat(PathBarFaces.BACK));
+            forwardButton.setFace(PathBarFaces.flat(PathBarFaces.FORWARD));
+            upButton.setFace(PathBarFaces.flat(PathBarFaces.UP));
+            address.setButtons(false, this::drawAddressIcon);
+        }
+        if (pathBarStyle()) {
+            // Buttons of a picture each, as the bars of GNOME's Files, Nemo and Dolphin are.
+            backButton.setFace(PathBarFaces.picture(PathBarFaces.BACK, () -> false));
+            forwardButton.setFace(PathBarFaces.picture(PathBarFaces.FORWARD, () -> false));
+            upButton.setFace(PathBarFaces.picture(PathBarFaces.UP, () -> false));
+            searchToggleButton.setFace(PathBarFaces.picture(PathBarFaces.LENS, () -> searching));
+            viewButton.setFace(PathBarFaces.view(() -> iconView));
+            iconsButton.setFace(PathBarFaces.picture(PathBarFaces.GRID, () -> iconView));
+            listButton.setFace(PathBarFaces.picture(PathBarFaces.LIST, () -> !iconView));
+            menuButton.setFace(PathBarFaces.picture(PathBarFaces.MENU, () -> false));
+        }
+        if (style == PanelStyle.FRAMES_XP) {
+            // Frames XP's standard buttons: flat until the pointer is on them, a picture beside each name.
+            backButton.setFace(XpToolbar.back(() -> GameText.resolve(FilesTexts.BACK_BUTTON), () -> !back.isEmpty()));
+            forwardButton.setFace(XpToolbar.forward(() -> !forward.isEmpty()));
+            upButton.setFace(XpToolbar.up(this::iconSet));
+            searchToggleButton.setFace(XpToolbar.search(searchToggleButton::label, () -> searching));
+            foldersButton.setFace(XpToolbar.folders(foldersButton::label, () -> foldersShown, this::iconSet));
+            viewsButton.setFace(XpToolbar.views());
+            placesButton.setFace(XpToolbar.places());
+            goButton.setFace(XpToolbar.go(goButton::label));
+        }
         splitButton = root.add(new Button(GameText.resolve(FilesTexts.SPLIT), this::toggleSplit));
         connectField = root.add(new TextField(SERVER_MAX).setPlaceholder(GameText.resolve(
                 ExplorerHome.SERVER_HINT)).setOnCommit(this::connectTo));
@@ -538,8 +640,10 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         fileList = root.add(new ListView<Row>(() -> rows, FilesLayout.ROW_H, this::renderFileRow)
                 .setPadding(1, 1)
                 .setOnClick(this::rowClicked));
+        // GNOME's Files, Nemo and Dolphin draw their grids' pictures at twice the size, in taller cells.
         iconGrid = root.add(new CellGrid(1, 1, 1, seeker == null ? (tiles() ? TILE_CELL_W : ICON_CELL_W)
-                : seekerForm().cellW(), seeker == null ? (tiles() ? TILE_CELL_H : ICON_CELL_H) : seekerForm().cellH())
+                : seekerForm().cellW(), seeker == null ? (tiles() ? TILE_CELL_H : pathBarStyle() ? BIG_ICON_CELL_H
+                : ICON_CELL_H) : seekerForm().cellH())
                 .setWells(false)
                 .setInset(2)
                 .setSelected(this::isSelected)
@@ -583,9 +687,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
 
         FilesApps.register(this);
-        // Dolphin, GNOME's Files and Nemo open on the home, as the real ones do.
+        // Dolphin, GNOME's Files, Nemo and CDE's File Manager open on the home, as the real ones do.
         final boolean homeFirst = style == PanelStyle.KDE || style == PanelStyle.GNOME
-                || style == PanelStyle.CINNAMON;
+                || style == PanelStyle.CINNAMON || style == PanelStyle.CDE;
         request(initialDir.isEmpty() && homeFirst && seeker == null ? unixTree().homePath() : initialDir);
     }
 
@@ -597,7 +701,12 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     /** Takes a listing of the folder this explorer is on. */
     void accept(final DiskFilesPayload payload) {
         this.awaitingSince = Double.NaN;
-        this.volumes = payload.volumes();
+        /*
+         * A drive with nothing in it is shown by the Frames explorers, as My Computer and This PC show an empty CD
+         * drive; the Linux file managers and the Seeker list what is mounted, and leave it out.
+         */
+        this.volumes = explorer() ? payload.volumes()
+                : payload.volumes().stream().filter(v -> !v.noMedium()).toList();
         this.diskMb = payload.diskMb();
         this.freeMb = payload.freeMb();
         this.network = payload.network();
@@ -714,6 +823,10 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     /** The explorer's name, or on Quince the folder its Seeker is on, which is what Quince's systems titled it. */
     @Override
     public String title() {
+        // Frames 95's Explorer says it is exploring the place; its My Computer is titled by itself.
+        if (style == PanelStyle.FRAMES_95 && seeker == null && !onePane()) {
+            return GameText.resolve(FilesTexts.EXPLORING.with(placeName()));
+        }
         // File Explorer is titled by the place it is on; on Frames 10's Quick access by its own name.
         if (explorer() && !(dir.equals(ExplorerHome.QUICK) && homeForm() == ExplorerHome.Form.TEN)) {
             return placeName();
@@ -721,6 +834,13 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         // Dolphin by the folder it is on, then its own name.
         if (style == PanelStyle.KDE && seeker == null) {
             return GameText.resolve(FilesTexts.DOLPHIN_TITLE.with(placeName()));
+        }
+        // GNOME Files and Nemo by the folder they are on alone; CDE's File Manager by its name, then the folder.
+        if ((style == PanelStyle.GNOME || style == PanelStyle.CINNAMON) && seeker == null) {
+            return placeName();
+        }
+        if (style == PanelStyle.CDE && seeker == null) {
+            return GameText.resolve(FilesTexts.CDE_TITLE.with(dir.isEmpty() ? "/" : baseName(dir)));
         }
         return seeker == null ? GameText.resolve(FilesAppTexts.TITLE) : placeName();
     }
@@ -751,7 +871,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         if (dir.equals(ExplorerHome.OTHER_KEY)) {
             return GameText.resolve(ExplorerHome.OTHER_LOCATIONS);
         }
-        if (style == PanelStyle.KDE && dir.equals(unixTree().homePath())) {
+        // The home folder goes by "Home" in Dolphin, GNOME Files and Nemo, as their windows and path bars name it.
+        if ((style == PanelStyle.KDE || style == PanelStyle.GNOME || style == PanelStyle.CINNAMON)
+                && dir.equals(unixTree().homePath())) {
             return GameText.resolve(FileDialogTexts.HOME);
         }
         if (dir.equals(STORAGE_PLACE)) {
@@ -873,6 +995,19 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         return atHome() ? "" : dir;
     }
 
+    /* At This PC, File Explorer's window wears This PC's icon, as the real one does. */
+    @Override
+    @Nullable
+    public ResourceLocation placeIconId() {
+        return explorer() && dir.equals(ExplorerHome.COMPUTER) ? THIS_PC : null;
+    }
+
+    /* The Linux file managers that go up by their path bar and list no ".." row: GNOME Files, Nemo and Dolphin. */
+    private boolean pathBarStyle() {
+        return seeker == null && (style == PanelStyle.GNOME || style == PanelStyle.CINNAMON
+                || style == PanelStyle.KDE);
+    }
+
     /* Whether it shows This PC, Quick access or the Libraries, which the explorer draws itself, not a folder's list. */
     private boolean atHome() {
         return dir.equals(ExplorerHome.COMPUTER) || dir.equals(ExplorerHome.QUICK)
@@ -953,8 +1088,6 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     /** The tree's key for the trash, which is no folder the explorer lists but a window the desktop opens. */
     private static final String TRASH_PLACE = "trash:";
 
-    /** The folder of what every account on the machine shares, Frames XP's Shared Documents. */
-    private static final String SHARED_DIR = "Users/Public";
     /** Dolphin's Recent Files, which the explorer lists from what was opened last. */
     private static final String RECENT_KEY = "recent:";
 
@@ -1042,8 +1175,11 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         if (dir.isEmpty() && !explorer()) {
             built.add(new Row(Kind.STORAGE, GameText.resolve(FilesTexts.STORAGE),
                     GameText.resolve(FilesTexts.STORED_ITEMS), "", FileIcons.Kind.FOLDER, null, null));
-        } else if (!dir.isEmpty() && !explorer() && (seeker == null || seeker.classic())) {
-            // The way up, which Quince OS X's Seeker does without: its back button and its sidebar take its place.
+        } else if (!dir.isEmpty() && !explorer() && (seeker == null || seeker.classic()) && !pathBarStyle()) {
+            /*
+             * The way up, which Quince OS X's Seeker does without: its back button and its sidebar take its place.
+             * GNOME Files, Nemo and Dolphin list none either: their path bar and their up key go up.
+             */
             built.add(new Row(Kind.UP, "..", GameText.resolve(FileDialogTexts.UP_ONE_LEVEL), "", FileIcons.Kind.UP,
                     null, null));
         }
@@ -1314,8 +1450,11 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         out.add(new TreeItem(computerPlace(), "", true, false, -1));
         for (int i = 0; i < volumes.size(); i++) {
             final DiskFilesPayload.WireVolume v = volumes.get(i);
-            out.add(new TreeItem(onDrive(GameText.resolve(v.label()), letterOf(v.key())), v.key(),
-                    false, v.removable(), i));
+            // The network is the section below, with its shared folders; it is not a drive of this machine.
+            if (!v.key().equals(NET_ROOT)) {
+                out.add(new TreeItem(onDrive(GameText.resolve(v.label()), letterOf(v.key())), v.key(),
+                        false, v.removable(), i));
+            }
         }
         out.add(new TreeItem(GameText.resolve(FilesTexts.NETWORK), "", true, false, -1));
         out.add(new TreeItem(GameText.resolve(linux() ? FilesTexts.SHARES : FilesTexts.SHARED_FOLDERS), NET_ROOT,
@@ -1364,7 +1503,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         out.add(new TreeItem(homeName(), ExplorerHome.QUICK, false, false, -1));
         if (eleven) {
             // Frames 11's Gallery is the pictures, shown by themselves.
-            out.add(new TreeItem(GameText.resolve(ExplorerHome.GALLERY), SystemLayout.PICTURES_DIR, false, false,
+            out.add(new TreeItem(GameText.resolve(ExplorerHome.GALLERY), framesTree().pictures(), false, false,
                     -1));
         }
         for (final ExplorerHome.Folder pinned : pinnedFolders()) {
@@ -1377,8 +1516,11 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         for (int i = 0; i < volumes.size(); i++) {
             final DiskFilesPayload.WireVolume v = volumes.get(i);
-            out.add(new TreeItem(onDrive(GameText.resolve(v.label()), letterOf(v.key())), v.key(),
-                    false, v.removable(), i));
+            // The network the listing names among the volumes is the one row below: listed here too, it showed twice.
+            if (!v.key().equals(NET_ROOT)) {
+                out.add(new TreeItem(onDrive(GameText.resolve(v.label()), letterOf(v.key())), v.key(),
+                        false, v.removable(), i));
+            }
         }
         out.add(new TreeItem(GameText.resolve(FilesTexts.NETWORK), NET_ROOT, false, false, -1));
         return out;
@@ -1420,10 +1562,10 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
      */
     private List<TreeItem> classicTree() {
         final List<TreeItem> out = new ArrayList<>();
-        out.add(new TreeItem(GameText.resolve(FilesTexts.FOLDER_DESKTOP), SystemLayout.DESKTOP_DIR, false, false,
+        out.add(new TreeItem(GameText.resolve(FilesTexts.FOLDER_DESKTOP), framesTree().desktop(), false, false,
                 -1));
         if (homeForm() == ExplorerHome.Form.XP) {
-            out.add(new TreeItem(GameText.resolve(FilesTexts.MY_DOCUMENTS), SystemLayout.DOCUMENTS_DIR, false,
+            out.add(new TreeItem(GameText.resolve(FilesTexts.MY_DOCUMENTS), framesTree().documents(), false,
                     false, -1));
         }
         out.add(new TreeItem(computerPlace(), ExplorerHome.COMPUTER, false, false, -1));
@@ -1558,17 +1700,17 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     private List<ExplorerHome.Folder> personFolders() {
         final String pc = computerPlace();
         return List.of(
-                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_DESKTOP), SystemLayout.DESKTOP_DIR,
+                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_DESKTOP), framesTree().desktop(),
                         FolderMark.DESKTOP, pc),
-                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_DOCUMENTS), SystemLayout.DOCUMENTS_DIR,
+                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_DOCUMENTS), framesTree().documents(),
                         FolderMark.DOCUMENTS, pc),
-                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_DOWNLOADS), SystemLayout.DOWNLOADS_DIR,
+                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_DOWNLOADS), framesTree().downloads(),
                         FolderMark.DOWNLOADS, pc),
-                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_MUSIC), SystemLayout.MUSIC_DIR,
+                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_MUSIC), framesTree().music(),
                         FolderMark.MUSIC, pc),
-                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_PICTURES), SystemLayout.PICTURES_DIR,
+                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_PICTURES), framesTree().pictures(),
                         FolderMark.PICTURES, pc),
-                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_VIDEOS), SystemLayout.VIDEOS_DIR,
+                new ExplorerHome.Folder(GameText.resolve(FilesTexts.FOLDER_VIDEOS), framesTree().videos(),
                         FolderMark.VIDEOS, pc));
     }
 
@@ -1690,6 +1832,22 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                     if (seg.isEmpty()) {
                         continue;
                     }
+                    acc = acc + "/" + seg;
+                    out.add(new Breadcrumbs.Crumb(seg, acc));
+                }
+            }
+            return out;
+        }
+        /*
+         * GNOME's Files, Nemo and Dolphin start a place in the home at Home, the folders under it after it, as their
+         * path bars do; a place elsewhere starts at the root.
+         */
+        final String home = unixTree().homePath();
+        if (pathBarStyle() && (dir.equals(home) || dir.startsWith(home + "/"))) {
+            out.add(new Breadcrumbs.Crumb(GameText.resolve(FileDialogTexts.HOME), home));
+            String acc = home;
+            for (final String seg : dir.substring(home.length()).split("/")) {
+                if (!seg.isEmpty()) {
                     acc = acc + "/" + seg;
                     out.add(new Breadcrumbs.Crumb(seg, acc));
                 }
@@ -1842,7 +2000,13 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         if (style == PanelStyle.GNOME && seeker == null) {
             drawFloatingStatus(g, font);
         }
-        context.render(g, ctx);
+    }
+
+    /* The right-click menu and the command bar's menus, past the window's edge when they open near it. */
+    @Override
+    public void renderPopups(final GuiGraphics g, final Font font, final int mouseX, final int mouseY,
+                             final float partialTick) {
+        context.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
     }
 
     /*
@@ -1871,7 +2035,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         g.fill(x, y, x + width, y + height, skin.windowBg());
         final FilesLayout.Bar bar = bar();
         final int toolBottom = y + FilesLayout.toolY(bar) + FilesLayout.TOOL_H;
-        g.fill(x, toolBottom, x + width, toolBottom + 1, skin.edge());
+        if (bar.toolbar()) {
+            g.fill(x, toolBottom, x + width, toolBottom + 1, skin.edge());
+        }
         if (bar == FilesLayout.Bar.RIBBON) {
             drawRibbonTabs(g, font, x, y, width, mouseX, mouseY);
         } else if (style == PanelStyle.FRAMES_11) {
@@ -1888,6 +2054,18 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         if (menuStrip != null) {
             menuStrip.draw(g, font, skin, x, y, width, FilesLayout.MENU_H, mouseX, mouseY);
             g.fill(x, y + FilesLayout.MENU_H - 1, x + width, y + FilesLayout.MENU_H, skin.edge());
+        }
+        if (bar == FilesLayout.Bar.MENU_PANES) {
+            // Frames 95's Explorer heads each pane: All Folders over the tree, what it shows over the contents.
+            final int hy = y + FilesLayout.treeY(bar) - FilesLayout.PANE_HEAD_H;
+            final int split = treeList.right();
+            final int h = FilesLayout.PANE_HEAD_H - 1;
+            skin.button(g, font, x, hy, split - x, h, "", false, false, false, true);
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(FilesTexts.ALL_FOLDERS), split - x - 8), x + 4,
+                    hy + (h - 8) / 2, skin.text());
+            skin.button(g, font, split, hy, x + width - split, h, "", false, false, false, true);
+            Draw.text(g, font, Texts.clip(font, GameText.resolve(FilesTexts.CONTENTS_OF.with(typedPath())),
+                    x + width - split - 8), split + 4, hy + (h - 8) / 2, skin.text());
         }
         if (bar == FilesLayout.Bar.MENU) {
             final int ay = y + FilesLayout.addressRowY(bar);
@@ -1909,7 +2087,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         // Frames 95's My Computer and CDE's File Manager are windows of one pane: the list takes the tree's room too.
         final int wellX = onePane() ? x : x + FilesLayout.listX();
         final int wellW = onePane() ? listWidth : FilesLayout.listW(listWidth);
-        g.fill(wellX, listY, wellX + wellW, listY + listH, skin.panelBg());
+        // Frames 95's wells are white, a field's ground, under its grey face.
+        g.fill(wellX, listY, wellX + wellW, listY + listH,
+                homeForm() == ExplorerHome.Form.NINETY_FIVE ? skin.fieldBg() : skin.panelBg());
         Draw.outline(g, wellX, listY, wellW, listH, skin.edge());
         homeWell = new int[] {wellX, listY, wellW, listH};
         if (atHome()) {
@@ -1961,8 +2141,40 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         if (style != PanelStyle.GNOME) {
             skin.statusBar(g, x, y + FilesLayout.statusY(height), width, FilesLayout.STATUS_H);
         }
+        // File Explorer's two view keys at the status bar's right end: the details list and the large icons.
+        viewToggles = null;
+        if (explorer() && (homeForm() == ExplorerHome.Form.TEN || homeForm() == ExplorerHome.Form.ELEVEN)) {
+            viewToggles = new int[] {x + width - VIEW_KEY_W * 2 - 4, y + FilesLayout.statusY(height) + 1,
+                    VIEW_KEY_W * 2, FilesLayout.STATUS_H - 2};
+            drawViewKeys(g, viewToggles[0], viewToggles[1]);
+        }
         if (style == PanelStyle.KDE && seeker == null) {
             drawFreeBar(g, font, x + width - FREE_BAR_W - 3, y + FilesLayout.statusY(height) + 1);
+        }
+    }
+
+    /* The two view keys: the details list's lines and the large icons' squares, the one in use lit. */
+    private void drawViewKeys(final GuiGraphics g, final int x, final int y) {
+        final int h = FilesLayout.STATUS_H - 2;
+        for (int key = 0; key < 2; key++) {
+            final int kx = x + key * VIEW_KEY_W;
+            final boolean on = (key == 1) == iconView;
+            if (on) {
+                g.fill(kx, y, kx + VIEW_KEY_W - 1, y + h, skin.listSelect());
+            }
+            final int ink = skin.text();
+            final int gx = kx + (VIEW_KEY_W - 1 - 7) / 2;
+            final int gy = y + (h - 6) / 2;
+            if (key == 0) {
+                for (int line = 0; line < 3; line++) {
+                    g.fill(gx, gy + line * 2, gx + 7, gy + line * 2 + 1, ink);
+                }
+            } else {
+                g.fill(gx, gy, gx + 3, gy + 3, ink);
+                g.fill(gx + 4, gy, gx + 7, gy + 3, ink);
+                g.fill(gx, gy + 4, gx + 3, gy + 6, ink);
+                g.fill(gx + 4, gy + 4, gx + 7, gy + 6, ink);
+            }
         }
     }
 
@@ -1991,8 +2203,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         g.fill(x, y, x + FREE_BAR_W, y + h, skin.edge());
         g.fill(x + 1, y + 1, x + FREE_BAR_W - 1, y + h - 1, skin.panelBg());
         g.fill(x + 1, y + 1, x + 1 + (int) ((FREE_BAR_W - 2) * (total - free) / total), y + h - 1, skin.listSelect());
-        final String label = Texts.clip(font, GameText.resolve(FilesTexts.FREE.with(DiskSpec.sizeLabel(free))),
-                FREE_BAR_W - 4);
+        // Measured in the small letters it is drawn in; the size alone where "free" leaves no room.
+        final String full = GameText.resolve(FilesTexts.FREE.with(DiskSpec.sizeLabel(free)));
+        final String label = Texts.smallWidth(font, full) <= FREE_BAR_W - 4 ? full : DiskSpec.sizeLabel(free);
         Texts.small(g, font, label, x + (FREE_BAR_W - Texts.smallWidth(font, label)) / 2, y + 2, skin.text());
     }
 
@@ -2012,9 +2225,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     private List<ExplorerHome.Folder> computerFolders() {
         if (homeForm() == ExplorerHome.Form.XP) {
             return List.of(
-                    new ExplorerHome.Folder(GameText.resolve(FilesTexts.SHARED_DOCUMENTS), SHARED_DIR,
+                    new ExplorerHome.Folder(GameText.resolve(FilesTexts.SHARED_DOCUMENTS), framesTree().shared(),
                             FolderMark.PLAIN, ""),
-                    new ExplorerHome.Folder(GameText.resolve(FilesTexts.MY_DOCUMENTS), SystemLayout.DOCUMENTS_DIR,
+                    new ExplorerHome.Folder(GameText.resolve(FilesTexts.MY_DOCUMENTS), framesTree().documents(),
                             FolderMark.DOCUMENTS, ""));
         }
         return personFolders();
@@ -2087,7 +2300,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         // Frames 10's details pane, Frames 11's when its Details is on, Dolphin's Information panel.
         final boolean wanted = bar() == FilesLayout.Bar.RIBBON || style == PanelStyle.FRAMES_11 && detailsOpen
                 || style == PanelStyle.KDE;
-        return seeker == null && wanted && !atHome() && selectedFileRow() != null
+        // Dolphin's Information panel stays, telling of the folder while nothing in it is chosen.
+        final boolean something = selectedFileRow() != null || style == PanelStyle.KDE;
+        return seeker == null && wanted && !atHome() && something
                 && width - DETAILS_W >= FilesLayout.MIN_W ? DETAILS_W : 0;
     }
 
@@ -2098,11 +2313,26 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     private void drawDetailsPane(final GuiGraphics g, final Font font, final int x, final int y, final int w,
                                  final int h) {
         final Row r = selectedFileRow();
-        if (r == null) {
+        if (r == null && style != PanelStyle.KDE) {
             return;
         }
         g.fill(x, y, x + w, y + h, skin.panelBg());
         g.fill(x, y, x + 1, y + h, skin.edge());
+        if (r == null) {
+            // Dolphin's Information with nothing chosen: the folder it is in, its picture, its name and what it is.
+            Draw.text(g, font, GameText.resolve(FilesTexts.INFORMATION), x + 5, y + 3, skin.dim());
+            g.pose().pushPose();
+            g.pose().translate(x + (w - FileIcons.SIZE * 2) / 2F, y + 14, 0);
+            g.pose().scale(2F, 2F, 1F);
+            FileIcons.draw(g, 0, 0, FileIcons.Kind.FOLDER, iconSet());
+            g.pose().popPose();
+            final String name = placeName();
+            Draw.text(g, font, Texts.clip(font, name, w - 8), x + (w - Math.min(w - 8, font.width(name))) / 2,
+                    y + 20 + FileIcons.SIZE * 2, skin.text());
+            detailsLine(g, font, x, y + 34 + FileIcons.SIZE * 2, w, FileDialogTexts.TYPE_COLUMN,
+                    GameText.resolve(FileDialogTexts.FOLDER));
+            return;
+        }
         g.pose().pushPose();
         g.pose().translate(x + (w - FileIcons.SIZE * 2) / 2F, y + 6, 0);
         g.pose().scale(2F, 2F, 1F);
@@ -2252,6 +2482,14 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             return FilesLayout.Bar.COMMAND;
         }
         if (menuStrip != null) {
+            // Frames 95's My Computer is a window of big icons under its menu bar, with no toolbar or address.
+            if (style == PanelStyle.FRAMES_95 && onePane()) {
+                return FilesLayout.Bar.MENU_BARE;
+            }
+            // Its Explorer: the toolbar with the place box, and a heading over each of its two panes.
+            if (style == PanelStyle.FRAMES_95) {
+                return FilesLayout.Bar.MENU_PANES;
+            }
             return style == PanelStyle.CINNAMON ? FilesLayout.Bar.MENU_ONLY : FilesLayout.Bar.MENU;
         }
         return switch (skin.form()) {
@@ -2275,6 +2513,30 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         final boolean locked = sel != null && sel.file() != null && sel.file().readOnly();
         final boolean system = sel != null && sel.file() != null && sel.file().system();
         final boolean editable = sel != null && !ro && !locked;
+        /*
+         * A narrow window keeps every command and runs none into another, as Frames 11 does: Sort, View and Filter
+         * give up their words first, keeping their pictures and their menus, and then the details toggle its word.
+         */
+        final String sortWord = GameText.resolve(FilesTexts.SORT);
+        final String viewWord = GameText.resolve(FilesTexts.VIEW_TAB);
+        final String filterWord = GameText.resolve(FilesTexts.FILTER);
+        final String detailsWord = GameText.resolve(FilesTexts.DETAILS);
+        // Each command takes a pixel after it, and each rule six.
+        int fixed = commandWidth(font, CommandGlyphs.PLUS, GameText.resolve(FilesTexts.NEW), true) + 1 + 6 * 3 + 3;
+        for (final CommandGlyphs glyph : List.of(CommandGlyphs.CUT, CommandGlyphs.COPY, CommandGlyphs.PASTE,
+                CommandGlyphs.RENAME, CommandGlyphs.SHARE, CommandGlyphs.DELETE, CommandGlyphs.MORE)) {
+            fixed += commandWidth(font, glyph, "", false) + 1;
+        }
+        fixed += 3;
+        final int worded = commandWidth(font, CommandGlyphs.SORT, sortWord, true)
+                + commandWidth(font, CommandGlyphs.VIEW, viewWord, true)
+                + commandWidth(font, CommandGlyphs.FILTER, filterWord, true) + 3;
+        final int bare = commandWidth(font, CommandGlyphs.SORT, "", true)
+                + commandWidth(font, CommandGlyphs.VIEW, "", true)
+                + commandWidth(font, CommandGlyphs.FILTER, "", true) + 3;
+        final int detailsWide = commandWidth(font, CommandGlyphs.PANE, detailsWord, false) + 3;
+        final boolean menusWorded = fixed + worded + detailsWide + 4 <= width;
+        final boolean detailsWorded = fixed + (menusWorded ? worded : bare) + detailsWide + 4 <= width;
         int cx = x + 3;
         cx = elevenCommand(g, font, cx, top, h, CommandGlyphs.PLUS, GameText.resolve(FilesTexts.NEW), true, true,
                 mouseX, mouseY, () -> openContext(newItems(ro), lastCommandLeft, top + h));
@@ -2293,18 +2555,18 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         cx = elevenCommand(g, font, cx, top, h, CommandGlyphs.DELETE, "", false, editable, mouseX, mouseY,
                 this::deleteSelected);
         cx = elevenRule(g, cx, top, h);
-        cx = elevenCommand(g, font, cx, top, h, CommandGlyphs.SORT, GameText.resolve(FilesTexts.SORT), true,
+        cx = elevenCommand(g, font, cx, top, h, CommandGlyphs.SORT, menusWorded ? sortWord : "", true,
                 !atHome(), mouseX, mouseY, () -> openContext(sortItems(), lastCommandLeft, top + h));
-        cx = elevenCommand(g, font, cx, top, h, CommandGlyphs.VIEW, GameText.resolve(FilesTexts.VIEW_TAB), true,
+        cx = elevenCommand(g, font, cx, top, h, CommandGlyphs.VIEW, menusWorded ? viewWord : "", true,
                 !atHome(), mouseX, mouseY, () -> openContext(viewItems(), lastCommandLeft, top + h));
-        cx = elevenCommand(g, font, cx, top, h, CommandGlyphs.FILTER, GameText.resolve(FilesTexts.FILTER), true,
+        cx = elevenCommand(g, font, cx, top, h, CommandGlyphs.FILTER, menusWorded ? filterWord : "", true,
                 !atHome(), mouseX, mouseY, () -> openContext(filterItems(), lastCommandLeft, top + h));
         cx = elevenRule(g, cx, top, h);
         elevenCommand(g, font, cx, top, h, CommandGlyphs.MORE, "", false, true, mouseX, mouseY,
                 () -> openContext(moreItems(sel), lastCommandLeft, top + h));
         // The details pane's toggle, at the bar's right end, lit while the pane is open.
-        final String details = GameText.resolve(FilesTexts.DETAILS);
-        final int dw = CommandGlyphs.PANE.width() + 4 + font.width(details) + 6;
+        final String details = detailsWorded ? detailsWord : "";
+        final int dw = commandWidth(font, CommandGlyphs.PANE, details, false);
         final int dx = x + width - dw - 3;
         if (detailsOpen) {
             g.fill(dx, top + 1, dx + dw, top + h - 1, skin.listSelect());
@@ -2348,6 +2610,19 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     }
 
     /* The thin rule between groups of commands on Frames 11's bar. */
+    /* How wide one command of Frames 11's bar is drawn: its picture, its words when it has them, its menu's chevron. */
+    private static int commandWidth(final Font font, final CommandGlyphs glyph, final String label,
+                                    final boolean menu) {
+        int w = glyph.width() + 6;
+        if (!label.isEmpty()) {
+            w += font.width(label) + 3;
+        }
+        if (menu) {
+            w += CommandGlyphs.DOWN.width() + 3;
+        }
+        return w;
+    }
+
     private int elevenRule(final GuiGraphics g, final int cx, final int top, final int h) {
         g.fill(cx + 2, top + 3, cx + 3, top + h - 3, skin.edge());
         return cx + 6;
@@ -2654,6 +2929,14 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                         new RibbonCommand(FilesTexts.PROPERTIES, sel != null, false, () -> openProperties(sel)))));
     }
 
+    /* Does {@code action} with the selected file or folder, and nothing when none is selected. */
+    private void onSelected(final Consumer<Row> action) {
+        final Row sel = selectedFileRow();
+        if (sel != null) {
+            action.accept(sel);
+        }
+    }
+
     /** The selected row when it is a file or a folder, or null. */
     @Nullable
     private Row selectedFileRow() {
@@ -2805,6 +3088,15 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         layoutClassicToolbar(x, y, width, font, bar);
         layoutDolphinToolbar(x, y, width, font, bar);
+        if (!bar.toolbar() || bar == FilesLayout.Bar.MENU_PANES) {
+            for (final UiComponent part : List.of(backButton, forwardButton, upButton, address, addressEdit, search,
+                    viewButton, searchToggleButton, foldersButton, viewsButton, goButton, placesButton)) {
+                part.setVisible(false);
+            }
+        }
+        layoutNinetyFiveToolbar(x, y, font, bar);
+        layoutPathBar(x, y, width, font, bar);
+        layoutTenBar(x, y, width, bar);
 
         treeList.setBounds(x, y + FilesLayout.treeY(bar), FilesLayout.TREE_W,
                 FilesLayout.treeH(height, bar) - bottomPaneH());
@@ -2835,13 +3127,19 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             fileList.setVisible(false);
             iconGrid.setVisible(false);
         } else {
-            columns.setVisible(true);
+            // The headings name the list's columns; a grid of icons has none, so none stand over it.
+            columns.setVisible(!iconView);
         }
         layoutRenameFields(listWidth);
 
         final int sy = y + FilesLayout.statusY(height) + 2;
-        statusLeft.setBounds(x + 3, sy, width / 2 - 3, 8);
-        statusRight.setBounds(x + width / 2, sy, width / 2 - 3, 8);
+        /*
+         * The two parts share the bar by what each says, the left one as wide as its words and the right one taking
+         * the rest, so a drive's free space and capacity are read whole beside "1 object(s) selected".
+         */
+        final int leftW = Math.min(width / 2 - 3, font.width(statusLeftText()) + 8);
+        statusLeft.setBounds(x + 3, sy, leftW, 8);
+        statusRight.setBounds(x + 3 + leftW + 4, sy, width - leftW - 13, 8);
         // GNOME's Files has no status bar: what is chosen floats in the view's corner instead; nor an up button.
         final boolean gnome = style == PanelStyle.GNOME;
         statusLeft.setVisible(!gnome);
@@ -3048,11 +3346,15 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         final int ny = y + FilesLayout.navY(bar);
         int bx = x + FilesLayout.addressX() + 2;
-        for (final Button button : List.of(searchToggleButton, foldersButton, viewsButton)) {
-            if (button.visible()) {
-                final int w = font.width(button.label()) + 8;
-                button.setBounds(bx, ny, w, FilesLayout.NAV_H);
-                bx += w + 2;
+        if (style == PanelStyle.FRAMES_XP) {
+            bx = layoutXpToolbar(x + 2, ny, font);
+        } else {
+            for (final Button button : List.of(searchToggleButton, foldersButton, viewsButton)) {
+                if (button.visible()) {
+                    final int w = font.width(button.label()) + 8;
+                    button.setBounds(bx, ny, w, FilesLayout.NAV_H);
+                    bx += w + 2;
+                }
             }
         }
         searchToggleButton.setPrimary(searching);
@@ -3064,13 +3366,225 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         // The address row: its label, the path as a field always there to type over, and Go.
         final int ay = y + FilesLayout.addressRowY(bar) + (FilesLayout.ADDRESS_ROW_H - 1 - FilesLayout.NAV_H) / 2;
         final int labelW = font.width(GameText.resolve(cde ? FilesTexts.CURRENT_FOLDER : FilesTexts.ADDRESS)) + 6;
-        final int goW = cde ? 0 : font.width(goButton.label()) + 10;
+        final boolean xp = style == PanelStyle.FRAMES_XP;
+        final int goW = cde ? 0 : xp ? XpToolbar.namedWidth(font, goButton.label()) : font.width(goButton.label()) + 10;
+        // Frames XP's address ends in the caret of the places it can be set to, inside the field's frame.
+        final int caretW = xp ? FilesLayout.NAV_H : 0;
         addressEdit.setVisible(true);
-        addressEdit.setBounds(x + labelW, ay, width - labelW - goW - 4, FilesLayout.NAV_H);
+        addressEdit.setBounds(x + labelW, ay, width - labelW - goW - caretW - 4, FilesLayout.NAV_H);
+        placesButton.setVisible(xp);
+        placesButton.setBounds(x + width - goW - caretW - 3, ay, caretW, FilesLayout.NAV_H);
         goButton.setBounds(x + width - goW - 2, ay, goW, FilesLayout.NAV_H);
         if (!addressEdit.isFocused()) {
             addressEdit.set(typedPath());
         }
+    }
+
+    /*
+     * Frames XP's toolbar from its left: Back, Forward and Up, a rule, Search and Folders, a rule, Views, each as wide
+     * as its picture and name; answers where the room after them starts.
+     */
+    private int layoutXpToolbar(final int left, final int ny, final Font font) {
+        int tx = left;
+        final int[] widths = {XpToolbar.backWidth(font, GameText.resolve(FilesTexts.BACK_BUTTON)),
+            XpToolbar.forwardWidth(), XpToolbar.upWidth(), XpToolbar.namedWidth(font, searchToggleButton.label()),
+            XpToolbar.namedWidth(font, foldersButton.label()), XpToolbar.viewsWidth()};
+        final List<Button> buttons = List.of(backButton, forwardButton, upButton, searchToggleButton, foldersButton,
+                viewsButton);
+        for (int i = 0; i < buttons.size(); i++) {
+            // A rule stands before Search and before Views, with room on both sides of it.
+            tx += i == 3 || i == 5 ? 7 : 0;
+            buttons.get(i).setVisible(true);
+            buttons.get(i).setBounds(tx, ny, widths[i], FilesLayout.NAV_H);
+            tx += widths[i] + 1;
+        }
+        return tx + 2;
+    }
+
+    /*
+     * The bar of GNOME's Files, Nemo and Dolphin, a button of a picture each: back and forward, Nemo's up, Dolphin's
+     * view modes, then the path; at the right end the search, GNOME's grid-or-list switch and menu, Nemo's view modes,
+     * Dolphin's Split and menu. The search box comes out beside them while searching.
+     */
+    private void layoutPathBar(final int x, final int y, final int width, final Font font, final FilesLayout.Bar bar) {
+        if (!pathBarStyle()) {
+            menuButton.setVisible(false);
+            return;
+        }
+        final boolean gnome = style == PanelStyle.GNOME;
+        final boolean nemo = style == PanelStyle.CINNAMON;
+        final boolean dolphin = style == PanelStyle.KDE;
+        final int ny = y + FilesLayout.navY(bar);
+        final int bw = PathBarFaces.BUTTON_W;
+        final int h = FilesLayout.NAV_H;
+        int lx = x + 2;
+        final List<Button> left = new ArrayList<>(List.of(backButton, forwardButton));
+        if (nemo) {
+            left.add(upButton);
+        }
+        upButton.setVisible(nemo);
+        for (final Button button : left) {
+            button.setVisible(true);
+            button.setBounds(lx, ny, bw, h);
+            lx += bw + 1;
+        }
+        lx += 4;
+        iconsButton.setVisible(nemo || dolphin);
+        listButton.setVisible(nemo || dolphin);
+        viewButton.setVisible(gnome);
+        if (dolphin) {
+            iconsButton.setBounds(lx, ny, bw, h);
+            listButton.setBounds(lx + bw + 1, ny, bw, h);
+            lx += (bw + 1) * 2 + 4;
+        }
+        menuButton.setVisible(gnome || dolphin);
+        searchToggleButton.setVisible(true);
+        final List<Button> right = gnome ? List.of(searchToggleButton, viewButton, menuButton)
+                : nemo ? List.of(searchToggleButton, iconsButton, listButton) : List.of(searchToggleButton, menuButton);
+        int rx = x + width - 2;
+        for (int i = right.size() - 1; i >= 0; i--) {
+            rx -= bw;
+            right.get(i).setBounds(rx, ny, bw, h);
+            rx -= 1;
+        }
+        if (dolphin) {
+            final int splitW = font.width(splitButton.label()) + 10;
+            rx -= splitW + 3;
+            splitButton.setBounds(rx, ny, splitW, h);
+            splitButton.setPrimary(split != null);
+        }
+        search.setVisible(searching);
+        if (searching) {
+            rx -= FilesLayout.SEARCH_W + 3;
+            search.setBounds(rx, ny, FilesLayout.SEARCH_W, h);
+        }
+        address.setVisible(!addressEdit.visible());
+        address.setBounds(lx, ny, Math.max(20, rx - 4 - lx), h);
+        addressEdit.setBounds(lx, ny, Math.max(20, rx - 4 - lx), h);
+    }
+
+    /* GNOME's and Dolphin's menu: what the open folder can take, and seeing it again. */
+    private void openPathBarMenu() {
+        final boolean ro = readOnlyVolume() || atHome() || onNetwork();
+        openContext(List.of(
+                item(FilesTexts.NEW_FOLDER_COMMAND, !ro, this::newFolder),
+                item(FilesTexts.PASTE, !clipboard.isEmpty() && !ro, this::paste),
+                item(FilesTexts.SELECT_ALL, !atHome(), this::selectAll),
+                ContextMenu.Item.separator(),
+                item(FilesTexts.REFRESH, true, this::refresh)), menuButton.x(), menuButton.y() + menuButton.height());
+    }
+
+    /*
+     * Frames 95's Explorer toolbar: the place box, then its buttons in their groups, a gap between two groups; a
+     * button that can do nothing right then is greyed. Hidden everywhere else.
+     */
+    private void layoutNinetyFiveToolbar(final int x, final int y, final Font font, final FilesLayout.Bar bar) {
+        final boolean shown = bar == FilesLayout.Bar.MENU_PANES;
+        placeBox.setVisible(shown);
+        for (final Button button : ninetyFiveButtons) {
+            button.setVisible(shown);
+        }
+        if (!shown) {
+            return;
+        }
+        final int ny = y + FilesLayout.navY(bar);
+        placeBox.setBounds(x + 2, ny, Frames95Toolbar.PLACE_W, FilesLayout.NAV_H);
+        int bx = x + 2 + Frames95Toolbar.PLACE_W + Frames95Toolbar.GROUP_GAP + 2;
+        for (int i = 0; i < ninetyFiveButtons.size(); i++) {
+            bx += NINETY_FIVE_GROUPS.contains(i) ? Frames95Toolbar.GROUP_GAP : 0;
+            ninetyFiveButtons.get(i).setBounds(bx, ny, Frames95Toolbar.BUTTON_W, FilesLayout.NAV_H);
+            bx += Frames95Toolbar.BUTTON_W;
+        }
+        final boolean chosen = selectedFileRow() != null;
+        final boolean writable = !readOnlyVolume() && !atHome() && !onNetwork();
+        ninetyFiveButtons.get(0).setEnabled(!atHome());
+        ninetyFiveButtons.get(1).setEnabled(chosen && writable);
+        ninetyFiveButtons.get(2).setEnabled(chosen);
+        ninetyFiveButtons.get(3).setEnabled(writable && !clipboard.isEmpty());
+        // The explorer keeps no history of what it did, so there is nothing for Undo to take back.
+        ninetyFiveButtons.get(4).setEnabled(false);
+        ninetyFiveButtons.get(5).setEnabled(chosen && writable);
+        ninetyFiveButtons.get(6).setEnabled(chosen);
+    }
+
+    /*
+     * File Explorer's bar: back, forward and the caret of the recent places, up; the address with the place's picture,
+     * its caret and refresh at its end; the search box. The ribbon's help stands at the end of its tabs.
+     */
+    private void layoutTenBar(final int x, final int y, final int width, final FilesLayout.Bar bar) {
+        final boolean ten = style == PanelStyle.FRAMES_10 && seeker == null && bar == FilesLayout.Bar.RIBBON;
+        for (final Button button : List.of(historyButton, addressCaret, refreshButton, helpButton)) {
+            button.setVisible(ten);
+        }
+        if (!ten) {
+            return;
+        }
+        final int ny = y + FilesLayout.navY(bar);
+        final int h = FilesLayout.NAV_H;
+        backButton.setBounds(x + 2, ny, FilesLayout.NAV_W, h);
+        forwardButton.setBounds(x + 2 + FilesLayout.NAV_W + 1, ny, FilesLayout.NAV_W, h);
+        historyButton.setBounds(x + 2 + (FilesLayout.NAV_W + 1) * 2, ny, 7, h);
+        historyButton.setEnabled(!back.isEmpty() || !forward.isEmpty());
+        upButton.setBounds(x + 2 + (FilesLayout.NAV_W + 1) * 2 + 8, ny, FilesLayout.NAV_W, h);
+        final int ax = upButton.x() + FilesLayout.NAV_W + 3;
+        // The views are switched from the status bar's keys: the search box ends the bar.
+        viewButton.setVisible(false);
+        search.setBounds(x + width - FilesLayout.SEARCH_W - 2, ny, FilesLayout.SEARCH_W, h);
+        final int searchX = search.visible() ? search.x() : x + width - 2;
+        final int aw = Math.max(30, searchX - 3 - ax);
+        address.setBounds(ax, ny, aw - h * 2, h);
+        addressEdit.setBounds(ax, ny, aw - h * 2, h);
+        addressCaret.setBounds(ax + aw - h * 2, ny, h, h);
+        refreshButton.setBounds(ax + aw - h, ny, h, h);
+        helpButton.setBounds(x + width - 12, y + 1, 10, FilesLayout.RIBBON_TABS_H - 2);
+    }
+
+    /* The places gone through lately, the newest first, each going there again when chosen. */
+    private void openHistory() {
+        final List<ContextMenu.Item> items = new ArrayList<>();
+        final List<String> seen = new ArrayList<>();
+        for (int i = back.size() - 1; i >= 0 && seen.size() < HISTORY_SHOWN; i--) {
+            final String place = back.get(i);
+            if (!seen.contains(place) && !place.equals(dir)) {
+                seen.add(place);
+                items.add(new ContextMenu.Item(nameOfPlace(place), true, () -> go(place)));
+            }
+        }
+        if (!items.isEmpty()) {
+            openContext(items, historyButton.x(), historyButton.y() + historyButton.height());
+        }
+    }
+
+    /* What a place gone through is called in the history's list: the explorer's own by name, a folder by its own. */
+    private String nameOfPlace(final String place) {
+        if (place.equals(ExplorerHome.QUICK) || place.equals(ExplorerHome.COMPUTER)
+                || place.equals(ExplorerHome.LIBRARIES_KEY)) {
+            return placeNameOf(place);
+        }
+        if (place.isEmpty()) {
+            return onDrive(systemDiskName(), letterOf(""));
+        }
+        return place.equals(NET_ROOT) ? GameText.resolve(FilesTexts.NETWORK) : baseName(place);
+    }
+
+    /* The address's picture: This PC's, Quick access's star, or a folder's. */
+    private void drawAddressIcon(final GuiGraphics g, final int ix, final int iy) {
+        final String set = iconSet();
+        final ResourceLocation picture = dir.equals(ExplorerHome.COMPUTER)
+                ? SkinSprites.find("program", "this_pc", "frames_10", set)
+                : SkinSprites.find("file", dir.equals(ExplorerHome.QUICK) ? "home" : "folder", "folder", set);
+        SkinSprites.draw(g, picture, ix, iy, XpToolbar.ICON, XpToolbar.ICON, FileIcons.SIZE);
+    }
+
+    /* The address caret's list: the places the tree lists, the one shown ticked, each going there when chosen. */
+    private void openPlaces() {
+        final List<ContextMenu.Item> items = new ArrayList<>();
+        for (final TreeItem place : classicTree()) {
+            final String target = place.target();
+            final String label = (target.equals(dir) ? "> " : "  ") + place.label();
+            items.add(new ContextMenu.Item(label, true, () -> go(target)));
+        }
+        openContext(items, addressEdit.x(), addressEdit.y() + addressEdit.height());
     }
 
     /*
@@ -3085,7 +3599,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         if (style == PanelStyle.FRAMES_XP) {
             out.add(new MenuStrip.Menu(FilesTexts.MENU_FAVORITES, this::favoritesMenu));
         }
-        out.add(new MenuStrip.Menu(FilesTexts.MENU_TOOLS, this::toolsMenu));
+        // Frames 95's My Computer has no Tools: File, Edit, View and Help, as its window of big icons had.
+        out.add(new MenuStrip.Menu(FilesTexts.MENU_TOOLS, this::toolsMenu,
+                () -> !(style == PanelStyle.FRAMES_95 && onePane())));
         out.add(new MenuStrip.Menu(FilesTexts.MENU_HELP, () -> List.of(item(FilesTexts.ABOUT_SYSTEM, true,
                 this::openSystemProperties))));
         return out;
@@ -3274,6 +3790,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             }
         }
         out.add(new TreeItem(GameText.resolve(DeskTrash.titleTextHere()), TRASH_PLACE, false, false, -1));
+        // The folder the machine's programs are written in, bookmarked as a player's Nemo would have it.
+        out.add(new TreeItem(GameText.resolve(FilesTexts.BOOKMARKS), "", true, false, -1));
+        out.add(new TreeItem(CodeWorkspace.HOME, CodeWorkspace.HOME, false, false, -1));
         out.add(new TreeItem(GameText.resolve(FilesTexts.DEVICES), "", true, false, -1));
         for (int i = 0; i < volumes.size(); i++) {
             final DiskFilesPayload.WireVolume v = volumes.get(i);
@@ -3385,8 +3904,8 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                     link(FilesTexts.ADD_REMOVE, () -> ActiveDesktop.openSettingsPage(SettingsApp.PAGE_PROGRAMS)),
                     link(FilesTexts.CHANGE_SETTING, () -> DesktopScreen.requestOpen("jsc:settings"))), List.of()));
             others.add(link(FilesTexts.NETWORK_PLACES, () -> go(NET_ROOT)));
-            others.add(link(FilesTexts.MY_DOCUMENTS, () -> go(SystemLayout.DOCUMENTS_DIR)));
-            others.add(link(FilesTexts.SHARED_DOCUMENTS, () -> go(SHARED_DIR)));
+            others.add(link(FilesTexts.MY_DOCUMENTS, () -> go(framesTree().documents())));
+            others.add(link(FilesTexts.SHARED_DOCUMENTS, () -> go(framesTree().shared())));
             others.add(link(FilesTexts.CONTROL_PANEL, () -> DesktopScreen.requestOpen("jsc:settings")));
             final int volume = volumeIndexOf(homeChosen);
             if (volume >= 0) {
@@ -3434,7 +3953,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             if (!dir.isEmpty() && !atHome()) {
                 others.add(link(FilesTexts.UP_PLACE, this::goUp));
             }
-            others.add(link(FilesTexts.FOLDER_DESKTOP, () -> go(SystemLayout.DESKTOP_DIR)));
+            others.add(link(FilesTexts.FOLDER_DESKTOP, () -> go(framesTree().desktop())));
             others.add(new TaskPane.Link(computerPlace(), () -> go(ExplorerHome.COMPUTER)));
             others.add(link(FilesTexts.NETWORK_PLACES, () -> go(NET_ROOT)));
         }
@@ -3656,8 +4175,17 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         final boolean place = placeRow(item);
         final boolean left = place || eleven && !isVolumeItem(item);
         final int ix = x + TREE_CHEVRON_W + (left ? 0 : TREE_STEP);
+        // An open place's chevron points down; what is in it, which opens too, has its own pointing right before it.
+        final int cy = y + FilesLayout.ROW_H / 2;
         if (place && !(eleven && item.target().equals(ExplorerHome.QUICK))) {
-            Draw.text(g, ctx.font(), "v", x + 1, y + FilesLayout.TEXT_DY, ctx.skin().dim());
+            for (int row = 0; row < 3; row++) {
+                g.fill(x + 2 + row, cy - 1 + row, x + 7 - row, cy + row, ctx.skin().dim());
+            }
+        } else if (!place && (isVolumeItem(item) || personFolderHolding(item.target()) != null)) {
+            final int cx = ix - 5;
+            for (int col = 0; col < 3; col++) {
+                g.fill(cx + col, cy - 2 + col, cx + col + 1, cy + 3 - col, ctx.skin().dim());
+            }
         }
         final int iy = y + (FilesLayout.ROW_H - FilesLayout.ICON_W) / 2;
         if (isVolumeItem(item)) {
@@ -3667,6 +4195,9 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                     ? DiskFilesPayload.WireVolume.NETWORK_ICON : DiskFilesPayload.WireVolume.SYSTEM);
         } else if (item.target().equals(ExplorerHome.QUICK)) {
             FileIcons.draw(g, ix, iy, FileIcons.Kind.HOME, iconSet());
+        } else if (eleven && item.label().equals(GameText.resolve(ExplorerHome.GALLERY))) {
+            // Frames 11's Gallery is the pictures shown by themselves, marked as a picture rather than a folder.
+            FileIcons.draw(g, ix, iy, FileIcons.Kind.IMAGE, iconSet());
         } else {
             FolderMark.draw(g, ix, iy, markOf(item.target()), new ExplorerHome.IconSet(iconSet()));
         }
@@ -3739,6 +4270,18 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
     }
 
+    /** Where the machine's Frames edition keeps a person's things: its desktop, documents, music and the rest. */
+    private FramesTree framesTree() {
+        return framesTreeAt(host);
+    }
+
+    /* The Frames tree of the machine at {@code host}: its edition's, or the modern one when it cannot be read. */
+    private static FramesTree framesTreeAt(final BlockPos host) {
+        final Minecraft mc = Minecraft.getInstance();
+        return mc.level != null && mc.level.getBlockEntity(host) instanceof IOsHost machine
+                ? FramesTree.of(machine.installedOs()) : FramesTree.MODERN;
+    }
+
     /** The look the pictures are drawn in: the desktop's own set, or this window's skin's when no desktop is open. */
     private String iconSet() {
         final DesktopState desktop = DesktopScreen.current();
@@ -3799,11 +4342,17 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         // The Seeker's icons stand lower in their roomier cells, each name right under its picture.
         final int iconY = cy + (seeker == null ? 2 : SEEKER_ICON_DY);
+        // The big grids of the Linux file managers draw the picture at twice its size.
+        final int scale = pathBarStyle() ? 2 : 1;
+        g.pose().pushPose();
+        g.pose().translate(cx + w / 2F - FileIcons.SIZE * scale / 2F, iconY, 0);
+        g.pose().scale(scale, scale, 1F);
         if (r.item() != null) {
-            DesktopItems.item(g, r.item(), cx + w / 2 - 8, iconY);
+            DesktopItems.item(g, r.item(), 0, 0);
         } else {
-            FileIcons.draw(g, cx + w / 2 - FileIcons.SIZE / 2, iconY, r.icon(), iconSet());
+            FileIcons.draw(g, 0, 0, r.icon(), iconSet());
         }
+        g.pose().popPose();
         if (index != renaming) {
             final String label = Texts.clip(ctx.font(), r.name(), w - 4);
             final int labelY = seeker == null ? cy + h - 9 : iconY + FileIcons.SIZE + 2;
@@ -3849,6 +4398,22 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         // CDE's message line: how many items, and how many dot files it keeps out of sight.
         if (style == PanelStyle.CDE && seeker == null) {
             return GameText.resolve(FilesTexts.CDE_ITEMS.with(counted(), hidden));
+        }
+        // Frames 10 and 11 say how many items there are, then how many of them are chosen, as their status bars do.
+        if (seeker == null && (homeForm() == ExplorerHome.Form.TEN || homeForm() == ExplorerHome.Form.ELEVEN)) {
+            final int items = atHome() ? homeHits.size() : counted();
+            final int chosen = atHome() ? (homeChosen.isEmpty() ? 0 : 1)
+                    : bandRows.size() > 1 ? bandRows.size() : (selected >= 0 ? 1 : 0);
+            final Text count = (items == 1 ? FileDialogTexts.ONE_ITEM : FileDialogTexts.ITEMS).with(items);
+            return GameText.resolve(chosen == 0 ? count : (chosen == 1 ? FilesTexts.ONE_SELECTED
+                    : FilesTexts.MANY_SELECTED).with(count, chosen));
+        }
+        // Frames 95 counts objects: how many are chosen while some are, how many there are while none is.
+        if (style == PanelStyle.FRAMES_95 && seeker == null) {
+            final int chosen = atHome() ? (homeChosen.isEmpty() ? 0 : 1)
+                    : bandRows.size() > 1 ? bandRows.size() : (selected >= 0 ? 1 : 0);
+            return GameText.resolve(chosen > 0 ? FilesTexts.OBJECTS_SELECTED.with(chosen)
+                    : FilesTexts.OBJECTS.with(atHome() ? homeHits.size() : counted()));
         }
         if (atHome()) {
             // This PC counts its folders, drives and network places; Quick access its folders and recent files.
@@ -3899,6 +4464,11 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             if (r.kind() == Kind.FILE && r.file() != null) {
                 used += r.file().weight();
             }
+        }
+        // Frames 95 says what the folder's files take and what is free on the disk under it.
+        if (style == PanelStyle.FRAMES_95 && seeker == null && diskMb > 0L && !onNetwork()) {
+            return GameText.resolve(FilesTexts.DISK_FREE.with(GameText.resolve(FileDialogTexts.SIZE.with(used)),
+                    DiskSpec.sizeLabel(freeMb)));
         }
         return GameText.resolve(FilesTexts.USED.with(used));
     }
@@ -3953,6 +4523,13 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         if (properties.isOpen()) {
             properties.mouseClicked(mouseX, mouseY, button);
+            return;
+        }
+        // The status bar's view keys: the left one the details list, the right one the large icons.
+        final int[] keys = viewToggles;
+        if (button == 0 && keys != null && mouseX >= keys[0] && mouseX < keys[0] + keys[2] && mouseY >= keys[1]
+                && mouseY < keys[1] + keys[3]) {
+            showIcons(mouseX >= keys[0] + VIEW_KEY_W);
             return;
         }
         if (style == PanelStyle.FRAMES_11 && seeker == null && button == 0 && commandClicked(mouseX, mouseY)) {
@@ -4055,8 +4632,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             if (button == 1) {
                 final int volume = volumeIndexOf(hit.target());
                 if (volume >= 0) {
-                    openContext(List.of(item(FilesTexts.OPEN, true, () -> go(hit.target())),
-                            item(FilesTexts.RENAME, true, () -> startVolumeRename(volume))), mx, my);
+                    openContext(volumeItems(volume), mx, my);
                 }
             } else if (again) {
                 if (hit.file()) {
@@ -4072,6 +4648,43 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         homeChosen = "";
         return true;
+    }
+
+    /*
+     * A drive's own menu, as Explorer gives it: open it here or in a window of its own, put a disc out of its drive,
+     * rename a volume that can be written to (never a pressed disc), and its properties.
+     */
+    private List<ContextMenu.Item> volumeItems(final int volume) {
+        final DiskFilesPayload.WireVolume v = volumes.get(volume);
+        final boolean pressed = v.removable() && v.freeMb() <= 0L;
+        final List<ContextMenu.Item> out = new ArrayList<>();
+        out.add(item(FilesTexts.OPEN, true, () -> go(v.key())));
+        out.add(item(FilesTexts.OPEN_NEW_WINDOW, true, () -> DesktopScreen.requestOpenFiles(v.key())));
+        out.add(ContextMenu.Item.separator());
+        if (v.removable()) {
+            out.add(item(FilesTexts.EJECT, true, () -> eject(v.key())));
+        }
+        out.add(item(FilesTexts.RENAME, !pressed, () -> startVolumeRename(volume)));
+        out.add(ContextMenu.Item.separator());
+        out.add(item(FilesTexts.PROPERTIES, true, () -> openVolumeProperties(v)));
+        return out;
+    }
+
+    /* A drive's properties: its name, what kind of drive it is, and what of it is used and free. */
+    private void openVolumeProperties(final DiskFilesPayload.WireVolume v) {
+        final long total = Math.max(0L, v.totalMb());
+        final long free = Math.min(total, Math.max(0L, v.freeMb()));
+        final List<String[]> out = new ArrayList<>();
+        final String name = GameText.resolve(v.label()) + (v.letter().isEmpty() ? "" : " (" + v.letter() + ":)");
+        out.add(new String[] {GameText.resolve(FileDialogTexts.NAME_COLUMN), name});
+        out.add(new String[] {GameText.resolve(FileDialogTexts.TYPE_COLUMN),
+                GameText.resolve(v.removable() ? FilesTexts.REMOVABLE_KIND : FilesTexts.LOCAL_DISK_KIND)});
+        out.add(new String[] {GameText.resolve(FilesTexts.USED_SPACE), DiskSpec.sizeLabel(total - free)});
+        out.add(new String[] {GameText.resolve(FilesTexts.FREE_SPACE_LABEL), DiskSpec.sizeLabel(free)});
+        out.add(new String[] {GameText.resolve(FilesTexts.CAPACITY), DiskSpec.sizeLabel(total)});
+        propertyLines = out;
+        properties.open();
+        properties.placeIn(lastX, lastY, contentW, contentH);
     }
 
     /* The index among the listed volumes of the one with that key, or -1. */
@@ -4103,9 +4716,8 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
             return;
         }
         if (button == 1) {
-            if (isVolumeItem(item)) {
-                final int volume = item.volumeIndex();
-                openContext(List.of(item(FilesTexts.RENAME, true, () -> startVolumeRename(volume))), mx, my);
+            if (isVolumeItem(item) && item.volumeIndex() >= 0 && item.volumeIndex() < volumes.size()) {
+                openContext(volumeItems(item.volumeIndex()), mx, my);
             }
             return;
         }
@@ -4379,6 +4991,11 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         go(target);
     }
 
+    /** Shows the folder as the details list, under its column headings, as View > Details does. */
+    public void showDetails() {
+        showIcons(false);
+    }
+
     /** How wide the Type column is, which a test reads back after dragging its edge. */
     public int typeColumnWidth() {
         return typeColW;
@@ -4440,7 +5057,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
      */
     static String desktopDirAt(final BlockPos host, final boolean frames) {
         if (frames) {
-            return SystemLayout.DESKTOP_DIR;
+            return framesTreeAt(host).desktop();
         }
         final Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getBlockEntity(host) instanceof IOsHost machine) {

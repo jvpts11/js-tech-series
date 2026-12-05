@@ -48,6 +48,7 @@ Table: The kernel library's calls in Sigma#
 | `task_count`, `task_pid` | `Hardware.TaskCount`, `Hardware.TaskPid` |
 | `spawn`, `focus` | `Hardware.Spawn`, `Hardware.Focus` |
 | `sys` | `Hardware.Syscall` |
+| `boot_progress`, how far the kernel has come up, which the coming-up page's bar shows | `Hardware.BootProgress` |
 | `boot_done`, called for you once kmain returns | `Hardware.BootDone` |
 
 ## How the machine runs it
@@ -74,7 +75,7 @@ void kbd_init(void) {
 
 ## Building it
 
-sigma build --os with the system's folder builds it part by part, and says each part in a line. It holds the kernel to what a machine needs before it boots one: kmain, a memory manager called mm_init, a scheduler called schedule, handlers for the timer's and the keyboard's interrupts, and syscall. A system call its table leaves out is a warning, since a program that makes it gets ENOSYS. Then the build writes boot.bin, kernel.img, the listings of the shell and the setup, and the system's image and install files, as any system's build does ([](jsc:system_os_library)).
+sigma build --os with the system's folder builds it part by part, and says each part in a line. It holds the kernel to what a machine needs before it boots one: kmain, a memory manager called mm_init, a scheduler called schedule, handlers for the timer's and the keyboard's interrupts, and syscall. A system call its table leaves out is a warning, since a program that makes it gets ENOSYS. Then the build writes boot.bin, kernel.img and the listings of the shell and the setup in the folder's obj, apart from the sources, and the system's image and install files in out, as any system's build does ([](jsc:system_os_library)). Installed, the system has its boot sector and kernel at its own root.
 
 > [!DEFINE] Interrupt
 > A call the machine makes on the kernel when something happens, such as a slice ending or a key going down.

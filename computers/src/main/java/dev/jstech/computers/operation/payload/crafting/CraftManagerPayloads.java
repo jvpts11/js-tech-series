@@ -349,7 +349,7 @@ public final class CraftManagerPayloads {
              */
             final String fileName = DiskFilesystem.uniquePath(media, base, ".craft", content.get());
             if (DiskFilesystem.write(media, fileName, FileType.CRAFT, content.get(), volume.free(cc), volume.kind(),
-                    level.getGameTime()) == DiskFilesystem.WriteResult.OK) {
+                    level.getDayTime()) == DiskFilesystem.WriteResult.OK) {
                 written++;
             }
         }

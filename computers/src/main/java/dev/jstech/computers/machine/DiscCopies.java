@@ -65,9 +65,7 @@ public final class DiscCopies {
 
     private static final Map<Key, Job> JOBS = new HashMap<>();
 
-    /* The letters the program names drives by: the floppy drives from A, the rest from D, a vinyl drive from V. */
-    private static final char FLOPPY_FIRST = 'A';
-    private static final char OTHER_FIRST = 'D';
+    /* A vinyl drive is named from V, past every drive the system letters itself. */
     private static final char VINYL_FIRST = 'V';
     /** How long checking a copy takes, in ticks; the program counts it in the time a copy will take. */
     public static final int CHECK_TICKS = 40;
@@ -110,14 +108,12 @@ public final class DiscCopies {
     /** The drives of {@code host} the program copies with, each lettered as the program names it. */
     public static List<Place> places(final ServerLevel level, final IOsHost host) {
         final List<Place> out = new ArrayList<>();
-        char floppy = FLOPPY_FIRST;
-        char other = OTHER_FIRST;
-        for (final IMediaDrive drive : MachineMedia.of(host, level).drives()) {
-            if (drive.type() == MediaDriveType.FLOPPY_DRIVE) {
-                out.add(new Place(drive.pos().asLong(), floppy++, drive.type(), drive.medium().copy(), false));
-            } else {
-                out.add(new Place(drive.pos().asLong(), other++, drive.type(), drive.medium().copy(), false));
-            }
+        // Each drive at the letter Explorer and the prompt give it, so the copier names a disc where they show it.
+        final List<IMediaDrive> drives = MachineMedia.of(host, level).drives();
+        final List<Character> letters = DriveTable.mediaLetters(host, level);
+        for (int i = 0; i < drives.size() && i < letters.size(); i++) {
+            final IMediaDrive drive = drives.get(i);
+            out.add(new Place(drive.pos().asLong(), letters.get(i), drive.type(), drive.medium().copy(), false));
         }
         char vinyl = VINYL_FIRST;
         final List<Long> endpoints = new ArrayList<>(host.enabledEndpoints());

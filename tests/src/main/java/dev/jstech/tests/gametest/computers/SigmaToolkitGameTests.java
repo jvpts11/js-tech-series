@@ -62,7 +62,8 @@ public final class SigmaToolkitGameTests {
         final PersonalComputerBlockEntity pc = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(AT);
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
-                    final long tick = helper.getLevel().getGameTime();
+                    // A file is stamped by the world's clock, as the tray and date read it.
+                    final long tick = helper.getLevel().getDayTime();
                     final List<String> said = run(helper, pc, """
                             class Reader { static void Main() {
                                 Console.PrintLine(Directory.Make("C:\\\\logs") ? "made" : "refused");

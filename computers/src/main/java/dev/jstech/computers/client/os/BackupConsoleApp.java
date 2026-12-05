@@ -296,7 +296,7 @@ public final class BackupConsoleApp implements IDesktopApp {
         close = root.add(new Button(GameText.resolve(BackupConsoleTexts.CLOSE), () -> closing = true));
 
         tapeColumns = root.add(columns(BackupConsoleTexts.SLOT_COLUMN, BackupConsoleTexts.LABEL_COLUMN,
-                BackupConsoleTexts.TAPE_COLUMN, BackupConsoleTexts.USED_COLUMN, BackupConsoleTexts.WRITTEN_COLUMN));
+                BackupConsoleTexts.TAPE_COLUMN, BackupConsoleTexts.USED_COLUMN, BackupConsoleTexts.HOLDS_COLUMN));
         tapeList = root.add(new ListView<BackupStatePayload.Tape>(this::tapesHeld, ROW_H, this::renderTape)
                 .setSelectable(true));
         noLibrary = root.add(new Label(GameText.resolve(BackupConsoleTexts.NO_LIBRARY_HERE), Label.Tone.DIM)
@@ -1394,14 +1394,22 @@ public final class BackupConsoleApp implements IDesktopApp {
         final String used = tape.usedMb() == 0L ? "0" : tape.usedMb() >= tapes.capacityMb()
                 ? GameText.resolve(BackupConsoleTexts.TAPE_FULL.with(DiskSpec.sizeLabel(tape.usedMb())))
                 : DiskSpec.sizeLabel(tape.usedMb());
-        final String last = tape.lastClock() < 0L ? GameText.resolve(BackupConsoleTexts.NEVER)
-                : tape.lastParts() > 1 ? GameText.resolve(BackupConsoleTexts.PART_OF.with(dayClock(tape.lastClock()),
-                        tape.lastPart(), tape.lastParts()))
-                : dayClock(tape.lastClock());
-        cells(g, ctx, tapeColumns, y, List.of(Integer.toString(tape.slot() + 1),
-                tape.label().isEmpty() ? GameText.resolve(BackupConsoleTexts.BLANK) : tape.label(),
+        final String holds = tape.lastClock() < 0L ? "" : holdsText(tape);
+        final String label = !tape.label().isEmpty() ? tape.label()
+                : GameText.resolve(tape.usedMb() == 0L ? BackupConsoleTexts.BLANK : BackupConsoleTexts.UNLABELLED);
+        cells(g, ctx, tapeColumns, y, List.of(Integer.toString(tape.slot() + 1), label,
                 GameText.resolve(BackupConsoleTexts.FORMAT.with(tapes.format(), DiskSpec.sizeLabel(
-                        tapes.capacityMb()))), used, last), x + w - PAD);
+                        tapes.capacityMb()))), used, holds), x + w - PAD);
+    }
+
+    /* What a tape holds, as the Tapes tab says it: the job that wrote it, the day, and its part of a spanning one. */
+    private static String holdsText(final BackupStatePayload.Tape tape) {
+        final String job = tape.lastJob().isEmpty() ? GameText.resolve(BackupConsoleTexts.HELD_BY_HAND)
+                : tape.lastJob();
+        final long day = GameCalendar.day(tape.lastClock()) + 1;
+        return GameText.resolve(tape.lastParts() > 1
+                ? BackupConsoleTexts.HOLDS_PART.with(job, day, tape.lastPart(), tape.lastParts())
+                : BackupConsoleTexts.HOLDS.with(job, day));
     }
 
     /* A row's cells, each clipped to the room before the next column. */

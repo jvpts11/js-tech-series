@@ -129,8 +129,9 @@ public final class NetworkIqlGameTests {
                             helper.getLevel());
                     final var shell = dev.jstech.computers.program.cli.CliCommands.newShell(50);
 
-                    helper.assertTrue(TestCli.contains(shell.run("whoami", cli), "Personal Computer"),
-                            "whoami should report the computer kind");
+                    // A Frames names the user after the machine, as cmd's whoami does.
+                    helper.assertTrue(TestCli.contains(shell.run("whoami", cli), "\\player"),
+                            "whoami should name the machine and the user");
                     helper.assertTrue(TestCli.contains(shell.run("status", cli), "ONLINE"),
                             "status should report the running computer as online");
                     helper.assertTrue(TestCli.contains(shell.run("operation query items", cli), "cobblestone"),

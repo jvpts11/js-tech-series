@@ -238,7 +238,7 @@ final class BackupConsoleState {
             final TapeContents.Spot last = on.spots().isEmpty() ? null : on.spots().getLast();
             slots.add(new BackupStatePayload.Tape(n, !shown.tape(n).isEmpty(), clip(on.label()),
                     on.used() * mbPerItem, last == null ? -1L : last.madeAt(), last == null ? 1 : last.part(),
-                    last == null ? 1 : last.parts()));
+                    last == null ? 1 : last.parts(), last == null ? "" : clip(last.job())));
         }
         final TapeDrive drive = shown.drive();
         final TapeWork work = shown.work();

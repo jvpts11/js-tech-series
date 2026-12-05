@@ -113,7 +113,8 @@ public final class MachineToolGameTests {
                     helper.assertTrue(computer.programs().byId(id) == null, "taskkill stopped it");
 
                     final List<String> ps = shell(helper, computer, "ps");
-                    helper.assertTrue(says(ps, "command not found"),
+                    // Frames XP's cmd says, as the real one does, that the word is no command of its.
+                    helper.assertTrue(says(ps, "is not recognized as an internal or external command"),
                             "and the other family's name for it is not here; got " + ps);
                 })
                 .thenSucceed();

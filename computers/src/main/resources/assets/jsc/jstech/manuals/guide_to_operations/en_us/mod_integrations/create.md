@@ -23,7 +23,7 @@ Create Aeronautics builds ships that fly with their blocks. A computer aboard ke
 
 ## The blocks for Create
 
-With Create installed, five blocks join the creative tab, from the Vintage era on. Each is a device a program finds by the name you type into its screen.
+With Create installed, five blocks join the creative tab, from the Vintage era on. Each is a device a program finds by the name you type into its screen. You make each at the Vintage Electronics Workbench ([](jsc:electronics_workbench)), from the part of Create it works with, an etched board and a controller chip; the recipe viewer shows what each takes.
 
 Table: The blocks for Create
 

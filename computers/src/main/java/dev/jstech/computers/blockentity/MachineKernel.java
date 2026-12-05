@@ -346,20 +346,37 @@ final class MachineKernel {
         }
     }
 
-    /** The page standing on the glass at {@code now}, or null when there is none or its time is up. */
+    /**
+     * The page standing on the glass at {@code now}, or null when there is none or its time is up. A page stands while
+     * the machine closes down behind it, or over a machine it left dark: switched off, the machine takes it with it,
+     * so a power cycle never comes back to an old page.
+     */
     @Nullable
     CrashPage page(final long now) {
-        return crash.page(now);
+        return phases.goingDown() || crash.endsDark() ? crash.page(now) : null;
     }
 
     /** The ticks the page still stands, none while a key holds it. */
     int remaining(final long now) {
-        return crash.remaining(now);
+        return page(now) == null ? 0 : crash.remaining(now);
     }
 
     /** Whether a key on the console has stopped the automatic reboot of the page standing at {@code now}. */
     boolean held(final long now) {
-        return crash.page(now) != null && crash.held();
+        return page(now) != null && crash.held();
+    }
+
+    /**
+     * The player restarted the machine while a page stood on it: the page goes and the closing-down behind it ends at
+     * once, so the self-test begins. Answers whether there was a page to let go.
+     */
+    boolean letGo(final long now) {
+        if (page(now) == null) {
+            return false;
+        }
+        crash.clear();
+        phases.releaseDown(now);
+        return true;
     }
 
     /** Whether the monitor goes dark after the page rather than the machine starting over. */

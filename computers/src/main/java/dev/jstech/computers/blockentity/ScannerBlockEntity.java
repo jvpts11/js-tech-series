@@ -311,7 +311,7 @@ public class ScannerBlockEntity extends SyncedBlockEntity implements IPeripheral
         final String path = DiskFilesystem.uniquePath(disk, FsPaths.join(dir,
                 RecordingFile.stemOf(scan.name(), FALLBACK_NAME)), "." + scan.type().extension(), scan.content());
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, path, scan.type(), scan.content(),
-                host.systemDiskFreeWeight() + DiskFilesystem.weightOf(disk, path), kind, server.getGameTime());
+                host.systemDiskFreeWeight() + DiskFilesystem.weightOf(disk, path), kind, server.getDayTime());
         host.setChanged();
         if (result != DiskFilesystem.WriteResult.OK) {
             return result == DiskFilesystem.WriteResult.DISK_FULL ? Problem.DISK_FULL : Problem.NOT_SAVED;

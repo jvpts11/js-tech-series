@@ -13,7 +13,6 @@ import dev.jstech.computers.operation.payload.MkdirPayload;
 import dev.jstech.computers.operation.payload.RenameFilePayload;
 import dev.jstech.computers.operation.payload.RequestDiskFilesPayload;
 import dev.jstech.computers.os.fs.FsPaths;
-import dev.jstech.computers.os.fs.SystemLayout;
 import dev.jstech.core.client.gui.component.Breadcrumbs;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.ColumnHeader;
@@ -371,7 +370,8 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.listed.clear();
         this.listed.addAll(listing.files());
         this.volumes.clear();
-        this.volumes.addAll(listing.volumes());
+        // A drive with nothing in it holds nothing to open or save to.
+        listing.volumes().stream().filter(v -> !v.noMedium()).forEach(this.volumes::add);
         this.rows.setScroll(0);
         // A folder made a moment ago is named at once, the way the file manager does it.
         if (!this.pendingRename.isEmpty()) {
@@ -405,7 +405,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
             out.add(new Place(GameText.resolve(seven ? FileDialogTexts.FAVORITES : FileDialogTexts.QUICK_ACCESS),
                     FileIcons.Kind.HOME, "", true));
             out.add(new Place(GameText.resolve(FileDialogTexts.DESKTOP), FileIcons.Kind.FOLDER,
-                    SystemLayout.DESKTOP_DIR, false));
+                    FilesApp.desktopDirAt(this.host, true), false));
             out.add(new Place(CodeWorkspace.HOME, FileIcons.Kind.FOLDER, CodeWorkspace.HOME, false));
             out.add(new Place(GameText.resolve(seven ? FileDialogTexts.COMPUTER_HEADING
                     : FileDialogTexts.THIS_PC_HEADING), FileIcons.Kind.HOME, "", true));
@@ -1035,7 +1035,15 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.contentH = height;
         g.fill(x, y, x + width, y + height, this.skin.windowBg());
         final UiContext ctx = new UiContext(this.skin, font, mouseX, mouseY, partialTick);
-        this.root.render(g, ctx);
+        this.root.renderClosed(g, ctx);
+    }
+
+    /* The Type list dropped down and the right-click menu, past the dialog's bottom edge when they run over it. */
+    @Override
+    public void renderPopups(final GuiGraphics g, final Font font, final int mouseX, final int mouseY,
+                             final float partialTick) {
+        final UiContext ctx = new UiContext(this.skin, font, mouseX, mouseY, partialTick);
+        this.root.renderOverlay(g, ctx);
         this.menu.render(g, ctx);
     }
 

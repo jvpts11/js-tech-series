@@ -56,6 +56,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
 
     /** Where a machine keeps what the player writes; the folder the prompt starts in. */
     public static final String HOME = "progs";
+    /* The parts of a system a player writes that its build links into one kernel (sigma build --os). */
+    private static final List<String> KERNEL_PARTS = List.of("kernel", "drivers", "fs", "init");
     /** The mode a file is read in when it is picked to be read as no language at all. */
     public static final String PLAIN_TEXT = "plaintext";
 
@@ -703,18 +705,18 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
      * disk had it when the folder was last read.
      */
     private List<IProgrammingLanguage.SourceText> siblingsOf(final Doc doc, final IProgrammingLanguage language) {
-        final String dir = dirOf(doc.path);
+        final List<String> dirs = foldersReadWith(dirOf(doc.path));
         final List<IProgrammingLanguage.SourceText> out = new ArrayList<>();
         final Set<String> seen = new HashSet<>();
         seen.add(doc.path);
         for (final Doc other : this.docs) {
-            if (other != doc && dirOf(other.path).equals(dir) && sourceLanguageOf(other.path) == language
+            if (other != doc && dirs.contains(dirOf(other.path)) && sourceLanguageOf(other.path) == language
                     && seen.add(other.path)) {
                 out.add(new IProgrammingLanguage.SourceText(other.name(), other.area.text()));
             }
         }
         for (final Map.Entry<String, String> entry : this.folderTexts.entrySet()) {
-            if (dirOf(entry.getKey()).equals(dir) && sourceLanguageOf(entry.getKey()) == language
+            if (dirs.contains(dirOf(entry.getKey())) && sourceLanguageOf(entry.getKey()) == language
                     && seen.add(entry.getKey())) {
                 out.add(new IProgrammingLanguage.SourceText(ProblemReport.nameOf(entry.getKey()), entry.getValue()));
             }
@@ -727,10 +729,30 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         return slash >= 0 ? path.substring(0, slash) : "";
     }
 
+    /*
+     * The folders a file is read together with: its own, and, for a part of a system's kernel, every part the kernel
+     * is built from, since the build links them into one kernel and a function of the drivers is the kernel's too.
+     */
+    private static List<String> foldersReadWith(final String dir) {
+        final int slash = dir.lastIndexOf('/');
+        final String leaf = slash >= 0 ? dir.substring(slash + 1) : dir;
+        if (!KERNEL_PARTS.contains(leaf)) {
+            return List.of(dir);
+        }
+        final String parent = slash >= 0 ? dir.substring(0, slash) : "";
+        final List<String> out = new ArrayList<>(KERNEL_PARTS.size());
+        for (final String part : KERNEL_PARTS) {
+            out.add(parent.isEmpty() ? part : parent + "/" + part);
+        }
+        return out;
+    }
+
     /** Reads a folder's sources once, so the file opened from it can be compiled beside them. */
     public void ensureSurveyed(final String dir) {
-        if (this.surveyed.add(dir)) {
-            surveyFolder(dir);
+        for (final String folder : foldersReadWith(dir)) {
+            if (this.surveyed.add(folder)) {
+                surveyFolder(folder);
+            }
         }
     }
 

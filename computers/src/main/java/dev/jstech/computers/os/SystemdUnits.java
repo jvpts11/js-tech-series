@@ -23,6 +23,15 @@ public final class SystemdUnits {
 
     /** What every unit's name ends in, which systemctl takes typed or left off. */
     public static final String SUFFIX = ".service";
+    /* The two switches' units, by the names each distribution gives them. */
+    private static final String CRON = "cron";
+    private static final String CROND = "crond";
+    private static final String CRONIE = "cronie";
+    private static final String SSH = "ssh";
+    private static final String SSHD = "sshd";
+    /* The distributions that name them their own way, by their id's path. */
+    private static final String FEDORA = "fedora";
+    private static final String ARCH = "arch";
 
     private SystemdUnits() {
     }
@@ -46,8 +55,18 @@ public final class SystemdUnits {
         }
         final ComputerSettings settings = console.settings();
         final List<Unit> out = new ArrayList<>();
-        out.add(new Unit("cron", "Regular background program processing daemon", settings.cronEnabled()));
-        out.add(new Unit("ssh", "OpenBSD Secure Shell server", settings.remoteAllowed()));
+        // Each distribution's own names for the two: Fedora's crond and sshd, Arch's cronie, Debian's cron and ssh.
+        final String path = system.id().getPath();
+        if (path.contains(FEDORA)) {
+            out.add(new Unit(CROND, "Command Scheduler", settings.cronEnabled()));
+            out.add(new Unit(SSHD, "OpenSSH server daemon", settings.remoteAllowed()));
+        } else if (path.contains(ARCH)) {
+            out.add(new Unit(CRONIE, "Periodic Command Scheduler", settings.cronEnabled()));
+            out.add(new Unit(SSHD, "OpenSSH Daemon", settings.remoteAllowed()));
+        } else {
+            out.add(new Unit(CRON, "Regular background program processing daemon", settings.cronEnabled()));
+            out.add(new Unit(SSH, "OpenBSD Secure Shell server", settings.remoteAllowed()));
+        }
         for (final ProgramSpec service : OpenBsdServices.installedServices(console)) {
             out.add(new Unit(service.commandName(), service.displayName(), machine.serviceRunning(service)));
         }
@@ -79,8 +98,8 @@ public final class SystemdUnits {
             return false;
         }
         switch (unit.name()) {
-            case "cron" -> console.settings().setCronEnabled(on);
-            case "ssh" -> console.settings().setRemoteAllowed(on);
+            case CRON, CROND, CRONIE -> console.settings().setCronEnabled(on);
+            case SSH, SSHD -> console.settings().setRemoteAllowed(on);
             default -> {
                 for (final ProgramSpec service : OpenBsdServices.installedServices(console)) {
                     if (service.commandName().equals(unit.name())) {

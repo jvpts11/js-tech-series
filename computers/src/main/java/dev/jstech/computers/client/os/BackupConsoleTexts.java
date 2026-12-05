@@ -106,7 +106,6 @@ final class BackupConsoleTexts {
     static final TextKey ON_TAPE = TextKey.of("jsc.backup_console.on_tape", "Tape Library, tape %s");
     static final TextKey ON_TAPES = TextKey.of("jsc.backup_console.on_tapes", "Tape Library, tapes %s + %s");
     static final TextKey TAPE_FULL = TextKey.of("jsc.backup_console.tape_full", "%s  full");
-    static final TextKey PART_OF = TextKey.of("jsc.backup_console.part_of", "%s, part %s of %s");
     static final TextKey NO_BACKUPS = TextKey.of("jsc.backup_console.no_backups", "No backups on this network yet.");
     static final TextKey IN_BACKUP = TextKey.of("jsc.backup_console.in_backup", "In this backup");
     static final TextKey IMAGE_ROW = TextKey.of("jsc.backup_console.image_row", "System image of %s: %s, %s");
@@ -154,8 +153,14 @@ final class BackupConsoleTexts {
     static final TextKey LABEL_COLUMN = TextKey.of("jsc.backup_console.column.label", "Label");
     static final TextKey TAPE_COLUMN = TextKey.of("jsc.backup_console.column.tape", "Tape");
     static final TextKey USED_COLUMN = TextKey.of("jsc.backup_console.column.used", "Used");
-    static final TextKey WRITTEN_COLUMN = TextKey.of("jsc.backup_console.column.written", "Last written");
+    static final TextKey HOLDS_COLUMN = TextKey.of("jsc.backup_console.column.holds", "Holds");
+    // What a tape holds: the job that wrote its last backup and the day, and the part when it spans tapes.
+    static final TextKey HOLDS = TextKey.of("jsc.backup_console.holds", "%s Day %s");
+    static final TextKey HOLDS_PART = TextKey.of("jsc.backup_console.holds_part", "%s Day %s, part %s of %s");
+    static final TextKey HELD_BY_HAND = TextKey.of("jsc.backup_console.held_by_hand", "by hand");
     static final TextKey BLANK = TextKey.of("jsc.backup_console.blank", "blank");
+    // A tape written on that was never given a label: not blank, since it holds something.
+    static final TextKey UNLABELLED = TextKey.of("jsc.backup_console.unlabelled", "no label");
     static final TextKey FORMAT = TextKey.of("jsc.backup_console.format", "%s, %s");
     static final TextKey LABEL = TextKey.of("jsc.backup_console.label", "Label...");
     static final TextKey ERASE = TextKey.of("jsc.backup_console.erase", "Erase...");

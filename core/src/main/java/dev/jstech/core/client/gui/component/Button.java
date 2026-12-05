@@ -28,8 +28,21 @@ public final class Button extends UiComponent {
     /* Room kept clear at the right end, for a mark drawn there (a drop-down's caret); the label centres in the rest. */
     private int labelInsetRight;
     private boolean focusable;
+    /* What draws the whole button in place of the skin, for one that looks like no other button; null for the skin. */
+    private IFace face;
 
     private static final String CUT = "..";
+
+    /**
+     * Draws a button's whole face, its picture and its words, in place of the skin's, for a button that looks like no
+     * other: a toolbar's flat one with a picture beside its name, say. The button still takes the clicks.
+     */
+    @FunctionalInterface
+    public interface IFace {
+
+        void draw(GuiGraphics g, UiContext ctx, int x, int y, int width, int height, boolean lit, boolean pressed,
+                  boolean enabled);
+    }
 
     public Button(final String label, final Runnable onPress) {
         this(() -> label, onPress);
@@ -80,11 +93,21 @@ public final class Button extends UiComponent {
         return this;
     }
 
+    /** Has {@code value} draw the button in place of the skin; null gives it back to the skin. */
+    public Button setFace(final IFace value) {
+        face = value;
+        return this;
+    }
+
     @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
+        final boolean lit = hovered(ctx) || isFocused();
+        if (face != null) {
+            face.draw(g, ctx, x(), y(), width(), height(), lit, pressed, enabled());
+            return;
+        }
         // A label longer than the face ends in "..", never running over the buttons beside it.
         final String text = fitted(ctx, label.get());
-        final boolean lit = hovered(ctx) || isFocused();
         if (labelScale == 1f && labelInsetRight == 0) {
             ctx.skin().button(g, ctx.font(), x(), y(), width(), height(), text, lit, pressed, primary, enabled());
         } else {

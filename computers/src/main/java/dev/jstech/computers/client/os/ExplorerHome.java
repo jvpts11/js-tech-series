@@ -53,6 +53,7 @@ final class ExplorerHome {
     static final TextKey FREQUENT = TextKey.of("jsc.explorer.home.frequent", "Frequent folders (%s)");
     static final TextKey RECENT = TextKey.of("jsc.explorer.home.recent", "Recent files (%s)");
     static final TextKey FREE_OF = TextKey.of("jsc.explorer.home.free_of", "%s free of %s");
+    static final TextKey ZERO_BYTES = TextKey.of("jsc.explorer.home.zero_bytes", "0 bytes");
     static final TextKey STORAGE_ON = TextKey.of("jsc.explorer.home.storage_on", "Storage on %s");
     static final TextKey STORED_ITEMS = TextKey.of("jsc.explorer.home.stored_items", "The network's stored items");
     // Frames 11's headings, which count nothing, and what its Home says.
@@ -122,7 +123,8 @@ final class ExplorerHome {
     private static final int RECENT_H = 12;
     private static final int ICON = 16;
     private static final int PAD = 4;
-    private static final int BAR_H = 4;
+    /* A drive's usage bar, its edge included: four pixels of fill, as This PC draws it. */
+    private static final int BAR_H = 6;
     /* A recent file's picture, at the size its row has room for. */
     private static final float SMALL_ICON = 0.625F;
     /* One of Frames 95's big icons with its name under it. */
@@ -211,7 +213,7 @@ final class ExplorerHome {
             return drawNemoComputer(g, font, skin, x, y, w, h, drives, chosen);
         }
         final List<Hit> hits = new ArrayList<>();
-        g.enableScissor(x, y, x + w, y + h);
+        Draw.pushScissor(g, x, y, x + w, y + h);
         int ty = y + 2;
         // Frames 11's This PC and Frames 7's Computer are the drives alone: the folders are elsewhere.
         final List<Folder> shown = form == Form.TEN ? folders : List.of();
@@ -269,7 +271,7 @@ final class ExplorerHome {
             Texts.small(g, font, GameText.resolve(STORED_ITEMS), x + PAD + ICON + 8, ty + 15, skin.dim());
             hits.add(new Hit(x + PAD, ty, driveW - 2, DRIVE_H - 2, FilesApp.STORAGE_KEY, false));
         }
-        g.disableScissor();
+        Draw.popScissor(g);
         return hits;
     }
 
@@ -284,7 +286,7 @@ final class ExplorerHome {
                                             final String networkName, final String chosen, final IconSet icons,
                                             final Form form) {
         final List<Hit> hits = new ArrayList<>();
-        g.enableScissor(x, y, x + w, y + h);
+        Draw.pushScissor(g, x, y, x + w, y + h);
         final List<Place> fixed = new ArrayList<>();
         final List<Place> removable = new ArrayList<>();
         for (final DiskFilesPayload.WireVolume drive : drives) {
@@ -308,15 +310,21 @@ final class ExplorerHome {
                 final int cx = x + PAD + i % perRow * cell;
                 final int cy = y + PAD + i / perRow * (cell - 6);
                 drawPlaceIcon(g, cx + (cell - ICON) / 2, cy + 2, place, icons);
-                final String label = Texts.clip(font, place.name(), cell - 2);
-                final int lx = cx + (cell - font.width(label)) / 2;
-                if (place.key().equals(chosen)) {
-                    g.fill(lx - 1, cy + ICON + 3, lx + font.width(label) + 1, cy + ICON + 13, skin.listSelect());
+                // The name whole, on two lines when one is not enough, as Frames 95's big icons broke theirs.
+                final List<String> lines = twoLines(font, place.name(), cell - 2);
+                final boolean lit = place.key().equals(chosen);
+                for (int line = 0; line < lines.size(); line++) {
+                    final String text = lines.get(line);
+                    final int lx = cx + (cell - font.width(text)) / 2;
+                    final int ly = cy + ICON + 4 + line * 9;
+                    if (lit) {
+                        g.fill(lx - 1, ly - 1, lx + font.width(text) + 1, ly + 9, skin.listSelect());
+                    }
+                    Draw.text(g, font, text, lx, ly, skin.listRowText(lit));
                 }
-                Draw.text(g, font, label, lx, cy + ICON + 4, skin.listRowText(place.key().equals(chosen)));
                 hits.add(new Hit(cx, cy, cell - 2, cell - 8, place.key(), false));
             }
-            g.disableScissor();
+            Draw.popScissor(g);
             return hits;
         }
         final List<Place> stored = new ArrayList<>();
@@ -329,7 +337,7 @@ final class ExplorerHome {
         ty = tiles(g, font, skin, x, ty, w, GameText.resolve(HARD_DISKS_PLAIN), fixed, chosen, icons, hits);
         ty = tiles(g, font, skin, x, ty, w, GameText.resolve(REMOVABLE_PLAIN), removable, chosen, icons, hits);
         tiles(g, font, skin, x, ty, w, GameText.resolve(NETWORK_DRIVES), network, chosen, icons, hits);
-        g.disableScissor();
+        Draw.popScissor(g);
         return hits;
     }
 
@@ -341,7 +349,7 @@ final class ExplorerHome {
                                               final int y, final int w, final int h,
                                               final List<DiskFilesPayload.WireVolume> drives, final String chosen) {
         final List<Hit> hits = new ArrayList<>();
-        g.enableScissor(x, y, x + w, y + h);
+        Draw.pushScissor(g, x, y, x + w, y + h);
         final int perRow = Math.max(1, (w - PAD * 2) / NEMO_CELL_W);
         final List<DiskFilesPayload.WireVolume> all = new ArrayList<>(drives);
         for (int i = 0; i <= all.size(); i++) {
@@ -375,7 +383,7 @@ final class ExplorerHome {
             }
             hits.add(new Hit(cx, cy, NEMO_CELL_W - 2, NEMO_CELL_H - 4, key, false));
         }
-        g.disableScissor();
+        Draw.popScissor(g);
         return hits;
     }
 
@@ -410,8 +418,30 @@ final class ExplorerHome {
     }
 
     /* A place's picture: a folder with its mark, or a drive as the kind of drive it is. */
+    /* A name in two lines of {@code width} at most, broken between words; the second cut short when it must be. */
+    private static List<String> twoLines(final Font font, final String name, final int width) {
+        if (font.width(name) <= width) {
+            return List.of(name);
+        }
+        int split = -1;
+        for (int i = name.indexOf(' '); i > 0 && font.width(name.substring(0, i)) <= width;
+                i = name.indexOf(' ', i + 1)) {
+            split = i;
+        }
+        if (split < 0) {
+            return List.of(Texts.clip(font, name, width));
+        }
+        return List.of(name.substring(0, split), Texts.clip(font, name.substring(split + 1), width));
+    }
+
     private static void drawPlaceIcon(final GuiGraphics g, final int x, final int y, final Place place,
                                       final IconSet icons) {
+        // The Control Panel wears the settings' own picture, as Frames 95's did, not a folder's.
+        if (place.key().equals(CONTROL_PANEL_KEY)) {
+            SkinSprites.draw(g, SkinSprites.find("program", "settings", "frames_95", icons.name()), x, y, ICON, ICON,
+                    FileIcons.SIZE);
+            return;
+        }
         if (place.mark() != null) {
             FolderMark.draw(g, x, y, place.mark(), icons);
         } else {
@@ -434,7 +464,7 @@ final class ExplorerHome {
                                         final List<DiskFilesPayload.WireVolume> drives, final String networkName,
                                         final String chosen) {
         final List<Hit> hits = new ArrayList<>();
-        g.enableScissor(x, y, x + w, y + h);
+        Draw.pushScissor(g, x, y, x + w, y + h);
         int ty = y + 4;
         Draw.text(g, font, GameText.resolve(ON_THIS_COMPUTER), x + PAD + 2, ty, skin.dim());
         ty += HEADING_H;
@@ -453,7 +483,7 @@ final class ExplorerHome {
         }
         location(g, font, skin, x, ty, w, GameText.resolve(FilesTexts.SHARED_FOLDERS),
                 DiskFilesPayload.WireVolume.NETWORK_ICON, 0L, 0L, NET_KEY, false, chosen, hits);
-        g.disableScissor();
+        Draw.popScissor(g);
         return hits;
     }
 
@@ -499,7 +529,7 @@ final class ExplorerHome {
                                    final int w, final int h, final List<Folder> libraries, final String chosen,
                                    final IconSet icons) {
         final List<Hit> hits = new ArrayList<>();
-        g.enableScissor(x, y, x + w, y + h);
+        Draw.pushScissor(g, x, y, x + w, y + h);
         final int ty = heading(g, font, skin, x, y + 2, w, GameText.resolve(LIBRARIES.with(libraries.size())));
         final int tileW = (w - PAD * 2) / 4;
         for (int i = 0; i < libraries.size(); i++) {
@@ -514,7 +544,7 @@ final class ExplorerHome {
             Draw.text(g, font, name, fx + (tileW - font.width(name)) / 2, fy + ICON + 6, skin.text());
             hits.add(new Hit(fx, fy, tileW - 2, TILE_H + 8, library.path(), false));
         }
-        g.disableScissor();
+        Draw.popScissor(g);
         return hits;
     }
 
@@ -549,8 +579,12 @@ final class ExplorerHome {
                 // A drive nine tenths full is drawn red, as Explorer warns of one running out of room.
                 g.fill(textX + 1, dy + 13, textX + 1 + filled, dy + 11 + BAR_H,
                         used * 10 >= drive.totalMb() * 9 ? PALETTE.get().full() : PALETTE.get().bar());
-                Texts.small(g, font, GameText.resolve(FREE_OF.with(DiskSpec.sizeLabel(drive.freeMb()),
-                        DiskSpec.sizeLabel(drive.totalMb()))), textX, dy + 19, skin.dim());
+                // A full drive, a pressed disc above all, has "0 bytes" free, as Explorer says it.
+                final String free = drive.freeMb() <= 0L ? GameText.resolve(ZERO_BYTES)
+                        : DiskSpec.sizeLabel(drive.freeMb());
+                // Kept to its own tile: a narrow window left it running into the next tile's column.
+                Texts.small(g, font, Texts.clip(font, GameText.resolve(FREE_OF.with(free,
+                        DiskSpec.sizeLabel(drive.totalMb()))), Texts.smallFits(room)), textX, dy + 19, skin.dim());
             }
             hits.add(new Hit(dx, dy, driveW - 2, DRIVE_H - 2, drive.key(), false));
         }
@@ -565,7 +599,7 @@ final class ExplorerHome {
                                final int w, final int h, final List<Folder> frequent, final List<Folder> recent,
                                final String chosen, final IconSet icons, final Form form) {
         final List<Hit> hits = new ArrayList<>();
-        g.enableScissor(x, y, x + w, y + h);
+        Draw.pushScissor(g, x, y, x + w, y + h);
         int ty = y + 2;
         final boolean eleven = form == Form.ELEVEN;
         // Dolphin's Recent Files is the list of files alone, under no heading of folders.
@@ -587,7 +621,11 @@ final class ExplorerHome {
             // Frames 11 says where a pinned folder is kept: on the machine itself.
             final String where = eleven && !folder.path().equals(FilesApp.STORAGE_KEY)
                     ? GameText.resolve(STORED_LOCALLY) : folder.where();
-            Texts.small(g, font, Texts.clip(font, where, folderW - ICON - 10), fx + ICON + 6, fy + 12, skin.dim());
+            Texts.small(g, font, Texts.clip(font, where, folderW - ICON - 14), fx + ICON + 6, fy + 12, skin.dim());
+            // A folder pinned to Quick access carries the pin, at its tile's top right, as File Explorer marks it.
+            if (form == Form.TEN || eleven) {
+                drawPin(g, fx + folderW - 9, fy + 3, skin.dim());
+            }
             hits.add(new Hit(fx, fy, folderW - 2, TILE_H - 2, folder.path(), false));
         }
         ty += (frequent.size() + 2) / 3 * TILE_H + (form == Form.RECENT ? 0 : 2);
@@ -615,8 +653,15 @@ final class ExplorerHome {
             hits.add(new Hit(x + PAD, ty, w - PAD * 2, RECENT_H, path, true));
             ty += RECENT_H;
         }
-        g.disableScissor();
+        Draw.popScissor(g);
         return hits;
+    }
+
+    /* A pin, five pixels wide: its head, the bar under it, and its point. */
+    static void drawPin(final GuiGraphics g, final int x, final int y, final int colour) {
+        g.fill(x + 1, y, x + 4, y + 3, colour);
+        g.fill(x, y + 3, x + 5, y + 4, colour);
+        g.fill(x + 2, y + 4, x + 3, y + 7, colour);
     }
 
     /* A section's heading: its chevron, its words in the accent colour, a rule after them. Gives where it ends. */

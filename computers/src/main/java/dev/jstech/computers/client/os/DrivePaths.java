@@ -23,7 +23,11 @@ final class DrivePaths {
 
     /** A medium's name with its drive letter after it, or on its own where the desktop has no letters. */
     static String onDrive(final String label, final String letter) {
-        return letter.isEmpty() ? label : GameText.resolve(FileDialogTexts.ON_DRIVE.with(label, letter));
+        if (letter.isEmpty()) {
+            return label;
+        }
+        // A disk with no name goes by its letter alone, (C:), as Frames 95 named one.
+        return label.isBlank() ? "(" + letter + ":)" : GameText.resolve(FileDialogTexts.ON_DRIVE.with(label, letter));
     }
 
     /** The parent directory of {@code path} (everything before the final slash), or empty at the root. */

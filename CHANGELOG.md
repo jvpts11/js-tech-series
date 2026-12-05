@@ -730,6 +730,12 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core) What a riding structure carries: J's Core's API is at version 111. `IStructureBody.rides` says whether a
   structure rides another mod's moving structure, and so carries what stands on its blocks only while it stands there;
   `MovingStructure` and the player's game's structures answer it. Experimental.
+- (Core) Buttons and trails that look like their system's: J's Core's API is at version 113. `Button.setFace` hands a
+  button's whole face to an `IFace`, for a toolbar's flat button with a picture beside its name;
+  `Breadcrumbs.setButtons` draws each crumb as a button of its own, the place pressed, with an `IIcon` before the first,
+  as the path bars of Linux desktops are, or keeps the trail in its field with the place's picture first; and
+  `Panel.renderClosed` draws a panel's own parts without its open popups, for a window that draws those over everything.
+  Experimental.
 - (Core) Cable sides, drop-down options and saves after chunks: J's Core's API is at version 112. `CableTexts` names
   the six sides of a block (`FRONT`, `BACK`, `LEFT`, `RIGHT`, `TOP`, `BOTTOM`, and `sideName` for a `RelativeFace`)
   and says when the clicked block takes the cable on another side (`WRONG_SIDE`); `Dropdown.setOptions` changes what
@@ -4491,6 +4497,13 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Refined Storage ask our network for its crafts as for their own, and an order of ours that falls short asks theirs.
   In AE2 the interface takes a channel. Items and fluids cross, and so do Mekanism's chemicals, its gases among
   them, with Applied Mekanistics for AE2 or Refined Storage's Mekanism integration.
+- (Computers) The blocks for Create, AE2 and Refined Storage are made at the Vintage Electronics Workbench, each of
+  the part of its mod it works with, an etched board and a controller chip: the Rotational Interface of an Andesite
+  Casing, a Shaft and an electric motor; the Rotational Scanner of a Shaft, a Stressometer and a PVC sheet; the Station
+  Monitor of a Train Casing, a Display Link and a glass lens; the Portable Computational Interface of an Andesite
+  Casing, an electric motor and two copper wires; the Logistics Uplink of a Stock Link and a steel plate; and the ME
+  and Refined Computational Interfaces of their mod's own interface and a steel plate. Each recipe loads only with its
+  mod.
 - (Computers) Partitions and file systems: a disk holds a partition table, the Master Boot Record from the Vintage to
   the Transition (four partitions, the first 2 TB) or the GUID Partition Table from the Standard, and each partition
   its own file system: FAT12, FAT16, FAT32, NTFS, exFAT, ext2, ext3, ext4, XFS, btrfs, UFS or ZFS, each from its era,
@@ -4717,6 +4730,52 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   them back.
 
 ### Changed
+- (Computers) Each Frames edition keeps its own disk: Frames 95 puts a person's files in My Documents at the root, its
+  desktop in its system folder and autoexec.bat and config.sys beside them; Frames XP keeps each person under Documents
+  and Settings and what everybody shares under All Users; from Frames 7 on, the people are under Users. A 32 bit
+  edition has one Program Files. Every program, the desktop, the scanner, the music, the pictures, the wallets and the
+  backups follow the tree of the edition installed.
+- (Computers) Frames 95's My Computer is a window of big icons under its menu bar (File, Edit, View, Help), each name
+  whole on two lines, the Control Panel with its own picture, an empty CD drive shown, and a drive's free space and
+  capacity whole on the status bar. Its Explorer is titled "Exploring - (C:)", has the toolbar of its day (the place
+  box, Up, Cut, Copy, Paste, Undo, Delete, Properties and the four views), a heading over each pane (All Folders,
+  Contents of) and counts objects and the disk's free space; a disk nobody named is called by its letter, (C:).
+- (Computers) Frames XP's folder toolbar has its standard buttons, flat with a picture beside each name: Back with its
+  caret, Forward, Up, Search, Folders and Views; its address has the caret of the places it can go to and a green Go.
+- (Computers) Frames 10's File Explorer: flat arrows, the caret of the places gone through lately, the address with the
+  place's picture first and its caret and refresh at the end, the ribbon's help, chevrons in the navigation pane, and
+  "11 items    1 item selected" on its status bar. Frames 10 and 11 list an empty CD drive among the drives.
+- (Computers) GNOME's Files and Nemo show the path as a row of buttons from Home; GNOME's Files, Nemo and Dolphin have
+  buttons of a picture each (back, forward, Nemo's up, the search, the views, the menu) and draw their grids' pictures
+  at twice the size. Nemo's sidebar bookmarks progs; Dolphin's Information panel tells of the folder while nothing in it
+  is chosen.
+- (Computers) A qPhone's Settings list the Wi-Fi it is on, its network, its battery, its storage with a bar and what
+  fills it (the photos and the items it keeps), the Messenger's room and the device, each value in a column on the
+  right. A phone names the network it is on by the name it was given, in its settings and in Messenger.
+- (Computers) The Backup Console's Tapes say what each tape holds: the job, the day and, for a backup spanning tapes,
+  which part; a tape written on that was never labelled says "no label", not "blank".
+- (Computers) Knot clones a repository into a folder of its name, and refuses a folder that already holds files, as git
+  does.
+- (Computers) `sigma build --os` writes the boot sector, the kernel and the shell's and the setup's listings into the
+  project's obj folder; installed, the system keeps them at its own root.
+- (Computers) Virtual Studio: "Same folder for solution and project" puts both in one folder; the Edit menu has Undo,
+  Redo, Cut, Copy, Paste and Select All; Build saves what is open first; a build says where it wrote the program as
+  Frames writes a path; Start runs the program under the debugger with what it prints in the Terminal; a Σ Console App
+  says it starts at int main, and the templates' descriptions end at a whole word. Live checking reads a system's
+  kernel, drivers, file system and init together, as its build links them. Virtual Studio Code's terminal opens in the
+  workspace's folder.
+- (Computers) Player kernels can tell the boot screen how far they are with `boot_progress(int)`
+  (`Hardware.BootProgress` in Σ#); a new system's kmain reports its steps.
+- (Computers) `whoami` answers as each system names its user (root on the BSDs, player on Linux, the machine and
+  player on Frames); `lsblk` lists the optical drives as sr devices; `df` sizes a mount by its era; `systemctl` names
+  Fedora's and Arch's cron and SSH services as they do. Frames 95's prompt says "Bad command or file name"; later Frames
+  say a command is not recognized.
+- (Computers) The installers: the end of a setup says the installation medium can be taken out; Frames 10 asks to
+  "Name your PC"; a graphical setup's partition question has OK and Cancel; the partition table sizes its columns to
+  what they hold and a new partition starts at half the free space.
+- (Computers) The Task Manager's Performance page gives memory in use and free in megabytes.
+- (Computers) A machine's case says a Network Anchor Card's full quota with an amber lamp before it.
+- (Core) A manual's recipe lists the moulds and dies it needs in place, after its inputs, saying they are not used up.
 - (Computers) Σ# reaches Create's and ComputerCraft's blocks through `External.Create` and `External.ComputerCraft`,
   where they were in `System.*`: a program that uses `Rotation`, `Scanner`, `Train`, `Uplink` or the Gateway adds
   the `using` of its namespace.
@@ -5352,6 +5411,27 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Interactor, as the Operations list shows an Operation's; in the Network Manager and the network terminal too.
 
 ### Fixed
+- (Computers) A system built from a folder named relative to where the prompt stands keeps its whole folder.
+- (Computers) A player's system that panics stays on its panic page until a key is pressed, then restarts; it no
+  longer comes back to the boot screen while it goes down. Its console no longer echoes a typed line twice, and its
+  letters stand in the middle of their cells.
+- (Computers) The prompt printed when a program ends names the folder the shell is in.
+- (Computers) Files are stamped by the world's clock, as the tray and `date` read it, so a file made in the morning
+  says the morning.
+- (Computers) What the explorers draw in their panes is clipped where the pane ends, wherever the window stands, so the
+  XP task pane shows its boxes and a free-space line no longer runs out of its tile. Menus and drop-downs open over the
+  window's edge. A disc that cannot be written to has no free space.
+- (Computers) The taskbar keeps its buttons in the order the windows were opened after the monitor is closed and opened.
+- (Computers) The Task Manager's columns line up under their headings.
+- (Computers) cmd redirects `echo test> file` with no space before the arrow; `diskpart` lists the CD and DVD drives.
+- (Computers) The explorers' side panes show a scroll bar when they hold more than they show; Frames 95's Start menu
+  is as wide as its longest entry; Quince's disc wears a disc.
+- (Computers) Easy Disc Creator says when a copy is done, with its icon, and counts drive letters as the explorers do.
+- (Computers) Frames 11's command bar no longer overlaps Filter and Details, and its navigation pane lists the network
+  once, with Home and Gallery in their pictures.
+- (Computers) A setup's partition list reads the disk's table only when one is written; the firmware says when the
+  chosen medium cannot start the machine.
+- (Computers) Dolphin's free space fits its bar.
 - (Core) A manual's recipe shows every input it takes: an item a crafting grid holds in several slots is one input
   with its count, and a recipe of more inputs than a row holds goes on in the row under it, with a plus. A recipe of
   more than five inputs lost the rest before.
@@ -6578,6 +6658,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   with no address, so its packages never reached the Frogport that waits for them.
 - (Computers) Portable Computational Interface: its connector aboard a Create train is lit as the day around it,
   where it was drawn black.
+- (Computers) Portable Computational Interface: its connector is drawn whole, where it was drawn inside out, its near
+  sides missing and its far ones showing through as loose plates; and docked, the steel clip over the joint is drawn,
+  where a player never saw it.
 - (Core) Create trains: a player walking a train's deck off a block of the series onto Create's floor goes on with
   the train, where they were carried by both and went twice as fast as it, lurching back and forth along the deck,
   and were flung on as they left its blocks behind.

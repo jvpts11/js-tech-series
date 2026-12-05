@@ -68,6 +68,13 @@ public final class ClientTestContext extends ClientTestHelper {
                 desktop.desktopY() + point[1] * desktop.desktopScale() + 0.5);
     }
 
+    /** Turns the wheel {@code notches} on a point of the desktop, up when more than nought, at the desktop's scale. */
+    public void scrollDesktop(final int[] point, final double notches) {
+        final DesktopScreen desktop = screen(DesktopScreen.class);
+        scroll(desktop.desktopX() + point[0] * desktop.desktopScale() + 0.5,
+                desktop.desktopY() + point[1] * desktop.desktopScale() + 0.5, notches);
+    }
+
     /** Rests the pointer on a point of the desktop without pressing anything, the way {@link #pointAt} does. */
     public void pointAtDesktop(final int[] point) {
         final DesktopScreen desktop = screen(DesktopScreen.class);

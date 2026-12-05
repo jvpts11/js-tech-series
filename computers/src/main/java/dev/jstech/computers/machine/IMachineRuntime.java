@@ -50,6 +50,14 @@ public interface IMachineRuntime extends ILanguageProcess, IProgramRuntime {
         return "";
     }
 
+    /**
+     * Hands the program a line a terminal already showed as it was typed, as the tty of a kernel a player wrote does:
+     * read as any typed line, and not printed a second time. A runtime with no echo of its own reads it as any line.
+     */
+    default void offerShownInput(final String line) {
+        offerInput(line);
+    }
+
     /** How many bytes it may hold at once. */
     long heapBytes();
 

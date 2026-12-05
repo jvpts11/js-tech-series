@@ -65,6 +65,8 @@ public final class FilesLayout {
     /** The menu bar of the file managers that have one, over the toolbar, and their own address row under it. */
     public static final int MENU_H = 11;
     public static final int ADDRESS_ROW_H = 14;
+    /** The row of the panes' headings under Frames 95's Explorer toolbar: All Folders, and Contents of the place. */
+    public static final int PANE_HEAD_H = 12;
 
     /**
      * The bar a file manager wears besides its toolbar: none, Frames 7's command bar under it, Frames 10's ribbon
@@ -72,19 +74,25 @@ public final class FilesLayout {
      * and under it moves everything below.
      */
     public enum Bar {
-        NONE(0, 0),
-        COMMAND(0, COMMAND_H),
-        RIBBON(RIBBON_TABS_H, 0),
-        MENU(MENU_H, ADDRESS_ROW_H),
+        NONE(0, 0, true),
+        COMMAND(0, COMMAND_H, true),
+        RIBBON(RIBBON_TABS_H, 0, true),
+        MENU(MENU_H, ADDRESS_ROW_H, true),
         /** A menu bar over the toolbar alone, the toolbar carrying the path as Nemo's does. */
-        MENU_ONLY(MENU_H, 0);
+        MENU_ONLY(MENU_H, 0, true),
+        /** A menu bar and nothing under it: a window of big icons, as Frames 95's My Computer is. */
+        MENU_BARE(MENU_H, 0, false),
+        /** A menu bar, the toolbar with its place box, and a heading over each pane, as Frames 95's Explorer has. */
+        MENU_PANES(MENU_H, PANE_HEAD_H, true);
 
         private final int above;
         private final int below;
+        private final boolean toolbar;
 
-        Bar(final int above, final int below) {
+        Bar(final int above, final int below, final boolean toolbar) {
             this.above = above;
             this.below = below;
+            this.toolbar = toolbar;
         }
 
         public int above() {
@@ -93,6 +101,11 @@ public final class FilesLayout {
 
         public int below() {
             return below;
+        }
+
+        /** Whether the window has a toolbar row under what is above it. */
+        public boolean toolbar() {
+            return toolbar;
         }
     }
 
@@ -176,7 +189,7 @@ public final class FilesLayout {
     }
 
     public static int treeY(final Bar bar) {
-        return bar.above() + TOOL_H + 1 + bar.below();
+        return bar.above() + (bar.toolbar() ? TOOL_H + 1 : 0) + bar.below();
     }
 
     public static int treeH(final int height) {
@@ -278,19 +291,25 @@ public final class FilesLayout {
         if (bar == Bar.RIBBON) {
             l.box("ribbon-tabs", 0, 0, width, RIBBON_TABS_H);
         }
-        if (bar == Bar.MENU || bar == Bar.MENU_ONLY) {
+        if (bar.above() == MENU_H) {
             l.box("menu", 0, 0, width, MENU_H);
         }
         if (bar == Bar.MENU) {
             l.box("address-row", 0, addressRowY(bar), width, ADDRESS_ROW_H - 1);
         }
-        for (int i = 0; i < 3; i++) {
-            l.box("nav" + i, navX(i), navY(bar), NAV_W, NAV_H);
+        if (bar == Bar.MENU_PANES) {
+            l.box("pane-headings", 0, treeY(bar) - PANE_HEAD_H, width, PANE_HEAD_H - 1);
         }
-        l.box("address", addressX(), navY(bar), addressW(width, throbber), NAV_H);
-        l.box("search", searchX(width, throbber), navY(bar), SEARCH_W, NAV_H);
-        l.box("view", viewX(width, throbber), navY(bar), NAV_W, NAV_H);
-        if (throbber) {
+        // A window with no toolbar has none of its buttons.
+        if (bar.toolbar()) {
+            for (int i = 0; i < 3; i++) {
+                l.box("nav" + i, navX(i), navY(bar), NAV_W, NAV_H);
+            }
+            l.box("address", addressX(), navY(bar), addressW(width, throbber), NAV_H);
+            l.box("search", searchX(width, throbber), navY(bar), SEARCH_W, NAV_H);
+            l.box("view", viewX(width, throbber), navY(bar), NAV_W, NAV_H);
+        }
+        if (throbber && bar.toolbar()) {
             l.box("throbber", throbberX(width), toolY(bar) + throbberY(), THROBBER, THROBBER);
         }
         if (bar == Bar.COMMAND) {

@@ -608,7 +608,7 @@ public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPer
         final long freeWeight = mediaFreeWeight(mediaStack);
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(
                 mediaStack, path, FileType.CRAFT, job.content(), freeWeight, FilesystemKind.HIERARCHICAL,
-                level.getGameTime());
+                level.getDayTime());
         if (result != DiskFilesystem.WriteResult.OK) {
             return null;
         }

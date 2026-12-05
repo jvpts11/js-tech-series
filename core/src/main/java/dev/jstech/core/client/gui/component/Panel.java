@@ -108,6 +108,14 @@ public class Panel extends UiComponent {
         renderOpen(g, ctx);
     }
 
+    /**
+     * Draws the panel without what its children have open, for a caller that draws that itself in a later pass, past
+     * a clip the panel is drawn under: a list dropped down near a window's edge, which would be cut at the frame.
+     */
+    public final void renderClosed(final GuiGraphics g, final UiContext ctx) {
+        renderChildren(g, ctx);
+    }
+
     /** Draws the children, in order, without what any of them has open over the others. */
     protected final void renderChildren(final GuiGraphics g, final UiContext ctx) {
         for (final UiComponent child : children) {

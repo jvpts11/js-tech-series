@@ -9,10 +9,14 @@ package dev.jstech.computers.client.portable;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.PortableItems;
+import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.portable.MobileApp;
 import dev.jstech.computers.portable.PortableAlert;
 import dev.jstech.computers.portable.PortableBattery;
 import dev.jstech.computers.portable.PortableModel;
+import dev.jstech.computers.portable.PortableStorage;
+import dev.jstech.core.format.Unit;
+import dev.jstech.core.format.UnitFormatter;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -40,6 +44,7 @@ final class MobileParts {
     private static final int TICKS_AN_HOUR = 1_000;
     private static final int HOURS_A_DAY = 24;
     private static final int TICKS_A_SECOND = 20;
+    private static final long BYTES_A_MB = 1_048_576L;
 
     private MobileParts() {
     }
@@ -113,10 +118,33 @@ final class MobileParts {
                 hours % HOURS_A_DAY)) : MobileTexts.say(MobileTexts.HOURS.with(hours));
     }
 
-    /** The device's storage as its settings put it: what its system takes of all of it. */
-    static String storage(final PortableModel model) {
-        return MobileTexts.say(MobileTexts.OF.with(PortableModel.size(model.system().footprintMb()),
+    /** The device's storage as its settings put it: what its system, its pictures and its items take of all of it. */
+    static String storage(final MobileFrame f) {
+        final PortableModel model = f.model();
+        return MobileTexts.say(MobileTexts.OF.with(PortableModel.size(usedMb(f)),
                 PortableModel.size(model.totalStorageMb())));
+    }
+
+    /** The share of the device's room taken, from 0 to 1, for the bar under its storage. */
+    static float storageShare(final MobileFrame f) {
+        final int total = f.model().totalStorageMb();
+        return total <= 0 ? 0F : Math.min(1F, (float) usedMb(f) / total);
+    }
+
+    /** What fills the device's room besides its system: its pictures, by their size, and the items it keeps. */
+    static String taken(final MobileFrame f) {
+        final long perItem = EraStorage.mbPerItem(f.model().era());
+        final long pictureBytes = f.pictures() * perItem * BYTES_A_MB / PortableStorage.ITEM_WEIGHT;
+        return MobileTexts.say(MobileTexts.STORAGE_TAKEN.with(
+                UnitFormatter.forCurrentLocale().compact(pictureBytes, Unit.BYTES),
+                f.items() / PortableStorage.ITEM_WEIGHT));
+    }
+
+    /* Its system's footprint and what it keeps, in megabytes, as a disk of its era measures them. */
+    private static int usedMb(final MobileFrame f) {
+        final long kept = (f.items() + f.pictures()) * EraStorage.mbPerItem(f.model().era())
+                / PortableStorage.ITEM_WEIGHT;
+        return (int) Math.min(Integer.MAX_VALUE, f.model().system().footprintMb() + kept);
     }
 
     /** What {@code alert} says, in the player's language. */

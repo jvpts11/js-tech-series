@@ -38,12 +38,43 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliW
      * One mounted drive for {@code df}: its letter, device name, capacity and free space, whether a medium is
      * present, and its file system as {@code df -T} names it ({@code ext4}, {@code vfat}), empty when none is told.
      */
-    record MountInfo(char drive, String device, long capacityMbEq, long freeMbEq, boolean ready, String type) {
+    record MountInfo(char drive, String device, long capacityMbEq, long freeMbEq, boolean ready, String type,
+                     long bytesPerItem) {
 
-        /** A drive whose file system is not told. */
+        private static final long WEIGHT_PER_ITEM = 1000L;
+        private static final long BYTES_PER_MB = 1024L * 1024L;
+
+        /** A drive whose file system and era are not told. */
         public MountInfo(final char drive, final String device, final long capacityMbEq, final long freeMbEq,
                          final boolean ready) {
-            this(drive, device, capacityMbEq, freeMbEq, ready, "");
+            this(drive, device, capacityMbEq, freeMbEq, ready, "", 0L);
+        }
+
+        /**
+         * The drive's size in megabytes, as its file system counts them. Its capacity is a weight, thousandths of an
+         * item, and an item takes more bytes on a newer era's disk; a drive whose era is not told counts an item as a
+         * megabyte.
+         */
+        public long capacityMb() {
+            return megabytes(this.capacityMbEq);
+        }
+
+        /** What is free on it in megabytes, counted as its size is. */
+        public long freeMb() {
+            return megabytes(this.freeMbEq);
+        }
+
+        private long megabytes(final long weight) {
+            if (weight <= 0L) {
+                return 0L;
+            }
+            if (this.bytesPerItem <= 0L) {
+                return weight / WEIGHT_PER_ITEM;
+            }
+            // Whole items and the thousandths left over apart, so a large disk's bytes never run past a long.
+            final long bytes = weight / WEIGHT_PER_ITEM * this.bytesPerItem
+                    + weight % WEIGHT_PER_ITEM * this.bytesPerItem / WEIGHT_PER_ITEM;
+            return bytes / BYTES_PER_MB;
         }
     }
 

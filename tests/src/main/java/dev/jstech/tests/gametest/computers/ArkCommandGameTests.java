@@ -44,7 +44,8 @@ public final class ArkCommandGameTests {
         helper.startSequence()
                 .thenExecuteAfter(SETTLE, () -> {
                     final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
-                    helper.assertTrue(said(cli, "67ark l logs.ark").contains("not found"),
+                    // cmd from Frames XP on says a word is not recognized, as the real one does.
+                    helper.assertTrue(said(cli, "67ark l logs.ark").contains("is not recognized"),
                             "67ark is no command until it is installed");
                     computer.console().install(Programs.ARK.toString());
                     cli.writeFile("ops.txt", LOG);

@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -300,7 +301,7 @@ final class VirtualStudioWizard {
         // The language at the far end of the title's row, since two rows of one shape differ in nothing else there.
         final String mark = template.language().mark();
         Draw.text(g, ctx.font(), mark, x + width - 4 - ctx.font().width(mark), y + 1, ctx.skin().dim());
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(GameText.resolve(template.description()), textW),
+        Draw.text(g, ctx.font(), wordClip(ctx.font(), GameText.resolve(template.description()), textW),
                 textX, y + 9, ctx.skin().dim());
         final String tags = GameText.resolve(TextLists.join("  ", template.shownTags()));
         Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(tags, textW), textX, y + 17,
@@ -332,6 +333,27 @@ final class VirtualStudioWizard {
         this.solutionName.setEnabled(!this.addingToSolution);
         this.configure.open();
         this.configure.focus(this.projectName);
+    }
+
+    /* As many whole words as fit in {@code width}, and an ellipsis after them when some are left out. */
+    private static String wordClip(final Font font, final String text, final int width) {
+        if (font.width(text) <= width) {
+            return text;
+        }
+        final String dots = "...";
+        int end = text.length();
+        while (end > 0) {
+            final int space = text.lastIndexOf(' ', end - 1);
+            if (space <= 0) {
+                break;
+            }
+            final String head = text.substring(0, space);
+            if (font.width(head + dots) <= width) {
+                return head + dots;
+            }
+            end = space;
+        }
+        return font.plainSubstrByWidth(text, Math.max(0, width - font.width(dots))) + dots;
     }
 
     /** The location the way the wizard shows it: a drive letter, backslashes, a trailing one. */
@@ -368,7 +390,9 @@ final class VirtualStudioWizard {
         final String sol = this.solutionName.edit().trim();
         final String where = this.addingToSolution ? this.loader.dir()
                 : join(typedLocation(this.locationField.edit()), this.sameFolder || sol.isEmpty() ? project : sol);
-        return VirtualStudioTexts.WILL_BE_CREATED.with(shownLocation(join(where, project)));
+        // With the solution and the project in one folder, that folder is where both go.
+        final boolean together = !this.addingToSolution && this.sameFolder;
+        return VirtualStudioTexts.WILL_BE_CREATED.with(shownLocation(together ? where : join(where, project)));
     }
 
     /** Create, from the wizard's second page: what was typed there. */
@@ -398,32 +422,37 @@ final class VirtualStudioWizard {
         final ProjectFile file = this.chosen.project(project);
         final SolutionFile base = this.addingToSolution ? this.loader.solution()
                 : new SolutionFile(sol, List.of(), "");
-        final String projectPath = join(join(dir, project), file.fileName());
+        // "Same folder" puts the project beside its solution, as Visual Studio does; else in a folder of its name.
+        final boolean together = !this.addingToSolution && this.sameFolder;
+        final String projectDir = together ? dir : join(dir, project);
+        final String inSolution = together ? file.fileName() : SolutionFile.projectPath(file);
+        final String projectPath = join(projectDir, file.fileName());
         final String solutionPath = join(dir, SolutionFile.fileName(sol));
         // Nothing the player has is written over: a project, or a new solution, already there is refused.
         whenAbsent(new ArrayDeque<>(this.addingToSolution ? List.of(projectPath) : List.of(solutionPath, projectPath)),
-                () -> write(template, project, dir, file, base, solutionPath, projectPath));
+                () -> write(template, project, dir, projectDir, file, base.withProject(inSolution), solutionPath,
+                        projectPath));
     }
 
     /* The solution file, the project file and the first source written, then the solution opened. */
     private void write(final ProjectTemplate.Offer template, final String project, final String dir,
-                       final ProjectFile file, final SolutionFile base, final String solutionPath,
-                       final String projectPath) {
-        this.loader.saveFile(solutionPath, base.withProject(SolutionFile.projectPath(file)).write());
+                       final String projectDir, final ProjectFile file, final SolutionFile solution,
+                       final String solutionPath, final String projectPath) {
+        this.loader.saveFile(solutionPath, solution.write());
         this.loader.saveFile(projectPath, file.write());
         final String first = template.firstSource(project);
         if (!first.isEmpty()) {
-            this.loader.saveFile(join(join(dir, project), first), template.source(project));
+            this.loader.saveFile(join(projectDir, first), template.source(project));
         }
         // A system written in Σ starts with every one of its parts.
         for (final Map.Entry<String, String> more : template.moreFiles(project).entrySet()) {
-            this.loader.saveFile(join(join(dir, project), more.getKey()), more.getValue());
+            this.loader.saveFile(join(projectDir, more.getKey()), more.getValue());
         }
         /*
          * The files are on their way; asking for the solution now reads them once they have landed. The
          * first source waits for the solution to be in, since one file is waited for at a time.
          */
-        this.loader.openSolution(dir, first.isEmpty() ? List.of() : List.of(join(join(dir, project), first)), "");
+        this.loader.openSolution(dir, first.isEmpty() ? List.of() : List.of(join(projectDir, first)), "");
     }
 
     /* Runs {@code then} once the machine says none of {@code paths} is there; else says which is, and writes none. */

@@ -63,6 +63,8 @@ L3: ldstr   ""
 .line 18
     call    Corpus.KernelCorpus.Texts() -> void
 .line 19
+    ldc.i4  100
+    call    Hardware.BootProgress(int) -> void
     call    Hardware.BootDone() -> void
     ret
 

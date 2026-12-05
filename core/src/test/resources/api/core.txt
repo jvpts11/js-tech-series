@@ -1360,13 +1360,17 @@ stable 4
 10 dev.jstech.core.client.gui.component.AmountStepper  new()
 104 dev.jstech.core.client.gui.component.AmountStepper  void render(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.Breadcrumbs  type final class extends UiComponent
+113 dev.jstech.core.client.gui.component.Breadcrumbs  Breadcrumbs setButtons(boolean, IIcon)
 10 dev.jstech.core.client.gui.component.Breadcrumbs  Breadcrumbs setOnEmptyClick(Runnable)
 10 dev.jstech.core.client.gui.component.Breadcrumbs  String crumbAt(double)
 10 dev.jstech.core.client.gui.component.Breadcrumbs  boolean mouseClicked(double, double, int)
 10 dev.jstech.core.client.gui.component.Breadcrumbs  new(Supplier<List<Crumb>>, Consumer<String>)
 10 dev.jstech.core.client.gui.component.Breadcrumbs  void render(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.Breadcrumbs.Crumb  type record(String label, String target)
+113 dev.jstech.core.client.gui.component.Breadcrumbs.IIcon  type interface
+113 dev.jstech.core.client.gui.component.Breadcrumbs.IIcon  abstract void draw(GuiGraphics, int, int)
 10 dev.jstech.core.client.gui.component.Button  type final class extends UiComponent
+113 dev.jstech.core.client.gui.component.Button  Button setFace(IFace)
 10 dev.jstech.core.client.gui.component.Button  Button setFocusable(boolean)
 10 dev.jstech.core.client.gui.component.Button  Button setLabel(String)
 10 dev.jstech.core.client.gui.component.Button  Button setLabel(Supplier<String>)
@@ -1386,6 +1390,8 @@ stable 4
 10 dev.jstech.core.client.gui.component.Button  new(Supplier<String>, Runnable)
 10 dev.jstech.core.client.gui.component.Button  void press()
 10 dev.jstech.core.client.gui.component.Button  void render(GuiGraphics, UiContext)
+113 dev.jstech.core.client.gui.component.Button.IFace  type interface
+113 dev.jstech.core.client.gui.component.Button.IFace  abstract void draw(GuiGraphics, UiContext, int, int, int, int, boolean, boolean, boolean)
 10 dev.jstech.core.client.gui.component.CellGrid  type final class extends UiComponent
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid place(int, int)
 10 dev.jstech.core.client.gui.component.CellGrid  CellGrid setCellCount(int)
@@ -1723,6 +1729,7 @@ stable 4
 10 dev.jstech.core.client.gui.component.Panel  boolean mouseScrolled(double, double, double)
 10 dev.jstech.core.client.gui.component.Panel  boolean overlayContains(double, double)
 10 dev.jstech.core.client.gui.component.Panel  boolean overlayOpen()
+113 dev.jstech.core.client.gui.component.Panel  final void renderClosed(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.Panel  protected final void renderChildren(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.Panel  protected final void renderOpen(GuiGraphics, UiContext)
 10 dev.jstech.core.client.gui.component.Panel  protected void onBlur()

@@ -76,14 +76,11 @@ public final class MobileTexts {
             "slide to unlock  >");
     public static final TextKey ALL = TextKey.of("jsc.mobile.qos.all", "All");
     public static final TextKey MISSED = TextKey.of("jsc.mobile.qos.missed", "Missed");
-    public static final TextKey ALERTS_ROW = TextKey.of("jsc.mobile.alerts", "Alerts");
     public static final TextKey STORE = TextKey.of("jsc.mobile.store", "Store");
     public static final TextKey STORAGE = TextKey.of("jsc.mobile.storage", "Storage");
     public static final TextKey OF = TextKey.of("jsc.mobile.of", "%s of %s");
-    public static final TextKey ABOUT_CAPS = TextKey.of("jsc.mobile.qos.about", "ABOUT");
-    public static final TextKey MODEL = TextKey.of("jsc.mobile.qos.model", "Model");
-    public static final TextKey CHIP = TextKey.of("jsc.mobile.qos.chip", "Chip");
-    public static final TextKey MEMORY = TextKey.of("jsc.mobile.qos.memory", "Memory");
+    // Under the storage's bar: what fills the room besides the system.
+    public static final TextKey STORAGE_TAKEN = TextKey.of("jsc.mobile.storage_taken", "Photos %s, items %s");
     public static final TextKey NOT_CONNECTED = TextKey.of("jsc.mobile.not_connected", "Not connected");
     public static final TextKey SEARCH = TextKey.of("jsc.mobile.droidix.search", "Search");
     public static final TextKey UNLOCK_WORD = TextKey.of("jsc.mobile.droidix.unlock", "unlock");

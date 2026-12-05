@@ -121,7 +121,7 @@ public final class CraftFilesOnDisk {
             return;
         }
         DiskFilesystem.write(disk, free, FileType.CRAFT, content, cc.systemDiskFreeWeight(),
-                kind, cc.getLevel() == null ? 0L : cc.getLevel().getGameTime());
+                kind, cc.getLevel() == null ? 0L : cc.getLevel().getDayTime());
     }
 
     /* The mirror path holding exactly this content under the base name or its numbered variants, or null. */

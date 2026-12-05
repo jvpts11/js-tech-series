@@ -136,6 +136,11 @@ final class HostedRuntime implements IMachineRuntime {
     }
 
     @Override
+    public void offerShownInput(final String line) {
+        this.process.offerInput(line);
+    }
+
+    @Override
     public boolean waitingForInput() {
         return this.process.waitingForInput();
     }

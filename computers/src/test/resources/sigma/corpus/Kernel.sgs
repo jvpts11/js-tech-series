@@ -16,7 +16,7 @@ class KernelCorpus : KernelBase {
         }
         Console.PrintLine("" + Hardware.Syscall(1, 2, 3, 4));
         Texts();
-        Hardware.BootDone();
+        Hardware.BootProgress(100); Hardware.BootDone();
     }
 
     public override int OnSlice(int pid) {

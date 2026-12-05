@@ -38,6 +38,7 @@ import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.CommandScope;
+import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliKnot;
 import dev.jstech.computers.program.cli.Signals;
 import dev.jstech.computers.program.cli.SshTerminal;
@@ -221,18 +222,18 @@ public final class ServerCliComputer extends ServerCliNetwork {
 
     @Override
     public Kept keepSystem(final SystemFacts facts, final String folder, final Map<String, String> files) {
-        return host instanceof IOsHost machine ? PlayerBuilds.keepSystem(machine, level, facts, folder, files)
-                : Kept.refused(KEEPS_NOTHING.text());
+        return host instanceof IOsHost machine ? PlayerBuilds.keepSystem(machine, level, facts, wholeFolder(folder),
+                files) : Kept.refused(KEEPS_NOTHING.text());
     }
 
     @Override
     public Kept keepDesktop(final DesktopFacts facts, final String folder, final Map<String, String> files) {
-        return PlayerBuilds.keepDesktop(level, facts, folder, files);
+        return PlayerBuilds.keepDesktop(level, facts, wholeFolder(folder), files);
     }
 
     @Override
     public Published publishSystems(final String folder) {
-        return host instanceof IOsHost machine ? PlayerBuilds.publish(machine, level, folder)
+        return host instanceof IOsHost machine ? PlayerBuilds.publish(machine, level, wholeFolder(folder))
                 : Published.refused(KEEPS_NOTHING.text());
     }
 
@@ -432,6 +433,11 @@ public final class ServerCliComputer extends ServerCliNetwork {
                 : running.startAtTerminal(path, heapMb, arguments);
         if (started.ok()) {
             report(JscEvents.SIGMA_RUN, "");
+            // The prompt that comes back when the program returns is this one, in the folder it was started from.
+            final MachinePrograms front = running.foreground();
+            if (front != null) {
+                front.holdPrompt(promptLine());
+            }
             if (typist != null) {
                 ProgramTravels.ran(typist, FsPaths.fileName(path), hostBlock.getBlockPos().asLong());
             }
@@ -543,6 +549,14 @@ public final class ServerCliComputer extends ServerCliNetwork {
         final OsDef system = machine.installedOs();
         return system != null && (CommandScope.UNIX_SYSTEMS.contains(system.platform())
                 || system.platform() == Platform.FRAMES) ? machine : null;
+    }
+
+    /*
+     * The folder a build or a publish named, as a whole path from the drive's root: "." or "..\minos" name the folder
+     * the prompt stands in or one beside it, and the system is kept under that folder's own name.
+     */
+    private String wholeFolder(final String folder) {
+        return DosPath.resolve(currentLocation(), folder).storagePath();
     }
 
     /* The service a ledger entry is the running process of, or null for anything else or a language's runtime. */

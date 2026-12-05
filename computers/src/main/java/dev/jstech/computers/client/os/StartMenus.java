@@ -232,7 +232,7 @@ final class StartMenus {
     /** The launcher's width, which each edition decides. */
     int width() {
         if (desktop.periodPanel()) {
-            return FramesLaunchers.MENU_W; // the period launcher is a narrow list, whatever its desktop does today
+            return classicWidth(); // the period launcher is a narrow list, whatever its desktop does today
         }
         if (desktop.kde4()) {
             return Kickoff4Menu.W;
@@ -245,8 +245,22 @@ final class StartMenus {
             case KDE -> LinuxLaunchers.KDE_MENU_W;
             case GNOME -> desktop.view().width();
             case CINNAMON -> LinuxLaunchers.CIN_MENU_W;
-            default -> FramesLaunchers.MENU_W;
+            default -> classicWidth();
         };
+    }
+
+    /*
+     * The classic Start menu is as wide as its longest name needs, as the one it imitates is, never narrower than its
+     * usual width: a fixed width let "Disk Defragmenter" run out past its edge.
+     */
+    private int classicWidth() {
+        int longest = desktop.textFont().width(GameText.resolve(DesktopTexts.START_SHUT_DOWN));
+        for (final Launcher launcher : desktop.launcherList()) {
+            longest = Math.max(longest, desktop.textFont().width(launcher.label()));
+        }
+        // The band, the gap before the icons, the icon and its gap, the name, and room for the thumb at the right.
+        final int needed = 1 + FramesLaunchers.BAND_W + 4 + 20 + longest + 8;
+        return Math.min(desktop.view().width() - 4, Math.max(FramesLaunchers.MENU_W, needed));
     }
 
     /** The launcher's height, which what it lists decides. */

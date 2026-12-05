@@ -629,6 +629,10 @@ final class DesktopState {
         media.clear();
         final List<DiskFilesPayload.WireVolume> mounted = new ArrayList<>();
         for (final DiskFilesPayload.WireVolume volume : payload.volumes()) {
+            // A drive with nothing in it is no medium of the desktop's: only a Frames My Computer shows it.
+            if (volume.noMedium()) {
+                continue;
+            }
             if (volume.removable()) {
                 media.add(volume);
             }

@@ -34,7 +34,7 @@ The name page says "This name identifies the computer at the prompt and on the n
 
 The desktop page appears only when a Mirror answers. Its list holds the desktops this machine can run: a Legacy computer sees KDE Plasma and GNOME, and a Standard computer also sees Cinnamon. Choosing "None, the terminal only" leaves the system at its terminal.
 
-The copy page shows the progress as "<n>% complete" and "About <n> seconds left". When the copy ends, the installer says "INSTALLATION COMPLETE" and asks you to "Take the installation medium out before rebooting, or the machine boots the installer again."
+The copy page shows the progress as "<n>% complete" and "About <n> seconds left". When the copy ends, the installer says "INSTALLATION COMPLETE" and says "You can take the installation medium out: the machine now starts from its disk." To run the installer again, pick the medium at the boot menu.
 
 ## If something goes wrong
 

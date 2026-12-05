@@ -41,6 +41,8 @@ public record KnotStatePayload(Hub hub, Copy copy, Log log, Diff diff) implement
     public static final TextKey COULD_NOT_WRITE = TextKey.of("jsc.knot.note.could_not_write", "Could not write %s");
     public static final TextKey PULLED = TextKey.of("jsc.knot.note.pulled", "Pulled %s files into %s");
     public static final TextKey CLONED = TextKey.of("jsc.knot.note.cloned", "Cloned %s into %s");
+    public static final TextKey NOT_EMPTY = TextKey.of("jsc.knot.note.not_empty",
+            "%s already holds files; a repository is cloned into a new folder or an empty one");
     public static final TextKey MADE = TextKey.of("jsc.knot.note.made", "Made the repository %s of %s files");
     public static final TextKey ALREADY_A_REPOSITORY =
             TextKey.of("jsc.knot.note.already_a_repository", "The KnotHub already keeps a repository called %s");

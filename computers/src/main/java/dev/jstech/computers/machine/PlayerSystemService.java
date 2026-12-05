@@ -288,8 +288,9 @@ public final class PlayerSystemService {
             return;
         }
         final ProgramEntry<IMachineRuntime> program = programs.byId(run.focus());
+        // The tty showed the line as it was typed: the program reads it without writing it on the screen again.
         if (program != null) {
-            program.process().offerInput(line);
+            program.process().offerShownInput(line);
         }
     }
 

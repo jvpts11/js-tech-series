@@ -237,7 +237,7 @@ public final class PortableGallery implements IMediaUploadHandler {
         final String path = DiskFilesystem.uniquePath(disk, FsPaths.join(dir,
                 RecordingFile.stemOf(picture.fileName(), "picture")), "." + FileType.PNG.extension(), content);
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, path, FileType.PNG, content,
-                computer.systemDiskFreeWeight() + DiskFilesystem.weightOf(disk, path), kind, level.getGameTime());
+                computer.systemDiskFreeWeight() + DiskFilesystem.weightOf(disk, path), kind, level.getDayTime());
         computer.setChanged();
         if (result == DiskFilesystem.WriteResult.OK) {
             MediaStore.current().ifPresent(store -> store.used(picture.media()));

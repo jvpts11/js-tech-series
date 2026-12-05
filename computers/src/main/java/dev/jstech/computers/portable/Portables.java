@@ -18,7 +18,9 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.computers.wireless.WirelessLink;
 import dev.jstech.computers.wireless.WirelessStandard;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
@@ -288,7 +290,9 @@ public final class Portables {
             return null;
         }
         final WirelessStandard speed = WirelessStandard.older(model.wifi(), point.standard());
-        final PortableLink link = new PortableLink(ShortId.of(network.asString()),
+        // The network by the name it was given, as its settings and Messenger say it; by its short id until it has one.
+        final String named = NetworkNames.of(level.getServer(), network).orElse(ShortId.of(network.asString()));
+        final PortableLink link = new PortableLink(TextBounds.clip(named, PortableLink.MOST_NAME),
                 AccessPointBlockEntity.hostname(point.nodeUuid()), speed,
                 NetworkWifi.of(level.getServer(), network).name());
         final PortableLink was = stack.get(ComputingComponents.PORTABLE_LINK.get());
@@ -339,8 +343,13 @@ public final class Portables {
         for (final Map.Entry<StorageKey, Long> watch : state.watched().entrySet()) {
             watched.add(new PortableViewPayload.Watch(watch.getKey(), watch.getValue()));
         }
+        // What fills its room, for its settings' storage: its gallery's pictures, and the items it keeps.
+        long pictures = 0L;
+        for (final PortablePicture picture : state.pictures()) {
+            pictures += PortableStorage.pictureWeight(state.model(), picture.media().bytes());
+        }
         PacketDistributor.sendToPlayer(player, new PortableViewPayload(id, state.installed(), state.alerts(), mirror,
-                state.alertsOn(), watched));
+                state.alertsOn(), watched, Math.max(0L, state.used() - pictures), pictures));
     }
 
     /* What a player's game was told of a device. */

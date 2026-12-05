@@ -2032,6 +2032,7 @@ public final class SystemApi {
         hardware.onType(INT, "Spawn", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
         hardware.onType(VOID, "Focus", MemberKind.WORLD, CallCost.FREE, INT);
         hardware.onType(INT, "Syscall", MemberKind.WORLD, CallCost.FREE, INT, INT, INT, INT);
+        hardware.onType(VOID, "BootProgress", MemberKind.WORLD, CallCost.FREE, INT);
         hardware.onType(VOID, "BootDone", MemberKind.WORLD, CallCost.FREE);
         return new TypeSpec(KERNEL, "Hardware", hardware.members);
     }

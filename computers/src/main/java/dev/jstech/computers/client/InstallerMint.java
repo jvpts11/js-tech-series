@@ -356,8 +356,9 @@ final class InstallerMint implements IOwnInstallerPage {
                 Minecraft.getInstance().getUser().getName(), false, blink);
         ty = this.field(g, font, c, labelRight, fieldX, ty, GameText.resolve(COMPUTER_NAME.text()), this.typing,
                 true, blink);
-        TextWall.draw(g, font, GameText.resolve(COMPUTER_NOTE.text()), fieldX, ty - 4, c.dim());
-        ty += ROW;
+        // Folded to the window, as the real one folds it: on one line it ran past the window's right edge.
+        ty = this.paragraph(g, font, GameText.resolve(COMPUTER_NOTE.text()), fieldX, ty - 4, x + w - PAD - fieldX,
+                c.dim()) + 4;
         this.field(g, font, c, labelRight, fieldX, ty, GameText.resolve(USERNAME.text()), "player", false, blink);
         this.dots(g, c, x + w / 2, y + h - 22, 5);
         this.buttons(g, font, c, x + w - PAD, y + h - BUTTON_H - 5, new Button(CONTINUE, true, this::named));

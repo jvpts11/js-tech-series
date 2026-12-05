@@ -9,6 +9,7 @@ package dev.jstech.computers.os.fs;
 
 import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
+import dev.jstech.computers.os.FramesTree;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
@@ -269,10 +270,11 @@ public final class ProgramFilesProjection {
         for (final ProgramSpec spec : installed(host)) {
             /*
              * A program written for an older generation than the system goes where a system of the
-             * day put programs made for the one before it.
+             * day put programs made for the one before it; a 32 bit edition, which has no such folder, keeps every
+             * program in its one Program Files.
              */
             final boolean older = spec.era() != null && os.minEra() != null
-                    && !spec.era().isAtLeast(os.minEra());
+                    && !spec.era().isAtLeast(os.minEra()) && FramesTree.of(os).hasOlderProgramFiles();
             final String folder = (older ? PROGRAM_FILES_X86 : PROGRAM_FILES) + "/" + spec.displayName();
             out.add(dir(folder));
             out.add(file(folder + "/" + spec.commandName() + ".exe", FileType.EXE));
@@ -482,7 +484,8 @@ public final class ProgramFilesProjection {
         if (path.equals(HELP + "/readme.txt")) {
             return Optional.of(os.displayName() + "\n(c) " + Branding.osYear(os.displayName(), os.minEra())
                     + " Midsoft\n\nThis folder holds the system. Do not move or delete what is in it.\n"
-                    + "Programs you install go under Program Files; your own files under Users.\n");
+                    + "Programs you install go under Program Files; your own files under "
+                    + FramesTree.of(os).home().replace('/', '\\') + ".\n");
         }
         if (path.equals("etc/os-release")) {
             return Optional.of("NAME=\"" + os.displayName() + "\"\nVERSION=\"" + ProgramVersions.of(os.id()) + "\"\n"

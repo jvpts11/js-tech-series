@@ -57,10 +57,14 @@ public record CrashPage(CrashStyle style, CrashCause cause, String stopCode, Str
 
     /** The page an operating system a player wrote came down on, in its own colours. */
     public static CrashPage of(final PlayerPanic player) {
-        // In a long: seconds past what an int of ticks holds would go round to almost none, so they stand the longest.
+        /*
+         * In a long: seconds past what an int of ticks holds would go round to almost none, so they stand the longest.
+         * A page that asked for no reboot waits for the player, and a key on the console restarts the machine.
+         */
         return new CrashPage(CrashStyle.PLAYER, CrashCause.INIT_KILLED, "", "", "", List.of(),
                 player.standsUntilRestarted() ? 1 : (int) Math.min(Integer.MAX_VALUE,
-                        Math.max(1L, (long) player.rebootSeconds() * TICKS_PER_SECOND)), false, player);
+                        Math.max(1L, (long) player.rebootSeconds() * TICKS_PER_SECOND)),
+                player.standsUntilRestarted(), player);
     }
 
     /** Whether the page stands until the player restarts the machine. */

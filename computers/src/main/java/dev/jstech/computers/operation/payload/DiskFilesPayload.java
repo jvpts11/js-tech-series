@@ -114,6 +114,14 @@ public record DiskFilesPayload(String dir, List<WireFile> files, List<WireVolume
             final MediaVolume volume = MediaVolume.parse(key);
             return volume != null && !volume.internal();
         }
+
+        /**
+         * Whether this is a drive with nothing in it: listed with no size so a Frames My Computer shows the drive, as
+         * the real one did, where a Linux file manager, which lists what is mounted, leaves it out.
+         */
+        public boolean noMedium() {
+            return removable() && totalMb == 0L && freeMb == 0L;
+        }
     }
 
     /**

@@ -14,6 +14,7 @@ import dev.jstech.computers.hardware.IsaFit;
 import dev.jstech.computers.os.EraMemory;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.player.SystemRun;
+import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.sigma.SigmaVersions;
 import dev.jstech.computers.vm.program.IProgramParent;
@@ -139,6 +140,12 @@ public final class MachinePrograms {
     private final ObjIntConsumer<IProgramParent.Remote> remoteEnded;
     /** What the machine has to tell its terminal the next time it is used, such as programs a save left out. */
     private final List<String> notices = new ArrayList<>();
+    /**
+     * The prompt of the shell that started the program in front, in the folder it stood in, which is the one that comes
+     * back when the program returns; null when no shell said, and then the machine's own prompt comes back.
+     */
+    @Nullable
+    private CliLine heldPrompt;
 
     /** Programs with no machine around them, where nothing on another machine can be told anything. */
     public MachinePrograms() {
@@ -302,6 +309,18 @@ public final class MachinePrograms {
     /** Lets the terminal go, clearing the program away if it had already finished. */
     public void release() {
         this.focus.release();
+        this.heldPrompt = null;
+    }
+
+    /** The shell that started the program in front gives the prompt that comes back when it returns. */
+    public void holdPrompt(final CliLine prompt) {
+        this.heldPrompt = prompt;
+    }
+
+    /** That prompt, or null when no shell gave one. */
+    @Nullable
+    public CliLine heldPrompt() {
+        return this.heldPrompt;
     }
 
     /** What the held program has printed since this was last asked, and never the same line twice. */

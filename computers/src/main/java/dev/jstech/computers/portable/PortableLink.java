@@ -17,7 +17,8 @@ import net.minecraft.network.codec.StreamCodec;
 
 /**
  * The link a portable is on while an access point reaches it, as its item carries it for its tooltip and its system:
- * the network's short id, the access point's name, the Wi-Fi the link goes at, the older of the device's and the
+ * the network by the name it was given (its short id while it has none), the access point's name, the Wi-Fi the link
+ * goes at, the older of the device's and the
  * access point's, and the name of the Wi-Fi it is on, which its settings show as a phone's do.
  */
 public record PortableLink(String network, String accessPoint, WirelessStandard speed, String wifi) {

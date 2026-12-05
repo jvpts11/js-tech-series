@@ -41,6 +41,12 @@ public final class CliShell {
     private static final TextKey NOT_FOUND_TRY_APROPOS = TextKey.of("jsc.cli.shell.not_found_try_apropos",
             "%s: not found. Try: apropos <word>, or man intro");
     private static final TextKey KSH_NOT_FOUND = TextKey.of("jsc.cli.shell.ksh_not_found", "ksh: %s: not found");
+    /* Frames says it in the words of its own command interpreter, which never pointed at a help. */
+    private static final TextKey BAD_COMMAND = TextKey.of("jsc.cli.shell.bad_command", "Bad command or file name");
+    private static final TextKey NOT_RECOGNIZED = TextKey.of("jsc.cli.shell.not_recognized",
+            "'%s' is not recognized as an internal or external command,");
+    private static final TextKey OPERABLE_PROGRAM = TextKey.of("jsc.cli.shell.operable_program",
+            "operable program or batch file.");
     private static final TextKey NO_JOB_MEMORY =
             TextKey.of("jsc.cli.shell.no_job_memory", "the machine has no memory left for another job");
     private static final TextKey SYNTAX_ERROR = TextKey.of("jsc.cli.shell.syntax_error",
@@ -200,6 +206,13 @@ public final class CliShell {
                 out.error(KSH_NOT_FOUND.with(word));
             } else if (command == null && ByNameProgram.ownsItsWording(computer)) {
                 out.line(CliTexts.PROGRAM_NOT_FOUND.with(word));
+            } else if (computer.platform() == Platform.FRAMES && computer.osEdition() <= 1) {
+                // Frames 95's COMMAND.COM never named what it did not find.
+                out.error(BAD_COMMAND);
+            } else if (computer.platform() == Platform.FRAMES) {
+                // cmd's own two lines, from Frames XP on.
+                out.error(NOT_RECOGNIZED.with(word));
+                out.error(OPERABLE_PROGRAM);
             } else {
                 out.error(CliTexts.NOT_FOUND.with(word));
                 out.dim(TRY_HELP);

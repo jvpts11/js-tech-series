@@ -198,6 +198,18 @@ public final class DiskToolCommands {
                             DiskToolLines.human(part.sizeMb()), mount));
                 }
             }
+            // Then a disc in each optical drive, sr0 and on, as rom, mounted where df and the shell have it.
+            if (only < 0) {
+                for (final ICliComputer.MountInfo m : ctx.computer().mounts()) {
+                    if (!m.ready() || !m.device().startsWith("sr")) {
+                        continue;
+                    }
+                    final String mount = PosixPath.render(ctx.computer().tree(), DosPath.Location.root(m.drive()));
+                    ctx.out().line(fs ? String.format(Locale.ROOT, "%-6s %-6s %-6s %s", m.device(), m.type(), "",
+                            mount) : String.format(Locale.ROOT, "%-6s %6s rom  %s", m.device(),
+                            DiskToolLines.human(m.capacityMb()), mount));
+                }
+            }
         }
 
         /* Where Linux has a partition mounted: its root, the EFI one, its swap, and the others it reads. */

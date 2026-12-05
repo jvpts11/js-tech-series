@@ -82,7 +82,7 @@ final class TaskManagerTexts {
     static final TextKey MEMORY_HISTORY = TextKey.of("jsc.task_manager.memory_history", "Memory Usage History");
     static final TextKey PROGRAMS = TextKey.of("jsc.task_manager.programs", "Programs");
     static final TextKey IN_USE = TextKey.of("jsc.task_manager.in_use", "In use");
-    static final TextKey FREE_MB = TextKey.of("jsc.task_manager.free_mb", "Free MB");
+    static final TextKey FREE_MB = TextKey.of("jsc.task_manager.free_mb", "Free");
     static final TextKey PROCESSOR = TextKey.of("jsc.task_manager.processor", "Processor");
     static final TextKey CONNECTED = TextKey.of("jsc.task_manager.connected", "Connected");
     static final TextKey NOT_CONNECTED = TextKey.of("jsc.task_manager.not_connected", "Not connected");

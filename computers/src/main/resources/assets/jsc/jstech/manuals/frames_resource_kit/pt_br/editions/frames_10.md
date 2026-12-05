@@ -29,7 +29,7 @@ O programa de arquivos se chama Explorador de Arquivos. Ele abre no Acesso rápi
 2. Inicie o computador a partir do pen drive. Se o computador não iniciar por ele, abra o Menu de Inicialização ([](jsc:boot_menu)).
 3. Escolha um disco na página de discos.
 4. Espere enquanto o instalador passa por "Copiando arquivos do Frames", "Preparando arquivos para instalação", "Instalando recursos", "Instalando atualizações" e "Concluindo".
-5. Responda à pergunta "Quem vai usar este PC?".
+5. Dê nome ao PC na página "Dê um nome ao seu PC".
 6. Espere até o instalador terminar.
 
 O instalador é uma janela branca com uma borda azul fina sobre um fundo escuro. Quando você chegar à configuração que vem depois, ela preenche a tela de azul.

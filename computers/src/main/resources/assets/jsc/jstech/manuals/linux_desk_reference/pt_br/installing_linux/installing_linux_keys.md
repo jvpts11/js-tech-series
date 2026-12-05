@@ -34,7 +34,7 @@ A página de nome diz "Este nome identifica o computador no prompt e na rede." O
 
 A página de área de trabalho só aparece quando um Mirror responde. Sua lista traz as áreas de trabalho que esta máquina pode executar: um computador Legacy vê KDE Plasma e GNOME, e um computador Standard também vê Cinnamon. Escolher "Nenhum, somente o terminal" deixa o sistema no terminal dele.
 
-A página de cópia mostra o progresso como "<n>% concluído" e "Cerca de <n> segundos restantes". Quando a cópia termina, o instalador diz "INSTALAÇÃO CONCLUÍDA" e pede para você "Retirar a mídia de instalação antes de reiniciar, ou a máquina inicializa o instalador de novo."
+A página de cópia mostra o progresso como "<n>% concluído" e "Cerca de <n> segundos restantes". Quando a cópia termina, o instalador diz "INSTALAÇÃO CONCLUÍDA" e diz "Você já pode retirar a mídia de instalação: a máquina agora inicia pelo seu disco." Para rodar o instalador de novo, escolha a mídia no menu de boot.
 
 ## Se algo der errado
 

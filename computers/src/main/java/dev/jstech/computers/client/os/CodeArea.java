@@ -838,14 +838,41 @@ public final class CodeArea extends UiComponent {
         return true;
     }
 
+    /** Takes the last edit back, as Edit's Undo and Ctrl+Z do. */
+    public void undo() {
+        if (this.doc.undo()) {
+            this.onEdit.run();
+        }
+    }
+
+    /** Puts back the edit Undo took, as Edit's Redo and Ctrl+Y do. */
+    public void redo() {
+        if (this.doc.redo()) {
+            this.onEdit.run();
+        }
+    }
+
+    /** Puts the selection on the clipboard and takes it out, as Edit's Cut and Ctrl+X do. */
+    public void cut() {
+        copy();
+        if (this.doc.deleteSelection()) {
+            this.onEdit.run();
+        }
+    }
+
+    /** Chooses every line, as Edit's Select All and Ctrl+A do. */
+    public void selectAll() {
+        this.doc.selectAll();
+    }
+
     /** Puts the selection, or the caret's line when nothing is selected, on the clipboard. */
-    private void copy() {
+    public void copy() {
         final String text = this.doc.hasSelection() ? this.doc.selectedText() : this.doc.line(this.doc.cursorLine());
         Minecraft.getInstance().keyboardHandler.setClipboard(text);
     }
 
     /** Types what is on the clipboard at the caret, in place of the selection. */
-    private void paste() {
+    public void paste() {
         final String text = Minecraft.getInstance().keyboardHandler.getClipboard();
         if (text == null || text.isEmpty()) {
             return;

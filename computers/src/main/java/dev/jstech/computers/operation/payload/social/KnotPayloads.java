@@ -118,7 +118,7 @@ public final class KnotPayloads {
             changed.put(repo + "/" + file, local.getOrDefault(file, ""));
         }
         final int number = repository.commitAll(changed, player.getGameProfile().getName(), payload.message(),
-                level.getGameTime());
+                level.getDayTime());
         if (number == 0) {
             return KnotStatePayload.NOTHING_CHANGED.text();
         }
@@ -143,6 +143,10 @@ public final class KnotPayloads {
             return KnotStatePayload.NO_SUCH_REPOSITORY.with(repo);
         }
         final Map<String, String> local = KnotWorkingCopy.read(machine.disk(), machine.kind(), folder);
+        // As git does, a clone goes into a new folder or an empty one, never over files already there.
+        if (clone && !local.isEmpty()) {
+            return KnotStatePayload.NOT_EMPTY.with(folder);
+        }
         int written = 0;
         for (final String kept : files) {
             final String inside = kept.substring(prefix.length());
@@ -155,7 +159,7 @@ public final class KnotPayloads {
             DiskFilesystem.mkdirs(machine.disk(), path.substring(0, slash), machine.kind());
             final DiskFilesystem.WriteResult result = DiskFilesystem.write(machine.disk(), path,
                     KnotWorkingCopy.typeOf(path), head, machine.computer().systemDiskFreeWeight(), machine.kind(),
-                    level.getGameTime());
+                    level.getDayTime());
             if (result != DiskFilesystem.WriteResult.OK) {
                 machine.computer().setChanged();
                 return result == DiskFilesystem.WriteResult.DISK_FULL
@@ -185,7 +189,7 @@ public final class KnotPayloads {
             return KnotStatePayload.NOTHING_CHANGED.text();
         }
         if (repository.commitAll(changed, player.getGameProfile().getName(), "Start " + repo,
-                level.getGameTime()) == 0) {
+                level.getDayTime()) == 0) {
             return KnotStatePayload.NO_ROOM_IN_HUB.text();
         }
         host.changed();

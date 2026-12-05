@@ -1,0 +1,79 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Tech Series.
+ */
+package dev.jstech.tests.gametest.computers;
+
+import dev.jstech.computers.integration.IntegrationBlocks;
+import dev.jstech.computers.integration.ae2.Ae2Computers;
+import dev.jstech.computers.integration.refined.RefinedComputers;
+import dev.jstech.core.integration.create.CreateIntegration;
+import dev.jstech.tests.JsTests;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The blocks J's Computers makes for other mods (computers/docs/CREATE.md and AE2_AND_REFINED_STORAGE.md) are made at
+ * the Vintage Electronics Workbench while their mod is installed, and only then. AE2 and Refined Storage are in every
+ * run of the tests; Create only with {@code -PwithCreate}, and without it this checks that its blocks have no recipe.
+ */
+@GameTestHolder(JsTests.MODID)
+@PrefixGameTestTemplate(false)
+public final class IntegrationRecipeGameTests {
+
+    private static final String ARENA = "empty";
+
+    private IntegrationRecipeGameTests() {
+    }
+
+    /**
+     * Each block for another mod has one recipe exactly while that mod is installed, and every ingredient of it names
+     * something there is: the other mod's part comes through a tag that is empty without that mod.
+     */
+    @GameTest(template = ARENA)
+    public static void blocksForOtherMods_areMadeExactlyWhileTheirModIsInstalled(final GameTestHelper helper) {
+        final Map<Block, String> blocks = new LinkedHashMap<>();
+        blocks.put(IntegrationBlocks.ROTATIONAL_INTERFACE.get(), CreateIntegration.MOD_ID);
+        blocks.put(IntegrationBlocks.ROTATIONAL_SCANNER.get(), CreateIntegration.MOD_ID);
+        blocks.put(IntegrationBlocks.STATION_MONITOR.get(), CreateIntegration.MOD_ID);
+        blocks.put(IntegrationBlocks.PCI.get(), CreateIntegration.MOD_ID);
+        blocks.put(IntegrationBlocks.LOGISTICS_UPLINK.get(), CreateIntegration.MOD_ID);
+        blocks.put(IntegrationBlocks.ME_INTERFACE.get(), Ae2Computers.MOD.modid());
+        blocks.put(IntegrationBlocks.REFINED_INTERFACE.get(), RefinedComputers.MOD.modid());
+        final RegistryAccess access = helper.getLevel().registryAccess();
+        for (final Map.Entry<Block, String> entry : blocks.entrySet()) {
+            final Item made = entry.getKey().asItem();
+            final List<Recipe<?>> recipes = new ArrayList<>();
+            for (final RecipeHolder<?> holder : helper.getLevel().getRecipeManager().getRecipes()) {
+                if (holder.value().getResultItem(access).is(made)) {
+                    recipes.add(holder.value());
+                }
+            }
+            final boolean installed = ModList.get().isLoaded(entry.getValue());
+            helper.assertTrue(recipes.size() == (installed ? 1 : 0), made + " has " + recipes.size()
+                    + " recipes with " + entry.getValue() + (installed ? " installed" : " absent"));
+            for (final Recipe<?> recipe : recipes) {
+                for (final Ingredient ingredient : recipe.getIngredients()) {
+                    helper.assertTrue(ingredient.getItems().length > 0, made + " asks for something there is not");
+                }
+            }
+        }
+        helper.succeed();
+    }
+}

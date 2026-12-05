@@ -112,8 +112,11 @@ final class SystemdCommands {
             final List<SystemdUnits.Unit> units = ctx.computer().units();
             ctx.out().line(String.format(Locale.ROOT, ROW, "UNIT", "LOAD", "ACTIVE", "SUB", "DESCRIPTION"));
             for (final SystemdUnits.Unit unit : units) {
-                ctx.out().line(String.format(Locale.ROOT, ROW, unit.name() + SystemdUnits.SUFFIX, "loaded",
-                        unit.active() ? "active" : "inactive", unit.active() ? "running" : "dead", unit.description()));
+                // Cut to the terminal's width, as systemctl cuts its lines, so a description never folds under UNIT.
+                final String row = String.format(Locale.ROOT, ROW, unit.name() + SystemdUnits.SUFFIX, "loaded",
+                        unit.active() ? "active" : "inactive", unit.active() ? "running" : "dead", unit.description());
+                final int width = ctx.out().width();
+                ctx.out().line(width > 0 && row.length() > width ? row.substring(0, Math.max(0, width - 1)) : row);
             }
             ctx.out().line("");
             ctx.out().line(LISTED.with(units.size()));

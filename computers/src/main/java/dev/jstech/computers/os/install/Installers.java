@@ -23,6 +23,8 @@ import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.disk.PartitionScheme;
 import dev.jstech.computers.os.disk.ZfsMirrors;
+import dev.jstech.computers.os.fs.DiskFiles;
+import dev.jstech.computers.os.fs.FilesystemContents;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -158,7 +160,7 @@ public final class Installers {
         if (disk.isEmpty()) {
             return false;
         }
-        return rewrite(machine, flow, disk, DiskPartitions.layout(disk).delete(number), false);
+        return rewrite(machine, flow, disk, tableOf(disk).delete(number), false);
     }
 
     /**
@@ -174,7 +176,7 @@ public final class Installers {
         if (disk.isEmpty()) {
             return false;
         }
-        DiskLayout layout = DiskPartitions.layout(disk);
+        DiskLayout layout = tableOf(disk);
         long at = startMb;
         /*
          * Under UEFI an empty disk still under the old table is given the new one first, as Setup does with a disk left
@@ -226,7 +228,7 @@ public final class Installers {
         if (disk.isEmpty()) {
             return false;
         }
-        return rewrite(machine, flow, disk, DiskPartitions.layout(disk).format(number, flow.facts().fileSystem(),
+        return rewrite(machine, flow, disk, tableOf(disk).format(number, flow.facts().fileSystem(),
                 PartitionRole.DATA), true);
     }
 
@@ -242,7 +244,7 @@ public final class Installers {
         if (disk.isEmpty()) {
             return false;
         }
-        final DiskLayout layout = DiskPartitions.layout(disk);
+        final DiskLayout layout = tableOf(disk);
         final PartitionEntry partition = layout.find(number);
         if (partition == null) {
             return false;
@@ -460,8 +462,23 @@ public final class Installers {
      * The disk's partitions and the free space between them, in the order they lie, each with what it holds: its free
      * room, its system and its label read off the partition itself.
      */
-    private static List<DiskSpot> spotsOf(final ItemStack disk) {
+    /*
+     * The disk's table as an installer reads it: the one written on it, or none at all for a new disk, nothing written
+     * to it and no table, which every setup shows as unallocated space. A disk used whole without a table, with files
+     * or a system on it, keeps the one partition over it all, so what it holds is never offered as empty space.
+     */
+    private static DiskLayout tableOf(final ItemStack disk) {
         final DiskLayout layout = DiskPartitions.layout(disk);
+        final FilesystemContents files = DiskFiles.of(disk);
+        if (DiskPartitions.written(disk) || !files.files().isEmpty() || !files.directories().isEmpty()
+                || !OsDisks.systemsOn(disk).ids().isEmpty()) {
+            return layout;
+        }
+        return DiskLayout.empty(layout.scheme(), layout.diskMb());
+    }
+
+    private static List<DiskSpot> spotsOf(final ItemStack disk) {
+        final DiskLayout layout = tableOf(disk);
         final List<DiskSpot> spots = new ArrayList<>();
         for (final PartitionEntry partition : layout.partitions()) {
             final String fs = partition.fs() == null ? "" : partition.fs().serializedName();

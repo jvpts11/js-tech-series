@@ -68,7 +68,16 @@ Clutches and gearshifts are worked by redstone: a [Redstone Interface](SIGMA.md#
 
 Five blocks of J's Computers are made for Create. Each is shown in the creative tab and made only when Create is
 installed, from the Vintage era on, and each is a computer's device as the [Redstone Interface](SIGMA.md#redstone-redstone)
-is: a program finds it by the name typed into its screen.
+is: a program finds it by the name typed into its screen. Each is made at the Vintage Electronics Workbench from the
+part of Create it works with, an etched board and a controller chip:
+
+| Block | Made of |
+| --- | --- |
+| Rotational Interface | Andesite Casing, Shaft, Electric Motor, Etched Board, Controller Chip |
+| Rotational Scanner | Shaft, Stressometer, PVC Sheet, Etched Board, Controller Chip |
+| Station Monitor | Train Casing, Display Link, Glass Lens, Etched Board, Controller Chip |
+| Portable Computational Interface | Andesite Casing, Electric Motor, 2 Copper Wire, Etched Board, Controller Chip |
+| Logistics Uplink | Stock Link, Steel Plate, Etched Board, Controller Chip |
 
 ### The Rotational Interface
 

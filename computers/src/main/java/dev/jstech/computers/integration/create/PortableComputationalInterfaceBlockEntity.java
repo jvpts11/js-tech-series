@@ -120,9 +120,15 @@ public final class PortableComputationalInterfaceBlockEntity extends SyncedBlock
         return kind.get();
     }
 
-    /** Whether it is docked with another at this moment. */
+    /**
+     * Whether it is docked with another at this moment. The client is never told how long a dock lasts, only the kind
+     * of cable a docked connector carries, which is none undocked: by that it draws the clip over the joint.
+     */
     public boolean docked() {
-        return level != null && level.getGameTime() <= dockedUntil;
+        if (level == null) {
+            return false;
+        }
+        return level.isClientSide() ? kind.get() != NONE : level.getGameTime() <= dockedUntil;
     }
 
     @Override

@@ -597,6 +597,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - What a riding structure carries: J's Core's API is at version 111. `IStructureBody.rides` says whether a
   structure rides another mod's moving structure, and so carries what stands on its blocks only while it stands there;
   `MovingStructure` and the player's game's structures answer it. Experimental.
+- Buttons and trails that look like their system's: J's Core's API is at version 113. `Button.setFace` hands a
+  button's whole face to an `IFace`, for a toolbar's flat button with a picture beside its name;
+  `Breadcrumbs.setButtons` draws each crumb as a button of its own, the place pressed, with an `IIcon` before the first,
+  as the path bars of Linux desktops are, or keeps the trail in its field with the place's picture first; and
+  `Panel.renderClosed` draws a panel's own parts without its open popups, for a window that draws those over everything.
+  Experimental.
 - Cable sides, drop-down options and saves after chunks: J's Core's API is at version 112. `CableTexts` names
   the six sides of a block (`FRONT`, `BACK`, `LEFT`, `RIGHT`, `TOP`, `BOTTOM`, and `sideName` for a `RelativeFace`)
   and says when the clicked block takes the cable on another side (`WRONG_SIDE`); `Dropdown.setOptions` changes what
@@ -2406,6 +2412,7 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   effect whose particles fly as many times as far as asked each moment, as a jet grows with its throttle.
 
 ### Changed
+- A manual's recipe lists the moulds and dies it needs in place, after its inputs, saying they are not used up.
 - A row of tabs too wide for its strip, even with its tabs squeezed, scrolls as a Windows XP tab control's
   does: two arrows at the strip's end move it a tab at a time, and a tab chosen is brought into view. The
   Lithography program's seven lists of an Injection Moulder fit this way in Portuguese.

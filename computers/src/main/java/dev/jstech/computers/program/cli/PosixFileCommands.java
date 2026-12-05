@@ -596,6 +596,8 @@ final class PosixFileCommands {
          * drive with nothing in it has no figures to line up.
          */
         private static final TextKey NO_MEDIUM = TextKey.of("jsc.cli.posix.df.no_medium", "%s  (no medium)");
+        private static final long MB_PER_GB = 1024L;
+        private static final long MB_PER_TB = MB_PER_GB * MB_PER_GB;
 
         @Override public CommandScope scope() {
             return POSIX_FILES;
@@ -631,24 +633,28 @@ final class PosixFileCommands {
                     ctx.out().line(NO_MEDIUM.with(Text.literal(CliText.pad(device, MOUNT_AT) + mount)));
                     continue;
                 }
-                final long used = Math.max(0L, m.capacityMbEq() - m.freeMbEq());
-                final int pct = m.capacityMbEq() <= 0 ? 0 : (int) (used * 100 / m.capacityMbEq());
-                final String figures = String.format(Locale.ROOT, "%6s %6s %6s %3d%%", size(m.capacityMbEq()),
-                        size(used), size(m.freeMbEq()), pct);
+                // In megabytes as the file system counts them, the same sizes lsblk gives the disk.
+                final long capacity = m.capacityMb();
+                final long free = Math.min(capacity, m.freeMb());
+                final long used = Math.max(0L, capacity - free);
+                final int pct = capacity <= 0 ? 0 : (int) (used * 100 / capacity);
+                final String figures = String.format(Locale.ROOT, "%6s %6s %6s %3d%%", size(capacity),
+                        size(used), size(free), pct);
                 ctx.out().line(Text.literal(CliText.pad(typed ? device + " " + figures
                         : String.format(Locale.ROOT, "/dev/%-8s %s", m.device(), figures),
                         typed ? MOUNT_AT + TYPE_WIDTH : MOUNT_AT) + mount));
             }
         }
 
-        private static String size(final long mbEq) {
-            if (mbEq >= 1_000_000L) {
-                return String.format(Locale.ROOT, "%.1fT", mbEq / 1_000_000.0);
+        /* A size in megabytes as df -h prints it, in steps of 1024 as lsblk does. */
+        private static String size(final long mb) {
+            if (mb >= MB_PER_TB) {
+                return String.format(Locale.ROOT, "%.1fT", mb / (double) MB_PER_TB);
             }
-            if (mbEq >= 1_000L) {
-                return String.format(Locale.ROOT, "%.1fG", mbEq / 1_000.0);
+            if (mb >= MB_PER_GB) {
+                return String.format(Locale.ROOT, "%.1fG", mb / (double) MB_PER_GB);
             }
-            return mbEq + "M";
+            return mb + "M";
         }
     }
 

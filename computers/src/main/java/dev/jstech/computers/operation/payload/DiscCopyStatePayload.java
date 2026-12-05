@@ -23,9 +23,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param hostPos the computer
  * @param places  the drives
  * @param copy    the copy under way, or {@link Copy#NONE}
- * @param answer  what the last action came to when it did not go, or nothing
+ * @param answer  what the last action came to, or nothing
+ * @param done    whether that answer says what was done, a disc burned, rather than why it was refused
  */
-public record DiscCopyStatePayload(BlockPos hostPos, List<Place> places, Copy copy, Text answer)
+public record DiscCopyStatePayload(BlockPos hostPos, List<Place> places, Copy copy, Text answer, boolean done)
         implements CustomPacketPayload {
 
     /** The most drives listed. */
@@ -40,6 +41,7 @@ public record DiscCopyStatePayload(BlockPos hostPos, List<Place> places, Copy co
                     Place.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_PLACES)), DiscCopyStatePayload::places,
                     Copy.STREAM_CODEC, DiscCopyStatePayload::copy,
                     TextCodecs.STREAM_CODEC, DiscCopyStatePayload::answer,
+                    ByteBufCodecs.BOOL, DiscCopyStatePayload::done,
                     DiscCopyStatePayload::new);
 
     public DiscCopyStatePayload {

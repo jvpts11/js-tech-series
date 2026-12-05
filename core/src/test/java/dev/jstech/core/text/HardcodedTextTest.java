@@ -166,13 +166,13 @@ class HardcodedTextTest {
                     + " codes number them"),
             data(COMPUTERS + "machine/MachineListing.java", 1, FILES),
             data(COMPUTERS + "machine/SystemImage.java", 1, FILES),
-            data(COMPUTERS + "os/SystemdUnits.java", 2, "what systemd says of a unit, its description as the unit's"
+            data(COMPUTERS + "os/SystemdUnits.java", 6, "what systemd says of a unit, its description as the unit's"
                     + " file writes it"),
             data(COMPUTERS + "os/edit/project/SystemPartsTemplate.java", 16, "the source files a new system starts"
                     + " with"),
             data(COMPUTERS + "program/cli/SwapCommands.java", 6, "swapctl's columns, in its own words"),
             data(COMPUTERS + "program/cli/SystemPartsBuild.java", 1, FILES),
-            data(COMPUTERS + "program/cli/SystemdCommands.java", 12, "systemctl's columns and the states of a unit,"
+            data(COMPUTERS + "program/cli/SystemdCommands.java", 7, "systemctl's columns and the states of a unit,"
                     + " in its own words"),
             data(COMPUTERS + "sigma/KernelPrelude.java", 2, "the library a kernel is built with, in the language's"
                     + " own code"),
@@ -228,12 +228,12 @@ class HardcodedTextTest {
             data(COMPUTERS + "program/cli/OpenBsdCommands.java", 26, "what OpenBSD's tools print: rc's (ok), the line"
                     + " syspatch fetches with, pf's rules and counters, doas's rule, and netstat's and bioctl's"
                     + " columns: no OpenBSD tool ever printed in anything but its own words"),
-            data(COMPUTERS + "program/cli/DiskToolCommands.java", 19, "what the disk tools print, lsblk's and gpart's"
+            data(COMPUTERS + "program/cli/DiskToolCommands.java", 20, "what the disk tools print, lsblk's and gpart's"
                     + " columns, OpenBSD's fdisk and disklabel, and mke2fs's banner: no such tool ever printed in"
                     + " anything but its own words"),
             data(COMPUTERS + "program/cli/DiskToolLines.java", 14, "the names of partition types as fdisk prints"
                     + " them, the same in every language"),
-            data(COMPUTERS + "program/cli/DiskpartProcess.java", 4, "diskpart's columns and its progress line, in"
+            data(COMPUTERS + "program/cli/DiskpartProcess.java", 5, "diskpart's columns and its progress line, in"
                     + " its own words"),
             data(COMPUTERS + "program/cli/DosFdiskProcess.java", 2, "the partition types FDISK lists, in its own"
                     + " words"),
@@ -248,6 +248,7 @@ class HardcodedTextTest {
             data(COMPUTERS + "os/SoftwareHouse.java", 39, PRODUCTS),
             data(COMPUTERS + "os/FileSystemType.java", 1, PRODUCTS),
             data(COMPUTERS + "os/UnixTree.java", 10, FILES),
+            data(COMPUTERS + "os/FramesTree.java", 28, FILES + ", and the two files Frames 95 starts by"),
             data(COMPUTERS + "machine/ProgramSettingsService.java", 1, FILES),
             data(COMPUTERS + "machine/SettingsFormat.java", 1, "the header of a property list, as Quince OS X"
                     + " writes one whatever the language"),
@@ -263,7 +264,6 @@ class HardcodedTextTest {
             data(COMPUTERS + "os/fs/InstallerLayout.java", 29, FILES),
             data(COMPUTERS + "os/fs/McDosTree.java", 7, FILES),
             data(COMPUTERS + "os/fs/ProgramFilesProjection.java", 13, FILES),
-            data(COMPUTERS + "os/fs/SystemLayout.java", 2, FILES),
             data(COMPUTERS + "os/fs/SystemTree.java", 15, FILES),
             data(COMPUTERS + "os/fs/TrashFolder.java", 1, FILES),
             data(COMPUTERS + "wireless/NetworkWifi.java", 2,
@@ -287,7 +287,7 @@ class HardcodedTextTest {
                     + " the log"),
             data(COMPUTERS + "sigma/edit/SigmaCompletions.java", 3,
                     "the marks for who declares a candidate, which are never drawn"),
-            data(COMPUTERS + "sigma/sem/BareFunctions.java", 69, SIGNATURES),
+            data(COMPUTERS + "sigma/sem/BareFunctions.java", 70, SIGNATURES),
             data(COMPUTERS + "sigma/SigmaVersions.java", 21, SIGNATURES + ", keyed by the version they came in"),
             data(COMPUTERS + "vm/program/NumberFunctions.java", 4, SIGNATURES),
             data(COMPUTERS + "vm/system/SystemApi.java", 1, SIGNATURES),

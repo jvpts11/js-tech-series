@@ -240,7 +240,7 @@ public final class SoundfoundryPayloads {
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, target,
                 FileType.of(extensionOf(target)), content,
                 computer.systemDiskFreeWeight() + DiskFilesystem.weightOf(disk, target),
-                FileAccess.filesystemKindOf(computer), level.getGameTime());
+                FileAccess.filesystemKindOf(computer), level.getDayTime());
         return result == DiskFilesystem.WriteResult.OK
                 ? SoundfoundryTexts.LIST_SAVED.with(FsPaths.fileName(target))
                 : SoundfoundryTexts.LIST_NOT_SAVED.with(FsPaths.fileName(target));

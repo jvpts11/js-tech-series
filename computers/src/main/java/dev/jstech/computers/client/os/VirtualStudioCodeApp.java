@@ -46,6 +46,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -325,6 +326,8 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         this.side = Side.EXPLORER;
         this.workspace.setFolder(dir);
         remember(dir + FOLDER_MARK);
+        // The terminal stands in the workspace's folder, as VS Code opens its terminal there.
+        enqueue("cd /" + dir, false);
     }
 
     /** Runs a line at the terminal panel, as typing it and pressing return does. */
@@ -848,8 +851,11 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             return;
         }
         focusTerminal();
-        // Each language is built by its own compiler, so a Σ source is held to what Σ has.
-        enqueue(level.compiler() + " " + doc.path() + " -o " + outputFor(doc.path()), false);
+        /*
+         * Each language is built by its own compiler, so a Σ source is held to what Σ has. The paths are from the
+         * disk's root, so the line means the same wherever the terminal stands: in the workspace's folder, as it does.
+         */
+        enqueue(level.compiler() + " /" + doc.path() + " -o /" + outputFor(doc.path()), false);
     }
 
     private void runFile() {
@@ -862,7 +868,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             return;
         }
         buildFile();
-        enqueue("sigma run " + outputFor(doc.path()), true);
+        enqueue("sigma run /" + outputFor(doc.path()), true);
     }
 
     /*
@@ -904,7 +910,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         final String name = shortName(listing).replaceAll("\\.[^.]+$", "");
         focusTerminal();
         this.typingInTerminal = false;
-        enqueue(level.compiler() + " --debug " + doc.path() + " -o " + listing, false);
+        enqueue(level.compiler() + " --debug /" + doc.path() + " -o /" + listing, false);
         enqueue(() -> {
             this.side = Side.RUN;
             this.panelTabs.setSelected(PANEL_DEBUG);
@@ -955,13 +961,13 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         final StringBuilder sources = new StringBuilder();
         for (final DiskFilesPayload.WireFile file : files) {
             if (LanguageLevel.ofSource(file.path()) == level) {
-                sources.append(' ').append(file.path());
+                sources.append(" /").append(file.path());
             }
         }
         final StringBuilder line = new StringBuilder(level.compiler()).append(sources);
         final String folder = this.workspace.folder();
         final String stem = folder.isEmpty() ? "programs" : shortName(folder);
-        line.append(" -o ").append(folder.isEmpty() ? "" : folder + "/").append("build/").append(stem).append(".asm");
+        line.append(" -o /").append(folder.isEmpty() ? "" : folder + "/").append("build/").append(stem).append(".asm");
         focusTerminal();
         enqueue(line.toString(), false);
     }
@@ -1299,18 +1305,31 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             ly = link(g, font, left, ly, recentName(path), () -> openRecent(path), palette);
         }
         final int rightX = x + width / 2 + 6;
+        // The right column's words are laid in its width, a line under another, not run past the page's edge.
+        final int rightW = Math.max(20, x + width - 8 - rightX);
         int ry = y + 32;
         Draw.text(g, font, GameText.resolve(VsCodeTexts.WALKTHROUGHS), rightX, ry, palette.plain());
         ry += 10;
-        Draw.text(g, font, GameText.resolve(VsCodeTexts.GET_STARTED), rightX, ry, palette.gutterText());
-        ry += 9;
-        Draw.text(g, font, GameText.resolve(VsCodeTexts.WALKTHROUGH_STEPS), rightX, ry, palette.gutterText());
-        ry += 14;
+        ry = paragraph(g, font, GameText.resolve(VsCodeTexts.GET_STARTED), rightX, ry, rightW, palette.gutterText());
+        ry = paragraph(g, font, GameText.resolve(VsCodeTexts.WALKTHROUGH_STEPS), rightX, ry, rightW,
+                palette.gutterText());
+        ry += 5;
         Draw.text(g, font, GameText.resolve(StudioTexts.HELP_MENU), rightX, ry, palette.plain());
         ry += 10;
         ry = link(g, font, rightX, ry, GameText.resolve(VsCodeTexts.SHORTCUTS_LINK), this::showShortcuts, palette);
         link(g, font, rightX, ry, GameText.resolve(VsCodeTexts.PALETTE_LINK), this::openPalette, palette);
         Draw.popScissor(g);
+    }
+
+    /* Draws text in lines no wider than {@code width}, broken between words; answers the y under the last line. */
+    private static int paragraph(final GuiGraphics g, final Font font, final String text, final int x, final int y,
+                                 final int width, final int color) {
+        int line = y;
+        for (final FormattedCharSequence part : font.split(Component.literal(text), width)) {
+            Draw.text(g, font, part, x, line, color);
+            line += 9;
+        }
+        return line;
     }
 
     private int link(final GuiGraphics g, final Font font, final int x, final int y, final String label,

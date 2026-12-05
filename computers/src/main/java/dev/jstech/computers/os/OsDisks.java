@@ -39,6 +39,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.IntFunction;
 import java.util.function.ObjIntConsumer;
 import org.jetbrains.annotations.Nullable;
@@ -254,14 +255,24 @@ public final class OsDisks {
         final ItemStack updated = disk.copy();
         updated.set(ComputingComponents.DISK_SYSTEMS.get(), systemsOn(disk).with(osId));
         /*
-         * A graphical desktop OS lays down the Windows-like system folder skeleton on first install
-         * (Program Files, Windows, Users\Public\Desktop, ...). Terminal/network OSes get nothing.
+         * A graphical desktop OS lays down its edition's system folder skeleton on first install (Program Files,
+         * Frames, My Documents on Frames 95, Users\Public\Desktop from Frames 7 on, ...) and the files it keeps at
+         * the root of its disk, which on Frames 95 are the two it reads as it starts. Terminal/network OSes get
+         * nothing.
          */
-        final List<String> systemDirs = SystemLayout.directoriesFor(def, OsRegistry.kernelOf(def));
-        if (!systemDirs.isEmpty()) {
+        final KernelDef kernel = OsRegistry.kernelOf(def);
+        final List<String> systemDirs = SystemLayout.directoriesFor(def, kernel);
+        final Map<String, String> rootFiles = SystemLayout.rootFilesFor(def, kernel);
+        if (!systemDirs.isEmpty() || !rootFiles.isEmpty()) {
             FilesystemContents fs = DiskFiles.of(updated);
             for (final String d : systemDirs) {
                 fs = fs.withDir(d);
+            }
+            for (final Map.Entry<String, String> file : new TreeMap<>(rootFiles).entrySet()) {
+                // A root file a player changed since is theirs: a second install leaves it as it is.
+                if (!fs.files().containsKey(file.getKey())) {
+                    fs = fs.with(new StoredFile(file.getKey(), FileType.ofPath(file.getKey()), file.getValue()));
+                }
             }
             DiskFiles.set(updated, fs);
         }

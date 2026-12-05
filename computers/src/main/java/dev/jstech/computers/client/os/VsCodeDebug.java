@@ -245,7 +245,11 @@ final class VsCodeDebug {
             }
             case START -> {
                 ctx.skin().listRow(g, x, y, width, height, hovered, selected);
-                Draw.text(g, font, font.plainSubstrByWidth(row.label(), width - 6), x + 6, y + 1, look.accent());
+                // A margin on both sides, and in a narrow sidebar the arrow goes before any of the words do.
+                final int room = width - 12;
+                final String label = font.width(row.label()) <= room ? row.label()
+                        : row.label().replaceFirst("^▶ ", "");
+                Draw.text(g, font, font.plainSubstrByWidth(label, room), x + 6, y + 1, look.accent());
             }
             case BREAKPOINT -> {
                 ctx.skin().listRow(g, x, y, width, height, hovered, selected);

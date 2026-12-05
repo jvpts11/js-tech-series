@@ -15,7 +15,6 @@ import dev.jstech.computers.os.boot.BootController;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.ICliFiles;
-import dev.jstech.computers.storage.StorageKey;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -116,9 +115,9 @@ public final class ComputerInfoService {
     public List<Disk> disks() {
         final List<Disk> all = new ArrayList<>();
         for (final ICliComputer.MountInfo mount : this.drives.mounts()) {
-            all.add(new Disk(String.valueOf(mount.drive()),
-                    (mount.capacityMbEq() - mount.freeMbEq()) / StorageKey.MB_EQ_PER_ITEM,
-                    mount.capacityMbEq() / StorageKey.MB_EQ_PER_ITEM));
+            // In megabytes, as the drive's file system counts them, not in the items its weight is kept in.
+            all.add(new Disk(String.valueOf(mount.drive()), Math.max(0L, mount.capacityMb() - mount.freeMb()),
+                    mount.capacityMb()));
         }
         return all;
     }

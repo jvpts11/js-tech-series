@@ -7,6 +7,10 @@
  */
 package dev.jstech.tests.clienttest.computers;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.client.PortableComputationalInterfaceRenderer;
 import dev.jstech.computers.client.RotationalInterfaceScreen;
 import dev.jstech.computers.client.RotationalScannerScreen;
 import dev.jstech.computers.client.StationMonitorScreen;
@@ -16,12 +20,17 @@ import dev.jstech.computers.gui.layout.RotationalInterfaceLayout;
 import dev.jstech.computers.gui.layout.StationMonitorLayout;
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.integration.create.CreateComputers;
+import dev.jstech.computers.integration.create.PortableComputationalInterfaceBlockEntity;
 import dev.jstech.computers.integration.create.RotationalInterface;
 import dev.jstech.computers.integration.create.RotationalScanner;
 import dev.jstech.computers.integration.create.StationMonitorBlockEntity;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.testkit.client.ClientTestFailure;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -173,7 +182,7 @@ public final class CreateDevicesClientTests {
         }
         final int[] seen = new int[1];
         ctx.afterTest(() -> ctx.mc().options.hideGui = false);
-        atTheRow(ctx)
+        cabled(atTheRow(ctx))
                 .thenTeleport(SETTLE, AT_THE_PORTABLES, Direction.SOUTH)
                 .then(DOCKING, () -> ctx.mc().options.hideGui = true)
                 .then(0, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(PORTABLE_WEST.east()))))
@@ -182,6 +191,47 @@ public final class CreateDevicesClientTests {
                 .thenAssert(0, () -> seen[0] >= LIT, "the connectors meeting in the gap are lit as the day around"
                         + " them: brightness " + seen[0])
                 .thenScreenshot(20, "portable-interfaces");
+    }
+
+    /*
+     * Every face of a docked connector is handed to the game wound the way its normal points, out of the part, which
+     * is the side a solid face is drawn from. Wound the other way, the connector was drawn inside out, its near sides
+     * gone and its far ones showing through, and still as bright as the day around it.
+     */
+    @ClientTest(timeoutTicks = 600)
+    public static void portableInterfaces_drawEveryFaceOfTheirConnectorsOutwards(final ClientTestContext ctx) {
+        if (!CreateComputers.on()) {
+            return;
+        }
+        cabled(atTheRow(ctx))
+                .thenTeleport(SETTLE, AT_THE_PORTABLES, Direction.SOUTH)
+                .thenWaitUntil(() -> portable(ctx) != null && portable(ctx).docked(), LINK_WAIT,
+                        "the two portable interfaces to dock")
+                .then(SETTLE, () -> {
+                    final FaceWinding winding = new FaceWinding();
+                    new PortableComputationalInterfaceRenderer(null).render(portable(ctx), 0, new PoseStack(),
+                            type -> winding, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                    ctx.assertTrue(winding.faces > 0 && winding.inward == 0,
+                            "every face of the docked connector looks out of it: " + winding.inward + " of "
+                                    + winding.faces + " look in");
+                });
+    }
+
+    /*
+     * An Ethernet cable at the back of each portable interface: two dock only over a cable of the same kind, and
+     * without one they stand with their connectors in.
+     */
+    private static ClientTestContext cabled(final ClientTestContext ctx) {
+        return ctx.thenBuild(0, world -> {
+            world.setBlock(PORTABLE_WEST.west(), ComputingModule.ETHERNET_CABLE);
+            world.setBlock(PORTABLE_EAST.east(), ComputingModule.ETHERNET_CABLE);
+        });
+    }
+
+    /* The west portable interface as the client holds it, which is what is drawn; null until it has arrived. */
+    private static PortableComputationalInterfaceBlockEntity portable(final ClientTestContext ctx) {
+        return ctx.mc().level.getBlockEntity(ctx.abs(PORTABLE_WEST))
+                instanceof PortableComputationalInterfaceBlockEntity face ? face : null;
     }
 
     /*
@@ -255,5 +305,67 @@ public final class CreateDevicesClientTests {
     /* The sum of an ARGB colour's red, green and blue. */
     private static int brightness(final int argb) {
         return (argb >> 16 & 0xFF) + (argb >> 8 & 0xFF) + (argb & 0xFF);
+    }
+
+    /*
+     * Takes the faces a renderer hands the game, four corners and a normal each, and counts those wound against their
+     * normal: the game draws a solid face from the side its corners go round counter-clockwise.
+     */
+    private static final class FaceWinding implements VertexConsumer {
+
+        private final List<float[]> corners = new ArrayList<>(4);
+        private int faces;
+        private int inward;
+
+        @Override
+        public VertexConsumer addVertex(final float x, final float y, final float z) {
+            corners.add(new float[] {x, y, z});
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(final int red, final int green, final int blue, final int alpha) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(final float u, final float v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(final int u, final int v) {
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(final int u, final int v) {
+            return this;
+        }
+
+        /* The last thing given of a corner: once a face's fourth has its normal, the face is whole. */
+        @Override
+        public VertexConsumer setNormal(final float x, final float y, final float z) {
+            if (corners.size() < 4) {
+                return this;
+            }
+            final float[] a = corners.get(0);
+            final float[] b = corners.get(1);
+            final float[] c = corners.get(2);
+            final float abx = b[0] - a[0];
+            final float aby = b[1] - a[1];
+            final float abz = b[2] - a[2];
+            final float bcx = c[0] - b[0];
+            final float bcy = c[1] - b[1];
+            final float bcz = c[2] - b[2];
+            final float wound = (aby * bcz - abz * bcy) * x + (abz * bcx - abx * bcz) * y
+                    + (abx * bcy - aby * bcx) * z;
+            faces++;
+            if (wound < 0) {
+                inward++;
+            }
+            corners.clear();
+            return this;
+        }
     }
 }

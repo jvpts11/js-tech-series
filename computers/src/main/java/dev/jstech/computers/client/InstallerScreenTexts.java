@@ -131,6 +131,8 @@ final class InstallerScreenTexts {
             "Y = delete       N = cancel");
     static final TextKey FORMAT_KEYS = TextKey.of("jsc.installer.screen.format_keys",
             "Y = format       N = cancel");
+    /* The graphical Setups ask the same with two buttons. */
+    static final TextKey ASK_OK = TextKey.of("jsc.installer.screen.ask_ok", "OK");
 
     // Ubuntu's guided storage.
     static final TextKey UBUNTU_CHOOSE = TextKey.of("jsc.installer.screen.ubuntu_choose", "Choose how to install %s.");
@@ -216,10 +218,14 @@ final class InstallerScreenTexts {
 
     // The end, and the question before a disk is erased.
     static final TextKey INSTALLED = TextKey.of("jsc.installer.screen.installed", "%s is installed.");
+    /*
+     * The machine starts from the system on its disk from now on, the medium left in or not; Setup comes back only
+     * when the medium is picked at the boot menu.
+     */
     static final TextKey TAKE_OUT_FIRST = TextKey.of("jsc.installer.screen.take_out_first",
-            "Take the installation medium out of the drive,");
+            "You can take the installation medium out:");
     static final TextKey TAKE_OUT_SECOND =
-            TextKey.of("jsc.installer.screen.take_out_second", "or the machine starts Setup again.");
+            TextKey.of("jsc.installer.screen.take_out_second", "the machine now starts from its disk.");
     static final TextKey RESTART_TO_START = TextKey.of("jsc.installer.screen.restart_to_start", "Restart to start %s.");
     static final TextKey ERASE_ASK = TextKey.of("jsc.installer.screen.erase_ask", "Erase Disk %s?");
     /* The same question on an installer that calls its disks by device name (ada0) rather than by number. */
@@ -279,9 +285,9 @@ final class InstallerScreenTexts {
     static final TextKey COPY_INSTALLED_ON = TextKey.of("jsc.installer.copy.installed_on", "%s installed on %s.");
     /* Two lines that read as one sentence. */
     static final TextKey COPY_TAKE_OUT_FIRST =
-            TextKey.of("jsc.installer.copy.take_out_first", "Take the installation medium out before rebooting,");
+            TextKey.of("jsc.installer.copy.take_out_first", "You can take the installation medium out:");
     static final TextKey COPY_TAKE_OUT_SECOND =
-            TextKey.of("jsc.installer.copy.take_out_second", "or the machine boots the installer again.");
+            TextKey.of("jsc.installer.copy.take_out_second", "the machine now starts from its disk.");
     static final TextKey COPY_REBOOT = TextKey.of("jsc.installer.copy.reboot", "REBOOT");
     static final TextKey COPY_BACK_TO_SETUP = TextKey.of("jsc.installer.copy.back_to_setup", "BACK TO SETUP");
     static final TextKey COPY_NOTHING_WRITTEN =

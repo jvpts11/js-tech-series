@@ -341,48 +341,53 @@ public final class QosLook implements IMobileLook {
         c.press(0, c.height() - 12, w, 12, MobileTap.BACK);
     }
 
-    /* The settings, grouped in white on grey: the Wi-Fi, the alerts, the battery, the store, the storage, about. */
+    /*
+     * The settings, a row each with its label on the left and its value in a column on the right, never under the
+     * label: the Wi-Fi it is on, its network, its battery, its storage with the bar of what fills it and what that
+     * is, the Messenger's room, and the device.
+     */
     private void settings(final MobileCanvas c, final MobileFrame f) {
         final Colours k = COLOURS.get();
         final float w = c.width();
-        final PortableModel model = f.model();
-        c.rect(0, 0, w, c.height(), k.settingsGround());
+        c.rect(0, 0, w, c.height(), k.white());
         status(c, f, false);
         c.text(MobileTexts.say(MobileTexts.SETTINGS), w / 2, 13, k.black(), MobileCanvas.NORMAL, Align.CENTRE, true);
-        c.rect(0, 25, w, 1, k.settingsLine());
-        float y = 30;
-        y = group(c, y, new SettingRow[] {
-            // The Wi-Fi row opens the Wi-Fi page, where a network in reach is picked by its name.
-            new SettingRow("network", MobileTexts.say(MobileTexts.WIFI), MobileParts.accessPoint(f),
-                    MobileTap.open(MobileApp.WIFI)),
-            new SettingRow("alerts", MobileTexts.say(MobileTexts.ALERTS_ROW), "", MobileTap.open(MobileApp.ALERTS)),
-            new SettingRow("settings", MobileTexts.say(MobileTexts.BATTERY_WORD), MobileParts.say(
-                    MobileTexts.PERCENT.with(f.battery())), null)});
-        final float storageTop = y;
-        y = group(c, y, new SettingRow[] {
-            new SettingRow("gallery", MobileTexts.say(MobileTexts.STORAGE), MobileParts.storage(model), null),
-            new SettingRow("store", MobileTexts.say(MobileTexts.STORE), "", MobileTap.STORE)});
-        // Under the storage, the bar of how much of it is taken, as the Settings of the real one has.
-        final float barTop = storageTop + 11;
-        final float share = model.totalStorageMb() <= 0 ? 0F
-                : Math.min(1F, (float) model.system().footprintMb() / model.totalStorageMb());
-        c.rect(19, barTop, w - 28, 2, k.rowLine());
-        c.rect(19, barTop, Math.max(1F, (w - 28) * share), 2, k.storeBlue());
-        c.text(MobileTexts.say(MobileTexts.ABOUT_CAPS), 6, y, k.aboutWords(), MobileCanvas.SMALL);
-        y += 9;
-        final String[][] about = {
-            {MobileTexts.say(MobileTexts.MODEL), MobileParts.deviceName(model)},
-            {MobileTexts.say(MobileTexts.CHIP), MobileParts.say(model.chip())},
-            {MobileTexts.say(MobileTexts.MEMORY), MobileParts.say(PortableModel.size(model.memoryMb()))}};
-        c.rect(0, y, w, about.length * 15 + 1, k.white());
-        for (int n = 0; n < about.length; n++) {
-            c.text(about[n][0], 6, y + 4 + n * 15, k.black(), MobileCanvas.SMALL);
-            c.text(c.fit(about[n][1], w / 2, MobileCanvas.SMALL), w - 5, y + 4 + n * 15, k.grey(),
-                    MobileCanvas.SMALL, Align.RIGHT, false);
-            if (n < about.length - 1) {
-                c.rect(6, y + 14 + n * 15, w - 6, 1, k.rowLine());
-            }
+        float y = 25;
+        // The Wi-Fi row opens the Wi-Fi page, where a network in reach is picked by its name; green while on one.
+        y = setting(c, y, MobileTexts.say(MobileTexts.WIFI), MobileParts.accessPoint(f),
+                f.link() == null ? k.grey() : k.batteryFill(), MobileTap.open(MobileApp.WIFI));
+        y = setting(c, y, MobileParts.name(MobileApp.NETWORK), MobileParts.network(f), k.grey(),
+                f.installed().contains(MobileApp.NETWORK) ? MobileTap.open(MobileApp.NETWORK) : null);
+        y = setting(c, y, MobileTexts.say(MobileTexts.BATTERY_WORD),
+                MobileParts.say(MobileTexts.PERCENT.with(f.battery())), k.grey(), null);
+        y = setting(c, y, MobileTexts.say(MobileTexts.STORAGE), MobileParts.storage(f), k.grey(), null);
+        // Under the storage's line, the bar of how much of it is taken and what takes it.
+        c.rect(6, y + 1, w - 12, 2, k.rowLine());
+        c.rect(6, y + 1, Math.max(1F, (w - 12) * MobileParts.storageShare(f)), 2, k.storeBlue());
+        c.text(c.fit(MobileParts.taken(f), w - 12, MobileCanvas.SMALL), 6, y + 5, k.grey(), MobileCanvas.SMALL);
+        y += 14;
+        y = setting(c, y, MobileParts.name(MobileApp.MESSENGER), MobileTexts.say(AppTexts.EVERYBODY), k.grey(),
+                f.installed().contains(MobileApp.MESSENGER) ? MobileTap.open(MobileApp.MESSENGER) : null);
+        y = setting(c, y, MobileTexts.say(MobileTexts.ABOUT), MobileParts.deviceName(f.model()), k.grey(), null);
+        c.rect(0, y, w, 1, k.rowLine());
+    }
+
+    /* One row of the settings: a line over it, its label, its value right before its chevron; returns its bottom. */
+    private float setting(final MobileCanvas c, final float y, final String label, final String value,
+                          final int valueColour, @Nullable final MobileTap tap) {
+        final Colours k = COLOURS.get();
+        final float w = c.width();
+        c.rect(0, y, w, 1, k.rowLine());
+        c.text(label, 6, y + 4, k.black(), MobileCanvas.SMALL);
+        // The value has what the label leaves of the row, so it is shortened rather than drawn under the label.
+        final float room = w - 11 - (6 + c.width(label, MobileCanvas.SMALL) + 6);
+        c.text(c.fit(value, room, MobileCanvas.SMALL), w - 11, y + 4, valueColour, MobileCanvas.SMALL, Align.RIGHT,
+                false);
+        c.glyph(MobileArt.CHEVRON, w - 7, y + 5, k.chevron(), 1);
+        if (tap != null) {
+            c.press(0, y, w, 15, tap);
         }
+        return y + 15;
     }
 
     /* The Quince Store: what the Mirror serves for the qOS, to get or, when on the device, to open. */
@@ -442,32 +447,6 @@ public final class QosLook implements IMobileLook {
                 false);
     }
 
-    /* A group of settings' rows, white on the grey; returns where the next group starts. */
-    private float group(final MobileCanvas c, final float top, final SettingRow[] rows) {
-        final Colours k = COLOURS.get();
-        final float w = c.width();
-        float y = top;
-        c.rect(0, y, w, rows.length * 15, k.white());
-        for (int n = 0; n < rows.length; n++) {
-            final SettingRow row = rows[n];
-            icon(c, row.glyph(), 4, y + 2, 11);
-            c.text(row.name(), 19, y + 4, k.black(), MobileCanvas.SMALL);
-            // The value has what the label leaves of the row, so it is shortened rather than drawn under the label.
-            final float room = w - 9 - (19 + c.width(row.name(), MobileCanvas.SMALL) + 6);
-            c.text(c.fit(row.value(), room, MobileCanvas.SMALL), w - 9, y + 4, k.grey(), MobileCanvas.SMALL,
-                    Align.RIGHT, false);
-            c.glyph(MobileArt.CHEVRON, w - 6, y + 5, k.chevron(), 1);
-            if (n < rows.length - 1) {
-                c.rect(19, y + 14, w - 19, 1, k.rowLine());
-            }
-            if (row.tap() != null) {
-                c.press(0, y, w, 15, row.tap());
-            }
-            y += 15;
-        }
-        return y + 6;
-    }
-
     /* The status bar of the look's year across the top; returns where the page under it starts. */
     private float status(final MobileCanvas c, final MobileFrame f, final boolean dark) {
         final Colours k = COLOURS.get();
@@ -518,10 +497,6 @@ public final class QosLook implements IMobileLook {
 
     /* An icon on the home or the dock: its glyph, its name, what pressing it does, and whether it bears the badge. */
     private record Tile(String glyph, String name, MobileTap tap, boolean badged) {
-    }
-
-    /* A row of the settings: its icon, its name, its value, and what pressing it does. */
-    private record SettingRow(String glyph, String name, String value, @Nullable MobileTap tap) {
     }
 
     /** The qOS's colours, as the palette above names them. */

@@ -137,6 +137,8 @@ public final class ManualScreen extends Screen {
     private GuideBook foundBook;
     private String foundWords;
     private ItemStack hoveredItem = ItemStack.EMPTY;
+    /** Whether the item under the pointer is a recipe's catalyst, which its tooltip says it does not use up. */
+    private boolean hoveredCatalyst;
     private List<Component> hoveredWords = List.of();
     /* What a click opens a recipe viewer on, the pointer over a recipe of a page: what it makes, or its slot's item. */
     private ItemStack recipeUnder = ItemStack.EMPTY;
@@ -805,6 +807,7 @@ public final class ManualScreen extends Screen {
     public void renderBackground(final GuiGraphics g, final int mouseX, final int mouseY, final float partialTick) {
         super.renderBackground(g, mouseX, mouseY, partialTick);
         this.hoveredItem = ItemStack.EMPTY;
+        this.hoveredCatalyst = false;
         this.hoveredWords = List.of();
         this.recipeUnder = ItemStack.EMPTY;
         this.scenes.frame();
@@ -840,7 +843,11 @@ public final class ManualScreen extends Screen {
         }
         this.heard = this.spread;
         PointerShape.point(this.clickable(mouseX - this.left, mouseY - this.top));
-        if (!this.hoveredItem.isEmpty()) {
+        if (!this.hoveredItem.isEmpty() && this.hoveredCatalyst) {
+            final List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(this.minecraft, this.hoveredItem));
+            lines.add(ProcessingRecipeViews.catalyst());
+            g.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+        } else if (!this.hoveredItem.isEmpty()) {
             g.renderTooltip(this.font, this.hoveredItem, mouseX, mouseY);
         } else if (!this.hoveredWords.isEmpty()) {
             g.renderComponentTooltip(this.font, this.hoveredWords, mouseX, mouseY);
@@ -2502,8 +2509,13 @@ public final class ManualScreen extends Screen {
                 this.recipeUnder = view.outputs().getFirst();
             }
             int slotX = x;
-            for (final List<ItemStack> choices : line.inputs()) {
-                this.drawSlot(g, slotX, rowY, this.cycle(choices), chapter, mx, my);
+            final List<List<ItemStack>> inputs = line.inputs();
+            for (int k = 0; k < inputs.size(); k++) {
+                this.drawSlot(g, slotX, rowY, this.cycle(inputs.get(k)), chapter, mx, my);
+                // A mould or a die the recipe keeps says so under its name, as the recipe viewer's slot does.
+                if (line.catalyst(k) && mx >= slotX && mx < slotX + SLOT && my >= rowY && my < rowY + SLOT) {
+                    this.hoveredCatalyst = true;
+                }
                 slotX += SLOT + SLOT_GAP;
             }
             if (!line.last()) {

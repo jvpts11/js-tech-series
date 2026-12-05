@@ -45,6 +45,14 @@ final class MachineCrash {
         this.held = page.standsUntilRestarted();
     }
 
+    /** The page is gone: the player restarted the machine it stood on. */
+    void clear() {
+        this.page = null;
+        this.endsAt = 0L;
+        this.endsDark = false;
+        this.held = false;
+    }
+
     /** The page standing on the glass at {@code now}, or null when there is none or its time is up. */
     @Nullable
     CrashPage page(final long now) {

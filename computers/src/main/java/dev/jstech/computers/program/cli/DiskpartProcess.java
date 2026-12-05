@@ -89,6 +89,10 @@ final class DiskpartProcess extends DiskToolProcess {
             "There is no volume selected. Please select a volume and try again.");
     private static final TextKey PARTITION = TextKey.of("jsc.cli.diskpart.partition", "Partition");
     private static final TextKey HEALTHY = TextKey.of("jsc.cli.diskpart.healthy", "Healthy");
+    /* The kinds of a drive of removable media, padded as Partition is in the Type column. */
+    private static final TextKey CD_ROM = TextKey.of("jsc.cli.diskpart.cd_rom", "CD-ROM   ");
+    private static final TextKey DVD_ROM = TextKey.of("jsc.cli.diskpart.dvd_rom", "DVD-ROM  ");
+    private static final TextKey REMOVABLE = TextKey.of("jsc.cli.diskpart.removable", "Removable");
     private static final TextKey BOOT = TextKey.of("jsc.cli.diskpart.boot", "Boot");
     private static final TextKey DETAIL_ID = TextKey.of("jsc.cli.diskpart.detail_id", "Disk ID: %s");
     private static final TextKey DETAIL_TYPE = TextKey.of("jsc.cli.diskpart.detail_type", "Type   : %s");
@@ -154,7 +158,9 @@ final class DiskpartProcess extends DiskToolProcess {
         final DiskReport report = this.report();
         // Every volume on every disk, as DiskPart lists them with no disk selected.
         if (words.length > 1 && words[1].startsWith("vol")) {
-            this.volumeTable(volumes(report), out);
+            final List<Volume> volumes = volumes(report);
+            this.volumeTable(volumes, out);
+            this.mediaRows(volumes.size(), out);
             return;
         }
         if (words.length > 1 && words[1].startsWith("disk")) {
@@ -411,6 +417,36 @@ final class DiskpartProcess extends DiskToolProcess {
                     .add(HEALTHY.text(), CliStyle.PLAIN)
                     .plain("  ")
                     .add(info, CliStyle.PLAIN)
+                    .done());
+        }
+    }
+
+    /*
+     * The machine's discs and sticks after the disks' volumes, numbered on from them, as DiskPart lists a CD-ROM: its
+     * letter, its file system and kind, and its size. They are listed, not selected: DiskPart edits only disks.
+     */
+    private void mediaRows(final int first, @Nullable final ITtySink out) {
+        int number = first;
+        for (final ICliComputer.MountInfo mount : this.computer.mounts()) {
+            final Text kind = switch (mount.type()) {
+                case "iso9660" -> CD_ROM.text();
+                case "udf" -> DVD_ROM.text();
+                case "vfat" -> REMOVABLE.text();
+                default -> null;
+            };
+            if (kind == null || !mount.ready()) {
+                continue;
+            }
+            final String fs = switch (mount.type()) {
+                case "iso9660" -> "CDFS";
+                case "udf" -> "UDF";
+                default -> "FAT32";
+            };
+            say(out, CliLine.build().plain(String.format(Locale.ROOT, "  Volume %-3d  %-3s  %-11s  %-5s  ",
+                            number++, mount.drive(), "", fs))
+                    .add(kind, CliStyle.PLAIN)
+                    .plain(String.format(Locale.ROOT, "  %7s  ", size(mount.capacityMb())))
+                    .add(HEALTHY.text(), CliStyle.PLAIN)
                     .done());
         }
     }

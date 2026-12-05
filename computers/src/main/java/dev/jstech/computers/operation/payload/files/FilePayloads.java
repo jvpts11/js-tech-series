@@ -204,9 +204,12 @@ public final class FilePayloads {
             final OsDef os = computer.installedOs();
             final TextKey unnamed = os != null && os.platform() == Platform.QUINCE ? DiskFilesPayload.QUINCE_DISK
                     : DiskFilesPayload.LOCAL_DISK;
+            // Frames 95 calls a disk nobody named by its letter alone, (C:), as the real one did.
+            final boolean bare = os != null && os.platform() == Platform.FRAMES && os.familyRank() == 1;
             final long[] figures = figuresOf(computer.systemDisk());
-            volumes.add(new DiskFilesPayload.WireVolume("", VolumeLabel.of(computer.systemDisk(), unnamed.text()),
-                    "C", figures[0], figures[1], DiskFilesPayload.WireVolume.SYSTEM));
+            volumes.add(new DiskFilesPayload.WireVolume("", VolumeLabel.of(computer.systemDisk(),
+                    bare ? Text.EMPTY : unnamed.text()), "C", figures[0], figures[1],
+                    DiskFilesPayload.WireVolume.SYSTEM));
             taken.add('C');
         }
         /*
@@ -242,6 +245,9 @@ public final class FilePayloads {
             taken.add(next);
             final ItemStack medium = drive.medium();
             if (medium.isEmpty()) {
+                // A drive with nothing in it is still listed, by what it is and with no size (WireVolume.noMedium).
+                volumes.add(new DiskFilesPayload.WireVolume(drive.volume().key(), drive.type().driveName(), letter,
+                        0L, 0L, drive.type().serializedName()));
                 continue;
             }
             /*

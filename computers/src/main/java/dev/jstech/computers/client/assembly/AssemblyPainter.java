@@ -288,6 +288,24 @@ public final class AssemblyPainter {
     }
 
     /**
+     * A notice under the readouts: a readout whose label has a lamp before it in the notice's colour, so a line that
+     * warns reads apart from the readings above it.
+     */
+    public static void drawNotice(final GuiGraphics g, final Font font, final int left, final int top,
+                                  final Box box, final String label, final String value, final int colour) {
+        final int x = left + box.x();
+        final int y = top + box.y();
+        JsTechTheme.panel(g, x, y, box.w(), box.h());
+        g.fill(x + 3, y + 3, x + 5, y + 5, colour);
+        JsTechTheme.textS(g, font, label, x + 7, y + 2, JsTechTheme.dim());
+        if (font.width(value) <= box.w() - 6) {
+            JsTechTheme.textRight(g, font, value, x + box.w() - 3, y + 9, colour);
+        } else {
+            JsTechTheme.textSRight(g, font, value, x + box.w() - 3, y + 10, colour);
+        }
+    }
+
+    /**
      * A small gauge beside a readout's label, in what is left of its top row: its track, filled to {@code fraction} in
      * {@code colour}, and a mark at each of {@code marks}.
      */

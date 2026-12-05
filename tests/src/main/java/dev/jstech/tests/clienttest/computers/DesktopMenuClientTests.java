@@ -210,13 +210,17 @@ public final class DesktopMenuClientTests {
                 .thenScreenshot(2, "desktop-50-explorer");
     }
 
-    /** The headings' edges can be dragged: the Type column pulled to the left grows wider. */
+    /**
+     * The headings' edges can be dragged: the Type column pulled to the left grows wider. Frames XP opens a folder in
+     * Tiles, which has no headings, so the folder is put in Details first.
+     */
     @ClientTest(timeoutTicks = 2400)
     public static void explorer_columnsAreResizedByDraggingTheirEdges(final ClientTestContext ctx) {
         final int[] before = new int[1];
         atTheDesktop(ctx, FRAMES_XP, 0)
                 .then(SETTLE, () -> DesktopScreen.requestOpenFiles(""))
                 .thenWaitUntil(() -> files(ctx) != null, SCREEN_WAIT, "the explorer to open")
+                .then(SETTLE, () -> files(ctx).showDetails())
                 .then(SETTLE, () -> {
                     before[0] = files(ctx).typeColumnWidth();
                     final int[] edge = files(ctx).columnEdgePoint(1);

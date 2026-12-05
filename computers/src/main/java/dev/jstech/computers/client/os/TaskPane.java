@@ -57,7 +57,7 @@ final class TaskPane {
         hits.clear();
         final Colours c = PALETTE.get();
         g.fillGradient(x, y, x + w, y + h, c.top(), c.bottom());
-        g.enableScissor(x, y, x + w, y + h);
+        Draw.pushScissor(g, x, y, x + w, y + h);
         int by = y + PAD;
         final int bx = x + PAD;
         final int bw = w - PAD * 2;
@@ -96,7 +96,7 @@ final class TaskPane {
             }
             by += bodyH + PAD;
         }
-        g.disableScissor();
+        Draw.popScissor(g);
     }
 
     /** Runs the link under the point; false when there is none. */

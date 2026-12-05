@@ -143,6 +143,11 @@ final class VirtualStudioBuild {
 
     /** Builds every project that makes a listing, in the order the solution lists them. */
     void buildSolution() {
+        /*
+         * What is open and changed is saved first, as Visual Studio saves before it builds: the build reads the files
+         * off the disk, and the saves reach the machine before the reads do.
+         */
+        this.workspace.saveAll();
         if (this.loader.solution() == null) {
             buildOpenFile();
             return;
@@ -161,6 +166,7 @@ final class VirtualStudioBuild {
     }
 
     void buildProject(final String name) {
+        this.workspace.saveAll();
         clearResults();
         print(VirtualStudioTexts.BUILD_STARTED.with(name));
         this.buildQueue.clear();
@@ -434,7 +440,8 @@ final class VirtualStudioBuild {
                 return;
             }
             final int lines = result.binary().split("\n", -1).length;
-            print(VirtualStudioTexts.BUILT_LISTING.with(what, outputPath, lines));
+            // Said as Frames says a path, its drive first and its folders apart with backslashes.
+            print(VirtualStudioTexts.BUILT_LISTING.with(what, "C:\\" + outputPath.replace('/', '\\'), lines));
             print(VirtualStudioTexts.BUILD_SUCCEEDED_NAMED.with(what), Tone.SUCCEEDED);
             FilesApps.diskChanged();
             this.workspace.say(GameText.resolve(VirtualStudioTexts.BUILD_SUCCEEDED));

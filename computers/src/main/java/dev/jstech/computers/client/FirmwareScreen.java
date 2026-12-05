@@ -421,6 +421,11 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
             return;
         }
         if (!e.bootable()) {
+            // A medium the machine cannot start says why, as the install button says it for the same medium.
+            if (e.kind() == FirmwareStatePayload.KIND_MEDIA) {
+                notice(e.installMode() < 0 ? NO_INSTALLER_ON_MEDIUM.text()
+                        : NEEDS_HARDWARE.with(systemNameOf(e), e.note()));
+            }
             return;
         }
         /*

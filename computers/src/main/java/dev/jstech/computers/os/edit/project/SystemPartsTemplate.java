@@ -44,13 +44,19 @@ public final class SystemPartsTemplate {
             void kmain(void) {
                 printk("%s kernel 1.0\\n");
                 mm_init();
+                boot_progress(15);
                 irq_install(IRQ_TIMER, timer_irq);
                 sched_init();
+                boot_progress(30);
                 screen_init();
                 kbd_init();
+                boot_progress(50);
                 disk_init();
+                boot_progress(70);
                 net_init();
+                boot_progress(85);
                 init();
+                boot_progress(100);
             }
 
             /* The timer's interrupt, at the end of every slice: the scheduler chooses the next task. */

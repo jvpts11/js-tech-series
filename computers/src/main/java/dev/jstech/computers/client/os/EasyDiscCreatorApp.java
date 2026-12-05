@@ -190,7 +190,12 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
             app.chooseFirst(payload.places());
         }
         if (!payload.answer().isEmpty()) {
-            EasyDiscCreatorPrompt.open(app, payload.answer(), false, ItemStack.EMPTY);
+            // A disc burned is told with the information mark; the error mark is for a refusal.
+            if (payload.done()) {
+                EasyDiscCreatorPrompt.tell(app, payload.answer());
+            } else {
+                EasyDiscCreatorPrompt.open(app, payload.answer(), false, ItemStack.EMPTY);
+            }
             /*
              * A refused OK (no blank in the drive yet) leaves the copy waiting on the same question, so it is put again
              * once the refusal is closed: forgetting it was asked is what lets the next look ask it.
@@ -293,6 +298,12 @@ public final class EasyDiscCreatorApp implements IDesktopApp {
         burn.setVisible(!copying);
         burn.setBounds(right - 4 * BUTTON_W - 2 * BUTTON_GAP, by, 2 * BUTTON_W, BUTTON_H);
         burn.setEnabled(target != 0L);
+        // A greyed Burn says what it waits for, beside the keys: the drive the image is recorded to.
+        final int burnX = right - 4 * BUTTON_W - 2 * BUTTON_GAP;
+        if (!copying && target == 0L && burnX - 6 > x + PAGE_X) {
+            Texts.small(g, font, Texts.clip(font, GameText.resolve(EasyDiscCreatorTexts.PICK_RECORD_TO),
+                    Texts.smallFits(burnX - 6 - (x + PAGE_X))), x + PAGE_X, by + 4, skin.dim());
+        }
         root.render(g, new UiContext(skin, font, mouseX, mouseY, partialTick));
         if (listOpen != NO_LIST) {
             drawList(g, font, x, y, width, mouseX, mouseY);

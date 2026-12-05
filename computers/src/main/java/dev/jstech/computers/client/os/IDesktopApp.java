@@ -104,6 +104,15 @@ public interface IDesktopApp {
     }
 
     /**
+     * The icon the title bar wears for where the program stands now, before the program's own: an explorer showing
+     * This PC wears This PC's, as File Explorer does. Null, the default, leaves the program's icon.
+     */
+    @Nullable
+    default ResourceLocation placeIconId() {
+        return null;
+    }
+
+    /**
      * Asks the app to open a file, which is what happens when one is double-clicked or picked with
      * "Open with". An app that opens no files ignores it, which is why it does nothing by default.
      *
@@ -228,6 +237,14 @@ public interface IDesktopApp {
      */
     default void renderModal(GuiGraphics graphics, Font font, int x, int y, int width, int height,
                              int mouseX, int mouseY) {
+    }
+
+    /**
+     * Draws what the program has open over its window, a menu or a list dropped down, in a late pass with no clip:
+     * a menu opened near the window's edge runs past it, as one does on a desktop, instead of being cut at the frame.
+     * Called for the window in front, in the same absolute pixels {@link #renderContent} drew in.
+     */
+    default void renderPopups(GuiGraphics graphics, Font font, int mouseX, int mouseY, float partialTick) {
     }
 
     /** Handles a mouse-wheel scroll over this app's window ({@code delta} &gt; 0 is up); true if consumed. */

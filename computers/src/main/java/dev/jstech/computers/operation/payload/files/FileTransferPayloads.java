@@ -270,7 +270,7 @@ public final class FileTransferPayloads {
         }
         final long free = dstMedia ? mediaFreeWeight(dstVol) : computer.systemDiskFreeWeight();
         if (DiskFilesystem.write(dstVol, destPath, FileType.ofPath(name), read.get(), free,
-                kindOf(computer, destDir), level.getGameTime()) != DiskFilesystem.WriteResult.OK) {
+                kindOf(computer, destDir), level.getDayTime()) != DiskFilesystem.WriteResult.OK) {
             return null;
         }
         if (dstMedia) {
@@ -322,7 +322,7 @@ public final class FileTransferPayloads {
             }
             final long free = dstMedia ? mediaFreeWeight(dstVol) : computer.systemDiskFreeWeight();
             if (DiskFilesystem.write(dstVol, joined(to, file.path().substring(file.path().lastIndexOf('/') + 1)),
-                    file.type(), content.get(), free, dstKind, level.getGameTime()) != DiskFilesystem.WriteResult.OK) {
+                    file.type(), content.get(), free, dstKind, level.getDayTime()) != DiskFilesystem.WriteResult.OK) {
                 return false;
             }
         }
@@ -497,7 +497,7 @@ public final class FileTransferPayloads {
             }
             final long free = destDir.startsWith("media:") ? mediaFreeWeight(volume) : computer.systemDiskFreeWeight();
             DiskFilesystem.write(volume, path, FileType.ofPath(path), content, free, kindOf(computer, destDir),
-                    level.getGameTime());
+                    level.getDayTime());
             saved(level, computer, destDir);
         }
     }

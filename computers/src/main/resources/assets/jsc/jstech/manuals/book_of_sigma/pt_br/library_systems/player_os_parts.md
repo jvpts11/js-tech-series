@@ -48,6 +48,7 @@ Table: As chamadas da biblioteca do kernel no Sigma#
 | `task_count`, `task_pid` | `Hardware.TaskCount`, `Hardware.TaskPid` |
 | `spawn`, `focus` | `Hardware.Spawn`, `Hardware.Focus` |
 | `sys` | `Hardware.Syscall` |
+| `boot_progress`, quanto o kernel já subiu, que a barra da página de inicialização mostra | `Hardware.BootProgress` |
 | `boot_done`, chamado sozinho assim que kmain retorna | `Hardware.BootDone` |
 
 ## Como a máquina o roda
@@ -74,7 +75,7 @@ void kbd_init(void) {
 
 ## Compilando
 
-O sigma build --os com a pasta do sistema o compila parte por parte, e diz cada parte em uma linha. Ele cobra do kernel o que uma máquina precisa antes de inicializar um: kmain, um gerenciador de memória chamado mm_init, um escalonador chamado schedule, handlers para as interrupções do timer e do teclado, e syscall. Uma chamada de sistema que a sua tabela deixa de fora é um aviso, já que um programa que a faz recebe ENOSYS. Depois a compilação grava boot.bin, kernel.img, as listagens do shell e do setup, e a imagem e os arquivos de instalação do sistema, como a compilação de qualquer sistema faz ([](jsc:system_os_library)).
+O sigma build --os com a pasta do sistema o compila parte por parte, e diz cada parte em uma linha. Ele cobra do kernel o que uma máquina precisa antes de inicializar um: kmain, um gerenciador de memória chamado mm_init, um escalonador chamado schedule, handlers para as interrupções do timer e do teclado, e syscall. Uma chamada de sistema que a sua tabela deixa de fora é um aviso, já que um programa que a faz recebe ENOSYS. Depois a compilação grava boot.bin, kernel.img e as listagens do shell e do setup no obj da pasta, à parte dos códigos-fonte, e a imagem e os arquivos de instalação do sistema no out, como a compilação de qualquer sistema faz ([](jsc:system_os_library)). Instalado, o sistema tem o setor de boot e o kernel na própria raiz.
 
 > [!DEFINE] Interrupção
 > Uma chamada que a máquina faz ao kernel quando algo acontece, como uma fatia terminando ou uma tecla sendo pressionada.

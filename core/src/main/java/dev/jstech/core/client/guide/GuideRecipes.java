@@ -122,11 +122,15 @@ public final class GuideRecipes {
             for (final SizedIngredient input : processing.inputs()) {
                 inputs.add(Arrays.asList(input.getItems()));
             }
+            // What the machine needs in place but does not use up, a mould or a die, comes last in the row.
+            for (final SizedIngredient catalyst : processing.catalysts()) {
+                inputs.add(Arrays.asList(catalyst.getItems()));
+            }
             final Component energy = processing.energyPerTick() <= 0 ? Component.empty()
                     : GameText.component(processing.kind().energy().rate(processing.energyPerTick()));
-            return new View(inputs, List.copyOf(processing.outputs()), GameText.component(
-                    MachineTexts.RECIPE_TIME.with(ProcessingViewLayout.seconds(processing.ticks()))), energy,
-                    ProcessingRecipeViews.locked(processing), kind);
+            return new View(inputs, processing.catalysts().size(), List.copyOf(processing.outputs()),
+                    GameText.component(MachineTexts.RECIPE_TIME.with(ProcessingViewLayout.seconds(processing.ticks()))),
+                    energy, ProcessingRecipeViews.locked(processing), kind);
         }
         final List<List<ItemStack>> inputs = new ArrayList<>();
         for (final Ingredient ingredient : recipe.getIngredients()) {
@@ -139,7 +143,7 @@ public final class GuideRecipes {
                         ProcessingViewLayout.seconds(cooking.getCookingTime())))
                 : Component.empty();
         final boolean locked = recipe instanceof IKnowledgeGated gated && !KnowledgeGate.openHere(gated.knowledge());
-        return new View(inputs, List.of(recipe.getResultItem(registries)), time, Component.empty(), locked, kind);
+        return new View(inputs, 0, List.of(recipe.getResultItem(registries)), time, Component.empty(), locked, kind);
     }
 
     /*
@@ -195,20 +199,26 @@ public final class GuideRecipes {
         public List<List<ItemStack>> inputs() {
             return this.view.inputs().subList(this.from, this.to);
         }
+
+        /** Whether the row's input at {@code index}, counted in the row, is one the recipe does not use up. */
+        public boolean catalyst(final int index) {
+            return this.from + index >= this.view.inputs().size() - this.view.catalysts();
+        }
     }
 
     /**
      * One recipe as a row shows it.
      *
-     * @param inputs  each input's choices, the first one drawn and the others in turn
-     * @param outputs what it makes
-     * @param time    how long it takes, written over its arrow, or nothing
-     * @param energy  the energy it spends a tick, written under its arrow, or nothing
-     * @param locked  whether it needs knowledge the reader's team does not have: a padlock on its arrow
-     * @param kind    what works it, by name, or nothing
+     * @param inputs    each input's choices, the first one drawn and the others in turn; the catalysts come last
+     * @param catalysts how many of the inputs, at their end, the recipe needs in place and does not use up
+     * @param outputs   what it makes
+     * @param time      how long it takes, written over its arrow, or nothing
+     * @param energy    the energy it spends a tick, written under its arrow, or nothing
+     * @param locked    whether it needs knowledge the reader's team does not have: a padlock on its arrow
+     * @param kind      what works it, by name, or nothing
      */
-    public record View(List<List<ItemStack>> inputs, List<ItemStack> outputs, Component time, Component energy,
-                       boolean locked, Component kind) {
+    public record View(List<List<ItemStack>> inputs, int catalysts, List<ItemStack> outputs, Component time,
+                       Component energy, boolean locked, Component kind) {
 
         public View {
             inputs = inputs.stream().map(List::copyOf).toList();

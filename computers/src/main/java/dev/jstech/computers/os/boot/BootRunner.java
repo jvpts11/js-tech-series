@@ -402,6 +402,10 @@ public final class BootRunner {
         if (phases.bootUntimed()) {
             if (players) {
                 PlayerSystemBoot.start(machine);
+                // A system that could not start went down on its page, which stays in front of whoever watches.
+                if (phases.goingDown()) {
+                    return;
+                }
             }
             // Disks a sudden shutdown left unclean are checked first, as long as their file system takes.
             final DiskCheck check = DiskChecks.atBoot(machine);

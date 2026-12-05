@@ -184,7 +184,19 @@ final class VirtualStudioLoader {
         }
     }
 
+    /*
+     * The folder a project of the solution is in: the one its path in the solution names, the solution's own for a
+     * project placed beside it ("App.proj"), a folder of its name in the solution's ("App/App.proj") otherwise.
+     */
     String projectDir(final String name) {
+        if (this.solution != null) {
+            for (final String path : this.solution.projects()) {
+                if (SolutionFile.projectNameOf(path).equals(name)) {
+                    final int slash = path.lastIndexOf('/');
+                    return slash < 0 ? this.solutionDir : join(this.solutionDir, path.substring(0, slash));
+                }
+            }
+        }
         return join(this.solutionDir, name);
     }
 
@@ -276,7 +288,7 @@ final class VirtualStudioLoader {
         // Everything is read: the tree can be built, and the folders are asked for their outputs.
         this.workspace.setFolder(this.solutionDir);
         for (final String name : this.projects.keySet()) {
-            this.workspace.toggleFolder(join(join(this.solutionDir, name), "build"));
+            this.workspace.toggleFolder(join(projectDir(name), "build"));
         }
         this.onOpened.run();
         remember(this.solutionDir);

@@ -59,6 +59,9 @@ final class EasyDiscCreatorTexts {
     static final TextKey CLOSE = TextKey.of("jsc.edc.close", "Close");
     static final TextKey CANCEL = TextKey.of("jsc.edc.cancel", "Cancel");
     static final TextKey OK = TextKey.of("jsc.edc.ok", "OK");
+    /* Beside a greyed Burn: what it waits for. */
+    static final TextKey PICK_RECORD_TO = TextKey.of("jsc.edc.pick_record_to",
+            "Pick a drive in Record to, to burn an image.");
     static final TextKey COPYING = TextKey.of("jsc.edc.copying", "Copying %s (%s:) onto the blank %s in %s:");
     static final TextKey COPYING_VINYL = TextKey.of("jsc.edc.copying_vinyl", "Copying %s (%s:) onto a blank vinyl");
     static final TextKey THE_DISC = TextKey.of("jsc.edc.the_disc", "the disc");

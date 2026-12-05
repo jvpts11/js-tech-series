@@ -398,7 +398,7 @@ public abstract class AbstractMachineAssemblyScreen<T extends AbstractContainerM
         final Readout notice = shownFace() == Face.BOARD ? notice() : null;
         final Box below = geo.readout(geo.readouts());
         if (notice != null && below.y() + below.h() <= geo.inventoryY() - 2) {
-            AssemblyPainter.drawReadout(g, font, x, y, below, notice.label(), notice.value(), notice.colour());
+            AssemblyPainter.drawNotice(g, font, x, y, below, notice.label(), notice.value(), notice.colour());
         }
         drawOperations(g, geo, x, y);
         // The inventory, the service switches and the lamps.

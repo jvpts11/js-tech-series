@@ -218,7 +218,8 @@ public final class MobileDisplay {
                 stack.get(ComputingComponents.PORTABLE_LINK.get()), PortableClock.time(dayTime),
                 PortableClock.day(dayTime), owner, mouseX, mouseY, session == null ? null : session.balloon(),
                 session == null ? 0.0F : session.slide(), session == null ? MobileSession.ALL_TAB : session.tab(),
-                session == null ? 0 : session.scroll(), now, session);
+                session == null ? 0 : session.scroll(), now, session, view == null ? 0L : view.items(),
+                view == null ? 0L : view.pictures());
     }
 
     /* Where a battery was painted, in the screen's pixels: its corner, its size and its outline's thickness. */

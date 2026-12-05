@@ -8,6 +8,7 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.HardwareRegistry;
@@ -20,6 +21,7 @@ import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.PartitionEntry;
 import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
@@ -346,7 +348,7 @@ public final class FileService {
         // Free space available, crediting back the file being overwritten so a same-size rewrite fits.
         final long oldWeight = DiskFilesystem.weightOf(drive.disk(), real);
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(drive.disk(), real, type, content,
-                DriveTable.freeWeightOf(drive.disk()) + oldWeight, drive.kind(), this.level.getGameTime());
+                DriveTable.freeWeightOf(drive.disk()) + oldWeight, drive.kind(), this.level.getDayTime());
         return written(result, drive, path, type);
     }
 
@@ -373,7 +375,7 @@ public final class FileService {
             return ICliComputer.FsResult.fail(NOT_EDITABLE.with(path, type.extension()));
         }
         final DiskFilesystem.WriteResult result = DiskFilesystem.append(drive.disk(), r.path(), type, content,
-                DriveTable.freeWeightOf(drive.disk()), drive.kind(), this.level.getGameTime());
+                DriveTable.freeWeightOf(drive.disk()), drive.kind(), this.level.getDayTime());
         return written(result, drive, path, type);
     }
 
@@ -551,7 +553,7 @@ public final class FileService {
         }
         final FileType type = FileType.of(extensionOf(realDest));
         final DiskFilesystem.WriteResult wr = DiskFilesystem.write(d.drive().disk(), realDest, type, content.get(),
-                DriveTable.freeWeightOf(d.drive().disk()), d.drive().kind(), this.level.getGameTime());
+                DriveTable.freeWeightOf(d.drive().disk()), d.drive().kind(), this.level.getDayTime());
         return switch (wr) {
             case OK -> {
                 d.drive().commit().run();
@@ -640,7 +642,7 @@ public final class FileService {
         }
         final FileType type = FileType.of(extensionOf(destPath));
         final DiskFilesystem.WriteResult wr = DiskFilesystem.write(d.drive().disk(), destPath, type, content.get(),
-                DriveTable.freeWeightOf(d.drive().disk()), d.drive().kind(), this.level.getGameTime());
+                DriveTable.freeWeightOf(d.drive().disk()), d.drive().kind(), this.level.getDayTime());
         if (wr != DiskFilesystem.WriteResult.OK) {
             return writeFailure(wr, destDir, DESTINATION_READ_ONLY.with(destDir));
         }
@@ -767,25 +769,42 @@ public final class FileService {
     public List<ICliComputer.MountInfo> mounts() {
         final List<ICliComputer.MountInfo> out = new ArrayList<>();
         int index = 0;
+        int optical = 0;
         for (final DriveTable.Drive drive : DriveTable.of(this.machine, this.level).all()) {
             final ItemStack stack = drive.disk();
             final boolean ready = !stack.isEmpty();
             final long capacity;
             String type = "";
-            if (HardwareRegistry.disk(stack) instanceof DiskSpec) {
+            // What an item of it takes in bytes, by the era of the disk or of the medium's format.
+            long bytesPerItem = 0L;
+            if (HardwareRegistry.disk(stack) instanceof DiskSpec spec) {
                 capacity = DriveVolumes.usableCapacity(stack, DiskPartitions.capacityItems(stack))
                         * StorageKey.MB_EQ_PER_ITEM;
                 final FileSystemType fs = DiskPartitions.fileSystemOf(stack);
                 type = fs == null ? "" : fs.serializedName();
+                bytesPerItem = EraStorage.bytesPerItem(spec.era());
             } else if (stack.getItem() instanceof FormattedMediaItem mediaItem) {
                 capacity = mediaItem.capacityWeight();
                 type = mediaFileSystem(mediaItem.format());
+                bytesPerItem = EraStorage.bytesPerItem(mediaItem.era());
             } else {
                 capacity = 0L;
             }
-            final String device = drive.drive() == 'C' ? "sda1" : "sd" + (char) ('a' + index);
+            /*
+             * As lsblk names them: the root partition by its number on the first disk, a disc in an optical drive as
+             * sr0 and on, and any other drive by its place.
+             */
+            final String device;
+            if (drive.drive() == 'C') {
+                final PartitionEntry root = DiskPartitions.partitionOf(stack);
+                device = "sda" + (root == null ? 1 : Math.max(1, root.number()));
+            } else if (type.equals("iso9660") || type.equals("udf")) {
+                device = "sr" + optical++;
+            } else {
+                device = "sd" + (char) ('a' + index);
+            }
             out.add(new ICliComputer.MountInfo(drive.drive(), device, capacity,
-                    ready ? DriveTable.freeWeightOf(stack) : 0L, ready, type));
+                    ready ? DriveTable.freeWeightOf(stack) : 0L, ready, type, bytesPerItem));
             index++;
         }
         return out;

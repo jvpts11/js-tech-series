@@ -123,19 +123,41 @@ public final class DriveTable {
             }
         }
         // Then the removable drives at the letters left, in the order the machine keeps them.
+        final List<IMediaDrive> media = MachineMedia.of(computer, level).drives();
+        final List<Character> mediaLetters = mediaLetters(taken, media.size());
+        for (int i = 0; i < mediaLetters.size(); i++) {
+            final IMediaDrive drive = media.get(i);
+            table.add(new Drive(mediaLetters.get(i), drive.medium(), FilesystemKind.HIERARCHICAL, drive::commit));
+        }
+        table.sort(Comparator.comparing(Drive::drive));
+        return new DriveTable(table);
+    }
+
+    /**
+     * The letters the machine's removable drives go by, in the order the machine keeps its drives: the ones Explorer
+     * and the prompt show them at, so a program that names a drive names it as they do.
+     */
+    public static List<Character> mediaLetters(final IOsHost computer, final ServerLevel level) {
+        final Set<Character> taken = new HashSet<>(volumeLetters(computer).values());
+        taken.add('C');
+        return mediaLetters(taken, MachineMedia.of(computer, level).drives().size());
+    }
+
+    /* The letters left from D: after {@code taken}, one for each of {@code count} drives, as far as Z: goes. */
+    private static List<Character> mediaLetters(final Set<Character> taken, final int count) {
+        final List<Character> out = new ArrayList<>(count);
         char letter = 'D';
-        for (final IMediaDrive drive : MachineMedia.of(computer, level).drives()) {
+        for (int i = 0; i < count; i++) {
             while (letter <= 'Z' && taken.contains(letter)) {
                 letter++;
             }
             if (letter > 'Z') {
                 break;
             }
-            table.add(new Drive(letter, drive.medium(), FilesystemKind.HIERARCHICAL, drive::commit));
-            taken.add(letter);
+            out.add(letter);
+            letter++;
         }
-        table.sort(Comparator.comparing(Drive::drive));
-        return new DriveTable(table);
+        return out;
     }
 
     /**
@@ -274,6 +296,10 @@ public final class DriveTable {
             capacity = DriveVolumes.usableCapacity(stack, DiskPartitions.capacityItems(stack))
                     * StorageKey.MB_EQ_PER_ITEM;
         } else if (stack.getItem() instanceof FormattedMediaItem mediaItem) {
+            // A pressed disc is full: it holds what it was pressed with and takes nothing more.
+            if (!mediaItem.writable()) {
+                return 0L;
+            }
             capacity = mediaItem.capacityWeight();
         } else {
             return 0L;

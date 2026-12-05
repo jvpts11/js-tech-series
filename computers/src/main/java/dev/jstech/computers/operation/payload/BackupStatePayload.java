@@ -311,9 +311,10 @@ public record BackupStatePayload(Service service, List<Job> jobs, Form form, Lis
      * @param lastClock the world's clock its last backup was made at, or -1
      * @param lastPart  which part of its backup the last one on it is, from 1
      * @param lastParts how many parts that backup was written in, 1 for one on this tape alone
+     * @param lastJob   the job that wrote its last backup, empty for one made by hand
      */
     public record Tape(int slot, boolean present, String label, long usedMb, long lastClock, int lastPart,
-                       int lastParts) {
+                       int lastParts, String lastJob) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Tape> STREAM_CODEC = StreamCodec.of(
                 (buf, tape) -> {
@@ -324,9 +325,10 @@ public record BackupStatePayload(Service service, List<Job> jobs, Form form, Lis
                     buf.writeVarLong(tape.lastClock);
                     buf.writeVarInt(tape.lastPart);
                     buf.writeVarInt(tape.lastParts);
+                    buf.writeUtf(tape.lastJob, MOST_NAME);
                 },
                 buf -> new Tape(buf.readVarInt(), buf.readBoolean(), buf.readUtf(MOST_NAME), buf.readVarLong(),
-                        buf.readVarLong(), buf.readVarInt(), buf.readVarInt()));
+                        buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(MOST_NAME)));
     }
 
     /**

@@ -5,7 +5,7 @@ covers_family: jsc:ae2_and_refined_storage
 ---
 # AE2 e Refined Storage
 
-O Applied Energistics 2 e o Refined Storage têm as suas próprias redes de armazenamento. Um bloco de interface une uma delas à sua: a Interface Computacional ME para o AE2, e a Interface Computacional Refined para o Refined Storage. Cada uma só entra na aba criativa quando o mod dela está instalado, da era Vintage em diante.
+O Applied Energistics 2 e o Refined Storage têm as suas próprias redes de armazenamento. Um bloco de interface une uma delas à sua: a Interface Computacional ME para o AE2, e a Interface Computacional Refined para o Refined Storage. Cada uma só entra na aba criativa quando o mod dela está instalado, da era Vintage em diante. Você faz cada uma na Electronics Workbench Vintage ([](jsc:electronics_workbench)), com a interface do próprio mod (a ME Interface do AE2, a Interface do Refined Storage), uma chapa de aço, uma placa gravada e um chip controlador.
 
 ## Colocando uma
 

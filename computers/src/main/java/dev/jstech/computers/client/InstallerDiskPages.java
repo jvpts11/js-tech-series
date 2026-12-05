@@ -39,9 +39,8 @@ import org.jetbrains.annotations.Nullable;
 final class InstallerDiskPages {
 
     /* Where the columns of the table of Frames 7 to 11 start, in hundredths of its width. */
-    private static final int TABLE_SIZE_AT = 45;
-    private static final int TABLE_FREE_AT = 59;
-    private static final int TABLE_HOLDS_AT = 73;
+    /* The room between two of the table's columns. */
+    private static final int TABLE_GAP = 8;
     /* Frames XP's list: the letter, the partition and where its size ends, in hundredths of the box's width. */
     private static final int XP_LETTER_AT = 6;
     private static final int XP_NAME_AT = 13;
@@ -181,9 +180,18 @@ final class InstallerDiskPages {
         final int step = pen.row();
         final List<DiskChoices.Pick> picks = DiskChoices.picks(flow);
         final Map<Integer, String> letters = framesLetters(picks);
-        final int sizeAt = f.x() + f.w() * TABLE_SIZE_AT / 100;
-        final int freeAt = f.x() + f.w() * TABLE_FREE_AT / 100;
-        final int holdsAt = f.x() + f.w() * TABLE_HOLDS_AT / 100;
+        /*
+         * Setup gives sizes in whole megabytes, and a column is as wide as its widest figure, so a size is never cut:
+         * the names take what is left. A disk so big that megabytes would leave the names no room is given in
+         * gigabytes instead.
+         */
+        final boolean megabytes = columnsFit(pen, picks, letters, f.w(), true);
+        final int holdsW = holdsWidth(pen, picks);
+        final int freeW = sizeWidth(pen, picks, true, megabytes, of(InstallerScreenTexts.COLUMN_FREE));
+        final int sizeW = sizeWidth(pen, picks, false, megabytes, of(InstallerScreenTexts.COLUMN_SIZE));
+        final int holdsAt = f.x() + f.w() - holdsW;
+        final int freeAt = holdsAt - TABLE_GAP - freeW;
+        final int sizeAt = freeAt - TABLE_GAP - sizeW;
         int ty = f.y();
         pen.say(g, of(InstallerScreenTexts.COLUMN_DISK), f.x() + 4, ty, p.dim());
         pen.say(g, of(InstallerScreenTexts.COLUMN_SIZE), sizeAt, ty, p.dim());
@@ -206,12 +214,11 @@ final class InstallerDiskPages {
             final int ink = here ? p.selectText() : p.text();
             final DiskSpot spot = pick.spot();
             pen.say(g, pen.fit(tableName(pick, letters.getOrDefault(i, "")), sizeAt - f.x() - 8), f.x() + 4, ty, ink);
-            // Each cell is fitted to its column, so a big disk's sizes never run into the next.
-            pen.say(g, pen.fit(tableSize(spot.sizeMb()), freeAt - sizeAt - 4), sizeAt, ty, ink);
-            if (spot.isFree() || spot.holdsData() || spot.role() == PartitionRole.EFI) {
-                pen.say(g, pen.fit(tableSize(spot.freeMb()), holdsAt - freeAt - 4), freeAt, ty, ink);
+            pen.say(g, tableCell(spot.sizeMb(), megabytes), sizeAt, ty, ink);
+            if (showsFree(spot)) {
+                pen.say(g, tableCell(spot.freeMb(), megabytes), freeAt, ty, ink);
             }
-            pen.say(g, pen.fit(tableHolds(spot), f.x() + f.w() - holdsAt), holdsAt, ty, ink);
+            pen.say(g, tableHolds(spot), holdsAt, ty, ink);
             rowMap.add(i);
             ty += step;
         }
@@ -442,6 +449,51 @@ final class InstallerDiskPages {
     }
 
     /** A size as the table of Frames 7 to 11 writes it: megabytes, whole gigabytes, or gigabytes to a tenth. */
+    /* A size in the table: whole megabytes as Setup gives them, or gigabytes when megabytes do not fit. */
+    static String tableCell(final long mb, final boolean megabytes) {
+        return megabytes ? mb + " MB" : tableSize(mb);
+    }
+
+    /* Whether a row shows what is free on it: free space, a partition holding files, and the system partition. */
+    private static boolean showsFree(final DiskSpot spot) {
+        return spot.isFree() || spot.holdsData() || spot.role() == PartitionRole.EFI;
+    }
+
+    /* The width of the Size column, or the Free one, with {@code heading} over it: its widest figure. */
+    private static int sizeWidth(final IInstallerPen pen, final List<DiskChoices.Pick> picks, final boolean free,
+                                 final boolean megabytes, final String heading) {
+        int widest = pen.width(heading);
+        for (final DiskChoices.Pick pick : picks) {
+            final DiskSpot spot = pick.spot();
+            if (!free || showsFree(spot)) {
+                widest = Math.max(widest, pen.width(tableCell(free ? spot.freeMb() : spot.sizeMb(), megabytes)));
+            }
+        }
+        return widest;
+    }
+
+    /* The width of the Holds column: its widest word. */
+    private static int holdsWidth(final IInstallerPen pen, final List<DiskChoices.Pick> picks) {
+        int widest = pen.width(of(InstallerScreenTexts.COLUMN_HOLDS));
+        for (final DiskChoices.Pick pick : picks) {
+            widest = Math.max(widest, pen.width(tableHolds(pick.spot())));
+        }
+        return widest;
+    }
+
+    /* Whether every row's name fits beside the size columns when the sizes are given in megabytes. */
+    private static boolean columnsFit(final IInstallerPen pen, final List<DiskChoices.Pick> picks,
+                                      final Map<Integer, String> letters, final int width, final boolean megabytes) {
+        int names = pen.width(of(InstallerScreenTexts.COLUMN_DISK));
+        for (int i = 0; i < picks.size(); i++) {
+            names = Math.max(names, pen.width(tableName(picks.get(i), letters.getOrDefault(i, ""))));
+        }
+        final int figures = sizeWidth(pen, picks, false, megabytes, of(InstallerScreenTexts.COLUMN_SIZE))
+                + sizeWidth(pen, picks, true, megabytes, of(InstallerScreenTexts.COLUMN_FREE))
+                + holdsWidth(pen, picks) + TABLE_GAP * 2;
+        return names + 12 + figures <= width;
+    }
+
     static String tableSize(final long mb) {
         if (mb < MB_PER_GB) {
             return mb + " MB";
@@ -758,10 +810,14 @@ final class InstallerDiskPages {
      */
     record Sizing(int slot, long startMb, long mostMb, String typed) {
 
-        /** The size the field opens with: all the free space, as Setup offers it. */
+        /*
+         * The size the field opens with: half the free space, so a partition made without a second look still leaves
+         * room for another beside it; a free space too small to halve opens with all of it.
+         */
         static Sizing of(final DiskChoices.Pick pick) {
-            return new Sizing(pick.disk().slot(), pick.spot().startMb(), pick.spot().sizeMb(),
-                    Long.toString(pick.spot().sizeMb()));
+            final long free = pick.spot().sizeMb();
+            return new Sizing(pick.disk().slot(), pick.spot().startMb(), free,
+                    Long.toString(free >= 2L ? free / 2L : free));
         }
 
         /** The megabytes typed, kept between one and the most there is room for; 0 when nothing is typed. */

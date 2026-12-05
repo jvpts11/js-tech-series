@@ -47,6 +47,8 @@ public final class ListView<T> extends UiComponent {
 
     /* The rows a turn of the wheel moves the list by, as a desktop's lists go. */
     private static final int ROWS_PER_NOTCH = 3;
+    /** How wide the thumb of a list with more rows than it shows is. */
+    private static final int THUMB_W = 2;
 
     public ListView(final Supplier<List<T>> items, final int rowHeight, final IRowRenderer<T> renderer) {
         this.items = items;
@@ -150,6 +152,18 @@ public final class ListView<T> extends UiComponent {
             final int ry = y() + paddingY + i * rowHeight;
             final boolean hovered = enabled() && ctx.over(rx, ry, rw, rowHeight);
             renderer.render(g, ctx, list.get(index), index, rx, ry, rw, rowHeight, hovered, index == selected);
+        }
+        /*
+         * A list with more rows than it shows says so with a thumb at its right edge, its length the share shown and
+         * its place where the rows shown are: rows past the end, a pane's last places, would otherwise not be known to
+         * be there at all.
+         */
+        if (list.size() > visible && visible > 0) {
+            final int trackH = visible * rowHeight;
+            final int thumbH = Math.max(4, trackH * visible / list.size());
+            final int maxScroll = Math.max(1, list.size() - visible);
+            final int thumbY = y() + paddingY + (trackH - thumbH) * Math.min(scroll, maxScroll) / maxScroll;
+            ctx.skin().scrollThumb(g, x() + width() - THUMB_W - 1, thumbY, THUMB_W, thumbH);
         }
     }
 

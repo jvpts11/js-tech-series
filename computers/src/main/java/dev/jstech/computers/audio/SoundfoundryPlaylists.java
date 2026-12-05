@@ -108,7 +108,7 @@ public final class SoundfoundryPlaylists {
         }
         final String path = pathOf(computer, name);
         final boolean written = DiskFilesystem.write(disk, path, FileType.of("m3u"), contentOf(lines),
-                computer.systemDiskFreeWeight() + DiskFilesystem.weightOf(disk, path), kind, level.getGameTime())
+                computer.systemDiskFreeWeight() + DiskFilesystem.weightOf(disk, path), kind, level.getDayTime())
                 == DiskFilesystem.WriteResult.OK;
         if (written) {
             computer.setChanged();

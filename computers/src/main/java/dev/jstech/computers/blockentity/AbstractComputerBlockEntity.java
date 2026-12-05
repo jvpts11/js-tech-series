@@ -879,6 +879,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             setNeedsPost(true);
             return;
         }
+        // A system that went down waits on its page: restarting is what lets the page go and starts the self-test.
+        if (kernel.letGo(server.getGameTime())) {
+            return;
+        }
         final int ticks = showShutdown(true);
         if (ticks <= 0) {
             setNeedsPost(true);

@@ -148,14 +148,14 @@ public final class PortsService {
         long free = DriveTable.freeWeightOf(disk);
         for (final Map.Entry<String, String> file : files.entrySet()) {
             final DiskFilesystem.WriteResult written = DiskFilesystem.write(disk, file.getKey(), FileType.OTHER,
-                    file.getValue(), free, kind, level.getGameTime());
+                    file.getValue(), free, kind, level.getDayTime());
             if (written != DiskFilesystem.WriteResult.OK) {
                 return;
             }
             free -= weight(file.getValue(), disk);
         }
         final String tag = snapshotTag(WorldStamp.of(level.getDayTime()).day(), ports.size());
-        DiskFilesystem.write(disk, PortsTree.SNAPSHOT_TAG, FileType.OTHER, tag, free, kind, level.getGameTime());
+        DiskFilesystem.write(disk, PortsTree.SNAPSHOT_TAG, FileType.OTHER, tag, free, kind, level.getDayTime());
     }
 
     /**
@@ -391,7 +391,7 @@ public final class PortsService {
         final DriveTable.Drive system = this.systemDrive();
         if (system != null) {
             DiskFilesystem.write(system.disk(), PortsTree.buildCookie(port), FileType.OTHER, "",
-                    DriveTable.freeWeightOf(system.disk()), system.kind(), this.level.getGameTime());
+                    DriveTable.freeWeightOf(system.disk()), system.kind(), this.level.getDayTime());
             system.commit().run();
         }
     }
@@ -424,7 +424,7 @@ public final class PortsService {
         final ItemStack disk = system.disk();
         final long had = DiskFilesystem.read(disk, PortsTree.SNAPSHOT_TAG).map(text -> weight(text, disk)).orElse(0L);
         DiskFilesystem.write(disk, PortsTree.SNAPSHOT_TAG, FileType.OTHER, tag, DriveTable.freeWeightOf(disk) + had,
-                system.kind(), this.level.getGameTime());
+                system.kind(), this.level.getDayTime());
         system.commit().run();
     }
 
@@ -449,7 +449,7 @@ public final class PortsService {
         for (final Map.Entry<String, String> file : files.entrySet()) {
             final long had = DiskFilesystem.read(disk, file.getKey()).map(text -> weight(text, disk)).orElse(0L);
             final DiskFilesystem.WriteResult written = DiskFilesystem.write(disk, file.getKey(), FileType.OTHER,
-                    file.getValue(), free + had, system.kind(), this.level.getGameTime());
+                    file.getValue(), free + had, system.kind(), this.level.getDayTime());
             if (written != DiskFilesystem.WriteResult.OK) {
                 system.commit().run();
                 return PortsVoices.noSpace();

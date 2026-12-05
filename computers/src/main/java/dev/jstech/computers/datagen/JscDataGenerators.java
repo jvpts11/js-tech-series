@@ -12,6 +12,7 @@ import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachines;
 import dev.jstech.computers.datagen.advancement.JscAdvancementTabs;
 import dev.jstech.computers.datagen.recipe.ComputersRecipes;
+import dev.jstech.computers.datagen.recipe.IntegrationPartTags;
 import dev.jstech.computers.os.OsBootstrap;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.ProgramSpec;
@@ -49,6 +50,7 @@ public final class JscDataGenerators {
         data.server(new ConditionalAdvancementProvider(data.output(), data.lookup(), JscAdvancementTabs::all));
         data.server(new ComputersRecipes(data.output(), data.lookup()));
         data.server(new JobSiteTagsProvider(data.output(), data.lookup(), data.existingFiles()));
+        data.server(new IntegrationPartTags(data.output(), data.lookup(), data.existingFiles()));
         data.alsoLoot(AbandonedLootTables::new, LootContextParamSets.CHEST);
         data.check();
     }

@@ -161,7 +161,7 @@ public final class MusicImports implements IMediaUploadHandler {
             return new Kept(MediaReceipt.refused(NOT_WRITTEN.with(name, dir)), "");
         }
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, path, type, content,
-                computer.systemDiskFreeWeight() + handedBack, kind, level.getGameTime());
+                computer.systemDiskFreeWeight() + handedBack, kind, level.getDayTime());
         if (result == DiskFilesystem.WriteResult.OK) {
             MediaStore.current().ifPresent(store -> store.used(media));
         }

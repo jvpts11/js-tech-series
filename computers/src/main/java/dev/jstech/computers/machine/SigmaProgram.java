@@ -219,6 +219,11 @@ final class SigmaProgram implements IMachineRuntime {
     }
 
     @Override
+    public void offerShownInput(final String line) {
+        this.process.offerShownInput(line);
+    }
+
+    @Override
     public boolean waitingForInput() {
         return this.process.waitingForInput();
     }

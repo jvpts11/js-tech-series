@@ -46,4 +46,18 @@ class CliTokenizerTest {
         assertTrue(CliTokenizer.tokenize("").isEmpty());
         assertTrue(CliTokenizer.tokenize(null).isEmpty());
     }
+
+    @Test
+    void tokenize_arrowAgainstAWordStartsItsOwnToken() {
+        assertEquals(List.of("echo", "test", ">C:\\t1.txt"), CliTokenizer.tokenize("echo test>C:\\t1.txt"));
+        assertEquals(List.of("echo", "test", ">", "C:\\t1.txt"), CliTokenizer.tokenize("echo test> C:\\t1.txt"));
+        assertEquals(List.of("echo", "more", ">>log.txt"), CliTokenizer.tokenize("echo more>>log.txt"));
+    }
+
+    @Test
+    void tokenize_pipeStandsAloneAndDescriptorKeepsItsArrow() {
+        assertEquals(List.of("dir", "|", "more"), CliTokenizer.tokenize("dir|more"));
+        assertEquals(List.of("make", "2>&1"), CliTokenizer.tokenize("make 2>&1"));
+        assertEquals(List.of("echo", "a>b"), CliTokenizer.tokenize("echo \"a>b\""));
+    }
 }

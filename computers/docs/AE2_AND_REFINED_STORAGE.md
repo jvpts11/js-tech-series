@@ -4,6 +4,8 @@
 keep their own storage networks. J's Computers joins one of them to its own network with an interface block: the
 **ME Computational Interface** for AE2 and the **Refined Computational Interface** for Refined Storage. Each is shown in
 the creative tab and made only when its mod is installed, from the Vintage era on; without it nothing here is there.
+Each is made at the Vintage Electronics Workbench from its mod's own interface (AE2's ME Interface, Refined Storage's
+Interface), a steel plate, an etched board and a controller chip.
 
 ## Placing one
 

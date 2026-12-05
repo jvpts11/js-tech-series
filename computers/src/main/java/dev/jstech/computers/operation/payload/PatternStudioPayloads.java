@@ -437,7 +437,7 @@ public final class PatternStudioPayloads {
         }
         final String path = DiskFilesystem.uniquePath(disk, base, ".craft", content.get());
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, path, FileType.CRAFT, content.get(),
-                host.systemDiskFreeWeight(), fs, level.getGameTime());
+                host.systemDiskFreeWeight(), fs, level.getDayTime());
         if (result != DiskFilesystem.WriteResult.OK) {
             // The filesystem's own word for what went wrong, as it names it.
             return SAVE_FAILED.with(result.name().toLowerCase(Locale.ROOT).replace('_', ' '));

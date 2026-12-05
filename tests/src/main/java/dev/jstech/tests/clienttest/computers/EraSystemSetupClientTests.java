@@ -358,7 +358,8 @@ public final class EraSystemSetupClientTests {
                     final List<BootMenu.Entry> entries = menu.entries();
                     for (int i = 0; i < entries.size(); i++) {
                         if (system.toString().equals(entries.get(i).osId())) {
-                            presses.set((i - menu.defaultIndex() + entries.size()) % entries.size());
+                            // The list stops at its ends, as GRUB's does: an entry above the cursor is reached up.
+                            presses.set(i - menu.defaultIndex());
                             return;
                         }
                     }
@@ -369,8 +370,9 @@ public final class EraSystemSetupClientTests {
                 .thenAwaitScreen(BootMenuScreen.class, BOOT_WAIT)
                 .thenScreenshot(SETTLE, shot(kit, "boot-manager"))
                 .then(SETTLE, () -> {
-                    for (int i = 0; i < presses.get(); i++) {
-                        ctx.key(GLFW.GLFW_KEY_DOWN);
+                    final int key = presses.get() < 0 ? GLFW.GLFW_KEY_UP : GLFW.GLFW_KEY_DOWN;
+                    for (int i = 0; i < Math.abs(presses.get()); i++) {
+                        ctx.key(key);
                     }
                 })
                 .then(SETTLE, () -> ctx.key(GLFW.GLFW_KEY_ENTER))

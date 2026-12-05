@@ -31,6 +31,8 @@ final class EasyDiscCreatorPrompt implements IDesktopApp {
 
     private final EasyDiscCreatorApp owner;
     private final boolean asking;
+    /** Whether the box tells of something done, a disc burned, which shows the information mark and not the error. */
+    private final boolean told;
     private final ItemStack picture;
     private final List<String> lines;
     private final Panel root = new Panel();
@@ -56,9 +58,10 @@ final class EasyDiscCreatorPrompt implements IDesktopApp {
     private static EasyDiscCreatorPrompt showing;
 
     private EasyDiscCreatorPrompt(final EasyDiscCreatorApp owner, final Text message, final boolean asking,
-                                  final ItemStack picture) {
+                                  final boolean told, final ItemStack picture) {
         this.owner = owner;
         this.asking = asking;
+        this.told = told;
         this.picture = picture;
         this.lines = Minecraft.getInstance().font.getSplitter().splitLines(GameText.resolve(message),
                 WIDTH - TEXT_X - MARGIN, Style.EMPTY).stream().map(FormattedText::getString).toList();
@@ -73,7 +76,13 @@ final class EasyDiscCreatorPrompt implements IDesktopApp {
      */
     static void open(final EasyDiscCreatorApp owner, final Text message, final boolean asking,
                      final ItemStack picture) {
-        showing = new EasyDiscCreatorPrompt(owner, message, asking, picture);
+        showing = new EasyDiscCreatorPrompt(owner, message, asking, false, picture);
+        ActiveDesktop.openDialogFor(owner, showing);
+    }
+
+    /** Opens a box over {@code owner} that tells of something done, with OK and the information mark. */
+    static void tell(final EasyDiscCreatorApp owner, final Text message) {
+        showing = new EasyDiscCreatorPrompt(owner, message, false, true, ItemStack.EMPTY);
         ActiveDesktop.openDialogFor(owner, showing);
     }
 
@@ -120,7 +129,9 @@ final class EasyDiscCreatorPrompt implements IDesktopApp {
     public void renderContent(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         g.fill(x, y, x + width, y + height, skin.windowBg());
-        if (picture.isEmpty()) {
+        if (told) {
+            DesktopPopup.drawInfoIcon(g, x + MARGIN, y + MARGIN);
+        } else if (picture.isEmpty()) {
             DesktopPopup.drawErrorIcon(g, x + MARGIN, y + MARGIN);
         } else {
             g.pose().pushPose();

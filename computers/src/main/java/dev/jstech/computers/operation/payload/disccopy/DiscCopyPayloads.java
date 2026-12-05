@@ -72,7 +72,7 @@ public final class DiscCopyPayloads {
                 : SystemImage.read(DiskFilesystem.read(disk, payload.image()).orElse(""));
         final Text answer = image == null ? NOT_AN_IMAGE.with(payload.image())
                 : PlayerBuilds.burn(host, level, image, payload.target());
-        sendState(player, level, host, payload.hostPos(), answer);
+        sendState(player, level, host, payload.hostPos(), answer, PlayerBuilds.burned(answer));
     }
 
     private static void handle(final DiscCopyActionPayload payload, final ServerPlayer player,
@@ -90,12 +90,15 @@ public final class DiscCopyPayloads {
             }
             default -> Text.EMPTY;
         };
-        sendState(player, level, host, payload.hostPos(), answer);
+        sendState(player, level, host, payload.hostPos(), answer, false);
     }
 
-    /* How the drives and the copy stand now, with what the machine said to what was asked. */
+    /*
+     * How the drives and the copy stand now, with what the machine said to what was asked, and whether that says what
+     * was done rather than why it was refused.
+     */
     private static void sendState(final ServerPlayer player, final ServerLevel level, final IOsHost host,
-                                  final BlockPos hostPos, final Text answer) {
+                                  final BlockPos hostPos, final Text answer, final boolean done) {
         final List<DiscCopyStatePayload.Place> places = new ArrayList<>();
         for (final DiscCopies.Place place : DiscCopies.places(level, host)) {
             if (places.size() < DiscCopyStatePayload.MOST_PLACES) {
@@ -107,7 +110,7 @@ public final class DiscCopyPayloads {
                         Character.toString(job.sourceLetter()), Character.toString(job.targetLetter()),
                         (int) Math.round(job.done() * 1000), job.bytes(), job.left(), job.ask(), job.note()))
                 .orElse(DiscCopyStatePayload.Copy.NONE);
-        PacketDistributor.sendToPlayer(player, new DiscCopyStatePayload(hostPos, places, copy, answer));
+        PacketDistributor.sendToPlayer(player, new DiscCopyStatePayload(hostPos, places, copy, answer, done));
     }
 
     /*

@@ -152,7 +152,8 @@ public final class ShellCoverageGameTests {
                     fleet.mainframe().installMirror();
 
                     final List<String> elsewhere = fullShell(helper, fleet.lab(), "iqlengine status");
-                    helper.assertTrue(says(elsewhere, "command not found"),
+                    // The lab runs Frames, whose cmd says the word is not recognized, as the real one does.
+                    helper.assertTrue(says(elsewhere, "is not recognized as an internal or external command"),
                             "a service of the network is worked from the machine that runs it; got " + elsewhere);
 
                     final List<String> status = fullShell(helper, fleet.mainframe(), "iqlengine status");

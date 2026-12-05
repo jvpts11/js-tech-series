@@ -38,7 +38,7 @@ Table: As páginas do Frames 10
 | Boas-vindas | Um botão grande "Instalar agora". |
 | Disco | "Onde você quer instalar o Frames?" |
 | Cópia | "Instalando o Frames", com as etapas Copiando arquivos do Frames, Preparando arquivos para a instalação, Instalando recursos, Instalando atualizações e Finalizando. |
-| Nome | "Quem vai usar este PC?" A resposta vira o nome do computador. |
+| Nome | "Dê um nome ao seu PC": o nome pelo qual o computador é conhecido na rede. |
 | Concluído | "O Setup terminou." |
 
 ## Frames 11
