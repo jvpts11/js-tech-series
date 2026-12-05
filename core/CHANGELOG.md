@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.1a] - 2026-12-05
+
+Codename: Carbon.
+
 ### Fixed
 - Sodium: the game starts with Sodium installed, where J's Core stopped it as it loaded ("Mixin apply for mod
   jscore failed"): Sodium draws the land itself, and J's Core reached into the game's own drawing of it, which Sodium

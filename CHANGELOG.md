@@ -9,6 +9,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+## [0.6.1a] - 2026-12-05
+
+Codename: Carbon.
+
 ### Fixed
 - (Core) Sodium: the game starts with Sodium installed, where J's Core stopped it as it loaded ("Mixin apply for mod
   jscore failed"): Sodium draws the land itself, and J's Core reached into the game's own drawing of it, which Sodium
