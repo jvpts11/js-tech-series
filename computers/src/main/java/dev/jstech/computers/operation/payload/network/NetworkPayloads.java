@@ -9,6 +9,7 @@ package dev.jstech.computers.operation.payload.network;
 
 import dev.jstech.computers.block.part.AbstractBusPart;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
@@ -16,15 +17,16 @@ import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
+import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.computers.client.os.NetworkManagerApp;
 import dev.jstech.computers.client.os.StorageInsightsApp;
-import dev.jstech.computers.item.DiskItem;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.menu.AbstractBusMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.menu.CraftingInterfaceMenu;
 import dev.jstech.computers.menu.ServerRouterMenu;
+import dev.jstech.computers.operation.NetworkStatistics;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.BusEditPayload;
 import dev.jstech.computers.operation.payload.BusStatePayload;
@@ -43,15 +45,22 @@ import dev.jstech.computers.operation.payload.RequestStorageInsightsPayload;
 import dev.jstech.computers.operation.payload.SetBusNamePayload;
 import dev.jstech.computers.operation.payload.StorageInsightsPayload;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.portable.PortableLinks;
+import dev.jstech.computers.storage.Corruption;
+import dev.jstech.computers.storage.DiskHealth;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wireless.AccessPoints;
+import dev.jstech.computers.wireless.WirelessLink;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
-import dev.jstech.core.network.DataLink;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.network.ServerNode;
-import dev.jstech.core.network.SubframeNode;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.ServerNode;
+import dev.jstech.core.jstechseries.network.SubframeNode;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
@@ -72,6 +81,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -97,6 +107,8 @@ public final class NetworkPayloads {
                 NetworkPayloads::handleRequestNetworkManager);
         registrar.playToClient(NetworkManagerPayload.TYPE, NetworkManagerPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(NetworkPayloads::handleNetworkManager));
+        ComputerAccess.accept(registrar, RenameNetworkPayload.TYPE, RenameNetworkPayload.STREAM_CODEC,
+                ComputerAccess.machine(RenameNetworkPayload::hostPos), NetworkPayloads::handleRenameNetwork);
         ComputerAccess.accept(registrar, RequestStorageInsightsPayload.TYPE, RequestStorageInsightsPayload.STREAM_CODEC,
                 ComputerAccess.machine(RequestStorageInsightsPayload::host),
                 NetworkPayloads::handleRequestStorageInsights);
@@ -230,32 +242,78 @@ public final class NetworkPayloads {
         }
     }
 
+    /*
+     * Names the network of the Mainframe whose Network Manager the player has open, as its Rename network dialog
+     * says, and shows the player the Network Manager again with the name.
+     */
+    private static void handleRenameNetwork(final RenameNetworkPayload payload, final ServerPlayer player,
+                                            final ServerLevel level) {
+        if (level.getBlockEntity(payload.hostPos()) instanceof MainframeBlockEntity mf && mf.networkUuid() != null) {
+            NetworkNames.set(level.getServer(), mf.networkUuid(), payload.name());
+            PacketDistributor.sendToPlayer(player, collectNetworkManager(level, mf));
+        }
+    }
+
     /** What the Network Manager of {@code mf} shows: its network's nodes, their links, the totals and the hour. */
     public static NetworkManagerPayload collectNetworkManager(final ServerLevel level, final MainframeBlockEntity mf) {
         final NetworkUuid net = mf.networkUuid();
         final String netId = net != null ? ShortId.of(net.asString()) : "";
+        final String name = net != null ? NetworkNames.of(level.getServer(), net).orElse("") : "";
         final List<NetworkNodeInfo> nodes = collectNodes(level, mf);
-        return new NetworkManagerPayload(mf.getBlockPos(), netId, nodes, collectHardware(level, mf, nodes),
+        return new NetworkManagerPayload(mf.getBlockPos(), netId, name, nodes, collectHardware(level, mf, nodes),
                 collectStatistics(level, mf));
     }
 
-    /** The last hour's Operation statistics of a Mainframe, by type, for the Stats tab. */
+    /**
+     * A Mainframe's Operation statistics for the Stats tab: each type over the last game hour, day and 7 days, the
+     * day's peak and when, and the capacity used over the last 2 game hours.
+     */
     static NetworkManagerPayload.Statistics collectStatistics(final ServerLevel level, final MainframeBlockEntity mf) {
         final long now = level.getGameTime();
+        final NetworkStatistics statistics = mf.statistics();
+        final int[] graph = statistics.graph(now);
+        final byte[] samples = new byte[graph.length];
+        for (int i = 0; i < graph.length; i++) {
+            samples[i] = (byte) graph[i];
+        }
+        return new NetworkManagerPayload.Statistics(typeStats(statistics, now, NetworkStatistics.HOUR),
+                typeStats(statistics, now, NetworkStatistics.DAY), typeStats(statistics, now, NetworkStatistics.WEEK),
+                statistics.peakToday(now), statistics.peakTodayAt(now), samples);
+    }
+
+    /* Each type over the last {@code hours}, as many as the payload carries. */
+    private static List<NetworkManagerPayload.TypeStat> typeStats(final NetworkStatistics statistics, final long now,
+                                                                  final int hours) {
         final List<NetworkManagerPayload.TypeStat> types = new ArrayList<>();
-        for (final var summary : mf.statistics().summaries(now)) {
+        for (final NetworkStatistics.Summary summary : statistics.summaries(now, hours)) {
             if (types.size() >= NetworkManagerPayload.MAX_STAT_TYPES) {
                 break;
             }
-            types.add(new NetworkManagerPayload.TypeStat((byte) summary.type(), summary.count(),
-                    summary.shortfallPercent(), summary.averageWait(), summary.averageRun(), summary.moved()));
+            types.add(new NetworkManagerPayload.TypeStat((byte) summary.type(), summary.count(), summary.failed(),
+                    summary.averageWait(), summary.averageRun(), summary.moved()));
         }
-        return new NetworkManagerPayload.Statistics(types, mf.statistics().peakConcurrentLastDay(now),
-                mf.statistics().movedLastHour(now));
+        return types;
     }
 
     private static void handleNetworkManager(final NetworkManagerPayload payload, final Player player) {
         NetworkManagerApp.accept(payload);
+    }
+
+    /**
+     * The personal computers of the network {@code net}, by their nodes, each as the Network Manager lists it: what
+     * it is called and how it is on the network. A portable's gallery sends its pictures to them.
+     */
+    public static Map<NodeUuid, NetworkNodeInfo> personalComputers(final ServerLevel level, final NetworkUuid net) {
+        final UnitFormatter fmt = UnitFormatter.forCurrentLocale();
+        final NodeLinks links = new NodeLinks(level, net);
+        final Map<NodeUuid, NetworkNodeInfo> out = new LinkedHashMap<>();
+        for (final NetworkSystem.PersonalComputerNode pc : NetworkSystem.get(level).personalComputersOf(net)) {
+            if (Loaded.blockEntity(level, BlockPos.of(pc.pos())) instanceof PersonalComputerBlockEntity) {
+                out.put(pc.nodeUuid(), resolveComputerNode(level, NetworkNodeInfo.KIND_PC, pc.nodeUuid().asString(),
+                        pc.pos(), fmt.compact(pc.capacity(), Unit.IT_PER_TICK), links));
+            }
+        }
+        return out;
     }
 
     private static List<NetworkNodeInfo> collectNodes(final ServerLevel level, final MainframeBlockEntity mf) {
@@ -288,13 +346,7 @@ public final class NetworkPayloads {
                 if (nodes.size() >= NetworkManagerPayload.MAX_NODES) {
                     break;
                 }
-                /*
-                 * A Cluster Management Computer takes a PC's place on the network (same layout, same role
-                 * in the topology), but the overview names it for what it is.
-                 */
-                final int kind = Loaded.blockEntity(level, BlockPos.of(pc.pos()))
-                        instanceof ClusterManagementComputerBlockEntity
-                        ? NetworkNodeInfo.KIND_CLUSTER_MANAGEMENT : NetworkNodeInfo.KIND_PC;
+                final int kind = kindOf(Loaded.blockEntity(level, BlockPos.of(pc.pos())));
                 nodes.add(resolveComputerNode(level, kind, pc.nodeUuid().asString(),
                         pc.pos(), fmt.compact(pc.capacity(), Unit.IT_PER_TICK), links));
             }
@@ -320,6 +372,23 @@ public final class NetworkPayloads {
                 nodes.add(new NetworkNodeInfo(NetworkNodeInfo.KIND_SUPERCOMPUTER,
                         ShortId.of(sc.nodeUuid().asString()), scName, sc.parallelCrafts() + " crafts",
                         sc.parallelCrafts() > 0, 0, 0, 0L, 0L, NetworkNodeInfo.SHARE_UNKNOWN, "", NodeLink.NONE));
+            }
+            // The access points on its cables, each a node of its own, online while it has its energy.
+            for (final AccessPointBlockEntity point : AccessPoints.on(level, net)) {
+                if (nodes.size() >= NetworkManagerPayload.MAX_NODES) {
+                    break;
+                }
+                nodes.add(new NetworkNodeInfo(NetworkNodeInfo.KIND_ACCESS_POINT,
+                        ShortId.of(point.nodeUuid().asString()), AccessPointBlockEntity.hostname(point.nodeUuid()),
+                        point.standard().serializedName(), point.isOn(), 0, 0, 0L, 0L,
+                        NetworkNodeInfo.SHARE_UNKNOWN, "", linkOf(level, links, point.getBlockPos())));
+            }
+            // The portables carried on it through its access points, each a node while it is there and on.
+            for (final PortableLinks.Joined joined : PortableLinks.on(level, net)) {
+                if (nodes.size() >= NetworkManagerPayload.MAX_NODES) {
+                    break;
+                }
+                nodes.add(portableNode(joined, links));
             }
             lostNodes(level, links, nodes);
         }
@@ -349,13 +418,42 @@ public final class NetworkPayloads {
                 }
             } else if (entity instanceof AbstractComputerBlockEntity computer
                     && nodes.size() < NetworkManagerPayload.MAX_NODES) {
-                final int kind = computer instanceof ClusterManagementComputerBlockEntity
-                        ? NetworkNodeInfo.KIND_CLUSTER_MANAGEMENT
-                        : computer instanceof CraftingComputerBlockEntity ? NetworkNodeInfo.KIND_CRAFTING
-                        : NetworkNodeInfo.KIND_PC;
-                nodes.add(computerNodeInfo(kind, computer, computer.nodeUuid().asString(), "", lost.getValue()));
+                nodes.add(computerNodeInfo(kindOf(computer), computer, computer.nodeUuid().asString(), "",
+                        lost.getValue()));
             }
         }
+    }
+
+    /*
+     * What a computer that takes a PC's place on the network is listed as: a Cluster Management Computer and a WAN
+     * Gateway Computer join as a PC does (same role in the topology), but the overview names each for what it is.
+     */
+    private static int kindOf(@Nullable final BlockEntity entity) {
+        if (entity instanceof ClusterManagementComputerBlockEntity) {
+            return NetworkNodeInfo.KIND_CLUSTER_MANAGEMENT;
+        }
+        if (entity instanceof WanGatewayBlockEntity) {
+            return NetworkNodeInfo.KIND_WAN_GATEWAY;
+        }
+        return entity instanceof CraftingComputerBlockEntity ? NetworkNodeInfo.KIND_CRAFTING : NetworkNodeInfo.KIND_PC;
+    }
+
+    /*
+     * A portable's row: its kind, its short id, no name of its own, the device it is as its detail, online, and its
+     * link through the air at the speed of the older end.
+     */
+    private static NetworkNodeInfo portableNode(final PortableLinks.Joined joined, @Nullable final NodeLinks links) {
+        final int kind = switch (joined.model().kind()) {
+            case PDA -> NetworkNodeInfo.KIND_PDA;
+            case SMARTPHONE -> NetworkNodeInfo.KIND_SMARTPHONE;
+            case TABLET -> NetworkNodeInfo.KIND_TABLET;
+        };
+        final WirelessLink link = joined.link();
+        final NodeLink told = links == null ? NodeLink.NONE : NodeLink.wireless(new NodeLink.Wifi(
+                link.card().serializedName(), link.accessPoint().serializedName(),
+                AccessPointBlockEntity.hostname(link.pointNode())));
+        return new NetworkNodeInfo(kind, ShortId.of(joined.device().toString()), "", joined.model().serializedName(),
+                true, 0, 0, 0L, 0L, NetworkNodeInfo.SHARE_UNKNOWN, "", told);
     }
 
     /* The link of the machine at {@code pos}: the cables it is plugged into, and whether it holds a card. */
@@ -363,8 +461,17 @@ public final class NetworkPayloads {
         if (links == null) {
             return NodeLink.NONE;
         }
-        final Set<Long> cables = Loaded.blockEntity(level, pos) instanceof AbstractComputerBlockEntity computer
-                ? computer.networkCables(level)
+        final BlockEntity at = Loaded.blockEntity(level, pos);
+        if (at instanceof AbstractComputerBlockEntity computer) {
+            // A computer on Wi-Fi is on the network through the air, whatever cable its access point is on.
+            final WirelessLink wireless = computer.wirelessLink(level);
+            if (wireless != null) {
+                return NodeLink.wireless(new NodeLink.Wifi(wireless.card().serializedName(),
+                        wireless.accessPoint().serializedName(), AccessPointBlockEntity.hostname(wireless.pointNode())));
+            }
+        }
+        final Set<Long> cables = at instanceof AbstractComputerBlockEntity computer ? computer.networkCables(level)
+                : at instanceof AccessPointBlockEntity point ? Set.copyOf(point.cables(level))
                 : NetworkSystem.get(level).connectivity().bridgedBy(pos.asLong());
         return links.of(cables, links.optical(pos));
     }
@@ -373,14 +480,17 @@ public final class NetworkPayloads {
     private static NetworkNodeInfo computerNodeInfo(final int kind,
             final IOsHost c,
             final String uuid, final String detail, final NodeLink link) {
-        final int share = DiskItem.publicPermille(c.systemDisk());
+        final int share = DriveVolumes.publicPermille(c.systemDisk());
         /*
          * Total capacity is only summed for the Mainframe; a generic computer reports its free space, which is
          * the "available storage" the tooltip shows, with total left as 0 (unknown).
          */
-        return new NetworkNodeInfo(kind, ShortId.of(uuid), c.customName(), detail, c.isRunning(),
+        final long now = c instanceof BlockEntity at && at.getLevel() != null ? at.getLevel().getGameTime() : 0L;
+        // A gateway with no name of its own goes by its machine id, as its BorderLink and the far network call it.
+        final String name = c instanceof WanGatewayBlockEntity gateway ? gateway.displayName() : c.customName();
+        return new NetworkNodeInfo(kind, ShortId.of(uuid), name, detail, c.isRunning(),
                 c.maxCpuMhz(), c.totalVramMb(), c.systemDiskFreeMb(), 0L,
-                share, osLabelOf(c.installedOsId()), link);
+                share, osLabelOf(c.installedOsId()), link, c.upTicks(now));
     }
 
     /** Resolves the computer at {@code posLong}; falls back to a bare row if it is not loaded as a computer. */
@@ -405,9 +515,12 @@ public final class NetworkPayloads {
         final long free = store == null ? 0L : store.free();
         final NodeLink link = location.map(loc -> linkOf(level, links, BlockPos.of(loc.rackPos())))
                 .orElse(NodeLink.NONE);
+        final long up = location.map(loc -> Loaded.blockEntity(level, BlockPos.of(loc.rackPos()))
+                instanceof ServerRackBlockEntity rack ? rack.upTicks(loc.slot(), level.getGameTime()) : 0L)
+                .orElse(0L);
         return new NetworkNodeInfo(NetworkNodeInfo.KIND_SERVER, ShortId.of(server.nodeUuid().asString()),
                 serverLabel(level, server.nodeUuid()), String.format(Locale.ROOT, "%,d items", total), true,
-                0, 0, free, total, NetworkNodeInfo.SHARE_UNKNOWN, "", link);
+                0, 0, free, total, NetworkNodeInfo.SHARE_UNKNOWN, "", link, up);
     }
 
     /**
@@ -482,6 +595,7 @@ public final class NetworkPayloads {
         }
         final NetworkSystem system = NetworkSystem.get(level);
         final List<NetworkItemEntry.StorageShare> servers = new ArrayList<>();
+        final List<DiskHealth> health = new ArrayList<>();
         int serverCount = 0;
         for (final ServerNode server : system.serversOf(net)) {
             serverCount++;
@@ -491,7 +605,34 @@ public final class NetworkPayloads {
             final ServerStore store = storeOf(level, system, server.nodeUuid());
             final long used = store == null ? 0L : store.used();
             servers.add(new NetworkItemEntry.StorageShare(Text.literal(serverLabel(level, server.nodeUuid())), used));
+            health.add(healthOf(level, system, server.nodeUuid()));
         }
-        return new StorageInsightsPayload(totalItems, totals.size(), serverCount, top, low, servers);
+        return new StorageInsightsPayload(totalItems, totals.size(), serverCount, top, low, servers, health);
+    }
+
+    /*
+     * What corruption did to a server's drives together, for the Storage Insights: the share of what they store that
+     * waits for the Defrag, the worst of their bad sectors, and whether any of them died.
+     */
+    private static DiskHealth healthOf(final ServerLevel level, final NetworkSystem system, final NodeUuid node) {
+        final Optional<NetworkSystem.ServerLocation> where = system.locationOf(node);
+        if (where.isEmpty() || !(Loaded.blockEntity(level, BlockPos.of(where.get().rackPos()))
+                instanceof ServerRackBlockEntity rack)) {
+            return DiskHealth.SOUND;
+        }
+        long corrupted = 0L;
+        long items = 0L;
+        long used = 0L;
+        int bad = 0;
+        boolean dead = false;
+        for (final ItemStack drive : rack.claimedDriveStacks(where.get().slot())) {
+            final DiskHealth one = DriveVolumes.health(drive);
+            corrupted += one.corruptedWeight();
+            items += one.corruptedItems();
+            used += DriveVolumes.usedWeight(drive);
+            bad = Math.max(bad, one.badSectors());
+            dead |= one.dead();
+        }
+        return new DiskHealth(corrupted, items, Corruption.damage(corrupted, used), bad, dead);
     }
 }

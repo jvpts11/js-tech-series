@@ -14,7 +14,9 @@ import dev.jstech.core.util.Sizes;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -27,7 +29,12 @@ import java.util.Set;
  */
 public final class CraftPlanner {
 
-    private static final int MAX_DEPTH = 16;
+    /*
+     * How many steps deep a plan goes before it calls the rest missing. The longest routes the series has are a chip's:
+     * five machine steps from its silicon wafer, and its materials have steps of their own before that, the resist's,
+     * the gases' and the metals'; a loop never gets this deep, as a step never asks again for what it is making.
+     */
+    private static final int MAX_DEPTH = 64;
 
     private CraftPlanner() {
     }
@@ -35,15 +42,26 @@ public final class CraftPlanner {
     /**
      * One recipe executed {@code runs} times, inputs guaranteed by the steps before it: either a bench pattern
      * a Crafting Computer runs, or a machine pattern the network feeds through a Crafting Interface.
+     *
+     * <p>A machine step may be run for a thing its machine gives only by chance, its {@code target}: it is planned by
+     * what the runs give on average, and its machine is fed again while what came out by chance falls short of
+     * {@code targetDemand}, the most of it the step is asked for.
      */
-    public record Step(@Nullable CraftingPattern pattern, @Nullable ProcessingPattern machine, long runs) {
+    public record Step(@Nullable CraftingPattern pattern, @Nullable ProcessingPattern machine, long runs,
+                       @Nullable StorageKey target, long targetDemand) {
 
         public static Step bench(final CraftingPattern pattern, final long runs) {
-            return new Step(pattern, null, runs);
+            return new Step(pattern, null, runs, null, 0L);
         }
 
         public static Step machine(final ProcessingPattern machine, final long runs) {
-            return new Step(null, machine, runs);
+            return new Step(null, machine, runs, null, 0L);
+        }
+
+        /** A machine step run for {@code demand} of {@code target}, a thing its machine gives only by chance. */
+        public static Step byChance(final ProcessingPattern machine, final long runs, final StorageKey target,
+                                    final long demand) {
+            return new Step(null, machine, runs, target, demand);
         }
 
         public boolean isMachine() {
@@ -60,6 +78,9 @@ public final class CraftPlanner {
         }
 
         public StorageKey resultKey() {
+            if (target != null) {
+                return target;
+            }
             if (machine != null) {
                 final ProcessingPattern.ProcessingOutput primary = machine.primaryOutput();
                 return primary == null ? null : primary.key();
@@ -67,8 +88,47 @@ public final class CraftPlanner {
             return StorageKey.of(pattern.result());
         }
 
+        /**
+         * Whether a run of this step yields {@code key}: its result, or another output its machine always gives, as a
+         * Packaging Line gives each class of a chip beside the plain ones.
+         */
+        public boolean makes(final StorageKey key) {
+            return key != null && (key.equals(resultKey()) || machine != null && sureAmount(machine, key) > 0);
+        }
+
+        /** How much of its result a share of {@code shareRuns} of its runs is asked for. */
+        public long demandFor(final long shareRuns) {
+            return target == null ? Sizes.times(shareRuns, perRun())
+                    : Sizes.ceilDiv(Sizes.times(targetDemand, shareRuns), Math.max(1L, runs));
+        }
+
+        /**
+         * How many of a share's {@code shareRuns} count as done, the share having produced {@code produced} of its
+         * result against the {@code demanded} it was asked for. A share run for a chance output counts whole once what
+         * came out reaches what it was asked for, however many runs that took.
+         */
+        public long runsMade(final long shareRuns, final long produced, final long demanded) {
+            if (target == null) {
+                return Math.min(shareRuns, produced / perRun());
+            }
+            return produced >= demanded ? shareRuns : Sizes.times(produced, shareRuns) / Math.max(1L, demanded);
+        }
+
+        /** How much of its result {@code runsDone} of its runs made. */
+        public long madeBy(final long runsDone) {
+            if (target == null) {
+                return Sizes.times(runsDone, perRun());
+            }
+            return runsDone >= runs ? targetDemand : Sizes.times(targetDemand, runsDone) / Math.max(1L, runs);
+        }
+
         public String resultName() {
             return resultText().english();
+        }
+
+        /** What the step is called: its recipe's name, which tells apart steps that make the same thing. */
+        public String name() {
+            return machine != null ? machine.displayName() : pattern.displayName();
         }
 
         /** What the step makes, named in the language of whoever reads it. */
@@ -83,15 +143,16 @@ public final class CraftPlanner {
         }
 
         public long produced() {
-            return Sizes.times(runs, perRun());
+            return madeBy(runs);
         }
     }
 
     /**
-     * The bill of materials for a request.
+     * The bill of materials for a request. {@code missing} holds everything a plan falls short of, made things too;
+     * {@code unmakeable} only what the stock lacks and nothing on the network makes, the raw shortage behind it.
      */
     public record Plan(List<Step> steps, Map<StorageKey, Long> rawConsumption,
-                       Map<StorageKey, Long> missing, long produced) {
+                       Map<StorageKey, Long> missing, long produced, Map<StorageKey, Long> unmakeable) {
 
         public boolean feasible() {
             return missing.isEmpty();
@@ -128,7 +189,7 @@ public final class CraftPlanner {
         final State state = new State(recipes, stock, machineFirst);
         final long covered = state.produce(resultKey, quantity, 0, new HashSet<>(), true);
         return new Plan(mergeMachineSteps(state.steps), Map.copyOf(state.rawConsumption),
-                Map.copyOf(state.missing), covered);
+                Map.copyOf(state.missing), covered, Map.copyOf(state.unmakeable));
     }
 
     /**
@@ -161,27 +222,54 @@ public final class CraftPlanner {
 
     /** Whether every input of {@code machine} is raw stock or produced by a step before index {@code at}. */
     private static boolean inputsAvailableBefore(final ProcessingPattern machine, final List<Step> steps, final int at) {
-        final Set<StorageKey> madeAnywhere = new HashSet<>();
-        for (final Step step : steps) {
-            final StorageKey made = step.resultKey();
-            if (made != null) {
-                madeAnywhere.add(made);
-            }
-        }
-        final Set<StorageKey> madeEarlier = new HashSet<>();
-        for (int i = 0; i < at; i++) {
-            final StorageKey made = steps.get(i).resultKey();
-            if (made != null) {
-                madeEarlier.add(made);
-            }
-        }
         for (final ProcessingPattern.ProcessingInput in : machine.inputs()) {
+            boolean madeAnywhere = false;
+            boolean madeEarlier = false;
+            for (int i = 0; i < steps.size(); i++) {
+                if (steps.get(i).makes(in.key())) {
+                    madeAnywhere = true;
+                    madeEarlier |= i < at;
+                }
+            }
             // An input no step makes is raw stock (locked from the start); an intermediate must already exist.
-            if (madeAnywhere.contains(in.key()) && !madeEarlier.contains(in.key())) {
+            if (madeAnywhere && !madeEarlier) {
                 return false;
             }
         }
         return true;
+    }
+
+    /* How much of {@code key} each run of {@code machine} surely gives; none when it gives none or only by chance. */
+    private static long sureAmount(final ProcessingPattern machine, final StorageKey key) {
+        for (final ProcessingPattern.ProcessingOutput out : machine.outputs()) {
+            if (!out.probabilistic() && out.key().equals(key)) {
+                return out.amount();
+            }
+        }
+        return 0L;
+    }
+
+    /* The output by which {@code machine} gives {@code key} only by chance, or null when it gives it otherwise. */
+    @Nullable
+    private static ProcessingPattern.ProcessingOutput chanceOutput(final ProcessingPattern machine,
+                                                                   final StorageKey key) {
+        for (final ProcessingPattern.ProcessingOutput out : machine.outputs()) {
+            if (out.probabilistic() && out.key().equals(key)) {
+                return out;
+            }
+        }
+        return null;
+    }
+
+    /* The runs that give {@code wanted} of {@code chance}'s thing on average: 89 at one in four take 356. */
+    static long chanceRuns(final ProcessingPattern.ProcessingOutput chance, final long wanted) {
+        return Sizes.ceilDiv(Sizes.times(wanted, 100L),
+                Math.max(1L, Sizes.times(chance.amount(), chance.chancePercent())));
+    }
+
+    /* What {@code runs} give of {@code chance}'s thing on average, whole. */
+    static long expected(final ProcessingPattern.ProcessingOutput chance, final long runs) {
+        return Sizes.times(Sizes.times(runs, chance.amount()), chance.chancePercent()) / 100L;
     }
 
     public static long maxFeasible(final StorageKey resultKey, final long quantity,
@@ -219,25 +307,81 @@ public final class CraftPlanner {
     }
 
     /**
-     * The recipes of a planning call by what they make, the first of the list winning a tie as a scan would, so a
-     * lookup costs one hash instead of a pass over every pattern.
+     * The recipes of a planning call by what they make, each list in the order it was given, so a lookup costs one hash
+     * instead of a pass over every pattern.
      */
-    private record Recipes(Map<StorageKey, CraftingPattern> benches, Map<StorageKey, ProcessingPattern> machines) {
+    private record Recipes(Map<StorageKey, List<CraftingPattern>> benches,
+                           Map<StorageKey, List<ProcessingPattern>> machines) {
 
         static Recipes of(final List<CraftingPattern> patterns, final List<ProcessingPattern> machines) {
-            final Map<StorageKey, CraftingPattern> benches = new HashMap<>();
+            final Map<StorageKey, List<CraftingPattern>> benches = new HashMap<>();
             for (final CraftingPattern pattern : patterns) {
-                benches.putIfAbsent(StorageKey.of(pattern.result()), pattern);
+                final List<CraftingPattern> ways = benches.computeIfAbsent(StorageKey.of(pattern.result()),
+                        key -> new ArrayList<>());
+                if (!ways.contains(pattern)) {
+                    ways.add(pattern);
+                }
             }
-            final Map<StorageKey, ProcessingPattern> byOutput = new HashMap<>();
+            final Map<StorageKey, List<ProcessingPattern>> byOutput = new HashMap<>();
             for (final ProcessingPattern machine : machines) {
                 final ProcessingPattern.ProcessingOutput primary = machine.primaryOutput();
                 if (primary != null && !machine.inputs().isEmpty()) {
-                    byOutput.putIfAbsent(primary.key(), machine);
+                    addWay(byOutput, primary.key(), machine);
+                }
+            }
+            // A machine is also a way to each other thing it always gives, after those that make it first.
+            for (final ProcessingPattern machine : machines) {
+                if (!machine.inputs().isEmpty()) {
+                    for (final ProcessingPattern.ProcessingOutput out : machine.outputs()) {
+                        if (!out.probabilistic()) {
+                            addWay(byOutput, out.key(), machine);
+                        }
+                    }
+                }
+            }
+            /*
+             * And, last of all, a way to what it gives only by chance, planned by what its runs give on average: the
+             * gallium a crusher of aluminium ore gives one run in four. Its machine is fed again while the chance
+             * falls short, so the craft gets what it asked for.
+             */
+            for (final ProcessingPattern machine : machines) {
+                if (!machine.inputs().isEmpty()) {
+                    for (final ProcessingPattern.ProcessingOutput out : machine.outputs()) {
+                        if (out.probabilistic()) {
+                            addWay(byOutput, out.key(), machine);
+                        }
+                    }
                 }
             }
             return new Recipes(benches, byOutput);
         }
+
+        private static void addWay(final Map<StorageKey, List<ProcessingPattern>> byOutput, final StorageKey key,
+                                   final ProcessingPattern machine) {
+            final List<ProcessingPattern> ways = byOutput.computeIfAbsent(key, made -> new ArrayList<>());
+            if (!ways.contains(machine)) {
+                ways.add(machine);
+            }
+        }
+
+        /* The ways to make {@code key}: its bench patterns, then its machine ones, or the machines first. */
+        List<Way> ways(final StorageKey key, final boolean machineFirst) {
+            final List<Way> benchWays = new ArrayList<>();
+            for (final CraftingPattern pattern : benches.getOrDefault(key, List.of())) {
+                benchWays.add(new Way(pattern, null));
+            }
+            final List<Way> machineWays = new ArrayList<>();
+            for (final ProcessingPattern machine : machines.getOrDefault(key, List.of())) {
+                machineWays.add(new Way(null, machine));
+            }
+            final List<Way> out = new ArrayList<>(machineFirst ? machineWays : benchWays);
+            out.addAll(machineFirst ? benchWays : machineWays);
+            return out;
+        }
+    }
+
+    /* One way to make a thing: a bench pattern or a machine pattern. */
+    private record Way(@Nullable CraftingPattern pattern, @Nullable ProcessingPattern machine) {
     }
 
     /**
@@ -250,6 +394,11 @@ public final class CraftPlanner {
         private final List<Step> steps = new ArrayList<>();
         private final Map<StorageKey, Long> rawConsumption = new LinkedHashMap<>();
         private final Map<StorageKey, Long> missing = new LinkedHashMap<>();
+        private final Map<StorageKey, Long> unmakeable = new LinkedHashMap<>();
+        /* The runs what was taken of each kept input still lasts, which later steps use before taking more. */
+        private final Map<ProcessingPattern.ProcessingInput, Long> lasting = new HashMap<>();
+        /* How to take back each change made so far, the last first: a way tried and found short is taken back. */
+        private final Deque<Runnable> undo = new ArrayDeque<>();
         private final boolean machineFirst;
 
         private State(final Recipes recipes, final Map<StorageKey, Long> stock, final boolean machineFirst) {
@@ -266,94 +415,173 @@ public final class CraftPlanner {
                 deficit -= takeFrom(intermediates, key, deficit);
                 final long fromStock = takeFrom(remainingStock, key, deficit);
                 if (fromStock > 0) {
-                    rawConsumption.merge(key, fromStock, Long::sum);
+                    add(rawConsumption, key, fromStock);
                     deficit -= fromStock;
                 }
             }
             if (deficit <= 0) {
                 return quantity;
             }
-
-            /*
-             * A bench pattern wins; otherwise a machine pattern whose primary output is the key (the other way round
-             * when the machines go first).
-             */
-            final ProcessingPattern firstMachine = machineFirst ? machineFor(key) : null;
-            final CraftingPattern pattern = firstMachine != null ? null : patternFor(key);
-            final ProcessingPattern machine = firstMachine != null ? firstMachine
-                    : pattern == null ? machineFor(key) : null;
-            if ((pattern == null && machine == null) || depth >= MAX_DEPTH || chain.contains(key)) {
-                missing.merge(key, deficit, Long::sum);
+            final boolean looped = depth >= MAX_DEPTH || chain.contains(key);
+            final List<Way> ways = looped ? List.of() : recipes.ways(key, machineFirst);
+            if (ways.isEmpty()) {
+                add(missing, key, deficit);
+                if (!looped) {
+                    add(unmakeable, key, deficit);
+                }
                 return quantity - deficit;
             }
+            return quantity - deficit + bestOf(ways, key, deficit, depth, chain);
+        }
 
+        /*
+         * Makes {@code deficit} of {@code key} the first of {@code ways} that covers all of it, or, where none does,
+         * the one that covers most. Each way is tried on the plan as it stands and taken back before the next is tried,
+         * so a way that loops back on itself (zinc ingots from zinc dust made of zinc ingots) gives way to one from
+         * stock.
+         */
+        private long bestOf(final List<Way> ways, final StorageKey key, final long deficit, final int depth,
+                            final Set<StorageKey> chain) {
+            if (ways.size() == 1) {
+                return make(ways.getFirst(), key, deficit, depth, chain);
+            }
+            final int before = undo.size();
+            Way best = ways.getFirst();
+            long bestMade = -1;
+            for (final Way way : ways) {
+                final long made = make(way, key, deficit, depth, chain);
+                if (made >= deficit) {
+                    return made;
+                }
+                if (made > bestMade) {
+                    bestMade = made;
+                    best = way;
+                }
+                while (undo.size() > before) {
+                    undo.pop().run();
+                }
+            }
+            return make(best, key, deficit, depth, chain);
+        }
+
+        /* Makes as much of {@code deficit} of {@code key} as {@code way} can, and says how much that is. */
+        private long make(final Way way, final StorageKey key, final long deficit, final int depth,
+                          final Set<StorageKey> chain) {
+            final CraftingPattern pattern = way.pattern();
+            final ProcessingPattern machine = way.machine();
+            // A machine chosen for a thing it gives only by chance runs as often as that thing needs on average.
+            final ProcessingPattern.ProcessingOutput chance = pattern == null && sureAmount(machine, key) == 0
+                    ? chanceOutput(machine, key) : null;
+            // A machine chosen for a thing it gives beside its result runs as often as that thing needs.
             final long perRun = pattern != null ? Math.max(1, pattern.result().getCount())
-                    : Math.max(1, machine.primaryOutput().amount());
-            final long runs = Sizes.ceilDiv(deficit, perRun);
-            final Map<StorageKey, Long> ingredients = pattern != null
-                    ? pattern.ingredientTotals() : machineInputs(machine);
+                    : Math.max(1, sureAmount(machine, key));
+            final long runs = chance != null ? chanceRuns(chance, deficit) : Sizes.ceilDiv(deficit, perRun);
 
             // Secure every ingredient before this step executes (dependency order).
             chain.add(key);
             long feasibleRuns = runs;
-            for (final Map.Entry<StorageKey, Long> ingredient : ingredients.entrySet()) {
-                final long need = Sizes.times(ingredient.getValue(), runs);
-                final long got = produce(ingredient.getKey(), need, depth + 1, chain, false);
-                if (got < need) {
-                    // Short on this ingredient: only the runs it fully covers can execute.
-                    feasibleRuns = Math.min(feasibleRuns, got / ingredient.getValue());
+            if (pattern != null) {
+                for (final Map.Entry<StorageKey, Long> ingredient : pattern.ingredientTotals().entrySet()) {
+                    final long need = Sizes.times(ingredient.getValue(), runs);
+                    final long got = produce(ingredient.getKey(), need, depth + 1, chain, false);
+                    if (got < need) {
+                        // Short on this ingredient: only the runs it fully covers can execute.
+                        feasibleRuns = Math.min(feasibleRuns, got / ingredient.getValue());
+                    }
+                }
+            } else {
+                for (final StorageKey ingredient : machine.inputKeys()) {
+                    final ProcessingPattern.ProcessingInput kept = machine.keptInput(ingredient);
+                    if (kept != null) {
+                        feasibleRuns = Math.min(feasibleRuns, keep(kept, runs, depth, chain));
+                        continue;
+                    }
+                    final long need = machine.need(ingredient, runs);
+                    final long got = produce(ingredient, need, depth + 1, chain, false);
+                    if (got < need) {
+                        feasibleRuns = Math.min(feasibleRuns, machine.runsCovered(ingredient, got, runs));
+                    }
                 }
             }
             chain.remove(key);
 
+            // What the runs give: surely, or on average for a thing they give by chance.
+            final long produced = chance != null ? expected(chance, feasibleRuns) : feasibleRuns * perRun;
             if (feasibleRuns < runs) {
                 /*
                  * The uncovered remainder of the request is missing; surplus ingredients secured
                  * above stay in the virtual pools (the real operation only locks what it uses).
                  */
-                missing.merge(key, deficit - feasibleRuns * perRun, Long::sum);
+                add(missing, key, Math.max(0L, deficit - produced));
             }
-            if (feasibleRuns > 0) {
-                steps.add(pattern != null ? Step.bench(pattern, feasibleRuns) : Step.machine(machine, feasibleRuns));
-                final long produced = feasibleRuns * perRun;
-                final long surplus = produced - Math.min(deficit, produced);
-                if (surplus > 0) {
-                    intermediates.merge(key, surplus, Long::sum); // rounding overflow, never wasted
+            if (feasibleRuns <= 0) {
+                return 0L;
+            }
+            steps.add(pattern != null ? Step.bench(pattern, feasibleRuns) : chance != null
+                    ? Step.byChance(machine, feasibleRuns, key, Math.min(deficit, produced))
+                    : Step.machine(machine, feasibleRuns));
+            undo.push(steps::removeLast);
+            // What a chance gives beyond the average is no surplus to count on; its machine stops once it has enough.
+            final long surplus = chance != null ? 0L : produced - Math.min(deficit, produced);
+            if (surplus > 0) {
+                add(intermediates, key, surplus); // rounding overflow, never wasted
+            }
+            if (machine != null) {
+                // What else the runs always give is there for the steps after: a wafer packaged for one class of
+                // its chip gives the plain ones and every other class too.
+                for (final ProcessingPattern.ProcessingOutput out : machine.outputs()) {
+                    if (!out.probabilistic() && !out.key().equals(key)) {
+                        add(intermediates, out.key(), Sizes.times(out.amount(), feasibleRuns));
+                    }
                 }
-                deficit -= Math.min(deficit, produced);
             }
-            return quantity - deficit;
+            return Math.min(deficit, produced);
         }
 
-        @Nullable
-        private CraftingPattern patternFor(final StorageKey key) {
-            return recipes.benches().get(key);
+        /*
+         * How many of {@code runs} an input kept in the machine covers. What earlier steps took of it still lasts the
+         * runs they did not use, as the machine keeps it between jobs: a station's mask, lent to every wafer it
+         * exposes, is taken once, not once a wafer.
+         */
+        private long keep(final ProcessingPattern.ProcessingInput kept, final long runs, final int depth,
+                          final Set<StorageKey> chain) {
+            final long credit = lasting.getOrDefault(kept, 0L);
+            final long fromCredit = Math.min(credit, runs);
+            final long left = runs - fromCredit;
+            final long need = kept.need(left);
+            final long got = need > 0 ? produce(kept.key(), need, depth + 1, chain, false) : 0L;
+            final long gotRuns = Sizes.times(got / kept.amount(), kept.lasts());
+            final long covered = Math.min(left, gotRuns);
+            set(lasting, kept, credit - fromCredit + gotRuns - covered);
+            return fromCredit + covered;
         }
 
-        @Nullable
-        private ProcessingPattern machineFor(final StorageKey key) {
-            return recipes.machines().get(key);
-        }
-
-        /** A machine pattern's inputs per run, duplicates merged, in declaration order. */
-        private static Map<StorageKey, Long> machineInputs(final ProcessingPattern machine) {
-            final Map<StorageKey, Long> totals = new LinkedHashMap<>();
-            for (final ProcessingPattern.ProcessingInput in : machine.inputs()) {
-                totals.merge(in.key(), in.amount(), Long::sum);
-            }
-            return totals;
-        }
-
-        private static long takeFrom(final Map<StorageKey, Long> pool, final StorageKey key, final long want) {
+        private long takeFrom(final Map<StorageKey, Long> pool, final StorageKey key, final long want) {
             if (want <= 0) {
                 return 0;
             }
             final long have = pool.getOrDefault(key, 0L);
             final long taken = Math.min(have, want);
             if (taken > 0) {
-                pool.put(key, have - taken);
+                set(pool, key, have - taken);
             }
             return taken;
+        }
+
+        private <K> void add(final Map<K, Long> map, final K key, final long amount) {
+            set(map, key, map.getOrDefault(key, 0L) + amount);
+        }
+
+        /* Sets {@code key} in {@code map}, keeping how to put it back as it was. */
+        private <K> void set(final Map<K, Long> map, final K key, final long value) {
+            final Long was = map.put(key, value);
+            undo.push(() -> {
+                if (was == null) {
+                    map.remove(key);
+                } else {
+                    map.put(key, was);
+                }
+            });
         }
     }
 }

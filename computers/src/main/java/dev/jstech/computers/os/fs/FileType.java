@@ -82,6 +82,8 @@ public enum FileType {
     SYS("sys", false, false, null),
     /** A font the system draws with. */
     FON("fon", false, true, null),
+    /** A library of the system's, which its programs share. */
+    DLL("dll", false, true, FileTypeNames.DLL),
 
     /** Σ# source, user-editable, and what the compiler reads. */
     SGS("sgs", true, false, null),
@@ -135,6 +137,34 @@ public enum FileType {
     OGG("ogg", false, false, FileTypeNames.OGG, true),
     /** The same, kept as an uncompressed wave, which weighs many times what the Ogg of it would. */
     WAV("wav", false, false, FileTypeNames.WAV, true),
+    /**
+     * A picture a portable's camera took (computers/docs/design/wireless.md), sent here from its gallery. Like a song,
+     * the file names the picture the server keeps and weighs what the picture does.
+     */
+    PNG("png", false, false, FileTypeNames.PNG, true),
+
+    /**
+     * A backup the Backup Service wrote onto a server's drive: the file names the backup the world keeps and weighs
+     * what the backup does, as a song's file weighs its song (see {@link BackupFile}). Only the service writes one.
+     */
+    BAK("bak", false, false, FileTypeNames.BAK),
+    /**
+     * A book a scanner read, written or still being written, as plain text: its title and author when it was signed,
+     * then each page under its own heading (see {@link BookFile}). A player edits it like any text, and the Large Scale
+     * Printer prints it back as the book it was.
+     */
+    BOOK("book", true, false, FileTypeNames.BOOK),
+    /**
+     * An enchanted book a scanner read: its enchantments in words, then the same as the printer reads them, sealed by
+     * the world (see {@link ScanFile}). It opens to be read but never to be edited, since a changed level would print
+     * a book nobody enchanted.
+     */
+    ENCH("ench", false, false, FileTypeNames.ENCH),
+    /**
+     * A map a scanner read: the map it is a copy of and its picture as Paint holds one, sealed the same way, so it
+     * prints back as that map and nothing else (see {@link ScanFile}).
+     */
+    MAP("map", false, false, FileTypeNames.MAP),
 
     /**
      * A file of a kind the machines do not know: whatever a player or a program chose to call it, such as
@@ -151,6 +181,9 @@ public enum FileType {
     @Nullable
     private final TextKey typeName;
     private final boolean recording;
+
+    /* The first word of a machine's listing, which tells one from any other text. */
+    private static final String LISTING_HEADER = ".asm";
 
     FileType(final String extension, final boolean userEditable, final boolean virtualProjection,
              @Nullable final TextKey typeName) {
@@ -206,16 +239,21 @@ public enum FileType {
 
     /**
      * Whether a file of this type is a recording: it names a recording the server keeps rather than holding it, and
-     * weighs what that recording weighs. Such a file is only ever the recording it was made as; it never turns into
-     * text, and text never turns into one.
+     * weighs what that recording weighs; a camera's picture is kept the same way. Such a file is only ever the
+     * recording it was made as; it never turns into text, and text never turns into one.
      */
     public boolean recording() {
         return recording;
     }
 
-    /** The type a recording of that kind of file is kept as on a disk, or empty for a kind no recording is kept as. */
+    /** Whether a file of this type is a sound: a recording a music player plays, not a camera's picture. */
+    public boolean sound() {
+        return recording && this != PNG;
+    }
+
+    /** The type a sound of that kind of file is kept as on a disk, or empty for a kind no sound is kept as. */
     public static Optional<FileType> forRecording(final String format) {
-        return fromExtension(format).filter(FileType::recording);
+        return fromExtension(format).filter(FileType::sound);
     }
 
     /**
@@ -255,5 +293,18 @@ public enum FileType {
         final String name = path.substring(path.lastIndexOf('/') + 1);
         final int dot = name.lastIndexOf('.');
         return dot >= 0 && dot < name.length() - 1 ? of(name.substring(dot + 1)) : OTHER;
+    }
+
+    /**
+     * The kind a file a program made is kept as: its name's, unless its name is of a kind the machine only ever shows
+     * of what is installed (an {@code .exe}, a {@code .bin}, an {@code .inf}). Then what was made under it, a built
+     * program, a system's boot sector, its setup's files, is kept as what it holds: the listing it is, or text.
+     */
+    public static FileType madeAs(final String path, final String content) {
+        final FileType named = ofPath(path);
+        if (!named.virtualProjection()) {
+            return named;
+        }
+        return content != null && content.startsWith(LISTING_HEADER) ? ASM : TXT;
     }
 }

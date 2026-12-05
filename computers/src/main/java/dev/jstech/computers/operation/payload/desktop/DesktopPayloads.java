@@ -8,13 +8,16 @@
 package dev.jstech.computers.operation.payload.desktop;
 
 import dev.jstech.computers.advancement.JscEvents;
+import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
-import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.client.monitor.MonitorPainter;
 import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.DesktopScreen;
+import dev.jstech.computers.client.os.MachineReadingsView;
 import dev.jstech.computers.client.os.SettingsApp;
 import dev.jstech.computers.client.os.SystemMonitorApp;
+import dev.jstech.computers.client.os.QuinceAboutApp;
+import dev.jstech.computers.client.os.QuincePreferencesApp;
 import dev.jstech.computers.client.os.TaskManagerApp;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
@@ -25,11 +28,15 @@ import dev.jstech.computers.operation.payload.EndProcessPayload;
 import dev.jstech.computers.operation.payload.FaceListingPayload;
 import dev.jstech.computers.operation.payload.RequestDesktopFilesPayload;
 import dev.jstech.computers.operation.payload.RequestFaceListingPayload;
+import dev.jstech.computers.operation.payload.MachineReadingsPayload;
+import dev.jstech.computers.operation.payload.RequestMachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.SetDesktopPrefsPayload;
 import dev.jstech.computers.operation.payload.SetIconPositionPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
+import dev.jstech.computers.operation.payload.TouchMonitorPayload;
+import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
@@ -73,6 +80,10 @@ public final class DesktopPayloads {
                 DesktopPayloads::handleRequestFaceListing);
         registrar.playToClient(FaceListingPayload.TYPE, FaceListingPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(DesktopPayloads::handleFaceListing));
+        // A touch on a touch monitor's glass, from a player near enough to reach it, sits them down at it there.
+        ComputerAccess.accept(registrar, TouchMonitorPayload.TYPE, TouchMonitorPayload.STREAM_CODEC,
+                ComputerAccess.inSightOf(TouchMonitorPayload::monitor, TouchMonitorPayload.REACH),
+                (payload, player, level) -> MonitorBlock.touched(player, level, payload.monitor()));
         ComputerAccess.accept(registrar, SetDesktopPrefsPayload.TYPE, SetDesktopPrefsPayload.STREAM_CODEC,
                 ComputerAccess.machine(SetDesktopPrefsPayload::hostPos), DesktopPayloads::handleSetDesktopPrefs);
         ComputerAccess.accept(registrar, RequestSettingsPayload.TYPE, RequestSettingsPayload.STREAM_CODEC,
@@ -83,13 +94,19 @@ public final class DesktopPayloads {
                 ComputerAccess.machine(EndProcessPayload::hostPos), DesktopPayloads::handleEndProcess);
         registrar.playToClient(SettingsSnapshotPayload.TYPE, SettingsSnapshotPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread(DesktopPayloads::handleSettingsSnapshot));
+        // A machine's power and temperature over a period, for its system monitors' graphs.
+        ComputerAccess.accept(registrar, RequestMachineReadingsPayload.TYPE, RequestMachineReadingsPayload.STREAM_CODEC,
+                ComputerAccess.machine(RequestMachineReadingsPayload::hostPos), DesktopPayloads::handleRequestReadings);
+        registrar.playToClient(MachineReadingsPayload.TYPE, MachineReadingsPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> MachineReadingsView.accept(payload)));
         ComputerAccess.accept(registrar, SetIconPositionPayload.TYPE, SetIconPositionPayload.STREAM_CODEC,
                 ComputerAccess.machine(SetIconPositionPayload::hostPos), DesktopPayloads::handleSetIconPosition);
         // A notice the machine raises from the corner of its own desktop, which takes nothing over.
         registrar.playToClient(DesktopBalloonPayload.TYPE, DesktopBalloonPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) ->
                         ActiveDesktop.raise(payload.hostPos(), GameText.resolve(payload.title()),
-                                GameText.resolve(payload.body()), payload.opens())));
+                                GameText.resolve(payload.body()), payload.opens(), payload.batteryPercent(),
+                                payload.batteryMinutes())));
     }
 
     private static void handleRequestDesktopFiles(final RequestDesktopFilesPayload payload, final ServerPlayer player,
@@ -112,10 +129,10 @@ public final class DesktopPayloads {
      */
     private static void handleRequestFaceListing(final RequestFaceListingPayload payload, final ServerPlayer player,
                                                  final ServerLevel level) {
-        if (!(Loaded.blockEntity(level, payload.monitor()) instanceof MonitorBlockEntity monitor) || !monitor.lit()) {
+        if (!(Loaded.blockEntity(level, payload.monitor()) instanceof IScreen monitor) || !monitor.lit()) {
             return;
         }
-        final BlockPos owner = monitor.remoteSession() != null ? monitor.remoteSession() : monitor.ownerPos();
+        final BlockPos owner = monitor.shownMachine();
         if (owner == null || !(Loaded.blockEntity(level, owner) instanceof IOsHost shown) || !shown.isRunning()) {
             return;
         }
@@ -141,6 +158,13 @@ public final class DesktopPayloads {
                                               final ServerLevel level) {
         if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
             PacketDistributor.sendToPlayer(player, SettingsSnapshots.of(computer, payload.hostPos()));
+        }
+    }
+
+    private static void handleRequestReadings(final RequestMachineReadingsPayload payload, final ServerPlayer player,
+                                              final ServerLevel level) {
+        if (level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity computer) {
+            PacketDistributor.sendToPlayer(player, computer.readingsOver(payload.hours()));
         }
     }
 
@@ -174,6 +198,8 @@ public final class DesktopPayloads {
         SettingsApp.accept(payload);
         SystemMonitorApp.accept(payload);
         TaskManagerApp.accept(payload);
+        QuinceAboutApp.accept(payload);
+        QuincePreferencesApp.accept(payload);
     }
 
     private static void handleSetIconPosition(final SetIconPositionPayload payload, final ServerPlayer player,

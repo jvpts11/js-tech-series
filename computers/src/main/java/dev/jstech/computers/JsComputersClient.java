@@ -7,7 +7,25 @@
  */
 package dev.jstech.computers;
 
+import dev.jstech.computers.client.CaseFrontOutline;
+import dev.jstech.computers.client.ComputingClientSetup;
+import dev.jstech.computers.client.EjectButtonOutline;
+import dev.jstech.computers.client.MachineKeyboard;
+import dev.jstech.computers.client.RigAim;
+import dev.jstech.computers.client.StandingPartOutline;
+import dev.jstech.computers.client.chain.ChipClassesClient;
+import dev.jstech.computers.client.guide.ComputersGuideClient;
+import dev.jstech.computers.client.monitor.MonitorButtonOutline;
+import dev.jstech.computers.client.monitor.MonitorChrome;
+import dev.jstech.computers.client.monitor.MonitorPainter;
+import dev.jstech.computers.client.monitor.MonitorPictureCache;
+import dev.jstech.computers.client.monitor.SessionFaces;
+import dev.jstech.computers.client.monitor.TouchFinger;
+import dev.jstech.computers.client.monitor.TouchScreens;
+import dev.jstech.computers.client.os.DesktopCopies;
+import dev.jstech.computers.client.os.ParkedEditors;
 import dev.jstech.computers.config.ComputersClientConfig;
+import dev.jstech.computers.integration.create.CreateComputers;
 import dev.jstech.core.client.config.CoreConfigScreen;
 import dev.jstech.core.client.config.IConfigBadge;
 import net.neoforged.api.distmarker.Dist;
@@ -40,5 +58,27 @@ public class JsComputersClient {
                 (mod, parent) -> new CoreConfigScreen(mod, parent, MONITOR));
         // The player's own settings, read on their game only: how the desktops move, and their pointer.
         ComputersClientConfig.register(modEventBus, container);
+        // What the mod answers on the player's game: its screens and renderers, the monitors and their glass, the
+        // outlines of the machines' fronts, the keys a machine takes first and what is forgotten on leaving a world.
+        ComputingClientSetup.listen(modEventBus);
+        ComputersGuideClient.listen(modEventBus);
+        ChipClassesClient.listen(modEventBus);
+        // Create, behind its guard: the shafts of the blocks for it drawn as it draws its own.
+        CreateComputers.clientBootstrap(modEventBus);
+        MachineKeyboard.listen();
+        StandingPartOutline.listen();
+        RigAim.listen();
+        CaseFrontOutline.listen();
+        EjectButtonOutline.listen();
+        MonitorButtonOutline.listen();
+        MonitorChrome.listen();
+        MonitorPainter.listen();
+        MonitorPictureCache.listen();
+        SessionFaces.listen();
+        // The touch monitors: the screen held on the glass, and the finger on it.
+        TouchScreens.listen();
+        TouchFinger.listen();
+        DesktopCopies.listen();
+        ParkedEditors.listen();
     }
 }

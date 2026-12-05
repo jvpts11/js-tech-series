@@ -12,10 +12,15 @@ import dev.jstech.computers.sigma.SigmaSemantics;
 import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.computers.sigma.sem.IMemberSymbol;
 import dev.jstech.computers.sigma.sem.NamedType;
+import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.operation.payload.MkdirPayload;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.os.edit.ProblemReport;
+import dev.jstech.computers.os.edit.project.ProjectFile;
+import dev.jstech.computers.program.cli.CliStyle;
+import net.neoforged.neoforge.network.PacketDistributor;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
@@ -27,6 +32,7 @@ import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
+import dev.jstech.core.client.gui.logic.TextDocument;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -35,10 +41,12 @@ import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -70,8 +78,15 @@ public final class ExposureApp implements IDesktopApp {
     /** The file list's rows hold a 16-pixel icon, so they are taller than the dense lists of the rest. */
     private static final int FILE_ROW_H = 17;
     private static final int FILE_TEXT_DY = 5;
-    private static final int FILE_NAME_DX = FileIcons.SIZE + 5;
     private static final int DOCK_H = 54;
+    /** The dock's panes: the problems table, what the compiler said, and the console. */
+    private static final int DOCK_PROBLEMS = 0;
+    private static final int DOCK_SAID = 1;
+    private static final int DOCK_CONSOLE = 2;
+    /** How far each level of the tree is set in, and the room its folders' marks take. */
+    private static final int TREE_STEP = 6;
+    private static final int TREE_CHEVRON_W = 6;
+    private static final long DOUBLE_CLICK_MS = 400L;
     private static final int MIN_CODE_H = 36;
     /** The problems table's columns: the file's name, then the line, then what was said. */
     private static final int NAME_W = 68;
@@ -79,6 +94,15 @@ public final class ExposureApp implements IDesktopApp {
     /** What the program is called, and the key its window goes by, which is its id. */
     private static final String NAME = "Exposure";
     private static final String KEY = "jsc:exposure";
+    /* What stands just before a type's name where it is declared: one of the words that make a type. */
+    private static final Pattern TYPE_KEYWORD =
+            Pattern.compile("(?:^|\\s)(?:class|struct|interface|enum|record|delegate)$");
+    /*
+     * What stands just before a member's name where it is declared: its type, or a modifier before a constructor;
+     * not a word that only uses a name, nor a dot or an operator.
+     */
+    private static final Pattern MEMBER_TYPE = Pattern.compile(
+            "(?:^|\\s)(?!(?:return|new|throw|await|case|else|in|is|as|out|ref|var)$)[\\w<>\\[\\],?]*[\\w>\\]?]$");
 
     /** One line of the outline: how deep it sits, what it says, and the line it stands on. */
     private record Outline(int depth, String label, int line) {
@@ -90,11 +114,23 @@ public final class ExposureApp implements IDesktopApp {
 
     private final Panel root = new Panel();
     private final MenuBar menuBar = new MenuBar(92, 10);
-    private final ListView<DiskFilesPayload.WireFile> explorer;
+    /** The Package Explorer: the workspace as a tree, each project a folder of src, res and bin. */
+    private final ListView<CodeWorkspace.TreeRow> explorer;
     private final TabStrip tabs;
     private final ListView<Outline> outline;
     private final ListView<ProblemReport.Row> problems;
+    /** Under the code: the problems table, what the compiler said line by line, and the console the runs use. */
+    private final TabStrip dockTabs;
+    private final ListView<String> compilerLines;
+    private final ShellView console;
+    private final ExposureWizard wizard;
+    /** What the right button opens on a row of the Package Explorer. */
+    private final ContextMenu treeContext = new ContextMenu(110, 11);
     private final Button survey;
+    private final Button runButton;
+    /* The row clicked last in the tree and when, so a second click on it straight after opens it. */
+    private int lastTreeRow = -1;
+    private long lastTreeClickAt;
     /** The system's file window, for everything the editor opens or saves by choosing on the disk. */
     private final FileDialog dialog;
     private final PrintDialog printDialog;
@@ -114,7 +150,10 @@ public final class ExposureApp implements IDesktopApp {
 
     /** The outline of the open file, read again only when its text changes. */
     private List<Outline> outlineRows = List.of();
-    private String outlineOf = "";
+    /* The text the outline was read from, and at which of its edits: a file opened again is a new text. */
+    @Nullable
+    private TextDocument outlineOf;
+    private long outlineRevision;
     /** The size the code is drawn at, shared by every open file. */
     private float editorScale = 1.0f;
 
@@ -123,8 +162,8 @@ public final class ExposureApp implements IDesktopApp {
         this.workspace = new CodeWorkspace(host);
         this.dialog = new FileDialog(host, this);
         this.printDialog = new PrintDialog(host, this);
-        this.explorer = this.root.add(new ListView<>(this.workspace::files, FILE_ROW_H, this::drawFileRow))
-                .setOnClick(this::onFilePicked);
+        this.explorer = this.root.add(new ListView<>(this.workspace::tree, FILE_ROW_H, this::drawTreeRow))
+                .setSelectable(true).setOnClick(this::onTreeRow);
         this.tabs = this.root.add(new TabStrip(this.workspace::tabLabels).fitToLabels(10).setUnderline(false)
                 .setCloseable(this::closeTab));
         this.tabs.setOnSelect(this.workspace::setCurrent);
@@ -132,12 +171,21 @@ public final class ExposureApp implements IDesktopApp {
                 .setOnClick(this::onOutlinePicked);
         this.problems = this.root.add(new ListView<>(this.workspace::folderProblems, ROW_H, this::drawProblemRow))
                 .setOnClick(this::onProblemPicked);
+        this.dockTabs = this.root.add(new TabStrip(() -> List.of(
+                GameText.resolve(ExposureTexts.PROBLEMS.with(this.workspace.folderProblems().size())),
+                GameText.resolve(ExposureTexts.COMPILER_SAID), GameText.resolve(ExposureTexts.CONSOLE)))
+                .fitToLabels(10).setUnderline(true));
+        this.compilerLines = this.root.add(new ListView<>(this::compilerSaid, ROW_H, this::drawCompilerLine));
+        this.console = this.root.add(new ShellView(host, false, ""));
+        this.wizard = new ExposureWizard(host, this.workspace::folder, this::openFile, () -> this.skin.iconSet());
         this.survey = this.root.add(new Button(GameText.resolve(ExposureTexts.REBUILD_ALL_BUTTON),
                 this.workspace::surveyFolder));
+        this.runButton = this.root.add(new Button(">", () -> runAs(false)).setPrimary(true));
         this.root.add(this.menuBar);
         this.menuBar.add(GameText.resolve(StudioTexts.FILE_MENU), this::fileMenu)
                 .add(GameText.resolve(ExposureTexts.SOURCE_MENU), this::sourceMenu)
-                .add(GameText.resolve(StudioTexts.PROJECT_MENU), this::projectMenu);
+                .add(GameText.resolve(StudioTexts.PROJECT_MENU), this::projectMenu)
+                .add(GameText.resolve(ExposureTexts.RUN_MENU), this::runMenu);
         this.ask.add(this.askField);
         this.askOk = this.ask.add(new Button(GameText.resolve(StudioTexts.OK), () -> {
             this.ask.close();
@@ -170,6 +218,7 @@ public final class ExposureApp implements IDesktopApp {
 
     private List<ContextMenu.Item> fileMenu() {
         return List.of(
+                item(ExposureTexts.NEW_PROJECT_ITEM, true, this.wizard::open),
                 item(StudioTexts.NEW_FILE_ITEM, true, this::newFile),
                 item(StudioTexts.OPEN_FILE_ITEM, true, this::openFileByName),
                 item(StudioTexts.OPEN_FOLDER_ITEM, true, this::pickFolder),
@@ -200,9 +249,168 @@ public final class ExposureApp implements IDesktopApp {
     }
 
     private List<ContextMenu.Item> projectMenu() {
+        final boolean picked = pickedProject() != null;
         return List.of(
+                item(ExposureTexts.NEW_PROJECT_ITEM, true, this.wizard::open),
                 item(ExposureTexts.REBUILD_ALL, true, this.workspace::surveyFolder),
+                item(ExposureTexts.BUILD_PROJECT, picked, this::buildProject),
+                item(ExposureTexts.CLEAN, picked, this::cleanProject),
+                item(ExposureTexts.PROPERTIES, picked, this::projectProperties));
+    }
+
+    private List<ContextMenu.Item> runMenu() {
+        return List.of(
+                ContextMenu.Item.submenu(GameText.resolve(ExposureTexts.RUN_AS), runAsItems()),
                 item(ExposureTexts.RUN_AT_TERMINAL, hasDoc(), this::runAtTerminal));
+    }
+
+    /* Run As: the project as an application, or as a service, in the language it is written in. */
+    private List<ContextMenu.Item> runAsItems() {
+        final String mark = projectLanguage().mark();
+        final boolean picked = pickedProject() != null;
+        return List.of(
+                new ContextMenu.Item(GameText.resolve(ExposureTexts.AS_APPLICATION.with(mark)), picked,
+                        () -> runAs(false)),
+                new ContextMenu.Item(GameText.resolve(ExposureTexts.AS_SERVICE.with(mark)), picked,
+                        () -> runAs(true)));
+    }
+
+    /** What the right button opens on a row of the Package Explorer. */
+    private List<ContextMenu.Item> treeMenu() {
+        final boolean picked = pickedProject() != null;
+        return List.of(
+                ContextMenu.Item.submenu(GameText.resolve(ExposureTexts.RUN_AS), runAsItems()),
+                ContextMenu.Item.separator(),
+                item(ExposureTexts.BUILD_PROJECT, picked, this::buildProject),
+                item(ExposureTexts.CLEAN, picked, this::cleanProject),
+                ContextMenu.Item.separator(),
+                item(ExposureTexts.PROPERTIES, picked, this::projectProperties));
+    }
+
+    /*
+     * The project the Package Explorer's picked row belongs to: the folder at the top of the workspace it is in, or
+     * null when nothing is picked.
+     */
+    private String pickedProject() {
+        final List<CodeWorkspace.TreeRow> rows = this.workspace.tree();
+        int index = this.explorer.selected();
+        if (index < 0 || index >= rows.size()) {
+            return null;
+        }
+        while (index > 0 && rows.get(index).depth() > 0) {
+            index--;
+        }
+        final CodeWorkspace.TreeRow top = rows.get(index);
+        return top.file().directory() ? top.file().path() : null;
+    }
+
+    /* The language of the picked project's sources, as far as the tree shows them: Σ# unless it holds only Σ. */
+    private LanguageLevel projectLanguage() {
+        final String project = pickedProject();
+        LanguageLevel found = null;
+        for (final CodeWorkspace.TreeRow row : this.workspace.tree()) {
+            final LanguageLevel level = project != null && row.file().path().startsWith(project + "/")
+                    ? LanguageLevel.ofSource(row.file().path()) : null;
+            if (level != null && (found == null || level.full())) {
+                found = level;
+            }
+        }
+        return found == null ? LanguageLevel.SIGMA_SHARP : found;
+    }
+
+    /* Run As: the project built the way the machine builds one, into its bin, and started, in the console. */
+    private void runAs(final boolean service) {
+        final String project = pickedProject();
+        if (project == null) {
+            this.workspace.say(GameText.resolve(ExposureTexts.NO_PROJECT));
+            return;
+        }
+        this.workspace.saveAll();
+        final String mark = projectLanguage().mark();
+        final String kind = GameText.resolve((service ? ExposureTexts.SERVICE : ExposureTexts.APPLICATION).with(mark));
+        showConsole();
+        this.console.say(GameText.resolve(ExposureTexts.STARTED.with(shortName(project), kind,
+                "C:\\" + project.replace('/', '\\') + "\\bin")), CliStyle.DIM);
+        this.console.run("sigma build \"\\" + project.replace('/', '\\') + "\" --start");
+    }
+
+    private void buildProject() {
+        final String project = pickedProject();
+        if (project != null) {
+            this.workspace.saveAll();
+            showConsole();
+            this.console.run("sigma build \"\\" + project.replace('/', '\\') + "\"");
+        }
+    }
+
+    /* Clean: the project's bin goes, with everything built into it, and an empty one stands in its place. */
+    private void cleanProject() {
+        final String project = pickedProject();
+        if (project == null) {
+            return;
+        }
+        PacketDistributor.sendToServer(new DeleteFilePayload(this.host, project + "/bin"));
+        PacketDistributor.sendToServer(new MkdirPayload(this.host, project + "/bin"));
+        this.workspace.say(GameText.resolve(ExposureTexts.CLEANED.with(shortName(project))));
+        this.workspace.refresh();
+    }
+
+    /* Properties: the project's own file, which says what it is, opened to read and change. */
+    private void projectProperties() {
+        final String project = pickedProject();
+        if (project == null) {
+            return;
+        }
+        for (final CodeWorkspace.TreeRow row : this.workspace.tree()) {
+            if (row.file().path().startsWith(project + "/") && ProjectFile.isProjectFile(row.file().path())) {
+                openFile(row.file().path());
+                return;
+            }
+        }
+        this.workspace.say(GameText.resolve(ExposureTexts.NO_PROJECT));
+    }
+
+    /* The status line's count: of the workspace's projects, the folders at its top, how many have problems. */
+    private String programsWithProblems() {
+        int programs = 0;
+        int troubled = 0;
+        for (final CodeWorkspace.TreeRow row : this.workspace.tree()) {
+            if (row.depth() != 0 || !row.file().directory()) {
+                continue;
+            }
+            programs++;
+            final String inside = row.file().path() + "/";
+            if (this.workspace.folderProblems().stream().anyMatch(problem -> problem.path().startsWith(inside))) {
+                troubled++;
+            }
+        }
+        return GameText.resolve(ExposureTexts.WITH_PROBLEMS.with(troubled, programs));
+    }
+
+    private void showConsole() {
+        this.dockTabs.setSelected(DOCK_CONSOLE);
+    }
+
+    private static String shortName(final String path) {
+        final int slash = path.lastIndexOf('/');
+        return slash >= 0 ? path.substring(slash + 1) : path;
+    }
+
+    /* What the compiler said, a line a complaint, the way a build prints it. */
+    private List<String> compilerSaid() {
+        final List<String> out = new ArrayList<>();
+        for (final ProblemReport.Row row : this.workspace.folderProblems()) {
+            out.add(GameText.resolve(row.complaint().text()));
+        }
+        return out;
+    }
+
+    private void drawCompilerLine(final GuiGraphics g, final UiContext ctx, final String line, final int index,
+                                  final int x, final int y, final int width, final int height,
+                                  final boolean hovered, final boolean selected) {
+        ctx.skin().listRow(g, x, y, width, height, hovered, selected);
+        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(line, width - 4), x + 2, y + 1,
+                PALETTE.get().complaintInk());
     }
 
     /** The menu the right button opens on the code. */
@@ -345,7 +553,7 @@ public final class ExposureApp implements IDesktopApp {
         }
     }
 
-    /** Compiles the open file and runs what came out, at the machine's terminal, the way Exposure has no terminal of its own. */
+    /** Compiles the open file on its own and runs what came out, at the machine's terminal. */
     private void runAtTerminal() {
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc == null) {
@@ -468,18 +676,47 @@ public final class ExposureApp implements IDesktopApp {
 
     /* The lists */
 
-    private void drawFileRow(final GuiGraphics g, final UiContext ctx, final DiskFilesPayload.WireFile file,
+    private void drawTreeRow(final GuiGraphics g, final UiContext ctx, final CodeWorkspace.TreeRow row,
                              final int index, final int x, final int y, final int width, final int height,
                              final boolean hovered, final boolean selected) {
         ctx.skin().listRow(g, x, y, width, height, hovered, selected);
-        FileIcons.draw(g, x + 2, y, FileIcons.kindOfPath(file.path(), false), this.skin.iconSet());
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(ProblemReport.nameOf(file.path()),
-                width - FILE_NAME_DX - 2), x + FILE_NAME_DX, y + FILE_TEXT_DY, ctx.skin().listRowText(selected));
+        final DiskFilesPayload.WireFile file = row.file();
+        int textX = x + 2 + row.depth() * TREE_STEP;
+        // A folder shows whether it is opened out, the way the editor it imitates marks one.
+        if (file.directory()) {
+            Draw.text(g, ctx.font(), this.workspace.isExpanded(file.path()) ? "v" : ">", textX, y + FILE_TEXT_DY,
+                    ctx.skin().dim());
+        }
+        textX += TREE_CHEVRON_W;
+        FileIcons.draw(g, textX, y, FileIcons.kindOfPath(file.path(), file.directory()), this.skin.iconSet());
+        textX += FileIcons.SIZE + 3;
+        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(shortName(file.path()), x + width - textX - 2),
+                textX, y + FILE_TEXT_DY, ctx.skin().listRowText(selected));
     }
 
-    private void onFilePicked(final int index, final int button, final double mx, final double my) {
-        if (index >= 0 && index < this.workspace.files().size()) {
-            openFile(this.workspace.files().get(index).path());
+    /*
+     * A click on a row of the tree picks it; a second click on the same row straight after opens it, a file onto a
+     * tab and a folder out into what it holds.
+     */
+    private void onTreeRow(final int index, final int button, final double mx, final double my) {
+        final List<CodeWorkspace.TreeRow> rows = this.workspace.tree();
+        if (index < 0 || index >= rows.size()) {
+            this.lastTreeRow = -1;
+            return;
+        }
+        final long now = System.currentTimeMillis();
+        final boolean twice = index == this.lastTreeRow && now - this.lastTreeClickAt < DOUBLE_CLICK_MS;
+        this.lastTreeRow = index;
+        this.lastTreeClickAt = now;
+        if (!twice) {
+            return;
+        }
+        this.lastTreeRow = -1;
+        final DiskFilesPayload.WireFile file = rows.get(index).file();
+        if (file.directory()) {
+            this.workspace.toggleFolder(file.path());
+        } else {
+            openFile(file.path());
         }
     }
 
@@ -496,8 +733,8 @@ public final class ExposureApp implements IDesktopApp {
             return List.of();
         }
         // The revision moves with every edit, so the text is not copied and hashed on every frame.
-        final String key = doc.path() + ":" + doc.area().document().revision();
-        if (key.equals(this.outlineOf)) {
+        final TextDocument document = doc.area().document();
+        if (document == this.outlineOf && document.revision() == this.outlineRevision) {
             return this.outlineRows;
         }
         final String text = doc.area().text();
@@ -512,7 +749,8 @@ public final class ExposureApp implements IDesktopApp {
             }
         }
         this.outlineRows = rows;
-        this.outlineOf = key;
+        this.outlineOf = document;
+        this.outlineRevision = document.revision();
         return rows;
     }
 
@@ -541,8 +779,9 @@ public final class ExposureApp implements IDesktopApp {
      * Clicking an outline row goes to what it names.
      *
      * <p>The checker records where a name was written for its own complaints, not for a panel to jump
-     * by, so the line is found by looking for the declaration in the text. It is the file's own text and
-     * the name is the one the checker read out of it, so what is found is the thing that was clicked.
+     * by, so the line is found by looking for the declaration in the text: the whole name, outside a
+     * comment, after a type's keyword for a type and after its type for a member, a member looked for
+     * after the type it belongs to. Where no line reads as its declaration, the first whole name is gone to.
      */
     private void onOutlinePicked(final int index, final int button, final double mx, final double my) {
         final CodeWorkspace.Doc doc = this.workspace.current();
@@ -550,14 +789,54 @@ public final class ExposureApp implements IDesktopApp {
         if (doc == null || index < 0 || index >= rows.size()) {
             return;
         }
-        final String wanted = rows.get(index).label().split("[ (:]", 2)[0];
-        for (int line = 0; line < doc.area().document().lineCount(); line++) {
-            final int at = doc.area().document().line(line).indexOf(wanted);
-            if (at >= 0) {
-                doc.area().document().setCursor(line, at);
-                return;
+        final TextDocument text = doc.area().document();
+        int from = 0;
+        for (int row = index - 1; row >= 0 && rows.get(index).depth() > 0; row--) {
+            if (rows.get(row).depth() == 0) {
+                from = Math.max(0, declaredAt(text, nameOf(rows.get(row)), 0, true)[0]);
+                break;
             }
         }
+        final int[] at = declaredAt(text, nameOf(rows.get(index)), from, rows.get(index).depth() == 0);
+        if (at[0] >= 0) {
+            text.setCursor(at[0], at[1]);
+        }
+    }
+
+    private static String nameOf(final Outline row) {
+        return row.label().split("[ (:]", 2)[0];
+    }
+
+    /* Where {@code name} is declared from line {@code from} on, as its line and column; the line -1 for nowhere. */
+    private static int[] declaredAt(final TextDocument text, final String name, final int from, final boolean type) {
+        int[] first = {-1, 0};
+        for (int line = from; line < text.lineCount(); line++) {
+            final String written = text.line(line);
+            final String trimmed = written.strip();
+            if (trimmed.startsWith("//") || trimmed.startsWith("/*") || trimmed.startsWith("*")) {
+                continue;
+            }
+            for (int at = written.indexOf(name); at >= 0; at = written.indexOf(name, at + 1)) {
+                if (!wholeName(written, at, name.length())) {
+                    continue;
+                }
+                if (first[0] < 0) {
+                    first = new int[] {line, at};
+                }
+                final String before = written.substring(0, at).stripTrailing();
+                if (type ? TYPE_KEYWORD.matcher(before).find() : MEMBER_TYPE.matcher(before).find()) {
+                    return new int[] {line, at};
+                }
+            }
+        }
+        return first;
+    }
+
+    /* Whether the letters at {@code at} are a whole name, not part of a longer one. */
+    private static boolean wholeName(final String line, final int at, final int length) {
+        final int end = at + length;
+        return (at == 0 || !Character.isJavaIdentifierPart(line.charAt(at - 1)))
+                && (end >= line.length() || !Character.isJavaIdentifierPart(line.charAt(end)));
     }
 
     /**
@@ -677,10 +956,9 @@ public final class ExposureApp implements IDesktopApp {
         this.menuBar.setWindow(x, y, width, height);
         this.skin.panel(g, x, y + MenuBar.HEIGHT, width, TOOLBAR_H);
         this.survey.setBounds(x + 3, y + MenuBar.HEIGHT + 2, 52, TOOLBAR_H - 4);
-        final String where = GameText.resolve(ExposureTexts.FOLDER.with(
-                "C:\\" + this.workspace.folder().replace('/', '\\')));
-        Draw.text(g, font, font.plainSubstrByWidth(where, width - 64), x + 60, y + MenuBar.HEIGHT + 4,
-                this.skin.dim());
+        this.runButton.setBounds(x + 58, y + MenuBar.HEIGHT + 2, 12, TOOLBAR_H - 4);
+        final String where = GameText.resolve(ExposureTexts.WORKSPACE.with(projectLanguage().mark()));
+        Draw.text(g, font, where, x + width - 4 - font.width(where), y + MenuBar.HEIGHT + 4, this.skin.dim());
 
         final int bodyY = y + MenuBar.HEIGHT + TOOLBAR_H;
         final int bodyH = height - MenuBar.HEIGHT - TOOLBAR_H - STATUS_H;
@@ -688,8 +966,8 @@ public final class ExposureApp implements IDesktopApp {
         final int upperH = dockShown ? bodyH - DOCK_H : bodyH;
 
         this.skin.panel(g, x, bodyY, SIDE_W, upperH);
-        Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(ExposureTexts.PACKAGE), SIDE_W - 6), x + 3,
-                bodyY + 1, this.skin.dim());
+        Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(ExposureTexts.PACKAGE_EXPLORER), SIDE_W - 6),
+                x + 3, bodyY + 1, this.skin.dim());
         this.explorer.setBounds(x, bodyY + CAPTION_H, SIDE_W, upperH - CAPTION_H);
 
         final int outlineX = x + width - OUTLINE_W;
@@ -726,28 +1004,41 @@ public final class ExposureApp implements IDesktopApp {
         if (this.askClose.isOpen()) {
             this.askClose.renderIn(g, ctx, x, y, width, height);
         }
+        if (this.wizard.isOpen()) {
+            this.wizard.popup().renderIn(g, ctx, x, y, width, height);
+        }
         this.editorContext.render(g, ctx);
+        this.treeContext.render(g, ctx);
         this.menuBar.render(g, ctx);
     }
 
-    /** The table under everything: a header row, then a row per complaint. */
+    /*
+     * Under everything: the problems table, what the compiler said, or the console, by the tab chosen. The table
+     * keeps its columns' names under the tabs: the file, the line, and what was said.
+     */
     private void layoutDock(final GuiGraphics g, final Font font, final int x, final int y,
                             final int width, final int height) {
-        if (height <= 0) {
-            this.problems.setBounds(0, 0, 0, 0);
+        final int tab = this.dockTabs.selected();
+        final boolean shown = height > 0;
+        this.dockTabs.setVisible(shown);
+        this.problems.setVisible(shown && tab == DOCK_PROBLEMS);
+        this.compilerLines.setVisible(shown && tab == DOCK_SAID);
+        this.console.setVisible(shown && tab == DOCK_CONSOLE);
+        if (!shown) {
             return;
         }
-        final int count = this.workspace.folderProblems().size();
-        this.skin.panel(g, x, y, width, CAPTION_H);
-        // The heading names the columns the rows have: the file, the line, and what was said.
-        final String heading = GameText.resolve(ExposureTexts.PROBLEMS.with(count));
-        Draw.text(g, font, heading, x + 3, y + 1, this.skin.dim());
-        if (x + 3 + font.width(heading) + 6 < x + NAME_W) {
-            Draw.text(g, font, GameText.resolve(ExposureTexts.LINE), x + NAME_W, y + 1, this.skin.dim());
+        this.skin.panel(g, x, y, width, TAB_H);
+        this.dockTabs.setBounds(x, y, width, TAB_H);
+        final int inner = height - TAB_H;
+        if (tab == DOCK_PROBLEMS) {
+            this.skin.panel(g, x, y + TAB_H, width, CAPTION_H);
+            Draw.text(g, font, GameText.resolve(ExposureTexts.LINE), x + NAME_W, y + TAB_H + 1, this.skin.dim());
+            Draw.text(g, font, GameText.resolve(ExposureTexts.COMPILER_SAID), x + NAME_W + LINE_W, y + TAB_H + 1,
+                    this.skin.dim());
+            this.problems.setBounds(x, y + TAB_H + CAPTION_H, width, inner - CAPTION_H);
         }
-        Draw.text(g, font, GameText.resolve(ExposureTexts.COMPILER_SAID), x + NAME_W + LINE_W, y + 1,
-                this.skin.dim());
-        this.problems.setBounds(x, y + CAPTION_H, width, height - CAPTION_H);
+        this.compilerLines.setBounds(x, y + TAB_H, width, inner);
+        this.console.setBounds(x, y + TAB_H, width, inner);
     }
 
     private void drawEmpty(final GuiGraphics g, final Font font, final int x, final int y,
@@ -762,8 +1053,7 @@ public final class ExposureApp implements IDesktopApp {
     private void drawStatus(final GuiGraphics g, final Font font, final int x, final int y,
                             final int width, final CodeWorkspace.Doc doc) {
         this.skin.statusBar(g, x, y, width, STATUS_H);
-        Draw.text(g, font, this.workspace.status().isEmpty() ? GameText.resolve(ExposureTexts.WRITABLE)
-                        : this.workspace.status(),
+        Draw.text(g, font, this.workspace.status().isEmpty() ? programsWithProblems() : this.workspace.status(),
                 x + 3, y + 1, this.skin.dim());
         if (doc != null) {
             final String where = (doc.area().document().cursorLine() + 1)
@@ -779,13 +1069,13 @@ public final class ExposureApp implements IDesktopApp {
      * desktop keeps this window from taking anything while it is up.
      */
     private boolean modal() {
-        return this.ask.isOpen() || this.askClose.isOpen();
+        return this.ask.isOpen() || this.askClose.isOpen() || this.wizard.isOpen();
     }
 
     /** Escape closes whatever menu or window is up before it means anything to the desktop. */
     @Override
     public boolean wantsEscape() {
-        return modal() || this.editorContext.isOpen() || this.menuBar.isOpen();
+        return modal() || this.editorContext.isOpen() || this.treeContext.isOpen() || this.menuBar.isOpen();
     }
 
     @Override
@@ -798,12 +1088,30 @@ public final class ExposureApp implements IDesktopApp {
             this.askClose.mouseClicked(mouseX, mouseY, button);
             return;
         }
+        if (this.wizard.isOpen()) {
+            this.wizard.popup().mouseClicked(mouseX, mouseY, button);
+            return;
+        }
         if (this.editorContext.isOpen()) {
             this.editorContext.mouseClicked(mouseX, mouseY, button);
             return;
         }
+        if (this.treeContext.isOpen()) {
+            this.treeContext.mouseClicked(mouseX, mouseY, button);
+            return;
+        }
         // An open menu gets the click first: on one of its items, on another title, or outside to close.
         if (this.menuBar.mouseClicked(mouseX, mouseY, button)) {
+            return;
+        }
+        // The right button on a row of the Package Explorer picks the row and offers what can be done to it.
+        if (button == 1 && this.explorer.contains(mouseX, mouseY)) {
+            final int row = this.explorer.rowAt(mouseX, mouseY);
+            if (row >= 0) {
+                this.explorer.setSelected(row);
+                this.treeContext.open(treeMenu(), (int) mouseX, (int) mouseY, window.x(), window.y(),
+                        window.width(), window.height());
+            }
             return;
         }
         final CodeWorkspace.Doc doc = this.workspace.current();
@@ -835,10 +1143,28 @@ public final class ExposureApp implements IDesktopApp {
         }
     }
 
+    /** A question it asks takes typing, and so do the wizard, the console and a document open in its editor. */
+    @Override
+    public boolean takesTyping() {
+        return this.ask.isOpen() || this.wizard.isOpen() || consoleTyping()
+                || !this.askClose.isOpen() && this.workspace.current() != null;
+    }
+
+    /* Whether the console is the pane on show and has the keyboard, which the code then does not. */
+    private boolean consoleTyping() {
+        return this.dockTabs.selected() == DOCK_CONSOLE && this.console.isFocused();
+    }
+
     @Override
     public boolean charTyped(final char c) {
         if (this.ask.isOpen()) {
             return this.ask.charTyped(c);
+        }
+        if (this.wizard.isOpen()) {
+            return this.wizard.popup().charTyped(c);
+        }
+        if (consoleTyping()) {
+            return this.console.charTyped(c);
         }
         if (this.askClose.isOpen()) {
             return true;
@@ -860,8 +1186,17 @@ public final class ExposureApp implements IDesktopApp {
         if (this.askClose.isOpen()) {
             return this.askClose.keyPressed(key, scanCode, modifiers);
         }
+        if (this.wizard.isOpen()) {
+            return this.wizard.popup().keyPressed(key, scanCode, modifiers);
+        }
         if (this.editorContext.isOpen()) {
             return this.editorContext.keyPressed(key, scanCode, modifiers);
+        }
+        if (this.treeContext.isOpen()) {
+            return this.treeContext.keyPressed(key, scanCode, modifiers);
+        }
+        if (consoleTyping()) {
+            return this.console.keyPressed(key, scanCode, modifiers);
         }
         if (this.menuBar.keyPressed(key, scanCode, modifiers)) {
             return true;
@@ -897,6 +1232,10 @@ public final class ExposureApp implements IDesktopApp {
         }
         if (key == GLFW.GLFW_KEY_F6) {
             runAtTerminal();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_F11 && pickedProject() != null) {
+            runAs(false);
             return true;
         }
         final CodeWorkspace.Doc doc = this.workspace.current();

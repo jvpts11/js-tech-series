@@ -22,13 +22,18 @@ Every mod of the J's Tech Series is built on it, and any other mod may be too, w
 
 Two kinds of code live in the Core:
 
-- **The API**: the packages named `api` (`dev.jstech.core.api` and `dev.jstech.core.api.client`) and a few types
-  [docs/API.md](../../docs/API.md) lists. Everything there is written down line by line, carries a version
-  number, and is not taken away without a cycle of warning.
-- **Everything else**: the library parts these pages describe. They work, the series' own mods use them every
-  day, and they are documented so you can use them too. What they are not yet is promised: until they move into
-  the API, a release may change their shape, and the changelog says so when it does. If your mod depends on one,
-  read the changelog's "API" section before you update.
+- **The API**: the packages named `api` (`dev.jstech.core.api` and `dev.jstech.core.api.client`), the kits listed
+  in `JsCoreApi.PROMISED_PACKAGES` (most of what these pages describe: content, block entities, machines, cables,
+  energy, screens, settings, state and the rest), and a few types [docs/API.md](../../docs/API.md) lists.
+  Everything there is written down line by line, carries a version number, and is not taken away without a cycle
+  of warning. Most of it is still **experimental**: it works and is promised, but it may change shape, and when it
+  does the changelog's "API" section says so. Read that section before you update.
+- **Everything else**: what is marked `@ApiStatus.Internal`, and what no promised package holds. It is the Core's
+  own business and may change in any release.
+
+[J's Example](../../example/README.md) is a whole mod built this way: a generator, a battery, a crusher, a tank
+and its fluid, a cable, a pipe, a sensor on a cable, settings, state and a screen, on the API alone, with a test
+that fails if it ever reaches anything else. Read it beside these pages.
 
 ## Adding the Core to your project
 
@@ -167,18 +172,30 @@ Core writes those files from your declarations in a step called **data generatio
 no world and saves the files into your project. Hook it up once:
 
 ```java
-@EventBusSubscriber(modid = MyMod.MODID)
 public final class MyDataGenerators {
 
-    @SubscribeEvent
-    public static void onGatherData(final GatherDataEvent event) {
-        ContentData.gather(event, MyContent.CONTENT);
+    /** Called once from your mod's constructor, with the event bus the constructor is handed. */
+    public static void listen(final IEventBus modBus) {
+        modBus.addListener(GatherDataEvent.class, MyDataGenerators::onGatherData);
+    }
+
+    private static void onGatherData(final GatherDataEvent event) {
+        final ContentData data = ContentData.gather(event, MyContent.CONTENT);
+        data.check();
     }
 }
 ```
 
+The series hands every listener to the bus from its mod's constructor, as here, rather than marking classes for
+the game to find: what runs is what the constructor says. *Changed 2026-10-15.*
+
 Then run your project's data run (in a project built like the series, `./gradlew runData`). The files land in
 `src/generated/resources`, which your build must include as a resource folder; commit them with your code.
+
+`data.check()`, the last line, makes the run fail when a block or an item your mod registered has no English
+name, no block state, no model, a model whose texture is nowhere, or no loot table while it drops something, and
+it says which and how to put it right. Call it after every provider you add, since it reads what they wrote.
+*Added 2026-10-15.*
 
 Run it again every time you add or change a declaration, a name, a look, a palette or a recipe. Nothing else
 writes these files, so a block declared but not generated is a magenta and black cube with an untranslated
@@ -210,9 +227,11 @@ data.server(new MyRecipeProvider(data.output(), data.lookup()));
 
 | Page | What it covers |
 | --- | --- |
+| [J's Example](../../example/README.md) | A whole mod on the Core's API alone, to read file by file. |
 | [Content](CONTENT.md) | Every builder: blocks, items, looks, tabs, tags, block entities, menus, materials, items with state. |
 | [Text and colour](TEXT_AND_COLOUR.md) | Sentences a player reads, in every language; the colours of screens, which resource packs can change. |
-| [Machines](MACHINES.md) | Processing machines, recipes with counts and fluids, upgrades, and JEI and EMI. |
+| [Machines](MACHINES.md) | Processing machines, recipes with counts and fluids, upgrades, and JEI, EMI and REI. |
+| [Recipe viewers](RECIPE_VIEWERS.md) | Any kind of recipe shown in JEI, EMI and REI from one declaration. |
 | [Energy and resources](ENERGY_AND_RESOURCES.md) | Energy, fluids, chemicals and items moving between blocks. |
 | [Networks](NETWORKS.md) and [Operations](OPERATIONS.md) | Data networks of devices, and the requests they carry out. |
 | [Cables](CABLES.md) | The one cable block every mod lays its cables in. |
@@ -220,6 +239,9 @@ data.server(new MyRecipeProvider(data.output(), data.lookup()));
 | [World](WORLD.md) | Data per chunk and region, chunk loading, ores, structures and dimensions. |
 | [State and saves](STATE_AND_SAVES.md) | Saving, versions of what is saved, data packs, schedules, time and diagnostics. |
 | [Ownership](OWNERSHIP.md) | Owners, access and teams. |
+| [Protection](PROTECTION.md) | Claims, permissions, limits, the audit log and damage between players. |
+| [Diagnostics](DIAGNOSTICS.md) | Sections of work, profilers, the watchdog, budgets, network use, cost, `/jstech health`, crash reports. |
+| [Notifications](NOTIFICATIONS.md) | Notifications on the HUD: levels, alike ones grouped, the history, actions, silencing, do not disturb. |
 | [Progression](PROGRESSION.md) | Eras, tiers, progression steps and advancements. |
 | [Commands](COMMANDS.md) | Commands under `/jstech`. |
 | [Entities](ENTITIES.md) | Entities, vehicles, robots, projectiles and what a player wears. |

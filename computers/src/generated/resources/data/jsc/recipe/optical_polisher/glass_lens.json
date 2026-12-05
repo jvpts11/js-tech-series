@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:optical_polisher",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "minecraft:glass"
+    },
+    {
+      "count": 1,
+      "item": "jscore:aluminium_sheet"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 4,
+      "id": "jscore:glass_lens"
+    }
+  ]
+}

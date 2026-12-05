@@ -33,6 +33,7 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -56,6 +57,7 @@ import static dev.jstech.computers.client.os.PatternStudioScreenTexts.BENCH_TAB;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.BURN;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CANCEL;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CHANCE;
+import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CHANCE_PERCENT;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CLEAR;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CLICK_ADDS_STAGE;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.CLICK_OPENS_FILE;
@@ -69,6 +71,11 @@ import static dev.jstech.computers.client.os.PatternStudioScreenTexts.HINT_BENCH
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.HINT_MACHINE;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.HINT_PIPELINE;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.INPUT_AMOUNT;
+import static dev.jstech.computers.client.os.PatternStudioScreenTexts.ITEM;
+import static dev.jstech.computers.client.os.PatternStudioScreenTexts.KEPT;
+import static dev.jstech.computers.client.os.PatternStudioScreenTexts.KEPT_HINT;
+import static dev.jstech.computers.client.os.PatternStudioScreenTexts.LASTS;
+import static dev.jstech.computers.client.os.PatternStudioScreenTexts.LASTS_RUNS;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.INVENTORY;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.IN_RECIPE_ROM;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.IN_ROM;
@@ -98,6 +105,11 @@ import static dev.jstech.computers.client.os.PatternStudioScreenTexts.SAVE_TO_DI
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.STAGE_BENCH;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.STAGE_MACHINE;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.TIMEOUT;
+import static dev.jstech.computers.client.os.PatternStudioScreenTexts.INTO_CHOICE;
+import static dev.jstech.computers.client.os.PatternStudioScreenTexts.INTO_LABEL;
+import static dev.jstech.computers.client.os.CraftingManagerTexts.FIRST_WITH_ROOM;
+import static dev.jstech.computers.client.os.CraftingManagerTexts.PICK_PLACE;
+import static dev.jstech.computers.client.os.CraftingManagerTexts.PLACE_COUNT;
 import static dev.jstech.computers.client.os.PatternStudioScreenTexts.TO_ENCODER;
 
 /**
@@ -128,11 +140,28 @@ public final class PatternStudioApp implements IInventoryBandApp {
     private static final int PAD = PatternStudioLayout.PAD;
     private static final int FIELD_H = PatternStudioLayout.FIELD_H;
     private static final int BTN_H = 12;
+    /*
+     * The amount popup: an output's amount with the chance it comes under it, or an input's with the runs one of it
+     * lasts under it.
+     */
+    private static final int AMOUNT_POPUP_W = 150;
+    private static final int CHANCE_POPUP_H = 78;
+    private static final int LASTING_POPUP_H = 92;
     private static final int BAR_BTN_W = 62;
     private static final int NAME_LABEL_W = 28;
     private static final int PROC_COLS = PatternStudioLayout.PROC_COLS;
     private static final int PROC_ROWS = PatternStudioLayout.PROC_ROWS;
     private static final int REFRESH_EVERY_FRAMES = 60;
+    /* The Into row under the Timeout, and the label before its chooser. */
+    private static final int INTO_ROW = 14;
+    private static final int INTO_LABEL_W = 24;
+    /* The Load into picker: its narrowest, the room round its rows, the gap before a count, its title over them. */
+    private static final int PICKER_MIN_W = 180;
+    private static final int PICKER_ROOM = 22;
+    private static final int PICKER_GAP = 12;
+    private static final int PICKER_TITLE_H = 14;
+    /* The chooser's edges, left clear of its label. */
+    private static final int CHOOSER_EDGES = 6;
     private static final int[] CHANCE_STEPS = {100, 75, 50, 25, 10};
     /** This app's own colours: the encoder's error indicator. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/pattern_studio",
@@ -169,6 +198,12 @@ public final class PatternStudioApp implements IInventoryBandApp {
     private int refreshFrames;
     private int tab;
     private int rail;
+    /*
+     * The interface Load puts a machine or pipeline recipe into, by its id, and what it was called when chosen; none
+     * for the first with room. Kept while the window is open, and told to the server with each Load.
+     */
+    private String into = "";
+    private String intoName = "";
 
     // Geometry of the last frame, so clicks land where the player sees things.
     private int lastX;
@@ -201,6 +236,9 @@ public final class PatternStudioApp implements IInventoryBandApp {
     private final Label procFlag;
     private final Button procClear;
     private final NameNoteRow procNames;
+    // Machine and multi-stage: where Load puts the recipe.
+    private final Label intoLabel;
+    private final Button intoButton;
     // Multi-stage.
     private final ListView<PatternStudioStatePayload.Stage> stageList;
     private final Label noStages;
@@ -231,6 +269,13 @@ public final class PatternStudioApp implements IInventoryBandApp {
     private final AmountStepper amount;
     private final Button amountClear;
     private final Button amountDone;
+    private final Label lastsLabel;
+    private final AmountStepper lasts;
+    private final Label chanceLabel;
+    private final AmountStepper chance;
+    private final Label keptHint;
+    private final Popup intoPicker;
+    private final ListView<Integer> intoList;
     private boolean amountForOutput;
     private int amountCell = -1;
 
@@ -250,8 +295,10 @@ public final class PatternStudioApp implements IInventoryBandApp {
         resultLine = root.add(new Label(this::resultText).setTone(this::resultTone));
         benchFileLine = root.add(new Label(this::benchFileText, Label.Tone.DIM));
         benchRomLine = root.add(new Label(GameText.resolve(IN_RECIPE_ROM), Label.Tone.ACCENT));
-        benchClear = root.add(new Button(GameText.resolve(CLEAR),
-                () -> send(of(PatternStudioEditPayload.BENCH_CLEAR))));
+        benchClear = root.add(new Button(GameText.resolve(CLEAR), () -> {
+            commitEdits();
+            send(of(PatternStudioEditPayload.BENCH_CLEAR));
+        }));
         benchNames = root.add(new NameNoteRow(PatternStudioEditPayload.BENCH_SET_NAME));
 
         inGrid = root.add(new CellGrid(PROC_COLS, PROC_ROWS, PatternWorkbench.PROC_GRID / PROC_COLS, CELL)
@@ -267,8 +314,13 @@ public final class PatternStudioApp implements IInventoryBandApp {
         timeoutLabel = root.add(new Label(GameText.resolve(TIMEOUT), Label.Tone.DIM));
         timeout = root.add(new TextField(6).setOnCommit(this::commitTimeout));
         procFlag = root.add(new Label(this::procFlagText).setTone(this::procFlagTone));
-        procClear = root.add(new Button(GameText.resolve(CLEAR), () -> send(of(PatternStudioEditPayload.PROC_CLEAR))));
+        procClear = root.add(new Button(GameText.resolve(CLEAR), () -> {
+            commitEdits();
+            send(of(PatternStudioEditPayload.PROC_CLEAR));
+        }));
         procNames = root.add(new NameNoteRow(PatternStudioEditPayload.PROC_SET_NAME));
+        intoLabel = root.add(new Label(GameText.resolve(INTO_LABEL), Label.Tone.DIM));
+        intoButton = root.add(new Button(this::intoText, this::openIntoPicker));
 
         stageList = root.add(new ListView<PatternStudioStatePayload.Stage>(this::stages, ROW_H, this::renderStageRow)
                 .setSelectable(true)
@@ -300,16 +352,35 @@ public final class PatternStudioApp implements IInventoryBandApp {
         burn = root.add(new Button(GameText.resolve(BURN), () -> barAction(PatternStudioEditPayload.BURN)));
         saveDisk = root.add(new Button(GameText.resolve(SAVE_TO_DISK),
                 () -> barAction(PatternStudioEditPayload.SAVE_TO_DISK)));
-        loadRom = root.add(new Button(this::loadRomLabel, () -> barAction(PatternStudioEditPayload.LOAD_INTO_ROM)));
+        loadRom = root.add(new Button(this::loadRomLabel, this::loadIntoChosen));
         statusLine = root.add(new Label(this::statusText).setTone(this::statusTone));
 
         amount = new AmountStepper();
         amountClear = new Button(GameText.resolve(CLEAR), () -> commitAmount(0L));
         amountDone = new Button(GameText.resolve(DONE), () -> commitAmount(amount.amount()));
-        amountPopup = new Popup(this::amountTitle, 150, 60).setLayouter(this::layoutAmountPopup);
+        lastsLabel = new Label(GameText.resolve(LASTS_RUNS));
+        lasts = new AmountStepper().setRange(1, ProcessingPattern.ProcessingInput.MOST_LASTS);
+        keptHint = new Label(GameText.resolve(KEPT_HINT), Label.Tone.DIM);
+        // Any chance a recipe gives, as a recipe's byproduct of 5% is, which right-click's steps do not all reach.
+        chanceLabel = new Label(GameText.resolve(CHANCE_PERCENT));
+        chance = new AmountStepper().setRange(1, ProcessingPattern.FULL_CHANCE);
+        amountPopup = new Popup(this::amountTitle, AMOUNT_POPUP_W, CHANCE_POPUP_H)
+                .setLayouter(this::layoutAmountPopup);
         amountPopup.add(amount);
+        amountPopup.add(lastsLabel);
+        amountPopup.add(lasts);
+        amountPopup.add(keptHint);
+        amountPopup.add(chanceLabel);
+        amountPopup.add(chance);
         amountPopup.add(amountClear);
         amountPopup.add(amountDone);
+        // The Crafting Manager's own "Load into" picker, with the interfaces alone: a card takes bench recipes.
+        intoList = new ListView<Integer>(this::intoChoices, ROW_H, this::renderIntoRow).setOnClick(this::intoClicked);
+        intoPicker = new Popup(GameText.resolve(PICK_PLACE), PICKER_MIN_W, PICKER_TITLE_H + ROW_H + PAD)
+                .setLayouter(p -> intoList.setBounds(p.x() + PAD, p.contentTop(), p.width() - PAD * 2,
+                        p.bottom() - p.contentTop() - PAD))
+                .setCloseOnOutsideClick(true);
+        intoPicker.add(intoList);
 
         active = this;
         request();
@@ -345,6 +416,12 @@ public final class PatternStudioApp implements IInventoryBandApp {
         }
         active.state = payload;
         active.fileRows = active.buildFileRows();
+        // The interface chosen takes the name it goes by now; one gone keeps its last, and Load says it is gone.
+        for (final PatternStudioStatePayload.Place place : payload.places()) {
+            if (place.id().equals(active.into)) {
+                active.intoName = GameText.resolve(place.name());
+            }
+        }
         final String status = GameText.resolve(payload.status());
         if (!status.isEmpty()) {
             active.status = status;
@@ -497,7 +574,7 @@ public final class PatternStudioApp implements IInventoryBandApp {
         lastMouseY = mouseY;
         lastFont = font;
         ghostCells.clear();
-        if (++refreshFrames >= REFRESH_EVERY_FRAMES) {
+        if (++refreshFrames >= REFRESH_EVERY_FRAMES && !OffscreenDesktop.drawingFace()) {
             refreshFrames = 0;
             request();
         }
@@ -515,6 +592,9 @@ public final class PatternStudioApp implements IInventoryBandApp {
 
         tabs.setBounds(x, y, editorW, TAB_H);
         tabs.setSelected(tab);
+        // The Into row shows on the machine and multi-stage tabs, each laying it out where it goes.
+        intoLabel.setVisible(false);
+        intoButton.setVisible(false);
         layoutBench(x, editorY + spare(editorH, benchHeight()), editorW, loaded && tab == TAB_BENCH);
         layoutMachine(x, editorY + spare(editorH, machineHeight()), editorW, loaded && tab == TAB_MACHINE);
         layoutPipeline(g, x, editorY, editorW, editorH, loaded && tab == TAB_PIPELINE);
@@ -694,7 +774,11 @@ public final class PatternStudioApp implements IInventoryBandApp {
         final int mw = outX - mx - 10;
         timeoutLabel.setBounds(mx, gy + 2, 40, 8);
         timeout.setBounds(mx + 42, gy, Math.max(30, mw - 42), FIELD_H);
-        procFlag.setBounds(mx, gy + 16, mw - 40, 8);
+        // Into under the Timeout, its chooser clear of Clear; what the draft is, a row lower.
+        if (show) {
+            layoutInto(mx, gy + INTO_ROW, 42, Math.max(30, mw - 42 - 40));
+        }
+        procFlag.setBounds(mx, gy + 16 + INTO_ROW, mw - 40, 8);
         procClear.setBounds(mx + mw - 36, gy + 26, 36, BTN_H);
         procNames.layout(x + PAD, gy + PROC_ROWS * CELL + PAD, w - PAD * 2);
 
@@ -721,6 +805,10 @@ public final class PatternStudioApp implements IInventoryBandApp {
         if (output && cell.chance() < ProcessingPattern.FULL_CHANCE) {
             Draw.text(g, ctx.font(), cell.chance() + "%", cx + 1, cy + 1, ctx.skin().accent());
         }
+        // An input kept in the machine shows the runs one lasts in the same corner, as an output its chance.
+        if (!output && cell.lasts() > 1) {
+            Draw.text(g, ctx.font(), "/" + cell.lasts(), cx + 1, cy + 1, ctx.skin().accent());
+        }
     }
 
     private boolean procCellMarked(final boolean output, final int index) {
@@ -737,11 +825,7 @@ public final class PatternStudioApp implements IInventoryBandApp {
         }
         final PatternStudioStatePayload.ProcCell cell = procCell(output ? state.outputs() : state.inputs(), index);
         if (shift && cell != null) {
-            amountForOutput = output;
-            amountCell = index;
-            amount.setAmount(cell.cell().amount());
-            amountPopup.open();
-            amountPopup.placeIn(lastX, lastY, lastW, lastH);
+            openAmount(output, index, cell);
         } else if (button == 1) {
             if (output && cell != null) {
                 send(PatternStudioEditPayload.number(host, monitorPos, PatternStudioEditPayload.PROC_SET_CHANCE,
@@ -788,6 +872,103 @@ public final class PatternStudioApp implements IInventoryBandApp {
         }
     }
 
+    // where Load puts a machine or pipeline recipe
+
+    /* The Into row at {@code x, y}: its word, then the chooser {@code labelW} on, {@code chooserW} wide. */
+    private void layoutInto(final int x, final int y, final int labelW, final int chooserW) {
+        final boolean computer = state != null && state.craftingComputer();
+        intoLabel.setBounds(x, y + 2, labelW - 2, 8);
+        intoButton.setBounds(x + labelW, y, chooserW, BTN_H);
+        intoLabel.setVisible(computer);
+        intoButton.setVisible(computer);
+        intoButton.setEnabled(computer && !state.places().isEmpty());
+    }
+
+    /* The interface chosen, its name cut to the chooser rather than the caret after it; the first with room else. */
+    private String intoText() {
+        final String where = into.isEmpty() ? GameText.resolve(FIRST_WITH_ROOM) : intoName;
+        if (lastFont == null) {
+            return GameText.resolve(INTO_CHOICE.with(Text.literal(where)));
+        }
+        final int room = intoButton.width() - CHOOSER_EDGES
+                - lastFont.width(GameText.resolve(INTO_CHOICE.with(Text.EMPTY)));
+        return GameText.resolve(INTO_CHOICE.with(Text.literal(Texts.clip(lastFont, where, room))));
+    }
+
+    private void openIntoPicker() {
+        intoList.setScroll(0);
+        if (lastFont != null) {
+            intoPicker.setPreferredSize(intoPickerWidth(lastFont),
+                    PICKER_TITLE_H + intoChoices().size() * ROW_H + PAD);
+        }
+        intoPicker.open();
+        intoPicker.placeIn(lastX, lastY, lastW, lastH);
+    }
+
+    /* The first with room (-1), then each interface the computer drives by its number in the state. */
+    private List<Integer> intoChoices() {
+        final List<Integer> out = new ArrayList<>();
+        out.add(-1);
+        if (state != null) {
+            for (int i = 0; i < state.places().size(); i++) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
+    private String intoChoiceName(final int choice) {
+        return choice < 0 ? GameText.resolve(FIRST_WITH_ROOM) : GameText.resolve(state.places().get(choice).name());
+    }
+
+    private String intoChoiceCount(final int choice) {
+        final PatternStudioStatePayload.Place place = state.places().get(choice);
+        return GameText.resolve(PLACE_COUNT.with(place.used(), place.capacity()));
+    }
+
+    /* As wide as its longest interface and count, so no name is cut; never narrower than the rest of the desktop's. */
+    private int intoPickerWidth(final Font font) {
+        int widest = 0;
+        for (final int choice : intoChoices()) {
+            final int count = choice < 0 ? 0 : font.width(intoChoiceCount(choice)) + PICKER_GAP;
+            widest = Math.max(widest, font.width(intoChoiceName(choice)) + count);
+        }
+        return Math.max(PICKER_MIN_W, widest + PICKER_ROOM);
+    }
+
+    private void renderIntoRow(final GuiGraphics g, final UiContext ctx, final Integer choice, final int index,
+                               final int x, final int y, final int w, final int h, final boolean hovered,
+                               final boolean selected) {
+        final boolean current = choice < 0 ? into.isEmpty() : state.places().get(choice).id().equals(into);
+        ctx.skin().listRow(g, x, y, w, h, hovered, current);
+        // The interface on the left, how full it is on the right in the dim ink, as the Crafting Manager shows it.
+        final String count = choice < 0 ? "" : intoChoiceCount(choice);
+        final int countW = count.isEmpty() ? 0 : ctx.font().width(count) + PICKER_GAP;
+        Draw.text(g, ctx.font(), Texts.clip(ctx.font(), intoChoiceName(choice), w - 6 - countW), x + 3, y + 2,
+                ctx.skin().listRowText(current));
+        if (!count.isEmpty()) {
+            Draw.text(g, ctx.font(), count, x + w - 3 - ctx.font().width(count), y + 2, ctx.skin().dim());
+        }
+    }
+
+    private void intoClicked(final int index, final int button, final double mx, final double my) {
+        final List<Integer> choices = intoChoices();
+        if (button != 0 || index < 0 || index >= choices.size()) {
+            return;
+        }
+        final int choice = choices.get(index);
+        into = choice < 0 ? "" : state.places().get(choice).id();
+        intoName = choice < 0 ? "" : intoChoiceName(choice);
+        intoPicker.close();
+    }
+
+    /* Load: a bench recipe into a card's ROM, a machine or pipeline recipe into the interface chosen. */
+    private void loadIntoChosen() {
+        commitEdits();
+        send(PatternStudioEditPayload.text(host, monitorPos, PatternStudioEditPayload.LOAD_INTO_ROM, tab,
+                tab == TAB_BENCH ? "" : into, ""));
+    }
+
     // multi-stage
 
     private int pipelineListH(final int h) {
@@ -809,7 +990,13 @@ public final class PatternStudioApp implements IInventoryBandApp {
         addMachine.setBounds(lx + 69, by, 66, BTN_H);
         removeStage.setBounds(lx + 138, by, 50, BTN_H);
         removeStage.setEnabled(stageList.selected() >= 0);
-        pipeRom.setBounds(lx + 138 + 50 + 4, by + 2, x + w - PAD - (lx + 138 + 50 + 4), 8);
+        // Into beside the stage buttons; "Loaded" at the row's end once an interface holds the pipeline.
+        final int intoX = lx + 138 + 50 + 4;
+        final int right = x + w - PAD;
+        if (show) {
+            layoutInto(intoX, by, INTO_LABEL_W, Math.max(30, right - intoX - INTO_LABEL_W - 50));
+        }
+        pipeRom.setBounds(right - 46, by + 2, 46, 8);
         pipeNames.layout(lx, by + BTN_H + 3, listW);
 
         final boolean empty = state == null || state.stages().isEmpty();
@@ -996,10 +1183,9 @@ public final class PatternStudioApp implements IInventoryBandApp {
 
     private void layoutBar(final int x, final int barY, final int width, final boolean loaded) {
         final boolean complete = draftComplete();
-        final boolean inRom = draftInRom();
         burn.setEnabled(loaded && complete && state.encoder().linked());
         saveDisk.setEnabled(loaded && complete);
-        loadRom.setEnabled(loaded && complete && state.craftingComputer() && state.hasCard() && !inRom);
+        loadRom.setEnabled(loaded && complete && state.craftingComputer() && state.hasCard() && !loadedWhereChosen());
         final FlowLayout row = FlowLayout.row(x + PAD, barY + (BAR_H - BTN_H) / 2 + 1, PAD);
         row.place(burn, BAR_BTN_W, BTN_H);
         row.place(saveDisk, BAR_BTN_W, BTN_H);
@@ -1012,7 +1198,17 @@ public final class PatternStudioApp implements IInventoryBandApp {
     }
 
     private void barAction(final int action) {
+        commitEdits();
         send(PatternStudioEditPayload.at(host, monitorPos, action, tab));
+    }
+
+    /*
+     * Takes the keyboard from whatever field holds it, so a name, a note or a timeout typed and not yet entered goes to
+     * the computer before the action that follows: a field commits what it holds when it loses the keyboard, and a
+     * button acts before the click moves the keyboard. Burn then writes the timeout just typed, and Clear clears it.
+     */
+    private void commitEdits() {
+        root.focus(null);
     }
 
     private boolean draftComplete() {
@@ -1034,7 +1230,16 @@ public final class PatternStudioApp implements IInventoryBandApp {
     }
 
     private String loadRomLabel() {
-        return GameText.resolve(draftInRom() ? IN_ROM : LOAD_ROM);
+        return GameText.resolve(loadedWhereChosen() ? IN_ROM : LOAD_ROM);
+    }
+
+    /*
+     * Whether the draft is loaded where Load would put it: in the card's ROM, for a bench recipe; for a machine's or a
+     * pipeline's, anywhere, while the first interface with room is chosen. An interface chosen by name takes another
+     * copy of a recipe another one holds, so two machines share its step; one that holds it already refuses it.
+     */
+    private boolean loadedWhereChosen() {
+        return draftInRom() && (tab == TAB_BENCH || into.isEmpty());
     }
 
     private String statusText() {
@@ -1049,7 +1254,7 @@ public final class PatternStudioApp implements IInventoryBandApp {
 
     @Override
     public boolean modalActive() {
-        return amountPopup.isOpen();
+        return amountPopup.isOpen() || intoPicker.isOpen();
     }
 
     @Override
@@ -1059,6 +1264,9 @@ public final class PatternStudioApp implements IInventoryBandApp {
         if (amountPopup.isOpen()) {
             amountPopup.renderIn(g, ctx, x, y, width, height);
         }
+        if (intoPicker.isOpen()) {
+            intoPicker.renderIn(g, ctx, x, y, width, height);
+        }
     }
 
     private String amountTitle() {
@@ -1067,14 +1275,48 @@ public final class PatternStudioApp implements IInventoryBandApp {
 
     private void layoutAmountPopup(final Popup p) {
         amount.setBounds(p.x() + 5, p.y() + 18, p.width() - 10, BTN_H);
+        // An input also says how many runs one of it lasts, and an output how likely it comes, in the same place.
+        final boolean input = !amountForOutput;
+        lastsLabel.setVisible(input);
+        lasts.setVisible(input);
+        keptHint.setVisible(input);
+        chanceLabel.setVisible(!input);
+        chance.setVisible(!input);
+        lastsLabel.setBounds(p.x() + 5, p.y() + 34, p.width() - 10, ROW_H);
+        lasts.setBounds(p.x() + 5, p.y() + 45, p.width() - 10, BTN_H);
+        keptHint.setBounds(p.x() + 5, p.y() + 61, p.width() - 10, ROW_H);
+        chanceLabel.setBounds(p.x() + 5, p.y() + 34, p.width() - 10, ROW_H);
+        chance.setBounds(p.x() + 5, p.y() + 45, p.width() - 10, BTN_H);
         amountClear.setBounds(p.x() + 5, p.bottom() - BTN_H - 5, 44, BTN_H);
         amountDone.setBounds(p.right() - 49, p.bottom() - BTN_H - 5, 44, BTN_H);
+    }
+
+    private void openAmount(final boolean output, final int index, final PatternStudioStatePayload.ProcCell cell) {
+        amountForOutput = output;
+        amountCell = index;
+        amount.setAmount(cell.cell().amount());
+        lasts.setAmount(cell.lasts());
+        chance.setAmount(cell.chance());
+        amountPopup.setPreferredSize(AMOUNT_POPUP_W, output ? CHANCE_POPUP_H : LASTING_POPUP_H);
+        amountPopup.open();
+        amountPopup.placeIn(lastX, lastY, lastW, lastH);
+        // The amount opens selected: digits typed straight away replace it.
+        amountPopup.focus(amount);
+        amount.editAmount();
     }
 
     private void commitAmount(final long value) {
         send(PatternStudioEditPayload.number(host, monitorPos,
                 amountForOutput ? PatternStudioEditPayload.PROC_SET_OUTPUT_AMOUNT : PatternStudioEditPayload.PROC_SET_INPUT_AMOUNT,
                 amountCell, value));
+        if (!amountForOutput && value > 0) {
+            send(PatternStudioEditPayload.number(host, monitorPos, PatternStudioEditPayload.PROC_SET_INPUT_LASTS,
+                    amountCell, lasts.amount()));
+        }
+        if (amountForOutput && value > 0) {
+            send(PatternStudioEditPayload.number(host, monitorPos, PatternStudioEditPayload.PROC_SET_CHANCE,
+                    amountCell, chance.amount()));
+        }
         amountPopup.close();
     }
 
@@ -1083,6 +1325,9 @@ public final class PatternStudioApp implements IInventoryBandApp {
     private Panel inputTarget() {
         if (amountPopup.isOpen()) {
             return amountPopup;
+        }
+        if (intoPicker.isOpen()) {
+            return intoPicker;
         }
         return root;
     }
@@ -1103,6 +1348,12 @@ public final class PatternStudioApp implements IInventoryBandApp {
     @Override
     public boolean mouseScrolled(final double delta) {
         return inputTarget().mouseScrolled(lastMouseX, lastMouseY, delta);
+    }
+
+    /** The amount it asks for takes typing, and so do its fields. */
+    @Override
+    public boolean takesTyping() {
+        return amountPopup.isOpen() || IDesktopApp.typingIn(root);
     }
 
     @Override
@@ -1150,8 +1401,14 @@ public final class PatternStudioApp implements IInventoryBandApp {
                     return;
                 }
                 lines.add(cell.cell().key().displayName());
-                lines.add(GameText.component((cell.cell().estimated() ? PER_RUN_ESTIMATED : PER_RUN)
-                        .with(amountLabel(cell.cell().key(), cell.cell().amount()))).withStyle(ChatFormatting.GRAY));
+                final String each = amountLabel(cell.cell().key(), cell.cell().amount());
+                if (c.kind() == 1 && cell.lasts() > 1) {
+                    lines.add(GameText.component(LASTS.with(each, cell.lasts())).withStyle(ChatFormatting.GRAY));
+                    lines.add(GameText.component(KEPT).withStyle(ChatFormatting.GRAY));
+                } else {
+                    lines.add(GameText.component((cell.cell().estimated() ? PER_RUN_ESTIMATED : PER_RUN).with(each))
+                            .withStyle(ChatFormatting.GRAY));
+                }
                 if (c.kind() == 2 && cell.chance() < ProcessingPattern.FULL_CHANCE) {
                     lines.add(GameText.component(CHANCE.with(cell.chance() + "%")).withStyle(ChatFormatting.GRAY));
                 }
@@ -1261,7 +1518,7 @@ public final class PatternStudioApp implements IInventoryBandApp {
     }
 
     private static String amountLabel(final StorageKey key, final long amount) {
-        return GameText.resolve((key.isItem() ? ITEMS : MILLIBUCKETS).with(amount));
+        return GameText.resolve((key.isItem() ? (amount == 1 ? ITEM : ITEMS) : MILLIBUCKETS).with(amount));
     }
 
     @Nullable
@@ -1305,6 +1562,35 @@ public final class PatternStudioApp implements IInventoryBandApp {
 
     public boolean isAmountPopupOpen() {
         return amountPopup.isOpen();
+    }
+
+    /** Opens the amount popup on a processing cell that holds something, as Shift and a click on it do. */
+    public void openAmountFor(final boolean output, final int index) {
+        final PatternStudioStatePayload.ProcCell cell =
+                state == null ? null : procCell(output ? state.outputs() : state.inputs(), index);
+        if (cell != null) {
+            openAmount(output, index, cell);
+        }
+    }
+
+    /** The amount the popup holds now, what is being typed into it included. */
+    public long popupAmount() {
+        return amount.amount();
+    }
+
+    /** The centre of the amount popup's Done. */
+    public int[] amountDoneCenter() {
+        return local(amountDone.center());
+    }
+
+    /** The chance an output's popup holds now, in percent, what is being typed into it included. */
+    public long popupChance() {
+        return chance.amount();
+    }
+
+    /** The centre of an output's popup's chance field. */
+    public int[] chanceFieldCenter() {
+        return local(chance.center());
     }
 
     public int railTab() {

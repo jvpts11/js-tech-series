@@ -8,80 +8,60 @@
 package dev.jstech.computers.os.fs;
 
 import dev.jstech.core.text.GameText;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-
 /**
  * Builds the item-tooltip lines that describe the files stored on a medium or disk. A few files are
  * listed by name directly; a larger set collapses to a per-type breakdown ({@code "8 .craft · 4 .txt"})
- * with a Shift hint that expands the full list. Used by the removable-media and disk item tooltips so a
+ * with a Shift hint that expands the list of the first ones. Used by the removable-media and disk item tooltips so a
  * medium carrying recipe files reads as such instead of as a blank installer.
  *
- * <p>This is a client-side rendering helper (it reads {@link Screen#hasShiftDown()}); the data it
- * formats ({@link FilesystemContents} and {@link StoredFile}) stays pure.
+ * <p>This is a client-side rendering helper (it reads {@link Screen#hasShiftDown()}); it reads the summary the item
+ * carries ({@link FilesSummary}), the files themselves being kept in the world's save.
  */
 public final class FilesystemTooltip {
 
     /** Up to this many files are listed by name without holding Shift. */
     private static final int LIST_THRESHOLD = 4;
 
-    /** Hard cap on listed file names so a huge filesystem can never blow up the tooltip. */
-    private static final int MAX_LISTED = 16;
-
     private FilesystemTooltip() {
     }
 
     /**
-     * Appends a description of {@code fs}'s files to {@code tooltip}. Does nothing when the filesystem
-     * is empty, so the caller can fall back to its own "blank" text.
+     * Appends a description of the files {@code files} sums up to {@code tooltip}. Does nothing when there are none,
+     * so the caller can fall back to its own "blank" text.
      */
-    public static void append(final FilesystemContents fs, final List<Component> tooltip) {
-        final Map<String, StoredFile> files = fs.files();
+    public static void append(final FilesSummary files, final List<Component> tooltip) {
         if (files.isEmpty()) {
             return;
         }
-        final int total = files.size();
+        final int total = files.total();
         if (total <= LIST_THRESHOLD || Screen.hasShiftDown()) {
             tooltip.add(GameText.component(total == 1 ? FilesystemTooltipTexts.ONE_FILE.text()
                     : FilesystemTooltipTexts.FILES.with(total)).withStyle(ChatFormatting.AQUA));
-            int shown = 0;
-            for (final StoredFile file : files.values()) {
-                if (shown >= MAX_LISTED) {
-                    tooltip.add(GameText.component(FilesystemTooltipTexts.AND_MORE.with(total - shown))
-                            .withStyle(ChatFormatting.DARK_GRAY));
-                    break;
-                }
-                tooltip.add(Component.literal("  " + baseName(file.path()))
-                        .withStyle(ChatFormatting.GRAY));
-                shown++;
+            for (final String name : files.names()) {
+                tooltip.add(Component.literal("  " + name).withStyle(ChatFormatting.GRAY));
             }
-        } else {
-            // Many files: collapse to a per-type breakdown and let Shift expand the full list.
-            final Map<FileType, Integer> counts = new EnumMap<>(FileType.class);
-            for (final StoredFile file : files.values()) {
-                counts.merge(file.type(), 1, Integer::sum);
+            if (total > files.names().size()) {
+                tooltip.add(GameText.component(FilesystemTooltipTexts.AND_MORE.with(total - files.names().size()))
+                        .withStyle(ChatFormatting.DARK_GRAY));
             }
-            final StringBuilder breakdown = new StringBuilder();
-            for (final Map.Entry<FileType, Integer> entry : counts.entrySet()) {
-                if (breakdown.length() > 0) {
-                    breakdown.append(" · ");
-                }
-                breakdown.append(entry.getValue()).append(" .").append(entry.getKey().extension());
-            }
-            tooltip.add(GameText.component(FilesystemTooltipTexts.BY_KIND.with(total, breakdown.toString()))
-                    .withStyle(ChatFormatting.AQUA));
-            tooltip.add(GameText.component(FilesystemTooltipTexts.HOLD_SHIFT).withStyle(ChatFormatting.DARK_GRAY));
+            return;
         }
-    }
-
-    /** The file name without its directory prefix. */
-    private static String baseName(final String path) {
-        final int slash = path.lastIndexOf('/');
-        return slash < 0 ? path : path.substring(slash + 1);
+        // Many files: collapse to a per-type breakdown and let Shift expand the list.
+        final StringBuilder breakdown = new StringBuilder();
+        for (final Map.Entry<String, Integer> kind : files.kinds().entrySet()) {
+            if (breakdown.length() > 0) {
+                breakdown.append(" · ");
+            }
+            breakdown.append(kind.getValue()).append(" .").append(kind.getKey());
+        }
+        tooltip.add(GameText.component(FilesystemTooltipTexts.BY_KIND.with(total, breakdown.toString()))
+                .withStyle(ChatFormatting.AQUA));
+        tooltip.add(GameText.component(FilesystemTooltipTexts.HOLD_SHIFT).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

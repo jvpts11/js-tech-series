@@ -15,6 +15,10 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Sizes;
 import dev.jstech.core.util.Utf8Text;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -73,7 +77,7 @@ public record MultiStagePattern(List<Stage> stages, String name, String note) {
     }
 
     public static final Codec<MultiStagePattern> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Stage.CODEC.listOf().fieldOf("stages").forGetter(MultiStagePattern::stages),
+            WholeReads.listOf(Stage.CODEC).fieldOf("stages").forGetter(MultiStagePattern::stages),
             Codec.STRING.optionalFieldOf("name", "").forGetter(MultiStagePattern::name),
             Codec.STRING.optionalFieldOf("note", "").forGetter(MultiStagePattern::note)
     ).apply(i, MultiStagePattern::new));
@@ -98,6 +102,27 @@ public record MultiStagePattern(List<Stage> stages, String name, String note) {
         final Stage last = finalStage();
         final StorageKey key = last == null ? null : outputKey(last);
         return key == null ? RecipeTexts.UNNAMED_PIPELINE.text() : GameText.of(key.displayName());
+    }
+
+    /**
+     * Whether {@code other} is the same pipeline: the same stages in the same order, each the same recipe, whatever
+     * each is called. Two pipelines that end in the same thing by different ways are two recipes.
+     */
+    public boolean sameRecipe(final MultiStagePattern other) {
+        if (stages.size() != other.stages.size()) {
+            return false;
+        }
+        for (int i = 0; i < stages.size(); i++) {
+            final Stage mine = stages.get(i);
+            final Stage theirs = other.stages.get(i);
+            final boolean same = mine.bench().isPresent()
+                    ? theirs.bench().isPresent() && mine.bench().get().sameRecipe(theirs.bench().get())
+                    : theirs.proc().isPresent() && mine.proc().orElseThrow().sameRecipe(theirs.proc().get());
+            if (!same) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The same pipeline under a new name and note. */
@@ -136,10 +161,43 @@ public record MultiStagePattern(List<Stage> stages, String name, String note) {
             final Stage next = stages.get(i + 1);
             final long runsOfNext = Sizes.ceilDiv(demand[i + 1], Math.max(1, outputPerRun(next)));
             final StorageKey produced = outputKey(stages.get(i));
-            final long consumedPerRun = produced == null ? 0 : inputPerRun(next, produced);
-            demand[i] = consumedPerRun > 0 ? runsOfNext * consumedPerRun : demand[i + 1];
+            final long consumed = produced == null ? 0 : inputOver(next, produced, runsOfNext);
+            demand[i] = consumed > 0 ? consumed : demand[i + 1];
         }
         return demand;
+    }
+
+    /** How many of its final result one run of the whole pipeline makes: one run of its last stage. */
+    public long yieldPerRun() {
+        final Stage last = finalStage();
+        return last == null ? 0L : outputPerRun(last);
+    }
+
+    /**
+     * What one run of the whole pipeline takes from outside it: every stage's inputs over the runs it needs to
+     * feed the next, less what an earlier stage makes for it.
+     */
+    public Map<StorageKey, Long> outsideInputs() {
+        final long[] demand = stageDemands(yieldPerRun());
+        final Set<StorageKey> madeInside = new HashSet<>();
+        final Map<StorageKey, Long> takes = new LinkedHashMap<>();
+        for (int i = 0; i < stages.size(); i++) {
+            final Stage stage = stages.get(i);
+            final long runs = Sizes.ceilDiv(demand[i], Math.max(1, outputPerRun(stage)));
+            final Set<StorageKey> inputs = stage.bench().map(bench -> bench.ingredientTotals().keySet())
+                    .orElseGet(() -> stage.proc().map(machine -> Set.copyOf(machine.inputKeys())).orElse(Set.of()));
+            for (final StorageKey key : inputs) {
+                if (!madeInside.contains(key)) {
+                    takes.merge(key, inputOver(stage, key, runs), Sizes::plus);
+                }
+            }
+            final StorageKey made = outputKey(stage);
+            if (made != null) {
+                madeInside.add(made);
+            }
+        }
+        takes.values().removeIf(amount -> amount <= 0L);
+        return takes;
     }
 
     /** The primary result a stage yields per run: the bench result count, or the primary output's amount. */
@@ -159,17 +217,11 @@ public record MultiStagePattern(List<Stage> stages, String name, String note) {
         return out == null ? null : out.key();
     }
 
-    /** How much of {@code key} one run of {@code stage} consumes (0 when the stage does not use it). */
-    private static long inputPerRun(final Stage stage, final StorageKey key) {
+    /** How much of {@code key} {@code runs} runs of {@code stage} consume (0 when the stage does not use it). */
+    private static long inputOver(final Stage stage, final StorageKey key, final long runs) {
         if (stage.bench().isPresent()) {
-            return stage.bench().get().ingredientTotals().getOrDefault(key, 0L);
+            return Sizes.times(stage.bench().get().ingredientTotals().getOrDefault(key, 0L), runs);
         }
-        long total = 0;
-        for (final ProcessingPattern.ProcessingInput in : stage.proc().map(ProcessingPattern::inputs).orElse(List.of())) {
-            if (in.key().equals(key)) {
-                total += in.amount();
-            }
-        }
-        return total;
+        return stage.proc().map(machine -> machine.need(key, runs)).orElse(0L);
     }
 }

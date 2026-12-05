@@ -51,13 +51,6 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
-modId = "geckolib"
-type = "required"
-versionRange = "[4.7,)"
-ordering = "AFTER"
-side = "BOTH"
-
-[[dependencies.${mod_id}]]
 modId = "jei"
 type = "optional"
 versionRange = "*"
@@ -73,6 +66,30 @@ side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "computercraft"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+# Any version loads: outside the versions J's Computers is tested against, its work with Create stays off and the log
+# says so, rather than the game refusing to start.
+[[dependencies.${mod_id}]]
+modId = "create"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+# The networks the ME and the Refined Computational Interfaces join ours to; each works only where its mod is.
+[[dependencies.${mod_id}]]
+modId = "ae2"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "refinedstorage"
 type = "optional"
 versionRange = "*"
 ordering = "AFTER"

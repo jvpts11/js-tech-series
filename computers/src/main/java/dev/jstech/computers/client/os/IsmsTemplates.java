@@ -45,6 +45,7 @@ final class IsmsTemplates {
             new Reference("MOVE n item FROM server TO server", IsmsTexts.REF_MOVE),
             new Reference("DROP n item", IsmsTexts.REF_DROP),
             new Reference("CRAFT n item", IsmsTexts.REF_CRAFT),
+            new Reference("CRAFT n PATTERN 'name'", IsmsTexts.REF_CRAFT_PATTERN),
             new Reference("UPDATE n item SET action", IsmsTexts.REF_UPDATE),
             new Reference("LOCK n item / UNLOCK item", IsmsTexts.REF_LOCK),
             new Reference("ANALYZE / REINDEX / VACUUM", IsmsTexts.REF_MAINTENANCE),

@@ -13,7 +13,9 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
+import dev.jstech.computers.machine.FileService;
 import dev.jstech.computers.machine.NetworkReadService;
+import dev.jstech.computers.machine.PlayerSystemBoot;
 import dev.jstech.computers.machine.ServerTickDeadline;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
@@ -21,6 +23,7 @@ import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.vm.program.IProgramParent;
+import dev.jstech.computers.vm.program.Process;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -43,6 +46,8 @@ final class ProgramHost {
     /** The same machine as a block, which is where it stands in the world. */
     private final BlockEntity block;
     private final MachinePrograms programs;
+    /** How hard the machine works, its programs' share told each tick and anything else's beside it. */
+    private final ComputerLoad load = new ComputerLoad();
     /** What the programs on this machine reach through it, kept here so a call finds it ready. */
     private final MachineServices services;
     /** What the network holds of an item, as the programs' tick asks it; made once, not on every tick. */
@@ -70,17 +75,27 @@ final class ProgramHost {
         return this.programs;
     }
 
+    /** How hard the machine works. */
+    ComputerLoad load() {
+        return this.load;
+    }
+
     MachineServices services() {
         return this.services;
     }
 
     /**
-     * How much of that the network holds, for the programs watching it.
+     * How much of that the network holds, for the programs watching it; for a watched file, the tick it last changed.
      *
      * <p>Off a network, everything reads as none: a watch on a machine with no cable simply never goes
      * off, which is the truthful answer and not an error.
      */
     long networkStock(final String item) {
+        if (item.startsWith(Process.WATCHED_FILE)) {
+            // A watched file reads as the tick it last changed in, -1 while it is not there.
+            final FileService files = this.services.files();
+            return files == null ? -1L : files.changedAt(item.substring(Process.WATCHED_FILE.length()));
+        }
         final NetworkReadService network = this.services.network();
         return network == null ? 0L : network.stock(item);
     }
@@ -110,7 +125,8 @@ final class ProgramHost {
         for (final CpuSpec cpu : build.cpus()) {
             coreMegahertz += (long) cpu.cores() * cpu.freqMhz();
         }
-        return MachinePrograms.creditsFor(coreMegahertz);
+        // A machine its heat slows runs its processors at that share of their clock.
+        return MachinePrograms.creditsFor((long) (coreMegahertz * this.machine.heatClock()));
     }
 
     /**
@@ -130,6 +146,10 @@ final class ProgramHost {
             this.machine.setChanged();
             return false;
         }
+        // A system asking the player what to force quit for want of memory holds every program where it is meanwhile.
+        if (this.machine.askingForMemory()) {
+            return false;
+        }
         /*
          * The server's clock, not this machine's worth, is what bounds the tick: a machine the server has
          * no time for this tick runs nothing and is first next tick.
@@ -138,7 +158,12 @@ final class ProgramHost {
         final long deadline = level instanceof ServerLevel server
                 ? ServerTickDeadline.shared().claim(server, this.block.getBlockPos())
                 : Long.MAX_VALUE;
-        this.programs.tick(credits(), deadline, this.stockLookup, this.parentWaiting);
+        final int credits = credits();
+        final int spent = this.programs.tick(credits, deadline, this.stockLookup, this.parentWaiting,
+                PlayerSystemBoot.policy(this.machine));
+        if (credits > 0) {
+            this.load.report(spent / (double) credits);
+        }
         if (level != null && level.getGameTime() % UPTIME_CHECK_TICKS == 0
                 && this.programs.anyUpFor(level.getGameTime(), FIVE_NINES_TICKS)) {
             JscEvents.awardOperator(this.block, JscEvents.SIGMA_UPTIME);

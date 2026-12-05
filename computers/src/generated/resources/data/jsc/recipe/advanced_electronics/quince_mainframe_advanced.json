@@ -1,0 +1,35 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 16,
+      "item": "jscore:aluminium_plate"
+    },
+    {
+      "count": 4,
+      "item": "jsc:case_fan_advanced"
+    },
+    {
+      "count": 2,
+      "item": "jsc:etched_board_advanced"
+    },
+    {
+      "count": 8,
+      "item": "jscore:copper_wire"
+    },
+    {
+      "count": 2,
+      "item": "minecraft:glass_pane"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_quince_mainframe_advanced"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:quince_mainframe_advanced"
+    }
+  ]
+}

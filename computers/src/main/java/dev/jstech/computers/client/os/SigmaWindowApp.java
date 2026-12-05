@@ -272,6 +272,11 @@ public final class SigmaWindowApp implements IDesktopApp {
                     yield index < titles.size() ? new int[] {titles.get(index).x() + titles.get(index).w() / 2,
                             rect.y() + rect.h() / 2} : null;
                 }
+                case "ToolBar" -> {
+                    final List<SigmaToolBars.Place> places = SigmaToolBars.places(font, widget, rect);
+                    yield index < places.size() ? new int[] {places.get(index).x() + places.get(index).w() / 2,
+                            rect.y() + rect.h() / 2} : null;
+                }
                 case "ItemPicker" -> {
                     final int across = Math.max(1, rect.w() / SigmaPainter.SLOT);
                     yield new int[] {rect.x() + index % across * SigmaPainter.SLOT + SigmaPainter.SLOT / 2,
@@ -529,6 +534,7 @@ public final class SigmaWindowApp implements IDesktopApp {
             case "ScrollView", "Image" -> 64;
             case "Table", "LogView", "OperationView" -> 160;
             case "MenuBar" -> this.menusWide(font, widget);
+            case "ToolBar" -> SigmaToolBars.wide(font, widget);
             case "StatusBar" -> 80;
             case "Chart" -> 100;
             case "ItemSlot" -> SigmaPainter.SLOT;
@@ -544,6 +550,7 @@ public final class SigmaWindowApp implements IDesktopApp {
             case "Label" -> 9;
             case "Button", "TextBox", "NumberBox", "Slider", "ComboBox" -> 16;
             case "CheckBox", "StatusBar", "MenuBar" -> 12;
+            case "ToolBar" -> 14;
             case "RadioGroup" -> widget.ticked() ? 12 : 12 * Math.max(1, widget.rows().size());
             case "TextArea", "Image", "LogView" -> 48;
             case "ProgressBar" -> 10;
@@ -629,6 +636,12 @@ public final class SigmaWindowApp implements IDesktopApp {
     @Override
     public boolean mouseScrolled(final double delta) {
         return this.input.mouseScrolled(delta);
+    }
+
+    /** A program's own window reads the keyboard as its program asks. */
+    @Override
+    public boolean takesTyping() {
+        return true;
     }
 
     @Override

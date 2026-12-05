@@ -7,12 +7,22 @@
  */
 package dev.jstech.computers.machine;
 
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.registry.ComputingComponents;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.KernelDef;
+import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
+import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.PartitionEntry;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FsPaths;
@@ -21,6 +31,7 @@ import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.InstallerProjection;
+import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.program.cli.CliTexts;
 import dev.jstech.computers.program.cli.DosPath;
 import dev.jstech.computers.program.cli.ICliComputer;
@@ -28,9 +39,11 @@ import dev.jstech.computers.program.cli.NetPath;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraTable;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
-import dev.jstech.core.tier.HardwareEra;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -71,6 +84,9 @@ public final class FileService {
     private static final int VINTAGE_OPEN_FILES = 8;
     private static final int LEGACY_OPEN_FILES = 20;
     private static final int MOST_OPEN_FILES = 64;
+    private static final EraTable<Integer> OPEN_FILES = EraTable.of(VINTAGE_OPEN_FILES)
+            .from(HardwareEra.LEGACY, LEGACY_OPEN_FILES)
+            .from(HardwareEra.TRANSITION, MOST_OPEN_FILES);
     private static final TextKey NOT_EDITABLE =
             TextKey.of("jsc.service.file.not_editable", "%s: .%s files cannot be edited");
     private static final TextKey WROTE = TextKey.of("jsc.service.file.wrote", "wrote %s");
@@ -145,8 +161,8 @@ public final class FileService {
      */
     private void heard(final Resolved r) {
         final IOsHost host = this.osHost();
-        if (host != null && r.drive() != null && r.drive().disk().getItem() instanceof DiskItem disk
-                && disk.spec().tier() == StorageTier.HDD) {
+        if (host != null && r.drive() != null
+                && HardwareRegistry.disk(r.drive().disk()) instanceof DiskSpec disk && disk.tier() == StorageTier.HDD) {
             host.diskWorked(this.level);
         }
     }
@@ -161,6 +177,18 @@ public final class FileService {
             return DriveTable.notReady(r.letter());
         }
         return null;
+    }
+
+    /*
+     * The file at that path as one of this machine's own drives stores it: none on a share of another machine, and
+     * none for a file generated from what a disc or the system holds, which has no stored copy to measure.
+     */
+    private Optional<StoredFile> stored(final String path) {
+        if (NetPath.parse(path) != null) {
+            return Optional.empty();
+        }
+        final Resolved r = this.resolve(path);
+        return unready(r) != null ? Optional.empty() : DiskFilesystem.stored(r.drive().disk(), r.path());
     }
 
     /** What the share a network path lands on answers when it cannot be written to, or null when it can. */
@@ -215,8 +243,11 @@ public final class FileService {
             }
             for (final InstallerLayout.Entry e : ProgramFilesProjection.list(host, target)) {
                 if (seen.add(FsPaths.fileName(e.path()))) {
+                    // A generated folder stays put; a generated file is the player's to delete.
                     entries.add(new ICliComputer.FsEntry(FsPaths.fileName(e.path()),
-                            e.directory() ? "" : e.type().extension(), 0L, true, e.directory(), 0L));
+                            e.directory() ? "" : e.type().extension(),
+                            e.directory() ? 0L : ProgramFilesProjection.weightOf(host, e.path()), e.directory(),
+                            e.directory(), 0L));
                 }
             }
         }
@@ -265,6 +296,16 @@ public final class FileService {
         return ICliComputer.FsResult.content(content.get());
     }
 
+    /** The size of the file at that path in bytes, or -1 when this machine's own drives hold none there. */
+    public long sizeOf(final String path) {
+        return this.stored(path).map(StoredFile::byteSize).orElse(-1L);
+    }
+
+    /** The world's tick the file at that path last changed in, or -1 when this machine's own drives hold none there. */
+    public long changedAt(final String path) {
+        return this.stored(path).map(StoredFile::modified).orElse(-1L);
+    }
+
     /** Puts that text in the file at that path in place of what it held. */
     public ICliComputer.FsResult writeFile(final String path, final String content) {
         final NetPath net = NetPath.parse(path);
@@ -273,6 +314,29 @@ public final class FileService {
             final ICliComputer.FsResult refused = unwritable(net, reached);
             return refused != null ? refused : reached.remote().writeFile(reached.path(), content);
         }
+        // Any extension will do: a kind the machine does not know is kept as text under the name it was given.
+        final FileType type = FileType.of(extensionOf(path));
+        if (!type.userEditable()) {
+            return ICliComputer.FsResult.fail(NOT_EDITABLE.with(path, type.extension()));
+        }
+        return this.store(path, content, type);
+    }
+
+    /**
+     * Puts a file a package brings, or a build makes, at that path on this machine, whatever its kind: a picture a
+     * desktop hangs is no file a player edits, but it is one a package lays down
+     * (computers/docs/design/player-systems.md).
+     *
+     * <p>A name of a kind the machine only ever shows of what is installed (an {@code .exe}, a {@code .bin}, an
+     * {@code .inf}) keeps what was made under it as what it holds: a built program, a system's boot sector and its
+     * setup's files are real files, the listing they are or text.
+     */
+    public ICliComputer.FsResult installFile(final String path, final String content) {
+        return this.store(path, content, FileType.madeAs(path.replace('\\', '/'), content));
+    }
+
+    /* Writes the file at that path on this machine's own drives, in the kind its extension says. */
+    private ICliComputer.FsResult store(final String path, final String content, final FileType type) {
         final Resolved r = this.resolve(path);
         final ICliComputer.FsResult unready = unready(r);
         if (unready != null) {
@@ -281,15 +345,10 @@ public final class FileService {
         this.heard(r);
         final DriveTable.Drive drive = r.drive();
         final String real = r.path();
-        // Any extension will do: a kind the machine does not know is kept as text under the name it was given.
-        final FileType type = FileType.of(extensionOf(path));
-        if (!type.userEditable()) {
-            return ICliComputer.FsResult.fail(NOT_EDITABLE.with(path, type.extension()));
-        }
         // Free space available, crediting back the file being overwritten so a same-size rewrite fits.
         final long oldWeight = DiskFilesystem.weightOf(drive.disk(), real);
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(drive.disk(), real, type, content,
-                DriveTable.freeWeightOf(drive.disk()) + oldWeight, drive.kind(), this.level.getGameTime());
+                DriveTable.freeWeightOf(drive.disk()) + oldWeight, drive.kind(), this.level.getDayTime());
         return written(result, drive, path, type);
     }
 
@@ -316,7 +375,7 @@ public final class FileService {
             return ICliComputer.FsResult.fail(NOT_EDITABLE.with(path, type.extension()));
         }
         final DiskFilesystem.WriteResult result = DiskFilesystem.append(drive.disk(), r.path(), type, content,
-                DriveTable.freeWeightOf(drive.disk()), drive.kind(), this.level.getGameTime());
+                DriveTable.freeWeightOf(drive.disk()), drive.kind(), this.level.getDayTime());
         return written(result, drive, path, type);
     }
 
@@ -368,7 +427,12 @@ public final class FileService {
         if (isDat) {
             return ICliComputer.FsResult.fail(DAT_UNDELETABLE.with(path));
         }
-        if (!DiskFilesystem.delete(drive.disk(), real)) {
+        final boolean stored = DiskFilesystem.delete(drive.disk(), real);
+        // A file the system or a program generates on the system disk is the player's to delete too.
+        final IOsHost host = this.osHost();
+        final boolean generated = host != null && drive.drive() == 'C'
+                && ProgramFilesProjection.remove(host, drive.disk(), real);
+        if (!stored && !generated) {
             return ICliComputer.FsResult.fail(NOT_FOUND.with(path));
         }
         // The delete changed what the drive's stack carries; the owner keeps it.
@@ -489,7 +553,7 @@ public final class FileService {
         }
         final FileType type = FileType.of(extensionOf(realDest));
         final DiskFilesystem.WriteResult wr = DiskFilesystem.write(d.drive().disk(), realDest, type, content.get(),
-                DriveTable.freeWeightOf(d.drive().disk()), d.drive().kind(), this.level.getGameTime());
+                DriveTable.freeWeightOf(d.drive().disk()), d.drive().kind(), this.level.getDayTime());
         return switch (wr) {
             case OK -> {
                 d.drive().commit().run();
@@ -578,7 +642,7 @@ public final class FileService {
         }
         final FileType type = FileType.of(extensionOf(destPath));
         final DiskFilesystem.WriteResult wr = DiskFilesystem.write(d.drive().disk(), destPath, type, content.get(),
-                DriveTable.freeWeightOf(d.drive().disk()), d.drive().kind(), this.level.getGameTime());
+                DriveTable.freeWeightOf(d.drive().disk()), d.drive().kind(), this.level.getDayTime());
         if (wr != DiskFilesystem.WriteResult.OK) {
             return writeFailure(wr, destDir, DESTINATION_READ_ONLY.with(destDir));
         }
@@ -680,7 +744,7 @@ public final class FileService {
             }
             target.remove(ComputingComponents.DISK_SYSTEMS.get());
             target.remove(ComputingComponents.DISK_CONSOLE.get());
-            target.remove(ComputingComponents.FILESYSTEM.get());
+            DiskFiles.clear(target);
             DriveVolumes.erase(target);
             target.remove(ComputingComponents.DISK_PUBLIC_PERMILLE.get());
             target.remove(ComputingComponents.MEDIA_KIND.get());
@@ -692,24 +756,55 @@ public final class FileService {
         return ICliComputer.OpResult.fail(FORMAT_NO_DRIVE.with(String.valueOf(letter)));
     }
 
+    /* The file system a medium of that format is written in, as a Unix names it mounting one. */
+    private static String mediaFileSystem(final MediaFormat format) {
+        return switch (format) {
+            case FLOPPY, USB -> "vfat";
+            case CD -> "iso9660";
+            case DVD, BLU_RAY -> "udf";
+        };
+    }
+
     /** Every drive the machine can see, the system disk first, as {@code df} shows them. */
     public List<ICliComputer.MountInfo> mounts() {
         final List<ICliComputer.MountInfo> out = new ArrayList<>();
         int index = 0;
+        int optical = 0;
         for (final DriveTable.Drive drive : DriveTable.of(this.machine, this.level).all()) {
             final ItemStack stack = drive.disk();
             final boolean ready = !stack.isEmpty();
             final long capacity;
-            if (stack.getItem() instanceof DiskItem diskItem) {
-                capacity = diskItem.spec().capacityItems() * StorageKey.MB_EQ_PER_ITEM;
+            String type = "";
+            // What an item of it takes in bytes, by the era of the disk or of the medium's format.
+            long bytesPerItem = 0L;
+            if (HardwareRegistry.disk(stack) instanceof DiskSpec spec) {
+                capacity = DriveVolumes.usableCapacity(stack, DiskPartitions.capacityItems(stack))
+                        * StorageKey.MB_EQ_PER_ITEM;
+                final FileSystemType fs = DiskPartitions.fileSystemOf(stack);
+                type = fs == null ? "" : fs.serializedName();
+                bytesPerItem = EraStorage.bytesPerItem(spec.era());
             } else if (stack.getItem() instanceof FormattedMediaItem mediaItem) {
-                capacity = mediaItem.format().capacityItems() * StorageKey.MB_EQ_PER_ITEM;
+                capacity = mediaItem.capacityWeight();
+                type = mediaFileSystem(mediaItem.format());
+                bytesPerItem = EraStorage.bytesPerItem(mediaItem.era());
             } else {
                 capacity = 0L;
             }
-            final String device = drive.drive() == 'C' ? "sda1" : "sd" + (char) ('a' + index);
+            /*
+             * As lsblk names them: the root partition by its number on the first disk, a disc in an optical drive as
+             * sr0 and on, and any other drive by its place.
+             */
+            final String device;
+            if (drive.drive() == 'C') {
+                final PartitionEntry root = DiskPartitions.partitionOf(stack);
+                device = "sda" + (root == null ? 1 : Math.max(1, root.number()));
+            } else if (type.equals("iso9660") || type.equals("udf")) {
+                device = "sr" + optical++;
+            } else {
+                device = "sd" + (char) ('a' + index);
+            }
             out.add(new ICliComputer.MountInfo(drive.drive(), device, capacity,
-                    ready ? DriveTable.freeWeightOf(stack) : 0L, ready));
+                    ready ? DriveTable.freeWeightOf(stack) : 0L, ready, type, bytesPerItem));
             index++;
         }
         return out;
@@ -773,6 +868,31 @@ public final class FileService {
         return ICliComputer.OpResult.ok(r.letter() + ":\\" + r.path().replace('/', '\\'));
     }
 
+    /**
+     * {@code path} written as {@code host}'s system writes paths: C:\Users\... or /home/player/...; a path inside the
+     * system's drive with no drive of its own (Users/Public/...) is on C:, and on a Unix starts at the root.
+     */
+    public static String shown(final IOsHost host, final String path) {
+        final OsDef os = host.installedOs();
+        // The system's own kernel when a player's system brings one, which no registry of the mod's holds.
+        final KernelDef kernel = os == null ? null : OsRegistry.kernelOf(os);
+        final boolean unix = kernel != null && kernel.shellFamily() == ShellFamily.POSIX;
+        final String forward = path.replace('\\', '/');
+        final boolean lettered = forward.length() >= 2 && forward.charAt(1) == ':';
+        if (unix) {
+            final String rooted = forward.regionMatches(true, 0, "C:/", 0, 3) ? forward.substring(2) : forward;
+            return rooted.startsWith("/") ? rooted : "/" + rooted;
+        }
+        if (lettered) {
+            return forward.replace('/', '\\');
+        }
+        int from = 0;
+        while (from < forward.length() && forward.charAt(from) == '/') {
+            from++;
+        }
+        return "C:\\" + forward.substring(from).replace('/', '\\');
+    }
+
     /** Whether there is a file to read at that path. */
     public boolean exists(final String path) {
         return this.readFile(path).ok();
@@ -812,15 +932,8 @@ public final class FileService {
      * table of open files, and later ones a larger one (estimates, to be tuned in play).
      */
     public int openFileLimit() {
-        final HardwareEra era = this.machine instanceof IComputerTerminalHost host ? host.displayEra() : null;
-        if (era == null) {
-            return MOST_OPEN_FILES;
-        }
-        return switch (era) {
-            case VINTAGE -> VINTAGE_OPEN_FILES;
-            case LEGACY -> LEGACY_OPEN_FILES;
-            default -> MOST_OPEN_FILES;
-        };
+        final Era era = this.machine instanceof IComputerTerminalHost host ? host.displayEra() : null;
+        return era == null ? MOST_OPEN_FILES : OPEN_FILES.get(era);
     }
 
     /**

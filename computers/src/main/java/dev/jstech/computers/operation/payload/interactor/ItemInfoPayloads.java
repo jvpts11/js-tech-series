@@ -20,10 +20,14 @@ import dev.jstech.computers.operation.payload.ItemRecipesPayload;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.RequestItemDetailPayload;
 import dev.jstech.computers.operation.payload.RequestItemRecipesPayload;
+import dev.jstech.computers.operation.payload.wan.FederationStatePayload;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederationPath;
+import dev.jstech.computers.wan.WanFederation;
+import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Cables;
-import dev.jstech.core.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.HashSet;
@@ -36,6 +40,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -134,8 +139,9 @@ public final class ItemInfoPayloads {
             if (!(Loaded.blockEntity(level, cablePos) instanceof CableBlockEntity cable)) {
                 continue;
             }
+            // The wire carries so many buses at most: one cable's six faces are counted against it too.
             for (final Direction dir : Direction.values()) {
-                if (cable.getPart(dir)
+                if (buses.size() < ItemDetailPayload.MAX_BUSES && cable.getPart(dir)
                         instanceof AbstractBusPart bus
                         && bus.filterKeys().contains(key)) {
                     buses.add(new ItemDetailPayload.BusRef(bus.name(), bus.type().text()));
@@ -145,16 +151,43 @@ public final class ItemInfoPayloads {
         return new ItemDetailPayload(key.stack(1), total, stored, uses, buses);
     }
 
-    /** Answers the details panel: what makes the item on this network, and what uses it. */
+    /**
+     * Answers the details panel: what makes the item and what uses it, on this network or on the federated one the
+     * panel shows.
+     */
     private static void handleRequestItemRecipes(final RequestItemRecipesPayload payload, final ServerPlayer player,
                                                  final ServerLevel level) {
         final var host = niHost(player, level, payload.hostPos(), payload.monitorPos());
         if (host == null || host.networkUuid() == null) {
             return;
         }
-        final MainframeBlockEntity mainframe = resolveMainframe(level, host.networkUuid());
-        PacketDistributor.sendToPlayer(player, new ItemRecipesPayload(payload.key(),
+        final MainframeBlockEntity mainframe = payload.network().isEmpty()
+                ? resolveMainframe(level, host.networkUuid())
+                : farMainframe(level, host.networkUuid(), payload.network(), payload.key());
+        PacketDistributor.sendToPlayer(player, new ItemRecipesPayload(payload.key(), payload.network(),
                 ItemRecipes.madeBy(mainframe, payload.key(), ItemRecipesPayload.MAX_LINES),
                 ItemRecipes.usedIn(mainframe, payload.key(), ItemRecipesPayload.MAX_LINES)));
+    }
+
+    /*
+     * The Mainframe of the federated network {@code network} names, reached from {@code home} and letting it see its
+     * items or craft there; with every network shown together, the first in the order of the ports that makes
+     * {@code key}. Null when none is.
+     */
+    @Nullable
+    private static MainframeBlockEntity farMainframe(final ServerLevel level, final NetworkUuid home,
+                                                     final String network, final StorageKey key) {
+        final boolean all = FederationStatePayload.ALL.equals(network);
+        for (final FederationPath path : WanFederation.of(level).inPortOrder(home, level.getGameTime())) {
+            if (!path.allows(WanRight.SEE) && !path.allows(WanRight.CRAFT)
+                    || !all && !path.target().asString().equals(network)) {
+                continue;
+            }
+            final MainframeBlockEntity far = resolveMainframe(level, path.target());
+            if (far != null && (!all || !ItemRecipes.madeBy(far, key, 1).isEmpty())) {
+                return far;
+            }
+        }
+        return null;
     }
 }

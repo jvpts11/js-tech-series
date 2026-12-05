@@ -56,7 +56,6 @@ import static dev.jstech.computers.client.InstallerScreenTexts.DISK_ANSWER;
 import static dev.jstech.computers.client.InstallerScreenTexts.DISK_NARROW;
 import static dev.jstech.computers.client.InstallerScreenTexts.DISK_WIDE;
 import static dev.jstech.computers.client.InstallerScreenTexts.DONE;
-import static dev.jstech.computers.client.InstallerScreenTexts.ERASED_FIRST;
 import static dev.jstech.computers.client.InstallerScreenTexts.ERASE_ASK;
 import static dev.jstech.computers.client.InstallerScreenTexts.ERASE_ASK_NAMED;
 import static dev.jstech.computers.client.InstallerScreenTexts.ERASE_KEYS;
@@ -90,6 +89,7 @@ import static dev.jstech.computers.client.InstallerScreenTexts.PREPARES;
 import static dev.jstech.computers.client.InstallerScreenTexts.PROCESSOR;
 import static dev.jstech.computers.client.InstallerScreenTexts.READING;
 import static dev.jstech.computers.client.InstallerScreenTexts.READING_MEDIUM;
+import static dev.jstech.computers.client.InstallerScreenTexts.READING_NETWORK;
 import static dev.jstech.computers.client.InstallerScreenTexts.RESTARTS_WHEN_FINISHED;
 import static dev.jstech.computers.client.InstallerScreenTexts.RESTART_TO_START;
 import static dev.jstech.computers.client.InstallerScreenTexts.SECONDS_LEFT;
@@ -127,16 +127,22 @@ import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.InstallerActionPayload;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.RequestFirmwareStatePayload;
+import dev.jstech.computers.os.FileSystemType;
+import dev.jstech.computers.os.disk.PartitionRole;
+import dev.jstech.computers.os.install.DiskChoices;
+import dev.jstech.computers.os.install.DiskSpot;
+import dev.jstech.computers.os.install.InstallPlan;
 import dev.jstech.computers.os.install.InstallerChrome;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.computers.os.install.InstallerStyle;
+import dev.jstech.computers.os.install.Placement;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.tier.HardwareEra;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -147,6 +153,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntSupplier;
 
 /**
  * A system being installed, in its own installer's words and its own shape.
@@ -162,7 +169,7 @@ import java.util.List;
  * <p>What the page looks like belongs to {@link InstallerFrames}; what it says belongs here.
  */
 @PaletteHolder
-public final class InstallerScreen extends AbstractComputerScreen<MonitorSessionMenu> {
+public final class InstallerScreen extends AbstractComputerScreen<MonitorSessionMenu> implements IInstallerPen {
 
     /** The colours the pages draw inside their frame, {@code jsc:installer/page}. */
     private static final Palette<PageColours> PAGE = Palettes.declare(JsComputers.MODID, "installer/page",
@@ -171,6 +178,15 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
 
     /** How long the caret in a name field spends showing, and then hidden, in ticks. */
     private static final int CARET_TICKS = 10;
+    /** The most digits a new partition's size takes: more megabytes than any disk here holds. */
+    private static final int SIZE_DIGITS = 9;
+    /* The partition question's buttons: their height, the room either side of a word, and the gap between two. */
+    private static final int ASK_BUTTON_H = 12;
+    private static final int ASK_BUTTON_PAD = 8;
+    private static final int ASK_BUTTON_GAP = 6;
+
+    /** A gigabyte, which is what LEFT and RIGHT move Ubuntu's size beside another system by. */
+    private static final long MB_PER_GB = 1_024L;
 
     private final BlockPos computerPos;
     private final BlockPos monitorPos;
@@ -184,12 +200,30 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     private int selection;
     /** The disk an erase has been offered for, kept here because the offer is the screen's and not the machine's. */
     private int erasePrompt = InstallerFlow.NO_DISK;
+    /** A partition the disk step has offered to delete or format, waiting for a yes, or null. */
+    @Nullable
+    private PartitionAsk partitionAsk;
+    /** The size New is giving a partition, with the size row open under the links, or null. */
+    @Nullable
+    private InstallerDiskPages.Sizing sizing;
+    /** The size Apply asked the machine for, until the partition it makes is on the table and chosen, or null. */
+    @Nullable
+    private InstallerDiskPages.Sizing made;
+    /** Where the partition question's OK and Cancel were drawn, {x, y, w, h} each, or null when it asks for keys. */
+    @Nullable
+    private int[][] askButtons;
+    /** What the disk step's own pages drew last, so a click finds the row or the link under it; null on the rest. */
+    @Nullable
+    private InstallerDiskPages.Drawn drawn;
     /** The name being typed, which only reaches the machine when the page is left. */
     private String typed = "";
     /** Ticks since this screen opened, which is what turns the caret on and off. */
     private int blink;
     /** The button the mouse is down on, which is drawn pressed until it is let go of. */
     private InstallerFrames.Held held = InstallerFrames.Held.NONE;
+    /** The installer that draws its whole page itself (OpenBSD's terminal, Mint's window), or null for the rest. */
+    @Nullable
+    private IOwnInstallerPage own;
 
     private int listTop;
     private int listLeft;
@@ -276,7 +310,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     /** The machine's own generation, so the bezel is the monitor that machine would really have. */
     @Override
     @Nullable
-    protected HardwareEra screenEra() {
+    protected Era screenEra() {
         return this.getMenu().hardwareEra();
     }
 
@@ -309,15 +343,21 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         this.flow = payload.flow();
         this.ticksDone = payload.ticksDone();
         this.erasePrompt = InstallerFlow.NO_DISK;
+        this.partitionAsk = null;
+        this.own = this.ownPage(was == this.flow.page());
         if (was == this.flow.page()) {
             this.selection = Math.max(0, Math.min(this.selection, Math.max(0, this.rowCount() - 1)));
+            this.selectPartitionMade();
             return;
         }
         this.typed = this.flow.computerName();
         this.selection = switch (this.flow.page()) {
-            case DISK -> this.flow.style() == InstallerStyle.BSD_INSTALL
-                    ? this.indexOfBsdChoice(this.flow.targetSlot())
+            case DISK -> this.flow.style().listsPartitions()
+                    ? DiskChoices.indexOfChosen(this.flow, DiskChoices.picks(this.flow))
+                    : this.flow.style() == InstallerStyle.UBUNTU ? this.indexOfUbuntuChoice()
+                    : this.flow.style() == InstallerStyle.BSD_INSTALL ? this.indexOfBsdChoice(this.flow.targetSlot())
                     : Math.max(0, this.indexOfSlot(this.flow.targetSlot()));
+            case FORMAT -> this.indexOfFormat();
             case SETTINGS -> Math.max(0, this.indexOfSlot(this.flow.targetSlot()));
             case DESKTOP -> this.flow.desktopIndex() + 1;
             case MIRROR -> this.flow.mirrorAnswers() && !this.flow.useMirror() ? 1 : 0;
@@ -343,13 +383,53 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         return false;
     }
 
+    /**
+     * The page that draws itself for an installer of that shape, the one already up kept when the shape is the same,
+     * or null for an installer drawn in a frame.
+     */
+    @Nullable
+    private IOwnInstallerPage ownPage(final boolean samePage) {
+        final InstallerChrome chrome = this.flow.chrome();
+        if (chrome != InstallerChrome.TERMINAL && chrome != InstallerChrome.LIVE_DESKTOP) {
+            return null;
+        }
+        final boolean keeps = chrome == InstallerChrome.TERMINAL ? this.own instanceof InstallerOpenBsd
+                : this.own instanceof InstallerMint;
+        if (keeps) {
+            this.own.accept(this.flow, samePage);
+            return this.own;
+        }
+        final IntSupplier memory = () -> this.state == null ? 0 : this.state.machine().ramMb();
+        return chrome == InstallerChrome.TERMINAL
+                ? new InstallerOpenBsd(this.flow, this.computerPos, this.monitorPos, this::send, memory)
+                : new InstallerMint(this.flow, this.computerPos, this.monitorPos, this::send, memory);
+    }
+
     @Override
     public boolean keyPressed(final int key, final int scan, final int modifiers) {
+        if (this.own != null && key != GLFW.GLFW_KEY_ESCAPE) {
+            return this.own.key(key) || super.keyPressed(key, scan, modifiers);
+        }
         if (this.erasePrompt != InstallerFlow.NO_DISK) {
             return this.eraseKey(key);
         }
+        if (this.partitionAsk != null) {
+            return this.partitionKey(key);
+        }
+        if (this.sizing != null) {
+            return this.sizingKey(key);
+        }
+        if (this.diskStepKey(key) || this.anacondaKey(key)) {
+            return true;
+        }
         switch (key) {
             case GLFW.GLFW_KEY_ESCAPE -> {
+                // Frames XP's format page goes back to its list of partitions on ESC, as it says it does.
+                if (this.flow.page() == InstallerPage.FORMAT) {
+                    this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                            InstallerActionPayload.ACTION_BACK));
+                    return true;
+                }
                 // Leaving the monitor is not leaving the installation: the machine keeps both.
                 this.onClose();
                 return true;
@@ -384,7 +464,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                  * bsdinstall's own disk page has no separate E for this: the erase choice is baked into which
                  * of its two rows is picked, confirmed through the OK button rather than a key beside it.
                  */
-                if (!this.naming() && this.flow.style() != InstallerStyle.BSD_INSTALL && this.offerErase()) {
+                if (!this.naming() && this.flow.style() != InstallerStyle.BSD_INSTALL
+                        && !this.flow.style().listsPartitions() && this.offerErase()) {
                     return true;
                 }
             }
@@ -445,7 +526,18 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
 
     @Override
     public boolean charTyped(final char letter, final int modifiers) {
-        if (this.erasePrompt != InstallerFlow.NO_DISK) {
+        if (this.own != null) {
+            return this.own.typed(letter) || super.charTyped(letter, modifiers);
+        }
+        if (this.erasePrompt != InstallerFlow.NO_DISK || this.partitionAsk != null) {
+            return true;
+        }
+        // The size field takes digits, nine of them at most: more megabytes than any disk here holds.
+        if (this.sizing != null) {
+            if (letter >= '0' && letter <= '9' && this.sizing.typed().length() < SIZE_DIGITS) {
+                final String now = this.sizing.typed().equals("0") ? "" : this.sizing.typed();
+                this.sizing = this.sizing.typing(now + letter);
+            }
             return true;
         }
         if (this.naming() && letter >= ' ' && letter != 127
@@ -468,7 +560,22 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
 
     @Override
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
-        if (this.erasePrompt != InstallerFlow.NO_DISK) {
+        if (this.own != null) {
+            return this.own.click(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
+        }
+        // The graphical Setups' question answers its OK and Cancel; a click anywhere else on it does nothing.
+        if (this.partitionAsk != null && this.askButtons != null) {
+            if (hit(this.askButtons[0], mouseX, mouseY)) {
+                this.partitionKey(GLFW.GLFW_KEY_ENTER);
+            } else if (hit(this.askButtons[1], mouseX, mouseY)) {
+                this.partitionKey(GLFW.GLFW_KEY_ESCAPE);
+            }
+            return true;
+        }
+        if (this.erasePrompt != InstallerFlow.NO_DISK || this.partitionAsk != null) {
+            return true;
+        }
+        if (this.drawn != null && this.diskStepClick(mouseX, mouseY)) {
             return true;
         }
         /*
@@ -477,6 +584,10 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
          * never on the glass for a single frame: the page had already changed.
          */
         final InstallerFrames.Held pressed = this.buttonUnder(mouseX, mouseY);
+        // Next is greyed while a new partition's size is typed: Apply or Cancel comes first.
+        if (pressed == InstallerFrames.Held.NEXT && this.sizing != null) {
+            return true;
+        }
         if (pressed != InstallerFrames.Held.NONE) {
             this.held = pressed;
             return true;
@@ -498,11 +609,18 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     protected void renderBg(final GuiGraphics g, final float partialTick, final int mouseX, final int mouseY) {
         final int x = this.leftPos;
         final int y = this.topPos;
-        MonitorFrame.renderBody(g, x, y, InstallerLayout.WIDTH, InstallerLayout.HEIGHT, screenEra(), font);
+        MonitorFrame.renderBody(g, x, y, InstallerLayout.WIDTH, InstallerLayout.HEIGHT, screenEra(), font,
+                screenPos());
+        if (this.own != null) {
+            this.own.paint(g, font, x, y, this.ticksDone, this.blink, mouseX, mouseY);
+            return;
+        }
 
         this.listRows = 0;
+        this.drawn = null;
         final InstallerFrames.Frame frame = InstallerFrames.paint(g, font, this.flow, this.ticksDone, x, y,
-                InstallerLayout.WIDTH, InstallerLayout.HEIGHT, this.held, this.bsdChosenNeedsErase());
+                InstallerLayout.WIDTH, InstallerLayout.HEIGHT, this.held, this.bsdChosenNeedsErase(),
+                this.sizing != null);
         this.nextButton = frame.next();
         this.backButton = frame.back();
         this.cancelButton = frame.cancel();
@@ -514,9 +632,19 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
          * for nothing. Nothing else about the button moves, because a button of these ages did not move.
          */
         this.markHovered(g, mouseX, mouseY);
+        // Quince's installers draw their whole window themselves, the pages in it included.
+        if (this.flow.chrome() == InstallerChrome.QUINCE_DESKTOP) {
+            return;
+        }
 
+        // The size row belongs to the table's own page: off it, nothing is being sized.
+        if (this.flow.page() != InstallerPage.DISK || !this.flow.style().listsPartitions()) {
+            this.sizing = null;
+        }
         switch (this.flow.page()) {
             case DISK, SETTINGS -> this.drawDisks(g, frame);
+            case FORMAT -> this.drawn = InstallerDiskPages.xpFormat(g, this, frame, this.flow, this.selection);
+            case POOL -> this.drawn = InstallerDiskPages.pool(g, this, frame, this.flow, this.selection);
             case NAME -> this.drawName(g, frame);
             case DESKTOP -> this.drawDesktops(g, frame);
             case HUB -> this.drawHub(g, frame);
@@ -529,6 +657,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         }
         if (this.erasePrompt != InstallerFlow.NO_DISK) {
             this.drawEraseAsk(g, x, y, frame);
+        }
+        if (this.partitionAsk != null) {
+            this.drawPartitionAsk(g, x, y);
         }
     }
 
@@ -555,8 +686,12 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     /** How many rows the page under the cursor has, so the arrows and the mouse agree about them. */
     private int rowCount() {
         return switch (this.flow.page()) {
-            case DISK -> this.flow.style() == InstallerStyle.BSD_INSTALL
-                    ? this.bsdDiskChoices().size() : this.flow.disks().size();
+            case DISK -> this.flow.style().listsPartitions() ? DiskChoices.picks(this.flow).size()
+                    : this.flow.style() == InstallerStyle.UBUNTU ? DiskChoices.ubuntuOptions(this.flow).size()
+                    : this.flow.style() == InstallerStyle.BSD_INSTALL ? this.bsdDiskChoices().size()
+                    : this.flow.disks().size();
+            case FORMAT -> DiskChoices.xpFormats(this.flow).size();
+            case POOL -> InstallerDiskPages.Pool.CHOICES;
             case SETTINGS -> this.flow.disks().size();
             case DESKTOP -> this.flow.desktops().size() + 1;
             case HUB -> this.hubPages().size();
@@ -580,10 +715,31 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     private void chose() {
         switch (this.flow.page()) {
             case DISK, SETTINGS -> {
+                if (this.flow.page() == InstallerPage.DISK && this.flow.style().listsPartitions()) {
+                    this.placeOnPick();
+                    return;
+                }
+                // Ubuntu's ways are taken when chosen with ENTER, not as the cursor passes them.
+                if (this.flow.page() == InstallerPage.DISK && this.flow.style() == InstallerStyle.UBUNTU) {
+                    return;
+                }
+                final BsdDiskChoice bsd = this.flow.page() == InstallerPage.DISK
+                        && this.flow.style() == InstallerStyle.BSD_INSTALL ? this.chosenBsdChoice() : null;
+                if (bsd != null) {
+                    this.send(InstallerActionPayload.formattedAs(this.computerPos, this.monitorPos,
+                            bsd.zfs() ? FileSystemType.ZFS.serializedName() : ""));
+                }
                 final InstallerFlow.Disk disk = this.chosenDisk();
                 if (disk != null) {
                     this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
                             InstallerActionPayload.ACTION_SELECT_DISK, disk.slot()));
+                }
+            }
+            case FORMAT -> {
+                final List<DiskChoices.Format> formats = DiskChoices.xpFormats(this.flow);
+                if (this.selection >= 0 && this.selection < formats.size()) {
+                    this.send(InstallerActionPayload.formattedAs(this.computerPos, this.monitorPos,
+                            formats.get(this.selection).fileSystem()));
                 }
             }
             case DESKTOP -> this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
@@ -623,8 +779,78 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             this.offerErase();
             return;
         }
+        if (this.flow.page() == InstallerPage.DISK && this.flow.style() == InstallerStyle.UBUNTU
+                && this.takeUbuntuChoice()) {
+            return;
+        }
+        if (this.flow.page() == InstallerPage.POOL) {
+            // The pool's disks are chosen in place; Install erases them, after the last chance to say no.
+            if (this.selection == InstallerDiskPages.Pool.TYPE) {
+                this.togglePool();
+            } else {
+                this.offerErase();
+            }
+            return;
+        }
         this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
                 InstallerActionPayload.ACTION_NEXT));
+    }
+
+    /*
+     * Ubuntu's ways are radio buttons: ENTER on one not yet chosen chooses it (an entire disk after the question
+     * every erase asks), and ENTER on the one chosen is Done. Answers whether it chose something.
+     */
+    private boolean takeUbuntuChoice() {
+        final List<DiskChoices.Option> options = DiskChoices.ubuntuOptions(this.flow);
+        if (this.selection < 0 || this.selection >= options.size()) {
+            return false;
+        }
+        final DiskChoices.Option option = options.get(this.selection);
+        final InstallerFlow.Disk disk = option.disk();
+        final InstallerFlow.Disk target = this.flow.target();
+        final boolean onTarget = disk != null && target != null && disk.slot() == target.slot();
+        if (option.kind() == DiskChoices.ubuntuChosen(this.flow)
+                && (option.kind() == DiskChoices.Option.Kind.CUSTOM || onTarget)) {
+            return false;
+        }
+        if (disk == null) {
+            return true;
+        }
+        switch (option.kind()) {
+            case ALONGSIDE -> {
+                this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                        InstallerActionPayload.ACTION_CANCEL_ERASE));
+                this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                        InstallerActionPayload.ACTION_SELECT_DISK, disk.slot()));
+                this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                        InstallerActionPayload.ACTION_SHRINK, disk.slot(), InstallPlan.shrinkFor(this.flow, disk)));
+            }
+            case ENTIRE -> this.erasePrompt = disk.slot();
+            case CUSTOM -> {
+                final DiskSpot free = DiskChoices.largestFree(disk);
+                this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                        InstallerActionPayload.ACTION_CANCEL_ERASE));
+                this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                        InstallerActionPayload.ACTION_PLACE, disk.slot(),
+                        free == null ? Placement.ANYWHERE : free.startMb()));
+            }
+        }
+        return true;
+    }
+
+    /** bsdinstall's T: one disk, or a mirror over the next disk big enough for the system. */
+    private void togglePool() {
+        int other = InstallerFlow.NO_DISK;
+        if (this.flow.diskAt(this.flow.placement().mirrorSlot()) == null) {
+            for (final InstallerFlow.Disk disk : this.flow.disks()) {
+                if (disk.slot() != this.flow.targetSlot() && disk.sizeMb() >= this.flow.footprintMb()) {
+                    other = disk.slot();
+                    break;
+                }
+            }
+        }
+        this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                InstallerActionPayload.ACTION_MIRROR_DISK, other));
     }
 
     /**
@@ -647,8 +873,38 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         }
     }
 
+    /*
+     * Anaconda's text mode answers the letters its footers offer: c leaves a page for the list, as Enter does,
+     * q quits and r redraws, which here changes nothing since the page is always current. Never on a page
+     * taking a name, where they are letters of it.
+     */
+    private boolean anacondaKey(final int key) {
+        if (!this.flow.style().gathersQuestions() || this.naming()) {
+            return false;
+        }
+        return switch (key) {
+            case GLFW.GLFW_KEY_C -> {
+                if (this.flow.page() != InstallerPage.HUB) {
+                    this.confirm();
+                }
+                yield true;
+            }
+            case GLFW.GLFW_KEY_Q -> {
+                this.quit();
+                yield true;
+            }
+            case GLFW.GLFW_KEY_R -> true;
+            default -> false;
+        };
+    }
+
     /** Puts the erase question up, if the page is one where a disk can be erased at all. */
     private boolean offerErase() {
+        // bsdinstall's last chance before a pool's disks are erased.
+        if (this.flow.page() == InstallerPage.POOL && this.flow.target() != null) {
+            this.erasePrompt = this.flow.targetSlot();
+            return true;
+        }
         if (this.flow.page() == InstallerPage.DISK && this.chosenDisk() != null) {
             this.erasePrompt = this.chosenDisk().slot();
             return true;
@@ -660,8 +916,201 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         if (key == GLFW.GLFW_KEY_Y || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
             this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
                     InstallerActionPayload.ACTION_ERASE, this.erasePrompt));
+            // Yes to the last chance is Install itself.
+            if (this.flow.page() == InstallerPage.POOL) {
+                this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                        InstallerActionPayload.ACTION_NEXT));
+            }
         }
         this.erasePrompt = InstallerFlow.NO_DISK;
+        return true;
+    }
+
+    /*
+     * The disk step's own keys, on the pages that have them: Frames XP's D, the New, Delete, Format and Extend of
+     * Frames 7 to 11 (N, D, F, X), Ubuntu's LEFT and RIGHT on the size beside another system, and bsdinstall's T.
+     * Answers whether the key was one of them.
+     */
+    private boolean diskStepKey(final int key) {
+        if (this.flow.page() == InstallerPage.POOL && key == GLFW.GLFW_KEY_T) {
+            this.togglePool();
+            return true;
+        }
+        if (this.flow.page() != InstallerPage.DISK) {
+            return false;
+        }
+        if (this.flow.style() == InstallerStyle.UBUNTU && (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT)) {
+            this.resizeBeside(key == GLFW.GLFW_KEY_RIGHT ? 1 : -1);
+            return true;
+        }
+        if (!this.flow.style().listsPartitions()) {
+            return false;
+        }
+        final boolean xp = this.flow.style() == InstallerStyle.FRAMES_XP;
+        return switch (key) {
+            case GLFW.GLFW_KEY_D -> this.useLink(InstallerDiskPages.Link.DELETE);
+            case GLFW.GLFW_KEY_R -> !xp && this.useLink(InstallerDiskPages.Link.REFRESH);
+            case GLFW.GLFW_KEY_N -> !xp && this.useLink(InstallerDiskPages.Link.NEW);
+            case GLFW.GLFW_KEY_F -> !xp && this.useLink(InstallerDiskPages.Link.FORMAT);
+            case GLFW.GLFW_KEY_X -> !xp && this.useLink(InstallerDiskPages.Link.EXTEND);
+            default -> false;
+        };
+    }
+
+    /*
+     * Does what a link of the disk step says for the row chosen: Refresh and Extend at once, New once its size is
+     * given, Delete and Format after the question. Answers whether it did anything.
+     */
+    private boolean useLink(final int link) {
+        if (link == InstallerDiskPages.Link.REFRESH) {
+            this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                    InstallerActionPayload.ACTION_REFRESH_DISKS));
+            return true;
+        }
+        final List<DiskChoices.Pick> picks = DiskChoices.picks(this.flow);
+        if (this.selection < 0 || this.selection >= picks.size()) {
+            return false;
+        }
+        final DiskChoices.Pick pick = picks.get(this.selection);
+        if (!InstallerDiskPages.linkWorks(link, pick)) {
+            return false;
+        }
+        final int slot = pick.disk().slot();
+        switch (link) {
+            // Setup asks how big the new partition is first, offering half the free space.
+            case InstallerDiskPages.Link.NEW -> this.sizing = InstallerDiskPages.Sizing.of(pick);
+            case InstallerDiskPages.Link.EXTEND -> this.send(InstallerActionPayload.of(this.computerPos,
+                    this.monitorPos, InstallerActionPayload.ACTION_EXTEND_PARTITION, slot, pick.spot().number()));
+            case InstallerDiskPages.Link.DELETE -> this.partitionAsk = new PartitionAsk(
+                    InstallerActionPayload.ACTION_DELETE_PARTITION, pick.diskIndex(), slot, pick.spot().number());
+            default -> this.partitionAsk = new PartitionAsk(InstallerActionPayload.ACTION_FORMAT_PARTITION,
+                    pick.diskIndex(), slot, pick.spot().number());
+        }
+        return true;
+    }
+
+    /* The size row's keys: the arrows step it a gigabyte, Backspace takes a digit, Enter applies, Escape cancels. */
+    private boolean sizingKey(final int key) {
+        final InstallerDiskPages.Sizing now = this.sizing;
+        switch (key) {
+            case GLFW.GLFW_KEY_UP -> this.sizing = now.stepped(1);
+            case GLFW.GLFW_KEY_DOWN -> this.sizing = now.stepped(-1);
+            case GLFW.GLFW_KEY_BACKSPACE -> this.sizing = now.typing(now.typed().isEmpty() ? ""
+                    : now.typed().substring(0, now.typed().length() - 1));
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> this.applySize();
+            case GLFW.GLFW_KEY_ESCAPE -> this.sizing = null;
+            default -> {
+            }
+        }
+        return true;
+    }
+
+    /* Makes the partition the size row gives, and closes the row; nothing typed makes nothing. */
+    private void applySize() {
+        final InstallerDiskPages.Sizing given = this.sizing;
+        this.sizing = null;
+        if (given != null && given.sizeMb() > 0L) {
+            this.made = given;
+            this.send(InstallerActionPayload.newPartition(this.computerPos, this.monitorPos, given.slot(),
+                    given.startMb(), given.sizeMb()));
+        }
+    }
+
+    /*
+     * Once the partition New made is on the table, the row chosen is that partition, as Setup leaves it, and the
+     * machine is told so Next installs there: not the system partition Setup put in front of it, nor the space after.
+     */
+    private void selectPartitionMade() {
+        final InstallerDiskPages.Sizing given = this.made;
+        if (given == null || this.flow.page() != InstallerPage.DISK || !this.flow.style().listsPartitions()) {
+            return;
+        }
+        final List<DiskChoices.Pick> picks = DiskChoices.picks(this.flow);
+        for (int i = 0; i < picks.size(); i++) {
+            final DiskChoices.Pick pick = picks.get(i);
+            final DiskSpot spot = pick.spot();
+            if (pick.disk().slot() == given.slot() && !spot.isFree() && spot.role() != PartitionRole.EFI
+                    && spot.startMb() >= given.startMb()) {
+                this.made = null;
+                this.selection = i;
+                this.chose();
+                return;
+            }
+        }
+    }
+
+    /* A click on one of the size row's controls. */
+    private boolean useSizeControl(final int control) {
+        final InstallerDiskPages.Sizing now = this.sizing;
+        if (now == null) {
+            return false;
+        }
+        switch (control) {
+            case InstallerDiskPages.Control.UP -> this.sizing = now.stepped(1);
+            case InstallerDiskPages.Control.DOWN -> this.sizing = now.stepped(-1);
+            case InstallerDiskPages.Control.APPLY -> this.applySize();
+            default -> this.sizing = null;
+        }
+        return true;
+    }
+
+    private boolean partitionKey(final int key) {
+        final PartitionAsk ask = this.partitionAsk;
+        if (ask != null && (key == GLFW.GLFW_KEY_Y || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
+            this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos, ask.action(), ask.slot(),
+                    ask.number()));
+        }
+        this.partitionAsk = null;
+        return true;
+    }
+
+    /* Moves the size Ubuntu leaves the system beside it by a gigabyte. */
+    private void resizeBeside(final int gigabytes) {
+        final InstallerFlow.Disk target = this.flow.target();
+        final DiskSpot other = this.flow.besideSpot();
+        if (target == null || other == null
+                || DiskChoices.ubuntuChosen(this.flow) != DiskChoices.Option.Kind.ALONGSIDE) {
+            return;
+        }
+        final long now = this.flow.placement().shrinkToMb() > 0L ? this.flow.placement().shrinkToMb()
+                : InstallPlan.shrinkFor(this.flow, target);
+        final long to = Math.max(other.usedMb(), Math.min(other.sizeMb(), now + gigabytes * MB_PER_GB));
+        this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos, InstallerActionPayload.ACTION_SHRINK,
+                target.slot(), to));
+    }
+
+    /* A click on the disk step's own pages: a row chooses, a link of the table does what it says. */
+    private boolean diskStepClick(final double mouseX, final double mouseY) {
+        final InstallerDiskPages.Drawn page = this.drawn;
+        if (page == null) {
+            return false;
+        }
+        final int control = page.controlAt(mouseX, mouseY);
+        if (control >= 0) {
+            return this.useSizeControl(control);
+        }
+        final int link = page.linkAt(mouseX, mouseY);
+        if (link >= 0) {
+            return this.useLink(link);
+        }
+        // While a size is typed the rest of the page waits for Apply or Cancel.
+        if (this.sizing != null) {
+            return true;
+        }
+        if (mouseY < page.top() || mouseX < this.leftPos || mouseX >= this.leftPos + InstallerLayout.WIDTH) {
+            return false;
+        }
+        final int choice = page.choiceAt((int) ((mouseY - page.top()) / Math.max(1, this.row())));
+        if (choice < 0) {
+            return false;
+        }
+        this.selection = choice;
+        // A click on one of Ubuntu's ways is a click on its radio button: it takes the way, as ENTER on it does.
+        if (this.flow.page() == InstallerPage.DISK && this.flow.style() == InstallerStyle.UBUNTU) {
+            this.takeUbuntuChoice();
+            return true;
+        }
+        this.chose();
         return true;
     }
 
@@ -704,14 +1153,18 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                 takeOver = disk;
             }
         }
-        final List<BsdDiskChoice> choices = new ArrayList<>(2);
+        final List<BsdDiskChoice> choices = new ArrayList<>(3);
+        // Auto (ZFS) from the Transition on: its own page chooses the disks, and erases them when it installs.
+        if (takeOver != null && this.flow.facts().carriers().contains(FileSystemType.ZFS)) {
+            choices.add(new BsdDiskChoice(auto != null ? auto : takeOver, false, true));
+        }
         if (auto != null) {
-            choices.add(new BsdDiskChoice(auto, false));
+            choices.add(new BsdDiskChoice(auto, false, false));
         } else if (takeOver != null) {
-            choices.add(new BsdDiskChoice(takeOver, true));
+            choices.add(new BsdDiskChoice(takeOver, true, false));
         }
         if (beside != null) {
-            choices.add(new BsdDiskChoice(beside, false));
+            choices.add(new BsdDiskChoice(beside, false, false));
         }
         return choices;
     }
@@ -723,17 +1176,71 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
      */
     private int indexOfBsdChoice(final int slot) {
         final List<BsdDiskChoice> choices = this.bsdDiskChoices();
+        final boolean zfs = FileSystemType.ZFS.serializedName().equals(this.flow.placement().fileSystem());
         int found = -1;
         for (int i = 0; i < choices.size(); i++) {
-            if (choices.get(i).disk().slot() == slot && (found < 0 || !choices.get(i).erasesIt())) {
+            final BsdDiskChoice choice = choices.get(i);
+            if (choice.zfs() != zfs) {
+                continue;
+            }
+            if (choice.disk().slot() == slot && (found < 0 || !choice.erasesIt())) {
                 found = i;
             }
         }
         return Math.max(0, found);
     }
 
-    /** One of bsdinstall's own disk rows: which disk, and whether choosing it erases what is already on it. */
-    private record BsdDiskChoice(InstallerFlow.Disk disk, boolean erasesIt) {
+    /** Where the cursor starts on Ubuntu's ways: on the one the installer is set on. */
+    private int indexOfUbuntuChoice() {
+        final List<DiskChoices.Option> options = DiskChoices.ubuntuOptions(this.flow);
+        final DiskChoices.Option.Kind chosen = DiskChoices.ubuntuChosen(this.flow);
+        for (int i = 0; i < options.size(); i++) {
+            final DiskChoices.Option option = options.get(i);
+            if (option.kind() == chosen && (chosen == DiskChoices.Option.Kind.CUSTOM || option.disk() != null
+                    && option.disk().slot() == this.flow.targetSlot())) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    /** Where the cursor starts on Frames XP's format page: on the file system chosen, else the first. */
+    private int indexOfFormat() {
+        final List<DiskChoices.Format> formats = DiskChoices.xpFormats(this.flow);
+        for (int i = 0; i < formats.size(); i++) {
+            if (formats.get(i).fileSystem().equals(this.flow.placement().fileSystem())) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    /** Puts the system on the partition or free space under the cursor. */
+    private void placeOnPick() {
+        final List<DiskChoices.Pick> picks = DiskChoices.picks(this.flow);
+        if (this.selection >= 0 && this.selection < picks.size()) {
+            final DiskChoices.Pick pick = picks.get(this.selection);
+            this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos, InstallerActionPayload.ACTION_PLACE,
+                    pick.disk().slot(), pick.spot().startMb()));
+        }
+    }
+
+    /**
+     * One of bsdinstall's own disk rows: which disk, whether choosing it erases what is already on it, and whether it
+     * is Auto (ZFS), whose own page erases the disks it is given.
+     */
+    private record BsdDiskChoice(InstallerFlow.Disk disk, boolean erasesIt, boolean zfs) {
+    }
+
+    /**
+     * A partition the disk step has offered to delete or format, waiting for a yes.
+     *
+     * @param action    what yes does, one of the installer's actions
+     * @param diskIndex the disk's place among the machine's disks, as the question names it
+     * @param slot      the disk's slot
+     * @param number    the partition's number
+     */
+    private record PartitionAsk(int action, int diskIndex, int slot, int number) {
     }
 
     /** Whether the disk under the cursor already carries a system, which is what offers a choice about it. */
@@ -816,11 +1323,36 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             case BACK -> this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
                     InstallerActionPayload.ACTION_BACK));
             case CANCEL -> this.quit();
-            case ERASE -> this.offerErase();
+            case ERASE -> {
+                // Quince's installers have no erase here: the same place is their Switch Disk, the next disk along.
+                if (this.flow.chrome() == InstallerChrome.QUINCE_DESKTOP) {
+                    this.switchDisk();
+                } else {
+                    this.offerErase();
+                }
+            }
             default -> {
             }
         }
         return true;
+    }
+
+    /** Puts the installer on the next disk of the machine, round to the first after the last. */
+    private void switchDisk() {
+        final List<InstallerFlow.Disk> disks = this.flow.disks();
+        if (disks.isEmpty()) {
+            return;
+        }
+        final InstallerFlow.Disk now = this.flow.target();
+        // With no disk chosen yet, the next is the first.
+        int at = -1;
+        for (int i = 0; i < disks.size(); i++) {
+            if (now != null && disks.get(i).slot() == now.slot()) {
+                at = i;
+            }
+        }
+        this.send(InstallerActionPayload.of(this.computerPos, this.monitorPos,
+                InstallerActionPayload.ACTION_SELECT_DISK, disks.get((at + 1) % disks.size()).slot()));
     }
 
     /** Which of the frame's buttons is under that point, or none. */
@@ -865,7 +1397,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
      * Writes one line of a page in whichever way that page is written: a text-mode page in the terminal font, one
      * character to a cell, the others in the game's font.
      */
-    private void say(final GuiGraphics g, final String text, final int x, final int y, final int colour) {
+    @Override
+    public void say(final GuiGraphics g, final String text, final int x, final int y, final int colour) {
         if (this.textMode()) {
             final TermFace.Fitted wall = InstallerFrames.wall();
             TermText.draw(wall.face(), g, font, text, x, y, wall.scale(), colour);
@@ -875,13 +1408,15 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     }
 
     /** The same, ending at {@code rightEdge}. */
-    private void sayRight(final GuiGraphics g, final String text, final int rightEdge, final int y,
-                          final int colour) {
+    @Override
+    public void sayRight(final GuiGraphics g, final String text, final int rightEdge, final int y,
+                         final int colour) {
         this.say(g, text, rightEdge - this.width(text), y, colour);
     }
 
     /** How wide that line comes out in the size this page is written at. */
-    private int width(final String text) {
+    @Override
+    public int width(final String text) {
         if (!this.textMode()) {
             return font.width(text);
         }
@@ -890,12 +1425,14 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
     }
 
     /** How far apart this page's rows sit, which the mouse also has to know to find the one under it. */
-    private int row() {
+    @Override
+    public int row() {
         return this.textMode() ? WALL_ROW + InstallerLayout.TEXT_ROW_EXTRA : InstallerLayout.ROW;
     }
 
     /** A label cut to the room it has, measured in the size this page is written at. */
-    private String fit(final String text, final int room) {
+    @Override
+    public String fit(final String text, final int room) {
         if (!this.textMode()) {
             return InstallerFrames.clip(font, text, room);
         }
@@ -1009,6 +1546,19 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             this.drawBsdDisks(g, f);
             return;
         }
+        if (this.flow.page() == InstallerPage.DISK && this.flow.style() == InstallerStyle.FRAMES_XP) {
+            this.drawn = InstallerDiskPages.xpDisks(g, this, f, this.flow, this.selection);
+            return;
+        }
+        if (this.flow.page() == InstallerPage.DISK && this.flow.style().listsPartitions()) {
+            this.drawn = InstallerDiskPages.table(g, this, f, this.flow, this.selection, PAGE.get().columnRule(),
+                    this.sizing);
+            return;
+        }
+        if (this.flow.page() == InstallerPage.DISK && this.flow.style() == InstallerStyle.UBUNTU) {
+            this.drawn = InstallerDiskPages.ubuntu(g, this, f, this.flow, this.selection);
+            return;
+        }
         final InstallerFrames.Paint p = f.paint();
         final boolean table = this.flow.chrome() == InstallerChrome.CARD
                 || InstallerFrames.brandsWelcome(this.flow.chrome());
@@ -1027,7 +1577,14 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                     ty + InstallerLayout.TABLE_HEADER_RULE_DY + 1, PAGE.get().columnRule());
             ty += InstallerLayout.TABLE_HEADER_GAP;
         }
-        this.listAt(f.x(), ty, f.w(), this.flow.disks().size());
+        // Debian's partitioner and Fedora's destination list each disk's partitions under it.
+        final boolean partitionsUnder = this.flow.page() == InstallerPage.DISK
+                && (this.flow.style() == InstallerStyle.DEBIAN || this.flow.style() == InstallerStyle.FEDORA);
+        final List<Integer> rowMap = new ArrayList<>();
+        final int listTopY = ty;
+        if (!partitionsUnder) {
+            this.listAt(f.x(), ty, f.w(), this.flow.disks().size());
+        }
         for (int i = 0; i < this.flow.disks().size(); i++) {
             final InstallerFlow.Disk disk = this.flow.disks().get(i);
             final boolean here = i == this.selection;
@@ -1062,11 +1619,23 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
                 this.sayRight(g, state, f.x() + f.w(), ty, faint);
             }
             ty += step;
+            rowMap.add(i);
+            if (partitionsUnder) {
+                ty = InstallerDiskPages.partitionsUnder(g, this, f, this.flow, disk, ty, rowMap);
+            }
+        }
+        if (partitionsUnder) {
+            this.drawn = new InstallerDiskPages.Drawn(listTopY, rowMap, List.of());
         }
         ty += step;
         final boolean sysV = this.flow.style() == InstallerStyle.SYSTEM_V;
         if (!sysV) {
             this.say(g, of(NEEDS.with(this.flow.systemName(), size(this.flow.footprintMb()))), f.x(), ty, p.dim());
+        }
+        if (partitionsUnder) {
+            InstallerDiskPages.paragraph(g, this, InstallerDiskPages.planSays(this.flow), f.x(), ty + step, f.w(),
+                    this.flow.plan().ok() ? p.dim() : p.accent());
+            return;
         }
         final InstallerFlow.Disk disk = this.chosenDisk();
         int nameY = ty + step * 2;
@@ -1093,8 +1662,9 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             nameY = ty + step * 2;
         } else if (disk != null && !this.flow.roomOn(disk)) {
             this.say(g, of(NO_ROOM_HERE), f.x(), ty + step, p.accent());
-        } else if (disk != null && disk.hasSystem()) {
-            this.say(g, of(ERASED_FIRST.with(disk.holds())), f.x(), ty + step, p.accent());
+        } else if (disk != null) {
+            // What the installer does with the disk chosen: erased, beside its other partitions, on one of them.
+            this.say(g, this.fit(InstallerDiskPages.planSays(this.flow), f.w()), f.x(), ty + step, p.dim());
         }
         if (this.flow.page() == InstallerPage.SETTINGS) {
             final String label = of(COMPUTER_NAME) + "  ";
@@ -1122,7 +1692,7 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             if (here) {
                 g.fill(f.x(), ty - 1, f.x() + f.w(), ty + step - 1, p.select());
             }
-            final String label = choice.erasesIt()
+            final String label = choice.zfs() ? of(InstallerScreenTexts.BSD_DISK_AUTO_ZFS) : choice.erasesIt()
                     ? disk.hasSystem()
                             ? of(BSD_DISK_AUTO_ERASE.with(disk.label(), size(disk.sizeMb()), disk.holds()))
                             : of(BSD_DISK_AUTO_ERASE_FILES.with(disk.label(), size(disk.sizeMb())))
@@ -1494,7 +2064,8 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         this.say(g, of(COMPLETE.with(percent)), f.x(), ty, p.text());
         this.sayRight(g, of(SECONDS_LEFT.with(this.secondsLeft())), f.x() + f.w(), ty, p.dim());
         ty += step;
-        this.say(g, of(READING_MEDIUM.with(this.mediumName())), f.x(), ty, p.dim());
+        this.say(g, of(this.overTheNetwork() ? READING_NETWORK.text() : READING_MEDIUM.with(this.mediumName())),
+                f.x(), ty, p.dim());
     }
 
     /**
@@ -1664,9 +2235,90 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
         }
         this.say(g, of(INSTALLED.with(this.flow.systemName())), f.x(), ty, p.bright());
         ty += step * 2;
-        this.say(g, of(TAKE_OUT_FIRST), f.x(), ty, p.text());
-        this.say(g, of(TAKE_OUT_SECOND), f.x(), ty + step, p.text());
-        this.say(g, of(RESTART_TO_START.with(this.flow.systemName())), f.x(), ty + step * 3, p.accent());
+        // A system that came over the network left nothing in a drive to take out.
+        if (!this.overTheNetwork()) {
+            this.say(g, of(TAKE_OUT_FIRST), f.x(), ty, p.text());
+            this.say(g, of(TAKE_OUT_SECOND), f.x(), ty + step, p.text());
+            ty += step * 3;
+        }
+        this.say(g, of(RESTART_TO_START.with(this.flow.systemName())), f.x(), ty, p.accent());
+    }
+
+    /*
+     * Whether the system comes over the network, an HTTP Boot from the Mirror, rather than from a medium in a drive:
+     * the machine names no drive that holds a system. Until the machine has said what it holds, a medium is assumed.
+     */
+    private boolean overTheNetwork() {
+        if (this.state == null) {
+            return false;
+        }
+        for (final FirmwareStatePayload.Entry entry : this.state.entries()) {
+            if (entry.kind() == FirmwareStatePayload.KIND_MEDIA && !entry.osId().isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The question before a partition is deleted or formatted, in the same dialog an erase asks in. */
+    private void drawPartitionAsk(final GuiGraphics g, final int x, final int y) {
+        final PartitionAsk ask = this.partitionAsk;
+        if (ask == null) {
+            return;
+        }
+        final boolean deleting = ask.action() == InstallerActionPayload.ACTION_DELETE_PARTITION;
+        final int bx = x + InstallerLayout.eraseDialogX();
+        final int by = y + InstallerLayout.eraseDialogY();
+        this.dialog(g, x, y, bx, by);
+        final PageColours c = PAGE.get();
+        Draw.text(g, font, of((deleting ? InstallerScreenTexts.DELETE_ASK : InstallerScreenTexts.FORMAT_ASK)
+                .with(ask.number(), ask.diskIndex())), bx + InstallerLayout.ERASE_TEXT_X,
+                by + InstallerLayout.ERASE_LINE1_DY, c.dialogInk());
+        Draw.text(g, font, of(InstallerScreenTexts.EVERY_FILE_ON_IT), bx + InstallerLayout.ERASE_TEXT_X,
+                by + InstallerLayout.ERASE_LINE2_DY, c.dialogInk());
+        Draw.text(g, font, of(CANNOT_UNDO), bx + InstallerLayout.ERASE_TEXT_X, by + InstallerLayout.ERASE_LINE4_DY,
+                c.dialogDim());
+        // Frames XP's Setup is a text screen and asks for keys; the graphical Setups that followed ask with buttons.
+        if (this.flow.style() == InstallerStyle.FRAMES_XP) {
+            this.askButtons = null;
+            Draw.text(g, font, of(deleting ? InstallerScreenTexts.DELETE_KEYS : InstallerScreenTexts.FORMAT_KEYS),
+                    bx + InstallerLayout.ERASE_TEXT_X, by + InstallerLayout.ERASE_LINE5_DY, c.alarm());
+            return;
+        }
+        final String ok = of(InstallerScreenTexts.ASK_OK);
+        final String cancel = of(InstallerScreenTexts.FRAME_CANCEL);
+        final int okW = font.width(ok) + ASK_BUTTON_PAD * 2;
+        final int cancelW = font.width(cancel) + ASK_BUTTON_PAD * 2;
+        final int cancelX = bx + InstallerLayout.ERASE_DIALOG_W - InstallerLayout.ERASE_TEXT_X - cancelW;
+        final int okX = cancelX - ASK_BUTTON_GAP - okW;
+        final int buttonY = by + InstallerLayout.ERASE_LINE5_DY - 2;
+        this.askButton(g, okX, buttonY, okW, ok, c.alarm());
+        this.askButton(g, cancelX, buttonY, cancelW, cancel, c.dialogDim());
+        this.askButtons = new int[][]{{okX, buttonY, okW, ASK_BUTTON_H}, {cancelX, buttonY, cancelW, ASK_BUTTON_H}};
+    }
+
+    /* One of the question's buttons: its word on the dialog's paper, in a frame of {@code edge}. */
+    private void askButton(final GuiGraphics g, final int x, final int y, final int w, final String word,
+                           final int edge) {
+        final PageColours c = PAGE.get();
+        g.fill(x, y, x + w, y + 1, edge);
+        g.fill(x, y + ASK_BUTTON_H - 1, x + w, y + ASK_BUTTON_H, edge);
+        g.fill(x, y, x + 1, y + ASK_BUTTON_H, edge);
+        g.fill(x + w - 1, y, x + w, y + ASK_BUTTON_H, edge);
+        Draw.text(g, font, word, x + ASK_BUTTON_PAD, y + 2, c.dialogInk());
+    }
+
+    /* The veil over the page and the paper of a question, with its alarm along the top and its edge. */
+    private void dialog(final GuiGraphics g, final int x, final int y, final int bx, final int by) {
+        final int bw = InstallerLayout.ERASE_DIALOG_W;
+        final int bh = InstallerLayout.ERASE_DIALOG_H;
+        final PageColours c = PAGE.get();
+        g.fill(x, y, x + InstallerLayout.WIDTH, y + InstallerLayout.HEIGHT, c.veil());
+        g.fill(bx, by, bx + bw, by + bh, c.dialog());
+        g.fill(bx, by, bx + bw, by + 1, c.alarm());
+        g.fill(bx, by + bh - 1, bx + bw, by + bh, c.dialogEdge());
+        g.fill(bx, by, bx + 1, by + bh, c.dialogEdge());
+        g.fill(bx + bw - 1, by, bx + bw, by + bh, c.dialogEdge());
     }
 
     private void drawEraseAsk(final GuiGraphics g, final int x, final int y, final InstallerFrames.Frame f) {
@@ -1676,18 +2328,16 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             return;
         }
         final int bw = InstallerLayout.ERASE_DIALOG_W;
-        final int bh = InstallerLayout.ERASE_DIALOG_H;
         final int bx = x + InstallerLayout.eraseDialogX();
         final int by = y + InstallerLayout.eraseDialogY();
+        this.dialog(g, x, y, bx, by);
         final PageColours c = PAGE.get();
-        g.fill(x, y, x + InstallerLayout.WIDTH, y + InstallerLayout.HEIGHT, c.veil());
-        g.fill(bx, by, bx + bw, by + bh, c.dialog());
-        g.fill(bx, by, bx + bw, by + 1, c.alarm());
-        g.fill(bx, by + bh - 1, bx + bw, by + bh, c.dialogEdge());
-        g.fill(bx, by, bx + 1, by + bh, c.dialogEdge());
-        g.fill(bx + bw - 1, by, bx + bw, by + bh, c.dialogEdge());
+        // bsdinstall's last chance names every disk a ZFS mirror is about to take.
+        final InstallerFlow.Disk mirror = this.flow.page() == InstallerPage.POOL
+                ? this.flow.diskAt(this.flow.placement().mirrorSlot()) : null;
+        final String named = mirror == null ? disk.label() : disk.label() + " " + mirror.label();
         final String ask = this.flow.style() == InstallerStyle.BSD_INSTALL
-                ? of(ERASE_ASK_NAMED.with(disk.label())) : of(ERASE_ASK.with(disk.slot()));
+                ? of(ERASE_ASK_NAMED.with(named)) : of(ERASE_ASK.with(disk.slot()));
         Draw.text(g, font, ask, bx + InstallerLayout.ERASE_TEXT_X,
                 by + InstallerLayout.ERASE_LINE1_DY, c.dialogInk());
         Draw.text(g, font, of(disk.hasSystem() ? AND_EVERY_FILE.with(disk.holds()) : EVERY_FILE.text()),

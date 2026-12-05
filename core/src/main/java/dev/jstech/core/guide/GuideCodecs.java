@@ -17,6 +17,7 @@ import dev.jstech.core.id.StableCodecs;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.util.ExtraCodecs;
 
 /**
@@ -41,6 +42,8 @@ import net.minecraft.util.ExtraCodecs;
  *  "blocks": [{"x": 0, "y": 0, "z": 0, "state": "jsc:transition_case[facing=south]", "data": "{...}"}],
  *  "view": {"yaw": -35, "pitch": 25, "zoom": 1},
  *  "balloons": [{"number": 1, "part": {"x": 0, "y": 0, "z": 0, "box": [5, 2, 15, 7, 4, 16]}, "text": "..."}]}
+ * {"type": "multiblock", "multiblock": "mymod:coke_oven", "caption": "...", "height": 120}
+ * {"type": "modes", "labels": ["...", "..."], "ways": [{"type": "picture", ...}, {"type": "scene", ...}]}
  * }</pre>
  */
 public final class GuideCodecs {
@@ -64,6 +67,10 @@ public final class GuideCodecs {
 
     public static final Codec<GuideBlock> BLOCK = Codec.STRING.dispatch("type", GuideCodecs::typeOf,
             GuideCodecs::codecOf);
+    /** The type every kind of block is written with in a file, as {@link #BLOCK} reads it. */
+    public static final Set<String> BLOCK_TYPES = Set.of("text", "heading", "figure", "picture", "table", "listing",
+            "session", "recipes", "steps", "warning", "problems", "define", "see", "custom", "note", "break", "views",
+            "plan", "command", "scene", "multiblock", "structure", "modes", "caution", "checklist", "card");
 
     public static final Codec<GuideEntry> ENTRY = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("id").forGetter(GuideEntry::id),
@@ -73,7 +80,8 @@ public final class GuideCodecs {
             Codec.STRING.optionalFieldOf("icon", "").forGetter(GuideEntry::icon),
             Codec.STRING.listOf().optionalFieldOf("items", List.of()).forGetter(GuideEntry::items),
             Codec.STRING.listOf().optionalFieldOf("shows", List.of()).forGetter(GuideEntry::shows),
-            BLOCK.listOf().fieldOf("blocks").forGetter(GuideEntry::blocks)
+            BLOCK.listOf().fieldOf("blocks").forGetter(GuideEntry::blocks),
+            Codec.STRING.optionalFieldOf("needs", "").forGetter(GuideEntry::needs)
     ).apply(instance, GuideEntry::new));
 
     public static final Codec<GuideSection> SECTION = RecordCodecBuilder.create(instance -> instance.group(
@@ -81,7 +89,9 @@ public final class GuideCodecs {
             Codec.INT.optionalFieldOf("order", 0).forGetter(GuideSection::order),
             Codec.STRING.fieldOf("title").forGetter(GuideSection::titleKey),
             Codec.STRING.optionalFieldOf("icon", "").forGetter(GuideSection::icon),
-            Codec.STRING.optionalFieldOf("chapter", "").forGetter(GuideSection::chapter)
+            Codec.STRING.optionalFieldOf("chapter", "").forGetter(GuideSection::chapter),
+            Codec.STRING.optionalFieldOf("code", "").forGetter(GuideSection::code),
+            Codec.STRING.optionalFieldOf("tab", "").forGetter(GuideSection::tab)
     ).apply(instance, GuideSection::new));
 
     public static final Codec<GuideChapter> CHAPTER = RecordCodecBuilder.create(instance -> instance.group(
@@ -122,7 +132,10 @@ public final class GuideCodecs {
             Codec.BOOL.optionalFieldOf("upper_headings", false).forGetter(GuideStyle.Decor::upperHeadings),
             Codec.BOOL.optionalFieldOf("traced", false).forGetter(GuideStyle.Decor::traced),
             Codec.BOOL.optionalFieldOf("plain_numbers", false).forGetter(GuideStyle.Decor::plainNumbers),
-            Codec.BOOL.optionalFieldOf("small_text", false).forGetter(GuideStyle.Decor::smallText)
+            Codec.BOOL.optionalFieldOf("small_text", false).forGetter(GuideStyle.Decor::smallText),
+            Codec.BOOL.optionalFieldOf("boxed_heads", false).forGetter(GuideStyle.Decor::boxedHeads),
+            Codec.BOOL.optionalFieldOf("headed_notices", false).forGetter(GuideStyle.Decor::headedNotices),
+            Codec.BOOL.optionalFieldOf("short_figures", false).forGetter(GuideStyle.Decor::shortFigures)
     ).apply(instance, GuideStyle.Decor::new));
 
     public static final Codec<GuideStyle.CoverPart> COVER_PART = RecordCodecBuilder.create(instance -> instance.group(
@@ -239,6 +252,27 @@ public final class GuideCodecs {
     private static final MapCodec<GuideBlock.Warning> WARNING = RecordCodecBuilder.mapCodec(instance ->
             instance.group(Codec.STRING.fieldOf("text").forGetter(GuideBlock.Warning::key))
                     .apply(instance, GuideBlock.Warning::new));
+    private static final MapCodec<GuideBlock.Caution> CAUTION = RecordCodecBuilder.mapCodec(instance ->
+            instance.group(Codec.STRING.fieldOf("text").forGetter(GuideBlock.Caution::key))
+                    .apply(instance, GuideBlock.Caution::new));
+    private static final Codec<GuideBlock.Check> CHECK = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING.fieldOf("item").forGetter(GuideBlock.Check::itemKey),
+            Codec.STRING.optionalFieldOf("state", "").forGetter(GuideBlock.Check::stateKey),
+            Codec.BOOL.optionalFieldOf("changed", false).forGetter(GuideBlock.Check::changed)
+    ).apply(instance, GuideBlock.Check::new));
+    private static final MapCodec<GuideBlock.Checklist> CHECKLIST = RecordCodecBuilder.mapCodec(instance ->
+            instance.group(CHECK.listOf().fieldOf("lines").forGetter(GuideBlock.Checklist::lines))
+                    .apply(instance, GuideBlock.Checklist::new));
+    private static final Codec<GuideBlock.CardStep> CARD_STEP = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.STRING.fieldOf("name").forGetter(GuideBlock.CardStep::nameKey),
+            Codec.STRING.optionalFieldOf("text", "").forGetter(GuideBlock.CardStep::textKey),
+            Codec.BOOL.optionalFieldOf("changed", false).forGetter(GuideBlock.CardStep::changed)
+    ).apply(instance, GuideBlock.CardStep::new));
+    private static final MapCodec<GuideBlock.Card> CARD = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.STRING.fieldOf("title").forGetter(GuideBlock.Card::titleKey),
+            Codec.INT.optionalFieldOf("first", 1).forGetter(GuideBlock.Card::first),
+            CARD_STEP.listOf().fieldOf("steps").forGetter(GuideBlock.Card::steps)
+    ).apply(instance, GuideBlock.Card::new));
     private static final MapCodec<GuideBlock.Problems> PROBLEMS = RecordCodecBuilder.mapCodec(instance ->
             instance.group(PROBLEM.listOf().fieldOf("problems").forGetter(GuideBlock.Problems::problems))
                     .apply(instance, GuideBlock.Problems::new));
@@ -264,9 +298,12 @@ public final class GuideCodecs {
                             JsonParser.parseString(picture.data()))),
                     Codec.INT.optionalFieldOf("width", 0).forGetter(GuideBlock.Picture::width),
                     Codec.INT.fieldOf("height").forGetter(GuideBlock.Picture::height),
-                    Codec.STRING.fieldOf("caption").forGetter(GuideBlock.Picture::captionKey)
-            ).apply(instance, (image, drawing, data, width, height, caption) -> new GuideBlock.Picture(image,
-                    drawing, data.map(JsonElement::toString).orElse("{}"), width, height, caption)));
+                    Codec.STRING.fieldOf("caption").forGetter(GuideBlock.Picture::captionKey),
+                    Codec.INT.optionalFieldOf("frames", 1).forGetter(GuideBlock.Picture::frames),
+                    Codec.INT.optionalFieldOf("frame_ticks", 1).forGetter(GuideBlock.Picture::frameTicks)
+            ).apply(instance, (image, drawing, data, width, height, caption, frames, frameTicks) ->
+                    new GuideBlock.Picture(image, drawing, data.map(JsonElement::toString).orElse("{}"), width,
+                            height, caption, frames, frameTicks)));
     private static final MapCodec<GuideBlock.Note> NOTE = RecordCodecBuilder.mapCodec(instance ->
             instance.group(Codec.STRING.fieldOf("text").forGetter(GuideBlock.Note::key))
                     .apply(instance, GuideBlock.Note::new));
@@ -322,14 +359,44 @@ public final class GuideCodecs {
                     Codec.STRING.fieldOf("text").forGetter(GuideBlock.SceneBalloon::key),
                     Codec.STRING.optionalFieldOf("detail", "").forGetter(GuideBlock.SceneBalloon::detailKey)
             ).apply(instance, GuideBlock.SceneBalloon::new));
+    private static final Codec<GuideBlock.SceneStep> SCENE_STEP = RecordCodecBuilder.create(instance ->
+            instance.group(
+                    Codec.STRING.fieldOf("text").forGetter(GuideBlock.SceneStep::captionKey),
+                    SCENE_BLOCK.listOf().optionalFieldOf("put", List.of()).forGetter(GuideBlock.SceneStep::put),
+                    SCENE_PART.listOf().optionalFieldOf("take", List.of()).forGetter(GuideBlock.SceneStep::take),
+                    Codec.INT.optionalFieldOf("ticks", GuideBlock.SceneStep.TICKS)
+                            .forGetter(GuideBlock.SceneStep::ticks)
+            ).apply(instance, GuideBlock.SceneStep::new));
     private static final MapCodec<GuideBlock.Scene> SCENE = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            SCENE_BLOCK.listOf().fieldOf("blocks").forGetter(GuideBlock.Scene::blocks),
+            SCENE_BLOCK.listOf().optionalFieldOf("blocks", List.of()).forGetter(GuideBlock.Scene::blocks),
             SCENE_VIEW.optionalFieldOf("view", GuideBlock.SceneView.CORNER).forGetter(GuideBlock.Scene::view),
             SCENE_BALLOON.listOf().optionalFieldOf("balloons", List.of()).forGetter(GuideBlock.Scene::balloons),
             Codec.BOOL.optionalFieldOf("layers", false).forGetter(GuideBlock.Scene::layers),
             Codec.INT.fieldOf("height").forGetter(GuideBlock.Scene::height),
-            Codec.STRING.fieldOf("caption").forGetter(GuideBlock.Scene::captionKey)
+            Codec.STRING.fieldOf("caption").forGetter(GuideBlock.Scene::captionKey),
+            SCENE_STEP.listOf().optionalFieldOf("steps", List.of()).forGetter(GuideBlock.Scene::steps)
     ).apply(instance, GuideBlock.Scene::new));
+    private static final MapCodec<GuideBlock.Structure> STRUCTURE = RecordCodecBuilder.mapCodec(instance ->
+            instance.group(
+                    Codec.STRING.fieldOf("structure").forGetter(GuideBlock.Structure::structure),
+                    SCENE_VIEW.optionalFieldOf("view", GuideBlock.SceneView.CORNER)
+                            .forGetter(GuideBlock.Structure::view),
+                    Codec.INT.fieldOf("height").forGetter(GuideBlock.Structure::height),
+                    Codec.STRING.fieldOf("caption").forGetter(GuideBlock.Structure::captionKey)
+            ).apply(instance, GuideBlock.Structure::new));
+    /* A figure drawn more than one way holds blocks itself, so it reads them through the codec of every block. */
+    private static final MapCodec<GuideBlock.Modes> MODES = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.STRING.listOf().fieldOf("labels").forGetter(GuideBlock.Modes::labelKeys),
+            Codec.lazyInitialized(() -> BLOCK).listOf().fieldOf("ways").forGetter(GuideBlock.Modes::ways)
+    ).apply(instance, GuideBlock.Modes::new));
+    private static final MapCodec<GuideBlock.Multiblock> MULTIBLOCK = RecordCodecBuilder.mapCodec(instance ->
+            instance.group(
+                    Codec.STRING.fieldOf("multiblock").forGetter(GuideBlock.Multiblock::multiblock),
+                    SCENE_VIEW.optionalFieldOf("view", GuideBlock.SceneView.CORNER)
+                            .forGetter(GuideBlock.Multiblock::view),
+                    Codec.INT.fieldOf("height").forGetter(GuideBlock.Multiblock::height),
+                    Codec.STRING.fieldOf("caption").forGetter(GuideBlock.Multiblock::captionKey)
+            ).apply(instance, GuideBlock.Multiblock::new));
 
     private GuideCodecs() {
     }
@@ -356,6 +423,12 @@ public final class GuideCodecs {
             case GuideBlock.Plan plan -> "plan";
             case GuideBlock.Command command -> "command";
             case GuideBlock.Scene scene -> "scene";
+            case GuideBlock.Multiblock multiblock -> "multiblock";
+            case GuideBlock.Structure structure -> "structure";
+            case GuideBlock.Modes modes -> "modes";
+            case GuideBlock.Caution caution -> "caution";
+            case GuideBlock.Checklist checklist -> "checklist";
+            case GuideBlock.Card card -> "card";
         };
     }
 
@@ -381,6 +454,12 @@ public final class GuideCodecs {
             case "plan" -> PLAN;
             case "command" -> COMMAND;
             case "scene" -> SCENE;
+            case "multiblock" -> MULTIBLOCK;
+            case "structure" -> STRUCTURE;
+            case "modes" -> MODES;
+            case "caution" -> CAUTION;
+            case "checklist" -> CHECKLIST;
+            case "card" -> CARD;
             default -> throw new IllegalArgumentException("no block of the type " + type);
         };
     }

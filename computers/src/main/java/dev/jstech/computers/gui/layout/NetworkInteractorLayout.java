@@ -53,6 +53,10 @@ public final class NetworkInteractorLayout {
     public static final int MOD_W = 34;
     /** Width of the category filter drop-down in the header row: "Category" at the small scale, and its caret. */
     public static final int CAT_W = 54;
+    /** Width of the Print button at the header row's right end. */
+    public static final int PRINT_W = 30;
+    /** The most the Federated tab's network picker takes of the header row, before the Print button. */
+    public static final int PICK_MAX_W = 110;
     /** Padding of the framed inventory band around the slots (vanilla-style border, sharp corners). */
     public static final int INV_PAD = 4;
     /** Gap between the left column and the details panel, where the vertical grip sits. */
@@ -183,7 +187,7 @@ public final class NetworkInteractorLayout {
                         int invBandX, int invBandY, int invBandW, int invBandH,
                         int invX, int invY, int invFirstRow,
                         int detailsX, int detailsY, int detailsW, int detailsH,
-                        int statusY, int hintY) {
+                        int statusY, int hintY, int pickX, int pickW) {
     }
 
     /** The smallest content width: the left column, the gap, and the minimum details panel, plus the insets. */
@@ -273,6 +277,10 @@ public final class NetworkInteractorLayout {
         final int statusY = footerTop;
         final int hintY = footerTop + STATUS_H;
 
+        // The Federated tab's network picker: on the toolbar over the details panel, short of the Print button.
+        final int pickX = detailsX;
+        final int pickW = Math.max(0, Math.min(PICK_MAX_W, contentW - INSET - PRINT_W - 4 - pickX));
+
         return new Zones(searchX, searchY, searchW,
                 modX, MOD_W, catX, CAT_W,
                 sortX, searchY, SORT_W,
@@ -283,7 +291,7 @@ public final class NetworkInteractorLayout {
                 invBandX, invBandY, invBandW, bandH,
                 invX, invY, invFirstRow,
                 detailsX, detailsY, detailsW, detailsH,
-                statusY, hintY);
+                statusY, hintY, pickX, pickW);
     }
 
     /** The solid zones with the grid at nine columns and every inventory row shown. */
@@ -305,6 +313,10 @@ public final class NetworkInteractorLayout {
         layout.box("mod", z.modX(), z.searchY(), z.modW(), SEARCH_H);
         layout.box("category", z.catX(), z.searchY(), z.catW(), SEARCH_H);
         layout.box("sort", z.sortX(), z.sortY(), z.sortW(), SEARCH_H);
+        if (z.pickW() > 0) {
+            layout.box("network", z.pickX(), z.searchY(), z.pickW(), SEARCH_H);
+        }
+        layout.box("print", contentW - INSET - PRINT_W, z.searchY(), PRINT_W, SEARCH_H);
 
         // The caption strip, then the well's four frame strips around the grid cells (the grid scrolls its
         // items, so its pixel box is fixed); whatever the frame leaves under the last row is the well's own.

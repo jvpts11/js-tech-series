@@ -9,9 +9,10 @@ package dev.jstech.computers.vm.program;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -34,6 +35,14 @@ final class ProgramEvents {
 
     /** What an event handed to a handler holds before its text: a header and its three fields. */
     static final long EVENT_BYTES = Heap.HEADER + 3L * Heap.REFERENCE;
+    /** What an input event handed to a system holds before its text: a header and its six fields. */
+    static final long INPUT_BYTES = Heap.HEADER + 6L * Heap.REFERENCE;
+    /** What an Operation that settled holds before its text: a header and its twelve fields. */
+    static final long OPERATION_BYTES = Heap.HEADER + 12L * Heap.REFERENCE;
+    /** What an entry of the network's event log holds before its text: a header and its four fields. */
+    static final long NETWORK_EVENT_BYTES = Heap.HEADER + 4L * Heap.REFERENCE;
+    /** What a message on a channel weighs, what it holds aside: the header and its four values. */
+    static final long CHANNEL_MESSAGE_BYTES = Heap.HEADER + 4L * Heap.REFERENCE;
 
     private final Process process;
     private final Heap heap;
@@ -43,8 +52,12 @@ final class ProgramEvents {
     private final ProgramWindows windows;
     private final ProgramWatches watches;
     private final ProgramIdentity identity;
-    /** The tick each box was last typed into, so a box tells its handler once a tick however fast it is typed in. */
-    private final Map<Long, Long> typedAt = new HashMap<>();
+    /**
+     * The boxes typed into this tick, so a box tells its handler once a tick however fast it is typed in. Only this
+     * tick's matter, so the set is emptied as the tick moves on, and a box closed by any means is soon forgotten.
+     */
+    private final Set<Long> typedThisTick = new HashSet<>();
+    private long typedTick = -1L;
 
     ProgramEvents(final Process process) {
         this.process = process;
@@ -83,6 +96,34 @@ final class ProgramEvents {
     }
 
     /**
+     * Hands an operating system a player wrote what came from the monitor: a key, a character, the mouse moving or a
+     * click, queued for its {@code OnInput} (computers/docs/design/player-systems.md). False when it is over, has no
+     * {@code OnInput}, or has too many calls waiting to take this one, which a key held down can cause.
+     */
+    boolean deliverInput(final InputSent sent) {
+        final Values.Obj system = this.process.script();
+        final Values.DelegateValue handler = system == null ? null : this.handlerFor(system, "OnInput");
+        if (this.identity.over() || handler == null) {
+            return false;
+        }
+        return this.offer(handler, INPUT_BYTES + Heap.sizeOfText(sent.kind()) + Heap.sizeOfText(sent.character()),
+                () -> List.of(this.inputOf(sent)));
+    }
+
+    /**
+     * Tells a kernel the player wrote that a code is waiting at its keyboard's port, queuing its {@code OnKey}; false
+     * when it has none, or no room for the call.
+     */
+    boolean deliverKey() {
+        final Values.Obj system = this.process.script();
+        final Values.DelegateValue handler = system == null ? null : this.handlerFor(system, "OnKey");
+        if (this.identity.over() || handler == null) {
+            return false;
+        }
+        return this.offer(handler, EVENT_BYTES, List::of);
+    }
+
+    /**
      * Hands the program a line from another program.
      *
      * <p>It is queued for the handler the program gave {@code Program.OnMessage}; a program that gave none simply does
@@ -96,6 +137,53 @@ final class ProgramEvents {
         final String said = text == null ? "" : text;
         return this.offer(this.listeners.onMessage(), EVENT_BYTES + Heap.sizeOfText(said),
                 () -> List.of(this.messageOf(from, said, tick)));
+    }
+
+    /**
+     * Tells the program an Operation of its network settled: the handler that waited on that one, which is told once
+     * and forgotten, then the one that hears every Operation. False when the program is over or has no room for the
+     * calls, as for a message.
+     */
+    boolean deliverSettled(final SettledOperation operation) {
+        if (this.identity.over()) {
+            return false;
+        }
+        final long bytes = OPERATION_BYTES + Heap.sizeOfText(operation.id()) + Heap.sizeOfText(operation.type())
+                + Heap.sizeOfText(operation.item()) + Heap.sizeOfText(operation.status())
+                + Heap.sizeOfText(operation.priority()) + Heap.sizeOfText(operation.cause())
+                + Heap.sizeOfText(operation.by());
+        final Values.DelegateValue one = this.listeners.takeSettled(operation.id());
+        final boolean toOne = this.offer(one, bytes, () -> List.of(this.operationOf(operation)));
+        return this.offer(this.listeners.onSettled(), bytes, () -> List.of(this.operationOf(operation))) && toOne;
+    }
+
+    /**
+     * Tells the program an entry was written to its network's event log: how serious it is, the machine it is about
+     * and what it says, and the tick. False when the program is over or has no room for the call.
+     */
+    boolean deliverNetworkEvent(final String level, final String machine, final String text, final long tick) {
+        if (this.identity.over()) {
+            return false;
+        }
+        final long bytes = NETWORK_EVENT_BYTES + Heap.sizeOfText(level) + Heap.sizeOfText(machine)
+                + Heap.sizeOfText(text);
+        return this.offer(this.listeners.onEvent(), bytes,
+                () -> List.of(this.networkEventOf(level, machine, text, tick)));
+    }
+
+    /**
+     * Tells the program something was sent on a channel it hears: the channel, the machine that sent it, the value
+     * sent, as it travelled, and the tick it arrived in. False when the program is over, does not hear that channel,
+     * or has no room for the call.
+     */
+    boolean deliverChannel(final String channel, final String from, final String value, final long tick) {
+        final Values.DelegateValue handler = this.listeners.channel(channel);
+        if (this.identity.over() || handler == null) {
+            return false;
+        }
+        final long bytes = CHANNEL_MESSAGE_BYTES + Heap.sizeOfText(channel) + Heap.sizeOfText(from)
+                + Heap.sizeOfText(value);
+        return this.offer(handler, bytes, () -> List.of(this.channelMessageOf(channel, from, value, tick)));
     }
 
     /**
@@ -115,10 +203,6 @@ final class ProgramEvents {
             return false;
         }
         if ("close".equals(kind)) {
-            // The throttle only matters while a box can be typed into, so a closed window's boxes are forgotten.
-            for (final Values.Obj gone : UiWidgets.inside(open)) {
-                this.typedAt.remove(Numbers.toLong(gone.get(UiWidgets.ID)));
-            }
             this.windows.close(open);
             this.ahead(handlerOf(open, "OnClose"));
             /*
@@ -149,8 +233,11 @@ final class ProgramEvents {
          */
         if ("text".equals(kind)) {
             final long tick = this.process.host().tick();
-            final Long last = this.typedAt.put(widget, tick);
-            if (last != null && last == tick) {
+            if (tick != this.typedTick) {
+                this.typedTick = tick;
+                this.typedThisTick.clear();
+            }
+            if (!this.typedThisTick.add(widget)) {
                 return true;
             }
         }
@@ -198,8 +285,13 @@ final class ProgramEvents {
     }
 
     private void fired(final ProgramWatches.Watch watch, final long before, final long now, final boolean first) {
-        if (!this.offer(watch.handler(), EVENT_BYTES,
-                () -> List.of(this.stockEvent(watch.item(), before, now, first)))) {
+        final String item = watch.item();
+        final boolean file = item.startsWith(Process.WATCHED_FILE);
+        final String path = file ? item.substring(Process.WATCHED_FILE.length()) : "";
+        // A file's event holds its path as a text of its own, which the room asked for has to count too.
+        final long bytes = file ? EVENT_BYTES + Heap.sizeOfText(path) : EVENT_BYTES;
+        if (!this.offer(watch.handler(), bytes, () -> List.of(file ? this.fileEvent(path, before, now, first)
+                : this.stockEvent(item, before, now, first)))) {
             this.callbacks.drop();
         } else {
             this.process.reached(ProgramMilestone.WATCH_FIRED);
@@ -210,6 +302,19 @@ final class ProgramEvents {
         final Values.Obj made = new Values.Obj("StockEvent");
         made.set("Item", item);
         made.set("Total", now);
+        made.set("Previous", first ? now : before);
+        this.heap.allocate(made, EVENT_BYTES, 0);
+        return made;
+    }
+
+    /*
+     * A watched file changing, as its handler is handed it: the path, and the tick it changed in now and before, -1
+     * for a file that is not there.
+     */
+    private Values.Obj fileEvent(final String path, final long before, final long now, final boolean first) {
+        final Values.Obj made = new Values.Obj("FileEvent");
+        made.set("Path", this.heap.text(path, 0));
+        made.set("Changed", now);
         made.set("Previous", first ? now : before);
         this.heap.allocate(made, EVENT_BYTES, 0);
         return made;
@@ -231,6 +336,61 @@ final class ProgramEvents {
         made.set("Name", this.heap.text(name, 0));
         made.set("Value", this.heap.adopt(ComponentValues.toSigma(value), 0));
         this.heap.allocate(made, Heap.HEADER + 2L * Heap.REFERENCE, 0);
+        return made;
+    }
+
+    private Values.Obj inputOf(final InputSent sent) {
+        final Values.Obj made = new Values.Obj("InputEvent");
+        made.set("Kind", this.heap.text(sent.kind(), 0));
+        made.set("Key", sent.key());
+        made.set("Char", this.heap.text(sent.character(), 0));
+        made.set("X", sent.x());
+        made.set("Y", sent.y());
+        made.set("Button", sent.button());
+        this.heap.allocate(made, INPUT_BYTES, 0);
+        return made;
+    }
+
+    private Values.Obj operationOf(final SettledOperation operation) {
+        final Values.Obj made = new Values.Obj("OperationInfo");
+        made.set("Id", this.heap.text(operation.id(), 0));
+        made.set("Type", this.heap.text(operation.type(), 0));
+        made.set("Item", this.heap.text(operation.item(), 0));
+        made.set("Moved", operation.moved());
+        made.set("Requested", operation.requested());
+        made.set("Status", this.heap.text(operation.status(), 0));
+        made.set("Priority", this.heap.text(operation.priority(), 0));
+        made.set("Cause", this.heap.text(operation.cause(), 0));
+        made.set("Waited", operation.waited());
+        made.set("Ran", operation.ran());
+        made.set("Settled", operation.settled());
+        made.set("By", this.heap.text(operation.by(), 0));
+        this.heap.allocate(made, OPERATION_BYTES, 0);
+        return made;
+    }
+
+    private Values.Obj networkEventOf(final String level, final String machine, final String text, final long tick) {
+        final Values.Obj made = new Values.Obj("NetworkEvent");
+        made.set("Level", this.heap.text(level, 0));
+        made.set("Machine", this.heap.text(machine, 0));
+        made.set("Text", this.heap.text(text, 0));
+        made.set("Tick", tick);
+        this.heap.allocate(made, NETWORK_EVENT_BYTES, 0);
+        return made;
+    }
+
+    /*
+     * A message on a channel as the program holds it: the value is made anew from the run of letters it travelled as,
+     * so the receiver holds its own copy, as a generic component's data is copied.
+     */
+    private Values.Obj channelMessageOf(final String channel, final String from, final String value,
+                                       final long tick) {
+        final Values.Obj made = new Values.Obj("ChannelMessage");
+        made.set("Channel", this.heap.text(channel, 0));
+        made.set("From", this.heap.text(from, 0));
+        made.set("Value", this.heap.adopt(ComponentValues.toSigma(ComponentValues.decode(value)), 0));
+        made.set("Tick", tick);
+        this.heap.allocate(made, CHANNEL_MESSAGE_BYTES, 0);
         return made;
     }
 

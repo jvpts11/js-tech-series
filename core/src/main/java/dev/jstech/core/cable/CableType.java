@@ -10,12 +10,12 @@ package dev.jstech.core.cable;
 import dev.jstech.core.connect.Connection;
 import dev.jstech.core.energy.EnergyLoss;
 import dev.jstech.core.fluid.PipeLimits;
+import dev.jstech.core.fluid.PipeMarks;
 import dev.jstech.core.grid.GridKind;
 import dev.jstech.core.grid.GridMember;
-import dev.jstech.core.peripheral.PortKind;
+import dev.jstech.core.progression.IAxisStep;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
@@ -28,7 +28,9 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.Fluid;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -38,7 +40,9 @@ import org.jetbrains.annotations.Nullable;
  * it, by a mod's own content.
  *
  * <p>A pipe, a cable of the fluid grid, also says what it is made for: the temperatures it stands and the marks it
- * takes. How much a pipe carries in a tick is the pressure it holds; a gas needs a pipe that takes gases.
+ * takes, and whether it is insulated against the cold. How much a pipe carries in a tick is the pressure it holds; a
+ * gas needs a pipe that takes gases. A pipe of a state held under pressure may say the most pressure it holds: what
+ * comes at more is carried none of and reaches it as a breach.
  *
  * <p>A cable that never shares a block takes no lane: a block that holds it holds nothing else.
  *
@@ -48,12 +52,20 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class CableType {
 
-    /* The widest a wire in an outer lane can be and still stay inside the block, half a block less the lane pitch. */
-    private static final int MOST_PIXELS_IN_A_LANE = 2 * (8 - Lane.PITCH);
+    /** The thickest a cable is, in pixels: three quarters of a block, a cable alone in its block. */
+    public static final int THICKEST = 12;
+    /*
+     * The widest a wire in a lane can be: one pixel less than the lane pitch, so wires in lanes side by side keep a
+     * pixel between them, which also keeps a wire in an outer lane inside the block.
+     */
+    private static final int MOST_PIXELS_IN_A_LANE = Math.min(2 * (8 - Lane.PITCH), Lane.PITCH - 1);
+    /* A pipe in a lane may be as wide as the pitch: the pipes of a cross touch, still inside the block. */
+    private static final int MOST_PIXELS_IN_A_PIPE_LANE = Math.min(2 * (8 - Lane.PITCH), Lane.PITCH);
 
     private final Connection line;
     private final GridKind grid;
     private final @Nullable Lane lane;
+    private final boolean amongPipes;
     private final int thickness;
     private final long throughput;
     private final int range;
@@ -61,13 +73,20 @@ public final class CableType {
     private final PipeLimits pipe;
     private final ResourceLocation jacket;
     private final ResourceLocation plug;
-    private final Map<PortKind, ResourceLocation> plugs;
+    private final Map<String, ResourceLocation> plugs;
     private final Supplier<? extends Item> item;
     private final boolean straight;
     private final int mostJoins;
     private final @Nullable TextKey what;
-    private final @Nullable HardwareEra era;
+    private final @Nullable IAxisStep step;
     private final @Nullable TextKey renewal;
+    private final IBreachRule breach;
+    private final @Nullable ResourceLocation window;
+    private final @Nullable ResourceLocation fitting;
+    private final int span;
+    private final boolean insulated;
+    private final long holds;
+    private final SoundType sound;
 
     private CableType(final Builder builder, final Supplier<? extends Item> item) {
         this.line = Objects.requireNonNull(builder.line, "a cable carries a line");
@@ -75,26 +94,35 @@ public final class CableType {
         if (!builder.alone && builder.lane == null) {
             throw new IllegalStateException("a cable that shares blocks takes a lane: " + this.line.line());
         }
-        if (!builder.alone && builder.thickness > MOST_PIXELS_IN_A_LANE) {
-            // Past this a wire in an outer lane would stick out of the block, and wires in lanes side by side overlap.
-            throw new IllegalStateException("a cable that takes a lane is at most " + MOST_PIXELS_IN_A_LANE
-                    + " pixels thick, not " + builder.thickness + ": " + this.line.line());
+        final int most = builder.amongPipes ? MOST_PIXELS_IN_A_PIPE_LANE : MOST_PIXELS_IN_A_LANE;
+        if (!builder.alone && builder.thickness > most) {
+            // Past this wires in lanes side by side would run into one another, and further on stick out of the block.
+            throw new IllegalStateException("a " + (builder.amongPipes ? "pipe" : "cable") + " that takes a lane is "
+                    + "at most " + most + " pixels thick, not " + builder.thickness + ": " + this.line.line());
         }
         this.lane = builder.alone ? null : builder.lane;
+        this.amongPipes = !builder.alone && builder.amongPipes;
         this.straight = builder.straight;
         this.mostJoins = builder.mostJoins;
         this.thickness = builder.thickness;
         this.throughput = builder.throughput;
         this.range = builder.range;
         this.loss = builder.loss;
-        this.pipe = new PipeLimits(builder.coldest, builder.hottest, builder.takes);
+        this.pipe = new PipeLimits(builder.coldest, builder.hottest, builder.takes, builder.wornBy);
         this.jacket = Objects.requireNonNull(builder.jacket, "a cable has a jacket");
         this.plug = Objects.requireNonNull(builder.plug, "a cable has a plug");
         this.plugs = builder.plugs.isEmpty() ? Map.of() : Map.copyOf(builder.plugs);
         this.item = Objects.requireNonNull(item, "item");
         this.what = builder.what;
-        this.era = builder.era;
+        this.step = builder.step;
         this.renewal = builder.renewal;
+        this.breach = builder.breach;
+        this.window = builder.window;
+        this.fitting = builder.fitting;
+        this.span = builder.span;
+        this.insulated = builder.insulated;
+        this.holds = builder.holds;
+        this.sound = builder.sound;
     }
 
     /** What the cable is for, as its item's tooltip says it; empty for a cable that says nothing. */
@@ -107,9 +135,12 @@ public final class CableType {
         return Optional.ofNullable(this.renewal);
     }
 
-    /** The era the cable belongs to, as its item's tooltip says it; empty for a cable of no era. */
-    public Optional<HardwareEra> era() {
-        return Optional.ofNullable(this.era);
+    /**
+     * The step of progression the cable belongs to (an era of hardware, say), as its item's tooltip says it in the
+     * step's colour; empty for a cable of none.
+     */
+    public Optional<IAxisStep> step() {
+        return Optional.ofNullable(this.step);
     }
 
     /** Starts declaring a cable of {@code line}. */
@@ -137,6 +168,15 @@ public final class CableType {
         return this.lane == null;
     }
 
+    /**
+     * Whether it is a pipe laid among pipes: it shares a block with other pipes alone, each in its own lane of their
+     * cross, and never with a cable.
+     */
+    @ApiStatus.Experimental
+    public boolean amongPipes() {
+        return this.amongPipes;
+    }
+
     /** How thick it is, in pixels. */
     public int thickness() {
         return this.thickness;
@@ -152,7 +192,10 @@ public final class CableType {
         return this.range;
     }
 
-    /** The thousandths of what crosses one block of it that it loses; 0 for a cable that loses nothing. */
+    /**
+     * The millionths of what crosses one block of it that it loses besides its class's loss by distance; 0 for a cable
+     * that loses nothing of its own.
+     */
     public int loss() {
         return this.loss;
     }
@@ -162,14 +205,62 @@ public final class CableType {
         return this.pipe;
     }
 
+    /**
+     * The glass in its windows, in its jacket's layout: a pipe or a tube whose jacket's texture leaves windows clear
+     * shows through them what flows inside it; none for a cable that shows nothing.
+     */
+    public Optional<ResourceLocation> window() {
+        return Optional.ofNullable(this.window);
+    }
+
+    /** The texture of the solid fitting it turns and branches in, in its jacket's layout; none for its jacket's. */
+    public Optional<ResourceLocation> fitting() {
+        return Optional.ofNullable(this.fitting);
+    }
+
+    /** What befalls a wire of it that something it is not made for reaches; by default it holds. */
+    public IBreachRule breach() {
+        return this.breach;
+    }
+
+    /** Whether something it is not made for does more than stay where it is: its rule is not to hold. */
+    public boolean breaks() {
+        return this.breach != BreachRules.HOLDS;
+    }
+
     /** Whether it runs only straight: in a block it joins along one axis, so it never turns a corner. */
     public boolean runsStraight() {
         return this.straight;
     }
 
+    /** Whether its wire can be hung between insulators, as an overhead line. */
+    public boolean hangs() {
+        return this.span > 0;
+    }
+
+    /** The longest span its wire is hung across, in blocks, from insulator to insulator; 0 for a cable never hung. */
+    public int span() {
+        return this.span;
+    }
+
     /** The most faces it joins in a block; 0 for no limit. */
     public int mostJoins() {
         return this.mostJoins;
+    }
+
+    /** Whether, as a pipe, it is insulated: what it carries never freezes in it, however cold the place. */
+    public boolean insulated() {
+        return this.insulated;
+    }
+
+    /** The most pressure it holds as a pipe, in times the open air's; {@link Long#MAX_VALUE} for no limit. */
+    public long holds() {
+        return this.holds;
+    }
+
+    /** How it sounds as it is laid, taken out, struck and walked on: as what it is made of, wool unless said. */
+    public SoundType sound() {
+        return this.sound;
     }
 
     /**
@@ -185,8 +276,11 @@ public final class CableType {
         return this.plug;
     }
 
-    /** The plug it ends in at a peripheral whose port is of {@code kind}: its own for that kind, or its plug. */
-    public ResourceLocation plug(final PortKind kind) {
+    /**
+     * The plug it ends in at a device whose port is of the kind named {@code kind} ({@link IPlugged}): its own for that
+     * kind, or its plug.
+     */
+    public ResourceLocation plug(final String kind) {
         return this.plugs.getOrDefault(kind, this.plug);
     }
 
@@ -226,6 +320,7 @@ public final class CableType {
         private GridKind grid = GridKind.DATA;
         private @Nullable Lane lane;
         private boolean alone;
+        private boolean amongPipes;
         private int thickness = STANDARD_THICKNESS;
         private long throughput;
         private int range;
@@ -233,19 +328,27 @@ public final class CableType {
         private int coldest = PipeLimits.PLAIN.coldest();
         private int hottest = PipeLimits.PLAIN.hottest();
         private final Set<TagKey<Fluid>> takes = new HashSet<>();
+        private final Map<TagKey<Fluid>, Integer> wornBy = new HashMap<>();
         private @Nullable ResourceLocation jacket;
         private @Nullable ResourceLocation plug;
-        private final Map<PortKind, ResourceLocation> plugs = new EnumMap<>(PortKind.class);
+        private final Map<String, ResourceLocation> plugs = new HashMap<>();
         private boolean straight;
         private int mostJoins;
         private @Nullable TextKey what;
-        private @Nullable HardwareEra era;
+        private @Nullable IAxisStep step;
         private @Nullable TextKey renewal;
+        private IBreachRule breach = BreachRules.HOLDS;
+        private @Nullable ResourceLocation window;
+        private @Nullable ResourceLocation fitting;
+        private int span;
+        private boolean insulated;
+        private long holds = Long.MAX_VALUE;
+        private SoundType sound = SoundType.WOOL;
 
         /** How thick a cable is unless it says otherwise, in pixels. */
         private static final int STANDARD_THICKNESS = 4;
-        /* No thicker than half a block, so a junction box still holds it. */
-        private static final int MOST_PIXELS = 8;
+        /* No thicker than three quarters of a block, for a cable alone in its block. */
+        private static final int MOST_PIXELS = THICKEST;
 
         private Builder(final Connection line) {
             this.line = Objects.requireNonNull(line, "line");
@@ -261,6 +364,18 @@ public final class CableType {
         public Builder lane(final Lane taken) {
             this.lane = Objects.requireNonNull(taken, "taken");
             this.alone = false;
+            this.amongPipes = false;
+            return this;
+        }
+
+        /**
+         * It is a pipe, taking {@code taken} in the cross of a block it shares: it shares a block with other pipes
+         * alone, each in its own lane, and never with a cable, whose lanes are another set.
+         */
+        @ApiStatus.Experimental
+        public Builder pipeLane(final Lane taken) {
+            lane(taken);
+            this.amongPipes = true;
             return this;
         }
 
@@ -268,13 +383,19 @@ public final class CableType {
         public Builder alone() {
             this.alone = true;
             this.lane = null;
+            this.amongPipes = false;
             return this;
         }
 
-        /** How thick it is, in pixels; four unless said. */
+        /**
+         * How thick it is, in pixels; four unless said. A cable that takes a lane is at most four, so wires side by
+         * side keep a pixel between them; a pipe that takes one at most five, the pipes of a cross touching; one
+         * alone in its block at most twelve.
+         */
         public Builder thickness(final int pixels) {
             if (pixels <= 0 || pixels > MOST_PIXELS) {
-                throw new IllegalArgumentException("a cable is between 1 and 8 pixels thick, not " + pixels);
+                throw new IllegalArgumentException("a cable is between 1 and " + MOST_PIXELS + " pixels thick, not "
+                        + pixels);
             }
             this.thickness = pixels;
             return this;
@@ -290,13 +411,16 @@ public final class CableType {
             return this;
         }
 
-        /** The thousandths of what crosses one block of it that it loses; nothing unless said. */
-        public Builder loses(final int thousandths) {
-            if (thousandths < 0 || thousandths > EnergyLoss.WHOLE) {
+        /**
+         * The millionths of what crosses one block of it that it loses besides its class's loss by distance; nothing
+         * unless said.
+         */
+        public Builder loses(final int millionths) {
+            if (millionths < 0 || millionths > EnergyLoss.WHOLE) {
                 throw new IllegalArgumentException("a cable loses between 0 and " + EnergyLoss.WHOLE
-                        + " thousandths, not " + thousandths);
+                        + " millionths, not " + millionths);
             }
-            this.loss = thousandths;
+            this.loss = millionths;
             return this;
         }
 
@@ -310,9 +434,76 @@ public final class CableType {
             return this;
         }
 
-        /** As a pipe, it is made for fluids marked {@code mark}: a gas, a corrosive fluid. */
+        /** As a pipe, it is made for what is marked {@code mark} ({@link PipeMarks}): a gas, a corrosive fluid. */
         public Builder takes(final TagKey<Fluid> mark) {
             this.takes.add(Objects.requireNonNull(mark, "mark"));
+            return this;
+        }
+
+        /**
+         * As a pipe, what is marked {@code mark} wears it through once it has carried it {@code ticks} ticks in all,
+         * which reaches it as a breach ({@link LineBreach.Reason#WORN_OUT}): hydrogen embrittles a steel pipe, a slurry
+         * abrades an unlined one.
+         */
+        public Builder wornBy(final TagKey<Fluid> mark, final int ticks) {
+            if (ticks < 1) {
+                throw new IllegalArgumentException("a pipe stands a tick at least of what wears it, not " + ticks);
+            }
+            this.wornBy.put(Objects.requireNonNull(mark, "mark"), ticks);
+            return this;
+        }
+
+        /**
+         * As a pipe, it is insulated: a liquid in it never freezes, where a pipe that is not freezes in a place colder
+         * than the liquid's melting point (a server may turn freezing off).
+         */
+        public Builder insulated() {
+            this.insulated = true;
+            return this;
+        }
+
+        /**
+         * As a pipe of a state held under pressure, the most pressure it holds, in times the open air's: what comes at
+         * more, from a store holding it at more, is carried none of and reaches it as a breach ({@link #beyond}); any
+         * pressure unless said.
+         */
+        public Builder holds(final long atmospheres) {
+            if (atmospheres < 1) {
+                throw new IllegalArgumentException("a pipe holds at least the open air's pressure, not " + atmospheres);
+            }
+            this.holds = atmospheres;
+            return this;
+        }
+
+        /**
+         * What befalls a wire of it that something it is not made for reaches, each tick it does: a pipe too hot or
+         * too cold for what reaches it, or not made for its mark ({@link BreachRules}); unless said, it holds and
+         * carries none of it.
+         */
+        public Builder beyond(final IBreachRule rule) {
+            this.breach = Objects.requireNonNull(rule, "rule");
+            return this;
+        }
+
+        /**
+         * Its wire is also hung between insulators, as an overhead line, across at most {@code longestSpan} blocks from
+         * one insulator to the next; its item hangs it when used on an insulator. Each line that hangs is its mod's
+         * decision.
+         */
+        public Builder hangs(final int longestSpan) {
+            if (longestSpan <= 0) {
+                throw new IllegalArgumentException("a hung wire spans at least a block, not " + longestSpan);
+            }
+            this.span = longestSpan;
+            return this;
+        }
+
+        /**
+         * It sounds as {@code made} sounds, laid, taken out, struck and walked on: wool unless said, as a cable in its
+         * jacket; a pipe says metal.
+         */
+        public Builder sounds(final SoundType made) {
+            this.sound = Objects.requireNonNull(made, "made");
             return this;
         }
 
@@ -324,12 +515,12 @@ public final class CableType {
 
         /**
          * What the cable is for, in a sentence its item's tooltip shows ("Access line: joins the small computers to
-         * a router"), and the era it belongs to, which the tooltip names in that era's colour; null for a cable of no
-         * era.
+         * a router"), and the step of progression it belongs to, an era of hardware say, which the tooltip names in
+         * the step's colour; null for a cable of none.
          */
-        public Builder describe(final TextKey job, @Nullable final HardwareEra ofEra) {
+        public Builder describe(final TextKey job, @Nullable final IAxisStep ofStep) {
             this.what = Objects.requireNonNull(job, "job");
-            this.era = ofEra;
+            this.step = ofStep;
             return this;
         }
 
@@ -358,6 +549,21 @@ public final class CableType {
             return this;
         }
 
+        /**
+         * Its jacket leaves windows clear, and {@code glass}, a texture in the jacket's layout, fills them: through them
+         * a pipe shows its fluid at its level, and a tube its items moving.
+         */
+        public Builder windows(final ResourceLocation glass) {
+            this.window = Objects.requireNonNull(glass, "glass");
+            return this;
+        }
+
+        /** It turns and branches in a solid fitting of {@code texture}, in the jacket's layout, as a pipe does. */
+        public Builder fitting(final ResourceLocation texture) {
+            this.fitting = Objects.requireNonNull(texture, "texture");
+            return this;
+        }
+
         /** The standalone model of the plug it ends in at a device. */
         public Builder plug(final ResourceLocation model) {
             this.plug = Objects.requireNonNull(model, "model");
@@ -365,10 +571,10 @@ public final class CableType {
         }
 
         /**
-         * The standalone model of the plug it ends in at a peripheral whose port is of {@code kind}: a video plug at a
-         * screen, say, where the others take the cable's own plug.
+         * The standalone model of the plug it ends in at a device whose port is of the kind named {@code kind}
+         * ({@link IPlugged}): a video plug at a screen, say, where the others take the cable's own plug.
          */
-        public Builder plug(final PortKind kind, final ResourceLocation model) {
+        public Builder plug(final String kind, final ResourceLocation model) {
             this.plugs.put(Objects.requireNonNull(kind, "kind"), Objects.requireNonNull(model, "model"));
             return this;
         }

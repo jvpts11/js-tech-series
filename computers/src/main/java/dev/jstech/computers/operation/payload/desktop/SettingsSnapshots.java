@@ -12,14 +12,15 @@ import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.blockentity.SpeakerBlockEntity;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.GpuSpec;
-import dev.jstech.computers.item.DiskItem;
-import dev.jstech.computers.item.GpuItem;
 import dev.jstech.computers.item.HardwareTooltip;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.machine.MachineLabels;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.MachineSwap;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.RamLedger;
@@ -27,11 +28,15 @@ import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -50,7 +55,7 @@ final class SettingsSnapshots {
         final ComputerConsoleState console = computer.console();
         final ComputerSettings st = console.settings();
         final ItemStack sysDisk = computer.systemDisk();
-        final int netshare = DiskItem.publicPermille(sysDisk);
+        final int netshare = DriveVolumes.publicPermille(sysDisk);
         final int cpuCount = computer.installedCpus();
         final Text cpuLabel = (cpuCount == 1 ? SettingsSnapshotPayload.ONE_CPU : SettingsSnapshotPayload.CPUS)
                 .with(cpuCount);
@@ -58,33 +63,68 @@ final class SettingsSnapshots {
         final OsDef os = computer.installedOs();
         final String platform = os == null ? "-" : os.platform().label();
         final List<String> installed = new ArrayList<>(console.installed());
+        // A player's package is installed here like any program: its row takes it off, or updates it.
+        for (final ComputerConsoleState.Community theirs : console.community()) {
+            installed.add(theirs.name());
+        }
         final List<SettingsSnapshotPayload.DiskUse> disks = new ArrayList<>();
         for (final ItemStack stack : computer.diskStacks()) {
-            if (stack.getItem() instanceof DiskItem diskItem) {
+            final DiskSpec disk = HardwareRegistry.disk(stack);
+            if (disk != null) {
                 disks.add(new SettingsSnapshotPayload.DiskUse(GameText.of(stack.getHoverName()),
-                        diskItem.spec().capacityMb(), usedMb(stack), stack == sysDisk));
+                        disk.capacityMb(), usedMb(stack), stack == sysDisk));
             }
         }
         // The memory ledger: what the system, its desktop, its services and its windows hold right now.
         final RamLedger ledger = computer.ramLedger();
+        // And how much of each is in swap, and how fast that leaves it running (computers/docs/design/hardware.md).
+        final Map<RamLedger.Entry, RamLedger.Swapped> inSwap = new HashMap<>();
+        for (final RamLedger.Swapped swapped : ledger.swapped()) {
+            inSwap.put(swapped.entry(), swapped);
+        }
         final List<SettingsSnapshotPayload.RamUse> ramUses = new ArrayList<>();
         for (final RamLedger.Entry entry : ledger.entries()) {
-            ramUses.add(new SettingsSnapshotPayload.RamUse(
-                    entry.name(), entry.mb(), entry.heldBytes(), entry.kind().serializedName(), entry.id()));
+            final RamLedger.Swapped swapped = inSwap.get(entry);
+            ramUses.add(new SettingsSnapshotPayload.RamUse(entry.name(), entry.mb(), entry.heldBytes(),
+                    entry.kind().serializedName(), entry.id(), swapped == null ? 0 : swapped.inSwapMb(),
+                    swapped == null ? 100 : swapped.speedPercent()));
         }
         final List<SettingsSnapshotPayload.ShareRow> shares = new ArrayList<>();
         for (final ComputerSettings.Share share : st.shares()) {
             shares.add(new SettingsSnapshotPayload.ShareRow(share.name(), share.path(), share.writable()));
         }
         return new SettingsSnapshotPayload(pos, console.desktop().wallpaper(), console.computerName(),
-                st.accent(), st.clock12h(), st.guiScale(), st.brightness(),
+                st.accent(), st.clock12h(), DesktopListings.scaleOf(computer, st), st.brightness(),
                 String.valueOf(st.defaultSaveDrive()), st.removableAutoOpen(), st.themePreset(),
                 st.taskbarCentered(), st.darkMode(),
                 netshare, cpuLabel, computer.maxCpuMhz(), isaOf(computer),
                 computer.ramTotalMb(), computer.totalVramMb(),
                 osLabel, platform, installed, disks, ledger.usedMb(), ramUses, shares, st.remoteAllowed(),
                 soundOf(computer, st), gpuOf(computer),
-                MachineEffects.of(computer, st), MachineEffects.indexOf(computer));
+                MachineEffects.of(computer, st), MachineEffects.indexOf(computer), swapOf(computer, ledger),
+                ramKindOf(computer), ramUses.size());
+    }
+
+    /* The kind of the machine's memory as its modules' sheets name it ("DDR3"); empty for one with no build. */
+    private static Text ramKindOf(final IOsHost computer) {
+        if (computer instanceof AbstractComputerBlockEntity machine) {
+            final ComputerBuild build = machine.currentBuild();
+            if (build != null && !build.rams().isEmpty()) {
+                return build.rams().getFirst().generation().label();
+            }
+        }
+        return Text.EMPTY;
+    }
+
+    /* The swap behind the machine's memory: how big, how full, and where, by the system's own name for it. */
+    private static SettingsSnapshotPayload.Swap swapOf(final IOsHost computer, final RamLedger ledger) {
+        final MachineSwap.Swap swap = MachineSwap.of(computer);
+        if (swap.sizeMb() <= 0 || computer.installedOs() == null) {
+            return SettingsSnapshotPayload.Swap.NONE;
+        }
+        final String where = swap.pageFile() != null ? swap.pageFile()
+                : MachineSwap.deviceName(computer.installedOs().platform(), swap.areas().getFirst());
+        return new SettingsSnapshotPayload.Swap(swap.sizeMb(), ledger.swapUsedMb(), where, swap.speedPercent());
     }
 
     /**
@@ -110,7 +150,7 @@ final class SettingsSnapshots {
             mhz = gpu.clockMhz();
             slot = build.motherboard().pcieGeneration().slotName().english();
             for (final ItemStack stack : computer.hardwareStacks()) {
-                if (stack.getItem() instanceof GpuItem) {
+                if (HardwareRegistry.gpu(stack) != null) {
                     card = GameText.of(stack.getHoverName());
                     break;
                 }
@@ -178,10 +218,11 @@ final class SettingsSnapshots {
      * for itself. Megabytes follow the disk's own era, since what an item costs there is what its usage is worth.
      */
     static long usedMb(final ItemStack stack) {
-        if (!(stack.getItem() instanceof DiskItem diskItem)) {
+        final DiskSpec disk = HardwareRegistry.disk(stack);
+        if (disk == null) {
             return 0L;
         }
-        return DiskShares.of(stack).usedMb(diskItem.spec().era().mbPerItem());
+        return DiskShares.of(stack).usedMb(EraStorage.mbPerItem(disk.era()));
     }
 
     /** How the machine's instruction set reads on a screen, or empty when it has no processor to read it from. */

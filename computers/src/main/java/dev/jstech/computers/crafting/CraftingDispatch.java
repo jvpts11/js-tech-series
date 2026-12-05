@@ -14,6 +14,9 @@ import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.FilteredDataPort;
 import dev.jstech.computers.storage.IDataPort;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.machine.MachineBlockEntity;
+import dev.jstech.core.machine.Machines;
+import dev.jstech.core.multiblock.MultiblockPartBlockEntity;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
@@ -23,6 +26,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -39,10 +43,12 @@ import org.jetbrains.annotations.Nullable;
  * idle and owes nothing. A job keeps the interface it has; a new one goes to the least busy that takes it.
  *
  * <p>A Receiving Bus credits the interfaces it is tied to. When they go to work it notes what its machine holds, which
- * stays where it is; after that, what rises above it is paid out in the order the jobs were fed: first to what settled
- * jobs are still owed (their late outputs, which go where those jobs' outputs go), then to the live jobs, never more
- * than each fed for. An item no job is owed, and that is not an input seen at the output, goes to the network as
- * unexpected; a fluid or chemical no pattern lists stays, as the machine's own buffer.
+ * stays where it is; after that, what rises above it is paid out in the order the jobs were fed, as a machine gives
+ * back in the order it was fed: to what settled jobs are still owed (their late outputs, which go where those jobs'
+ * outputs go) and to the live jobs alike, never more than each fed for. An item no job is owed, and that is not an
+ * input seen at the output, goes to the network as unexpected; a fluid or chemical no pattern lists stays, as the
+ * machine's own buffer. While its interfaces are idle and owe nothing, every item at its machine's outlet was made
+ * outside a job, by a player's hand or a hopper, and goes to the network.
  */
 public final class CraftingDispatch {
 
@@ -110,9 +116,49 @@ public final class CraftingDispatch {
         return floors;
     }
 
-    /** Whether the interface at {@code site} runs one recipe at a time. */
-    public static boolean exclusive(final CraftingInterfacePart part, final CraftingFloor.Reach reach) {
-        return part.exclusive(reach.mode() == CraftingFloor.Mode.CABLE);
+    /**
+     * Whether the interface at {@code site} runs one recipe at a time: as it is set, else by default where it feeds
+     * through routers, whose faces two recipes' inputs would meet at, and where it feeds one of the series' machines
+     * straight, whose one inlet would take two recipes' inputs into the same slots, where no exact recipe runs.
+     */
+    public static boolean exclusive(final ServerLevel level, final CraftingInterfacePart part,
+                                    final CraftingFloor.Reach reach) {
+        return part.exclusive(reach.mode() == CraftingFloor.Mode.CABLE
+                || reach.mode() == CraftingFloor.Mode.DIRECT && machineAt(level, reach.machine()).isPresent());
+    }
+
+    /** The series' machine at {@code faced}: the one standing there, or the formed one whose port stands there. */
+    public static Optional<MachineBlockEntity> machineAt(final ServerLevel level, @Nullable final BlockPos faced) {
+        if (faced == null) {
+            return Optional.empty();
+        }
+        final BlockPos at = level.getBlockEntity(faced) instanceof MultiblockPartBlockEntity port
+                && port.terminalPos() != null ? port.terminalPos() : faced;
+        return Machines.at(level, at);
+    }
+
+    /**
+     * How many machines can run {@code pattern} on the crafting networks of {@code computers}, each through an
+     * interface that is driven, not paused, and holds the recipe with a way in for every input: a craft shares a
+     * machine step's runs among them. Two interfaces on one machine count once, since they take turns.
+     */
+    public static int machinesFor(final ServerLevel level, final List<BlockPos> computers,
+                                  final ProcessingPattern pattern) {
+        final List<Slot> found = new ArrayList<>();
+        for (final CraftingFloor floor : floors(level, computers)) {
+            for (final CraftingFloor.Site site : floor.driven()) {
+                final CraftingInterfacePart part = site.part(level, CraftingInterfacePart.class);
+                if (part == null || part.paused()) {
+                    continue;
+                }
+                final Slot slot = new Slot(level, floor, site, part, floor.drivenBy(site));
+                if (runs(level, slot, pattern) && found.stream().noneMatch(other -> other.floor == floor
+                        && floor.sameMachine(slot.reach.machine(), other.reach.machine()))) {
+                    found.add(slot);
+                }
+            }
+        }
+        return found.size();
     }
 
     private void assign(final ServerLevel level, final List<CraftingFloor> floors,
@@ -122,7 +168,7 @@ public final class CraftingDispatch {
             for (final CraftingFloor.Site site : floor.driven()) {
                 final CraftingInterfacePart part = site.part(level, CraftingInterfacePart.class);
                 if (part != null && !slots.containsKey(site)) {
-                    slots.put(site, new Slot(floor, site, part, floor.reach(site), floor.drivenBy(site)));
+                    slots.put(site, new Slot(level, floor, site, part, floor.drivenBy(site)));
                 }
             }
         }
@@ -140,8 +186,11 @@ public final class CraftingDispatch {
         for (final NetworkProcessingOperation job : waiting) {
             Slot best = null;
             boolean anyHolds = false;
+            boolean feedsNothing = false;
             for (final Slot slot : slots.values()) {
                 if (!runs(level, slot, job.pattern())) {
+                    // An interface that holds the recipe but feeds no machine: the job, waiting, says so.
+                    feedsNothing |= slot.reach.machine() == null && slot.part.holding(job.pattern()) != null;
                     continue;
                 }
                 anyHolds = true;
@@ -155,7 +204,7 @@ public final class CraftingDispatch {
             } else {
                 // What the interfaces hold does not change within this pass, so each recipe is searched for once.
                 job.unplace(anyHolds || held.computeIfAbsent(job.pattern().identity(),
-                        recipe -> heldByAny(level, floors, job.pattern())));
+                        recipe -> heldByAny(level, floors, job.pattern())), !anyHolds && feedsNothing);
             }
         }
     }
@@ -187,12 +236,12 @@ public final class CraftingDispatch {
             return false;
         }
         for (final Slot other : slots.values()) {
-            if (other != slot && slot.reach.machine() != null && slot.reach.machine().equals(other.reach.machine())
+            if (other != slot && slot.floor.sameMachine(slot.reach.machine(), other.reach.machine())
                     && (!other.jobs.isEmpty() || !other.part.owed().isEmpty())) {
-                return false; // two interfaces on one machine take turns
+                return false; // two interfaces on one machine take turns, on two ports of a formed one as well
             }
         }
-        if (!exclusive(slot.part, slot.reach)) {
+        if (!slot.exclusive) {
             return true;
         }
         final String recipe = pattern.identity();
@@ -248,6 +297,7 @@ public final class CraftingDispatch {
                 }
                 if (live.isEmpty() && !owes) {
                     bus.stopWatching();
+                    sendOn(level, now, bus, busSite, toNetwork, madeBy(parts));
                     continue;
                 }
                 final ExternalDataPort face = ExternalDataPort.at(level, busSite.faced(),
@@ -260,6 +310,10 @@ public final class CraftingDispatch {
                     bus.startWatching(snapshot(port));
                     continue;
                 }
+                // What was taken out of the machine since it was seen no longer stands in the way of what it makes.
+                for (final StorageKey key : List.copyOf(bus.baseline().keySet())) {
+                    bus.lowerBaseline(key, port.count(key));
+                }
                 for (final StorageKey key : port.available()) {
                     creditKey(level, now, bus, port, key, live, parts, toNetwork);
                 }
@@ -267,7 +321,10 @@ public final class CraftingDispatch {
         }
     }
 
-    /* Pays out what rose of {@code key} at the bus: owed first, then the live jobs, the rest unexpected. */
+    /*
+     * Pays out what rose of {@code key} at the bus to the jobs owed it, settled or live, in the order they were fed;
+     * the rest is unexpected.
+     */
     private static void creditKey(final ServerLevel level, final long now, final ReceivingBusPart bus,
                                   final IDataPort port, final StorageKey key,
                                   final List<NetworkProcessingOperation> live, final List<CraftingInterfacePart> parts,
@@ -355,6 +412,47 @@ public final class CraftingDispatch {
         return part != null ? part : parts.isEmpty() ? null : parts.get(0);
     }
 
+    /*
+     * The bus's interfaces idle and owing nothing: what stands at the machine's outlet was made outside any job, by a
+     * player's hand or a hopper, or by a job that ended before it came out, and goes to the network. A tank stays, as
+     * the machine's own buffer, unless it holds what the machine makes ({@code made}): left there, a fluid a job no
+     * longer waited for filled the tank, and the machine stopped for good with nowhere to put what it makes.
+     */
+    private static void sendOn(final ServerLevel level, final long now, final ReceivingBusPart bus,
+                               final CraftingFloor.Site busSite, final ICraftIo toNetwork,
+                               final Set<StorageKey> made) {
+        final ExternalDataPort face = ExternalDataPort.at(level, busSite.faced(), busSite.face().getOpposite());
+        if (face.isEmpty()) {
+            return;
+        }
+        final IDataPort port = new FilteredDataPort(face, bus.filterKeys());
+        for (final StorageKey key : port.available()) {
+            if (!key.isItem() && !made.contains(key)) {
+                continue;
+            }
+            final long moved = move(port, key, port.count(key), toNetwork);
+            if (moved > 0L) {
+                bus.worked(now);
+                bus.log().add(new CraftingLog.Entry(now, key.id(), moved, 0L, CraftingLog.OUTSIDE, ""));
+            }
+        }
+    }
+
+    /* Everything the machine patterns on {@code parts} give, each run: what the machine makes. */
+    private static Set<StorageKey> madeBy(final List<CraftingInterfacePart> parts) {
+        final Set<StorageKey> made = new HashSet<>();
+        for (final CraftingInterfacePart part : parts) {
+            for (final CraftingInterfacePart.HeldPattern held : part.patterns()) {
+                held.recipe().proc().ifPresent(machine -> {
+                    for (final ProcessingPattern.ProcessingOutput output : machine.outputs()) {
+                        made.add(output.key());
+                    }
+                });
+            }
+        }
+        return made;
+    }
+
     /* What the bus sees now, key by key. */
     private static Map<StorageKey, Long> snapshot(final IDataPort port) {
         final Map<StorageKey, Long> seen = new LinkedHashMap<>();
@@ -397,15 +495,17 @@ public final class CraftingDispatch {
         private final CraftingFloor.Reach reach;
         @Nullable
         private final BlockPos executor;
+        private final boolean exclusive;
         private final List<NetworkProcessingOperation> jobs = new ArrayList<>();
 
-        private Slot(final CraftingFloor floor, final CraftingFloor.Site site, final CraftingInterfacePart part,
-                     final CraftingFloor.Reach reach, @Nullable final BlockPos executor) {
+        private Slot(final ServerLevel level, final CraftingFloor floor, final CraftingFloor.Site site,
+                     final CraftingInterfacePart part, @Nullable final BlockPos executor) {
             this.floor = floor;
             this.site = site;
             this.part = part;
-            this.reach = reach;
+            this.reach = floor.reach(site);
             this.executor = executor;
+            this.exclusive = CraftingDispatch.exclusive(level, part, reach);
         }
 
         private void take(final NetworkProcessingOperation job) {

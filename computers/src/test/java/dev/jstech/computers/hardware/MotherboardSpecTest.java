@@ -7,7 +7,8 @@
  */
 package dev.jstech.computers.hardware;
 
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -32,13 +33,31 @@ class MotherboardSpecTest {
     }
 
     @Test
+    void hasBuiltInWifi_onAnAllInOnesBoardFromTheLegacyOn() {
+        final FormFactor allInOne = new FormFactor("jsc:test_all_in_one", "Test", true, true);
+        assertTrue(board(allInOne, HardwareEra.LEGACY).hasBuiltInWifi());
+        assertTrue(board(allInOne, HardwareEra.ADVANCED).hasBuiltInWifi());
+        assertFalse(board(allInOne, HardwareEra.VINTAGE).hasBuiltInWifi());
+    }
+
+    @Test
+    void hasBuiltInWifi_notOnABoardThatTakesACard() {
+        assertFalse(board(HardwareEra.STANDARD).hasBuiltInWifi());
+        assertFalse(board(new FormFactor("jsc:test_server", "Test", true), HardwareEra.STANDARD).hasBuiltInWifi());
+    }
+
+    @Test
     void constructor_refusesNoMemoryGeneration() {
         assertThrows(IllegalArgumentException.class, () -> new MotherboardSpec(FormFactor.ATX,
                 HardwareEra.TRANSITION, CpuSocketId.LGA_775, 1, Set.of(), 4, PcieGeneration.PCIE_1_0, 2, 4));
     }
 
-    private static MotherboardSpec board(final HardwareEra era) {
-        return new MotherboardSpec(FormFactor.ATX, era, CpuSocketId.LGA_775, 1, Set.of(RamGeneration.DDR2), 4,
+    private static MotherboardSpec board(final Era era) {
+        return board(FormFactor.ATX, era);
+    }
+
+    private static MotherboardSpec board(final FormFactor formFactor, final Era era) {
+        return new MotherboardSpec(formFactor, era, CpuSocketId.LGA_775, 1, Set.of(RamGeneration.DDR2), 4,
                 PcieGeneration.PCIE_1_0, 2, 4);
     }
 }

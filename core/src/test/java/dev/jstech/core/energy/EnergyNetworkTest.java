@@ -193,6 +193,44 @@ class EnergyNetworkTest {
     }
 
     @Test
+    void sharedBottleneckCable_isSharedEvenlyByTheWaysThroughIt() {
+        // 1000 FE through one cable of 500 to two consumers wanting 600 each: neither takes the whole cable.
+        EnergyNetwork net = new EnergyNetwork();
+        net.addNode(GEN_A, TestNode.generator(1_000L));
+        net.addCable(CABLE_1, new TestCable(COPPER));
+        net.addNode(CONS_A, TestNode.consumer(600L));
+        net.addNode(CONS_B, TestNode.consumer(600L));
+        net.connect(GEN_A, CABLE_1);
+        net.connect(CABLE_1, CONS_A);
+        net.connect(CABLE_1, CONS_B);
+
+        EnergyDistributionResult result = net.tickDistribute();
+
+        assertEquals(Long.valueOf(250L), result.perConsumerDelivered().get(CONS_A));
+        assertEquals(Long.valueOf(250L), result.perConsumerDelivered().get(CONS_B));
+        assertEquals(Long.valueOf(COPPER), result.perCableUsage().get(CABLE_1));
+    }
+
+    @Test
+    void sharedBottleneckCable_givesWhatOneWayLeavesToTheOther() {
+        // One consumer wants 100 of the cable's 500: the other takes the remaining 400, not only half.
+        EnergyNetwork net = new EnergyNetwork();
+        net.addNode(GEN_A, TestNode.generator(1_000L));
+        net.addCable(CABLE_1, new TestCable(COPPER));
+        net.addNode(CONS_A, TestNode.consumer(100L));
+        net.addNode(CONS_B, TestNode.consumer(600L));
+        net.connect(GEN_A, CABLE_1);
+        net.connect(CABLE_1, CONS_A);
+        net.connect(CABLE_1, CONS_B);
+
+        EnergyDistributionResult result = net.tickDistribute();
+
+        assertEquals(Long.valueOf(100L), result.perConsumerDelivered().get(CONS_A));
+        assertEquals(Long.valueOf(400L), result.perConsumerDelivered().get(CONS_B));
+        assertEquals(Long.valueOf(COPPER), result.perCableUsage().get(CABLE_1));
+    }
+
+    @Test
     void clampedShare_isOfferedToReceiversWhoseWayIsStillFree() {
         // 100 FE; A and B want 100 each through one cable of 60; C wants 40 through a cable with no limit.
         EnergyNetwork net = new EnergyNetwork();
@@ -362,7 +400,7 @@ class EnergyNetworkTest {
         TestNode gen = TestNode.generator(1000L);
         TestNode cons = TestNode.consumer(500L);
         net.addNode(GEN_A, gen);
-        net.addCable(CABLE_1, new LossyCable(Long.MAX_VALUE, 100));
+        net.addCable(CABLE_1, new LossyCable(Long.MAX_VALUE, 100_000));
         net.addNode(CONS_A, cons);
         net.connect(GEN_A, CABLE_1);
         net.connect(CABLE_1, CONS_A);
@@ -382,8 +420,8 @@ class EnergyNetworkTest {
         TestNode gen = TestNode.generator(100L);
         TestNode cons = TestNode.consumer(1000L);
         net.addNode(GEN_A, gen);
-        net.addCable(CABLE_1, new LossyCable(Long.MAX_VALUE, 100));
-        net.addCable(CABLE_2, new LossyCable(Long.MAX_VALUE, 150));
+        net.addCable(CABLE_1, new LossyCable(Long.MAX_VALUE, 100_000));
+        net.addCable(CABLE_2, new LossyCable(Long.MAX_VALUE, 150_000));
         net.addNode(CONS_A, cons);
         net.connect(GEN_A, CABLE_1);
         net.connect(CABLE_1, CABLE_2);
@@ -400,7 +438,7 @@ class EnergyNetworkTest {
         EnergyNetwork net = new EnergyNetwork();
         TestNode cons = TestNode.consumer(100L);
         net.addNode(GEN_A, TestNode.generator(1000L));
-        net.addCable(CABLE_1, new LossyCable(Long.MAX_VALUE, 200));
+        net.addCable(CABLE_1, new LossyCable(Long.MAX_VALUE, 200_000));
         net.addCable(CABLE_2, new LossyCable(Long.MAX_VALUE, 0));
         net.addCable(CABLE_3, new LossyCable(Long.MAX_VALUE, 0));
         net.addNode(CONS_A, cons);
@@ -458,6 +496,23 @@ class EnergyNetworkTest {
         assertEquals(60L, cons.totalConsumed);
         assertEquals(40L, storage.totalConsumed);
         assertEquals(100L, gen.totalSupplied);
+    }
+
+    @Test
+    void unsatisfiedDemand_countsNoStoreRoomBesideAConsumerFullyServed() {
+        EnergyNetwork net = new EnergyNetwork();
+        net.addNode(GEN_A, TestNode.generator(100L));
+        net.addCable(CABLE_1, new TestCable(UNLIMITED));
+        net.addNode(CONS_A, TestNode.consumer(100L));
+        net.addNode(CONS_B, TestNode.storage(0L, 50L));
+        net.connect(GEN_A, CABLE_1);
+        net.connect(CABLE_1, CONS_A);
+        net.connect(CABLE_1, CONS_B);
+
+        EnergyDistributionResult result = net.tickDistribute();
+
+        assertEquals(150L, result.totalDemand(), "the store's room is still demand");
+        assertEquals(0L, result.unsatisfiedDemand(), "but none that goes unmet: the consumer has all it asked for");
     }
 
     @Test
@@ -565,7 +620,7 @@ class EnergyNetworkTest {
     }
 
     /**
-     * Test-only IEnergyCable that loses thousandths of what crosses it.
+     * Test-only IEnergyCable that loses millionths of what crosses it.
      */
     private record LossyCable(long maxThroughput, int loss) implements IEnergyCable {
     }

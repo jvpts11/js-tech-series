@@ -78,6 +78,10 @@ public final class IqlError extends IllegalArgumentException {
             "an action after SET (SMELT, ENCHANT, REPAIR, COMBINE, NAME)");
     static final TextKey AN_OFFER = TextKey.of("jsc.iql.expected.offer", "an offer after OFFER (1, 2 or 3)");
     static final TextKey A_NAME = TextKey.of("jsc.iql.expected.name", "a name in quotes after NAME");
+    static final TextKey A_PATTERN_NAME = TextKey.of("jsc.iql.expected.pattern_name",
+            "a pattern's name in quotes after PATTERN");
+    static final TextKey A_BACKUP_JOB = TextKey.of("jsc.iql.expected.backup_job", "the name of a backup job");
+    static final TextKey A_NETWORK = TextKey.of("jsc.iql.expected.network", "a network's name after TO NETWORK");
 
     // A condition.
     static final TextKey UNKNOWN_OPERATOR = TextKey.of("jsc.iql.error.unknown_operator", "unknown operator: %s");
@@ -133,6 +137,41 @@ public final class IqlError extends IllegalArgumentException {
             "not a redstone strength, which runs from 0 to 15: %s");
     static final TextKey A_LIST = TextKey.of("jsc.iql.error.a_list", "a list of items");
     static final TextKey A_COUNT = TextKey.of("jsc.iql.error.a_count", "a count");
+
+    // A RUN of another mod's kind of Operation.
+    static final TextKey RUN_NEEDS_KIND = TextKey.of("jsc.iql.error.run_needs_kind",
+            "RUN needs the id of a kind of Operation, as mod:kind");
+    static final TextKey NOT_A_KIND = TextKey.of("jsc.iql.error.not_a_kind",
+            "not the id of a kind of Operation, which is written mod:kind: %s");
+    static final TextKey CLAUSE_TWICE = TextKey.of("jsc.iql.error.clause_twice", "%s is said twice");
+    static final TextKey RUN_FIELD_NEEDS_VALUE = TextKey.of("jsc.iql.error.run_field_needs_value",
+            "WITH needs each field as name = value, the next one after a comma: %s");
+    static final TextKey FIELD_TWICE = TextKey.of("jsc.iql.error.field_twice", "the field %s is given twice");
+    static final TextKey A_MACHINE = TextKey.of("jsc.iql.expected.machine", "the machine's name or position");
+
+    // An UPDATE of the power of a rack's bays.
+    static final TextKey POWER_NEEDS_ON = TextKey.of("jsc.iql.error.power_needs_on",
+            "UPDATE power sets one column, on: SET on = yes, or SET on = no");
+
+    // An UPDATE of the speed a Rotation Speed Controller aims at.
+    static final TextKey KINETICS_NEEDS_SPEED = TextKey.of("jsc.iql.error.kinetics_needs_speed",
+            "UPDATE create_kinetics sets one column, target_speed: SET target_speed = and a speed in RPM");
+
+    // The statements of the blocks for other mods.
+    static final TextKey NOT_A_NUMBER = TextKey.of("jsc.iql.error.not_a_number", "not a whole number: %s");
+    static final TextKey NOT_A_FLAG = TextKey.of("jsc.iql.error.not_a_flag", "not yes or no: %s");
+    static final TextKey NOT_A_SPEED = TextKey.of("jsc.iql.error.not_a_speed",
+            "not a speed from -256 to 256 RPM: %s");
+    static final TextKey ROTATION_NEEDS_MODE = TextKey.of("jsc.iql.error.rotation_needs_mode",
+            "SET ROTATION 'name' takes READ, or DRIVE and a speed in RPM, then its capacity in su if wanted");
+    static final TextKey TRAINS_NEEDS_SET = TextKey.of("jsc.iql.error.trains_needs_set",
+            "UPDATE create_trains sets held = yes or no, or at_platform = no to send a train on");
+    static final TextKey SCHEDULE_NEEDS_WHAT = TextKey.of("jsc.iql.error.schedule_needs_what",
+            "UPDATE create_schedule sets one column, what: SET what = and a station's name in quotes");
+    static final TextKey ORDER_NEEDS_FROM = TextKey.of("jsc.iql.error.order_needs_from",
+            "ORDER takes an amount, an item in quotes and FROM CREATE, then VIA and an uplink's name if wanted");
+    static final TextKey UPLINK_NEEDS_SETTING = TextKey.of("jsc.iql.error.uplink_needs_setting",
+            "SET UPLINK 'name' takes KEEP and a number, ORDERS TAKE or REFUSE, or CRAFTS ON or OFF");
 
     // A duration.
     static final TextKey EMPTY_DURATION = TextKey.of("jsc.iql.error.empty_duration", "empty duration");

@@ -11,8 +11,10 @@ import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.program.ComputerConsoleState;
@@ -22,8 +24,8 @@ import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.vm.program.IProgramParent;
 import dev.jstech.computers.vm.program.ProgramPriority;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.network.ServerNode;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -86,6 +88,9 @@ public final class RemoteComputerService {
             TextKey.of("jsc.service.remote.type.personal", "Personal Computer");
     private static final TextKey TYPE_CLUSTER =
             TextKey.of("jsc.service.remote.type.cluster", "Cluster Management Computer");
+    private static final TextKey TYPE_WAN_GATEWAY =
+            TextKey.of("jsc.service.remote.type.wan_gateway", "WAN Gateway Computer");
+    private static final TextKey TYPE_MINING = TextKey.of("jsc.service.remote.type.mining", "Mining Computer");
 
     public RemoteComputerService(final IComputerTerminalHost terminal, final ServerLevel level) {
         this.terminal = terminal;
@@ -111,8 +116,10 @@ public final class RemoteComputerService {
         if (mainframe != null) {
             candidates.add(mainframe);
         }
+        // The personal computers, and the mining rigs, which have no screen and are reached from here or a panel.
         for (final NetworkSystem.PersonalComputerNode pc : system.personalComputersOf(network)) {
-            if (Loaded.blockEntity(this.level, BlockPos.of(pc.pos())) instanceof PersonalComputerBlockEntity be) {
+            final BlockEntity be = Loaded.blockEntity(this.level, BlockPos.of(pc.pos()));
+            if (be instanceof PersonalComputerBlockEntity || be instanceof MiningComputerBlockEntity) {
                 candidates.add(be);
             }
         }
@@ -283,6 +290,12 @@ public final class RemoteComputerService {
         if (machine instanceof ClusterManagementComputerBlockEntity) {
             return TYPE_CLUSTER.text();
         }
+        if (machine instanceof WanGatewayBlockEntity) {
+            return TYPE_WAN_GATEWAY.text();
+        }
+        if (machine instanceof MiningComputerBlockEntity) {
+            return TYPE_MINING.text();
+        }
         return TYPE_COMPUTER.text();
     }
 
@@ -316,12 +329,16 @@ public final class RemoteComputerService {
                 .orElse(null);
     }
 
-    /** Starts a compiled program from the other computer's disks, on that computer; null when it runs no programs. */
+    /**
+     * Starts a compiled program from the other computer's disks, on that computer; null when it runs no programs. A
+     * server in a rack runs it as any computer does, its rack answering for the server it shows.
+     */
     @Nullable
     public ProgramLauncher.Launch start(final ServerCliComputer remote, final String path, final List<String> arguments,
                                         final IProgramParent parent, final ProgramPriority priority) {
-        return remote.machine() instanceof AbstractComputerBlockEntity machine
-                ? ProgramLauncher.launch(machine, path, remote::readFile, arguments, parent, priority, 0) : null;
+        final BlockEntity block = remote.machine();
+        return block instanceof IOsHost machine
+                ? ProgramLauncher.launch(block, machine, path, remote::readFile, arguments, parent, priority, 0) : null;
     }
 
     /** Runs one line at the other computer's prompt and hands back what it printed. */
@@ -332,12 +349,13 @@ public final class RemoteComputerService {
     /** Sends a line to a program on the other computer; false when it has no such program or no room for it. */
     public boolean send(final ServerCliComputer remote, final int from, final int to, final String text) {
         final long tick = remote.machine().getLevel() == null ? 0L : remote.machine().getLevel().getGameTime();
-        return remote.machine() instanceof AbstractComputerBlockEntity machine
-                && machine.programs().send(from, to, text, tick);
+        final MachinePrograms programs = remote.machine() instanceof IOsHost machine ? machine.programs() : null;
+        return programs != null && programs.send(from, to, text, tick);
     }
 
     /** The programs the other computer is running. */
     public List<ProgramView> processes(final ServerCliComputer remote) {
-        return remote.machine() instanceof AbstractComputerBlockEntity machine ? machine.programs().view() : List.of();
+        final MachinePrograms programs = remote.machine() instanceof IOsHost machine ? machine.programs() : null;
+        return programs == null ? List.of() : programs.view();
     }
 }

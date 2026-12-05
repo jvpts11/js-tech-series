@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "jsc:block/chain/machine/machine_casing",
+    "east": "jsc:block/chain/machine/machine_casing",
+    "north": "jsc:block/integration/peripheral_port",
+    "particle": "jsc:block/chain/machine/machine_casing",
+    "south": "jsc:block/integration/shaft_face",
+    "up": "jsc:block/chain/machine/machine_casing",
+    "west": "jsc:block/integration/rotational_interface_front"
+  }
+}

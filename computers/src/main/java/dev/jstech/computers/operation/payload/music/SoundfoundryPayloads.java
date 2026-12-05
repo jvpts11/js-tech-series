@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.music;
 
+import dev.jstech.computers.audio.MediaLibrary;
 import dev.jstech.computers.audio.MusicPlayer;
 import dev.jstech.computers.audio.SongFiles;
 import dev.jstech.computers.audio.SongSources;
@@ -89,8 +90,10 @@ public final class SoundfoundryPayloads {
 
     private static void handleAction(final SoundfoundryActionPayload payload, final ServerPlayer player,
                                      final ServerLevel level) {
+        // The computer's player answers Soundfoundry and the Media Player alike, whichever plays its songs.
         if (!(level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity computer)
-                || !computer.console().isInstalled(Programs.SOUNDFOUNDRY.toString())) {
+                || !(computer.console().isInstalled(Programs.SOUNDFOUNDRY.toString())
+                || MediaLibrary.playerOn(computer))) {
             return;
         }
         final int before = computer.console().soundfoundry().revision();
@@ -136,7 +139,14 @@ public final class SoundfoundryPayloads {
                     music.play(level, before);
                 }
             }
-            case SoundfoundryActionPayload.ADD_FOLDER -> note = addFolders(level, computer, state, payload.paths());
+            case SoundfoundryActionPayload.ADD_FOLDER -> {
+                final int before = state.size();
+                note = addFolders(level, computer, state, payload.paths());
+                // A folder opened rather than added plays from its first song, as one song opened does.
+                if (payload.index() == SoundfoundryActionPayload.AND_PLAY && state.size() > before) {
+                    music.play(level, before);
+                }
+            }
             case SoundfoundryActionPayload.REMOVE -> {
                 final Set<Integer> gone = new HashSet<>(payload.indexes());
                 if (gone.contains(state.current())) {
@@ -230,7 +240,7 @@ public final class SoundfoundryPayloads {
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, target,
                 FileType.of(extensionOf(target)), content,
                 computer.systemDiskFreeWeight() + DiskFilesystem.weightOf(disk, target),
-                FileAccess.filesystemKindOf(computer), level.getGameTime());
+                FileAccess.filesystemKindOf(computer), level.getDayTime());
         return result == DiskFilesystem.WriteResult.OK
                 ? SoundfoundryTexts.LIST_SAVED.with(FsPaths.fileName(target))
                 : SoundfoundryTexts.LIST_NOT_SAVED.with(FsPaths.fileName(target));

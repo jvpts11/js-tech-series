@@ -7,9 +7,13 @@
  */
 package dev.jstech.core.dimension;
 
-import com.mojang.logging.LogUtils;
+import dev.jstech.core.log.CoreLogs;
 import dev.jstech.core.JsCore;
-import java.lang.reflect.Field;
+import dev.jstech.core.air.AirMix;
+import dev.jstech.core.air.Lungs;
+import dev.jstech.core.room.GasMath;
+import dev.jstech.core.room.RoomHazards;
+import dev.jstech.core.room.SealedRooms;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -18,7 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -27,30 +32,26 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.DerivedLevelData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
 /**
  * What a dimension's rules do: its pull on every living thing in it, its weather, and the air, heat and cold a player
- * not made for them suffers, each a {@link DimensionHazardEvent} another mod may cancel. The hazards are weighed once
- * a second and their harm dealt each tick, so a choking player's air runs down as smoothly as under water.
+ * not made for them suffers, each a {@link DimensionHazardEvent} another mod may cancel. The hazards are kinds of the
+ * hazard kit ({@link DimensionHazards}), weighed once a second with their harm dealt each tick, so a choking player's
+ * air runs down as smoothly as under water.
  */
-@EventBusSubscriber(modid = JsCore.MODID)
 public final class DimensionEffects {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = CoreLogs.DIMENSIONS.logger();
     /** What a dimension's pull is kept under on every living thing, so it is taken off when the thing leaves. */
     private static final ResourceLocation GRAVITY = ResourceLocation.fromNamespaceAndPath(JsCore.MODID,
             "dimension_gravity");
-    private static final int WEIGH_EVERY = 20;
     /* A player out of water gets back four of air a tick; five taken leaves one a tick lost, as under water. */
     private static final int AIR_TAKEN = 5;
     private static final int DROWNED_AT = -20;
@@ -59,8 +60,8 @@ public final class DimensionEffects {
     private static final int COLD_GIVEN = 3;
     private static final float BURN_SECONDS = 3.0F;
 
-    /** The hazards each player stands in, as last weighed. */
-    private static final Map<UUID, Set<DimensionHazardEvent.Hazard>> SUFFERING = new ConcurrentHashMap<>();
+    /** The hazards each player stands in, as last weighed, and in which tick. */
+    private static final Map<UUID, Weighed> WEIGHED = new ConcurrentHashMap<>();
 
     private DimensionEffects() {
     }
@@ -91,75 +92,123 @@ public final class DimensionEffects {
             return hazards;
         }
         final DimensionRules rules = DimensionRulesData.of(player.level());
-        consider(player, rules, !rules.breathable(), DimensionHazardEvent.Hazard.AIR, hazards);
-        consider(player, rules, rules.scorching(), DimensionHazardEvent.Hazard.HEAT, hazards);
-        consider(player, rules, rules.freezing(), DimensionHazardEvent.Hazard.COLD, hazards);
+        // A sealed room's air is breathed in it; out of one, the place's, at the height of the eyes; or, where a mod
+        // gives the player air of its own, a suit's tanks, that. The warmth is the room's or the place's either way.
+        final Climate here = SealedRooms.climateOf(player);
+        final Climate breathed = Lungs.supplied(player).orElse(here);
+        final AirMix air = SealedRooms.airOf(breathed);
+        final double carbon = air.share(AirMix.CARBON_DIOXIDE);
+        consider(player, rules, !breathed.breathable() || GasMath.stifling(carbon), DimensionHazardEvent.Hazard.AIR,
+                hazards);
+        consider(player, rules, here.scorching(), DimensionHazardEvent.Hazard.HEAT, hazards);
+        consider(player, rules, here.freezing(), DimensionHazardEvent.Hazard.COLD, hazards);
+        consider(player, rules, GasMath.headache(carbon), DimensionHazardEvent.Hazard.CARBON_DIOXIDE, hazards);
+        consider(player, rules, GasMath.poisons(air.partial(AirMix.OXYGEN, breathed.pressure())),
+                DimensionHazardEvent.Hazard.OXYGEN, hazards);
         return hazards;
     }
 
-    /** Deals one tick of the hazards {@code player} was last weighed to suffer. */
+    /**
+     * The hazards {@code player} stands in this tick, weighed at most once a tick however many ask: what the hazard
+     * kit's kinds of a place's air and climate build up from.
+     */
+    public static Set<DimensionHazardEvent.Hazard> weighed(final Player player) {
+        final long now = player.level().getGameTime();
+        final Weighed last = WEIGHED.get(player.getUUID());
+        if (last != null && last.tick() == now) {
+            return last.hazards();
+        }
+        final Set<DimensionHazardEvent.Hazard> hazards = weigh(player);
+        WEIGHED.put(player.getUUID(), new Weighed(now, hazards));
+        return hazards;
+    }
+
+    /** Deals one tick of {@code hazards} to {@code player}. */
     public static void suffer(final Player player, final Set<DimensionHazardEvent.Hazard> hazards) {
-        if (hazards.contains(DimensionHazardEvent.Hazard.AIR)) {
-            final int air = player.getAirSupply() - AIR_TAKEN;
-            if (air <= DROWNED_AT) {
-                player.setAirSupply(0);
-                player.hurt(player.damageSources().drown(), DROWNING_DAMAGE);
-            } else {
-                player.setAirSupply(air);
+        hazards.forEach(hazard -> suffer(player, hazard));
+    }
+
+    /** Deals one tick of {@code hazard} to {@code player}: the air runs out, the cold freezes, the air poisons. */
+    public static void suffer(final Player player, final DimensionHazardEvent.Hazard hazard) {
+        switch (hazard) {
+            case AIR -> {
+                final int air = player.getAirSupply() - AIR_TAKEN;
+                if (air <= DROWNED_AT) {
+                    player.setAirSupply(0);
+                    player.hurt(player.damageSources().drown(), DROWNING_DAMAGE);
+                } else {
+                    player.setAirSupply(air);
+                }
             }
-        }
-        if (hazards.contains(DimensionHazardEvent.Hazard.COLD) && player.canFreeze()) {
-            player.setTicksFrozen(Math.min(player.getTicksRequiredToFreeze(), player.getTicksFrozen() + COLD_GIVEN));
+            case COLD -> {
+                if (player.canFreeze()) {
+                    player.setTicksFrozen(Math.min(player.getTicksRequiredToFreeze(),
+                            player.getTicksFrozen() + COLD_GIVEN));
+                }
+            }
+            case CARBON_DIOXIDE -> {
+                if (!player.hasEffect(MobEffects.CONFUSION)) {
+                    player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, RoomHazards.NAUSEA_TICKS));
+                }
+            }
+            case OXYGEN -> {
+                if (player.tickCount % RoomHazards.POISONS_EVERY == 0) {
+                    player.hurt(RoomHazards.oxygen(player.level()), RoomHazards.POISON_DAMAGE);
+                }
+            }
+            case HEAT -> {
+                // The heat sets the player alight once a second, when it is weighed.
+            }
         }
     }
 
-    @SubscribeEvent
-    public static void onPlayerTick(final PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-        Set<DimensionHazardEvent.Hazard> hazards = SUFFERING.get(player.getUUID());
-        if (hazards == null || player.tickCount % WEIGH_EVERY == 0) {
-            hazards = weigh(player);
-            if (hazards.contains(DimensionHazardEvent.Hazard.HEAT)) {
-                player.igniteForSeconds(BURN_SECONDS);
-            }
-            SUFFERING.put(player.getUUID(), hazards);
-        }
-        if (!hazards.isEmpty()) {
-            suffer(player, hazards);
-        }
+    /** Sets {@code player} alight for a few seconds, as the heat of a scorching place does once a second. */
+    static void ignite(final Player player) {
+        player.igniteForSeconds(BURN_SECONDS);
     }
 
-    @SubscribeEvent
+    /** Hands the game's bus what this answers, once, from the mod's constructor. */
+    public static void listen() {
+        DimensionHazards.declare();
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, DimensionEffects::onJoinLevel);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, DimensionEffects::onLoggedOut);
+        NeoForge.EVENT_BUS.addListener(LevelEvent.Load.class, DimensionEffects::onLevelLoad);
+    }
+
     public static void onJoinLevel(final EntityJoinLevelEvent event) {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity living) {
             applyGravity(living);
-            SUFFERING.remove(living.getUUID());
+            WEIGHED.remove(living.getUUID());
         }
     }
 
-    @SubscribeEvent
     public static void onLoggedOut(final PlayerEvent.PlayerLoggedOutEvent event) {
-        SUFFERING.remove(event.getEntity().getUUID());
+        WEIGHED.remove(event.getEntity().getUUID());
     }
 
     /**
-     * A dimension the datapacks made reads the overworld's weather; the Core hands it weather of its own, which its
-     * rules may hold. One the Core made at runtime already has it.
+     * A dimension the datapacks made reads the overworld's weather and time; the Core hands it weather and a clock of
+     * its own, which its rules may hold or set going, and gives the clock back the time it had when the world was
+     * saved. One the Core made at runtime already has them.
      */
-    @SubscribeEvent
     public static void onLevelLoad(final LevelEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level && level.dimension() != Level.OVERWORLD
-                && level.getLevelData() instanceof DerivedLevelData
-                && !(level.getLevelData() instanceof RuledLevelData)) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() == Level.OVERWORLD) {
+            return;
+        }
+        if (level.getLevelData() instanceof DerivedLevelData && !(level.getLevelData() instanceof RuledLevelData)) {
             try {
-                final Field data = ObfuscationReflectionHelper.findField(Level.class, "levelData");
-                data.set(level, new RuledLevelData(level.getServer().getWorldData(), level.dimension()));
+                // The level reads its time and weather through one field, and sets its time and tells the players how
+                // fast it moves through the other: both must be the Core's.
+                final RuledLevelData ruled = new RuledLevelData(level.getServer().getWorldData(), level.dimension());
+                ObfuscationReflectionHelper.findField(Level.class, "levelData").set(level, ruled);
+                ObfuscationReflectionHelper.findField(ServerLevel.class, "serverLevelData").set(level, ruled);
             } catch (final RuntimeException | IllegalAccessException refused) {
-                LOGGER.warn("The weather of {} stays the overworld's: {}", level.dimension().location(),
+                LOGGER.warn("The weather and time of {} stay the overworld's: {}", level.dimension().location(),
                         refused.toString());
             }
+        }
+        if (level.getLevelData() instanceof RuledLevelData ruled) {
+            DayClocks.restore(level, ruled);
         }
     }
 
@@ -177,7 +226,7 @@ public final class DimensionEffects {
                     }
                 }
             }
-            SUFFERING.clear();
+            WEIGHED.clear();
         });
     }
 
@@ -187,5 +236,9 @@ public final class DimensionEffects {
         if (applies && !NeoForge.EVENT_BUS.post(new DimensionHazardEvent(player, hazard, rules)).isCanceled()) {
             hazards.add(hazard);
         }
+    }
+
+    /* The hazards a player stood in, as weighed in one tick. */
+    private record Weighed(long tick, Set<DimensionHazardEvent.Hazard> hazards) {
     }
 }

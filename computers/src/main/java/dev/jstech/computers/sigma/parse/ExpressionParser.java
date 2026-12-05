@@ -49,10 +49,18 @@ final class ExpressionParser {
 
     /** The word a place that is read before it is written starts with, in an argument. */
     private static final String REF = "ref";
+    /** The words of raw memory that came with pointers, each a word only where what follows can be nothing else. */
+    private static final String STACKALLOC = "stackalloc";
+    private static final String SIZEOF = "sizeof";
+    private static final String C_NULL = "NULL";
 
     private static final Set<TokenKind> LITERALS = EnumSet.of(
             TokenKind.INT_LITERAL, TokenKind.LONG_LITERAL, TokenKind.FLOAT_LITERAL, TokenKind.DOUBLE_LITERAL,
             TokenKind.STRING_LITERAL, TokenKind.CHAR_LITERAL, TokenKind.TRUE, TokenKind.FALSE, TokenKind.NULL);
+
+    /** What can follow an expression and be read on to it: a member, a call, an index or a step. */
+    private static final Set<TokenKind> POSTFIX = EnumSet.of(TokenKind.DOT, TokenKind.POINTER_ARROW,
+            TokenKind.LEFT_PAREN, TokenKind.LEFT_BRACKET, TokenKind.PLUS_PLUS, TokenKind.MINUS_MINUS);
 
     /*
      * One table instead of nine near-identical methods; the index is the precedence level, lowest
@@ -155,7 +163,10 @@ final class ExpressionParser {
         final Token at = this.cursor.advance();
         // Through the depth budget, as every nesting is: a chain of thousands of '=' would overflow the stack.
         final IExpr value = this.parseExpression();
-        if (!isAssignable(left)) {
+        // A tuple of places is a place a tuple is taken apart into, by a plain assignment.
+        final boolean takenApart = operator == Operator.ASSIGN && left instanceof IExpr.Tuple places
+                && places.elements().stream().allMatch(ExpressionParser::isAssignable);
+        if (!isAssignable(left) && !takenApart) {
             this.diagnostics.error(at.line(), at.column(), SigmaError.INVALID_ASSIGNMENT_TARGET);
         }
         return new IExpr.Assign(left, operator, value, left.line(), left.column());
@@ -178,10 +189,18 @@ final class ExpressionParser {
         };
     }
 
+    /* Whether that token is the digits of the smallest int or long, which only a minus before them makes a number. */
+    private static boolean isSmallestMagnitude(final Token token) {
+        return token.kind() == TokenKind.INT_LITERAL && Integer.valueOf(Integer.MIN_VALUE).equals(token.value())
+                || token.kind() == TokenKind.LONG_LITERAL && Long.valueOf(Long.MIN_VALUE).equals(token.value());
+    }
+
     private static boolean isAssignable(final IExpr expression) {
         return expression instanceof IExpr.Name
                 || expression instanceof IExpr.Member
-                || expression instanceof IExpr.Index;
+                || expression instanceof IExpr.Index
+                // What a pointer points at, *p, is a place as a variable is.
+                || expression instanceof IExpr.Unary unary && unary.operator() == Operator.DEREFERENCE;
     }
 
     private IExpr parseConditional() {
@@ -204,23 +223,38 @@ final class ExpressionParser {
             return this.parseUnary();
         }
         IExpr left = this.parseBinary(level + 1);
-        while (true) {
-            if (level == RELATIONAL_LEVEL
-                    && (this.cursor.check(TokenKind.IS) || this.cursor.check(TokenKind.AS))) {
-                final Token at = this.cursor.advance();
-                final TypeRef type = this.types.parseTypeRef();
-                left = new IExpr.TypeTest(left, type, at.is(TokenKind.AS),
-                        left == null ? at.line() : left.line(), left == null ? at.column() : left.column());
-                continue;
+        int links = 0;
+        try {
+            while (true) {
+                if (level == RELATIONAL_LEVEL
+                        && (this.cursor.check(TokenKind.IS) || this.cursor.check(TokenKind.AS))) {
+                    final Token at = this.cursor.advance();
+                    final TypeRef type = this.types.parseTypeRef();
+                    left = new IExpr.TypeTest(left, type, at.is(TokenKind.AS),
+                            left == null ? at.line() : left.line(), left == null ? at.column() : left.column());
+                    continue;
+                }
+                final TokenKind kind = this.cursor.matchAny(BINARY_LEVELS[level]);
+                if (kind == null) {
+                    return left;
+                }
+                /*
+                 * Each operator joined on puts what came before one level further down the tree, so a long run
+                 * of them counts against the same depth as brackets do: the stages after this walk that tree.
+                 */
+                if (!this.cursor.descend()) {
+                    return left;
+                }
+                links++;
+                final IExpr right = this.parseBinary(level + 1);
+                left = new IExpr.Binary(binaryOperator(kind), left, right,
+                        left == null ? this.cursor.peek().line() : left.line(),
+                        left == null ? this.cursor.peek().column() : left.column());
             }
-            final TokenKind kind = this.cursor.matchAny(BINARY_LEVELS[level]);
-            if (kind == null) {
-                return left;
+        } finally {
+            for (int i = 0; i < links; i++) {
+                this.cursor.ascend();
             }
-            final IExpr right = this.parseBinary(level + 1);
-            left = new IExpr.Binary(binaryOperator(kind), left, right,
-                    left == null ? this.cursor.peek().line() : left.line(),
-                    left == null ? this.cursor.peek().column() : left.column());
         }
     }
 
@@ -255,6 +289,11 @@ final class ExpressionParser {
                 return new IExpr.Unary(Operator.NOT, this.operand(), false, start.line(), start.column());
             case MINUS:
                 this.cursor.advance();
+                if (isSmallestMagnitude(this.cursor.peek())) {
+                    // -2147483648 is the one int whose digits alone fit no int, so the minus is read with them.
+                    final Token smallest = this.cursor.advance();
+                    return new IExpr.Literal(smallest.kind(), smallest.value(), start.line(), start.column());
+                }
                 return new IExpr.Unary(Operator.NEGATE, this.operand(), false, start.line(), start.column());
             case PLUS:
                 this.cursor.advance();
@@ -268,6 +307,12 @@ final class ExpressionParser {
             case MINUS_MINUS:
                 this.cursor.advance();
                 return new IExpr.Unary(Operator.DECREMENT, this.operand(), false, start.line(), start.column());
+            case STAR:
+                this.cursor.advance();
+                return new IExpr.Unary(Operator.DEREFERENCE, this.operand(), false, start.line(), start.column());
+            case AMPERSAND:
+                this.cursor.advance();
+                return new IExpr.Unary(Operator.ADDRESS_OF, this.operand(), false, start.line(), start.column());
             default:
                 break;
         }
@@ -306,7 +351,8 @@ final class ExpressionParser {
             return false;
         }
         final TokenKind next = this.cursor.kindAt(after + 1);
-        if (this.types.isBuiltIn(this.cursor.kindAhead(1))) {
+        // A pointer's type in brackets is never a value, so "(Node*) &x" converts as "(int) x" does.
+        if (this.types.isBuiltIn(this.cursor.kindAhead(1)) || this.cursor.kindAt(after - 1) == TokenKind.STAR) {
             return true;
         }
         return next == TokenKind.IDENTIFIER || next == TokenKind.THIS || next == TokenKind.BASE
@@ -339,36 +385,64 @@ final class ExpressionParser {
 
     private IExpr parsePostfix() {
         IExpr expression = this.parsePrimary();
-        while (true) {
-            if (this.cursor.check(TokenKind.DOT)) {
-                final Token dot = this.cursor.advance();
-                final String name = this.cursor.expectIdentifier();
-                expression = new IExpr.Member(expression, name,
-                        expression == null ? dot.line() : expression.line(),
-                        expression == null ? dot.column() : expression.column());
-            } else if (this.cursor.check(TokenKind.LEFT_PAREN)) {
-                final Token at = this.cursor.peek();
-                final List<IExpr> arguments = this.parseArguments();
-                expression = new IExpr.Call(expression, arguments,
-                        expression == null ? at.line() : expression.line(),
-                        expression == null ? at.column() : expression.column());
-            } else if (this.cursor.check(TokenKind.LEFT_BRACKET)) {
-                final Token at = this.cursor.advance();
-                final IExpr index = this.parseExpression();
-                this.cursor.expect(TokenKind.RIGHT_BRACKET);
-                expression = new IExpr.Index(expression, index,
-                        expression == null ? at.line() : expression.line(),
-                        expression == null ? at.column() : expression.column());
-            } else if (this.cursor.check(TokenKind.PLUS_PLUS) || this.cursor.check(TokenKind.MINUS_MINUS)) {
-                final Token at = this.cursor.advance();
-                expression = new IExpr.Unary(at.is(TokenKind.PLUS_PLUS) ? Operator.INCREMENT : Operator.DECREMENT,
-                        expression, true,
-                        expression == null ? at.line() : expression.line(),
-                        expression == null ? at.column() : expression.column());
-            } else {
-                return expression;
+        int links = 0;
+        try {
+            while (true) {
+                if (!POSTFIX.contains(this.cursor.peek().kind())) {
+                    return expression;
+                }
+                // Each member, call or index read on puts what came before one level further down the tree.
+                if (!this.cursor.descend()) {
+                    return expression;
+                }
+                links++;
+                expression = this.postfixOn(expression);
+            }
+        } finally {
+            for (int i = 0; i < links; i++) {
+                this.cursor.ascend();
             }
         }
+    }
+
+    /** The member, call, index or step written straight after {@code expression}, read on to it. */
+    private IExpr postfixOn(final IExpr expression) {
+        if (this.cursor.check(TokenKind.DOT)) {
+            final Token dot = this.cursor.advance();
+            final String name = this.cursor.expectIdentifier();
+            return new IExpr.Member(expression, name,
+                    expression == null ? dot.line() : expression.line(),
+                    expression == null ? dot.column() : expression.column());
+        }
+        if (this.cursor.check(TokenKind.POINTER_ARROW)) {
+            // p->F is (*p).F, as C and C# both say.
+            final Token arrow = this.cursor.advance();
+            final String name = this.cursor.expectIdentifier();
+            final int line = expression == null ? arrow.line() : expression.line();
+            final int column = expression == null ? arrow.column() : expression.column();
+            return new IExpr.Member(new IExpr.Unary(Operator.DEREFERENCE, expression, false, line, column),
+                    name, line, column);
+        }
+        if (this.cursor.check(TokenKind.LEFT_PAREN)) {
+            final Token at = this.cursor.peek();
+            final List<IExpr> arguments = this.parseArguments();
+            return new IExpr.Call(expression, arguments,
+                    expression == null ? at.line() : expression.line(),
+                    expression == null ? at.column() : expression.column());
+        }
+        if (this.cursor.check(TokenKind.LEFT_BRACKET)) {
+            final Token at = this.cursor.advance();
+            final IExpr index = this.parseExpression();
+            this.cursor.expect(TokenKind.RIGHT_BRACKET);
+            return new IExpr.Index(expression, index,
+                    expression == null ? at.line() : expression.line(),
+                    expression == null ? at.column() : expression.column());
+        }
+        final Token at = this.cursor.advance();
+        return new IExpr.Unary(at.is(TokenKind.PLUS_PLUS) ? Operator.INCREMENT : Operator.DECREMENT,
+                expression, true,
+                expression == null ? at.line() : expression.line(),
+                expression == null ? at.column() : expression.column());
     }
 
     /*
@@ -444,6 +518,12 @@ final class ExpressionParser {
         }
         if (LITERALS.contains(start.kind())) {
             this.cursor.advance();
+            if (isSmallestMagnitude(start)) {
+                // Without a minus straight before it, 2147483648 is one past the largest int, as the lexer reads it.
+                this.diagnostics.error(start.line(), start.column(), SigmaError.MALFORMED_NUMBER, start.text());
+                return new IExpr.Literal(start.kind(), start.kind() == TokenKind.LONG_LITERAL ? (Object) 0L : 0,
+                        start.line(), start.column());
+            }
             return new IExpr.Literal(start.kind(), start.value(), start.line(), start.column());
         }
         switch (start.kind()) {
@@ -459,7 +539,17 @@ final class ExpressionParser {
                 if (this.cursor.kindAhead(1) == TokenKind.ARROW) {
                     return this.parseShorthandLambda();
                 }
+                if (STACKALLOC.equals(start.text()) && this.stackAllocAhead()) {
+                    return this.parseStackAlloc();
+                }
+                if (SIZEOF.equals(start.text()) && this.sizeOfAhead()) {
+                    return this.parseSizeOf();
+                }
                 this.cursor.advance();
+                // C's NULL is the new Σ's word for no address.
+                if (this.types.readsC() && C_NULL.equals(start.text())) {
+                    return new IExpr.Literal(TokenKind.NULL, null, start.line(), start.column());
+                }
                 return new IExpr.Name(start.text(), start.line(), start.column());
             case LEFT_PAREN:
                 if (this.isLambdaAhead()) {
@@ -467,6 +557,9 @@ final class ExpressionParser {
                 }
                 this.cursor.advance();
                 final IExpr grouped = this.parseExpression();
+                if (this.cursor.check(TokenKind.COMMA)) {
+                    return this.parseTuple(start, grouped);
+                }
                 this.cursor.expect(TokenKind.RIGHT_PAREN);
                 return grouped;
             default:
@@ -482,6 +575,71 @@ final class ExpressionParser {
         }
         this.diagnostics.error(start.line(), start.column(), SigmaError.EXPECTED_EXPRESSION, start.describe());
         return null;
+    }
+
+    /*
+     * Whether stackalloc starts what follows: a type and then the count in square brackets, which nothing else written
+     * with the word can be, so a variable called stackalloc is still one.
+     */
+    private boolean stackAllocAhead() {
+        final int after = this.types.scanType(this.cursor.at() + 1);
+        return after > this.cursor.at() + 1 && this.cursor.kindAt(after) == TokenKind.LEFT_BRACKET;
+    }
+
+    /* "stackalloc int[n]". */
+    private IExpr parseStackAlloc() {
+        final Token start = this.cursor.advance();
+        final TypeRef type = this.types.parseTypeRef();
+        this.cursor.expect(TokenKind.LEFT_BRACKET);
+        final IExpr length = this.parseExpression();
+        this.cursor.expect(TokenKind.RIGHT_BRACKET);
+        return new IExpr.StackAlloc(type, length, start.line(), start.column());
+    }
+
+    /*
+     * Whether sizeof starts what follows as a type no value could be: one of the language's own or a pointer. A plain
+     * name in the brackets reads as a call, which the checker takes for sizeof only when nothing is called that.
+     */
+    private boolean sizeOfAhead() {
+        if (this.cursor.kindAhead(1) != TokenKind.LEFT_PAREN) {
+            return false;
+        }
+        final int from = this.cursor.at() + 2;
+        final int after = this.types.scanType(from);
+        if (after <= from || this.cursor.kindAt(after) != TokenKind.RIGHT_PAREN) {
+            return false;
+        }
+        final TokenKind first = this.cursor.kindAt(from);
+        // The new Σ names a struct's type with the word struct, as sizeof(struct stock).
+        return this.types.isBuiltIn(first) || first == TokenKind.VOID
+                || this.cursor.kindAt(after - 1) == TokenKind.STAR
+                || this.types.readsC() && (first == TokenKind.STRUCT || first == TokenKind.ENUM
+                || first == TokenKind.IDENTIFIER && this.types.isAlias(this.cursor.tokenAt(from).text()));
+    }
+
+    /* "sizeof(int)". */
+    private IExpr parseSizeOf() {
+        final Token start = this.cursor.advance();
+        this.cursor.expect(TokenKind.LEFT_PAREN);
+        final TypeRef type = this.types.parseTypeRef();
+        this.cursor.expect(TokenKind.RIGHT_PAREN);
+        return new IExpr.SizeOf(type, start.line(), start.column());
+    }
+
+    /* "(count, "name")": values in brackets with commas between, the first already read. */
+    private IExpr parseTuple(final Token start, final IExpr first) {
+        final List<IExpr> elements = new ArrayList<>();
+        if (first != null) {
+            elements.add(first);
+        }
+        while (this.cursor.match(TokenKind.COMMA)) {
+            final IExpr next = this.parseExpression();
+            if (next != null) {
+                elements.add(next);
+            }
+        }
+        this.cursor.expect(TokenKind.RIGHT_PAREN);
+        return new IExpr.Tuple(elements, start.line(), start.column());
     }
 
     private IExpr parseNew() {

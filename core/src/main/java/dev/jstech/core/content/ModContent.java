@@ -19,7 +19,11 @@ import dev.jstech.core.guide.ModGuide;
 import dev.jstech.core.item.ItemStates;
 import dev.jstech.core.machine.ProcessingKind;
 import dev.jstech.core.machine.ProcessingRecipe;
+import dev.jstech.core.multipart.CoreParts;
+import dev.jstech.core.multipart.IFacePart;
+import dev.jstech.core.multipart.PartType;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.DeclarationError;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -43,8 +47,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.ItemLike;
@@ -56,9 +64,11 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.network.IContainerFactory;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -68,7 +78,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * What one mod puts in the game, declared in one place: its blocks, its items and the components they carry, the
- * block entities its blocks make, its creative tabs, its sounds and fonts, and the registries datapacks fill.
+ * block entities its blocks make and the menus they open, its creative tabs, its sounds and fonts, and the registries datapacks fill.
  *
  * <p>A block or an item is declared once, with everything about it, and nothing else lists it again: the
  * generator writes its block state, models, name, loot and tags from the declaration, the tab shows it from the
@@ -91,10 +101,13 @@ public final class ModContent {
     private final List<DeferredHolder<BlockEntityType<?>, ? extends BlockEntityType<?>>> declaredBlockEntities =
             new ArrayList<>();
     private final List<CableEntry> declaredCables = new ArrayList<>();
+    private final List<PartEntry<?>> declaredParts = new ArrayList<>();
     private final List<FluidEntry> declaredFluids = new ArrayList<>();
     private final List<CellFont> declaredFonts = new ArrayList<>();
+    private final List<DeclaredModel> declaredModels = new ArrayList<>();
     private final List<Consumer<DataPackRegistryEvent.NewRegistry>> datapackRegistries = new ArrayList<>();
     private @Nullable DeferredRegister<CableType> cables;
+    private @Nullable DeferredRegister<PartType<?>> parts;
     private DeferredRegister.@Nullable DataComponents components;
     private @Nullable DeferredRegister<FluidType> fluidTypes;
     private @Nullable DeferredRegister<Fluid> fluids;
@@ -102,6 +115,7 @@ public final class ModContent {
     private @Nullable DeferredRegister<RecipeSerializer<?>> recipeSerializers;
     private final List<ProcessingKind> declaredProcessing = new ArrayList<>();
     private @Nullable DeferredRegister<EntityType<?>> entityTypes;
+    private @Nullable DeferredRegister<MenuType<?>> menus;
     private final List<EntityEntry<?>> declaredEntities = new ArrayList<>();
     private final Map<String, ModGuide> guides = new LinkedHashMap<>();
     private final List<ScriptBinding> declaredScriptBindings = new ArrayList<>();
@@ -120,7 +134,8 @@ public final class ModContent {
         this.tabs = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, modid);
         this.sounds = DeferredRegister.create(Registries.SOUND_EVENT, modid);
         if (BY_MOD.putIfAbsent(modid, this) != null) {
-            throw new IllegalStateException("the content of " + modid + " is declared twice");
+            throw DeclarationError.of(modid, "its content", "is declared twice",
+                    "make one ModContent for the mod, in one static field, and declare everything through it");
         }
     }
 
@@ -139,7 +154,8 @@ public final class ModContent {
     public static ModContent of(final String modid) {
         final ModContent content = BY_MOD.get(modid);
         if (content == null) {
-            throw new IllegalStateException(modid + " declared no content");
+            throw DeclarationError.of(null, "the mod " + modid, "declared no content",
+                    "make its ModContent with new ModContent(\"" + modid + "\") before anything asks for it");
         }
         return content;
     }
@@ -191,6 +207,14 @@ public final class ModContent {
     }
 
     /**
+     * Starts declaring a kind of part mounted on the faces of cables and spaces of parts, and the item that mounts it,
+     * under one id.
+     */
+    public <P extends IFacePart> PartBuilder<P> part(final String id, final Supplier<P> factory) {
+        return new PartBuilder<>(this, id, factory);
+    }
+
+    /**
      * Registers the block entity made by those blocks. Every block that makes it is named here, so a variant of a
      * block (another era of the same machine) cannot be left out of its entity's valid blocks.
      */
@@ -203,6 +227,18 @@ public final class ModContent {
                         makers.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
         declaredBlockEntities.add(type);
         return type;
+    }
+
+    /**
+     * Declares a menu the mod's blocks open, which the client makes with {@code factory} from what the server sent as
+     * it opened.
+     */
+    public <M extends AbstractContainerMenu> DeferredHolder<MenuType<?>, MenuType<M>> menu(
+            final String id, final IContainerFactory<M> factory) {
+        if (menus == null) {
+            menus = DeferredRegister.create(Registries.MENU, modid);
+        }
+        return menus.register(id, () -> IMenuTypeExtension.create(factory));
     }
 
     /** The block entity types this mod declared, once they are registered. */
@@ -220,6 +256,14 @@ public final class ModContent {
         tabs.register(id, tab::build);
         declaredTabs.add(tab);
         return tab;
+    }
+
+    /**
+     * Declares a creative tab, called that in English, whose button shows a 16-pixel picture instead of an item
+     * ({@link ContentTab#picture}): for a mod whose mark is no item of its own.
+     */
+    public ContentTab tab(final String id, final String englishTitle, final String picture) {
+        return tab(id, englishTitle, () -> Items.AIR).picture(picture);
     }
 
     /** Starts declaring a sound, known by that path under the mod's namespace ({@code computer/power_on}). */
@@ -266,9 +310,24 @@ public final class ModContent {
         return Collections.unmodifiableList(declaredFonts);
     }
 
+    /** Starts declaring a model drawn with the Core's models, known by that path under the mod's namespace. */
+    public ModelBuilder model(final String path) {
+        return new ModelBuilder(this, path);
+    }
+
+    /** The models declared so far, in declaration order. */
+    public List<DeclaredModel> declaredModels() {
+        return Collections.unmodifiableList(declaredModels);
+    }
+
     /** The cables declared so far, in declaration order. */
     public List<CableEntry> declaredCables() {
         return Collections.unmodifiableList(declaredCables);
+    }
+
+    /** The kinds of part declared so far, in declaration order. */
+    public List<PartEntry<?>> declaredParts() {
+        return Collections.unmodifiableList(declaredParts);
     }
 
     /** The fluids declared so far, in declaration order. */
@@ -299,6 +358,19 @@ public final class ModContent {
         return kind[0];
     }
 
+    /**
+     * Declares a serializer of recipes of this mod named {@code id}: a special crafting recipe's, whose rule is code
+     * rather than a pattern, as the saw's cuts are.
+     */
+    public <R extends Recipe<?>> DeferredHolder<RecipeSerializer<?>, RecipeSerializer<R>> recipeSerializer(
+            final String id, final Supplier<RecipeSerializer<R>> serializer) {
+        if (recipeTypes == null) {
+            recipeTypes = DeferredRegister.create(Registries.RECIPE_TYPE, modid);
+            recipeSerializers = DeferredRegister.create(Registries.RECIPE_SERIALIZER, modid);
+        }
+        return recipeSerializers.register(id, serializer);
+    }
+
     /** The kinds of processing machine declared so far, in declaration order. */
     public List<ProcessingKind> declaredProcessing() {
         return Collections.unmodifiableList(declaredProcessing);
@@ -320,7 +392,9 @@ public final class ModContent {
         for (final ModContent content : all()) {
             for (final ScriptBinding declared : content.declaredScriptBindings) {
                 if (declared.name().equals(name)) {
-                    throw new IllegalStateException(content.modid + " already gives scripts a binding named " + name);
+                    throw DeclarationError.of(modid, "the script binding " + name,
+                            "is already given by " + content.modid,
+                            "give it a name of its own, such as one that starts with the mod's name");
                 }
             }
         }
@@ -376,8 +450,14 @@ public final class ModContent {
         if (cables != null) {
             cables.register(modEventBus);
         }
+        if (parts != null) {
+            parts.register(modEventBus);
+        }
         if (components != null) {
             components.register(modEventBus);
+        }
+        if (menus != null) {
+            menus.register(modEventBus);
         }
         if (fluidTypes != null) {
             fluidTypes.register(modEventBus);
@@ -419,6 +499,17 @@ public final class ModContent {
 
     void declare(final CableEntry entry) {
         declaredCables.add(entry);
+    }
+
+    DeferredRegister<PartType<?>> partRegister() {
+        if (parts == null) {
+            parts = DeferredRegister.create(CoreParts.KEY, modid);
+        }
+        return parts;
+    }
+
+    void declare(final PartEntry<?> entry) {
+        declaredParts.add(entry);
     }
 
     DeferredRegister<FluidType> fluidTypeRegister() {
@@ -468,9 +559,18 @@ public final class ModContent {
 
     void declare(final CellFont font) {
         if (declaredFonts.stream().anyMatch(declared -> declared.id().equals(font.id()))) {
-            throw new IllegalStateException("the font " + font.id() + " is declared twice");
+            throw DeclarationError.of(modid, "the font " + font.id(), "is declared twice",
+                    "declare it once and use what that declaration returns");
         }
         declaredFonts.add(font);
+    }
+
+    void declare(final DeclaredModel model) {
+        if (declaredModels.stream().anyMatch(declared -> declared.id().equals(model.id()))) {
+            throw DeclarationError.of(modid, "the model " + model.id(), "is declared twice",
+                    "declare it once and use what that declaration returns");
+        }
+        declaredModels.add(model);
     }
 
     /*

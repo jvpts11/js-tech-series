@@ -38,10 +38,12 @@ What a technology mod needs, whichever mod it is.
 - The Operations framework the network runs on: the Operation types a mod declares, their lifecycle and
   statuses, priorities and aging, queues, latency and progress, cancellation and failure, and the lifecycle
   events any mod can observe.
-- The energy network (FE), distributed from each generator with a split that never creates or loses energy.
+- [Energy](docs/ENERGY_AND_RESOURCES.md): any mod's energy, FE among them, and J's Energy in joules, watts and
+  voltage classes, moved by grids of cables that lose what they lose and share a cable's room fairly, never
+  creating or losing energy in the split; fluids, chemicals and every state of matter kept apart, with tanks and
+  pipes that burst past their pressure.
 - The point-to-point links between a computer and its peripherals, and the capabilities a block exposes to take
   part in any of that.
-- Multiblock shapes, the four rotations and their validation.
 
 ### Sound
 
@@ -87,33 +89,48 @@ What a technology mod needs, whichever mod it is.
   suits its ground, layouts that can be tested without the game, and the
   [components](docs/UI_COMPONENTS.md) desktop programs are composed from.
 - [Fonts](docs/FONTS.md): a mod declares a font with its licence and credit, the data generation turns its
-  free source (a BDF bitmap font) into the font the game draws from, and a grid painter puts text on a
-  monospace grid in it, drawing the box lines and blocks itself so frames and bars join. The Core carries Misc
-  Fixed, the fixed font of the old Unix terminals, in four sizes (5x8, 6x10, 9x15, 10x20), for any mod's
-  terminal-like views and the manuals' code and figures.
-- [Motion](docs/MOTION.md): curves written as CSS writes them, a profile of motions for each look a mod
+  free source (a BDF bitmap font, or a TrueType or OpenType one drawn at a size) into the font the game draws
+  from, and a grid painter puts text on a monospace grid in it, drawing the box lines and blocks itself so frames
+  and bars join. The Core carries Misc Fixed, the fixed font of the old Unix terminals, in four sizes (5x8, 6x10,
+  9x15, 10x20), for any mod's terminal-like views and the manuals' code and figures.
+- [Models](docs/MODELS.md): animated models for blocks, items, entities and armour, read by the Core's own readers
+  from Blockbench projects, Bedrock and GeckoLib geometry, glTF, FBX and OBJ, and from CAD files and scenes (STL,
+  3MF, STEP and USD) brought to the game's look; alike models drawn together; controllers that blend from one
+  animation to the next, Molang in keyframes, sounds and particles on their times, bones moved by code, animations
+  the server plays for everyone who sees them, and a preview in the game that reloads as the files change.
+- [Motion](docs/MOTION.md): curves written as CSS writes them, and springs that pass their end and settle, a
+  component moved in one call, a whole window faded as one picture, a profile of motions for each look a mod
   declares (growing, sliding, going down to a place and back, an outline travelling, a colour giving way), kept as
   a file a resource pack replaces, and one clock every motion is read against, smooth between ticks and still for a
   player who reduces motion.
-- The registry of programming languages a machine can run, the configuration system (with ranges every value
-  is clamped into), the series' internal event bus, persistence helpers, the payload framework and the unit
-  formatter.
+- The configuration system (with ranges every value is clamped into), the series' internal event bus,
+  persistence helpers, the payload framework and the unit formatter. The programming languages a machine can run
+  are J's Computers' own, in its API.
 
 ### Machines, the world and the rest
 
 - [Processing machines](docs/MACHINES.md) with slots, tanks, energy, progress and upgrades; recipes of several
   items and fluids in data files; and a page in JEI and in EMI for every recipe kind.
-- [Multiblocks](docs/MULTIBLOCKS.md) as data, with ports that pass pipes through to the controller.
+- [Multiblocks](docs/MULTIBLOCKS.md) as data or by rule, with ports that pass pipes through to the terminal and
+  entries the player puts where each multiblock lets them go, the projector that shows where each block goes, the
+  recorder that reads a pattern off one built, and big blocks placed whole.
+- [Moving structures](docs/MOVING_STRUCTURES.md) of real blocks that keep working as they move by rules or by
+  physics, are stood on, joined and docked, and are frozen, removed or exported as structure files by command;
+  [block spaces](docs/MULTIPART.md) that hold several parts, microblocks of any block and facades on any face;
+  [conveyors](docs/CONVEYORS.md) and [mechanical power](docs/MECHANICAL_POWER.md).
+- [Hazards](docs/HAZARDS.md) built up in a body in bands, radiation and its shielding, a body's warmth from its place
+  and its clothes, used to its climate over hours, and pollution that cleaners take up; and
+  [heat](docs/HEAT.md) in blocks.
 - [The world](docs/WORLD.md): ores and structures declared for the data generation, dimensions with rules for
   gravity, air, heat, weather and pressure, dimensions made while the game runs, data over areas, and chunk
   loading by owner.
 - [Ownership](docs/OWNERSHIP.md) and teams (FTB Teams when it is installed), [progression](docs/PROGRESSION.md)
-  axes and advancements, and [commands](docs/COMMANDS.md) under `/jstech`.
+  axes, research and advancements, and [commands](docs/COMMANDS.md) under `/jstech`.
 - [Entities](docs/ENTITIES.md), vehicles, robots that work a list of tasks, projectiles, and what a player wears
   (Curios or Accessories when installed).
 - [Overlays](docs/OVERLAYS.md): HUD elements that stack, holograms, and Jade's lines.
-- A [settings screen](docs/SETTINGS.md) in the Core's look for every mod's settings, and a [GameTest
-  kit](docs/TESTING.md).
+- A [settings screen](docs/SETTINGS.md) in the Core's look for every mod's settings, and a [test
+  kit](docs/TESTING.md) of its own, J's Core Test Kit, for a mod's GameTests and client tests.
 - [Manuals](docs/MANUALS.md): each mod writes its chapter once, in entries of ready blocks, and it shows in its own
   manual and in the series' one; styles are data, a binder by default; contents, index and search are built for it,
   and holding M over an item opens its page.
@@ -126,19 +143,17 @@ degrades a setting instead of breaking the world; the file is re-read when it ch
 
 | Key | Default | What it tunes |
 | --- | --- | --- |
-| `balance.hdd_latency_ticks`, `ssd_latency_ticks`, `nvme_latency_ticks` | 10, 3, 1 | The seek latency of each disk class before a transfer starts streaming. |
-| `balance.operation_waiting_timeout_ticks` | 1200 | How long an Operation waits on a locked resource or a busy executor before it gives up. |
-| `balance.operation_priority_aging_ticks` | 600 | Ticks a queued Operation waits per priority level it gains while others jump ahead; 0 disables aging. |
-| `balance.subframe_efficiency_factor` | 0.6 | The share of its own capacity a Subframe lends to the Mainframe orchestrating it. |
-| `balance.orphaned_operations_expiry_hours` | 24 | How long a saved, never-resumed Operation may sit before a reload discards it instead of resuming it; 0 never expires. |
-| `balance.program_machine_micros` | 1000 | The real time, in microseconds, one machine may spend running its programs in a tick. |
-| `balance.program_server_micros` | 8000 | The same for every machine of the server together. |
 | `media.download_kilobytes_per_second` | 1024 | How fast the server sends recordings to each player. |
 | `media.upload_kilobytes_per_second` | 512 | How fast each player sends a recording they bring. |
 | `media.max_file_megabytes` | 32 | The largest recording a player may bring; 0 takes none from players at all. |
 | `media.player_quota_megabytes` | 512 | How much the recordings one player brought may take together; 0 sets no limit. |
 | `calendar.days_per_season` | 28 | How many days a season of the world's year lasts; a year is four seasons. |
 | `world.chunks_per_owner` | 25 | How many chunks one player or team may keep loaded through machines, across the world. |
+
+The series' Operations engine keeps its own in `jstech-operations.toml`: how long an Operation waits before it gives
+up (`engine.waiting_timeout_ticks`, 1200), how fast a waiting one climbs in priority (`engine.priority_aging_ticks`,
+600) and how long a saved one nobody resumed is kept (`engine.orphaned_expiry_hours`, 24). How long the disks take,
+the share a Subframe lends and the time programs may take are J's Computers' own, in `jscomputers-server.toml`.
 
 The same settings, and every other mod's, can be changed on the Core's settings screen, from the game's Mods list.
 Each player's own sound settings (channel volumes, muted sounds, what the Sound Mixer shows) are kept on their

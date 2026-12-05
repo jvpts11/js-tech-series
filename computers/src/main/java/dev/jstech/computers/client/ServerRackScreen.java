@@ -9,27 +9,43 @@ package dev.jstech.computers.client;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.teracoin.MinerConsole;
+import dev.jstech.computers.teracoin.TeracoinHashrate;
 import dev.jstech.computers.client.assembly.AssemblyPainter;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
 import dev.jstech.computers.gui.layout.ServerRackLayout;
+import dev.jstech.computers.backup.TapeContents;
+import dev.jstech.computers.backup.TapeDrive;
+import dev.jstech.computers.backup.TapeFormat;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.hardware.ThermalModel;
+import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerItem;
+import dev.jstech.computers.item.TapeItem;
 import dev.jstech.computers.menu.ServerRackMenu;
 import dev.jstech.computers.operation.payload.RackBayPowerPayload;
 import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.plant.CoolingWater;
+import dev.jstech.computers.power.UpsRating;
+import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.rack.IMountableRackUnit;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.core.client.gui.component.Texts;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.format.UnitFormatter;
+import dev.jstech.core.jstechseries.energy.JsEnergy;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -38,9 +54,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Screen for the Server Rack, drawn as the cabinet seen from the front: the rack-unit ruler, the two posts with their
@@ -55,12 +73,19 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
 
     /* The unit the card describes: the top row of a mounted computer, picked by clicking its faceplate. */
     private int selected;
+    /* Where the liquid cooling's drop was drawn this frame, its left edge on the screen, or -1 when it was not. */
+    private int dropX = -1;
 
     private static final int ROWS = ServerRackLayout.ROWS;
     private static final int PITCH = ServerRackLayout.ROW_PITCH;
     /** The post's holes, three to a rack unit, from the unit's top. */
     private static final int[] POST_HOLES = {3, 9, 15};
     private static final int GHOST_ALPHA = 110;
+    /* The drop's rows, each its first and last pixel: five wide, seven high, its tip up; and its gap to the lamp. */
+    private static final int[][] DROP = {{2, 2}, {2, 2}, {1, 3}, {0, 4}, {0, 4}, {0, 4}, {1, 3}};
+    private static final int DROP_W = 5;
+    private static final int DROP_GAP = 3;
+    private static final int WATTS_A_MILLIBUCKET = CoolingWater.KILOWATT_A_MILLIBUCKET * 1_000;
 
     /**
      * The cabinet's metal and its units' faceplates, per era: the metal its posts and its back are made of, the colour
@@ -99,10 +124,10 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         final int relY = (int) Math.floor(mouseY - topPos);
         final int row = rowAt(relX, relY);
         final int top = row < 0 ? -1 : menu.unitTopOf(row);
-        if (isComputer(top)) {
-            // A click anywhere on a computer's faceplate picks it for the card, and still reaches the slot under it.
+        if (selectable(top)) {
+            // A click anywhere on a unit's faceplate picks it for the card, and still reaches the slot under it.
             selected = top;
-            if (button == 0 && onPower(top, relX, relY)) {
+            if (isComputer(top) && button == 0 && onPower(top, relX, relY)) {
                 send(new RackBayPowerPayload(menu.rackPos(), top));
                 return true;
             }
@@ -119,7 +144,7 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
 
     /** The cabinet's own era, so its screen (labels included) wears that decade's skin. */
     @Override
-    protected HardwareEra screenEra() {
+    protected Era screenEra() {
         return menu.rackEra();
     }
 
@@ -127,7 +152,7 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
     protected void renderBg(final GuiGraphics g, final float partialTick, final int mouseX, final int mouseY) {
         final int x = leftPos;
         final int y = topPos;
-        final HardwareEra era = menu.rackEra();
+        final Era era = menu.rackEra();
         final int metal = CABINET.get().metal(era);
         final int face = CABINET.get().face(era);
         JsTechTheme.window(g, x, y, imageWidth, imageHeight);
@@ -184,18 +209,24 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
      */
     @Override
     protected void renderTooltip(final GuiGraphics g, final int mouseX, final int mouseY) {
+        final int dropY = topPos + ServerRackLayout.TITLE_Y;
+        if (dropX >= 0 && mouseX >= dropX && mouseX < dropX + DROP_W && mouseY >= dropY && mouseY < dropY
+                + DROP.length) {
+            g.renderComponentTooltip(font, dropTooltip(), mouseX, mouseY);
+            return;
+        }
         final Slot slot = hoveredSlot;
         final int index = slot == null ? -1 : frontIndex(slot);
         // A unit or a drive held over a row or a bay that keeps it out says why, rather than nothing happening.
         final ItemStack carried = menu.getCarried();
         if (slot != null && !carried.isEmpty() && !slot.mayPlace(carried)) {
             final RackLayout.SlotRole role = index >= 0 ? menu.frontSlotRole(index) : null;
-            final Component why = role == RackLayout.SlotRole.BLOCKED_NO_UNIT
-                    ? GameText.component(ServerRackTexts.BLOCKED_NO_UNIT)
-                    : role == RackLayout.SlotRole.BLOCKED_BUDGET ? GameText.component(ServerRackTexts.BLOCKED_BUDGET)
-                    : menu.refusal(slot, carried);
-            if (why != null) {
-                g.renderComponentTooltip(font, List.of(why), mouseX, mouseY);
+            final List<Component> why = role == RackLayout.SlotRole.BLOCKED_NO_UNIT
+                    ? List.of(GameText.component(ServerRackTexts.BLOCKED_NO_UNIT))
+                    : role == RackLayout.SlotRole.BLOCKED_BUDGET
+                    ? List.of(GameText.component(ServerRackTexts.BLOCKED_BUDGET)) : menu.refusal(slot, carried);
+            if (!why.isEmpty()) {
+                RefusalTooltip.render(g, font, why, mouseX, mouseY);
             }
             return;
         }
@@ -224,12 +255,55 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
          */
         final int throttle = menu.throttlePercent();
         final boolean linked = menu.networkLinked();
-        final String pill = GameText.resolve(throttle < 100 ? ServerRackTexts.THROTTLED.with(usedU, ROWS, throttle)
-                : (linked ? ServerRackTexts.LINKED : ServerRackTexts.OFFLINE).with(usedU, ROWS));
-        final int colour = throttle < 100 ? JsTechTheme.amber() : linked ? JsTechTheme.green() : JsTechTheme.red();
+        final UpsReading.Mode ups = menu.upsReading().mode();
+        // A rack its UPS carries, or one it no longer protects, says so first: the power is the most urgent of all.
+        final String pill;
+        final int colour;
+        if (ups == UpsReading.Mode.ON_BATTERY || ups == UpsReading.Mode.BYPASS) {
+            final boolean battery = ups == UpsReading.Mode.ON_BATTERY;
+            pill = GameText.resolve((battery ? ServerRackTexts.ON_BATTERY_PILL : ServerRackTexts.BYPASS_PILL)
+                    .with(usedU, ROWS));
+            colour = battery ? JsTechTheme.amber() : JsTechTheme.red();
+        } else {
+            pill = GameText.resolve(throttle < 100
+                    ? ServerRackTexts.THROTTLED.with(usedU, ROWS, menu.temperature(), throttle)
+                    : (linked ? ServerRackTexts.LINKED : ServerRackTexts.OFFLINE).with(usedU, ROWS));
+            colour = throttle < 100 ? JsTechTheme.amber() : linked ? JsTechTheme.green() : JsTechTheme.red();
+        }
         final int pillX = x + ServerRackLayout.HEADER_X + ServerRackLayout.HEADER_W - 4 - font.width(pill);
         JsTechTheme.text(g, font, pill, pillX, y + ServerRackLayout.TITLE_Y, colour);
         AssemblyPainter.drawLamp(g, pillX - 7, y + ServerRackLayout.TITLE_Y + 3, colour, true);
+        // A liquid-cooled rack its water is cooling shows a drop before the state: blue while it gets all it asks,
+        // amber when short of cold water.
+        dropX = -1;
+        if (menu.coolingAskedWatts() > 0 || menu.coolingWatts() > 0) {
+            dropX = pillX - 7 - DROP_GAP - DROP_W;
+            drawDrop(g, dropX, y + ServerRackLayout.TITLE_Y, menu.coolingWatts() < menu.coolingAskedWatts()
+                    ? JsTechTheme.amber() : FastColor.ARGB32.opaque(CoolingWater.COLD_WATER.colour()));
+        }
+    }
+
+    /* The liquid cooling's drop, five pixels wide and seven high, its tip up, a glint on its left. */
+    private static void drawDrop(final GuiGraphics g, final int x, final int y, final int colour) {
+        for (int row = 0; row < DROP.length; row++) {
+            g.fill(x + DROP[row][0], y + row, x + DROP[row][1] + 1, y + row + 1, colour);
+        }
+        g.fill(x + 1, y + 4, x + 2, y + 5, AssemblyPainter.mix(colour, JsTechTheme.text(), 0.7f));
+    }
+
+    /* The drop's tooltip: the watts the water carried of those asked, and its flow or that it ran short. */
+    private List<Component> dropTooltip() {
+        final int cooled = menu.coolingWatts();
+        final int asked = menu.coolingAskedWatts();
+        final List<Component> lines = new ArrayList<>();
+        lines.add(GameText.component(ServerRackTexts.LIQUID_COOLING));
+        lines.add(GameText.component(ServerRackTexts.LIQUID_WATTS.with(String.format(Locale.ROOT, "%,d", cooled),
+                String.format(Locale.ROOT, "%,d", asked))).withStyle(cooled < asked ? ChatFormatting.GOLD
+                : ChatFormatting.AQUA));
+        lines.add((cooled < asked ? GameText.component(ServerRackTexts.LIQUID_SHORT)
+                : GameText.component(ServerRackTexts.LIQUID_FLOW.with(cooled / WATTS_A_MILLIBUCKET)))
+                .withStyle(ChatFormatting.GRAY));
+        return lines;
     }
 
     /* The cabinet's back between the posts, and the two posts with their holes. */
@@ -266,12 +340,23 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         g.fill(left, ry, right, ry + 1, AssemblyPainter.mix(face, sheen, 0.18f));
         JsTechTheme.slot(g, x + ServerRackLayout.serverItemX(), y + ServerRackLayout.itemY(row));
         final boolean computer = isComputer(row);
-        final boolean on = computer && menu.bayPowerOn(row);
-        // The vents across what the chassis does not cable, between its bays and its power button.
+        final RackUnitItem.Kind kind = RackUnitItem.kindOf(menu.serverInBay(row));
+        // A drive shelf's bays serve the computer above it, so they light with that computer's power.
+        final int owner = kind == RackUnitItem.Kind.DRIVE_SHELF ? menu.extendedBy(row) : row;
+        final boolean on = owner >= 0 && isComputer(owner) && menu.bayPowerOn(owner);
+        // The vents across what the chassis does not cable, between its bays and what stands at its right end.
         final int cabled = unit.driveSlots();
         final int ventLeft = x + ServerRackLayout.frontItemX(Math.min(ServerRackLayout.FRONT_SLOTS, cabled)) + 2;
-        final int ventRight = x + ServerRackLayout.PWR_X - 2;
-        if (ventLeft < ventRight - 4) {
+        final int ventRight = x + ventEnd(kind);
+        if (kind == RackUnitItem.Kind.VENT_PANEL) {
+            // A Vent Panel is perforated all across its face, its holes staggered row to row.
+            final int hole = AssemblyPainter.mix(face, JsTechTheme.screen(), 0.6f);
+            for (int vy = ry + 3, line = 0; vy < ry + h - 3; vy += 2, line++) {
+                for (int vx = ventLeft + line % 2; vx < ventRight; vx += 2) {
+                    g.fill(vx, vy, vx + 1, vy + 1, hole);
+                }
+            }
+        } else if (ventLeft < ventRight - 4) {
             final int vent = AssemblyPainter.mix(face, sheen, 0.12f);
             for (int vy = ry + 3; vy < ry + h - 3; vy += 2) {
                 g.fill(ventLeft, vy, ventRight, vy + 1, vent);
@@ -298,7 +383,137 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
             AssemblyPainter.drawLamp(g, px + ServerRackLayout.PWR_LAMP_DX, py + 4, state.lamp(), on);
             JsTechTheme.textS(g, font, GameText.resolve(ServerRackTexts.POWER), px + ServerRackLayout.PWR_LABEL_DX,
                     py + 3, JsTechTheme.text());
+        } else if (kind != null) {
+            drawEquipment(g, x, y, row, heightU, kind, face);
         }
+    }
+
+    /* Where a unit's vents end: before its readout or its cells, or before a computer's power button. */
+    private static int ventEnd(@Nullable final RackUnitItem.Kind kind) {
+        if (kind == null) {
+            return ServerRackLayout.PWR_X - 2;
+        }
+        return switch (kind) {
+            case RACK_UPS -> ServerRackLayout.DISPLAY_X - 3;
+            case UPS_BATTERY -> ServerRackLayout.CELLS_X - 3;
+            // A PDU's faceplate is its outlets, a shelf's its bays: neither has vents.
+            case PDU, DRIVE_SHELF -> 0;
+            // A Vent Panel is all holes, to the rail.
+            case VENT_PANEL -> ServerRackLayout.RAIL_R - 4;
+            default -> ServerRackLayout.PWR_X - 2;
+        };
+    }
+
+    /*
+     * The faces of the rack's own power and storage: the Rack UPS's charge on its readout, a battery expansion's cells,
+     * the PDU's outlets lit for the units drawing and the rack's whole draw, and the badge that says which server a
+     * drive shelf extends. The KVM switch, the Cooling Unit and the fibre interface show only their vents.
+     */
+    private void drawEquipment(final GuiGraphics g, final int x, final int y, final int row, final int heightU,
+                               final RackUnitItem.Kind kind, final int face) {
+        final UpsReading ups = menu.upsReading();
+        final int upsColour = upsColour(ups);
+        switch (kind) {
+            case RACK_UPS -> drawReadout(g, x, y, row, heightU, ups.present()
+                    ? GameText.resolve(ServerRackTexts.PERCENT.with(ups.percent())) : "--", upsColour, true);
+            case UPS_BATTERY -> {
+                final int lit = ups.present() ? (ups.percent() * ServerRackLayout.CELLS + 99) / 100 : 0;
+                final int cy = y + ServerRackLayout.rowY(row) + (heightU * PITCH - ServerRackLayout.CELL_H) / 2;
+                for (int cell = 0; cell < ServerRackLayout.CELLS; cell++) {
+                    final int cx = x + ServerRackLayout.CELLS_X + cell * ServerRackLayout.CELL_PITCH;
+                    g.fill(cx, cy, cx + ServerRackLayout.CELL_W, cy + ServerRackLayout.CELL_H, cell < lit ? upsColour
+                            : AssemblyPainter.mix(upsColour, JsTechTheme.screen(), 0.75f));
+                }
+            }
+            case PDU -> {
+                final int drawing = unitsDrawing();
+                final int oy = y + ServerRackLayout.rowY(row) + (heightU * PITCH - ServerRackLayout.OUTLET_H) / 2 + 1;
+                for (int index = 0; index < ServerRackLayout.OUTLETS; index++) {
+                    final int ox = x + ServerRackLayout.outletX(index);
+                    g.fill(ox, oy, ox + ServerRackLayout.OUTLET_W, oy + ServerRackLayout.OUTLET_H,
+                            AssemblyPainter.mix(face, JsTechTheme.screen(), 0.5f));
+                    AssemblyPainter.frame(g, ox, oy, ox + ServerRackLayout.OUTLET_W, oy + ServerRackLayout.OUTLET_H,
+                            AssemblyPainter.mix(face, JsTechTheme.text(), 0.25f));
+                    g.fill(ox + 2, oy + 2, ox + 3, oy + 4, JsTechTheme.dim());
+                    g.fill(ox + 5, oy + 2, ox + 6, oy + 4, JsTechTheme.dim());
+                    g.fill(ox + 3, oy - 3, ox + 5, oy - 2, index < drawing ? JsTechTheme.green()
+                            : AssemblyPainter.mix(JsTechTheme.green(), JsTechTheme.screen(), 0.75f));
+                }
+                final UnitFormatter.Scaled watts = UnitFormatter.forCurrentLocale().si(menu.drawnWatts());
+                drawReadout(g, x, y, row, heightU, GameText.resolve(ServerRackTexts.WATTS_SHORT.with(watts.number(),
+                        watts.prefix())), JsTechTheme.amber(), false);
+            }
+            case DRIVE_SHELF -> {
+                final int px = x + ServerRackLayout.PWR_X;
+                final int py = y + ServerRackLayout.pwrY(row, heightU);
+                final int server = menu.extendedBy(row);
+                final int colour = server >= 0 ? JsTechTheme.accent() : JsTechTheme.dim();
+                JsTechTheme.button(g, px, py, ServerRackLayout.PWR_W, ServerRackLayout.PWR_H, false);
+                // An arrow up at the server whose bays it extends.
+                g.fill(px + 4, py + 3, px + 5, py + 9, colour);
+                g.fill(px + 3, py + 4, px + 6, py + 5, colour);
+                JsTechTheme.textS(g, font, server >= 0 ? GameText.resolve(ServerRackTexts.UNIT.with(server + 1))
+                        : "--", px + ServerRackLayout.PWR_LABEL_DX, py + 3, colour);
+            }
+            case TAPE_LIBRARY -> {
+                // The drive at the right end: its lamp amber while it winds, green while it reads or writes.
+                final int px = x + ServerRackLayout.PWR_X;
+                final int py = y + ServerRackLayout.pwrY(row, heightU);
+                final TapeDrive.State state = menu.tapeDrive(row);
+                JsTechTheme.button(g, px, py, ServerRackLayout.PWR_W, ServerRackLayout.PWR_H, false);
+                AssemblyPainter.drawLamp(g, px + ServerRackLayout.PWR_LAMP_DX, py + 4, driveColour(state),
+                        state != TapeDrive.State.IDLE);
+                JsTechTheme.textS(g, font, GameText.resolve(ServerRackTexts.TAPE_DRIVE),
+                        px + ServerRackLayout.PWR_LABEL_DX, py + 3, JsTechTheme.text());
+            }
+            default -> {
+            }
+        }
+    }
+
+    /* The colour a tape drive's lamp and card line take: amber winding, green at work, dim with nothing to do. */
+    private static int driveColour(final TapeDrive.State state) {
+        return switch (state) {
+            case IDLE -> JsTechTheme.dim();
+            case WINDING -> JsTechTheme.amber();
+            case READING, WRITING -> JsTechTheme.green();
+        };
+    }
+
+    /* A readout at a unit's right end: its words in {@code colour}, and a lamp of the same beside them. */
+    private void drawReadout(final GuiGraphics g, final int x, final int y, final int row, final int heightU,
+                             final String text, final int colour, final boolean lamp) {
+        final int dx = x + ServerRackLayout.DISPLAY_X;
+        final int dy = y + ServerRackLayout.displayY(row, heightU);
+        final int right = dx + ServerRackLayout.DISPLAY_W;
+        g.fill(dx, dy, right, dy + ServerRackLayout.DISPLAY_H, JsTechTheme.track());
+        AssemblyPainter.frame(g, dx, dy, right, dy + ServerRackLayout.DISPLAY_H, JsTechTheme.line());
+        JsTechTheme.textS(g, font, text, dx + 3, dy + 3, colour);
+        if (lamp) {
+            g.fill(right - 6, dy + 3, right - 2, dy + 7, colour);
+        }
+    }
+
+    /* How many of the rack's units draw from the line now: its powered machines, and its UPS while it charges. */
+    private int unitsDrawing() {
+        int drawing = 0;
+        for (int row = 0; row < ROWS; row++) {
+            if (isComputer(row) && menu.bayWatts(row) > 0) {
+                drawing++;
+            }
+        }
+        final UpsReading ups = menu.upsReading();
+        return drawing + (ups.present() && !ups.onBattery() && ups.permille() < 1_000 ? 1 : 0);
+    }
+
+    /* The colour a UPS's state is shown in: green on the line, amber on its battery, red in bypass, dim for none. */
+    private static int upsColour(final UpsReading ups) {
+        return switch (ups.mode()) {
+            case ON_LINE -> JsTechTheme.green();
+            case ON_BATTERY -> JsTechTheme.amber();
+            case BYPASS -> JsTechTheme.red();
+            case NONE -> JsTechTheme.dim();
+        };
     }
 
     /*
@@ -323,6 +538,8 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                 g.fill(cx + 13, cy + 1, cx + 15, cy + 3,
                         lit ? JsTechTheme.green() : AssemblyPainter.mix(JsTechTheme.green(), JsTechTheme.screen(), 0.75f));
             }
+            // A Tape Library's slot is a plain slot for a tape: its drive, not the slot, shows what it does.
+            case TAPE -> JsTechTheme.slot(g, cx, cy);
             case BLOCKED_NO_UNIT, BLOCKED_BUDGET -> {
                 if (!stack.isEmpty()) {
                     JsTechTheme.slot(g, cx, cy);
@@ -348,7 +565,9 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         for (int i = 0; i < lines.size(); i++) {
             final CardLine line = lines.get(i);
             final int ly = y + ServerRackLayout.cardLineY(i);
-            JsTechTheme.textS(g, font, GameText.resolve(line.label()), cx + 3, ly, JsTechTheme.dim());
+            final String label = GameText.resolve(line.label());
+            JsTechTheme.textS(g, font, JsTechTheme.widthS(font, label) <= w - 6 ? label
+                    : Texts.clip(font, label, (int) ((w - 6) / JsTechTheme.small())), cx + 3, ly, JsTechTheme.dim());
             if (font.width(line.value()) <= w - 6) {
                 JsTechTheme.textRight(g, font, line.value(), cx + w - 3, ly + 7, line.colour());
             } else {
@@ -359,7 +578,7 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         }
     }
 
-    /* What the card says of the unit topped at top, or its empty lines when no computer is picked. */
+    /* What the card says of the unit topped at top, or its empty lines when no unit is picked. */
     private List<CardLine> cardLines(final int top) {
         if (top < 0) {
             final int text = JsTechTheme.text();
@@ -367,6 +586,21 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                     new CardLine(ServerRackTexts.CARD_BOOT, "--", text),
                     new CardLine(ServerRackTexts.CARD_SYSTEM, "--", text),
                     new CardLine(ServerRackTexts.CARD_NETWORK, "--", text));
+        }
+        final RackUnitItem.Kind kind = RackUnitItem.kindOf(menu.serverInBay(top));
+        if (kind != null) {
+            return switch (kind) {
+                case RACK_UPS -> upsLines();
+                case UPS_BATTERY -> expansionLines();
+                case PDU -> pduLines();
+                case DRIVE_SHELF -> shelfLines(top);
+                case COOLING_UNIT, VENT_PANEL -> coolingLines(top);
+                case TAPE_LIBRARY -> tapeLines(top);
+                default -> List.of();
+            };
+        }
+        if (menu.poolFigure(top, ServerRackBlockEntity.POOL_MINERS) > 0) {
+            return poolLines(top);
         }
         final UnitState state = stateOf(top);
         final int disk = menu.bootDisk(top);
@@ -381,7 +615,220 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                 new CardLine(ServerRackTexts.CARD_NETWORK, linked ? GameText.resolve(ServerRackTexts.NETWORK_LINKED)
                         : "--", linked ? JsTechTheme.accent() : JsTechTheme.dim()),
                 raidLine(top),
-                kvmLine(top));
+                // A hot cabinet's temperature is what its machines most need said: it takes the KVM's line.
+                menu.temperature() >= ThermalModel.FULL_UP_TO ? tempLine() : kvmLine(top));
+    }
+
+    /* A server running the Mining Pool: the service, its miners, its hashrate, its fee, its blocks and the last one. */
+    private List<CardLine> poolLines(final int top) {
+        final int last = menu.poolFigure(top, ServerRackBlockEntity.POOL_LAST_MINUTES);
+        return List.of(
+                new CardLine(ServerRackTexts.CARD_SERVICE, GameText.resolve(ServerRackTexts.MINING_POOL),
+                        JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_MINERS, String.valueOf(menu.poolFigure(top,
+                        ServerRackBlockEntity.POOL_MINERS) - 1), JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_HASHRATE, TeracoinHashrate.format(menu.poolFigure(top,
+                        ServerRackBlockEntity.POOL_HASHRATE)), JsTechTheme.green()),
+                new CardLine(ServerRackTexts.CARD_FEE, MinerConsole.percent(menu.poolFigure(top,
+                        ServerRackBlockEntity.POOL_FEE)), JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_BLOCKS, String.valueOf(menu.poolFigure(top,
+                        ServerRackBlockEntity.POOL_BLOCKS)), JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_LAST, last == 0 ? "--"
+                        : GameText.resolve(ServerRackTexts.MINUTES_AGO.with(last - 1)), JsTechTheme.amber()));
+    }
+
+    /*
+     * A Cooling Unit or a Vent Panel: what it adds to the budget, the cabinet's budget against what its machines make,
+     * its one temperature, and the share of their clock that leaves its machines
+     * (computers/docs/design/temperature.md).
+     */
+    private List<CardLine> coolingLines(final int top) {
+        final int throttle = menu.throttlePercent();
+        final int load = menu.thermalLoadWatts();
+        final int budget = menu.thermalBudgetWatts();
+        return List.of(
+                new CardLine(ServerRackTexts.CARD_ADDS, GameText.resolve(ServerRackTexts.ADDS_WATTS.with(
+                        JsTechTheme.fmt(RackUnitItem.coolingWattsOf(menu.serverInBay(top))))), JsTechTheme.green()),
+                new CardLine(ServerRackTexts.CARD_BUDGET, watts(budget), JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_LOAD, watts(load), load > budget ? JsTechTheme.amber()
+                        : JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_TEMP, GameText.resolve(ServerRackTexts.DEGREES.with(
+                        menu.temperature())), tempColour(menu.temperature())),
+                new CardLine(ServerRackTexts.CARD_MACHINES, GameText.resolve(ServerRackTexts.MACHINES_AT.with(
+                        throttle)), throttle < 100 ? JsTechTheme.amber() : JsTechTheme.text()));
+    }
+
+    /* The cabinet's temperature on a server's card, and the share of its clock it leaves while it throttles. */
+    private CardLine tempLine() {
+        final int throttle = menu.throttlePercent();
+        return new CardLine(ServerRackTexts.CARD_TEMP, GameText.resolve(throttle < 100
+                ? ServerRackTexts.DEGREES_AT.with(menu.temperature(), throttle)
+                : ServerRackTexts.DEGREES.with(menu.temperature())), tempColour(menu.temperature()));
+    }
+
+    /* The colour of a temperature: green up to 80 °C, amber to 90, red from there. */
+    private static int tempColour(final int celsius) {
+        return celsius >= ThermalModel.THROTTLE_AT ? JsTechTheme.red()
+                : celsius >= ThermalModel.FULL_UP_TO ? JsTechTheme.amber() : JsTechTheme.green();
+    }
+
+    /* The Rack UPS: where the power comes from, its charge, what it holds, the load, how long it lasts, its end. */
+    private List<CardLine> upsLines() {
+        final UpsReading ups = menu.upsReading();
+        final UpsRating rating = menu.upsRating();
+        final int colour = upsColour(ups);
+        final TextKey state = switch (ups.mode()) {
+            case ON_BATTERY -> ServerRackTexts.UPS_ON_BATTERY;
+            case BYPASS -> ServerRackTexts.UPS_BYPASS;
+            default -> ServerRackTexts.UPS_ON_LINE;
+        };
+        final int load = menu.drawnWatts();
+        return List.of(
+                new CardLine(ServerRackTexts.CARD_STATE, ups.present() ? GameText.resolve(state) : "--", colour),
+                new CardLine(ServerRackTexts.CARD_CHARGE, GameText.resolve(ServerRackTexts.PERCENT.with(ups.percent())),
+                        colour),
+                new CardLine(ServerRackTexts.CARD_HOLDS, rating == null ? "--"
+                        : GameText.resolve(JsEnergy.ENERGY.amount(rating.batteryJoules())), JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_LOAD, watts(load), JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_LASTS, load <= 0 ? "--"
+                        : GameText.resolve(ServerRackTexts.MINUTES.with(ups.minutesLeft())), JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_SHUTDOWN, GameText.resolve(ServerRackTexts.SHUTDOWN_AT),
+                        JsTechTheme.dim()));
+    }
+
+    /* A UPS Battery Expansion: what it adds, the Rack UPS it adds to, and that UPS's charge. */
+    private List<CardLine> expansionLines() {
+        final UpsReading ups = menu.upsReading();
+        final int upsRow = firstOf(RackUnitItem.Kind.RACK_UPS);
+        return List.of(
+                new CardLine(ServerRackTexts.CARD_ADDS, GameText.resolve(JsEnergy.ENERGY.amount(
+                        UpsRating.EXPANSION_JOULES)), JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_UPS, upsRow < 0 ? GameText.resolve(ServerRackTexts.NONE)
+                        : GameText.resolve(ServerRackTexts.UNIT.with(upsRow + 1)),
+                        upsRow < 0 ? JsTechTheme.amber() : JsTechTheme.accent()),
+                new CardLine(ServerRackTexts.CARD_CHARGE, ups.present()
+                        ? GameText.resolve(ServerRackTexts.PERCENT.with(ups.percent())) : "--", upsColour(ups)));
+    }
+
+    /*
+     * The PDU: the rack's whole draw, then what each unit draws (the UPS by whether it charges), as many as the card
+     * holds, and who switches the bays.
+     */
+    private List<CardLine> pduLines() {
+        final List<CardLine> units = new ArrayList<>();
+        final int upsRow = firstOf(RackUnitItem.Kind.RACK_UPS);
+        if (upsRow >= 0) {
+            final UpsReading ups = menu.upsReading();
+            final TextKey charging = ups.onBattery() ? ServerRackTexts.UPS_DRAINING
+                    : ups.permille() >= 1_000 ? ServerRackTexts.UPS_CHARGED : ServerRackTexts.UPS_CHARGING;
+            units.add(new CardLine(ServerRackTexts.UNIT_NAMED.with(upsRow + 1, ServerRackTexts.CARD_UPS.text()),
+                    GameText.resolve(charging), upsColour(ups)));
+        }
+        for (int row = 0; row < ROWS; row++) {
+            if (isComputer(row)) {
+                final boolean on = menu.bayPowerOn(row);
+                units.add(new CardLine(ServerRackTexts.UNIT_NAMED.with(row + 1, unitName(row)),
+                        on ? watts(menu.bayWatts(row)) : GameText.resolve(ServerRackTexts.OFF),
+                        on ? JsTechTheme.text() : JsTechTheme.dim()));
+            }
+        }
+        final List<CardLine> lines = new ArrayList<>();
+        lines.add(new CardLine(ServerRackTexts.CARD_TOTAL, watts(menu.drawnWatts()), JsTechTheme.text()));
+        final int room = ServerRackLayout.CARD_LINES - 2;
+        if (units.size() <= room) {
+            lines.addAll(units);
+        } else {
+            lines.addAll(units.subList(0, room - 1));
+            lines.add(new CardLine(ServerRackTexts.MORE_UNITS.with(units.size() - room + 1), "", JsTechTheme.dim()));
+        }
+        lines.add(new CardLine(ServerRackTexts.CARD_POWER, GameText.resolve(ServerRackTexts.IQL_JOBS),
+                JsTechTheme.accent()));
+        return lines;
+    }
+
+    /*
+     * A drive shelf: the server it extends, or nothing; that server's bays and its own; the drives in its own; and the
+     * array they join.
+     */
+    private List<CardLine> shelfLines(final int top) {
+        final int server = menu.extendedBy(top);
+        final int bays = menu.unitHeightAt(top) * RackLayout.SLOTS_PER_U;
+        final String drives = GameText.resolve(ServerRackTexts.OF_TOTAL.with(menu.drivesIn(top), bays));
+        if (server < 0) {
+            return List.of(new CardLine(ServerRackTexts.CARD_EXTENDS, GameText.resolve(ServerRackTexts.NOTHING),
+                            JsTechTheme.amber()),
+                    new CardLine(ServerRackTexts.CARD_BAYS, String.valueOf(bays), JsTechTheme.text()),
+                    new CardLine(ServerRackTexts.CARD_DRIVES, drives, JsTechTheme.text()));
+        }
+        final RackChassis chassis = ServerItem.chassisOf(menu.serverInBay(server));
+        final int own = chassis == null ? 0 : chassis.driveSlots();
+        final boolean array = menu.raidLabel(server) != null;
+        return List.of(
+                new CardLine(ServerRackTexts.CARD_EXTENDS, GameText.resolve(ServerRackTexts.UNIT_NAMED.with(server + 1,
+                        unitName(server))), JsTechTheme.accent()),
+                new CardLine(ServerRackTexts.CARD_BAYS, GameText.resolve(ServerRackTexts.BAYS_PLUS.with(own, bays)),
+                        JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_DRIVES, drives, JsTechTheme.text()),
+                new CardLine(ServerRackTexts.CARD_ARRAY, GameText.resolve(array
+                        ? ServerRackTexts.WITH_UNIT.with(server + 1) : ServerRackTexts.NONE.text()),
+                        array ? JsTechTheme.text() : JsTechTheme.dim()));
+    }
+
+    /*
+     * A Tape Library: its tapes against its slots, what they hold and what is written on them, how many backups, what
+     * its drive is doing, and how many of the network's items the latest backup on them keeps.
+     */
+    private List<CardLine> tapeLines(final int top) {
+        final List<ItemStack> slots = menu.tapesIn(top);
+        int tapes = 0;
+        long holdsMb = 0L;
+        long usedMb = 0L;
+        int backups = 0;
+        TapeContents.Spot latest = null;
+        for (final ItemStack stack : slots) {
+            final TapeFormat format = TapeItem.formatOf(stack);
+            if (format == null) {
+                continue;
+            }
+            final TapeContents contents = TapeItem.contents(stack);
+            tapes++;
+            holdsMb += format.capacityMb();
+            usedMb += contents.used() * EraStorage.mbPerItem(format.era());
+            backups += contents.spots().size();
+            for (final TapeContents.Spot spot : contents.spots()) {
+                if (spot.items() > 0L && (latest == null || spot.madeAt() > latest.madeAt())) {
+                    latest = spot;
+                }
+            }
+        }
+        final TapeDrive.State drive = menu.tapeDrive(top);
+        final int text = JsTechTheme.text();
+        return List.of(
+                new CardLine(ServerRackTexts.CARD_TAPES, GameText.resolve(ServerRackTexts.OF_TOTAL.with(tapes,
+                        slots.size())), text),
+                new CardLine(ServerRackTexts.CARD_HOLDS, tapes == 0 ? "--" : DiskSpec.sizeLabel(holdsMb), text),
+                new CardLine(ServerRackTexts.CARD_USED, tapes == 0 ? "--" : DiskSpec.sizeLabel(usedMb), text),
+                new CardLine(ServerRackTexts.CARD_BACKUPS, String.valueOf(backups), text),
+                new CardLine(ServerRackTexts.CARD_DRIVE, GameText.resolve(ServerRackTexts.driveWord(drive)),
+                        driveColour(drive)),
+                new CardLine(ServerRackTexts.CARD_ITEMS, latest == null ? "--"
+                        : String.format(Locale.ROOT, "%,d", latest.items()),
+                        latest == null ? JsTechTheme.dim() : text));
+    }
+
+    /* The top row of the first unit of {@code kind} in the rack, or -1 when it has none. */
+    private int firstOf(final RackUnitItem.Kind kind) {
+        for (int row = 0; row < ROWS; row++) {
+            if (RackUnitItem.is(menu.serverInBay(row), kind)) {
+                return row;
+            }
+        }
+        return -1;
+    }
+
+    /* Watts as the card writes them, grouped: "1,240 W". */
+    private static String watts(final int watts) {
+        return GameText.resolve(ServerRackTexts.WATTS.with(UnitFormatter.forCurrentLocale().decimal(watts)));
     }
 
     /* The array: rebuilding with its progress, its level and health, or none. */
@@ -426,6 +873,10 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         if (!menu.bayPowerOn(top)) {
             return new UnitState(ServerRackTexts.OFF, JsTechTheme.dim(), JsTechTheme.amber());
         }
+        // A cabinet that holds its machines at 90 °C slows each of them: the server says so first.
+        if (menu.temperature() >= ThermalModel.THROTTLE_AT && menu.throttlePercent() < 100) {
+            return new UnitState(ServerRackTexts.THROTTLED_STATE, JsTechTheme.amber(), JsTechTheme.amber());
+        }
         return menu.networkLinked() ? new UnitState(ServerRackTexts.ONLINE, JsTechTheme.green(), JsTechTheme.green())
                 : new UnitState(ServerRackTexts.READY, JsTechTheme.amber(), JsTechTheme.amber());
     }
@@ -469,6 +920,16 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
             }
             return;
         }
+        // A drive shelf with no server right above it says so, and where it has to go.
+        final int hoveredRow = rowAt(relX, relY);
+        final int hoveredTop = hoveredRow < 0 ? -1 : menu.unitTopOf(hoveredRow);
+        if (hoveredTop >= 0 && RackUnitItem.is(menu.serverInBay(hoveredTop), RackUnitItem.Kind.DRIVE_SHELF)
+                && menu.extendedBy(hoveredTop) < 0) {
+            g.renderComponentTooltip(font, List.of(
+                    GameText.component(ServerRackTexts.SHELF_ALONE).withStyle(ChatFormatting.GOLD),
+                    GameText.component(ServerRackTexts.SHELF_MOUNT)), mouseX, mouseY);
+            return;
+        }
         // An empty bay explains itself: what goes in it, and whether it belongs to an array.
         final int index = hoveredSlot == null ? -1 : frontIndex(hoveredSlot);
         if (index >= 0) {
@@ -478,6 +939,8 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                 final Text raid = top < 0 ? null : menu.raidLabel(top);
                 g.renderTooltip(font, GameText.component(raid != null ? ServerRackTexts.ARRAY_MEMBER.with(raid)
                         : ServerRackTexts.DRIVE_BAY.text()), mouseX, mouseY);
+            } else if (role == RackLayout.SlotRole.TAPE) {
+                g.renderTooltip(font, GameText.component(ServerRackTexts.TAPE_SLOT), mouseX, mouseY);
             }
             return;
         }
@@ -505,18 +968,40 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
         g.renderComponentTooltip(font, lines, mouseX, mouseY);
     }
 
-    /* The selected computer, or the topmost one when the selection holds none any more; -1 when the rack has none. */
+    /*
+     * The selected unit, or, when the selection holds none any more, the topmost computer, else the topmost unit the
+     * card describes; -1 when the rack has none.
+     */
     private int selectedUnit() {
-        if (isComputer(selected)) {
+        if (selectable(selected)) {
             return selected;
         }
+        int first = -1;
         for (int row = 0; row < ROWS; row++) {
             if (isComputer(row)) {
                 selected = row;
                 return row;
             }
+            if (first < 0 && selectable(row)) {
+                first = row;
+            }
         }
-        return -1;
+        if (first >= 0) {
+            selected = first;
+        }
+        return first;
+    }
+
+    /* Whether the card describes the unit topped at row: a computer, or the rack's power, storage and cooling. */
+    private boolean selectable(final int row) {
+        if (isComputer(row)) {
+            return true;
+        }
+        final RackUnitItem.Kind kind = row < 0 || row >= ROWS ? null : RackUnitItem.kindOf(menu.serverInBay(row));
+        return kind == RackUnitItem.Kind.RACK_UPS || kind == RackUnitItem.Kind.UPS_BATTERY
+                || kind == RackUnitItem.Kind.PDU || kind == RackUnitItem.Kind.DRIVE_SHELF
+                || kind == RackUnitItem.Kind.COOLING_UNIT || kind == RackUnitItem.Kind.VENT_PANEL
+                || kind == RackUnitItem.Kind.TAPE_LIBRARY;
     }
 
     /* Whether a computer is mounted with its top at row. */
@@ -553,29 +1038,21 @@ public class ServerRackScreen extends AbstractComputerScreen<ServerRackMenu> {
                            int vintageFace, int legacyFace, int transitionFace, int standardFace, int advancedFace,
                            int sheen) {
 
-        int metal(final HardwareEra era) {
-            return switch (era) {
-                case VINTAGE -> vintageMetal;
-                case LEGACY -> legacyMetal;
-                case TRANSITION -> transitionMetal;
-                case ADVANCED, EXA, SINGULARITY -> advancedMetal;
-                default -> standardMetal;
-            };
+        int metal(final Era era) {
+            return HardwareEra.pick(era, vintageMetal, legacyMetal, transitionMetal, standardMetal, advancedMetal);
         }
 
-        int face(final HardwareEra era) {
-            return switch (era) {
-                case VINTAGE -> vintageFace;
-                case LEGACY -> legacyFace;
-                case TRANSITION -> transitionFace;
-                case ADVANCED, EXA, SINGULARITY -> advancedFace;
-                default -> standardFace;
-            };
+        int face(final Era era) {
+            return HardwareEra.pick(era, vintageFace, legacyFace, transitionFace, standardFace, advancedFace);
         }
     }
 
     /** One line of the card: its label, and its value in its colour. */
-    private record CardLine(TextKey label, String value, int colour) {
+    private record CardLine(Text label, String value, int colour) {
+
+        CardLine(final TextKey label, final String value, final int colour) {
+            this(label.text(), value, colour);
+        }
     }
 
     /** A computer's state: its word on the card and that word's colour, and its power lamp's colour. */

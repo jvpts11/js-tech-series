@@ -37,6 +37,25 @@ final class VirtualStudioTexts {
 
     // The Start Window.
     static final TextKey OPEN_RECENT = TextKey.of("jsc.virtual_studio.open_recent", "Open recent");
+    static final TextKey EMPTY_HAS_NO_OUTPUT = TextKey.of("jsc.virtual_studio.empty_has_no_output",
+            "%s has no output: an Empty Project builds a library of its sources.");
+    static final TextKey NOTHING_TO_START = TextKey.of("jsc.virtual_studio.nothing_to_start",
+            "Start: nothing to start. Set Kind to Console App in Properties.");
+    static final TextKey NOTHING_TO_START_STATUS = TextKey.of("jsc.virtual_studio.nothing_to_start.status",
+            "Nothing to start");
+    static final TextKey EMPTY_BAR = TextKey.of("jsc.virtual_studio.empty_bar",
+            "%s is an Empty Project: it builds nothing to start.");
+    static final TextKey EMPTY_BAR_ASK = TextKey.of("jsc.virtual_studio.empty_bar.ask",
+            "It has a Main now. Make it a Console App?");
+    static final TextKey MAKE_CONSOLE_APP = TextKey.of("jsc.virtual_studio.make_console_app",
+            "Make it a Console App");
+    static final TextKey PACKAGE_WRAPS_NOTHING = TextKey.of("jsc.virtual_studio.package_wraps_nothing",
+            "%s wraps no project: add a reference to the projects it packages.");
+    static final TextKey PACKAGING = TextKey.of("jsc.virtual_studio.packaging", "Packaging %s for %s at the terminal");
+    static final TextKey TODAY = TextKey.of("jsc.virtual_studio.recent.today", "Today");
+    static final TextKey YESTERDAY = TextKey.of("jsc.virtual_studio.recent.yesterday", "Yesterday");
+    static final TextKey THIS_WEEK = TextKey.of("jsc.virtual_studio.recent.this_week", "Earlier this week");
+    static final TextKey OLDER = TextKey.of("jsc.virtual_studio.recent.older", "Older");
     static final TextKey GET_STARTED = TextKey.of("jsc.virtual_studio.get_started", "Get started");
     static final TextKey OPEN_SOLUTION_CARD =
             TextKey.of("jsc.virtual_studio.open_solution_card", "Open a project or solution");
@@ -77,6 +96,8 @@ final class VirtualStudioTexts {
     static final TextKey ONE_WORD =
             TextKey.of("jsc.virtual_studio.one_word",
                     "A project name is one word of letters, digits and underscores, not starting with a digit");
+    static final TextKey ALREADY_THERE = TextKey.of("jsc.virtual_studio.already_there",
+            "%s is already there: pick another name or place, and nothing is written over");
     static final TextKey PROJECT_LOCATION = TextKey.of("jsc.virtual_studio.project_location", "Project Location");
 
     // The project's properties, and the options.

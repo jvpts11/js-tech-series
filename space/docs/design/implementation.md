@@ -4,8 +4,29 @@ The settings, the files and the numbers of J's Space. Every number here is an es
 
 ## What exists today
 
-Nothing of J's Space exists yet. J's Core's settings screen shows every setting of every mod of the series, with its
-range, its default, a comment and its unit.
+J's Space's server settings are built, in `jsspace-server.toml` beside the world. None of them turns a part of the mod
+off. J's Core's settings screen shows every setting of every mod of the series, with its range, its default, a comment
+and its unit, in English and Brazilian Portuguese.
+
+Fourteen consequences are on unless a server turns them off, and each says what happens instead:
+
+- Launch: launch damage to a pad with no flame trench and no deluge; no launch in a thunderstorm.
+- Rockets: falling stages that leave craters.
+- Rocket failures: too heavy to lift, burning up on re-entry, crash landings, worn stages that fail, damaged tanks that
+  explode.
+- Travel: cruise events.
+- Worlds: dust on Mars; the first team to find a hidden world naming it.
+- Life support: flames that need air.
+- Orbit: debris from a destroyed satellite; the Laser Satellite as a weapon.
+
+Three rules start off: fast travel, which skips the cruise; "Landing needs the essentials", which asks a team to know a
+world's atmosphere, temperature, radiation, gravity and relief before a crew lands, and stays off while nothing in the
+game teaches a team those; and J's Industrial's chains as the only path for what both mods make.
+
+The Rocket Hangar has one size and no setting for it. Every setting is read by the part of the game it governs, as that
+part is built.
+
+The rest of the numbers on this page are not in the game yet.
 
 ## To build
 
@@ -22,7 +43,7 @@ J's Space has no switches that turn parts of the mod off. Its settings are **con
 | Rocket failures | on, one per kind | a rocket that can't lift, burns up, crashes, wears out unrepaired or explodes |
 | Cruise events | on | solar storms, micrometeoroids and failures on the way |
 | Fast travel | **off** | skips the cruise of rockets and starships |
-| Landing needs the essentials | on | a crew can't land until a world's atmosphere, temperature, radiation, gravity and relief are known |
+| Landing needs the essentials | **off** | a crew can't land until a world's atmosphere, temperature, radiation, gravity and relief are known; off by default until exploration teaches a team those |
 | Dust on Mars | on | dust on solar panels and global dust storms |
 | Debris | on | destroyed satellites leave debris in orbit, which strikes and multiplies |
 | Laser Satellite as a weapon | on | off for servers without PvP |
@@ -52,7 +73,7 @@ Aerobraking saves much of the delta-v of arriving where there is air.
 | What | Value |
 | --- | --- |
 | A year of the Earth | 7 Overworld days |
-| An astronomical unit in a system's space | about 10,000 blocks |
+| An astronomical unit in a system's space | about 30,000 blocks |
 | An orbit in low orbit | a little over a minute |
 | The climb to space | depends on the rocket; about a minute for an ordinary one |
 | Small starship reach | about 10 light-years |

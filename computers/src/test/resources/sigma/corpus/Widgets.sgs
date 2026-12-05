@@ -62,6 +62,11 @@ class WidgetsCorpus {
         table.AddRow("a", "b");
         table.AddRow("a", "b", "c");
         table.AddRow("a", "b", "c", "d");
+        table.AddItemRow("minecraft:iron_ingot", "Iron");
+        table.AddItemRow("minecraft:iron_ingot", "Iron", "64");
+        table.AddItemRow("minecraft:iron_ingot", "Iron", "64", "ok");
+        ToolBar tools = new ToolBar();
+        tools.Add("new", "New");
         table.Selected = 1;
         table.OnSelect += Heard;
         string cell = table.Cell(1, 1);

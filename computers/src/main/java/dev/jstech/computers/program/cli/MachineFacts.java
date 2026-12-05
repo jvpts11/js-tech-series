@@ -32,6 +32,8 @@ final class MachineFacts {
     private static final int FILE_W = 24;
     private static final int STATE_W = 10;
     private static final int MEM_W = 10;
+    /** The least a column of names keeps on a narrow glass: enough to tell two of them apart. */
+    private static final int NARROWEST = 8;
 
     private static final TextKey NO_TASKS = TextKey.of("jsc.cli.facts.no_tasks", "No tasks are running.");
     private static final TextKey NO_PROCESSES = TextKey.of("jsc.cli.facts.no_processes", "no processes");
@@ -61,9 +63,12 @@ final class MachineFacts {
 
     /** The processes a machine is running, with what each is holding. */
     static void printProcesses(final CliContext ctx, final ShellFamily family) {
-        // A Unix lists what the system runs of its own first, its init and its services, then the programs.
+        /*
+         * A Unix lists what the system runs of its own first, its init and its services, then the programs; Frames
+         * lists its System process and its services the same way. MC-DOS runs nothing of its own to list.
+         */
         final List<ICliComputer.SigmaProcess> running = new ArrayList<>();
-        if (family == ShellFamily.POSIX) {
+        if (family != ShellFamily.NET) {
             running.addAll(ctx.computer().systemProcesses());
         }
         running.addAll(ctx.computer().sigmaProcesses());
@@ -80,9 +85,13 @@ final class MachineFacts {
          * runs it, and then the file is the only thing telling two of them apart. The heads are laid out once they
          * are in the reader's language, so a longer word still leaves the next column where it was.
          */
+        // A narrow glass takes its room from the file's column first and then the name's.
+        final int over = Math.max(0, PID_W + NAME_W + FILE_W + STATE_W + MEM_W - ctx.out().width());
+        final int fileW = Math.max(NARROWEST, FILE_W - over);
+        final int nameW = Math.max(NARROWEST, NAME_W - (over - (FILE_W - fileW)));
         final int nameAt = PID_W;
-        final int fileAt = nameAt + NAME_W;
-        final int stateAt = fileAt + FILE_W;
+        final int fileAt = nameAt + nameW;
+        final int stateAt = fileAt + fileW;
         final int end = stateAt + STATE_W + MEM_W;
         ctx.out().line(CliLine.of(new CliSpan(PID.text(), CliStyle.HEADER), CliSpan.pad(nameAt),
                 new CliSpan(NAME.text(), CliStyle.HEADER), CliSpan.pad(fileAt),
@@ -92,7 +101,7 @@ final class MachineFacts {
                 new CliSpan(MEM.text(), CliStyle.HEADER)));
         for (final ICliComputer.SigmaProcess one : running) {
             ctx.out().line(CliText.pad(String.valueOf(one.id()), PID_W)
-                    + CliText.pad(one.name(), NAME_W) + CliText.pad(one.file(), FILE_W)
+                    + CliText.pad(one.name(), nameW) + CliText.pad(one.file(), fileW)
                     + CliText.pad(one.state(), STATE_W)
                     + CliText.padLeft(RamLedger.heldLabel(one.heldBytes()), MEM_W));
         }
@@ -109,8 +118,12 @@ final class MachineFacts {
             });
             return;
         }
-        final ICliComputer.OpResult result = ctx.computer().stopSigma(id);
-        ctx.out().styled(result.message(), result.ok() ? CliStyle.OK : CliStyle.ERROR);
+        // On Frames the system's own processes answer to taskkill as well: ending its System process brings it down.
+        final ICliComputer.OpResult result = family == ShellFamily.DOS
+                ? ctx.computer().signal(id, Signals.TERM, "taskkill /pid " + id) : ctx.computer().stopSigma(id);
+        if (!result.message().english().isEmpty()) {
+            ctx.out().styled(result.message(), result.ok() ? CliStyle.OK : CliStyle.ERROR);
+        }
     }
 
     /**
@@ -131,7 +144,7 @@ final class MachineFacts {
 
     /** Where a command lives, which for a machine like this is which package put it there. */
     static void whereIs(final CliContext ctx, final String name, final ShellFamily family) {
-        final ICliCommand found = ctx.shell().find(name);
+        final ICliCommand found = ctx.shell().find(name, ctx.computer());
         if (found == null || !found.available(ctx.computer())) {
             ctx.out().error(switch (family) {
                 case DOS -> NOT_FOUND_DOS.with(name);

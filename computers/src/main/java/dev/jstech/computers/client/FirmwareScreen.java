@@ -52,6 +52,10 @@ import static dev.jstech.computers.client.FirmwareScreenTexts.LABEL_ISA;
 import static dev.jstech.computers.client.FirmwareScreenTexts.LABEL_MEMBER_DRIVES;
 import static dev.jstech.computers.client.FirmwareScreenTexts.LABEL_MEMORY;
 import static dev.jstech.computers.client.FirmwareScreenTexts.LABEL_MONITORS;
+import static dev.jstech.computers.client.FirmwareScreenTexts.LABEL_POWER_SUPPLY;
+import static dev.jstech.computers.client.FirmwareScreenTexts.LABEL_CPU_TEMPERATURE;
+import static dev.jstech.computers.client.FirmwareScreenTexts.CPU_TEMPERATURE;
+import static dev.jstech.computers.client.FirmwareScreenTexts.CPU_TEMPERATURE_FANS;
 import static dev.jstech.computers.client.FirmwareScreenTexts.LABEL_PROCESSOR;
 import static dev.jstech.computers.client.FirmwareScreenTexts.LABEL_VIDEO;
 import static dev.jstech.computers.client.FirmwareScreenTexts.MONITORS_PORTS;
@@ -59,6 +63,7 @@ import static dev.jstech.computers.client.FirmwareScreenTexts.MORE;
 import static dev.jstech.computers.client.FirmwareScreenTexts.MOUNT_CONTROLLER;
 import static dev.jstech.computers.client.FirmwareScreenTexts.NEEDS_DRIVES;
 import static dev.jstech.computers.client.FirmwareScreenTexts.NEEDS_HARDWARE;
+import static dev.jstech.computers.client.FirmwareScreenTexts.NET_HELP;
 import static dev.jstech.computers.client.FirmwareScreenTexts.NONE;
 import static dev.jstech.computers.client.FirmwareScreenTexts.NONE_INDEPENDENT;
 import static dev.jstech.computers.client.FirmwareScreenTexts.NO_BOOTABLE;
@@ -72,9 +77,14 @@ import static dev.jstech.computers.client.FirmwareScreenTexts.PAGE_BOOT_NAME;
 import static dev.jstech.computers.client.FirmwareScreenTexts.PAGE_BOOT_ORDER;
 import static dev.jstech.computers.client.FirmwareScreenTexts.PAGE_HARDWARE_NAME;
 import static dev.jstech.computers.client.FirmwareScreenTexts.PAGE_STORAGE_NAME;
+import static dev.jstech.computers.client.FirmwareScreenTexts.PSU_LINE;
+import static dev.jstech.computers.client.FirmwareScreenTexts.PSU_LINE_DEGRADED;
+import static dev.jstech.computers.client.FirmwareScreenTexts.PSU_LINE_NAMED;
+import static dev.jstech.computers.client.FirmwareScreenTexts.PSU_WORN;
 import static dev.jstech.computers.client.FirmwareScreenTexts.RAID0_STRENGTH;
 import static dev.jstech.computers.client.FirmwareScreenTexts.RAID1_STRENGTH;
 import static dev.jstech.computers.client.FirmwareScreenTexts.RAID5_STRENGTH;
+import static dev.jstech.computers.client.FirmwareScreenTexts.RAID_ARMED;
 import static dev.jstech.computers.client.FirmwareScreenTexts.RAID_CONTROLLER;
 import static dev.jstech.computers.client.FirmwareScreenTexts.RAM_SLOTS;
 import static dev.jstech.computers.client.FirmwareScreenTexts.SCANNING_DEVICES;
@@ -90,12 +100,17 @@ import static dev.jstech.computers.client.FirmwareScreenTexts.WHERE_BUT;
 import static dev.jstech.computers.client.FirmwareScreenTexts.of;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.FirmwareLayout;
+import dev.jstech.computers.hardware.PsuCondition;
+import dev.jstech.computers.hardware.PsuSpec;
+import dev.jstech.computers.hardware.PsuTexts;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.operation.payload.FirmwareActionPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.RequestFirmwareStatePayload;
+import dev.jstech.computers.operation.payload.firmware.NetBootPayloads;
 import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.InstallMode;
@@ -103,13 +118,15 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.rack.RaidMode;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -149,10 +166,10 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
      */
     private static final Palette<Cli> CLI = Palettes.declare(JsComputers.MODID, "firmware/cli",
             new Cli(0xFF121212, 0xFFD1D1D1, 0xFFFFFFFF, 0xFF7C7C7C));
-    private static final Palette<Bios> BIOS = Palettes.declare(JsComputers.MODID, "firmware/bios",
+    static final Palette<Bios> BIOS = Palettes.declare(JsComputers.MODID, "firmware/bios",
             new Bios(0xFF0000A8, 0xFFB9B9B9, 0xFF6FB7FF, 0xFFFFFFFF, 0xFF39D6C4, 0xFFFFE14D, 0xFFB9C4D6,
                     0xFFD9D9D9));
-    private static final Palette<Uefi> UEFI = Palettes.declare(JsComputers.MODID, "firmware/uefi",
+    static final Palette<Uefi> UEFI = Palettes.declare(JsComputers.MODID, "firmware/uefi",
             new Uefi(0xFF1E2030, 0xFF11131F, 0xFF2A2D3E, 0xFF3A4060, 0xFFE6ECF6, 0xFFA8B2C6, 0xFF5FA8D3,
                     0xFFF0B23A, 0xFF5FE07A, 0xFF8090A8, 0xFF23405A, 0xFF0B1018));
     /** The storage controller's page, whatever look it is in: a degraded array, and the mode in force. */
@@ -167,6 +184,8 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
 
     /** The array mode highlighted on the storage page, and where its rows were drawn. */
     private RaidMode storageSel = RaidMode.NONE;
+    /* Whether Enter was pressed once on a change to a working array, which a second press applies. */
+    private boolean raidArmed;
     private int storageRowY;
     private int storageRowH = 10;
     private static final TextKey[] PAGES = {PAGE_BOOT_NAME, PAGE_BOOT_ORDER, PAGE_HARDWARE_NAME, PAGE_STORAGE_NAME};
@@ -208,6 +227,9 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
     // A refusal shown in the footer for a few seconds, where every firmware look draws its key hints.
     private String notice = "";
     private long noticeUntil;
+    /* The Mirror's menu once the network has been asked and answered, over the boot page; null when not open. */
+    @Nullable
+    private NetBootMenu network;
 
     public FirmwareScreen(final MonitorSessionMenu session, final Inventory inventory, final Component title) {
         super(session, inventory, title);
@@ -286,14 +308,42 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
     /** Routes the server's boot-entry state to the open firmware screen. */
     public static void accept(final FirmwareStatePayload payload) {
         if (active != null && active.computerPos.equals(payload.hostPos())) {
+            final boolean first = active.state == null;
             active.state = payload;
+            if (first) {
+                active.storageSel = active.currentRaid();
+            }
             active.selected = Math.max(0, Math.min(active.selected, Math.max(0, active.rows().size() - 1)));
+        }
+    }
+
+    /**
+     * Routes the Mirror's answer to the open setup: its menu when one answered, and the reason in the footer when
+     * none did or a choice was refused.
+     */
+    public static void acceptNetwork(final NetBootPayloads.Menu menu) {
+        final FirmwareScreen screen = active;
+        if (screen == null || !screen.computerPos.equals(menu.host())) {
+            return;
+        }
+        if (!menu.refusal().isEmpty()) {
+            screen.notice(menu.refusal());
+        }
+        if (!menu.answered()) {
+            screen.network = null;
+        } else if (screen.network != null) {
+            screen.network.update(menu);
+        } else if (menu.refusal().isEmpty()) {
+            screen.network = new NetBootMenu(screen.kind == FirmwareKind.BLUE_BIOS, menu);
         }
     }
 
     // Model
 
-    /** The entries shown on the current page: all of them on Boot, only disks on Boot Order. */
+    /**
+     * The entries shown on the current page: all of them on Boot, with the network's last when the machine boots from
+     * it, and only disks on Boot Order.
+     */
     private List<FirmwareStatePayload.Entry> rows() {
         if (state == null) {
             return List.of();
@@ -306,6 +356,11 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
                 }
             }
             return disks;
+        }
+        if (page == PAGE_BOOT && state.network() != null) {
+            final List<FirmwareStatePayload.Entry> all = new ArrayList<>(state.entries());
+            all.add(state.network());
+            return all;
         }
         return state.entries();
     }
@@ -333,11 +388,20 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
     private void activateSelected() {
         // On the storage page Enter applies the highlighted array mode; there are no boot entries there.
         if (page == PAGE_STORAGE) {
-            if (state != null && state.raid().present()
-                    && (storageSel == RaidMode.NONE || state.raid().drives() >= storageSel.minDrives())) {
-                send(FirmwareActionPayload.of(computerPos, monitorPos,
-                        FirmwareActionPayload.ACTION_RAID_MODE, storageSel.id(), -1));
+            final RaidMode now = currentRaid();
+            if (state == null || !state.raid().present() || storageSel == now
+                    || storageSel != RaidMode.NONE && state.raid().drives() < storageSel.minDrives()) {
+                raidArmed = false;
+                return;
             }
+            // A working array may lose what it holds when its mode changes: the first press arms it, as format does.
+            if (now != RaidMode.NONE && !raidArmed) {
+                raidArmed = true;
+                return;
+            }
+            raidArmed = false;
+            send(FirmwareActionPayload.of(computerPos, monitorPos,
+                    FirmwareActionPayload.ACTION_RAID_MODE, storageSel.id(), -1));
             return;
         }
         final FirmwareStatePayload.Entry e = selectedEntry();
@@ -351,7 +415,17 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
             }
             return;
         }
+        // The network: the firmware asks the Mirror first, and its menu comes up when it answers.
+        if (e.kind() == FirmwareStatePayload.KIND_NETWORK) {
+            send(new NetBootPayloads.Ask(computerPos, monitorPos));
+            return;
+        }
         if (!e.bootable()) {
+            // A medium the machine cannot start says why, as the install button says it for the same medium.
+            if (e.kind() == FirmwareStatePayload.KIND_MEDIA) {
+                notice(e.installMode() < 0 ? NO_INSTALLER_ON_MEDIUM.text()
+                        : NEEDS_HARDWARE.with(systemNameOf(e), e.note()));
+            }
             return;
         }
         /*
@@ -384,6 +458,10 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
      */
     private void install() {
         final FirmwareStatePayload.Entry e = selectedEntry();
+        if (e != null && e.kind() == FirmwareStatePayload.KIND_NETWORK) {
+            activateSelected();
+            return;
+        }
         if (e != null && e.kind() == FirmwareStatePayload.KIND_MEDIA && page == PAGE_BOOT) {
             if (!e.bootable()) {
                 /*
@@ -421,6 +499,24 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         noticeUntil = System.currentTimeMillis() + 5000L;
     }
 
+    /*
+     * Boots what the Mirror's menu has chosen: one of its systems, which the machine restarts into, or the local
+     * disk, which boots as the boot page's disk would.
+     */
+    private void chooseNetwork() {
+        final NetBootMenu menu = this.network;
+        if (menu == null) {
+            return;
+        }
+        if (menu.onLocalDisk()) {
+            this.network = null;
+            send(FirmwareActionPayload.of(computerPos, monitorPos, FirmwareActionPayload.ACTION_BOOT_DISK,
+                    state == null ? -1 : state.bootSlot(), -1));
+            return;
+        }
+        send(new NetBootPayloads.Boot(computerPos, monitorPos, menu.chosenSystem()));
+    }
+
     /** The system a medium carries, by its own name, asked of the registry rather than read out of the row. */
     private static String systemNameOf(final FirmwareStatePayload.Entry e) {
         final ResourceLocation id = ResourceLocation.tryParse(e.osId());
@@ -438,7 +534,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         if (state == null || state.bootSlot() < 0) {
             return of(AUTOMATIC);
         }
-        final Text slot = DISK.with(state.bootSlot());
+        final Text slot = DISK.with(diskNumber(state.bootSlot()));
         for (final FirmwareStatePayload.Entry e : state.entries()) {
             if (e.kind() == FirmwareStatePayload.KIND_DISK && e.ref() == state.bootSlot()) {
                 return of(BESIDE.with(slot, e.label()));
@@ -451,10 +547,28 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
      * Where an entry lives, as a setup page names it: the disk by its slot and its model, or a drive by the
      * kind of drive it is, with whatever stands in the way of booting it said after.
      */
-    private static String entryWhere(final FirmwareStatePayload.Entry e) {
+    private String entryWhere(final FirmwareStatePayload.Entry e) {
         final Text where = e.kind() == FirmwareStatePayload.KIND_DISK
-                ? DISK_NAMED.with(e.ref(), e.device()) : e.device();
+                ? DISK_NAMED.with(diskNumber(e.ref()), e.device()) : e.device();
         return of(e.note().isEmpty() ? where : WHERE_BUT.with(where, e.note()));
+    }
+
+    /*
+     * The number a disk goes by: its place among the machine's disks, as the self-test counts them, never the bay it
+     * sits in, which on a rack's server is far past the disks it has.
+     */
+    private int diskNumber(final long slot) {
+        if (state == null) {
+            return (int) slot;
+        }
+        final List<Long> disks = new ArrayList<>();
+        for (final FirmwareStatePayload.Entry e : state.entries()) {
+            if (e.kind() == FirmwareStatePayload.KIND_DISK && !disks.contains(e.ref())) {
+                disks.add(e.ref());
+            }
+        }
+        final int at = disks.indexOf(slot);
+        return at < 0 ? (int) slot : at;
     }
 
     /**
@@ -506,7 +620,12 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         exitHit = null;
         final int x = this.leftPos;
         final int y = this.topPos;
-        MonitorFrame.renderBody(g, x, y, W, H, era(), font);
+        MonitorFrame.renderBody(g, x, y, W, H, era(), font, screenPos());
+        // The card's PXE agent takes the whole screen while its menu is up; the UEFI's list stays in its panel.
+        if (network != null && kind == FirmwareKind.BLUE_BIOS) {
+            network.renderAgent(g, font, x, y);
+            return;
+        }
         switch (kind) {
             case CLI_BIOS  -> renderCliBios(g, x, y, mouseX, mouseY);
             case BLUE_BIOS -> renderBlueBios(g, x, y, mouseX, mouseY);
@@ -517,7 +636,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
     /** The machine's own generation, so the bezel is the monitor that machine would really have. */
     @Override
     @Nullable
-    protected HardwareEra screenEra() {
+    protected Era screenEra() {
         return this.getMenu().hardwareEra();
     }
 
@@ -525,8 +644,8 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
      * The same, never null: a firmware whose machine cannot say its age is read back off the look it wears,
      * which is the one thing about it that always came from that age.
      */
-    private HardwareEra era() {
-        final HardwareEra said = this.screenEra();
+    private Era era() {
+        final Era said = this.screenEra();
         if (said != null) {
             return said;
         }
@@ -542,7 +661,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
     }
 
     private String eraLabel() {
-        final HardwareEra era = state == null ? null : HardwareEra.find(state.eraId());
+        final Era era = state == null ? null : EraCodecs.orNone(state.eraPlace());
         return era == null ? "-" : of(era.text());
     }
 
@@ -571,7 +690,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         ty += FirmwareLayout.CLI_CONTENT_DY;
         if (page == PAGE_HARDWARE) {
             renderHardwareLines(g, tx, ty, FirmwareLayout.CLI_LINE_STEP, CLI.get().text(), CLI.get().bright(),
-                    CLI.get().dim(), W - FirmwareLayout.CLI_CONTENT_WIDTH_MARGIN);
+                    CLI.get().dim(), CLI.get().bright(), W - FirmwareLayout.CLI_CONTENT_WIDTH_MARGIN);
         } else if (page == PAGE_STORAGE) {
             renderStorageLines(g, tx, ty, FirmwareLayout.CLI_LINE_STEP, CLI.get().text(), CLI.get().bright(),
                     CLI.get().dim(), W - FirmwareLayout.CLI_CONTENT_WIDTH_MARGIN);
@@ -656,7 +775,8 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         if (page == PAGE_HARDWARE) {
             drawBox(g, boxX, top, boxW, boxH, of(SYSTEM_INFORMATION));
             renderHardwareLines(g, boxX + insetX, top + insetY, FirmwareLayout.BIOS_LINE_STEP, BIOS.get().text(),
-                    BIOS.get().value(), BIOS.get().dim(), boxW - 2 * FirmwareLayout.BIOS_CONTENT_INSET_X);
+                    BIOS.get().value(), BIOS.get().dim(), BIOS.get().amber(),
+                    boxW - 2 * FirmwareLayout.BIOS_CONTENT_INSET_X);
             help = of(HARDWARE_HELP);
         } else if (page == PAGE_STORAGE) {
             drawBox(g, boxX, top, boxW, boxH, of(STORAGE_CONTROLLER));
@@ -691,7 +811,8 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
                         : "";
                 Draw.text(g, font, order + of(e.label()), boxX + FirmwareLayout.BIOS_CONTENT_INSET_X, ry,
                         sel ? BIOS.get().ground() : (e.bootable() ? BIOS.get().text() : BIOS.get().dim()));
-                final String right = of(e.kind() == FirmwareStatePayload.KIND_DISK ? DISK.with(e.ref()) : DRIVE.text());
+                final String right = of(e.kind() == FirmwareStatePayload.KIND_DISK ? DISK.with(e.ref())
+                        : e.kind() == FirmwareStatePayload.KIND_NETWORK ? e.device() : DRIVE.text());
                 Draw.text(g, font, right, boxX + boxW - font.width(right) - FirmwareLayout.BIOS_CONTENT_INSET_X, ry,
                         sel ? BIOS.get().ground() : BIOS.get().value());
                 ry += FirmwareLayout.ROW_H;
@@ -716,7 +837,9 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
             Draw.text(g, font, "> " + of(INSTALL_SYSTEM), installHit[0] + 6, installHit[1] + 3,
                     in(installHit, mouseX, mouseY) ? BIOS.get().ground()
                             : (hasInstaller() ? BIOS.get().amber() : BIOS.get().dim()));
+            final FirmwareStatePayload.Entry chosen = selectedEntry();
             help = of(page == PAGE_ORDER ? ORDER_HELP.text()
+                    : chosen != null && chosen.kind() == FirmwareStatePayload.KIND_NETWORK ? NET_HELP.text()
                     : BOOT_HELP.with(state == null ? "-" : Integer.toString(state.installTargetSlot())));
         }
         drawBox(g, helpX, top, helpW, boxH, of(ITEM_HELP));
@@ -789,13 +912,16 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         if (page == PAGE_HARDWARE) {
             panel(g, mainX, top, mainW, panelH, of(SYSTEM_INFORMATION));
             renderHardwareLines(g, mainX + uefiInsetX, top + uefiInsetY, FirmwareLayout.UEFI_LINE_STEP,
-                    UEFI.get().key(), UEFI.get().text(), UEFI.get().dim(),
+                    UEFI.get().key(), UEFI.get().text(), UEFI.get().dim(), UEFI.get().amber(),
                     mainW - FirmwareLayout.UEFI_CONTENT_WIDTH_MARGIN);
         } else if (page == PAGE_STORAGE) {
             panel(g, mainX, top, mainW, panelH, of(STORAGE_CONTROLLER));
             renderStorageLines(g, mainX + uefiInsetX, top + uefiInsetY, FirmwareLayout.UEFI_LINE_STEP,
                     UEFI.get().key(), UEFI.get().text(), UEFI.get().dim(),
                     mainW - FirmwareLayout.UEFI_CONTENT_WIDTH_MARGIN);
+        } else if (network != null) {
+            panel(g, mainX, top, mainW, panelH, network.httpTitle());
+            network.renderHttp(g, font, mainX, top, mainW, panelH, mouseX, mouseY);
         } else {
             panel(g, mainX, top, mainW, panelH, of(page == PAGE_ORDER ? PAGE_BOOT_ORDER : BOOT_MANAGER));
             int ry = top + FirmwareLayout.UEFI_LIST_TOP_DY;
@@ -886,10 +1012,10 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
 
     // Shared helpers
 
-    /** The hardware page's key/value lines in the caller's palette. */
+    /** The hardware page's key/value lines in the caller's palette, a degraded power supply in its warning colour. */
     private void renderHardwareLines(final GuiGraphics g, final int x, final int y, final int lh,
                                      final int keyColor, final int valueColor, final int dimColor,
-                                     final int width) {
+                                     final int warnColor, final int width) {
         int ty = y;
         final FirmwareStatePayload.Machine machine = state == null ? null : state.machine();
         final String detecting = of(DETECTING);
@@ -911,19 +1037,28 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
                 : of(MONITORS_PORTS.with(machine.monitors(), machine.ports()));
         final String target = of(state == null || state.installTargetSlot() < 0 ? NO_DISK.text()
                 : DISK.with(state.installTargetSlot()));
-        final String[][] kv = {
-                {of(LABEL_PROCESSOR), cpu},
-                {of(LABEL_ISA), arch},
-                {of(LABEL_CORES), cores},
-                {of(LABEL_MEMORY), ram},
+        final List<String[]> rows = new ArrayList<>(List.of(
+                new String[] {of(LABEL_PROCESSOR), cpu},
+                new String[] {of(LABEL_ISA), arch},
+                new String[] {of(LABEL_CORES), cores},
+                new String[] {of(LABEL_MEMORY), ram},
                 /* The newest firmware calls the card graphics; the boards before it called it the video adapter. */
-                {of(kind == FirmwareKind.UEFI ? LABEL_GRAPHICS : LABEL_VIDEO), video},
-                {of(LABEL_BOARD), board},
-                {of(LABEL_MONITORS), monitors},
-                {of(LABEL_HARDWARE_ERA), eraLabel()},
-                {of(LABEL_BOOT_DISK), bootDiskLine()},
-                {of(LABEL_INSTALL_TARGET), target},
-        };
+                new String[] {of(kind == FirmwareKind.UEFI ? LABEL_GRAPHICS : LABEL_VIDEO), video},
+                new String[] {of(LABEL_BOARD), board},
+                new String[] {of(LABEL_MONITORS), monitors},
+                new String[] {of(LABEL_HARDWARE_ERA), eraLabel()},
+                new String[] {of(LABEL_BOOT_DISK), bootDiskLine()},
+                new String[] {of(LABEL_INSTALL_TARGET), target}));
+        // The processor's temperature and the case fans that turn, as real BIOSes show them.
+        final FirmwareStatePayload.Thermal thermal = state == null ? null : state.thermal();
+        if (thermal != null) {
+            rows.add(new String[] {of(LABEL_CPU_TEMPERATURE), thermal.fanSeats() > 0
+                    ? of(CPU_TEMPERATURE_FANS.with(thermal.celsius(), thermal.fans(), thermal.fanSeats()))
+                    : of(CPU_TEMPERATURE.with(thermal.celsius()))});
+        }
+        // Last, so it is the line a degraded supply turns to the warning colour.
+        rows.add(new String[] {of(LABEL_POWER_SUPPLY), psuLine()});
+        final String[][] kv = rows.toArray(String[][]::new);
         /*
          * The values start at a column and end where the page does. A board and a graphics card are named by
          * whoever made them, at whatever length they chose, and drawn at full length they ran out of the page
@@ -931,12 +1066,44 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
          */
         final int valueAt = Math.min(FirmwareLayout.VALUE_COLUMN, width / 2);
         final int room = Math.max(20, width - valueAt);
-        for (final String[] pair : kv) {
+        for (int row = 0; row < kv.length; row++) {
+            final String[] pair = kv[row];
             Draw.text(g, font, InstallerFrames.clip(font, pair[0], valueAt - 6), x, ty, keyColor);
+            final boolean warns = row == kv.length - 1 && psuNeedsAttention();
             Draw.text(g, font, InstallerFrames.clip(font, pair[1], room), x + valueAt, ty,
-                    detecting.equals(pair[1]) ? dimColor : valueColor);
+                    warns ? warnColor : detecting.equals(pair[1]) ? dimColor : valueColor);
             ty += lh;
         }
+    }
+
+    /*
+     * The power supply as each firmware read it out: the text BIOS its name, its wear and its state; the blue BIOS
+     * its wear alone; the UEFI its name and its wear. A redundant supply short of a unit says how many failed.
+     */
+    private String psuLine() {
+        final FirmwareStatePayload.Psu psu = state == null ? null : state.psu();
+        if (psu == null) {
+            return of(NONE);
+        }
+        final String name = of(psu.name());
+        if (!ComputersServerConfig.psuFailures()) {
+            return name;
+        }
+        final PsuSpec spec = psu.spec();
+        final PsuCondition condition = psu.condition();
+        final int failed = condition.failedUnits(spec);
+        final String worn = failed > 0 ? of(PsuTexts.NOTE_UNITS.with(failed, spec.units()))
+                : of(PSU_WORN.with(PsuTexts.percent(condition.worst(spec))));
+        return switch (kind) {
+            case CLI_BIOS -> of((condition.degraded(spec) ? PSU_LINE_DEGRADED : PSU_LINE).with(name, worn));
+            case BLUE_BIOS -> worn;
+            case UEFI -> of(PSU_LINE_NAMED.with(name, worn));
+        };
+    }
+
+    private boolean psuNeedsAttention() {
+        final FirmwareStatePayload.Psu psu = state == null ? null : state.psu();
+        return psu != null && psu.condition().degraded(psu.spec());
     }
 
     /**
@@ -1050,11 +1217,13 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         if (button != 0) {
             return super.mouseClicked(mouseX, mouseY, button);
         }
+        if (network != null && clickedNetwork(mouseX, mouseY)) {
+            return true;
+        }
         for (int i = 0; i < tabHits.length; i++) {
             if (in(tabHits[i], mouseX, mouseY)) {
                 page = i;
-                selected = 0;
-                confirmFormatRef = Long.MIN_VALUE;
+                pageTurned();
                 return true;
             }
         }
@@ -1083,8 +1252,67 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
+    /*
+     * A click while the Mirror's menu is up: a row picks it and a second click boots it, INSTALL boots, BACK goes back
+     * to the setup. On the UEFI the side's pages and Exit still answer, and leave the menu; answers whether the click
+     * was the menu's to take.
+     */
+    private boolean clickedNetwork(final double mouseX, final double mouseY) {
+        final NetBootMenu menu = this.network;
+        final int row = menu.rowAt(mouseX, mouseY);
+        if (row >= 0) {
+            if (menu.pick(row)) {
+                chooseNetwork();
+            }
+            return true;
+        }
+        if (menu.overInstall(mouseX, mouseY)) {
+            chooseNetwork();
+            return true;
+        }
+        if (menu.overBack(mouseX, mouseY)) {
+            this.network = null;
+            return true;
+        }
+        if (kind == FirmwareKind.BLUE_BIOS) {
+            return true; // the agent's screen has nothing else to click
+        }
+        for (final int[] tab : tabHits) {
+            if (in(tab, mouseX, mouseY)) {
+                this.network = null;
+                return false;
+            }
+        }
+        if (in(exitHit, mouseX, mouseY)) {
+            this.network = null;
+            return false;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(final double mouseX, final double mouseY, final double scrollX,
+                                 final double scrollY) {
+        if (network != null && scrollY != 0) {
+            network.move(scrollY > 0 ? -1 : 1);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
     @Override
     public boolean keyPressed(final int key, final int scan, final int mods) {
+        if (network != null) {
+            switch (key) {
+                case 256 -> network = null; // ESC: back to the setup
+                case 265 -> network.move(-1);
+                case 264 -> network.move(1);
+                case 257, 335 -> chooseNetwork();
+                default -> {
+                }
+            }
+            return true;
+        }
         switch (key) {
             case 256 -> { // ESC
                 onClose();
@@ -1092,13 +1320,13 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
             }
             case 258 -> { // Tab
                 page = (page + 1) % PAGES.length;
-                selected = 0;
-                confirmFormatRef = Long.MIN_VALUE;
+                pageTurned();
                 return true;
             }
             case 265 -> { // Up
                 if (page == PAGE_STORAGE) {
                     storageSel = storageSel.previous();
+                    raidArmed = false;
                 } else {
                     selected = Math.max(0, selected - 1);
                 }
@@ -1108,6 +1336,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
             case 264 -> { // Down
                 if (page == PAGE_STORAGE) {
                     storageSel = storageSel.next();
+                    raidArmed = false;
                 } else {
                     selected = Math.min(Math.max(0, rows().size() - 1), selected + 1);
                 }
@@ -1158,11 +1387,27 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
         if (System.currentTimeMillis() < noticeUntil) {
             return notice;
         }
+        if (page == PAGE_STORAGE && raidArmed) {
+            return of(RAID_ARMED);
+        }
         final FirmwareStatePayload.Entry e = selectedEntry();
         if (e != null && e.kind() == FirmwareStatePayload.KIND_DISK && confirmFormatRef == e.ref()) {
             return of(FORMAT_ARMED);
         }
         return of(SETUP_KEYS);
+    }
+
+    /* A page turned to: nothing armed, and the storage page highlights the array's mode, so Enter alone keeps it. */
+    private void pageTurned() {
+        selected = 0;
+        confirmFormatRef = Long.MIN_VALUE;
+        storageSel = currentRaid();
+        raidArmed = false;
+    }
+
+    /* The mode the machine's array is in now; independent volumes before the machine has said. */
+    private RaidMode currentRaid() {
+        return state == null ? RaidMode.NONE : RaidMode.find(state.raid().mode());
     }
 
     @Override
@@ -1178,7 +1423,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
      * Legacy's classic blue setup: the ground, the title bar, the frame, the text, a value, what wants the eye, the
      * quiet lines, and the bar of the chosen line.
      */
-    private record Bios(int ground, int title, int border, int text, int value, int amber, int dim, int selection) {
+    record Bios(int ground, int title, int border, int text, int value, int amber, int dim, int selection) {
     }
 
     /**
@@ -1186,7 +1431,7 @@ public class FirmwareScreen extends AbstractComputerScreen<MonitorSessionMenu> {
      * accent, what wants the eye, what is fine, the quiet lines, the chosen row, and the words written on the
      * accent.
      */
-    private record Uefi(int ground, int head, int panel, int placeholder, int text, int key, int accent, int amber,
+    record Uefi(int ground, int head, int panel, int placeholder, int text, int key, int accent, int amber,
                         int ok, int dim, int selection, int onAccent) {
     }
 

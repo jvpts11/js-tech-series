@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.os.fs;
 
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.util.Sizes;
 
 import java.nio.charset.StandardCharsets;
 
@@ -49,7 +51,11 @@ public record StoredFile(String path, FileType type, String content, long modifi
             final RecordingFile recording = RecordingFile.read(content);
             return recording == null ? text : recording.bytes();
         }
-        return type == FileType.ARK ? text + Archive.recordingBytes(content) : text;
+        if (type == FileType.BAK) {
+            final BackupFile backup = BackupFile.read(content);
+            return backup == null ? text : backup.bytes();
+        }
+        return type == FileType.ARK ? Sizes.plus(text, Archive.recordingBytes(content)) : text;
     }
 
     /** The file's size in bytes, as {@link #bytesOf} weighs it. */
@@ -58,10 +64,10 @@ public record StoredFile(String path, FileType type, String content, long modifi
     }
 
     /**
-     * Returns the disk-space cost in mB-equivalents on a disk of {@code era}, rounded up to the nearest
-     * block ({@link HardwareEra#bytesPerMbEq()} bytes there).
+     * Returns the disk-space cost in mB-equivalents on a disk of {@code era}, rounded up
+     * ({@link EraStorage#weightOfBytes}).
      */
-    public long weight(final HardwareEra era) {
+    public long weight(final Era era) {
         return FsPaths.sizeMbEq(byteSize(), era);
     }
 }

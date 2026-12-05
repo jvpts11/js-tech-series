@@ -7,24 +7,24 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.MkdirPayload;
 import dev.jstech.computers.operation.payload.RenameFilePayload;
 import dev.jstech.computers.operation.payload.RequestDiskFilesPayload;
 import dev.jstech.computers.os.fs.FsPaths;
-import dev.jstech.computers.os.fs.SystemLayout;
-import dev.jstech.core.JsCore;
 import dev.jstech.core.client.gui.component.Breadcrumbs;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.ColumnHeader;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Dropdown;
 import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.UiContext;
-import dev.jstech.core.language.IProgrammingLanguage;
+import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -33,6 +33,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
@@ -99,7 +100,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         /** One filter per language the machine knows, its sources by their extensions, then every file. */
         public static List<Filter> sources() {
             final List<Filter> out = new ArrayList<>();
-            for (final IProgrammingLanguage language : JsCore.languages().all()) {
+            for (final IProgrammingLanguage language : JsComputersApi.languages().all()) {
                 final List<String> extensions = new ArrayList<>(language.sourceExtensions());
                 Collections.sort(extensions);
                 out.add(of(Text.literal(language.displayName()), extensions.toArray(new String[0])));
@@ -153,7 +154,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
     private final Label nameLabel;
     private final TextField name;
     private final Label kindLabel;
-    private final Button kind;
+    private final Dropdown kind;
     private final Button newFolder;
     private final Button primary;
     private final Button cancel;
@@ -217,7 +218,9 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.name = this.root.add(new TextField(120).setOnCommit(value -> confirm()));
         this.kindLabel = this.root.add(new Label(() -> GameText.resolve(this.mode == Mode.SAVE
                 ? FileDialogTexts.SAVE_AS_LABEL : FileDialogTexts.TYPE_LABEL), Label.Tone.DIM));
-        this.kind = this.root.add(new Button(this::filterLabel, this::cycleFilter).setLabelScale(0.85f));
+        // The kinds as a list to pick from, as a real file window has them, not a button stepping through them.
+        this.kind = this.root.add(new Dropdown(List.of(this::filterLabel), () -> this.filter, this::chooseFilter,
+                word -> word));
         this.newFolder = this.root.add(new Button(GameText.resolve(FileDialogTexts.NEW_FOLDER), this::makeFolder)
                 .setLabelScale(0.85f));
         this.primary = this.root.add(new Button(() -> GameText.resolve(primaryLabel()), this::confirm)
@@ -250,7 +253,13 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.mode = what;
         this.title = windowTitle;
         this.filters = kinds == null || kinds.isEmpty() ? List.of(Filter.ALL) : List.copyOf(kinds);
-        this.filter = filterFor(initialName);
+        // Opening a file starts on every file, so nothing on the disk is hidden until a kind is picked.
+        this.filter = what == Mode.OPEN_FILE ? allFiles() : filterFor(initialName);
+        final List<Supplier<String>> labels = new ArrayList<>();
+        for (final Filter one : this.filters) {
+            labels.add(() -> GameText.resolve(one.label()));
+        }
+        this.kind.setOptions(labels);
         this.onPick = pick;
         this.message = Text.EMPTY;
         this.replacing = "";
@@ -361,7 +370,8 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.listed.clear();
         this.listed.addAll(listing.files());
         this.volumes.clear();
-        this.volumes.addAll(listing.volumes());
+        // A drive with nothing in it holds nothing to open or save to.
+        listing.volumes().stream().filter(v -> !v.noMedium()).forEach(this.volumes::add);
         this.rows.setScroll(0);
         // A folder made a moment ago is named at once, the way the file manager does it.
         if (!this.pendingRename.isEmpty()) {
@@ -395,7 +405,7 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
             out.add(new Place(GameText.resolve(seven ? FileDialogTexts.FAVORITES : FileDialogTexts.QUICK_ACCESS),
                     FileIcons.Kind.HOME, "", true));
             out.add(new Place(GameText.resolve(FileDialogTexts.DESKTOP), FileIcons.Kind.FOLDER,
-                    SystemLayout.DESKTOP_DIR, false));
+                    FilesApp.desktopDirAt(this.host, true), false));
             out.add(new Place(CodeWorkspace.HOME, FileIcons.Kind.FOLDER, CodeWorkspace.HOME, false));
             out.add(new Place(GameText.resolve(seven ? FileDialogTexts.COMPUTER_HEADING
                     : FileDialogTexts.THIS_PC_HEADING), FileIcons.Kind.HOME, "", true));
@@ -660,8 +670,18 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         return index >= 0 && index < list.size() ? list.get(index) : null;
     }
 
-    private void cycleFilter() {
-        this.filter = (this.filter + 1) % this.filters.size();
+    /* The place of "All files" among the kinds, or the first kind when the program offers none for every file. */
+    private int allFiles() {
+        for (int i = 0; i < this.filters.size(); i++) {
+            if (this.filters.get(i).extensions().isEmpty()) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    private void chooseFilter(final int index) {
+        this.filter = Math.max(0, Math.min(this.filters.size() - 1, index));
         this.rows.setSelected(-1);
     }
 
@@ -779,11 +799,17 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
     }
 
     /** The path the way the desktop shows it, for the status line. */
+    /* A path the way the system writes it: on a removable drive at that drive's letter, never its inner name. */
     private String shown(final String path) {
+        final boolean media = path.startsWith("media:");
+        final int slash = path.indexOf('/');
+        final String root = !media ? "" : slash < 0 ? path : path.substring(0, slash);
+        final String rest = !media ? path : slash < 0 ? "" : path.substring(slash + 1);
         if (this.posix) {
-            return "/" + path;
+            return "/" + rest;
         }
-        return "C:\\" + path.replace('/', '\\');
+        final String letter = media ? letterOf(root) : "C:";
+        return (letter.isEmpty() ? "D:" : letter) + "\\" + rest.replace('/', '\\');
     }
 
     /**
@@ -816,8 +842,16 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
             final String folder = slash >= 0 ? key.substring(0, slash) : "";
             final String fileName = slash >= 0 ? key.substring(slash + 1) : key;
             if (!folder.equals(this.dir)) {
-                this.name.set(fileName);
-                go(folder);
+                // A whole path names the file: it is saved or opened there at once, as a real dialog does; a path
+                // that ends in a folder goes to that folder.
+                if (fileName.isEmpty()) {
+                    go(folder);
+                    return;
+                }
+                final String named = this.mode == Mode.SAVE ? withKind(fileName) : fileName;
+                if (!tooLong(named, join(folder, named))) {
+                    finish(join(folder, named));
+                }
                 return;
             }
         }
@@ -1001,7 +1035,15 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
         this.contentH = height;
         g.fill(x, y, x + width, y + height, this.skin.windowBg());
         final UiContext ctx = new UiContext(this.skin, font, mouseX, mouseY, partialTick);
-        this.root.render(g, ctx);
+        this.root.renderClosed(g, ctx);
+    }
+
+    /* The Type list dropped down and the right-click menu, past the dialog's bottom edge when they run over it. */
+    @Override
+    public void renderPopups(final GuiGraphics g, final Font font, final int mouseX, final int mouseY,
+                             final float partialTick) {
+        final UiContext ctx = new UiContext(this.skin, font, mouseX, mouseY, partialTick);
+        this.root.renderOverlay(g, ctx);
         this.menu.render(g, ctx);
     }
 
@@ -1084,6 +1126,12 @@ public final class FileDialog implements IDesktopApp, CodeFileReplies.IReader {
             return true;
         }
         this.root.keyPressed(key, scanCode, modifiers);
+        return true;
+    }
+
+    /** A file dialog is there to be given a name. */
+    @Override
+    public boolean takesTyping() {
         return true;
     }
 

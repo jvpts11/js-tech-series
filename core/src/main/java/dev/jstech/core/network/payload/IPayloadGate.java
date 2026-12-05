@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.network.payload;
 
+import dev.jstech.core.moving.MovingStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -36,6 +37,15 @@ public interface IPayloadGate<P> {
         return (player, payload) -> kind.isInstance(player.containerMenu)
                 && at.apply(kind.cast(player.containerMenu)).equals(pos.apply(payload))
                 && player.containerMenu.stillValid(player);
+    }
+
+    /**
+     * Within {@code reach} blocks of the block the payload names, as a player aiming at it in the world is: a block
+     * aboard a moving structure where the structure has it in the world now.
+     */
+    static <P> IPayloadGate<P> near(final Function<P, BlockPos> pos, final double reach) {
+        return (player, payload) -> player.distanceToSqr(MovingStructures.inWorld(player.level(),
+                pos.apply(payload).getCenter())) <= reach * reach;
     }
 
     /** Admitted by any one of these. */

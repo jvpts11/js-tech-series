@@ -7,12 +7,16 @@
  */
 package dev.jstech.computers.client;
 
+import dev.jstech.computers.blockentity.ChunkAnchor;
+import dev.jstech.computers.gui.layout.AssemblyGeometry;
+import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.menu.AbstractAssemblyComputerMenu;
 import dev.jstech.computers.operation.payload.RenamePcPayload;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -20,6 +24,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The assembly screen of a tower, the case the Personal, Crafting and Cluster Management Computers share: their name in
@@ -34,8 +39,8 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
     }
 
     @Override
-    protected HardwareEra caseEra() {
-        final HardwareEra era = menu.hardwareEra();
+    protected Era caseEra() {
+        final Era era = menu.hardwareEra();
         return era == null ? HardwareEra.STANDARD : era;
     }
 
@@ -47,13 +52,59 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
 
     @Override
     protected String stateWord() {
+        if (menu.buildValid() && menu.firmwareMissing()) {
+            return GameText.resolve(AssemblyTexts.NO_FIRMWARE);
+        }
+        if (menu.buildValid() && menu.isRunning() && menu.thermal().throttled()) {
+            return GameText.resolve(AssemblyTexts.THROTTLED);
+        }
         return GameText.resolve(!menu.buildValid() ? AssemblyTexts.OFFLINE
                 : menu.isRunning() ? AssemblyTexts.ONLINE : AssemblyTexts.READY);
     }
 
     @Override
     protected int stateColour() {
+        if (menu.buildValid() && (menu.firmwareMissing() || menu.isRunning() && menu.thermal().throttled())) {
+            return JsTechTheme.amber();
+        }
         return !menu.buildValid() ? JsTechTheme.red() : menu.isRunning() ? JsTechTheme.green() : JsTechTheme.amber();
+    }
+
+    /* A board with no firmware brings nothing up, so there is nothing to read. */
+    @Override
+    protected boolean readingsBlank() {
+        return menu.firmwareMissing();
+    }
+
+    @Override
+    protected AssemblyGeometry.Face face() {
+        return menu.face();
+    }
+
+    @Override
+    protected void showFace(final AssemblyGeometry.Face face) {
+        menu.showFace(face);
+    }
+
+    @Override
+    protected int faceButton(final AssemblyGeometry.Face face) {
+        return face == AssemblyGeometry.Face.BOARD ? AbstractAssemblyComputerMenu.BUTTON_FACE_BOARD
+                : AbstractAssemblyComputerMenu.BUTTON_FACE_COOLING;
+    }
+
+    @Override
+    protected boolean coolingSlot(final Slot slot) {
+        return menu.coolingSlot(slot);
+    }
+
+    @Override
+    protected ThermalState thermal() {
+        return menu.thermal();
+    }
+
+    /** The TEMP readout every tower shows last on its board's face. */
+    protected Readout temp() {
+        return tempReadout(menu.thermal());
     }
 
     @Override
@@ -67,7 +118,7 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
 
     @Override
     protected boolean[] lampsLit() {
-        return new boolean[] {menu.isRunning(), menu.diskBusy(), menu.isOnNetwork()};
+        return new boolean[] {menu.poweredUp(), menu.diskBusy(), menu.isOnNetwork()};
     }
 
     @Override
@@ -80,29 +131,41 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
         return AbstractAssemblyComputerMenu.BUTTON_POWER;
     }
 
+    /*
+     * AUTO START keeps a running machine on, so its switch has nothing to do then; a machine that is off, shut down
+     * from its own system, is switched on by it all the same.
+     */
     @Override
     protected boolean powerActive() {
-        return !menu.isAutoStart();
+        return !menu.isAutoStart() || !menu.isRunning();
     }
 
     @Override
     protected int powerLamp() {
-        return menu.isRunning() ? JsTechTheme.green() : JsTechTheme.red();
+        return menu.poweredUp() ? JsTechTheme.green() : JsTechTheme.red();
     }
 
     @Override
-    protected Component refusal(final Slot slot, final ItemStack carried) {
+    protected List<Component> refusal(final Slot slot, final ItemStack carried) {
         return menu.refusal(slot, carried);
     }
 
     @Override
     protected List<Component> powerTooltip() {
+        final List<Component> failure = psuFailure(menu.psu());
+        if (!failure.isEmpty()) {
+            return failure;
+        }
+        final List<Component> hot = tooHot(menu.thermal());
+        if (!hot.isEmpty() && !menu.isRunning()) {
+            return hot;
+        }
         if (!menu.buildValid()) {
             return List.of(GameText.component(AssemblyTexts.NOT_A_COMPUTER),
                     GameText.component(AssemblyTexts.NEEDS_PARTS).withStyle(ChatFormatting.GOLD),
                     GameText.component(AssemblyTexts.THEN_SWITCH_ON).withStyle(ChatFormatting.GRAY));
         }
-        if (menu.isAutoStart()) {
+        if (menu.isAutoStart() && menu.isRunning()) {
             return List.of(GameText.component(AssemblyTexts.AUTO_KEEPS_ON).withStyle(ChatFormatting.GRAY));
         }
         return List.of();
@@ -120,6 +183,20 @@ public abstract class AbstractTowerAssemblyScreen<M extends AbstractAssemblyComp
         return new Readout(GameText.resolve(AssemblyTexts.NETWORK),
                 menu.isOnNetwork() ? GameText.resolve(AssemblyTexts.LINKED) : "--",
                 menu.isOnNetwork() ? JsTechTheme.accent() : JsTechTheme.dim(), tooltip);
+    }
+
+    /* Its Network Anchor Card refused chunks: the owner's quota, full, in amber. */
+    @Override
+    @Nullable
+    protected Readout notice() {
+        final int limit = menu.anchorShortLimit();
+        return limit <= 0 ? null : new Readout(GameText.resolve(ChunkAnchor.PANEL),
+                GameText.resolve(ChunkAnchor.PANEL_QUOTA.with(menu.anchorShortUsed(), limit)), JsTechTheme.amber());
+    }
+
+    /** The DRAW readout: what the parts take against the supply, and what that takes from the line. */
+    protected Readout draw() {
+        return drawReadout(menu.powerShown(), menu.psu());
     }
 
     /** What its empty name field says. */

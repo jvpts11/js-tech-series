@@ -37,6 +37,8 @@ final class PosixFileCommands {
 
     /** Which column {@code df} writes where a filesystem is mounted in. */
     private static final int MOUNT_AT = 44;
+    /* How much further df -T puts where a drive is mounted: the width of its type column. */
+    private static final int TYPE_WIDTH = 6;
 
     private PosixFileCommands() {
     }
@@ -491,9 +493,12 @@ final class PosixFileCommands {
                 TextKey.of("jsc.cli.posix.man.try_intro", "For example, try 'man intro'.");
         private static final TextKey NO_ENTRY = TextKey.of("jsc.cli.posix.man.no_entry", "No manual entry for %s");
 
-        /** The manual is about commands, not about files, so a system with no disk still has it. */
+        /*
+         * The manual is about commands, not about files, so a system with no disk still has it; an OpenBSD installed
+         * without its man set has none.
+         */
         @Override public CommandScope scope() {
-            return CommandScope.on(CommandScope.UNIX_SYSTEMS);
+            return CommandScope.on(CommandScope.UNIX_SYSTEMS).needing(CommandScope.Need.MANUAL);
         }
 
         @Override public String name() { return "man"; }
@@ -530,7 +535,7 @@ final class PosixFileCommands {
                 ctx.computer().report(JscEvents.MAN_PAGE, ctx.arg(0));
                 return;
             }
-            final ICliCommand command = ctx.shell().find(ctx.arg(0));
+            final ICliCommand command = ctx.shell().find(ctx.arg(0), ctx.computer());
             if (command != null && command.available(ctx.computer())) {
                 ctx.out().accent(command.name().toUpperCase(Locale.ROOT) + "(1)");
                 for (final CliLine line : ManPage.lines(command, true)) {
@@ -567,8 +572,7 @@ final class PosixFileCommands {
                     return ManualEntries.commandEntry(platform, command.name());
                 }
             }
-            if (platform != Platform.UNIX && platform != Platform.FREEBSD
-                    || ManTopics.find(word, platform).isPresent()) {
+            if (platform != Platform.UNIX && !platform.bsd() || ManTopics.find(word, platform).isPresent()) {
                 return Optional.empty();
             }
             return ManualEntries.find(word);
@@ -584,11 +588,16 @@ final class PosixFileCommands {
         /* The spacing of the heading lines up with the columns of the rows printed under it. */
         private static final TextKey HEADING = TextKey.of("jsc.cli.posix.df.heading",
                 "Filesystem       Size   Used   Avail  Use%  Mounted on");
+        // df -T: the same, with each file system's type after its device.
+        private static final TextKey TYPED_HEADING = TextKey.of("jsc.cli.posix.df.typed_heading",
+                "Filesystem   Type      Size   Used   Avail  Use%  Mounted on");
         /*
          * Said after where the drive is mounted, where its length cannot push anything out of line, since a
          * drive with nothing in it has no figures to line up.
          */
         private static final TextKey NO_MEDIUM = TextKey.of("jsc.cli.posix.df.no_medium", "%s  (no medium)");
+        private static final long MB_PER_GB = 1024L;
+        private static final long MB_PER_TB = MB_PER_GB * MB_PER_GB;
 
         @Override public CommandScope scope() {
             return POSIX_FILES;
@@ -611,81 +620,41 @@ final class PosixFileCommands {
              * right edge instead, every row ran the width of the glass and folded in half on a window
              * narrower than a monitor.
              */
-            ctx.out().header(HEADING);
+            boolean typed = false;
+            for (int i = 0; i < ctx.argCount(); i++) {
+                typed |= ctx.arg(i).startsWith("-") && ctx.arg(i).contains("T");
+            }
+            ctx.out().header(typed ? TYPED_HEADING : HEADING);
             for (final ICliComputer.MountInfo m : mounts) {
                 final String mount = PosixPath.render(ctx.computer().tree(), DosPath.Location.root(m.drive()));
+                final String device = typed ? String.format(Locale.ROOT, "/dev/%-7s %-6s", m.device(), m.type())
+                        : "/dev/" + m.device();
                 if (!m.ready()) {
-                    ctx.out().line(NO_MEDIUM.with(Text.literal(CliText.pad("/dev/" + m.device(), MOUNT_AT) + mount)));
+                    ctx.out().line(NO_MEDIUM.with(Text.literal(CliText.pad(device, MOUNT_AT) + mount)));
                     continue;
                 }
-                final long used = Math.max(0L, m.capacityMbEq() - m.freeMbEq());
-                final int pct = m.capacityMbEq() <= 0 ? 0 : (int) (used * 100 / m.capacityMbEq());
-                ctx.out().line(Text.literal(CliText.pad(String.format(Locale.ROOT, "/dev/%-8s %6s %6s %6s %3d%%",
-                        m.device(), size(m.capacityMbEq()), size(used), size(m.freeMbEq()), pct), MOUNT_AT)
-                        + mount));
+                // In megabytes as the file system counts them, the same sizes lsblk gives the disk.
+                final long capacity = m.capacityMb();
+                final long free = Math.min(capacity, m.freeMb());
+                final long used = Math.max(0L, capacity - free);
+                final int pct = capacity <= 0 ? 0 : (int) (used * 100 / capacity);
+                final String figures = String.format(Locale.ROOT, "%6s %6s %6s %3d%%", size(capacity),
+                        size(used), size(free), pct);
+                ctx.out().line(Text.literal(CliText.pad(typed ? device + " " + figures
+                        : String.format(Locale.ROOT, "/dev/%-8s %s", m.device(), figures),
+                        typed ? MOUNT_AT + TYPE_WIDTH : MOUNT_AT) + mount));
             }
         }
 
-        private static String size(final long mbEq) {
-            if (mbEq >= 1_000_000L) {
-                return String.format(Locale.ROOT, "%.1fT", mbEq / 1_000_000.0);
+        /* A size in megabytes as df -h prints it, in steps of 1024 as lsblk does. */
+        private static String size(final long mb) {
+            if (mb >= MB_PER_TB) {
+                return String.format(Locale.ROOT, "%.1fT", mb / (double) MB_PER_TB);
             }
-            if (mbEq >= 1_000L) {
-                return String.format(Locale.ROOT, "%.1fG", mbEq / 1_000.0);
+            if (mb >= MB_PER_GB) {
+                return String.format(Locale.ROOT, "%.1fG", mb / (double) MB_PER_GB);
             }
-            return mbEq + "M";
-        }
-    }
-
-    @TextHolder
-    static final class Mkfs implements ICliCommand {
-
-        private static final TextKey SUMMARY =
-                TextKey.of("jsc.cli.posix.mkfs.summary", "build a filesystem on a device (erases it)");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.posix.mkfs.usage", "/dev/<device>");
-        private static final TextKey USAGE_ERROR = TextKey.of("jsc.cli.posix.mkfs.usage_error",
-                "usage: mkfs.ext4 /dev/<device>   (see df for the devices)");
-        private static final TextKey CREATING =
-                TextKey.of("jsc.cli.posix.mkfs.creating", "Creating filesystem on /dev/%s ... done");
-        private static final TextKey NO_SUCH_DEVICE =
-                TextKey.of("jsc.cli.posix.mkfs.no_such_device", "cannot open /dev/%s: No such device");
-
-        @Override public CommandScope scope() {
-            return POSIX_FILES;
-        }
-
-        @Override public String name() { return "mkfs.ext4"; }
-
-        @Override public List<String> aliases() { return List.of("mkfs"); }
-
-        @Override public CommandGroup group() { return CommandGroup.FILES; }
-
-        @Override public Text summary() { return SUMMARY.text(); }
-
-        @Override public Text usage() { return USAGE.text(); }
-
-        @Override public void run(final CliContext ctx) {
-            if (!ctx.hasArgs()) {
-                ctx.out().error(USAGE_ERROR);
-                return;
-            }
-            final String raw = ctx.arg(0);
-            final String device = raw.startsWith("/dev/") ? raw.substring(5) : raw;
-            // Resolve the device name back to its drive: "sda" also matches the "sda1" system partition.
-            for (final ICliComputer.MountInfo mount : ctx.computer().mounts()) {
-                if (mount.device().equals(device) || mount.device().startsWith(device)) {
-                    final ICliComputer.OpResult result = ctx.computer().formatDrive(mount.drive());
-                    if (result.ok()) {
-                        // The tool's own banner, a name and a version, which read the same in every language.
-                        ctx.out().dim(Text.literal("mke2fs 1.47 (JSC)"));
-                        ctx.out().ok(CREATING.with(device));
-                    } else {
-                        ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
-                    }
-                    return;
-                }
-            }
-            ctx.out().error(CliTexts.SAID_BY.with(name(), NO_SUCH_DEVICE.with(device)));
+            return mb + "M";
         }
     }
 

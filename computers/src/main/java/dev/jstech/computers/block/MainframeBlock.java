@@ -9,21 +9,24 @@ package dev.jstech.computers.block;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.jstech.computers.ComputingLooks;
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.blockentity.ChunkAnchor;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.hardware.FrontArea;
 import dev.jstech.computers.menu.MainframeMenu;
-import dev.jstech.core.multiblock.AbstractMultiblockControllerBlock;
-import dev.jstech.core.multiblock.IMultiblockGeometry;
-import dev.jstech.core.multiblock.MultiblockPatternGeometry;
+import dev.jstech.core.bigblock.AbstractBigBlock;
+import dev.jstech.core.bigblock.BigBlockFootprint;
+import dev.jstech.core.bigblock.IBigBlockGeometry;
 import dev.jstech.core.connect.Connection;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
-import dev.jstech.core.id.StableCodecs;
-import dev.jstech.core.network.DataLine;
-import dev.jstech.core.network.DataLines;
-import dev.jstech.core.peripheral.PeripheralLine;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLines;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraCodecs;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.util.BlockDrops;
 import dev.jstech.core.util.BlockEntityTickers;
 import net.minecraft.core.BlockPos;
@@ -53,10 +56,10 @@ import java.util.List;
 /**
  * The Mainframe, the network's orchestrator: one block for every era, the era given where it is declared.
  */
-public class MainframeBlock extends AbstractMultiblockControllerBlock
+public class MainframeBlock extends AbstractBigBlock
         implements IFaceConnector, IEraChassisBlock {
 
-    private final HardwareEra era;
+    private final Era era;
     /*
      * The Mainframe sits on the backbone, on any face, its era's cable and every earlier one's, the fibre only with an
      * Optical Network Card; it never takes the access line directly (a router joins that).
@@ -65,7 +68,7 @@ public class MainframeBlock extends AbstractMultiblockControllerBlock
 
     public static final MapCodec<MainframeBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             propertiesCodec(),
-            StableCodecs.byName(HardwareEra.class).fieldOf("era").forGetter(MainframeBlock::era)
+            EraCodecs.CODEC.fieldOf("era").forGetter(MainframeBlock::era)
     ).apply(i, MainframeBlock::new));
     /**
      * The power button on the sill, at the cabinet's middle, which is the middle of this block's front: where the
@@ -73,7 +76,7 @@ public class MainframeBlock extends AbstractMultiblockControllerBlock
      */
     public static final FrontArea POWER_BUTTON = new FrontArea(28, 42, 36, 50);
 
-    public MainframeBlock(final Properties properties, final HardwareEra era) {
+    public MainframeBlock(final Properties properties, final Era era) {
         super(properties);
         this.era = era;
         this.ports = FacePorts.everyFace(DataLines.upTo(era, DataLine.BACKBONE), PeripheralLine.of(era));
@@ -85,13 +88,18 @@ public class MainframeBlock extends AbstractMultiblockControllerBlock
      * The hardware era this Mainframe belongs to. It selects the cabinet's model and skin and gates which MTX board
      * installs: only a board of this same era is accepted and counted in the build.
      */
-    public HardwareEra era() {
+    public Era era() {
         return era;
     }
 
     @Override
-    public HardwareEra chassisEra() {
+    public Era chassisEra() {
         return era();
+    }
+
+    /** The model its cabinet is drawn with: its era's Mainframe cabinet. */
+    public String cabinetModel() {
+        return ComputingLooks.mainframe(era);
     }
 
     @Override
@@ -115,19 +123,19 @@ public class MainframeBlock extends AbstractMultiblockControllerBlock
     }
 
     /** Says on the Mainframe and every part of it whether it holds an Optical Network Card. */
-    public void setOptical(final Level level, final BlockPos controller, final boolean optical) {
-        final BlockState state = level.getBlockState(controller);
+    public void setOptical(final Level level, final BlockPos origin, final boolean optical) {
+        final BlockState state = level.getBlockState(origin);
         if (!(state.getBlock() instanceof MainframeBlock)) {
             return;
         }
-        final List<BlockPos> blocks = new ArrayList<>(geometry().partPositions(controller, state.getValue(FACING)));
-        blocks.add(controller);
+        final List<BlockPos> blocks = new ArrayList<>(geometry().partPositions(origin, state.getValue(FACING)));
+        blocks.add(origin);
         OpticalPort.set(level, blocks, OpticalPort.OPTICAL, optical);
     }
 
     @Override
-    protected IMultiblockGeometry geometry() {
-        return new MultiblockPatternGeometry(MainframeStructure.PATTERN);
+    protected IBigBlockGeometry geometry() {
+        return new BigBlockFootprint(MainframeStructure.PATTERN);
     }
 
     @Override
@@ -136,41 +144,42 @@ public class MainframeBlock extends AbstractMultiblockControllerBlock
     }
 
     @Override
-    protected boolean isOwnController(final BlockState state) {
+    protected boolean isOwnOrigin(final BlockState state) {
         return state.getBlock() instanceof MainframeBlock;
     }
 
     @Override
-    protected BlockState partStateFor(final BlockPos controller, final Direction facing,
-                                      final BlockPos part, final BlockState controllerState) {
-        // Stamp the controller's era onto every structural part so the whole footprint wears one skin.
-        final HardwareEra era =
-                controllerState.getBlock() instanceof MainframeBlock mf
+    protected BlockState partStateFor(final BlockPos origin, final Direction facing,
+                                      final BlockPos part, final BlockState originState) {
+        // Stamp the origin's era onto every structural part so the whole footprint wears one skin.
+        final Era era =
+                originState.getBlock() instanceof MainframeBlock mf
                         ? mf.era()
                         : HardwareEra.STANDARD;
         return ComputingModule.MAINFRAME_PART.get().defaultBlockState()
                 .setValue(FACING, facing)
                 .setValue(MainframePartBlock.CORE,
-                        MainframeStructure.isCentralColumn(controller, facing, part))
-                .setValue(MainframePartBlock.ERA, era.level())
-                .setValue(OpticalPort.OPTICAL, controllerState.hasProperty(OpticalPort.OPTICAL)
-                        && controllerState.getValue(OpticalPort.OPTICAL));
+                        MainframeStructure.isCentralColumn(origin, facing, part))
+                .setValue(MainframePartBlock.ERA, PartEras.valueFor(era))
+                .setValue(OpticalPort.OPTICAL, originState.hasProperty(OpticalPort.OPTICAL)
+                        && originState.getValue(OpticalPort.OPTICAL));
     }
 
     @Override
-    protected void dropContents(final ServerLevel level, final BlockPos controller) {
+    protected void dropContents(final ServerLevel level, final BlockPos origin) {
         // Its own item, so a broken Mainframe gives back the era it was.
-        Block.popResource(level, controller, new ItemStack(asItem()));
-        if (level.getBlockEntity(controller) instanceof MainframeBlockEntity be) {
-            BlockDrops.spill(level, controller, be.getInventory());
+        Block.popResource(level, origin, new ItemStack(asItem()));
+        if (level.getBlockEntity(origin) instanceof MainframeBlockEntity be) {
+            BlockDrops.spill(level, origin, be.getInventory());
         }
     }
 
     @Override
-    protected void onControllerBroken(final ServerLevel level, final BlockPos controller) {
-        if (level.getBlockEntity(controller) instanceof MainframeBlockEntity be) {
+    protected void onOriginBroken(final ServerLevel level, final BlockPos origin) {
+        if (level.getBlockEntity(origin) instanceof MainframeBlockEntity be) {
             be.onBroken();
         }
+        ChunkAnchor.letGo(level, origin);
     }
 
     @Override
@@ -201,6 +210,8 @@ public class MainframeBlock extends AbstractMultiblockControllerBlock
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide()) {
+            // Switched on while sneaking, a Mainframe whose firmware has start-up choices opens them.
+            mainframe.askStartupChoices(!mainframe.isManualOn() && player.isShiftKeyDown());
             mainframe.togglePower();
             mainframe.showPowerPressed();
         }

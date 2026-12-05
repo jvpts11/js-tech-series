@@ -1,0 +1,55 @@
+{
+  "type": "jsc:legacy_electronics",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:board_jig_quince_power_g4"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jsc:populated_board_legacy"
+    },
+    {
+      "count": 2,
+      "item": "jsc:socket_quince_card"
+    },
+    {
+      "count": 4,
+      "item": "jsc:memory_slot_ddr"
+    },
+    {
+      "count": 2,
+      "item": "jsc:storage_ide"
+    },
+    {
+      "count": 1,
+      "item": "jsc:power_atx20"
+    },
+    {
+      "count": 2,
+      "item": "jsc:power_eps"
+    },
+    {
+      "count": 1,
+      "item": "jsc:expansion_slot_agp"
+    },
+    {
+      "count": 4,
+      "item": "jsc:expansion_slot_pci"
+    }
+  ],
+  "outputs": [
+    {
+      "components": {
+        "jsc:no_firmware": {
+          "SaveVersion": 1,
+          "Value": {}
+        }
+      },
+      "count": 1,
+      "id": "jsc:quince_board_power_g4"
+    }
+  ]
+}

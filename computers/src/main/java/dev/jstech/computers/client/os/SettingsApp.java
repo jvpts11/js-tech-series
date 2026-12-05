@@ -12,16 +12,22 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ExperienceIndex;
 import dev.jstech.computers.operation.payload.RequestFirmwarePayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
+import dev.jstech.computers.operation.payload.RequestThisPcPayload;
+import dev.jstech.computers.operation.payload.ThisPcPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.TestSoundPayload;
 import dev.jstech.computers.operation.payload.UninstallProgramPayload;
+import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.gui.EffectsPages;
 import dev.jstech.computers.gui.layout.SettingsLayout;
+import dev.jstech.computers.gui.layout.SettingsProgramsLayout;
+import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.DesktopEffects;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.program.Accents;
+import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.ThemePreset;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
@@ -45,11 +51,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -70,6 +80,8 @@ public final class SettingsApp implements IDesktopApp {
     /** The most speakers the Sound page lists by name; past that it says how many more there are. */
     private static final int SPEAKER_ROWS = 2;
     private static final int NAV_W = 78;
+    /** How far a Frames 11 card reaches past the facts it holds. */
+    private static final int CARD_PAD = 2;
     private static final int NAV_ROW_H = 15;
     private static final int BTN_H = 13;
     private static final int NAME_MAX = 24;
@@ -85,7 +97,10 @@ public final class SettingsApp implements IDesktopApp {
     /** The pages, by the index the navigation lists them at, for a menu that opens one directly. */
     public static final int PAGE_PERSONALIZE = 0;
     public static final int PAGE_SYSTEM = 1;
+    public static final int PAGE_NETWORK = 2;
+    public static final int PAGE_STORAGE = 3;
     public static final int PAGE_DISPLAY = 4;
+    public static final int PAGE_PROGRAMS = 5;
     public static final int PAGE_SOUND = 6;
     /** The system's effects page, which the list does not show: it is reached from its own page. */
     public static final int PAGE_EFFECTS = 8;
@@ -94,12 +109,19 @@ public final class SettingsApp implements IDesktopApp {
     private OsSkin skin = OsSkin.fallback();
     @Nullable
     private SettingsSnapshotPayload data;
+    /** What the Mirror has newer for the machine, by the id of each package, which the Programs page marks. */
+    private Map<String, UpdatePayloads.Update> updates = Map.of();
+    /** The machine's parts and build, which the System page lists under its device specifications. */
+    private ThisPcPayload.WireMachine machine = ThisPcPayload.WireMachine.EMPTY;
+    /** The cards Frames 11 sets the System page's groups on, each {x, y, w, h}; none on the other systems. */
+    private final List<int[]> cards = new ArrayList<>();
     private int page;
     private int snapshots;
     private int lastMouseX;
     private int lastMouseY;
 
-    private static SettingsApp active;
+    /* Every Settings window open, each answered for its own computer: a second window never starves the first. */
+    private static final Set<SettingsApp> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     /** The monitor this desktop runs on (the firmware restart reopens setup there); null when unknown. */
     @Nullable
@@ -111,6 +133,8 @@ public final class SettingsApp implements IDesktopApp {
     private final Panel pagePanel = new Panel();
     /** The Personalize page's own content, taller than its window once enough wallpapers are offered. */
     private final ScrollPanel personalizeScroll = new ScrollPanel();
+    /** The Programs page's rows, more than the window holds on a computer with many programs. */
+    private final ScrollPanel programsScroll = new ScrollPanel();
     private final Label loadingLabel;
     /** What the page was last built for; a change in any part rebuilds it. */
     private String builtFor = "";
@@ -305,6 +329,15 @@ public final class SettingsApp implements IDesktopApp {
         }
     }
 
+    /** The band behind a program the Mirror has newer, in the skin's own colour for a lit row. */
+    private static final class UpdateBand extends UiComponent {
+
+        @Override
+        public void render(final GuiGraphics g, final UiContext ctx) {
+            g.fill(x(), y(), right(), bottom(), ctx.skin().listHover());
+        }
+    }
+
     /** The desktop form: knows its monitor, so "Restart to firmware" can reopen the setup on it. */
     public SettingsApp(final BlockPos host, @Nullable final BlockPos monitorPos) {
         this(host);
@@ -318,21 +351,59 @@ public final class SettingsApp implements IDesktopApp {
         homeButton.setVisible(false);
         loadingLabel = root.add(new Label(GameText.resolve(SettingsTexts.LOADING), Label.Tone.DIM));
         root.add(pagePanel);
-        active = this;
-        PacketDistributor.sendToServer(new RequestSettingsPayload(host));
+        OPEN.add(this);
+        ask();
     }
 
     @Override
     public void onRestored() {
-        active = this;
-        PacketDistributor.sendToServer(new RequestSettingsPayload(host));
+        OPEN.add(this);
+        ask();
     }
 
-    /** Routes a settings snapshot reply to the open Settings window. */
+    /** Routes the machine's parts to every Settings window open on that computer, for the System page. */
+    public static void acceptMachine(final ThisPcPayload payload) {
+        for (final SettingsApp open : List.copyOf(OPEN)) {
+            if (open.host.equals(payload.host()) && !open.machine.equals(payload.machine())) {
+                open.machine = payload.machine();
+                open.snapshots++;
+            }
+        }
+    }
+
+    @Override
+    public void onClosed() {
+        OPEN.remove(this);
+    }
+
+    /**
+     * Routes what the Mirror has newer to the open Settings window, whose Programs page marks each. Only a listing
+     * that changes something rebuilds the page, so one the desktop asked for leaves a field being typed in alone.
+     */
+    public static void acceptUpdates(final UpdatePayloads.Listing payload) {
+        final Map<String, UpdatePayloads.Update> byId = new HashMap<>();
+        for (final UpdatePayloads.Update update : payload.rows()) {
+            byId.put(update.program(), update);
+        }
+        for (final SettingsApp open : List.copyOf(OPEN)) {
+            if (open.host.equals(payload.host()) && !byId.equals(open.updates)) {
+                open.updates = Map.copyOf(byId);
+                open.snapshots++;
+            }
+        }
+    }
+
+    /** Routes a settings snapshot reply to every Settings window open on that computer. */
     public static void accept(final SettingsSnapshotPayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.data = payload;
-            active.snapshots++;
+        boolean shown = false;
+        for (final SettingsApp open : List.copyOf(OPEN)) {
+            if (open.host.equals(payload.hostPos())) {
+                open.data = payload;
+                open.snapshots++;
+                shown = true;
+            }
+        }
+        if (shown) {
             // Reflect accent, brightness, clock, wallpaper, taskbar layout and dark mode on the live desktop now.
             ActiveDesktop.applyLivePrefs(payload.accent(), payload.brightness(), payload.clock12h(),
                     payload.wallpaper(), payload.taskbarCentered(), payload.darkMode(), payload.guiScale());
@@ -368,6 +439,13 @@ public final class SettingsApp implements IDesktopApp {
     @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
+    }
+
+    /* Asks for the settings, what the Mirror has newer, and the machine's parts the System page lists. */
+    private void ask() {
+        PacketDistributor.sendToServer(new RequestSettingsPayload(host));
+        PacketDistributor.sendToServer(new UpdatePayloads.Ask(host));
+        PacketDistributor.sendToServer(new RequestThisPcPayload(host));
     }
 
     private void set(final String key, final String value) {
@@ -429,6 +507,11 @@ public final class SettingsApp implements IDesktopApp {
         loadingLabel.setBounds(px, y + 8, pw, 8);
         pagePanel.setBounds(px, py, pw, ph);
         ensurePage(px, py, pw, ph, font);
+        // Frames 11 sets each group of the System page's facts on a card of its own.
+        for (final int[] card : cards) {
+            g.fill(card[0], card[1], card[0] + card[2], card[1] + card[3], skin.fieldBg());
+            Draw.outline(g, card[0], card[1], card[2], card[3], skin.edge());
+        }
         root.render(g, ctx);
     }
 
@@ -442,7 +525,7 @@ public final class SettingsApp implements IDesktopApp {
          */
         final String key = page + "|" + snapshots + "|" + skin.form() + "|" + (monitorPos != null) + "|"
                 + px + "," + py + "," + pw + "," + ph + "|" + personalizeScroll.scroll() + "|"
-                + effectsPage.scrolled();
+                + programsScroll.scroll() + "|" + effectsPage.scrolled();
         if (key.equals(builtFor)) {
             return;
         }
@@ -456,6 +539,7 @@ public final class SettingsApp implements IDesktopApp {
         // Read before the page lets go of its fields, which takes the keyboard from the one being typed into.
         shareTyping = shareField != null && shareField.isFocused();
         pagePanel.clear();
+        cards.clear();
         nameField = null;
         effectsEntry = null;
         if (page != 2) {
@@ -472,7 +556,7 @@ public final class SettingsApp implements IDesktopApp {
             case 2 -> network(px, py, pw, font);
             case 3 -> storage(px, py, pw, font);
             case 4 -> display(px, py, pw, font);
-            case 5 -> programs(px, py, pw, font);
+            case 5 -> programs(px, py, pw, ph, font);
             case PAGE_SOUND -> sound(px, py, pw, font);
             case PAGE_EFFECTS -> effects(px, py, pw, ph, font);
             default -> comingSoon(px, py, pw, ph);
@@ -523,6 +607,11 @@ public final class SettingsApp implements IDesktopApp {
 
     private Label heading(final TextKey title, final int x, final int y, final int w) {
         return heading(pagePanel, title, x, y, w);
+    }
+
+    /* A heading whose words are filled in, such as the specifications named after the system's house. */
+    private void heading(final Text title, final int x, final int y, final int w) {
+        pagePanel.add(new Label(GameText.resolve(title))).setBounds(x, y, w, 8);
     }
 
     private Label heading(final Panel target, final TextKey title, final int x, final int y, final int w) {
@@ -648,21 +737,49 @@ public final class SettingsApp implements IDesktopApp {
         nameField = field;
         y += 20;
 
-        heading(SettingsTexts.ABOUT, x, y, w);
+        // The machine's facts, under the headings Frames 10's System page gives them.
+        final ThisPcPayload.WireMachine m = machine;
+        final Text none = ThisPcTexts.NONE.text();
+        final boolean carded = skin.form() == OsSkin.Form.FLAT;
+        // Frames 7's Control Panel names the groups its own way: System, and the system's edition.
+        final boolean seven = skin.form() == OsSkin.Form.AERO;
+        final int deviceTop = y;
+        heading(seven ? SettingsTexts.SYSTEM : SettingsTexts.DEVICE_SPECS, x, y, w);
         y += 12;
+        y = specRow(x, y, w, SettingsTexts.DEVICE_NAME,
+                d.computerName().isEmpty() ? SettingsTexts.UNNAMED.text() : Text.literal(d.computerName()));
+        y = specRow(x, y, w, SettingsTexts.BOARD, m.boardLabel().isEmpty() ? none : m.boardLabel());
         y = specRow(x, y, w, SettingsTexts.PROCESSOR, SettingsTexts.PROCESSOR_VALUE.with(d.cpuLabel(), d.cpuMhz()));
         if (!d.cpuArch().isEmpty()) {
-            y = specRow(x, y, w, SettingsTexts.ARCHITECTURE, d.cpuArch());
+            y = specRow(x, y, w, SettingsTexts.SYSTEM_TYPE, ThisPcTexts.OS_TYPE_VALUE.with(
+                    (m.about().bits64() ? ThisPcTexts.BITS_64 : ThisPcTexts.BITS_32).text(), d.cpuArch()));
         }
-        if (d.ramMb() > 0) {
-            y = specRow(x, y, w, SettingsTexts.MEMORY, SettingsTexts.MEGABYTES.with(group(d.ramMb())));
+        y = specRow(x, y, w, SettingsTexts.INSTALLED_MEMORY,
+                d.ramMb() > 0 ? SettingsTexts.MEGABYTES.with(group(d.ramMb())) : none);
+        y = specRow(x, y, w, SettingsTexts.GRAPHICS, m.gpuCount() > 0
+                ? ThisPcTexts.GRAPHICS_VALUE.with(m.gpuCount(), m.vramMb())
+                : d.vramMb() > 0 ? SettingsTexts.VRAM.with(d.vramMb()) : none);
+        y = specRow(x, y, w, SettingsTexts.POWER_SUPPLY, m.psuLabel().isEmpty() ? none : m.psuLabel());
+        y = specRow(x, y, w, SettingsTexts.PERIPHERALS,
+                m.peripherals().isEmpty() ? ThisPcTexts.NONE_LINKED.text() : m.peripherals());
+        if (carded) {
+            cards.add(new int[] {x - CARD_PAD, deviceTop - CARD_PAD, w + CARD_PAD * 2, y - deviceTop + CARD_PAD});
         }
-        if (d.vramMb() > 0) {
-            y = specRow(x, y, w, SettingsTexts.GRAPHICS, SettingsTexts.VRAM.with(d.vramMb()));
-        }
-        y = specRow(x, y, w, SettingsTexts.SYSTEM,
+        y += 6;
+        final int systemTop = y;
+        final String house = d.osLabel().isEmpty() ? "" : Branding.houseOf(d.osLabel()).name();
+        final String named = house.isEmpty() ? GameText.resolve(SettingsTexts.SYSTEM) : house;
+        heading(seven ? SettingsTexts.EDITION_HEADING.with(named) : SettingsTexts.SYSTEM_SPECS.with(named), x, y, w);
+        y += 12;
+        y = specRow(x, y, w, SettingsTexts.EDITION,
                 d.osLabel().isEmpty() ? ThisPcTexts.NO_SYSTEM.text() : Text.literal(d.osLabel()));
         y = specRow(x, y, w, SettingsTexts.PLATFORM, Text.literal(d.platform()));
+        y = specRow(x, y, w, SettingsTexts.BUILD,
+                (m.buildValid() ? ThisPcTexts.COMES_UP : ThisPcTexts.NOT_VALID).text());
+        if (carded) {
+            cards.add(new int[] {x - CARD_PAD, systemTop - CARD_PAD, w + CARD_PAD * 2, y - systemTop + CARD_PAD});
+            y += CARD_PAD;
+        }
         if (skin.form() == OsSkin.Form.AERO) {
             y = experience(x, y, w, d.experience());
         }
@@ -783,6 +900,11 @@ public final class SettingsApp implements IDesktopApp {
 
     public int page() {
         return page;
+    }
+
+    /** How many updates the Mirror has for this computer's programs, as the Programs page marks them. */
+    public int updatesShown() {
+        return updates.size();
     }
 
     public int[] navCenter(final int index) {
@@ -947,11 +1069,25 @@ public final class SettingsApp implements IDesktopApp {
          */
         caption(SettingsTexts.SCALE, x, y, w);
         y += 10;
-        final int scale = d.guiScale() <= 0 ? DesktopViewport.DEFAULT_SCALE : d.guiScale();
-        final int at = Math.max(0, SCALES.indexOf(scale));
+        final DesktopState shown = DesktopScreen.current();
+        final int fallback = shown == null ? ComputerSettings.DEFAULT_SCALE : shown.view().defaultScale();
+        final int scale = d.guiScale() <= 0 ? fallback : d.guiScale();
+        // The sizes next to it by value, so a size set elsewhere that the list does not hold steps the right way.
+        int smaller = SCALES.getLast();
+        int larger = SCALES.getFirst();
+        for (final int size : SCALES) {
+            if (size < scale && size > smaller) {
+                smaller = size;
+            }
+            if (size > scale && size < larger) {
+                larger = size;
+            }
+        }
+        final int down = smaller;
+        final int up = larger;
         stepper(x, y, font, GameText.resolve(SettingsTexts.PERCENT.with(scale)),
-                () -> set("guiscale", Integer.toString(SCALES.get(Math.min(SCALES.size() - 1, at + 1)))),
-                () -> set("guiscale", Integer.toString(SCALES.get(Math.max(0, at - 1)))));
+                () -> set("guiscale", Integer.toString(down)),
+                () -> set("guiscale", Integer.toString(up)));
         y += 20;
         caption(SettingsTexts.MONITOR, x, y, w);
     }
@@ -1044,30 +1180,83 @@ public final class SettingsApp implements IDesktopApp {
         return new HomeEntry(ResourceLocation.parse(icon), title, line, titlePage, linePage);
     }
 
-    private void programs(final int x, final int top, final int w, final Font font) {
+    /*
+     * The programs installed, each with its Uninstall, and those the Mirror has newer marked as every package manager
+     * marks them (computers/docs/design/programs.md): an Update button that installs the new version as the manager's
+     * upgrade does, a line under the name saying which, and at the top how many updates there are. The Unix desktops
+     * light such a row in their own colour; Frames lists its rows plain.
+     */
+    private void programs(final int x, final int top, final int w, final int h, final Font font) {
         final SettingsSnapshotPayload d = data;
-        int y = top;
-        heading(SettingsTexts.PROGRAMS, x, y, w);
-        y += 13;
+        int updated = 0;
+        for (final String id : d.installed()) {
+            updated += updates.containsKey(id) ? 1 : 0;
+        }
+        // The rows scroll when there are more programs than the window holds.
+        programsScroll.clear();
+        pagePanel.add(programsScroll);
+        programsScroll.setStep(SettingsProgramsLayout.ROW_H)
+                .setContentHeight(SettingsProgramsLayout.contentHeight(d.installed().size(), updated));
+        programsScroll.setBounds(x, top, w, h);
+        final Label heading = heading(programsScroll, SettingsTexts.PROGRAMS, x, programsScroll.contentY(0), w);
+        if (!updates.isEmpty()) {
+            final TextKey counted = updates.size() == 1 ? SettingsTexts.UPDATES_ONE : SettingsTexts.UPDATES_MANY;
+            final String count = GameText.resolve(counted.with(updates.size()));
+            final int countX = SettingsProgramsLayout.countX(w, font.width(heading.text()),
+                    Math.round(font.width(count) * SettingsProgramsLayout.SMALL));
+            programsScroll.add(new Label(count, Label.Tone.ACCENT).setAlign(Label.Align.RIGHT)
+                            .setScale(SettingsProgramsLayout.SMALL))
+                    .setBounds(x + countX, programsScroll.contentY(SettingsProgramsLayout.NAME_Y), w - countX,
+                            SettingsProgramsLayout.LINE_H);
+        }
+        int y = programsScroll.contentY(SettingsProgramsLayout.HEADING_H);
         if (d.installed().isEmpty()) {
-            caption(SettingsTexts.NO_PROGRAMS, x, y, w);
+            caption(programsScroll, SettingsTexts.NO_PROGRAMS, x, y, w);
             return;
         }
-        final String btn = GameText.resolve(SettingsTexts.UNINSTALL);
-        final int bw = font.width(btn) + 8;
+        final String uninstall = GameText.resolve(SettingsTexts.UNINSTALL);
+        final String update = GameText.resolve(SettingsTexts.UPDATE);
+        final int uninstallW = SettingsProgramsLayout.buttonWidth(font.width(uninstall));
+        final int updateW = SettingsProgramsLayout.buttonWidth(font.width(update));
+        final DesktopState desktop = DesktopScreen.current();
+        final boolean bands = desktop != null && desktop.panelStyle().unixLike();
         for (final String id : d.installed()) {
             final ResourceLocation rl = ResourceLocation.tryParse(id);
             final ProgramSpec spec = rl == null ? null : OsRegistry.getProgram(rl);
             final String name = spec != null ? spec.displayName() : (id.contains(":") ? id.substring(id.indexOf(':') + 1) : id);
-            pagePanel.add(new Label("- " + name)).setBounds(x, y + 1, w - bw - 4, 8);
+            final UpdatePayloads.Update waiting = updates.get(id);
+            final int rowH = SettingsProgramsLayout.rowHeight(waiting != null);
+            if (waiting != null && bands) {
+                final int pad = SettingsProgramsLayout.BAND_PAD;
+                programsScroll.add(new UpdateBand()).setBounds(x - pad, y - pad, w + 2 * pad, rowH);
+            }
+            programsScroll.add(new Label("- " + name)).setBounds(x, y + SettingsProgramsLayout.NAME_Y,
+                    SettingsProgramsLayout.nameRoom(w, uninstallW, updateW, waiting != null),
+                    SettingsProgramsLayout.LINE_H);
             // Per-row uninstall: the desktop counterpart of the shell's package removal.
-            pagePanel.add(new Button(btn, () -> {
+            programsScroll.add(new Button(uninstall, () -> {
                 PacketDistributor.sendToServer(new UninstallProgramPayload(host, id));
                 // The uninstall lands before these refreshes are processed (same connection, in order).
                 PacketDistributor.sendToServer(new RequestSettingsPayload(host));
+                PacketDistributor.sendToServer(new UpdatePayloads.Ask(host));
                 ActiveDesktop.refreshActive();
-            }).setLabelScale(0.85f)).setBounds(x + w - bw, y - 1, bw, 11);
-            y += 12;
+            }).setLabelScale(0.85f)).setBounds(x + w - uninstallW, y + SettingsProgramsLayout.BUTTON_Y, uninstallW,
+                    SettingsProgramsLayout.BUTTON_H);
+            if (waiting != null) {
+                programsScroll.add(new Button(update, () -> {
+                    // The Mirror answers with what is left to update, and the desktop then reads the new versions.
+                    PacketDistributor.sendToServer(new UpdatePayloads.Apply(host, List.of(id)));
+                    ActiveDesktop.refreshActive();
+                }).setPrimary(true).setLabelScale(0.85f))
+                        .setBounds(x + SettingsProgramsLayout.updateX(w, uninstallW, updateW),
+                                y + SettingsProgramsLayout.BUTTON_Y, updateW, SettingsProgramsLayout.BUTTON_H);
+                final String installed = waiting.installed().isEmpty() ? "-" : waiting.installed();
+                programsScroll.add(new Label(GameText.resolve(SettingsTexts.UPDATE_AVAILABLE.with(waiting.available(),
+                                installed)), Label.Tone.ACCENT).setScale(SettingsProgramsLayout.SMALL))
+                        .setBounds(x + SettingsProgramsLayout.BADGE_X, y + SettingsProgramsLayout.BADGE_Y,
+                                w - SettingsProgramsLayout.BADGE_X, SettingsProgramsLayout.LINE_H);
+            }
+            y += rowH;
         }
     }
 
@@ -1231,6 +1420,11 @@ public final class SettingsApp implements IDesktopApp {
     public boolean mouseScrolled(final double delta) {
         // Only the Personalize page ever nests a panel that scrolls; every other page ignores the wheel.
         return root.mouseScrolled(lastMouseX, lastMouseY, delta);
+    }
+
+    @Override
+    public boolean takesTyping() {
+        return IDesktopApp.typingIn(root);
     }
 
     @Override

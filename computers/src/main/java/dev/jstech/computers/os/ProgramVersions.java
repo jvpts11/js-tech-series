@@ -33,6 +33,10 @@ public final class ProgramVersions {
             Map.entry("exceed", "12.0"),
             Map.entry("messenger", "7.5"),
             Map.entry("messenger_service", "7.5"),
+            Map.entry("crypto_wallet", "1.0"),
+            Map.entry("mining_panel", "1.0"),
+            Map.entry("miner", "1.0"),
+            Map.entry("mining_pool", "1.0"),
             Map.entry("knot", "2.4"),
             Map.entry("knothub", "2.4"),
             Map.entry("isms", "19.3"),
@@ -55,9 +59,9 @@ public final class ProgramVersions {
             Map.entry("remote_control", "1.1"),
             Map.entry("mirror", "2.5"),
             Map.entry("screenfetch", "3.9.1"),
-            // A compiler's major number is the version of the language it knows: sgsc 2.0 is Σ# 2.
-            Map.entry("sgsc", "2.0"),
-            Map.entry("scc", "2.0"),
+            // A compiler's major number is the version of the language it knows: sgsc 3.0 is Σ# 3.
+            Map.entry("sgsc", "3.0"),
+            Map.entry("scc", "3.0"),
             Map.entry("sigma", "1.0"),
             Map.entry("virtual_studio", "17.0"),
             Map.entry("virtual_studio_code", "1.85"),

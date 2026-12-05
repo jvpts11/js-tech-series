@@ -1,0 +1,38 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jscore:polycarbonate_sheet"
+    },
+    {
+      "count": 2,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 3
+        }
+      },
+      "count": 1,
+      "items": "jsc:controller_chip_legacy"
+    },
+    {
+      "count": 1,
+      "item": "jscore:steel_rod"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_legacy"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:legacy_printer"
+    }
+  ]
+}

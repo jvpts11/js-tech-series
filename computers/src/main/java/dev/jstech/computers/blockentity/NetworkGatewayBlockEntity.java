@@ -29,12 +29,12 @@ import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.PartField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
-import dev.jstech.core.peripheral.ILinkResult;
-import dev.jstech.core.peripheral.IPeripheralEndpoint;
-import dev.jstech.core.peripheral.IPeripheralOwner;
-import dev.jstech.core.peripheral.PeripheralCableType;
-import dev.jstech.core.peripheral.PeripheralLink;
-import dev.jstech.core.peripheral.PeripheralLinkValidator;
+import dev.jstech.core.jstechseries.peripheral.ILinkResult;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
+import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLinkValidator;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
@@ -62,6 +62,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 
 /**
  * The Network Gateway: the device that puts this data network within reach of ComputerCraft's computers.
@@ -575,6 +576,13 @@ public class NetworkGatewayBlockEntity extends SyncedBlockEntity implements IPer
         if (now != tickSeen) {
             spent[spentAt] = spentThisTick;
             spentAt = (spentAt + 1) % BUDGET_TICKS;
+            // Ticks the gateway did not see, its chunk resting, spent nothing: the ring rolls over them too.
+            final long missed = tickSeen == Long.MIN_VALUE || now < tickSeen ? 0L
+                    : Math.min(now - tickSeen - 1L, BUDGET_TICKS);
+            for (long tick = 0; tick < missed; tick++) {
+                spent[spentAt] = 0;
+                spentAt = (spentAt + 1) % BUDGET_TICKS;
+            }
             spentThisTick = 0;
             callsThisTick = 0;
             tickSeen = now;
@@ -588,7 +596,12 @@ public class NetworkGatewayBlockEntity extends SyncedBlockEntity implements IPer
     private void tickWatches() {
         for (final Map.Entry<Integer, Map<String, Long>> byComputer : watches.entrySet()) {
             for (final Map.Entry<String, Long> watched : byComputer.getValue().entrySet()) {
-                final long total = GatewayService.stockOf(this, watched.getKey());
+                final OptionalLong looked = GatewayService.stockOf(this, watched.getKey());
+                // A look the gateway could not make tells nothing: the total it last heard stands.
+                if (looked.isEmpty()) {
+                    continue;
+                }
+                final long total = looked.getAsLong();
                 charge(SigmaCosts.READ);
                 if (total != watched.getValue()) {
                     final long previous = watched.getValue();

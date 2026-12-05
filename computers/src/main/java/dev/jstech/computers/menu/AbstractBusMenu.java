@@ -9,6 +9,7 @@ package dev.jstech.computers.menu;
 
 import dev.jstech.computers.block.part.AbstractBusPart;
 import dev.jstech.computers.block.part.BusEdits;
+import dev.jstech.computers.block.part.ComputingParts;
 import dev.jstech.computers.block.part.CraftingRouterPart;
 import dev.jstech.computers.block.part.ExportBusPart;
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
@@ -23,13 +24,15 @@ import dev.jstech.computers.operation.payload.BusStatePayload;
 import dev.jstech.computers.operation.payload.CraftingView;
 import dev.jstech.computers.operation.payload.crafting.CraftingViews;
 import dev.jstech.core.cable.CableBlockEntity;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.Eras;
 import dev.jstech.core.multipart.IFacePart;
 import dev.jstech.core.gui.layout.GuiLayout;
 import dev.jstech.core.menu.CoreMenu;
 import dev.jstech.core.menu.MenuValidity;
 import dev.jstech.core.menu.PlayerSlots;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.UUID;
 import java.util.function.Function;
@@ -63,7 +66,9 @@ public abstract class AbstractBusMenu extends CoreMenu {
     private final Player owner;
     private final BlockPos cablePos;
     private final Direction face;
-    private final HardwareEra era;
+    private final Era era;
+    /* The skin the window opened with, which it wears until its state brings one. */
+    private final Era openingSkin;
     private final BusLayout.Window window;
     private String busName;
     /* Whether the inventory is shown: the client's Configure tab is open. The server's copy always has it. */
@@ -87,6 +92,7 @@ public abstract class AbstractBusMenu extends CoreMenu {
         this.cablePos = opening.pos();
         this.face = opening.face();
         this.era = opening.era();
+        this.openingSkin = opening.skin();
         this.window = window;
         this.busName = opening.name();
         final GuiLayout.SlotPosition at = new GuiLayout.SlotPosition(BusLayout.INV_X,
@@ -96,8 +102,11 @@ public abstract class AbstractBusMenu extends CoreMenu {
         shiftClick(playerSlots.hotbar(), playerSlots.main());
     }
 
-    /** What a bus's window is opened with, written by the server and read by the client before the menu is made. */
-    public record Opening(BlockPos pos, Direction face, String name, HardwareEra era) {
+    /**
+     * What a bus's window is opened with, written by the server and read by the client before the menu is made: the
+     * skin among it, so the window's first frame wears its era (it wore the Standard's until its state came).
+     */
+    public record Opening(BlockPos pos, Direction face, String name, Era era, Era skin) {
 
         public void write(final FriendlyByteBuf buf) {
             write(buf, AbstractBusPart.MAX_NAME_LENGTH);
@@ -109,6 +118,7 @@ public abstract class AbstractBusMenu extends CoreMenu {
             buf.writeByte(face.get3DDataValue());
             buf.writeUtf(name, maxName);
             buf.writeVarInt(era.level());
+            buf.writeVarInt(skin.level());
         }
 
         public static Opening read(final FriendlyByteBuf buf) {
@@ -118,12 +128,21 @@ public abstract class AbstractBusMenu extends CoreMenu {
         /** Reads an opening written with {@code maxName} as the longest name. */
         public static Opening read(final FriendlyByteBuf buf, final int maxName) {
             return new Opening(buf.readBlockPos(), Direction.from3DDataValue(buf.readByte()),
-                    buf.readUtf(maxName), HardwareEra.fromLevel(buf.readVarInt()));
+                    buf.readUtf(maxName), Eras.at(buf.readVarInt()), Eras.at(buf.readVarInt()));
         }
 
         /** The opening of the window on {@code part}, on {@code cable}'s face {@code face}. */
         public static Opening of(final CableBlockEntity cable, final Direction face, final AbstractBusPart part) {
-            return new Opening(cable.getBlockPos(), face, part.name(), part.era());
+            return new Opening(cable.getBlockPos(), face, part.name(), part.era(), skinOf(cable, part));
+        }
+
+        /*
+         * The skin the window's state will bring, by the state's own rule: a crafting part wears the Crafting
+         * Computer's era that commands its network, any other bus its own.
+         */
+        private static Era skinOf(final CableBlockEntity cable, final AbstractBusPart part) {
+            return ComputingParts.isCrafting(part.type()) && cable.getLevel() instanceof ServerLevel server
+                    ? CraftingViews.skinOf(server, cable.getBlockPos()) : part.skin();
         }
     }
 
@@ -140,7 +159,7 @@ public abstract class AbstractBusMenu extends CoreMenu {
      */
     static <P extends AbstractBusPart, M extends AbstractBusMenu> M open(
             final int containerId, final Inventory playerInventory, final CableBlockEntity cable,
-            final Direction face, final Class<P> kind, final Function<HardwareEra, P> standIn,
+            final Direction face, final Class<P> kind, final Function<Era, P> standIn,
             final MenuMaker<P, M> maker) {
         final P part = kind.isInstance(cable.getPart(face)) ? kind.cast(cable.getPart(face))
                 : standIn.apply(HardwareEra.STANDARD);
@@ -150,7 +169,7 @@ public abstract class AbstractBusMenu extends CoreMenu {
     /* The menu on the player's game, made from what the server wrote when it opened. */
     static <P extends AbstractBusPart, M extends AbstractBusMenu> M openFromNetwork(
             final int containerId, final Inventory playerInventory, final FriendlyByteBuf buf, final Class<P> kind,
-            final Function<HardwareEra, P> standIn, final MenuMaker<P, M> maker) {
+            final Function<Era, P> standIn, final MenuMaker<P, M> maker) {
         final Opening opening = Opening.read(buf);
         final Level level = playerInventory.player.level();
         final P part = level.getBlockEntity(opening.pos()) instanceof CableBlockEntity cable
@@ -160,8 +179,13 @@ public abstract class AbstractBusMenu extends CoreMenu {
     }
 
     /** The era of the bus, which decides its rows; its window's skin comes with its state. */
-    public HardwareEra era() {
+    public Era era() {
         return era;
+    }
+
+    /** The skin the window opened with, worn until the first state arrives. */
+    public Era openingSkin() {
+        return openingSkin;
     }
 
     /** What kind of bus the window is for: one that moves, a crafting bus, or an External Storage Bus. */
@@ -270,11 +294,11 @@ public abstract class AbstractBusMenu extends CoreMenu {
         final boolean linked = part instanceof CraftingRouterPart ? CraftingViews.routerLinked(level, cablePos, face)
                 : part instanceof ReceivingBusPart ? CraftingViews.reachesComputer(level, cablePos)
                 : part.reachesNetwork();
-        final HardwareEra skin = crafting() ? CraftingViews.skinOf(level, cablePos) : part.skin();
+        final Era skin = crafting() ? CraftingViews.skinOf(level, cablePos) : part.skin();
         final BusStatePayload now = new BusStatePayload(containerId, part.settings(), part.filterStacks(),
                 linked, part.speed(), part.cableCarries(), skin, part.activity().entries(),
                 external == null ? 0 : external.places(), external == null ? 0 : external.placesUsed(),
-                craftingView(level));
+                craftingView(level), linked ? BusStatePayload.Reach.NONE : part.reachPast());
         if (always || state == null || !same(state, now)) {
             state = now;
             PacketDistributor.sendToPlayer(player, now);
@@ -310,7 +334,8 @@ public abstract class AbstractBusMenu extends CoreMenu {
     private static boolean same(final BusStatePayload a, final BusStatePayload b) {
         return a.settings().equals(b.settings()) && a.linked() == b.linked() && a.speed() == b.speed()
                 && a.carries() == b.carries() && a.skin() == b.skin() && a.activity().equals(b.activity())
-                && a.places() == b.places() && a.placesUsed() == b.placesUsed() && a.crafting().equals(b.crafting());
+                && a.places() == b.places() && a.placesUsed() == b.placesUsed() && a.crafting().equals(b.crafting())
+                && a.reach().equals(b.reach());
     }
 
     /**

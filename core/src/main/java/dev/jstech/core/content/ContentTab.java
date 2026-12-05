@@ -10,10 +10,14 @@ package dev.jstech.core.content;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -44,12 +48,33 @@ public final class ContentTab {
     /** The tab of the same mod this one stands right after, or null for a mod's first tab. */
     private final @Nullable ContentTab after;
 
+    /* The picture each tab's button shows in place of its icon item, by the tab's registry name. */
+    private static final Map<ResourceLocation, ResourceLocation> PICTURES = new ConcurrentHashMap<>();
+
     ContentTab(final String modid, final String id, final String englishTitle, final Supplier<? extends ItemLike> icon,
                final @Nullable ContentTab after) {
         this.id = ResourceLocation.fromNamespaceAndPath(modid, id);
         this.title = new TextKey("itemGroup." + modid + "." + id, englishTitle);
         this.icon = icon;
         this.after = after;
+    }
+
+    /**
+     * The picture the tab's button shows in place of its icon item, by the tab's registry name, or null for a tab that
+     * shows its item.
+     */
+    public static @Nullable ResourceLocation pictureOf(final ResourceLocation tab) {
+        return PICTURES.get(tab);
+    }
+
+    /**
+     * Shows a 16-pixel picture on the tab's button in place of its icon item: a mark that is no item of the mod.
+     * {@code texture} names it as an item's texture is named, {@code "mymod:gui/tab_icon"} being
+     * {@code assets/mymod/textures/gui/tab_icon.png}.
+     */
+    public ContentTab picture(final String texture) {
+        PICTURES.put(id, ResourceLocation.parse(texture).withPath(path -> "textures/" + path + ".png"));
+        return this;
     }
 
     /** A new section, shown after every section made before it. */
@@ -110,12 +135,50 @@ public final class ContentTab {
 
         private final String modid;
         private final List<Supplier<? extends ItemLike>> entries = new ArrayList<>();
+        private final List<Supplier<? extends Collection<? extends ItemLike>>> gathered = new ArrayList<>();
         private final List<Consumer<CreativeModeTab.Output>> more = new ArrayList<>();
         private final List<TagKey<Item>> tags = new ArrayList<>();
         private @Nullable Comparator<? super Item> order;
+        private Predicate<Item> shownIf = item -> true;
 
         private Section(final String modid) {
             this.modid = modid;
+        }
+
+        /**
+         * Puts an item declared elsewhere into the section too: a tab that gathers what several places declare, such
+         * as a tab of content many mods share.
+         */
+        public Section with(final Supplier<? extends ItemLike> entry) {
+            entries.add(entry);
+            return this;
+        }
+
+        /**
+         * Puts every item {@code entries} gives into the section too, after those put in one by one, asked each time
+         * the section is read: items that exist only once the game registered them, as the things of the materials the
+         * installed mods use.
+         */
+        public Section withEach(final Supplier<? extends Collection<? extends ItemLike>> entries) {
+            gathered.add(entries);
+            return this;
+        }
+
+        /** Shows only the entries {@code shown} lets through, asked each time the tab is filled. */
+        public Section shownIf(final Predicate<Item> shown) {
+            this.shownIf = shown;
+            return this;
+        }
+
+        /** The items the section shows now: its entries the section lets through, in its order. */
+        public List<Item> shown() {
+            final List<Item> items = new ArrayList<>(items());
+            items.removeIf(shownIf.negate());
+            if (order != null) {
+                // A stable sort: entries the order ranks alike keep their declaration order.
+                items.sort(order);
+            }
+            return items;
         }
 
         /** Shows these stacks too, after the declared entries. */
@@ -151,6 +214,7 @@ public final class ContentTab {
         public List<Item> items() {
             final List<Item> items = new ArrayList<>(entries.size());
             entries.forEach(entry -> items.add(entry.get().asItem()));
+            gathered.forEach(more -> more.get().forEach(entry -> items.add(entry.asItem())));
             return items;
         }
 
@@ -159,12 +223,7 @@ public final class ContentTab {
         }
 
         private void fill(final CreativeModeTab.Output output) {
-            final List<Item> items = items();
-            if (order != null) {
-                // A stable sort: entries the order ranks alike keep their declaration order.
-                items.sort(order);
-            }
-            items.forEach(output::accept);
+            shown().forEach(output::accept);
             more.forEach(stacks -> stacks.accept(output));
         }
     }

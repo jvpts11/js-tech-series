@@ -48,6 +48,8 @@ final class InstallerFrames {
 
     /** How tall a title bar is in the frames that have one. */
     private static final int TITLE_BAR = 14;
+    /* How tall a capital of the text setups' font stands, at the font's own size, for the rule under a heading. */
+    private static final int TITLE_GLYPH_H = 8;
 
     /** The margins a console keeps either side of its columns, which a text-mode page keeps too. */
     private static final int WALL_MARGINS = 20;
@@ -136,8 +138,8 @@ final class InstallerFrames {
             new Ink(0xFF000000, 0xFF33FF66, 0xFF99FFBB, 0xFF2E8B2E, 0xFF33FF66, 0xFF000000,
                     0xFF33FF66, 0xFF000000, 0xFFFFB000, 0xFF000000, 0xFF33FF66));
     private static final Palette<Ink> FRAMES_INK = Palettes.declare(JsComputers.MODID, "installer/text/frames",
-            new Ink(0xFF0000A8, 0xFFC0C0C0, 0xFFFFFFFF, 0xFF7B7BB8, 0xFFC0C0C0, 0xFF000000,
-                    0xFFC0C0C0, 0xFF0000A8, 0xFFFFFF55, 0xFFC0C0C0, 0xFF000000));
+            new Ink(0xFF0000A8, 0xFFAAAAAA, 0xFFFFFFFF, 0xFF7B7BB8, 0xFFAAAAAA, 0xFF000000,
+                    0xFFAAAAAA, 0xFF0000A8, 0xFFFFFF55, 0xFFAAAAAA, 0xFF000000));
     private static final Palette<Ink> FRAMES_11_INK = Palettes.declare(JsComputers.MODID,
             "installer/text/frames_11",
             new Ink(0xFF0B1530, 0xFFE8EAF2, 0xFFFFFFFF, 0xFF9AA2B2, 0xFF3A6AE0, 0xFFFFFFFF,
@@ -178,9 +180,12 @@ final class InstallerFrames {
      * @param held the button the player is holding down, which is drawn pressed in
      * @param asks whether the next button opens a question rather than moving on (bsdinstall's Auto row that
      *             erases a disk), which makes it live even while the page itself cannot move on yet
+     * @param holdNext whether the page has something open that has to be finished first (the size of a new partition
+     *                 being typed), which greys Next on the setups that ask it
      */
     static Frame paint(final GuiGraphics g, final Font font, final InstallerFlow flow, final int ticksDone,
-                       final int sx, final int sy, final int sw, final int sh, final Held held, final boolean asks) {
+                       final int sx, final int sy, final int sw, final int sh, final Held held, final boolean asks,
+                       final boolean holdNext) {
         return switch (flow.chrome()) {
             case FULL_TEXT -> fullText(g, font, flow, sx, sy, sw, sh);
             case BOXED_TEXT -> boxedText(g, font, flow, sx, sy, sw, sh);
@@ -188,9 +193,12 @@ final class InstallerFrames {
             case SIDE_PANEL -> sidePanel(g, font, flow, ticksDone, sx, sy, sw, sh, held);
             case CARD -> card(g, font, flow, sx, sy, sw, sh, held);
             case DIALOG_BOX -> dialogBox(g, font, flow, sx, sy, sw, sh, held, asks);
-            case GLASS -> glass(g, font, flow, ticksDone, sx, sy, sw, sh, held);
-            case METRO -> metro(g, font, flow, sx, sy, sw, sh, held);
+            case GLASS -> glass(g, font, flow, ticksDone, sx, sy, sw, sh, held, holdNext);
+            case METRO -> metro(g, font, flow, sx, sy, sw, sh, held, holdNext);
             case FIRST_SETUP -> firstSetup(g, font, flow, sx, sy, sw, sh, held);
+            case QUINCE_DESKTOP -> InstallerQuince.paint(g, font, flow, ticksDone, sx, sy, sw, sh, held);
+            // OpenBSD's terminal and Mint's live desktop draw the whole page themselves, buttons and all.
+            case TERMINAL, LIVE_DESKTOP -> Frame.none();
         };
     }
 
@@ -206,6 +214,20 @@ final class InstallerFrames {
      */
     static TermFace.Fitted wall() {
         return TermFace.forGlass(InstallerLayout.WIDTH - WALL_MARGINS, TermBuffer.MONITOR_COLUMNS, 0);
+    }
+
+    /**
+     * The colours of a list drawn in a box on a text installer's ground, as Frames XP drew its partitions: the panel's
+     * ink, the row chosen in the ground's colour with the bright ink on it.
+     */
+    static Paint boxedList(final InstallerStyle style) {
+        final Ink ink = inkOf(style);
+        return new Paint(ink.panelText(), ink.panelText(), ink.dim(), ink.accent(), ink.back(), ink.bright());
+    }
+
+    /** The box such a list is drawn in. */
+    static int listBox(final InstallerStyle style) {
+        return inkOf(style).panel();
     }
 
     /** A label cut to the room it has, so a long step name never runs out of its panel. */
@@ -240,10 +262,20 @@ final class InstallerFrames {
         final TermFace.Fitted wall = wall();
         final TermFace face = wall.face();
         final float scale = wall.scale();
-        TermText.draw(face, g, font, GameText.resolve(flow.style().title(flow.systemName())), sx + 8, sy + 8, scale,
-                ink.bright());
-        TermText.draw(face, g, font, GameText.resolve(flow.style().heading(flow.page(), flow.systemName())), sx + 8,
-                sy + 20, scale, ink.text());
+        final String title = GameText.resolve(flow.style().title(flow.systemName()));
+        TermText.draw(face, g, font, title, sx + 8, sy + 8, scale, ink.bright());
+        if (flow.style() == InstallerStyle.FRAMES_95 || flow.style() == InstallerStyle.FRAMES_XP) {
+            // The Frames text setups underlined their heading, as far as it ran.
+            final int under = sy + 8 + Math.round(TITLE_GLYPH_H * scale) + 1;
+            g.fill(sx + 8, under, sx + 8 + TermText.width(face, title, scale), under + 1, ink.bright());
+        }
+        // A heading longer than the screen goes on in a second line, as Frames XP's list of partitions does.
+        final List<String> heading = wrapTerm(face, scale,
+                GameText.resolve(flow.style().heading(flow.page(), flow.systemName())), sw - 16);
+        for (int line = 0; line < Math.min(2, heading.size()); line++) {
+            TermText.draw(face, g, font, heading.get(line), sx + 8, sy + 20 + line * TextWall.ROW, scale,
+                    ink.text());
+        }
         final String hint = GameText.resolve(flow.style().hint(flow.page()));
         if (!hint.isEmpty()) {
             g.fill(sx, sy + sh - TITLE_BAR, sx + sw, sy + sh, ink.bar());
@@ -495,7 +527,8 @@ final class InstallerFrames {
                         : InstallerScreenTexts.FRAME_NEXT), canGo, held == Held.NEXT);
         final int[] back = working ? null : pale(g, font, cx + cw - 10 - 118, by, 56,
                 GameText.resolve(InstallerScreenTexts.FRAME_BACK_PLAIN), held == Held.BACK);
-        final int[] erase = flow.page() == InstallerPage.DISK
+        // A disk step that lists partitions deletes and formats them one by one rather than erasing a disk.
+        final int[] erase = flow.page() == InstallerPage.DISK && !flow.style().listsPartitions()
                 ? pale(g, font, cx + 10, by, 66, GameText.resolve(InstallerScreenTexts.FRAME_ERASE_DISK),
                         held == Held.ERASE)
                 : null;
@@ -509,7 +542,8 @@ final class InstallerFrames {
      * phases, the one it is in lit and a bar beside them while it copies. Its welcome is one big Install now.
      */
     private static Frame glass(final GuiGraphics g, final Font font, final InstallerFlow flow, final int ticksDone,
-                               final int sx, final int sy, final int sw, final int sh, final Held held) {
+                               final int sx, final int sy, final int sw, final int sh, final Held held,
+                               final boolean holdNext) {
         final Glass c = GLASS.get();
         g.blit(SEVEN_GROUND, sx, sy, sw, sh, 0.0F, 0.0F, GROUND_W, GROUND_H, GROUND_W, GROUND_H);
         final int stripY = sy + sh - PHASE_STRIP;
@@ -584,7 +618,7 @@ final class InstallerFrames {
         final int[] next = working ? null : sevenButton(g, font, c, ix + iw - 8 - 56, by, 56, BUTTON,
                 GameText.resolve(flow.page() == InstallerPage.DONE ? InstallerScreenTexts.FRAME_RESTART
                         : InstallerScreenTexts.FRAME_NEXT),
-                flow.canContinue() || flow.page() == InstallerPage.DONE, held == Held.NEXT, false);
+                flow.canContinue() && !holdNext || flow.page() == InstallerPage.DONE, held == Held.NEXT, false);
         return new Frame(ix + 12, top, iw - 24, by - 4 - top, paint, next, null, null, null);
     }
 
@@ -593,7 +627,7 @@ final class InstallerFrames {
      * title, flat grey buttons, the edition's name in blue on the welcome with a big Install now.
      */
     private static Frame metro(final GuiGraphics g, final Font font, final InstallerFlow flow, final int sx,
-                               final int sy, final int sw, final int sh, final Held held) {
+                               final int sy, final int sw, final int sh, final Held held, final boolean holdNext) {
         final Metro c = METRO.get();
         g.blit(TEN_GROUND, sx, sy, sw, sh, 0.0F, 0.0F, GROUND_W, GROUND_H, GROUND_W, GROUND_H);
         final int wx = sx + 40;
@@ -633,7 +667,8 @@ final class InstallerFrames {
         }
         final int by = wy + wh - 8 - BUTTON;
         final int[] next = tenButton(g, font, c, wx + ww - 10 - 56, by, 56, BUTTON,
-                GameText.resolve(InstallerScreenTexts.FRAME_NEXT), flow.canContinue(), held == Held.NEXT);
+                GameText.resolve(InstallerScreenTexts.FRAME_NEXT), flow.canContinue() && !holdNext,
+                held == Held.NEXT);
         return new Frame(wx + 16, top, ww - 32, by - 4 - top, paint, next, null, null, null);
     }
 
@@ -704,6 +739,27 @@ final class InstallerFrames {
     }
 
     /** A sentence broken into the lines that fit {@code room}, at word boundaries. */
+    /** A line in the terminal font broken at its words into lines of {@code room} pixels at most. */
+    static List<String> wrapTerm(final TermFace face, final float scale, final String text, final int room) {
+        final List<String> out = new ArrayList<>();
+        final StringBuilder line = new StringBuilder();
+        for (final String word : text.split(" ")) {
+            final String tried = line.isEmpty() ? word : line + " " + word;
+            if (TermText.width(face, tried, scale) > room && !line.isEmpty()) {
+                out.add(line.toString());
+                line.setLength(0);
+                line.append(word);
+            } else {
+                line.setLength(0);
+                line.append(tried);
+            }
+        }
+        if (!line.isEmpty()) {
+            out.add(line.toString());
+        }
+        return out;
+    }
+
     private static List<String> wrap(final Font font, final String text, final int room) {
         final List<String> out = new ArrayList<>();
         final StringBuilder line = new StringBuilder();
@@ -760,13 +816,14 @@ final class InstallerFrames {
         if (!copying) {
             /*
              * The plain OK label is padded a couple of spaces either side, the way the real dialogs draw it; a
-             * button with a word of its own (Install, Reboot) carries none, and its hotkey is that word's own
-             * first letter rather than the padded one.
+             * button with a word of its own (Install, Select on the pool's menu, Reboot) carries none, and its hotkey
+             * is that word's own first letter rather than the padded one.
              */
-            final boolean plainOk = !welcome && !done;
+            final boolean pool = flow.page() == InstallerPage.POOL;
+            final boolean plainOk = !welcome && !done && !pool;
             final String okBody = plainOk ? "  " + GameText.resolve(InstallerScreenTexts.BSD_OK_BUTTON) + "  "
                     : GameText.resolve(welcome ? InstallerScreenTexts.BSD_INSTALL_BUTTON
-                            : InstallerScreenTexts.FRAME_REBOOT);
+                            : pool ? InstallerScreenTexts.BSD_SELECT_BUTTON : InstallerScreenTexts.FRAME_REBOOT);
             final int okHotkey = plainOk ? 2 : 0;
             final String cancelBody = GameText.resolve(InstallerScreenTexts.FRAME_CANCEL);
             final int by = dy + dh - InstallerLayout.BSD_BUTTON_ROW_DY;
@@ -777,7 +834,7 @@ final class InstallerFrames {
              * before it, so it carries none.
              */
             final boolean showCancel = flow.quittable() && (welcome || flow.page() == InstallerPage.COMPONENTS
-                    || flow.page() == InstallerPage.DISK || flow.page() == InstallerPage.MIRROR);
+                    || flow.page() == InstallerPage.DISK || pool || flow.page() == InstallerPage.MIRROR);
             final int nextW = bsdButtonWidth(font, okBody);
             final int cancelW = showCancel ? bsdButtonWidth(font, cancelBody) : 0;
             int cursorX = InstallerLayout.bsdButtonRowX(dx, dw, nextW, cancelW);
@@ -902,8 +959,11 @@ final class InstallerFrames {
             case FEDORA -> FEDORA_INK.get();
             case PLAIN -> PLAIN_INK.get();
             case SYSTEM_V -> SYSTEM_V_INK.get();
-            /* bsdinstall paints its own navy ground in dialogBox() and never asks the plain-text ink for it. */
-            case BSD_INSTALL -> PLAIN_INK.get();
+            /*
+             * bsdinstall paints its own navy ground in dialogBox(), and Quince's installers their own desktop, and
+             * neither asks the plain-text ink for it.
+             */
+            case BSD_INSTALL, QUINCE_SYSTEM, QUINCE_OS_9, QUINCE_OS_X, OPENBSD, MINT -> PLAIN_INK.get();
         };
     }
 
@@ -978,6 +1038,11 @@ final class InstallerFrames {
      * <p>A button that a frame does not draw is null, and the page reaches the same thing with a key.
      */
     record Frame(int x, int y, int w, int h, Paint paint, int[] next, int[] back, int[] cancel, int[] erase) {
+
+        /** No frame at all: an installer that draws its whole page itself, buttons and all. */
+        static Frame none() {
+            return new Frame(0, 0, 0, 0, new Paint(0, 0, 0, 0, 0, 0), null, null, null, null);
+        }
     }
 
     /** The ink a page is written in inside its frame. */

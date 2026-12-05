@@ -12,10 +12,10 @@ import dev.jstech.computers.gui.layout.PrinterLayout;
 import dev.jstech.computers.menu.PrinterMenu;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Grounds;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,6 +32,8 @@ import static dev.jstech.computers.client.PrinterTexts.LINKED;
 import static dev.jstech.computers.client.PrinterTexts.MORE;
 import static dev.jstech.computers.client.PrinterTexts.NOTHING;
 import static dev.jstech.computers.client.PrinterTexts.NOW;
+import static dev.jstech.computers.client.PrinterTexts.NO_FILM;
+import static dev.jstech.computers.client.PrinterTexts.NO_MAP;
 import static dev.jstech.computers.client.PrinterTexts.NO_PAPER;
 import static dev.jstech.computers.client.PrinterTexts.OFFLINE;
 import static dev.jstech.computers.client.PrinterTexts.OUT;
@@ -97,7 +99,7 @@ public class PrinterScreen extends AbstractComputerScreen<PrinterMenu> {
     /** The printer's own era, whose skin its window wears. */
     @Override
     @Nullable
-    protected HardwareEra screenEra() {
+    protected Era screenEra() {
         return menu.printer().model().era();
     }
 
@@ -209,6 +211,8 @@ public class PrinterScreen extends AbstractComputerScreen<PrinterMenu> {
         return switch (printer.waiting()) {
             case PAUSED -> PAUSED;
             case NO_PAPER -> NO_PAPER;
+            case NO_MAP -> NO_MAP;
+            case NO_FILM -> NO_FILM;
             case OUTPUT_FULL -> OUTPUT_FULL;
             case NONE -> printer.printing() ? PRINTING : WAITING;
         };

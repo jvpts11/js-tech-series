@@ -32,8 +32,8 @@ era's plug where it meets a device.
 | Line | What it joins | Vintage | Legacy | Transition | Standard | Advanced |
 |---|---|---|---|---|---|---|
 | Access | the small computers to a router | Thin Coaxial | Ethernet | Cat 5e | Gigabit Ethernet | Cat 6a |
-| Backbone | the routers, the Mainframe and the racks | Thick Coaxial | HBW | 10GBASE-CX4 | Fibre Optic | OM5 Fibre |
-| Long distance | two networks, between two Gateway computers | Telephone Line | Leased Line | T3 Line | VLDC | Dark Fibre |
+| Backbone | the routers, the Mainframe, the WAN Gateway Computers and the racks | Thick Coaxial | HBW | 10GBASE-CX4 | Fibre Optic | OM5 Fibre |
+| Long distance | two networks, between the ports of two WAN Gateway Computers ([Hardware](HARDWARE.md)) | Telephone Line | Leased Line | T3 Line | VLDC | Dark Fibre |
 | High compute | a supercomputer's nodes to its HBW Interface | | | InfiniBand | High Compute | OSFP |
 | Crafting | a Crafting Computer to the parts that feed its machines | Crafting Cable, the same in every era | | | | |
 
@@ -134,7 +134,9 @@ Interface. It is a different line from the data cables and carries no network.
 | Standard | braided | HDMI and USB 3 | 16 |
 | Advanced | space grey | DisplayPort and USB-C | 20 |
 
-- A port takes its era's cable and every earlier one; cables of two eras never join.
+- A computer's port takes its era's cable and every earlier one; cables of two eras never join. A device's port
+  takes every era's cable, so an old device works on a newer computer joined with that computer's own cable: a
+  Floppy Drive reads its floppies on a Standard Mainframe.
 - A device takes the cable on its back, where its model has the port; a computer on any face. A device placed
   against its computer needs no cable at all.
 - Ports go by kind, as on a real computer: a monitor takes a video output of a graphics card, speakers the audio

@@ -18,12 +18,22 @@ import net.minecraft.network.codec.StreamCodec;
  * and the online flag, it carries the enrichment the Network Manager's Devices list and Map tooltip show:
  * the computer's custom name (empty when unnamed), its processor clock, graphics memory, free and total
  * storage, the public-share permille of its system disk ({@code -1} when not applicable, e.g. a server or
- * subframe with no directly readable disk), its installed OS label, and how it is linked to the network.
+ * subframe with no directly readable disk), its installed OS label, how it is linked to the network, and how long its
+ * system has been up, in ticks (zero for one that is not up, or a node with no system of its own).
  */
 @TextHolder
 public record NetworkNodeInfo(int kind, String id, String name, String detail, boolean online,
                               int cpuMhz, int vramMb, long storageFreeMb, long storageTotalMb,
-                              int publicPermille, String osLabel, NodeLink link) {
+                              int publicPermille, String osLabel, NodeLink link, long upTicks) {
+
+    /** A node whose uptime is not known: one with no system of its own. */
+    public NetworkNodeInfo(final int kind, final String id, final String name, final String detail,
+                           final boolean online, final int cpuMhz, final int vramMb, final long storageFreeMb,
+                           final long storageTotalMb, final int publicPermille, final String osLabel,
+                           final NodeLink link) {
+        this(kind, id, name, detail, online, cpuMhz, vramMb, storageFreeMb, storageTotalMb, publicPermille, osLabel,
+                link, 0L);
+    }
 
     // What kind of machine a node is, as the Network Manager tags it.
     private static final TextKey MAINFRAME = TextKey.of("jsc.network_node.mainframe", "MAINFRAME");
@@ -35,6 +45,11 @@ public record NetworkNodeInfo(int kind, String id, String name, String detail, b
     private static final TextKey CLUSTER_MANAGEMENT =
             TextKey.of("jsc.network_node.cluster_management", "CLUSTER MGMT");
     private static final TextKey NODE = TextKey.of("jsc.network_node.node", "NODE");
+    private static final TextKey ACCESS_POINT = TextKey.of("jsc.network_node.access_point", "ACCESS POINT");
+    private static final TextKey PDA = TextKey.of("jsc.network_node.pda", "PDA");
+    private static final TextKey SMARTPHONE = TextKey.of("jsc.network_node.smartphone", "SMARTPHONE");
+    private static final TextKey TABLET = TextKey.of("jsc.network_node.tablet", "TABLET");
+    private static final TextKey WAN_GATEWAY = TextKey.of("jsc.network_node.wan_gateway", "WAN GATEWAY");
 
     public static final int KIND_MAINFRAME = 0;
     public static final int KIND_SERVER = 1;
@@ -43,6 +58,17 @@ public record NetworkNodeInfo(int kind, String id, String name, String detail, b
     public static final int KIND_CRAFTING = 4;
     public static final int KIND_SUPERCOMPUTER = 5;
     public static final int KIND_CLUSTER_MANAGEMENT = 6;
+    /** A Wireless Access Point: its detail names the Wi-Fi it gives (computers/docs/design/wireless.md). */
+    public static final int KIND_ACCESS_POINT = 7;
+    /**
+     * The portables on the network through an access point: their detail names the device
+     * (computers/docs/design/wireless.md).
+     */
+    public static final int KIND_PDA = 8;
+    public static final int KIND_SMARTPHONE = 9;
+    public static final int KIND_TABLET = 10;
+    /** A WAN Gateway Computer: on the network as a computer is, its own kind in the list. */
+    public static final int KIND_WAN_GATEWAY = 11;
 
     /** Sentinel for {@link #publicPermille} when a node has no directly readable disk share. */
     public static final int SHARE_UNKNOWN = -1;
@@ -64,6 +90,7 @@ public record NetworkNodeInfo(int kind, String id, String name, String detail, b
         buf.writeVarInt(info.publicPermille);
         buf.writeUtf(info.osLabel);
         NodeLink.STREAM_CODEC.encode(buf, info.link);
+        buf.writeVarLong(info.upTicks);
     }
 
     private static NetworkNodeInfo decode(final RegistryFriendlyByteBuf buf) {
@@ -79,14 +106,21 @@ public record NetworkNodeInfo(int kind, String id, String name, String detail, b
         final int publicPermille = buf.readVarInt();
         final String osLabel = buf.readUtf();
         final NodeLink link = NodeLink.STREAM_CODEC.decode(buf);
+        final long upTicks = buf.readVarLong();
         return new NetworkNodeInfo(kind, id, name, detail, online, cpuMhz, vramMb,
-                storageFreeMb, storageTotalMb, publicPermille, osLabel, link);
+                storageFreeMb, storageTotalMb, publicPermille, osLabel, link, upTicks);
     }
 
     /** The same node with its link told. */
     public NetworkNodeInfo withLink(final NodeLink told) {
         return new NetworkNodeInfo(kind, id, name, detail, online, cpuMhz, vramMb, storageFreeMb, storageTotalMb,
-                publicPermille, osLabel, told);
+                publicPermille, osLabel, told, upTicks);
+    }
+
+    /** The same node with how long its system has been up. */
+    public NetworkNodeInfo withUpTicks(final long ticks) {
+        return new NetworkNodeInfo(kind, id, name, detail, online, cpuMhz, vramMb, storageFreeMb, storageTotalMb,
+                publicPermille, osLabel, link, ticks);
     }
 
     /** What kind of machine the node is, as a short tag in the player's language. */
@@ -99,6 +133,11 @@ public record NetworkNodeInfo(int kind, String id, String name, String detail, b
             case KIND_CRAFTING -> CRAFTING;
             case KIND_SUPERCOMPUTER -> SUPERCOMPUTER;
             case KIND_CLUSTER_MANAGEMENT -> CLUSTER_MANAGEMENT;
+            case KIND_ACCESS_POINT -> ACCESS_POINT;
+            case KIND_PDA -> PDA;
+            case KIND_SMARTPHONE -> SMARTPHONE;
+            case KIND_TABLET -> TABLET;
+            case KIND_WAN_GATEWAY -> WAN_GATEWAY;
             default -> NODE;
         }).text();
     }

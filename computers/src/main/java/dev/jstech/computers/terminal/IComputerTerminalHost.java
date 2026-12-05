@@ -14,7 +14,7 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.LocalStore;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.uuid.NetworkUuid;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,6 +35,21 @@ public interface IComputerTerminalHost {
     int computerQueues();
 
     long computerRamBuffer();
+
+    /** What the machine's parts draw, in watts, as its assembly shows it; nothing without a build. */
+    int partsWatts();
+
+    /**
+     * What they take from the line now, in watts: their draw, by how hard the machine works, over its power supply's
+     * efficiency; nothing without one.
+     */
+    int lineWatts();
+
+    /**
+     * The machine's id, which tells it apart from machines of the same name: its kind's short mark and its short id
+     * ({@code CC-4a91e2}); empty for a machine with no identity yet.
+     */
+    String machineId();
 
     int networkServerCount();
 
@@ -136,7 +151,7 @@ public interface IComputerTerminalHost {
      * computer overrides this with its installed era; a host with no board reports {@code null}.
      */
     @Nullable
-    default HardwareEra installedEra() {
+    default Era installedEra() {
         return null;
     }
 
@@ -146,7 +161,7 @@ public interface IComputerTerminalHost {
      * fixed era overrides this to report that chassis era even when no board is installed.
      */
     @Nullable
-    default HardwareEra displayEra() {
+    default Era displayEra() {
         return installedEra();
     }
 

@@ -47,9 +47,12 @@ public record BootMenu(BootManager manager, Text title, List<Entry> entries, int
     public BootMenu {
         manager = manager == null ? BootManager.NONE : manager;
         title = title == null ? Text.EMPTY : title;
-        entries = entries == null ? List.of() : List.copyOf(entries.size() > MOST_ENTRIES
-                ? entries.subList(0, MOST_ENTRIES) : entries);
-        defaultIndex = entries.isEmpty() ? 0 : Math.max(0, Math.min(defaultIndex, entries.size() - 1));
+        final List<Entry> all = entries == null ? List.of() : entries;
+        final Entry chosen = defaultIndex >= 0 && defaultIndex < all.size() ? all.get(defaultIndex) : null;
+        entries = List.copyOf(kept(all));
+        // The entry chosen keeps being chosen where the list was cut round it; the first when it was cut away.
+        final int at = chosen == null ? defaultIndex : Math.max(0, entries.indexOf(chosen));
+        defaultIndex = entries.isEmpty() ? 0 : Math.max(0, Math.min(at, entries.size() - 1));
         countdownTicks = Math.max(0, countdownTicks);
     }
 
@@ -63,21 +66,51 @@ public record BootMenu(BootManager manager, Text title, List<Entry> entries, int
         return Math.max(0, (ticksLeft + 19) / 20);
     }
 
+    /*
+     * The entries a menu holds, as many as it may: past that the systems make room, the ways into the setup and the
+     * restart, which come last, staying.
+     */
+    private static List<Entry> kept(final List<Entry> all) {
+        if (all.size() <= MOST_ENTRIES) {
+            return all;
+        }
+        int others = 0;
+        for (final Entry entry : all) {
+            if (entry.slot() < 0) {
+                others++;
+            }
+        }
+        int room = Math.max(0, MOST_ENTRIES - others);
+        final List<Entry> out = new ArrayList<>(MOST_ENTRIES);
+        for (final Entry entry : all) {
+            if (entry.slot() < 0 ? out.size() < MOST_ENTRIES : room-- > 0) {
+                out.add(entry);
+            }
+        }
+        return out;
+    }
+
     /**
      * One thing the menu can boot.
      *
      * <p>A disk carries several systems, so an entry has to say which of them it is: two entries can sit on the
      * same disk and booting one of them is not booting the other.
      *
-     * @param label what the menu calls it
-     * @param slot  the disk it sits on, or {@link #FIRMWARE} for the way into the setup
-     * @param osId  the system on that disk, empty for the way into the setup
+     * @param label     what the menu calls it
+     * @param slot      the disk it sits on, or {@link #FIRMWARE} for the way into the setup
+     * @param osId      the system on that disk, empty for the way into the setup
+     * @param partition the partition of that disk the system is on, or 0 for the one the disk has open
      */
-    public record Entry(Text label, int slot, String osId) {
+    public record Entry(Text label, int slot, String osId, int partition) {
 
         public Entry {
             label = label == null ? Text.EMPTY : label;
             osId = osId == null ? "" : osId;
+        }
+
+        /** An entry for what the disk has open, or one that boots nothing. */
+        public Entry(final Text label, final int slot, final String osId) {
+            this(label, slot, osId, 0);
         }
 
         /** Whether this entry opens the firmware rather than booting anything. */
@@ -97,14 +130,28 @@ public record BootMenu(BootManager manager, Text title, List<Entry> entries, int
         private final BootManager manager;
         private final List<Entry> entries = new ArrayList<>();
         private int defaultIndex;
+        private Text title;
 
         /** A menu of that manager's, which is who decides how it is drawn and what it is headed with. */
         public Builder(final BootManager manager) {
             this.manager = manager;
+            this.title = manager.title();
+        }
+
+        /** Heads the menu with that rather than the manager's own words: what OpenBSD's boot probed of the machine. */
+        public Builder title(final Text heading) {
+            this.title = heading;
+            return this;
         }
 
         public Builder entry(final Text label, final int slot, final String osId) {
             this.entries.add(new Entry(label, slot, osId));
+            return this;
+        }
+
+        /** A system on partition {@code partition} of the disk in {@code slot}. */
+        public Builder entry(final Text label, final int slot, final String osId, final int partition) {
+            this.entries.add(new Entry(label, slot, osId, partition));
             return this;
         }
 
@@ -127,8 +174,7 @@ public record BootMenu(BootManager manager, Text title, List<Entry> entries, int
         }
 
         public BootMenu build(final int countdownTicks) {
-            return new BootMenu(this.manager, this.manager.title(), this.entries, this.defaultIndex,
-                    countdownTicks);
+            return new BootMenu(this.manager, this.title, this.entries, this.defaultIndex, countdownTicks);
         }
     }
 }

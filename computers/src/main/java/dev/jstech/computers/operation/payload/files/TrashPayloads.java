@@ -28,6 +28,7 @@ import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.fs.CopyTiming;
 import dev.jstech.computers.os.fs.DiskTrash;
 import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.fs.TrashFolder;
 import dev.jstech.computers.os.fs.TrashKind;
 import dev.jstech.core.text.Text;
@@ -80,10 +81,11 @@ public final class TrashPayloads {
         final ResourceLocation booted = computer.bootedDesktopId();
         final ResourceLocation desktopId = booted != null ? booted : computer.installedDesktopId();
         final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
-        final KernelDef kernel = OsRegistry.getKernel(os.kernelId());
+        final KernelDef kernel = OsRegistry.kernelOf(os);
         final boolean unix = kernel != null && kernel.shellFamily() == ShellFamily.POSIX;
         final boolean cde = desktop != null && desktop.panelStyle() == PanelStyle.CDE;
-        return TrashFolder.of(TrashKind.of(unix, cde), unix ? UnixTree.of(os.platform()).homePath() : "");
+        return TrashFolder.of(TrashKind.of(unix, cde), unix ? UnixTree.of(os.platform(), os.familyRank()).homePath()
+                : "");
     }
 
     private static void handleTrashFile(final TrashFilePayload payload, final ServerPlayer player,
@@ -120,7 +122,7 @@ public final class TrashPayloads {
         if (trash == null || disk.isEmpty()) {
             return;
         }
-        final long now = level.getGameTime();
+        final long now = level.getDayTime();
         if (trash.holds(path)) {
             if (DiskTrash.destroyWithin(disk, trash, path, now)) {
                 computer.setChanged();
@@ -129,6 +131,8 @@ public final class TrashPayloads {
         }
         final DiskTrash.Outcome outcome = DiskTrash.put(disk, trash, path, computer.systemDiskFreeWeight(), now);
         if (outcome == DiskTrash.Outcome.DONE) {
+            // A stored copy of one of the system's own files (an older install's loader) takes the system's with it.
+            ProgramFilesProjection.remove(computer, disk, path);
             computer.setChanged();
         }
         final Text refusal = outcome.refusal(FsPaths.fileName(path), trash.kind().titleText());
@@ -155,7 +159,7 @@ public final class TrashPayloads {
         if (trash == null || disk.isEmpty()) {
             return;
         }
-        final long now = level.getGameTime();
+        final long now = level.getDayTime();
         boolean changed = false;
         switch (payload.action()) {
             case EMPTY -> changed = DiskTrash.empty(disk, trash);

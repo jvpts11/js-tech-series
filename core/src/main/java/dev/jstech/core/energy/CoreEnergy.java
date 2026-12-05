@@ -10,8 +10,8 @@ package dev.jstech.core.energy;
 import com.mojang.serialization.Codec;
 import dev.jstech.core.JsCore;
 import dev.jstech.core.grid.CoreGrids;
+import dev.jstech.core.grid.GridKind;
 import dev.jstech.core.grid.GridPlace;
-import dev.jstech.core.registry.CoreAttachments;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.Optional;
@@ -25,11 +25,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
@@ -48,7 +45,6 @@ import net.neoforged.neoforge.registries.RegistryBuilder;
  * }</pre>
  */
 @TextHolder
-@EventBusSubscriber(modid = JsCore.MODID)
 public final class CoreEnergy {
 
     /** The units' registry's key. */
@@ -60,7 +56,7 @@ public final class CoreEnergy {
     private static final DeferredRegister<EnergyUnit> CORE_UNITS = DeferredRegister.create(UNITS_KEY, JsCore.MODID);
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, JsCore.MODID);
-    private static final TextKey FE_NAME = TextKey.of("jscore.energy.fe", "Forge Energy");
+    static final TextKey FE_NAME = TextKey.of("jscore.energy.fe", "Forge Energy");
     private static final TextKey FE_SYMBOL = TextKey.of("jscore.energy.fe.symbol", "FE");
 
     /** Forge Energy, the game's own unit, which every other is worth so many of. */
@@ -90,9 +86,21 @@ public final class CoreEnergy {
                 (stack, context) -> new ItemEnergyStorage(stack, capacity, maxReceive, maxExtract), items);
     }
 
-    /** How the energy grid of {@code level} moves energy, and what it moved in the last tick. */
+    /**
+     * Gives {@code items} a port of {@code energy} in {@code portClass} ({@link EnergyPorts#ITEM}), holding up to
+     * {@code capacity} of it in their {@link #ENERGY} component and taking and giving at most {@code maxReceive} and
+     * {@code maxExtract} at a time: a battery of a mod's own energy, which a machine's battery slot takes.
+     */
+    public static void holdsPort(final RegisterCapabilitiesEvent event, final ItemLike items, final Energy energy,
+                                 final EnergyClass portClass, final long capacity, final long maxReceive,
+                                 final long maxExtract) {
+        event.registerItem(EnergyPorts.ITEM, (stack, context) -> new ItemEnergyPort(stack, energy, portClass,
+                capacity, maxReceive, maxExtract), items);
+    }
+
+    /** How the Core's energy grid of {@code level} moves energy, and what it moved in the last tick. */
     public static LevelEnergy of(final ServerLevel level) {
-        return level.getData(CoreAttachments.ENERGY);
+        return (LevelEnergy) CoreGrids.mover(level, GridKind.POWER).orElseThrow();
     }
 
     /** What the part of the energy grid the wire at {@code place} is in moved in the last tick; empty for none. */
@@ -101,16 +109,12 @@ public final class CoreEnergy {
         return number.isEmpty() ? Optional.empty() : of(level).lastTickOf(number.getAsLong());
     }
 
-    @SubscribeEvent
-    public static void onNewRegistry(final NewRegistryEvent event) {
-        event.register(UNITS);
+    /** Hands the mod's bus and the game's what this answers, once, from the mod's constructor. */
+    public static void listen(final IEventBus modBus) {
+        modBus.addListener(NewRegistryEvent.class, CoreEnergy::onNewRegistry);
     }
 
-    /* After the machines have ticked, the energy they made and want moves through the wires. */
-    @SubscribeEvent
-    public static void afterTick(final LevelTickEvent.Post event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            of(level).tick(level);
-        }
+    public static void onNewRegistry(final NewRegistryEvent event) {
+        event.register(UNITS);
     }
 }

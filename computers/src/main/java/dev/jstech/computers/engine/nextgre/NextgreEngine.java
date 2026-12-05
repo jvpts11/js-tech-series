@@ -18,6 +18,7 @@ import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftRouting;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
+import dev.jstech.computers.crafting.PatternsByName;
 import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.EngineDef;
@@ -38,8 +39,8 @@ import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.network.ServerNode;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Loaded;
@@ -116,7 +117,13 @@ public final class NextgreEngine implements INetworkEngine {
             return craftStatement(core, statement, parsed, operation);
         }
         if (parsed.explain() && operation != null && operation.verb() == IqlVerb.SELECT && parsed.hints().isEmpty()) {
-            return explainSelect(core, statement, operation);
+            final IqlEngine.Outcome plan = explainSelect(core, statement, operation, parsed.analyze());
+            // EXPLAIN ANALYZE runs the SELECT as well, once its plan is shown: what it took is what the plan says.
+            if (!plan.ok() || !parsed.analyze()) {
+                return plan;
+            }
+            final IqlEngine.Outcome ran = new IqlEngine(core, caller, rowLimit, false).run(parsed.core());
+            return ran.ok() ? new IqlEngine.Outcome(true, ran.said(), plan.rows(), plan.table()) : ran;
         }
         return fail((parsed.explain() ? NextgreTexts.EXPLAINS_ONLY : NextgreTexts.HINTS_ON_CRAFT).text());
     }
@@ -143,7 +150,8 @@ public final class NextgreEngine implements INetworkEngine {
                     final NextgrePlanner.Weighed w = NextgrePlanner.weigh(in);
                     weighed.set(w);
                     final NextgrePlanner.Candidate best = w.best();
-                    return best == null ? new CraftPlanning.Routed(null, CraftRouting.NONE)
+                    return best == null ? CraftPlanning.Routed.none(CraftPlanning.lacking(in.key(), in.quantity(),
+                                    in.patterns(), in.machines(), in.stock()))
                             : new CraftPlanning.Routed(new CraftPlanning.Planned(best.plan(), best.target()),
                                     best.routing());
                 }, craft -> {
@@ -297,7 +305,13 @@ public final class NextgreEngine implements INetworkEngine {
     /* A CRAFT with its hints, explained, run, or both. */
     private IqlEngine.Outcome craftStatement(final MainframeBlockEntity core, final String statement,
                                              final NextgreStatement parsed, final IqlOperation operation) {
-        final StorageKey key = StorageKey.byName(operation.item());
+        // CRAFT ... PATTERN 'name' asks for what that pattern makes, a kind of an item its id alone cannot name.
+        final PatternsByName.Found byPattern = operation.byPattern()
+                ? PatternsByName.find(core, operation.pattern()) : null;
+        if (byPattern != null && byPattern.key() == null) {
+            return fail(byPattern.reason());
+        }
+        final StorageKey key = byPattern != null ? byPattern.key() : StorageKey.byName(operation.item());
         if (key == null) {
             return fail(NextgreTexts.UNKNOWN_ITEM.with(operation.item()));
         }
@@ -339,7 +353,7 @@ public final class NextgreEngine implements INetworkEngine {
 
     /* EXPLAIN SELECT: which servers would hand the items over, and what that takes. */
     private IqlEngine.Outcome explainSelect(final MainframeBlockEntity core, final String statement,
-                                            final IqlOperation operation) {
+                                            final IqlOperation operation, final boolean analyze) {
         final StorageKey key = StorageKey.byName(operation.item());
         if (key == null) {
             return fail(NextgreTexts.UNKNOWN_ITEM.with(operation.item()));
@@ -370,11 +384,11 @@ public final class NextgreEngine implements INetworkEngine {
         final Text said = NextgreTexts.SEEK_PLANNED.with(quantity, name, Math.max(0, nodes.size() - 1),
                 seek.ticks());
         final NextgreState state = state(core);
-        final NextgrePlanView view = new NextgrePlanView(state.takeId(), statement, false,
+        final NextgrePlanView view = new NextgrePlanView(state.takeId(), statement, analyze,
                 core.getLevel() == null ? 0L : core.getLevel().getGameTime(),
                 List.of(new NextgrePlanView.Alternative(1, NextgreTexts.AS_THE_NETWORK.text(), seek.ticks(),
-                        Text.EMPTY, true, List.of())), nodes, 0L, NextgrePlanView.UNKNOWN, NextgrePlanView.PLANNED,
-                said);
+                        Text.EMPTY, true, List.of())), nodes, 0L, NextgrePlanView.UNKNOWN,
+                analyze ? NextgrePlanView.RUNNING : NextgrePlanView.PLANNED, said);
         state.remember(view, null);
         save(core, state);
         return new IqlEngine.Outcome(true, said, rows(view), table(view));

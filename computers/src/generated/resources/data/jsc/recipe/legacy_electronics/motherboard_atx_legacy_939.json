@@ -1,0 +1,47 @@
+{
+  "type": "jsc:legacy_electronics",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:board_jig_atx"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_legacy"
+    },
+    {
+      "count": 1,
+      "item": "jsc:socket_socket_939"
+    },
+    {
+      "count": 4,
+      "item": "jsc:memory_slot_ddr"
+    },
+    {
+      "count": 4,
+      "item": "jsc:expansion_slot_pcie"
+    },
+    {
+      "count": 2,
+      "item": "jsc:storage_ide"
+    },
+    {
+      "count": 1,
+      "item": "jsc:power_atx20"
+    }
+  ],
+  "outputs": [
+    {
+      "components": {
+        "jsc:no_firmware": {
+          "SaveVersion": 1,
+          "Value": {}
+        }
+      },
+      "count": 1,
+      "id": "jsc:motherboard_atx_legacy_939"
+    }
+  ]
+}

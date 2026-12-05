@@ -28,6 +28,9 @@ final class PatternStudioScreenTexts {
     static final TextKey IN_ROM = TextKey.of("jsc.pattern_studio.screen.in_rom", "Loaded");
     static final TextKey CLEAR = TextKey.of("jsc.pattern_studio.screen.clear", "Clear");
     static final TextKey TIMEOUT = TextKey.of("jsc.pattern_studio.screen.timeout", "Timeout");
+    /* Where Load puts a machine or pipeline recipe: the row's word, and the interface chosen with its caret. */
+    static final TextKey INTO_LABEL = TextKey.of("jsc.pattern_studio.screen.into", "Into");
+    static final TextKey INTO_CHOICE = TextKey.of("jsc.pattern_studio.screen.into_choice", "%s ▾");
     static final TextKey NO_STAGES = TextKey.of("jsc.pattern_studio.screen.no_stages", "No stages yet");
     static final TextKey ADD_BENCH = TextKey.of("jsc.pattern_studio.screen.add_bench", "+ Bench");
     static final TextKey ADD_MACHINE = TextKey.of("jsc.pattern_studio.screen.add_machine", "+ Machine");
@@ -80,6 +83,9 @@ final class PatternStudioScreenTexts {
     static final TextKey OUTPUT_AMOUNT =
             TextKey.of("jsc.pattern_studio.screen.output_amount", "Output amount per run");
     static final TextKey INPUT_AMOUNT = TextKey.of("jsc.pattern_studio.screen.input_amount", "Input amount per run");
+    static final TextKey LASTS_RUNS = TextKey.of("jsc.pattern_studio.screen.lasts_runs", "One lasts this many runs");
+    static final TextKey KEPT_HINT = TextKey.of("jsc.pattern_studio.screen.kept_hint", "Over 1: kept in the machine");
+    static final TextKey CHANCE_PERCENT = TextKey.of("jsc.pattern_studio.screen.chance_percent", "Chance, in percent");
 
     // A cell's tooltip.
     static final TextKey ANY_TAG = TextKey.of("jsc.pattern_studio.screen.any_tag", "Any #%s");
@@ -90,6 +96,9 @@ final class PatternStudioScreenTexts {
     static final TextKey PER_RUN_ESTIMATED =
             TextKey.of("jsc.pattern_studio.screen.per_run_estimated", "%s per run (estimated)");
     static final TextKey CHANCE = TextKey.of("jsc.pattern_studio.screen.chance", "Chance: %s");
+    static final TextKey LASTS = TextKey.of("jsc.pattern_studio.screen.lasts", "%s, lasts %s runs");
+    static final TextKey KEPT = TextKey.of("jsc.pattern_studio.screen.kept", "Kept in the machine");
+    static final TextKey ITEM = TextKey.of("jsc.pattern_studio.screen.item", "%s item");
     static final TextKey ITEMS = TextKey.of("jsc.pattern_studio.screen.items", "%s items");
     static final TextKey MILLIBUCKETS = TextKey.of("jsc.pattern_studio.screen.millibuckets", "%s mB");
 

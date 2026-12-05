@@ -18,6 +18,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
@@ -193,8 +194,33 @@ public final class ModGuide {
 
         private final List<Supplier<GuideBlock.SceneBlock>> blocks = new ArrayList<>();
         private final List<GuideBlock.SceneBalloon> balloons = new ArrayList<>();
+        private final List<StepDraft> steps = new ArrayList<>();
         private GuideBlock.SceneView view = GuideBlock.SceneView.CORNER;
         private boolean layers;
+
+        /* Where a block placed now goes: the last step's, once a step is begun, else the scene's own. */
+        private List<Supplier<GuideBlock.SceneBlock>> placing() {
+            return this.steps.isEmpty() ? this.blocks : this.steps.getLast().put;
+        }
+
+        private List<GuideBlock.SceneStep> steps() {
+            return this.steps.stream().map(step -> new GuideBlock.SceneStep(step.key,
+                    step.put.stream().map(Supplier::get).toList(), step.take, step.ticks)).toList();
+        }
+    }
+
+    /* A step of a scene being declared: its sentence's key, what it puts and takes, and how long it is shown. */
+    private static final class StepDraft {
+
+        private final String key;
+        private final int ticks;
+        private final List<Supplier<GuideBlock.SceneBlock>> put = new ArrayList<>();
+        private final List<GuideBlock.ScenePart> take = new ArrayList<>();
+
+        private StepDraft(final String key, final int ticks) {
+            this.key = key;
+            this.ticks = ticks;
+        }
     }
 
     /** A chapter of the mod's, declared: its main one, or another when it has a path. */
@@ -274,6 +300,8 @@ public final class ModGuide {
         private String title;
         private Supplier<? extends ItemLike> icon;
         private String chapterId;
+        private String code = "";
+        private String tab = "";
 
         private SectionBuilder(final String path) {
             this.path = path;
@@ -301,6 +329,29 @@ public final class ModGuide {
             return this;
         }
 
+        /**
+         * In a manual drawn as a set of drawings, the letters its drawings are numbered by, as a real set numbers each
+         * discipline's sheets: {@code "GS"} makes its drawings JI-GS-001, JI-GS-002. Without it they are numbered by
+         * the section's place, in hundreds.
+         */
+        public SectionBuilder code(final String letters) {
+            if (letters == null || !letters.matches("[A-Z]{1,3}")) {
+                throw new IllegalStateException("the section " + ModGuide.this.id(this.path) + " is numbered by one"
+                        + " to three capital letters, not " + letters);
+            }
+            this.code = letters;
+            return this;
+        }
+
+        /**
+         * The colour of the section's tab in a manual tabbed by section, written {@code #AARRGGBB} or as a palette's
+         * role.
+         */
+        public SectionBuilder tab(final String colour) {
+            this.tab = colour;
+            return this;
+        }
+
         public SectionRef register() {
             if (this.title == null) {
                 throw new IllegalStateException("the section " + ModGuide.this.id(this.path) + " needs a title");
@@ -310,7 +361,10 @@ public final class ModGuide {
             final int order = ModGuide.this.sections.size();
             final Supplier<? extends ItemLike> sectionIcon = this.icon;
             final String chapter = this.chapterId == null ? ModGuide.this.namespace : this.chapterId;
-            ModGuide.this.sections.add(() -> new GuideSection(id, order, titleKey, itemId(sectionIcon), chapter));
+            final String letters = this.code;
+            final String colour = this.tab;
+            ModGuide.this.sections.add(() -> new GuideSection(id, order, titleKey, itemId(sectionIcon), chapter,
+                    letters, colour));
             return new SectionRef(id);
         }
     }
@@ -335,6 +389,11 @@ public final class ModGuide {
         private int tables;
         private int steps;
         private int warnings;
+        private int cautions;
+        private int checks;
+        private int cards;
+        /** How many steps the entry's cards have so far, so the next card counts on from them. */
+        private int cardSteps;
         private int problems;
         private int terms;
         private int notes;
@@ -347,6 +406,11 @@ public final class ModGuide {
         private List<GuideBlock.Callout> callouts;
         private List<Supplier<GuideBlock.PlanPart>> planParts;
         private SceneDraft scene;
+        private String needs = "";
+        private int modes;
+        /* The words of the figure drawn more than one way being declared, and the ways that followed so far. */
+        private List<String> modeWords;
+        private List<Supplier<GuideBlock>> modeWays;
 
         private EntryBuilder(final String path, final SectionRef section) {
             this.path = path;
@@ -466,6 +530,18 @@ public final class ModGuide {
             this.figures++;
             final String key = this.key("figure" + this.figures, caption);
             return this.add(() -> new GuideBlock.Picture(texture, "", "{}", width, height, key));
+        }
+
+        /**
+         * A picture that moves, as an animated texture of the game does: the texture holds {@code frames} pictures
+         * one under the other, each {@code width} by {@code height} as drawn, and shows each for {@code frameTicks}
+         * ticks in turn, from the first again after the last.
+         */
+        public EntryBuilder animation(final String texture, final int width, final int height, final int frames,
+                                      final int frameTicks, final String caption) {
+            this.figures++;
+            final String key = this.key("figure" + this.figures, caption);
+            return this.add(() -> new GuideBlock.Picture(texture, "", "{}", width, height, key, frames, frameTicks));
         }
 
         /**
@@ -614,6 +690,52 @@ public final class ModGuide {
             return this.add(() -> new GuideBlock.Warning(key));
         }
 
+        /** A caution, in a box of its own colour: what stops a thing from working, where a warning is for harm. */
+        public EntryBuilder caution(final String english) {
+            this.cautions++;
+            final String key = this.key("caution" + this.cautions, english);
+            return this.add(() -> new GuideBlock.Caution(key));
+        }
+
+        /**
+         * A checklist, one line each as {@link ChecklistLines#check} reads it: {@code "Rocket ... on pad"}, or
+         * {@code "[!] Cryo tanks ... venting"} for a line the manual's last revision changed.
+         */
+        public EntryBuilder checklist(final String... english) {
+            final List<GuideBlock.Check> lines = new ArrayList<>();
+            for (final String written : english) {
+                final ChecklistLines.Line line = ChecklistLines.check(written);
+                this.checks++;
+                final String item = this.key("check" + this.checks, line.first());
+                final String state = line.second().isEmpty() ? "" : this.key("check" + this.checks + ".state",
+                        line.second());
+                lines.add(new GuideBlock.Check(item, state, line.changed()));
+            }
+            final GuideBlock block = new GuideBlock.Checklist(lines);
+            return this.add(() -> block);
+        }
+
+        /**
+         * A card bound on rings, titled {@code title}, one step each as {@link ChecklistLines#step} reads it:
+         * {@code "Ignition: engines lit, deluge to steam"}. Its steps count on from the entry's cards before it.
+         */
+        public EntryBuilder card(final String title, final String... english) {
+            this.cards++;
+            final String titleKey = this.key("card" + this.cards, title);
+            final int first = this.cardSteps + 1;
+            final List<GuideBlock.CardStep> steps = new ArrayList<>();
+            for (final String written : english) {
+                final ChecklistLines.Line line = ChecklistLines.step(written);
+                this.cardSteps++;
+                final String name = this.key("card_step" + this.cardSteps, line.first());
+                final String text = line.second().isEmpty() ? "" : this.key("card_step" + this.cardSteps + ".text",
+                        line.second());
+                steps.add(new GuideBlock.CardStep(name, text, line.changed()));
+            }
+            final GuideBlock block = new GuideBlock.Card(titleKey, first, steps);
+            return this.add(() -> block);
+        }
+
         /** A word explained where the entry first uses it; the index lists it. */
         public EntryBuilder define(final String term, final String definition) {
             this.terms++;
@@ -636,6 +758,35 @@ public final class ModGuide {
         public EntryBuilder command(final String source) {
             Objects.requireNonNull(source, "source");
             return this.add(() -> new GuideBlock.Command(source));
+        }
+
+        /**
+         * Draws the figures that follow as one figure, in more than one way, with a switch over it choosing which:
+         * {@code words} are the switch's words in English, the first shown first, and the next as many figures (a
+         * figure, a picture or a drawing, a scene, a multiblock or a structure) are its ways, in the same order.
+         *
+         * <pre>{@code
+         * .modes("Diagram", "3D")
+         * .drawing("myaddon:single_line", 110, data, "A small plant")
+         * .scene("A small plant, as its blocks", 110).place(0, 0, 0, MyBlocks.GENERATOR)
+         * }</pre>
+         */
+        public EntryBuilder modes(final String... words) {
+            if (this.modeWays != null) {
+                throw new IllegalStateException("the entry " + ModGuide.this.id(this.path) + " starts a figure drawn"
+                        + " more than one way before the last one has all its ways");
+            }
+            if (words.length < 2) {
+                throw new IllegalArgumentException("a figure drawn more than one way has two ways at least");
+            }
+            this.modes++;
+            final List<String> keys = new ArrayList<>();
+            for (int i = 0; i < words.length; i++) {
+                keys.add(this.key("modes" + this.modes + "_way" + (i + 1), words[i]));
+            }
+            this.modeWords = keys;
+            this.modeWays = new ArrayList<>();
+            return this;
         }
 
         /** A special block of a kind another mod draws, handed {@code data} (JSON). */
@@ -708,7 +859,58 @@ public final class ModGuide {
             final SceneDraft draft = new SceneDraft();
             this.scene = draft;
             return this.add(() -> new GuideBlock.Scene(draft.blocks.stream().map(Supplier::get).toList(), draft.view,
-                    draft.balloons, draft.layers, height, key));
+                    draft.balloons, draft.layers, height, key, draft.steps()));
+        }
+
+        /**
+         * Begins a step of the last scene, shown under {@code caption} in English for two seconds as the scene plays:
+         * the blocks placed after it are put in by this step, and {@link #take} empties places. The blocks placed
+         * before the first step are what the scene starts with.
+         */
+        public EntryBuilder step(final String caption) {
+            return this.step(caption, GuideBlock.SceneStep.TICKS);
+        }
+
+        /** Begins a step of the last scene shown for {@code ticks} ticks as the scene plays. */
+        public EntryBuilder step(final String caption, final int ticks) {
+            final SceneDraft draft = this.sceneDraft();
+            final String key = this.key("figure" + this.figures + "_step" + (draft.steps.size() + 1), caption);
+            draft.steps.add(new StepDraft(key, ticks));
+            return this;
+        }
+
+        /** Empties a place of the last scene in its last step: the block standing there goes. */
+        public EntryBuilder take(final int x, final int y, final int z) {
+            final SceneDraft draft = this.sceneDraft();
+            if (draft.steps.isEmpty()) {
+                throw new IllegalStateException("a block is taken out by a step of its scene");
+            }
+            draft.steps.getLast().take.add(GuideBlock.ScenePart.of(x, y, z));
+            return this;
+        }
+
+        /**
+         * The structure of {@code id}, saved with the game's structure block and shipped in the mod's assets as
+         * {@code assets/<namespace>/jstech/structures/<path>.nbt}, as a scene of the figures, {@code height} pixels
+         * tall, peeled layer by layer; left out where its file is missing.
+         */
+        public EntryBuilder structure(final String caption, final ResourceLocation id, final int height) {
+            this.figures++;
+            final String key = this.key("figure" + this.figures, caption);
+            final String structure = id.toString();
+            return this.add(() -> new GuideBlock.Structure(structure, GuideBlock.SceneView.CORNER, height, key));
+        }
+
+        /**
+         * The multiblock of {@code id} as a scene of the figures, {@code height} pixels tall, peeled layer by layer:
+         * laid out from the multiblock in force when the manual is read, its terminal in its place, and left out
+         * where the multiblock is not installed.
+         */
+        public EntryBuilder multiblock(final String caption, final ResourceLocation id, final int height) {
+            this.figures++;
+            final String key = this.key("figure" + this.figures, caption);
+            final String multiblock = id.toString();
+            return this.add(() -> new GuideBlock.Multiblock(multiblock, GuideBlock.SceneView.CORNER, height, key));
         }
 
         /** A block of the last scene, in the state it is placed in, where it stands in the scene's grid. */
@@ -724,7 +926,7 @@ public final class ModGuide {
         public EntryBuilder place(final int x, final int y, final int z, final Supplier<? extends Block> block,
                                   final String properties, final String data) {
             final SceneDraft draft = this.sceneDraft();
-            draft.blocks.add(() -> new GuideBlock.SceneBlock(x, y, z,
+            draft.placing().add(() -> new GuideBlock.SceneBlock(x, y, z,
                     properties.isEmpty() ? blockId(block) : blockId(block) + "[" + properties + "]", data));
             return this;
         }
@@ -737,7 +939,7 @@ public final class ModGuide {
         public EntryBuilder place(final int x, final int y, final int z, final String blockId, final String properties,
                                   final String data) {
             final SceneDraft draft = this.sceneDraft();
-            draft.blocks.add(() -> new GuideBlock.SceneBlock(x, y, z,
+            draft.placing().add(() -> new GuideBlock.SceneBlock(x, y, z,
                     properties.isEmpty() ? blockId : blockId + "[" + properties + "]", data));
             return this;
         }
@@ -805,13 +1007,27 @@ public final class ModGuide {
             return this.part(null, label.key(), true);
         }
 
+        /**
+         * The knowledge its reader's team needs before they can do what the entry says: until they know it, the
+         * contents say "not yet" beside the entry's section, and the entry is still there to read.
+         */
+        public EntryBuilder needs(final ResourceLocation knowledge) {
+            this.needs = knowledge.toString();
+            return this;
+        }
+
         public void register() {
             if (this.title == null) {
                 throw new IllegalStateException("the entry " + ModGuide.this.id(this.path) + " needs a title");
             }
+            if (this.modeWays != null) {
+                throw new IllegalStateException("the entry " + ModGuide.this.id(this.path) + " draws a figure "
+                        + this.modeWords.size() + " ways, and only " + this.modeWays.size() + " of them follow");
+            }
             final String id = ModGuide.this.claim(this.path);
             final String titleKey = this.key("title", this.title);
             final int order = ModGuide.this.entries.size();
+            final String knowledge = this.needs;
             final List<Supplier<GuideBlock>> declared = List.copyOf(this.blocks);
             final List<Supplier<? extends ItemLike>> items = List.copyOf(this.covers);
             final List<Supplier<? extends Collection<? extends ItemLike>>> groups = List.copyOf(this.families);
@@ -824,7 +1040,7 @@ public final class ModGuide {
                 groups.forEach(group -> group.get().forEach(item -> covered.add(itemId(() -> item))));
                 final List<String> shows = showing.stream().map(ModGuide::itemId).toList();
                 return new GuideEntry(id, sectionId, order, titleKey, itemId(entryIcon), List.copyOf(covered),
-                        shows, declared.stream().map(Supplier::get).toList());
+                        shows, declared.stream().map(Supplier::get).toList(), knowledge);
             });
         }
 
@@ -928,7 +1144,19 @@ public final class ModGuide {
         }
 
         private EntryBuilder add(final Supplier<GuideBlock> block) {
-            this.blocks.add(block);
+            if (this.modeWays == null) {
+                this.blocks.add(block);
+                return this;
+            }
+            // The ways of a figure drawn more than one way, once they are all there, are one block.
+            this.modeWays.add(block);
+            if (this.modeWays.size() == this.modeWords.size()) {
+                final List<String> words = List.copyOf(this.modeWords);
+                final List<Supplier<GuideBlock>> ways = List.copyOf(this.modeWays);
+                this.modeWords = null;
+                this.modeWays = null;
+                this.blocks.add(() -> new GuideBlock.Modes(words, ways.stream().map(Supplier::get).toList()));
+            }
             return this;
         }
 

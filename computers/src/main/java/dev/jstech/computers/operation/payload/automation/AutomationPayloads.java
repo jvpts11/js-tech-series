@@ -17,8 +17,10 @@ import dev.jstech.computers.operation.payload.JobActionPayload;
 import dev.jstech.computers.operation.payload.RequestAutomationPayload;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.program.IqlEngine;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.iql.IqlDefinition;
@@ -40,7 +42,6 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import java.util.ArrayList;
 import java.util.List;
 
-import static dev.jstech.computers.operation.payload.files.FileAccess.filesystemKindOf;
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
 import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.niHost;
 
@@ -100,13 +101,13 @@ public final class AutomationPayloads {
                     triggerSummary(job.triggerKind(), job.triggerSpec()), mf.isJobPaused(job.name())));
         }
         // The .iql scripts saved on the Mainframe's system disk, so an IQL-Script job can pick one.
+        // Every script on it, in whatever folder: a listing of one folder would show only those at its root.
         final List<String> files = new ArrayList<>();
         final ItemStack sysDisk = mf.systemDisk();
         if (!sysDisk.isEmpty()) {
-            for (final DiskFilesystem.FileEntry entry
-                    : DiskFilesystem.list(sysDisk, "", filesystemKindOf(mf))) {
-                if (entry.type() == FileType.IQL && files.size() < AutomationPayload.MAX_FILES) {
-                    files.add(entry.path());
+            for (final StoredFile file : DiskFiles.of(sysDisk).files().values()) {
+                if (file.type() == FileType.IQL && files.size() < AutomationPayload.MAX_FILES) {
+                    files.add(file.path());
                 }
             }
         }
@@ -149,8 +150,11 @@ public final class AutomationPayloads {
         }
         final var def = compileJob(player, mf, payload);
         if (def != null) {
-            mf.iqlCatalog().put(
-                    IqlSavedObject.from(def));
+            // A job made again under a name it had starts afresh, as one deleted and made would: not paused, its
+            // trigger armed from now.
+            if (mf.iqlCatalog().put(IqlSavedObject.from(def))) {
+                mf.restartJob(def.name());
+            }
             mf.markIqlCatalogChanged();
             PacketDistributor.sendToPlayer(player, buildAutomation(mf));
         }
@@ -204,8 +208,10 @@ public final class AutomationPayloads {
                     return null;
                 }
                 final ItemStack sysDisk = mf.systemDisk();
+                // An IQL file only: any other file named there, a book or a backup, is no script.
                 final var content = sysDisk.isEmpty() ? Optional.<String>empty()
-                        : DiskFilesystem.read(sysDisk, item);
+                        : DiskFilesystem.stored(sysDisk, item).filter(file -> file.type() == FileType.IQL)
+                                .map(StoredFile::content);
                 if (content.isEmpty() || content.get().isBlank()) {
                     jobError(player, CreateAutomationJobPayload.SCRIPT_NOT_FOUND.with(item));
                     return null;

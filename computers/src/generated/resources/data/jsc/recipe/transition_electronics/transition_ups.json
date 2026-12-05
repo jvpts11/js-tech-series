@@ -1,0 +1,42 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_transition"
+    },
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 3
+        }
+      },
+      "count": 1,
+      "items": "jsc:controller_chip_transition"
+    },
+    {
+      "count": 2,
+      "item": "jsc:transformer"
+    },
+    {
+      "count": 1,
+      "item": "jscore:lead_acid_battery"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_wire"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:transition_ups"
+    }
+  ]
+}

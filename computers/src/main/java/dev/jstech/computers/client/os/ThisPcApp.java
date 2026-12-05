@@ -26,8 +26,11 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ProgramVersions;
+import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.media.MediaDriveType;
 import dev.jstech.computers.os.media.MediaKind;
+import dev.jstech.computers.storage.DiskHealth;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.CellGrid;
 import dev.jstech.core.client.gui.component.Draw;
@@ -79,17 +82,22 @@ public final class ThisPcApp implements IDesktopApp {
                     0xFFEEF0F4, 0xFFC2C7D4,
                     0xFF2E3238, 0xFFB8BEC8, 0xFF1C1F24,
                     0xFF1C2438, 0xFFB8BEC8, 0xFF0B1220,
-                    0xFFB9C0CE, 0xFFEDF0F6, 0xFF6E7686));
+                    0xFFB9C0CE, 0xFFEDF0F6, 0xFF6E7686,
+                    0xFFE53935, 0xFF3A3F48, 0xFFD32F2F));
     private static final int RENAME_W = 34;
     private static final int NAME_MAX = 32;
     private static final long DOUBLE_CLICK_MS = 300L;
     /**
-     * FreeBSD's orb, drawn on the About-style page of KDE, GNOME and Cinnamon: the only system this page names
-     * that has a mark of its own here. A Linux distribution has none, so its hero shows its name with no
-     * picture over it.
+     * The marks drawn on the About-style page of KDE, GNOME and Cinnamon: FreeBSD's orb, OpenBSD's Puffy and Linux
+     * Mint's own (computers/docs/design/operating-systems.md). Any other distribution has none, so its hero shows its
+     * name with no picture over it.
      */
-    private static final ResourceLocation FREEBSD_ORB =
-            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/splash/freebsd_orb.png");
+    private static final Mark FREEBSD_ORB = new Mark(
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/splash/freebsd_orb.png"), 32);
+    private static final Mark OPENBSD_PUFFY = new Mark(
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/splash/openbsd_puffy.png"), 32);
+    private static final Mark MINT_MARK = new Mark(
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/splash/mint_mark.png"), 192);
 
     private OsSkin skin = OsSkin.fallback();
 
@@ -224,7 +232,17 @@ public final class ThisPcApp implements IDesktopApp {
             final int tx = cx + ThisPcLayout.TEXT_X;
             final int maxW = ThisPcLayout.driveTextMaxW(width, buttons.size());
             final int textColor = ctx.skin().listRowText(sel);
-            if (disk != null) {
+            if (disk != null && disk.health().dead()) {
+                // A disk past nine tenths corrupted has died: its picture crossed out, and the words that say so.
+                drawDiskIcon(g, cx + 4, cy + 5);
+                drawCross(g, cx + 4, cy + 5);
+                final String label = GameText.resolve(disk.label()) + (drive().isEmpty() ? "" : "  " + drive());
+                Draw.text(g, font, Texts.clip(font, label, maxW), tx, cy + 2, textColor);
+                final String failed = GameText.resolve(ThisPcTexts.DISK_FAILED);
+                final Colours c = PALETTE.get();
+                g.fill(tx, cy + 13, tx + ThisPcLayout.barWidth(maxW, font.width(failed)), cy + 14, c.badSectors());
+                Draw.text(g, font, failed, tx + maxW - font.width(failed), cy + 11, c.failed());
+            } else if (disk != null) {
                 drawDiskIcon(g, cx + 4, cy + 5);
                 final String label = GameText.resolve(disk.label()) + (drive().isEmpty() ? "" : "  " + drive());
                 Draw.text(g, font, Texts.clip(font, label, maxW), tx, cy + 2, textColor);
@@ -240,22 +258,40 @@ public final class ThisPcApp implements IDesktopApp {
                  * The bar is segmented by what actually takes the space, so "the disk is full" always
                  * comes with "of what": the system, the items stored on it, or its files.
                  */
-                final String usage = GameText.resolve(ThisPcTexts.FREE.with(disk.freeItems(), disk.capItems()));
+                /*
+                 * A disk corruption hurt says how much in red where the free space was said: the share corrupted and
+                 * waiting for the Defrag, and the share lost to bad sectors.
+                 */
+                final DiskHealth health = disk.health();
+                final String usage = health.sound()
+                        ? GameText.resolve(ThisPcTexts.FREE.with(disk.freeItems(), disk.capItems()))
+                        : GameText.resolve(ThisPcTexts.corruption(health));
                 // The bar ends before the words saying what is free, which close the same line.
                 final int barW = ThisPcLayout.barWidth(maxW, font.width(usage));
                 final Colours c = PALETTE.get();
                 g.fill(tx, cy + 12, tx + barW, cy + 15, c.barTrack());
                 final long cap = Math.max(1, disk.capItems());
+                final long corrupted = Math.min(disk.storeItems(),
+                        health.corruptedWeight() / StorageKey.MB_EQ_PER_ITEM);
                 int segX = tx;
                 for (final long[] part : new long[][] {{disk.osItems(), c.segmentSystem()},
-                    {disk.storeItems(), c.segmentStored()}, {disk.fileItems(), c.segmentFiles()}}) {
+                    {disk.storeItems() - corrupted, c.segmentStored()}, {disk.fileItems(), c.segmentFiles()},
+                    {corrupted, c.corrupted()}}) {
                     final int w = (int) Math.min(tx + barW - segX, barW * part[0] / cap);
                     if (w > 0) {
                         g.fill(segX, cy + 12, segX + w, cy + 15, (int) part[1]);
                         segX += w;
                     }
                 }
-                Draw.text(g, font, usage, tx + maxW - font.width(usage), cy + 11, ctx.skin().dim());
+                // What bad sectors took, hatched at the far end of the bar.
+                final int bad = barW * health.badSectors() / 1000;
+                for (int i = 0; i < bad; i++) {
+                    if (i % 2 == 0) {
+                        g.fill(tx + barW - 1 - i, cy + 12, tx + barW - i, cy + 15, c.badSectors());
+                    }
+                }
+                Draw.text(g, font, usage, tx + maxW - font.width(usage), cy + 11,
+                        health.sound() ? ctx.skin().dim() : c.failed());
             } else if (media != null && media.docked()) {
                 // A docked disk is an external drive: the disk's picture, its name and letter, and how full it is.
                 drawDiskIcon(g, cx + 4, cy + 5);
@@ -692,9 +728,11 @@ public final class ThisPcApp implements IDesktopApp {
                                 final AboutFacts about) {
         final String osFull = GameText.resolve(about.operatingSystem());
         final String house = Branding.houseOf(data.machine().osLabel()).name();
-        if (about.freeBsd()) {
-            Draw.blended(() -> g.blit(FREEBSD_ORB, x + ThisPcLayout.KdeAbout.ORB_X, y + ThisPcLayout.KdeAbout.ORB_Y,
-                    ThisPcLayout.ABOUT_ORB, ThisPcLayout.ABOUT_ORB, 0, 0, 32, 32, 32, 32));
+        final Mark mark = markOf(about);
+        if (mark != null) {
+            Draw.blended(() -> g.blit(mark.texture(), x + ThisPcLayout.KdeAbout.ORB_X, y + ThisPcLayout.KdeAbout.ORB_Y,
+                    ThisPcLayout.ABOUT_ORB, ThisPcLayout.ABOUT_ORB, 0, 0, mark.side(), mark.side(), mark.side(),
+                    mark.side()));
         }
         final float heroScale = ThisPcLayout.KdeAbout.HERO_SCALE;
         final int heroMaxW = (int) ((ThisPcLayout.KdeAbout.W - ThisPcLayout.KdeAbout.TITLE_X - 4) / heroScale);
@@ -747,10 +785,11 @@ public final class ThisPcApp implements IDesktopApp {
         // The hero shortens FreeBSD's release ("14.1-RELEASE" to "14.1"); the OS Name row below keeps it in full.
         final String heroTitle = about.freeBsd() ? osFull.replace("-RELEASE", "") : osFull;
         final String house = Branding.houseOf(data.machine().osLabel()).name();
-        if (about.freeBsd()) {
-            Draw.blended(() -> g.blit(FREEBSD_ORB, x + ThisPcLayout.GnomeAbout.orbX(),
+        final Mark mark = markOf(about);
+        if (mark != null) {
+            Draw.blended(() -> g.blit(mark.texture(), x + ThisPcLayout.GnomeAbout.orbX(),
                     y + ThisPcLayout.GnomeAbout.ORB_Y, ThisPcLayout.ABOUT_ORB_BIG, ThisPcLayout.ABOUT_ORB_BIG, 0, 0,
-                    32, 32, 32, 32));
+                    mark.side(), mark.side(), mark.side(), mark.side()));
         }
         centredString(g, font, x, y + ThisPcLayout.GnomeAbout.TITLE_Y, ThisPcLayout.GnomeAbout.W, heroTitle,
                 skin.text(), ThisPcLayout.GnomeAbout.HERO_SCALE);
@@ -795,17 +834,18 @@ public final class ThisPcApp implements IDesktopApp {
          */
         final String osName = data.machine().osLabel();
         final String house = Branding.houseOf(osName).name();
-        if (about.freeBsd()) {
-            Draw.blended(() -> g.blit(FREEBSD_ORB, x + ThisPcLayout.CinnamonAbout.orbX(),
+        final Mark mark = markOf(about);
+        if (mark != null) {
+            Draw.blended(() -> g.blit(mark.texture(), x + ThisPcLayout.CinnamonAbout.orbX(),
                     y + ThisPcLayout.CinnamonAbout.LOGO_ORB_Y, ThisPcLayout.ABOUT_ORB_BIG, ThisPcLayout.ABOUT_ORB_BIG,
-                    0, 0, 32, 32, 32, 32));
+                    0, 0, mark.side(), mark.side(), mark.side(), mark.side()));
         }
         centredString(g, font, x, y + ThisPcLayout.CinnamonAbout.LOGO_TITLE_Y, ThisPcLayout.CinnamonAbout.LOGO_W,
                 osName, skin.text(), 1.0f);
         centredString(g, font, x, y + ThisPcLayout.CinnamonAbout.LOGO_SUBTITLE_Y, ThisPcLayout.CinnamonAbout.LOGO_W,
                 house, skin.dim(), 1.0f);
 
-        final TextKey kernelKey = about.freeBsd() ? ThisPcTexts.KERNEL : ThisPcTexts.LINUX_KERNEL;
+        final TextKey kernelKey = about.bsd() ? ThisPcTexts.KERNEL : ThisPcTexts.LINUX_KERNEL;
         final String osWithArch = GameText.resolve(ThisPcTexts.OS_WITH_ARCHITECTURE.with(about.operatingSystem(),
                 about.architecture()));
         final int lx = ThisPcLayout.CinnamonAbout.LIST_X;
@@ -999,6 +1039,16 @@ public final class ThisPcApp implements IDesktopApp {
         Draw.outline(g, x, y, 14, 10, c.diskEdge());
     }
 
+    /* A dead disk's picture crossed out, corner to corner. */
+    private static void drawCross(final GuiGraphics g, final int x, final int y) {
+        final int red = PALETTE.get().failed();
+        for (int i = 0; i < 10; i++) {
+            final int across = i * 14 / 10;
+            g.fill(x + across, y + i, x + across + 2, y + i + 1, red);
+            g.fill(x + 12 - across, y + i, x + 14 - across, y + i + 1, red);
+        }
+    }
+
     private static void drawMediaIcon(final GuiGraphics g, final int x, final int y, final WireMedia m) {
         final Colours c = PALETTE.get();
         if (!m.loaded()) {
@@ -1033,7 +1083,8 @@ public final class ThisPcApp implements IDesktopApp {
                            int emptyFace, int emptyEdge,
                            int dockBody, int dockLight, int dockEdge,
                            int floppyBody, int floppyShutter, int floppyEdge,
-                           int discBody, int discHub, int discEdge) {
+                           int discBody, int discHub, int discEdge,
+                           int corrupted, int badSectors, int failed) {
     }
 
     // inspection (client tests; points are content-local, i.e. relative to window.x()+4 / window.y()+18)
@@ -1195,6 +1246,11 @@ public final class ThisPcApp implements IDesktopApp {
     }
 
     @Override
+    public boolean takesTyping() {
+        return about == AboutKind.NONE && IDesktopApp.typingIn(root);
+    }
+
+    @Override
     public boolean charTyped(final char c) {
         return about == AboutKind.NONE && root.charTyped(c);
     }
@@ -1260,5 +1316,28 @@ public final class ThisPcApp implements IDesktopApp {
     private static String prettyOs(final String osPath) {
         final OsDef os = OsRegistry.getOs(rl(osPath));
         return os != null ? os.displayName() : osPath;
+    }
+
+    /* The mark the About page of this system carries over its name, or null for one with none of its own. */
+    private Mark markOf(final AboutFacts about) {
+        return switch (about.platform()) {
+            case FREEBSD -> FREEBSD_ORB;
+            case OPENBSD -> OPENBSD_PUFFY;
+            default -> mintRunning() ? MINT_MARK : null;
+        };
+    }
+
+    /* Whether the system is Linux Mint, which comes up behind its own mark and names itself by it here too. */
+    private boolean mintRunning() {
+        for (final OsDef os : OsRegistry.oses()) {
+            if (os.displayName().equals(data.machine().osLabel())) {
+                return os.bootSplash() == BootSplash.MINT;
+            }
+        }
+        return false;
+    }
+
+    /** A system's mark: its texture, and the side it is drawn at in it. */
+    private record Mark(ResourceLocation texture, int side) {
     }
 }

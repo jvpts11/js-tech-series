@@ -8,8 +8,12 @@
 package dev.jstech.core.client.audio;
 
 import dev.jstech.core.audio.SoundKey;
+import dev.jstech.core.moving.MovingStructures;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A running sound the director keeps: it fades in when it starts, follows the volume and pitch its source asks for,
@@ -18,6 +22,9 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 final class LoopSoundInstance extends AbstractTickableSoundInstance {
 
     private final SoundKey sound;
+    /* Heard all round its listener, from no place: it stands on them, where the game plays a sound of no place. */
+    private final boolean around;
+    private Vec3 place;
     private float wantedVolume;
     private float wantedPitch;
     private float muffle = 1.0F;
@@ -28,19 +35,24 @@ final class LoopSoundInstance extends AbstractTickableSoundInstance {
     /** Below this the sound is as good as silent, and a sound on its way out stops. */
     private static final float SILENT = 0.002F;
 
-    LoopSoundInstance(final SoundKey sound, final double x, final double y, final double z, final float volume,
-                      final float pitch) {
+    /**
+     * A sound running from {@code place}, as its source gives it: a place among a moving structure's blocks is
+     * followed every tick to where the structure carries it; or, {@code around}, heard all round its listener from
+     * no place at all.
+     */
+    LoopSoundInstance(final SoundKey sound, final Vec3 place, final float volume, final float pitch,
+                      final boolean around) {
         super(sound.event().get(), sound.spec().channel().source(), SoundInstance.createUnseededRandom());
         this.sound = sound;
+        this.around = around;
         this.looping = true;
         this.delay = 0;
-        this.attenuation = SoundInstance.Attenuation.LINEAR;
-        this.relative = false;
+        this.attenuation = around ? SoundInstance.Attenuation.NONE : SoundInstance.Attenuation.LINEAR;
+        this.relative = around;
         this.volume = 0.0F;
         this.pitch = pitch;
-        this.x = x;
-        this.y = y;
-        this.z = z;
+        this.place = place;
+        follow();
         this.wantedVolume = volume;
         this.wantedPitch = pitch;
     }
@@ -51,10 +63,8 @@ final class LoopSoundInstance extends AbstractTickableSoundInstance {
     }
 
     /** What its source asks for now: where it is, how loud and how high. */
-    void retarget(final double atX, final double atY, final double atZ, final float volume, final float pitch) {
-        this.x = atX;
-        this.y = atY;
-        this.z = atZ;
+    void retarget(final Vec3 at, final float volume, final float pitch) {
+        this.place = at;
         this.wantedVolume = volume;
         this.wantedPitch = pitch;
         this.leaving = false;
@@ -92,11 +102,27 @@ final class LoopSoundInstance extends AbstractTickableSoundInstance {
 
     @Override
     public void tick() {
+        follow();
         final float target = leaving ? 0.0F : wantedVolume * muffle;
         volume += (target - volume) * EASE;
         pitch += (wantedPitch - pitch) * EASE;
         if (leaving && volume < SILENT) {
             stop();
         }
+    }
+
+    /* Stands where its place is in the world now; heard all round, on its listener. */
+    private void follow() {
+        if (this.around) {
+            this.x = 0;
+            this.y = 0;
+            this.z = 0;
+            return;
+        }
+        final Level level = Minecraft.getInstance().level;
+        final Vec3 at = level == null ? this.place : MovingStructures.inWorld(level, this.place);
+        this.x = at.x;
+        this.y = at.y;
+        this.z = at.z;
     }
 }

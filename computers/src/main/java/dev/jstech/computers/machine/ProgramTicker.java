@@ -8,10 +8,12 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.vm.program.IProgramParent;
+import dev.jstech.computers.vm.program.Process;
 import dev.jstech.computers.vm.program.ProgramEntry;
 import dev.jstech.computers.vm.program.ProgramPriority;
 import dev.jstech.computers.vm.program.ProgramTable;
-import dev.jstech.core.language.ILanguageProcess;
+import dev.jstech.computers.vm.program.Values;
+import dev.jstech.computers.api.language.ILanguageProcess;
 import dev.jstech.core.schedule.TickScheduler;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -44,6 +46,8 @@ final class ProgramTicker {
     private int owed;
     /** What is left of this tick's farewell budget, shared by the programs stopped in it. */
     private int farewellLeft = MachinePrograms.FAREWELL_PER_TICK;
+    /** The program a kernel the player wrote chose for the slice that ran last, which it is told when it ends. */
+    private int ranLast;
 
     ProgramTicker(final ProgramTable<IMachineRuntime> table, final TerminalFocus focus, final IntConsumer ended) {
         this.table = table;
@@ -97,31 +101,79 @@ final class ProgramTicker {
         return count <= 0 ? 0 : this.farewellLeft / count;
     }
 
-    /** Runs one tick; see {@link MachinePrograms#tick(int, long, ToLongFunction, Predicate)}. */
-    void tick(final int credits, final long deadline, final ToLongFunction<String> stock,
-              final Predicate<IProgramParent.Remote> waiting) {
+    /**
+     * Runs one tick; see {@link MachinePrograms#tick(int, long, ToLongFunction, Predicate, SchedulePolicy)}. Returns
+     * the instructions the tick spent, what the machine owed among them.
+     */
+    int tick(final int credits, final long deadline, final ToLongFunction<String> stock,
+             final Predicate<IProgramParent.Remote> waiting, final SchedulePolicy policy) {
         this.farewellLeft = MachinePrograms.FAREWELL_PER_TICK;
         if (stock != null && !this.table.isEmpty()) {
             this.deliverWatched(stock);
         }
         // What was spent on the machine's behalf outside its programs comes off the top first.
         final int available = Math.max(0, credits - this.owed);
+        final int paid = Math.max(0, credits) - available;
         this.owed = Math.max(0, this.owed - Math.max(0, credits));
         if (this.table.isEmpty() || available <= 0) {
-            return;
+            return paid;
         }
         final List<ProgramEntry<IMachineRuntime>> ready = new ArrayList<>();
         final List<ProgramEntry<IMachineRuntime>> done = new ArrayList<>();
         this.sort(waiting, ready, done);
         this.table.removeAll(done);
+        // With no scheduler, only the system itself and the program in front run; the others wait, as on DOS.
+        if (policy.kind() == SchedulePolicy.Kind.NONE) {
+            ready.removeIf(one -> one.id() != MachinePrograms.SYSTEM_PID && !this.focus.holds(one.id()));
+        }
         if (ready.isEmpty()) {
-            return;
+            return paid;
         }
         final List<Slot> slots = new ArrayList<>(ready.size());
         for (final ProgramEntry<IMachineRuntime> one : ready) {
-            slots.add(new Slot(one.process(), one.priority() == ProgramPriority.LOW));
+            slots.add(Slot.of(one.process(), one.priority(), policy.highTwice()));
         }
-        this.scheduler.run(slots, available, System::nanoTime, deadline);
+        final ProgramEntry<IMachineRuntime> system = this.table.byId(MachinePrograms.SYSTEM_PID);
+        final TickScheduler.Outcome ran;
+        if (policy.chooses() && system != null && system.process() instanceof SigmaProgram chooser) {
+            ran = this.scheduler.runChosen(slots, available, System::nanoTime, deadline, policy.slice(),
+                    (running, budget) -> this.choose(chooser, ready, running, budget));
+        } else if (policy.kind() == SchedulePolicy.Kind.COOPERATIVE) {
+            ran = this.scheduler.runInTurn(slots, available, System::nanoTime, deadline);
+        } else {
+            ran = this.scheduler.run(slots, available, System::nanoTime, deadline, policy.slice());
+        }
+        // Cut short by the server's clock, the programs had more to do than the tick let them: all of it was work.
+        return paid + (ran.cutShort() ? available : ran.spent());
+    }
+
+    /*
+     * Asks the system which program has the next slice, handing its OnSchedule the numbers of the programs still
+     * running, or telling a kernel the player wrote in the new Σ that a slice ended, which raises its timer's
+     * interrupt and has its scheduler choose; an answer that is no number of theirs chooses none, and the slice goes
+     * to the next in turn.
+     */
+    private TickScheduler.Choice choose(final SigmaProgram system, final List<ProgramEntry<IMachineRuntime>> ready,
+                                        final List<Integer> running, final int budget) {
+        final Process.Answer answer;
+        if (system.answers(KernelHooks.ON_SLICE, 1)) {
+            answer = system.answer(KernelHooks.ON_SLICE, List.of(this.ranLast), budget);
+        } else {
+            final Values.ListValue numbers = new Values.ListValue();
+            for (final int place : running) {
+                numbers.items().add(ready.get(place).id());
+            }
+            answer = system.answer(SchedulePolicy.ON_SCHEDULE, List.of(numbers), budget);
+        }
+        if (answer.given() && answer.value() instanceof Number chosen) {
+            for (final int place : running) {
+                if (ready.get(place).id() == chosen.intValue()) {
+                    this.ranLast = chosen.intValue();
+                    return new TickScheduler.Choice(place, answer.used());
+                }
+            }
+        }
+        return new TickScheduler.Choice(-1, answer.used());
     }
 
     /**
@@ -165,11 +217,14 @@ final class ProgramTicker {
                 continue;
             }
             final ILanguageProcess.State state = one.process().state();
-            if (!one.process().isService() && !this.focus.holds(one.id()) && one.process().waitingForInput()) {
+            if (!one.process().isService() && !this.focus.holds(one.id()) && one.process().waitingForInput()
+                    && !(one.parent() instanceof IProgramParent.Local(final int parent)
+                    && parent == MachinePrograms.SYSTEM_PID)) {
                 /*
                  * A terminal program stopped on a read with no terminal in front of it: only the program
                  * in front gets what is typed, so nothing can ever reach this one. However it came to be
-                 * here, it is stopped rather than kept for ever as something the machine is running.
+                 * here, it is stopped rather than kept for ever as something the machine is running. One the
+                 * system a player wrote started waits on that system's tty, which puts it in front when it will.
                  */
                 this.farewell(one.process());
                 this.ended.accept(one.id());
@@ -213,12 +268,26 @@ final class ProgramTicker {
         };
     }
 
-    /** One program as the tick deals it out: what it runs and whether it may be passed over. */
-    private record Slot(ILanguageProcess process, boolean low) implements TickScheduler.ITask {
+    /**
+     * One program as the tick deals it out: what it runs, whether it may be passed over, how many slices it takes a
+     * round, and whether it waits for every other program to wait.
+     */
+    private record Slot(IMachineRuntime process, boolean low, int weight, boolean idle) implements TickScheduler.ITask {
+
+        /* A program at its priority; a high one takes two slices a round only where the kernel says so. */
+        static Slot of(final IMachineRuntime process, final ProgramPriority priority, final boolean highTwice) {
+            return new Slot(process, priority == ProgramPriority.LOW,
+                    highTwice && priority == ProgramPriority.HIGH ? 2 : 1, priority == ProgramPriority.IDLE);
+        }
 
         @Override
         public int step(final int budget) {
             return this.process.step(budget);
+        }
+
+        @Override
+        public boolean yielded() {
+            return this.process.gaveUpTurn();
         }
     }
 }

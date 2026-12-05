@@ -7,11 +7,15 @@
  */
 package dev.jstech.core.client.gui.component;
 
+import dev.jstech.core.client.motion.MotionClock;
+import dev.jstech.core.client.motion.MotionPainter;
+import dev.jstech.core.motion.Motion;
+import dev.jstech.core.motion.MotionSpec;
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * One control of a program's content: a rectangle that draws itself through the skin, takes the input that
@@ -32,6 +36,9 @@ public abstract class UiComponent {
     private boolean focused;
     @Nullable
     private Panel parent;
+    @Nullable
+    private Component spoken;
+    private Motion motion = Motion.FINISHED;
 
     // geometry
 
@@ -100,6 +107,42 @@ public abstract class UiComponent {
         return this;
     }
 
+    /**
+     * Moves the component by {@code spec} from now, as its panel draws it: grown in, slid in from its side, faded in or
+     * out, as the motion kit's styles and curves say ({@code scale}, {@code slide}, {@code appear}, and any motion's
+     * {@code opacity_from} and {@code opacity_to}); one call, nothing more to do each frame. A player who asked for
+     * less movement sees it where it ends at once. Returns this, for chaining.
+     *
+     * <pre>{@code
+     * panel.add(new Button("Next", this::next)).animate(MotionSpec.of(MotionStyles.SLIDE, 200,
+     *         IEasing.named("spring"), "").with("distance", 1.0));
+     * }</pre>
+     */
+    public UiComponent animate(final MotionSpec spec) {
+        motion = MotionClock.start(spec);
+        return this;
+    }
+
+    /** Whether a motion {@link #animate} started is still under way. */
+    public boolean moving() {
+        return !motion.done(MotionClock.now());
+    }
+
+    /** Draws it as its motion has it this frame, where it rests once the motion is over; what its panel calls. */
+    public final void renderMoved(final GuiGraphics g, final UiContext ctx) {
+        if (motion == Motion.FINISHED) {
+            render(g, ctx);
+            return;
+        }
+        final double now = MotionClock.now();
+        if (motion.done(now)) {
+            motion = Motion.FINISHED;
+            render(g, ctx);
+            return;
+        }
+        MotionPainter.draw(g, motion, now, x, y, width, height, () -> render(g, ctx));
+    }
+
     /** Whether the component takes the keyboard when clicked. */
     public boolean focusable() {
         return false;
@@ -107,6 +150,22 @@ public abstract class UiComponent {
 
     public boolean isFocused() {
         return focused;
+    }
+
+    /**
+     * Whether the component draws the same every frame whatever happens (a frame, a panel, fixed words), so its
+     * screen may draw it once into a picture and lay that down again rather than draw it each frame.
+     */
+    public boolean still() {
+        return false;
+    }
+
+    /**
+     * Whether the component, while it has the keyboard, takes every key as typing (a field, a text area, a command
+     * line), so that Tab, the arrows and the game's keys do not leave it; the others let Tab and the arrows move on.
+     */
+    public boolean takesTyping() {
+        return false;
     }
 
     /** Hands the keyboard to the component or takes it away; a component losing it gets {@link #onBlur()}. */
@@ -118,6 +177,42 @@ public abstract class UiComponent {
         if (!value) {
             onBlur();
         }
+    }
+
+    /**
+     * Gives the component the name the game's narrator calls it by, for one that has no words of its own to read (a
+     * switch, a slider, a field beside its label); null leaves its own.
+     */
+    public UiComponent setSpoken(@Nullable final Component name) {
+        spoken = name;
+        return this;
+    }
+
+    /** The name the narrator calls the component by, when one was given. */
+    @Nullable
+    public Component spoken() {
+        return spoken;
+    }
+
+    /**
+     * What the game's narrator says of the component when the keyboard reaches it or the pointer rests on it: its
+     * kind, its name and its state, as the game says them of its own widgets. Empty says nothing.
+     */
+    public Component narration() {
+        return spoken == null ? Component.empty() : spoken;
+    }
+
+    /** How the component is used, said after its narration while it has the keyboard; empty for nothing. */
+    public Component narrationUsage() {
+        return Component.empty();
+    }
+
+    /**
+     * What a press on the component does, in its own words, for the hint beside the crosshair on a screen in the
+     * world ("Right click: Start"); none for one a press does nothing to.
+     */
+    public Optional<Component> pressLabel() {
+        return Optional.empty();
     }
 
     /** Called when the component loses the keyboard: the place to commit what was typed. */
@@ -190,5 +285,30 @@ public abstract class UiComponent {
     /** The tooltip for the cursor at this point, or an empty list for none. */
     public List<Component> tooltip(final double mx, final double my) {
         return List.of();
+    }
+
+    /**
+     * Whether the component has something open over the others (a drop-down's list, a colour picker): its panel then
+     * draws it after every other child and hands it the pointer first, wherever the open part reaches.
+     */
+    public boolean overlayOpen() {
+        return false;
+    }
+
+    /** Whether the open part over the others covers the point; only asked while {@link #overlayOpen()}. */
+    public boolean overlayContains(final double mx, final double my) {
+        return false;
+    }
+
+    /** Draws the open part over the others, after every other child of its panel; only while it is open. */
+    public void renderOverlay(final GuiGraphics g, final UiContext ctx) {
+    }
+
+    /** Closes what is open over the others, as a click outside it or Escape does. */
+    public void closeOverlay() {
+    }
+
+    /** Lets go of what the component holds outside itself (a texture it drew into), when its screen goes away. */
+    public void dispose() {
     }
 }

@@ -173,9 +173,38 @@ public final class PrintedPaperScreen extends Screen {
     private void drawText(final GuiGraphics g, final PrintedPaperLayout.Sheet sheet, final SheetColours colours) {
         final String[] lines = pageLines.get(page);
         for (int i = 0; i < lines.length; i++) {
-            Draw.textScaled(g, font, lines[i], sheet.textX(), sheet.textY() + i * PrintedPaperLayout.LINE_H,
-                    colours.ink(), PrintedPaperLayout.TEXT_SCALE);
+            final int y = sheet.textY() + i * PrintedPaperLayout.LINE_H;
+            // A marked line lies on a grey band across the print, the way a list marks what is still missing.
+            if (PrintLayout.isShaded(lines[i])) {
+                g.fill(sheet.textX(), y - 1, sheet.width() - sheet.textX(), y + PrintedPaperLayout.LINE_H - 1,
+                        colours.shade());
+            }
+            typed(g, PrintLayout.plainLine(lines[i]), sheet.textX(), y, colours.ink());
         }
+    }
+
+    /*
+     * A printed line as a printer sets it, every letter in a cell of the same width, centred in it: a table padded with
+     * spaces then stands in its columns, which the game's own letters of many widths drew out of line.
+     */
+    private void typed(final GuiGraphics g, final String line, final int x, final int y, final int ink) {
+        final float cell = PrintedPaperLayout.CHAR_W / PrintedPaperLayout.TEXT_SCALE;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(PrintedPaperLayout.TEXT_SCALE, PrintedPaperLayout.TEXT_SCALE, 1.0F);
+        for (int i = 0; i < line.length(); i++) {
+            final char letter = line.charAt(i);
+            if (letter == ' ') {
+                continue;
+            }
+            final String glyph = String.valueOf(letter);
+            final float at = i * cell + (cell - font.width(glyph)) / 2.0F;
+            g.pose().pushPose();
+            g.pose().translate(at, 0, 0);
+            Draw.text(g, font, glyph, 0, 0, ink);
+            g.pose().popPose();
+        }
+        g.pose().popPose();
     }
 
     /* The picture's caption, its file and where it was printed from, and the picture fitted to the sheet under it. */
@@ -217,7 +246,7 @@ public final class PrintedPaperScreen extends Screen {
         int widest = 0;
         for (final String page : document.pages()) {
             for (final String line : page.split("\n", -1)) {
-                widest = Math.max(widest, line.length());
+                widest = Math.max(widest, PrintLayout.plainLine(line).length());
             }
         }
         return widest;

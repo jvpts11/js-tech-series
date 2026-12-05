@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:board_etcher",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:phototool_vintage"
+    }
+  ],
+  "fluid_inputs": [
+    {
+      "amount": 250,
+      "fluid": "jscore:ferric_chloride"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:fr2_laminate"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:etched_board_vintage"
+    }
+  ]
+}

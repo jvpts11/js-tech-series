@@ -7,46 +7,45 @@
  */
 package dev.jstech.industrial.client;
 
+import dev.jstech.core.api.client.GuideBlockRenderers;
+import dev.jstech.core.client.machine.MachineScreens;
 import dev.jstech.industrial.IndustrialModule;
-import dev.jstech.industrial.JsIndustrial;
-import dev.jstech.industrial.menu.ProcessingMachineMenu;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import dev.jstech.industrial.client.crc.CrcScreen;
+import dev.jstech.industrial.client.guide.GeologyRenderer;
+import dev.jstech.industrial.client.guide.PidRenderer;
+import dev.jstech.industrial.client.guide.SingleLineRenderer;
+import dev.jstech.industrial.crc.CrcBlockEntity;
+import dev.jstech.industrial.crc.CrcContent;
+import dev.jstech.industrial.guide.PlantDrawing;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-
-import java.util.function.ToIntFunction;
 
 /**
- * Client-only wiring for the Industrial module: binds each machine menu type to its screen so right-clicking a machine
- * opens the correct GUI. The processing machines share one screen, each in its own progress colour.
+ * Client-only wiring for the Industrial module: the Tank's renderer, which draws the fluid it holds, the renderers
+ * of the Plant Drawings' single-line diagrams, P&amp;IDs and geological sections, and the Computational Research
+ * Centre's screen and formed model. Its other machines need no screen of their own: they open the one every machine of
+ * the Core's has.
  */
-@EventBusSubscriber(modid = JsIndustrial.MODID, value = Dist.CLIENT)
 public final class IndustrialClientSetup {
 
     private IndustrialClientSetup() {
     }
 
-    @SubscribeEvent
-    public static void registerScreens(final RegisterMenuScreensEvent event) {
-        event.register(IndustrialModule.MACERATOR_MENU.get(),
-                processing(MachineScreenSupport.Colours::maceratorProgress));
-        event.register(IndustrialModule.COAL_GENERATOR_MENU.get(), CoalGeneratorScreen::new);
-        event.register(IndustrialModule.ELECTRIC_FURNACE_MENU.get(),
-                processing(MachineScreenSupport.Colours::furnaceProgress));
-        event.register(IndustrialModule.COMPRESSOR_MENU.get(),
-                processing(MachineScreenSupport.Colours::compressorProgress));
+    /**
+     * Hands the mod's bus what this answers, once, from the mod's client constructor, and says what draws the Plant
+     * Drawings' own drawings.
+     */
+    public static void listen(final IEventBus modBus) {
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, IndustrialClientSetup::registerRenderers);
+        GuideBlockRenderers.register(ResourceLocation.parse(PlantDrawing.SINGLE_LINE), new SingleLineRenderer());
+        GuideBlockRenderers.register(ResourceLocation.parse(PlantDrawing.PID), new PidRenderer());
+        GuideBlockRenderers.register(ResourceLocation.parse(PlantDrawing.GEOLOGY), new GeologyRenderer());
+        MachineScreens.register(machine -> machine instanceof CrcBlockEntity, CrcScreen::new);
     }
 
-    @SubscribeEvent
     public static void registerRenderers(final EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(IndustrialModule.TANK_BE.get(), TankRenderer::new);
-    }
-
-    private static MenuScreens.ScreenConstructor<ProcessingMachineMenu, ProcessingMachineScreen> processing(
-            final ToIntFunction<MachineScreenSupport.Colours> progressColour) {
-        return (menu, inventory, title) -> new ProcessingMachineScreen(menu, inventory, title, progressColour);
+        event.registerBlockEntityRenderer(CrcContent.TERMINAL_BE.get(), CrcRenderer::create);
     }
 }

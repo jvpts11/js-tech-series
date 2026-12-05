@@ -14,9 +14,7 @@ throughput ceiling, and the rack's window shows "THROTTLED x%". The numbers are 
 
 A rack over its budget also halves the life of its power supplies once they wear ([Power](power.md)).
 
-## To build
-
-### The thermal budget of every computer
+## The thermal budget of every computer
 
 Every computer, a block or in a rack, gets a thermal budget in watts: the heat it can take away from itself. The heat it
 makes is the watts of its parts. Every number here is an estimate.
@@ -24,14 +22,14 @@ makes is the watts of its parts. Every number here is an estimate.
 - **A block computer** adds up what its case, its case fans and its processors' coolers take away. The case takes some
   away on its own and has slots for fans:
 
-  | Case | Takes away | Fan slots |
-  | --- | ---: | ---: |
-  | Vintage AT minitower | 60 W | 1 |
-  | Legacy ATX tower | 100 W | 2 |
-  | Transition mid tower | 150 W | 3 |
-  | Neutral (Standard, Advanced) | 200 W | 3 |
-  | High Performance, a mesh front (Standard, Advanced) | 300 W | 6 |
-  | Aesthetic, glass panels: handsome and hotter (Standard, Advanced) | 150 W | 4 |
+  | Case | Takes away | Fan slots | Rear, top, front |
+  | --- | ---: | ---: | --- |
+  | Vintage AT minitower | 60 W | 1 | 0, 0, 1 |
+  | Legacy ATX tower | 100 W | 2 | 1, 0, 1 |
+  | Transition mid tower | 150 W | 3 | 1, 0, 2 |
+  | Neutral (Standard, Advanced) | 200 W | 3 | 1, 0, 2 |
+  | High Performance, a mesh front (Standard, Advanced) | 300 W | 6 | 1, 2, 3 |
+  | Aesthetic, glass panels: handsome and hotter (Standard, Advanced) | 150 W | 4 | 1, 1, 2 |
 
 - **The cooling parts**, in the watts each takes away:
 
@@ -39,27 +37,70 @@ makes is the watts of its parts. Every number here is an estimate.
   | --- | ---: | ---: | ---: | ---: | ---: |
   | Stock processor cooler (a bare heatsink in the Vintage) | 20 | 60 | 100 | 150 | 200 |
   | Tower cooler | | | | 250 | 300 |
-  | All-in-one water cooler, 240 or 360 mm | | | | 300 | 400 |
-  | Case fan | 20 | 30 | 40 | 50 | 60 |
+  | All-in-one water cooler, the MF AquaLoop 240 or 360 | | | | 300 | 400 |
+  | Case fan (80, 80, 92, 120 and 120 mm) | 20 | 30 | 40 | 50 | 60 |
 
-  Every processor has a cooler slot on the motherboard. A water cooler takes the cooler slot and two of the case's fan
-  slots, where its radiator goes. A processor with no cooler adds nothing to the budget.
+  Every processor has a cooler slot over its socket. A water cooler takes the cooler slot and two of the case's fan
+  slots for its radiator: the two on top when the case has them, otherwise the two at the front; the 360 mm one
+  takes two as well. In the cases with a 5.25-inch bay, the drive there runs across the upper front fan, as it does
+  in the High Performance and Aesthetic cases. A processor with no cooler adds nothing to the budget.
 - **Quince's all-in-ones** have the budget of their era's case, fixed: their insides are closed
   ([Quince](quince.md)).
-- **A Mainframe's** cabinet takes away 1,500 W, plus its processors' coolers.
-- **A rack** keeps its budget as it is today (1,000 W, plus 1,500 W for every Cooling Unit), and every Vent Panel adds
-  500 W ([Servers and racks](servers-and-racks.md)). The rack has one temperature for the whole cabinet, shared by every
-  machine in it as the budget is, and follows the same thresholds as every other computer: the cut it has today (the
-  budget over the load, down to 25%) is exactly what the throttling at 90 °C does.
+- **A Mainframe's** cabinet takes away 1,500 W, plus its processors' coolers, one over each socket.
+- **A server in a rack** has no cooler of its own: the rack cools it, and the rack's budget counts no coolers.
+- **A rack** has 1,000 W, plus 1,500 W for every Cooling Unit, and every Vent Panel adds 500 W
+  ([Servers and racks](servers-and-racks.md)). The rack has one temperature for the whole cabinet, shared by every
+  machine in it as the budget is, and follows the same thresholds as every other computer: its cut (the budget over
+  the load, down to 25%) is exactly what the throttling at 90 °C does.
 - **Portable devices** (PDAs, smartphones, tablets) have no temperature.
 
 An example: a Standard gaming PC (a 95 W processor, a 250 W graphics card and 50 W for the rest) in a Neutral case with
 three fans and the stock cooler has a 500 W budget, and sits at about 68 °C.
 
+**Where the player fits it:** the assembly window has two faces, BOARD and COOLING, in tabs under its lamps. COOLING
+shows the case's fan slots where they are (rear, top and front) and a cooler slot over each processor; the tab's lamp
+lights when the machine lacks cooling for what it holds. The Standard and Advanced towers always have a second row of
+seats, for a second processor and memory modules 5 to 8, shown only when a two-socket board is in
+([Hardware](hardware.md)).
+
 All of this is in J's Computers, without J's Industrial. J's Industrial's machines (heat pipes, chillers, towers) can
 join later, trading heat through a heat capability of J's Core.
 
-### Temperature and its thresholds
+## Liquid cooling
+
+A datacenter that outgrows its air cools its racks with water, through J's Core's fluid pipes. Two liquids of J's
+Computers go round two loops: **Cold Water**, going out to what it cools, and **Hot Water**, coming back. The heat rides
+the water: **1 mB a second carries 1 kW**. Every number here is an estimate.
+
+- **The Supercomputer Rack** (and the AI Rack when it comes) takes Cold Water in at the top block at its back right, as
+  one faces its front, and gives Hot Water out at the top block at its front left. Once a second it turns as many mB of
+  cold water into hot as its heat over its air budget needs, up to **8 mB/s**, and its budget grows by **1,000 W** for
+  each: up to **+8,000 W**. Short of cold water, or with its hot water's way out full, it gets the share that went
+  through. Its window shows a drop before its state while water cools it: blue while it gets all it asks, amber when
+  short; the drop's tooltip gives the watts and the flow.
+- **The CDU** (placed whole, the Supercomputer Rack's own cabinet, 2 wide, 3 high, 2 deep) stands between the racks
+  and the plant: its pumps take the racks' Hot Water back and send them Cold Water, up to **64 mB/s** (eight racks),
+  and its plate exchanger turns a mB of the plant's Cold Water into Hot Water, for the Chiller, for every mB it cools;
+  its pumps draw up to **1.5 kW**. Its four water ports are in its roof: as one faces its front, the racks' pair on
+  the left (COLD out at the front, HOT in at the back), the plant's on the right (COLD in at the front, HOT out at the
+  back); its energy at the bottom of its back left.
+- **The Chiller** (3 long, 2 high, 2 deep) cools the CDUs' Hot Water into Cold Water, up to **120 mB/s** (120 kW), for
+  its compressor's **30 kW** at full load; for every 20 mB it cools it turns **25 mB** of the tower's Cold Water into
+  Hot Water (150 kW at full load: the racks' heat and its own). Without the tower's water it cools nothing. Its water
+  box is four ports, one a block: the racks' pair on its end (COLD out, HOT in), the tower's pair above them on its
+  front and back (COLD in, HOT out).
+- **The Cooling Tower** (3 wide, 4 high, 3 deep) cools the Chiller's Hot Water into Cold Water, up to **200 mB/s**
+  (200 kW), evaporating **1 mB** of plain water from its FILL inlet for every **10 mB** it cools (20 mB/s at full load);
+  its fan draws up to **2 kW**. Its inputs, HOT and FILL, are on its left side, its COLD output on its right, its
+  power at its back.
+- **Filling a loop**: plain water piped into any COLD inlet counts as Cold Water, so a loop is filled once from any
+  water supply, as a real plant fills its loops from the mains; the tower makes its own from FILL.
+
+The Chiller and the Cooling Tower are built of the chain's kit (Machine Casing, Liquid Inlets and Outlets, a Power
+Entry and the machine's terminal) and parts of their own (the tower's Basin, Louvres, Fills and Fan; the Chiller's
+Evaporator, Condenser and Compressor), and work like any chain machine; each has its own screen.
+
+## Temperature and its thresholds
 
 The **temperature** is the surroundings' temperature plus the rise the load causes: the surroundings + 60 × (the load ÷
 the budget). With the surroundings at 20 °C and the load equal to the budget, the machine is at 80 °C.
@@ -78,16 +119,17 @@ The thresholds follow a real PC's:
 | 100 °C | **thermal trip**: if not even 25% holds the temperature, it shuts down suddenly, like a real processor's emergency cut-off |
 
 A thermal trip is a sudden shutdown ([Power](power.md)): the items in transit are lost (if the settings say so), and
-there is a **chance of the disk being corrupted** ([Storage](storage.md)). The machine only starts again once it has
-cooled below 60 °C, and the POST shows the real warning, "CPU over temperature". This only happens to whoever gets it
-wrong (a processor with no cooler, a closed case in the Nether, too few fans for what is inside): a machine sized well
-stays under 80 °C.
+each disk has a 25% chance of being corrupted, in 5% of what it holds (estimates, [Storage](storage.md)). The machine
+only starts again once it has cooled below 60 °C, or below its surroundings plus 5 °C where they are hotter than 55 °C,
+and the POST shows the real warning, "CPU over temperature". This only happens to whoever gets it wrong (a processor
+with no cooler, a closed case in the Nether, too few fans for what is inside): a machine sized well stays under 80 °C.
 
-### Where it shows, and what else it weighs on
+## Where it shows, and what else it weighs on
 
 - The temperature shows in the Local header, in the Task Manager's graph ([Interface](interface.md)), in the Device
-  Manager, in the rack's window ("THROTTLED x%" with the degrees) and in the firmware, which shows the processor's
-  temperature, as real BIOSes do.
+  Manager, in the rack's window ("THROTTLED x%" with the degrees) and in the firmware, whose hardware page shows the
+  processor's temperature, the case fans that turn and the power supply's wear, as real BIOSes do. The POST's warnings
+  (a degraded power supply, a thermal trip at the last shutdown) never stop the boot.
 - A machine slowing down from heat wears its power supply twice as fast ([Power](power.md)).
 - **Cost:** everything is worked out from the draw kept when the machine changes state; nothing looks at the neighbours
   every tick.
@@ -102,4 +144,6 @@ stays under 80 °C.
   restart_below_c = 60                     # a machine that tripped starts again under this
   ```
 
-Today only the rack's thermal budget exists, in watts, with its cut down to 25%; block computers have no temperature.
+## To build
+
+Nothing on this page is left to build.

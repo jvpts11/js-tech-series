@@ -14,6 +14,7 @@ import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.MainframeBlock;
 import dev.jstech.computers.block.MainframeStructure;
 import dev.jstech.computers.block.OpticalPort;
+import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftRouting;
@@ -24,47 +25,62 @@ import dev.jstech.computers.crafting.NetworkCraftOperation;
 import dev.jstech.computers.crafting.NetworkMultiStageOperation;
 import dev.jstech.computers.crafting.NetworkProcessingOperation;
 import dev.jstech.computers.crafting.NetworkRecipe;
+import dev.jstech.computers.crafting.ResumingCraft;
 import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.crafting.ProcessingPattern;
+import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.INetworkEngine;
 import dev.jstech.computers.engine.NetworkOperationsService;
+import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.QueueSpeeds;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.IPersistentOperation;
+import dev.jstech.computers.operation.MemberOperation;
+import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkIndex;
 import dev.jstech.computers.operation.NetworkInsertOperation;
 import dev.jstech.computers.operation.NetworkSelectOperation;
+import dev.jstech.computers.operation.NetworkStatistics;
+import dev.jstech.computers.operation.NetworkStatisticsNbt;
 import dev.jstech.computers.operation.NetworkUpdateOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
-import dev.jstech.computers.os.OsDisks;
+import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.install.OsInstallRunner;
+import dev.jstech.computers.os.defrag.DefragRunner;
+import dev.jstech.computers.os.fs.SystemTree;
+import dev.jstech.computers.teracoin.MinerRunner;
 import dev.jstech.computers.os.install.SetupRunner;
+import dev.jstech.computers.machine.NetworkListening;
+import dev.jstech.computers.portable.PortableAlerts;
 import dev.jstech.computers.program.iql.IqlCatalog;
 import dev.jstech.computers.storage.IDataSink;
-import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.computers.storage.StoreSink;
-import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.wan.FederatedOperation;
+import dev.jstech.computers.wan.FederatedOverflow;
+import dev.jstech.computers.wan.ForeignCraftOperation;
 import dev.jstech.computers.trace.TracePoints;
 import dev.jstech.computers.workshop.UpdateRequest;
-import dev.jstech.core.blockentity.BoolField;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.IFieldPart;
-import dev.jstech.core.network.FailoverRole;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.network.SubframeNode;
-import dev.jstech.core.operation.OperationBalance;
-import dev.jstech.core.operation.OperationDispatch;
-import dev.jstech.core.operation.OperationPriority;
-import dev.jstech.core.operation.IOperationTask;
-import dev.jstech.core.operation.OperationStatistics;
-import dev.jstech.core.operation.SelfTestOperationTask;
+import dev.jstech.core.jstechseries.network.FailoverRole;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.SubframeNode;
+import dev.jstech.core.jstechseries.operation.OperationBalance;
+import dev.jstech.core.jstechseries.operation.OperationDispatch;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.jstechseries.operation.OperationRequest;
+import dev.jstech.core.jstechseries.operation.IOperationTask;
+import dev.jstech.core.jstechseries.operation.SelfTestOperationTask;
 import dev.jstech.core.audio.LoopRequest;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.time.GameCalendar;
+import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayDeque;
@@ -73,6 +89,7 @@ import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,20 +109,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * The Mainframe BlockEntity: the binding that turns installed hardware item stacks into a
@@ -113,203 +120,33 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * passive computers it shares a base with, the Mainframe OWNS and orchestrates a data network rather
  * than reading one from a cable.
  */
-public class MainframeBlockEntity extends AbstractComputerBlockEntity
-        implements IComputerTerminalHost,
-        GeoBlockEntity {
+public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
 
-    @Override
-    public Set<Long> occupiedPositions(final long ownerPos) {
-        // The whole 3x2x2 footprint is one connection surface: a peripheral cable
-        final Direction facing = getBlockState().getValue(HorizontalDirectionalBlock.FACING);
-        final Set<Long> positions = new HashSet<>();
-        for (final BlockPos p : MainframeStructure.allPositions(worldPosition, facing)) {
-            positions.add(p.asLong());
-        }
-        return positions;
-    }
-
-    public static final int MOTHERBOARD_SLOT = 0;
-    public static final int CPU_SLOTS_START = 1;
-    public static final int CPU_SLOTS = 4;
-    public static final int RAM_SLOTS_START = 5;
-    public static final int RAM_SLOTS = 8;
-    public static final int GPU_SLOTS_START = 13;
-    public static final int GPU_SLOTS = 6;
-    public static final int PSU_SLOT = 19;
-    public static final int DISK_SLOTS_START = 20;
-    public static final int DISK_SLOTS = 4;
-    public static final int TOTAL_SLOTS = 24;
-
-    private static final ComputerHardwareLayout LAYOUT = new ComputerHardwareLayout(
-            MOTHERBOARD_SLOT, CPU_SLOTS_START, CPU_SLOTS, RAM_SLOTS_START, RAM_SLOTS,
-            GPU_SLOTS_START, GPU_SLOTS, PSU_SLOT, DISK_SLOTS_START, DISK_SLOTS, TOTAL_SLOTS, 0, TOTAL_SLOTS);
-
-    public static final int STORAGE_SLOTS = 27;
-
-    /*
-     * the cabinet as one model: what the renderer needs to know
-     *
-     * The Mainframe is drawn as a single GeckoLib cabinet by its controller, with a bone per installed
-     * part. The client copy of a computer does not carry the hardware handler, so the visual state
-     * travels as three small numbers the server works out and sends when they change: which hardware
-     * slots are filled, which disks carry a system, and the machine's own condition. Worked out every
-     * tick rather than pushed from each place that installs a part or flips the power, no path can
-     * leave the model showing hardware that is no longer there.
-     */
-
-    private static final int FLAG_RUNNING = 1;
-    private static final int FLAG_BUILD_VALID = 2;
-    private static final int FLAG_NETWORKED = 4;
-    private static final int FLAG_PANEL_OFF = 8;
-
-    private static final RawAnimation WORK =
-            RawAnimation.begin().thenLoop("animation.mainframe.work");
-    /** The controller the power button's press plays on, and the press. */
-    private static final String POWER = "power";
-    private static final String PRESS = "press_power";
-    private static final RawAnimation PRESS_POWER = RawAnimation.begin().thenPlay("animation.mainframe.press_power");
-
-    private final AnimatableInstanceCache geckoCache =
-            GeckoLibUtil.createInstanceCache(this);
-
-    /** The service panel taken off, showing the card bay and everything seated in it. */
-    private final BoolField servicePanelOff = fields().flag("ServicePanelOff", false).save();
-    private final DerivedInt visualHardware = fields().derived("VisualHardware", () -> hardwareMask()).toClient();
-    private final DerivedInt visualSystems = fields().derived("VisualSystems", () -> systemsMask()).toClient();
-    private final DerivedInt visualFlags = fields().derived("VisualFlags", () -> machineFlags()).toClient();
-
-    @Override
-    public void registerControllers(
-            final AnimatableManager.ControllerRegistrar controllers) {
-        /*
-         * The roof fans and the tape reels turn while the machine is up; every other visual (installed
-         * hardware, the lamps, the panel) is bone visibility set by the renderer, not animation.
-         */
-        controllers.add(new AnimationController<>(this, "work", 0,
-                state -> visualRunning() ? state.setAndContinue(WORK)
-                        : PlayState.STOP));
-        // The power button on the sill goes in when pressed, a clip the server sets off for whoever sees it.
-        controllers.add(new AnimationController<>(this, POWER, 0, state -> PlayState.STOP)
-                .triggerableAnim(PRESS, PRESS_POWER));
-    }
-
-    /** The power button pressed on the sill: the button goes in for whoever sees the cabinet. */
-    public void showPowerPressed() {
-        triggerAnim(POWER, PRESS);
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return geckoCache;
-    }
+    /** The press of the power button on the Mainframe's cabinet. */
+    private static final String PRESS = "animation.mainframe.press_power";
 
     /** A Vintage cabinet's tape reels are heard turning while it runs, as they are seen turning. */
     @Override
     public List<LoopRequest> machineLoops() {
-        return mainframeEra() == HardwareEra.VINTAGE && visualRunning()
+        return cabinetEra() == HardwareEra.VINTAGE && visualRunning()
                 ? List.of(LoopRequest.of(ComputingSounds.MAINFRAME_TAPE)) : List.of();
     }
 
-    /** The era of this cabinet, read from its block; it picks the model and the atlas. */
-    public HardwareEra mainframeEra() {
-        return getBlockState().getBlock()
-                instanceof MainframeBlock mainframe
-                ? mainframe.era() : HardwareEra.STANDARD;
+    /** The whole 3 x 2 x 2 footprint. */
+    @Override
+    protected List<BlockPos> cabinetBlocks(final Direction facing) {
+        return MainframeStructure.allPositions(worldPosition, facing);
     }
 
-    /** Whether hardware slot {@code slot} holds a part, on either side. */
-    public boolean hardwareInstalled(final int slot) {
-        if (slot < 0 || slot >= TOTAL_SLOTS) {
-            return false;
-        }
-        if (level != null && level.isClientSide()) {
-            return (visualHardware.getAsInt() & (1 << slot)) != 0;
-        }
-        return !getHardware().getStackInSlot(slot).isEmpty();
-    }
-
-    /** Whether the disk in bay {@code bay} carries a system, which is what lights its lamp. */
-    public boolean diskCarriesSystem(final int bay) {
-        if (bay < 0 || bay >= DISK_SLOTS) {
-            return false;
-        }
-        if (level != null && level.isClientSide()) {
-            return (visualSystems.getAsInt() & (1 << bay)) != 0;
-        }
-        return OsDisks.hasSystem(
-                getHardware().getStackInSlot(DISK_SLOTS_START + bay));
-    }
-
-    public boolean visualRunning() {
-        return (visualFlags.getAsInt() & FLAG_RUNNING) != 0;
-    }
-
-    public boolean visualBuildValid() {
-        return (visualFlags.getAsInt() & FLAG_BUILD_VALID) != 0;
-    }
-
-    public boolean visualNetworked() {
-        return (visualFlags.getAsInt() & FLAG_NETWORKED) != 0;
-    }
-
-    public boolean servicePanelOff() {
-        return (visualFlags.getAsInt() & FLAG_PANEL_OFF) != 0;
-    }
-
-    /** Takes the service panel off the card bay or puts it back. */
-    public void toggleServicePanel() {
-        servicePanelOff.set(!servicePanelOff.get());
-    }
-
-    /* Which hardware slots hold a part, a bit each. */
-    private int hardwareMask() {
-        int hardware = 0;
-        for (int slot = 0; slot < TOTAL_SLOTS; slot++) {
-            if (!getHardware().getStackInSlot(slot).isEmpty()) {
-                hardware |= 1 << slot;
-            }
-        }
-        return hardware;
-    }
-
-    /* Which disk bays hold a disk carrying a system, a bit each. */
-    private int systemsMask() {
-        int systems = 0;
-        for (int bay = 0; bay < DISK_SLOTS; bay++) {
-            if (OsDisks.hasSystem(
-                    getHardware().getStackInSlot(DISK_SLOTS_START + bay))) {
-                systems |= 1 << bay;
-            }
-        }
-        return systems;
-    }
-
-    /* The machine's own condition as the lamps and the panel show it. */
-    private int machineFlags() {
-        int flags = 0;
-        flags |= isRunning() ? FLAG_RUNNING : 0;
-        flags |= buildValid() ? FLAG_BUILD_VALID : 0;
-        flags |= networkUuid() != null ? FLAG_NETWORKED : 0;
-        flags |= servicePanelOff.get() ? FLAG_PANEL_OFF : 0;
-        return flags;
-    }
-
-    /** The whole 3 x 2 x 2 footprint: the renderer draws the cabinet from this block alone. */
-    public AABB renderBox() {
-        final BlockState state = getBlockState();
-        if (!state.hasProperty(HorizontalDirectionalBlock.FACING)) {
-            return new AABB(worldPosition);
-        }
-        AABB box = new AABB(worldPosition);
-        for (final BlockPos part : MainframeStructure.allPositions(
-                worldPosition, state.getValue(HorizontalDirectionalBlock.FACING))) {
-            box = box.minmax(new AABB(part));
-        }
-        return box;
+    @Override
+    protected String pressClip() {
+        return PRESS;
     }
 
     /** Which network this Mainframe owns, who else is claiming it, and whose turn it is to run it. */
     private final MainframeNetworking networking = new MainframeNetworking(this);
+    /* The share of its Operations' queues it gave out its last tick, which its Subframes work at beside it. */
+    private double queuesWorked;
     @Nullable
     private NetworkUuid nativeNetworkUuid;
 
@@ -344,77 +181,33 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
     /** The door the network's work comes in by, handing it to the engine running here. */
     private final NetworkOperationsService networkOperations = new NetworkOperationsService(this);
 
-    private static final int OPERATION_LOG_MAX = 32;
+    /* The settled Operations it keeps, newest first, for the windows and the network's tables after a restart. */
+    private static final int OPERATION_LOG_MAX = 256;
     private static final int FAILOVER_PROMOTE_DELAY = 60;
     private final Deque<OperationRecord>
             operationLog = new ArrayDeque<>();
 
     public MainframeBlockEntity(final BlockPos pos, final BlockState state) {
-        super(ComputingModule.MAINFRAME_BE.get(), pos, state, LAYOUT);
+        super(ComputingModule.MAINFRAME_BE.get(), pos, state);
         // What only a Mainframe keeps: its network, its Operations and their log, its holds and its services.
         fields().part("Mainframe", IFieldPart.of(this::saveMainframe, this::loadMainframe)).save();
     }
 
-    @Override
-    protected Set<FormFactor> acceptedFormFactors() {
-        // A Mainframe takes the MTX board of every shipped era.
-        return Set.of(FormFactor.MTX);
+    /**
+     * What a Mainframe of {@code era} is: the MTX board of its own era, which every shipped era makes; a board of a
+     * different era is neither installable nor counted in the build. Its cabinet cools as much as many towers, with a
+     * cooler over each socket and no fan seats.
+     */
+    public static ComputerDef computer(final Era era) {
+        return new ComputerDef(era, Set.of(FormFactor.MTX), HostScope.MAINFRAME, PARTS, CaseCooling.MAINFRAME);
     }
 
     /**
-     * A Mainframe accepts only an MTX board of its own era: a board of a different era is neither
-     * installable nor counted in the build.
+     * What Quince's Mainframe of {@code era} is (computers/docs/design/quince.md): a Mainframe that takes Quince's
+     * logic board for it, {@code board}, and no other.
      */
-    @Override
-    protected HardwareEra requiredBoardEra() {
-        return blockEra();
-    }
-
-    private HardwareEra blockEra() {
-        return getBlockState().getBlock()
-                instanceof MainframeBlock mf
-                ? mf.era()
-                : HardwareEra.STANDARD;
-    }
-
-    /*
-     * Slot validity is governed by the inherited instance isValidForSlot, which the acceptedFormFactors
-     * override above ties to MTX-only boards over the CPU/RAM/PCIe/disk ranges of the shared layout.
-     */
-
-    /*
-     * The hardware handler is inherited; this shim keeps the historic public name so the Menu/Screen,
-     * block drops and GameTests address it unchanged.
-     */
-    public ItemStackHandler getInventory() {
-        return getHardware();
-    }
-
-    @Override
-    protected String hardwareNbtKey() {
-        // Preserve the historic key so every existing saved Mainframe keeps its installed hardware.
-        return "Inventory";
-    }
-
-    public LocalStore localStore() {
-        final List<ItemStack> disks = new ArrayList<>(DISK_SLOTS);
-        for (int i = 0; i < DISK_SLOTS; i++) {
-            disks.add(getHardware().getStackInSlot(DISK_SLOTS_START + i));
-        }
-        return new LocalStore(disks, this::setChanged);
-    }
-
-    /**
-     * The net storage capacity in item-equivalents after subtracting the installed OS footprint.
-     * This is the capacity available for data held on the network and in the local store; the OS
-     * occupies disk space from installation.
-     */
-    public long storageItems() {
-        final ComputerBuild build = currentBuild();
-        if (build == null) {
-            return 0L;
-        }
-        return Math.max(0L, build.totalStorageItems() - reservedByOs());
+    public static ComputerDef quince(final Era era, final FormFactor board) {
+        return new ComputerDef(era, Set.of(board), HostScope.MAINFRAME, PARTS, CaseCooling.MAINFRAME);
     }
 
     public int parallelQueues() {
@@ -463,6 +256,7 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
     public static void serverTick(final Level level, final BlockPos pos,
                                   final BlockState state, final MainframeBlockEntity be) {
         if (level instanceof ServerLevel serverLevel) {
+            be.drawEnergy(serverLevel);
             be.tickTerminal(serverLevel);
             /*
              * Before tick(), which returns early on a powered-down machine: a cabinet that was just
@@ -471,6 +265,8 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
              */
             be.tickBootPhases(serverLevel);
             be.tickSounds(serverLevel);
+            // Its desktop asks for its video memory as any computer's does, and tickNode is never run for it.
+            be.publishVideoMemory(serverLevel);
             OsInstallRunner.tick(be, serverLevel, be.getBlockPos());
             be.tick(serverLevel);
         }
@@ -490,6 +286,14 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
         }
         // Whatever the machine is setting up copies on while it is up, network or no network.
         SetupRunner.tick(this, level, worldPosition);
+        DefragRunner.tick(this, level);
+        MinerRunner.tick(this, level, worldPosition, false);
+        // Without its network driver the cabinet has no use of its card: it is off its network, as one switched off.
+        if (lacks(SystemTree.Role.NETWORK)) {
+            networking.leave(level);
+            closeDispatch();
+            return;
+        }
         networking.update(level);
         if (networking.conflicted()) {
             // A contested network collapses: discard every in-flight Operation (its progress is
@@ -502,6 +306,10 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
              * Active member owns the network. closeDispatch settles anything left from a demotion.
              */
             closeDispatch();
+            // A Subframe lends its processors to its Mainframe's queues, and works as hard as they do.
+            if (networking.role() == EngineRole.SUBFRAME) {
+                reportLoad(orchestratorQueuesWorked(level));
+            }
             return;
         }
         if (!hasOs()) {
@@ -522,6 +330,7 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
         runDispatch();
         // Reconcile the in-RAM storage catalog with the network's servers: a changes-only ANALYZE
         networkIndex.analyzeIncremental(level, networkUuid());
+        splitUnder(level, networkIndex.drainLeft());
         /*
          * The holds a player put on the storage last: taken again now that the catalog has been read, since
          * a hold lasts until somebody lets it go and closing a world is not somebody letting it go.
@@ -587,8 +396,8 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
 
     /* An Optical Network Card put in or taken out opens or closes the cabinet's fibre port. */
     @Override
-    protected void partsChanged() {
-        super.partsChanged();
+    protected void partsChanged(final List<ResourceLocation> before) {
+        super.partsChanged(before);
         if (level != null && !level.isClientSide() && getBlockState().getBlock() instanceof MainframeBlock block) {
             block.setOptical(level, worldPosition, OpticalPort.holdsCard(currentBuild()));
         }
@@ -613,6 +422,23 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
         dispatch.tick();
     }
 
+    /** Its Operations' queues gave out {@code share} of themselves this tick: it works that hard, its Subframes too. */
+    void queuesWorked(final double share) {
+        queuesWorked = share;
+        reportLoad(share);
+    }
+
+    /* How hard the queues of the Mainframe it lends itself to worked their last tick; none while that one is away. */
+    private double orchestratorQueuesWorked(final ServerLevel level) {
+        final NetworkUuid lent = networking.lentOn();
+        if (lent == null) {
+            return 0.0;
+        }
+        final Optional<Long> at = NetworkSystem.get(level).mainframePositionOf(lent);
+        return at.isPresent() && Loaded.blockEntity(level, BlockPos.of(at.get())) instanceof MainframeBlockEntity
+                orchestrator && orchestrator != this ? orchestrator.queuesWorked : 0.0;
+    }
+
     /**
      * The virtual-thread dispatcher, created on demand. A timed Operation submitted between ticks (from
      * a terminal, the CLI or a bus) parks each disk's read latency on it; the per-tick reconciliation in
@@ -634,6 +460,8 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
     }
 
     private void closeDispatch() {
+        // Running no Operations, its queues give out nothing, and its Subframes rest with them.
+        queuesWorked = 0.0;
         closeDispatch(false);
     }
 
@@ -642,6 +470,9 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
      * being abandoned or logged: this is the chunk-unload path, where the block entity was just written to
      * disk with those Operations inside it, and abandoning them here would move items after the save (a
      * craft returning its pool), items the resumed Operation would move again on reload.
+     *
+     * <p>A Mainframe that went dark suddenly, by a power loss or a failing supply, loses what its Operations were
+     * carrying rather than handing it back, when the server's settings say so, and its network's log says what.
      */
     private void closeDispatch(final boolean keepPersistent) {
         if (dispatch != null) {
@@ -658,22 +489,52 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
              * INSERT returning leftover, a SELECT freeing its lock) recovers; then record each as
              * DISCARDED so a conflict or power-off leaves a trace in the log instead of vanishing.
              */
+            // A conflict costs what was in flight as a power loss does, when the settings say a conflict costs.
+            final boolean conflict = networking.conflicted() && ComputersServerConfig.conflictCosts();
+            final boolean lose = !keepPersistent
+                    && (conflict || stoppedSuddenly() && ComputersServerConfig.loseOnPowerLoss());
+            final Map<StorageKey, Long> lost = new HashMap<>();
             for (final var operation : scheduler.live()) {
                 if (keepPersistent && operation instanceof IPersistentOperation persistent
                         && !persistent.isEphemeral()) {
                     continue; // already saved with the block entity; it resumes on reload
                 }
-                operation.abandon();
+                if (lose) {
+                    operation.lose().forEach((key, amount) -> lost.merge(key, amount, Long::sum));
+                } else {
+                    operation.abandon();
+                }
                 if (operation.silent()) {
                     continue; // its record travels with the Operation it turned into
                 }
                 recordOperation(operation.toRecord().withStatus(OperationRecord.STATUS_DISCARDED));
                 scheduler.postDiscarded(operation);
             }
+            if (level instanceof ServerLevel server) {
+                logItemsLost(server, lost, conflict ? NetworkEvents.ITEMS_LOST_CONFLICT : NetworkEvents.ITEMS_LOST);
+            }
             scheduler.clear();
             // The index lives in RAM: powering off clears the catalog, rebuilt on the next start.
             networkIndex.clear();
         }
+    }
+
+    /*
+     * The network split under the Operations moving items through the nodes that left it (a cable pulled between the
+     * Mainframe and a server, a router gone): what they were carrying is lost when the settings say so, and the log
+     * says what. Otherwise they are left to stall and give everything back, as they always did.
+     */
+    private void splitUnder(final ServerLevel level, final Set<NodeUuid> left) {
+        if (left.isEmpty() || !ComputersServerConfig.loseOnNetworkSplit()) {
+            return;
+        }
+        final Map<StorageKey, Long> lost = new HashMap<>();
+        for (final var operation : scheduler.live()) {
+            if (left.stream().anyMatch(operation::reaches)) {
+                operation.lose().forEach((key, amount) -> lost.merge(key, amount, Long::sum));
+            }
+        }
+        logItemsLost(level, lost, NetworkEvents.ITEMS_LOST_SPLIT);
     }
 
     public int submitSelfTest(final int count, final int workUnits) {
@@ -710,15 +571,19 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
                 requested, moved, status, List.copyOf(moves)));
     }
 
-    public void recordOperation(
-            final OperationRecord record) {
+    public void recordOperation(final OperationRecord settled) {
+        // Written down with the tick and the time of day, for the log's period filter and its clock.
+        final OperationRecord record = level == null ? settled
+                : settled.withSettled(level.getGameTime(), level.getDayTime());
         operationLog.addFirst(record);
         while (operationLog.size() > OPERATION_LOG_MAX) {
-            operationLog.removeLast();
+            dropOldestRecord();
         }
         setChanged();
         if (level instanceof ServerLevel serverLevel) {
             TracePoints.operationSettled(serverLevel, networkUuid(), record);
+            PortableAlerts.settled(serverLevel, networkUuid(), record);
+            NetworkListening.settled(serverLevel, networkUuid(), record);
         }
     }
 
@@ -807,6 +672,16 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
     public NetworkInsertOperation submitNetworkInsert(
             final StorageKey key, final long demand,
             final String sourceLabel) {
+        return submitNetworkInsert(key, demand, sourceLabel, true);
+    }
+
+    /**
+     * The same; with {@code overflow}, what no storage of the network has room for is kept on a federated network that
+     * lets it. Without, it stays here or not at all: what another network sends, or gives back, is never passed on.
+     */
+    @Nullable
+    public NetworkInsertOperation submitNetworkInsert(final StorageKey key, final long demand,
+                                                      final String sourceLabel, final boolean overflow) {
         /*
          * Without a booted OS the dispatcher never ticks (see tick()), so an Operation submitted here would
          * sit forever in activeOperations holding items the caller already took out of the world. Refuse it so
@@ -815,8 +690,8 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
         if (!isRunning() || !hasOs() || !(level instanceof ServerLevel serverLevel) || networkUuid() == null) {
             return null;
         }
-        final var operation = new NetworkInsertOperation(
-                serverLevel, networkUuid(), key, demand, sourceLabel, networkIndex, ensureDispatch());
+        final var operation = new NetworkInsertOperation(serverLevel, networkUuid(), key, demand, sourceLabel,
+                networkIndex, ensureDispatch(), null, overflow ? FederatedOverflow.of(this) : null);
         track(operation);
         return operation;
     }
@@ -839,6 +714,58 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
         }
         final var operation = new NetworkUpdateOperation(serverLevel, networkUuid(), request, networkIndex,
                 ensureDispatch());
+        track(operation);
+        return operation;
+    }
+
+    /**
+     * Takes on a request of another mod's kind for the machine of this network standing at {@code machinePos}: it
+     * waits for a queue at {@code priority}, then goes to the machine. Refused, like every timed Operation, without
+     * a booted system to run it.
+     *
+     * @param machineName the name the machine answers to on the network, for the log
+     * @param asked       what was asked of it, as the network's language writes it, for the log
+     */
+    @Nullable
+    public MemberOperation submitMemberRun(final OperationRequest<?> request, final long machinePos,
+                                           final String machineName, final String asked,
+                                           final OperationPriority priority) {
+        if (!isRunning() || !hasOs() || !(level instanceof ServerLevel serverLevel) || networkUuid() == null) {
+            return null;
+        }
+        final MemberOperation operation = new MemberOperation(this, serverLevel, networkUuid(), request, machinePos,
+                machineName, asked);
+        operation.setPriority(priority);
+        track(operation);
+        return operation;
+    }
+
+    /**
+     * Takes on an Operation that crosses a WAN link to a network this one is federated with: it runs here, at the
+     * asking end, and the far network runs its own half. Refused, with nothing started, when this Mainframe cannot
+     * run Operations.
+     */
+    @Nullable
+    public FederatedOperation submitFederated(final FederatedOperation operation, final OperationPriority priority) {
+        if (!isRunning() || !hasOs() || networkUuid() == null) {
+            return null;
+        }
+        operation.setPriority(priority);
+        track(operation);
+        return operation;
+    }
+
+    /**
+     * Takes on an order made on another mod's network this one is joined to, waiting here while that network makes
+     * it. Refused, with nothing started, when this Mainframe cannot run Operations.
+     */
+    @Nullable
+    public ForeignCraftOperation submitForeign(final ForeignCraftOperation operation,
+                                               final OperationPriority priority) {
+        if (!isRunning() || !hasOs() || networkUuid() == null) {
+            return null;
+        }
+        operation.setPriority(priority);
         track(operation);
         return operation;
     }
@@ -951,7 +878,7 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
     public NetworkProcessingOperation submitNetworkProcessing(
             final ProcessingPattern pattern, final long demand,
             final String requesterLabel) {
-        return crafts.machineRun(pattern, demand, requesterLabel, null);
+        return crafts.machineRun(pattern, demand, requesterLabel, null, null);
     }
 
     /**
@@ -963,7 +890,18 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
             final ProcessingPattern pattern, final long demand,
             final String requesterLabel,
             @Nullable final ICraftIo io) {
-        return crafts.machineRun(pattern, demand, requesterLabel, io);
+        return crafts.machineRun(pattern, demand, requesterLabel, io, null);
+    }
+
+    /**
+     * As above, the step counting {@code demand} of {@code counted}, an output its pattern gives only by chance: a
+     * craft that runs a crusher for the gallium it gives one run in four feeds it until the gallium is there.
+     */
+    public NetworkProcessingOperation submitNetworkProcessing(
+            final ProcessingPattern pattern, final long demand,
+            final String requesterLabel,
+            @Nullable final ICraftIo io, @Nullable final StorageKey counted) {
+        return crafts.machineRun(pattern, demand, requesterLabel, io, counted);
     }
 
     /** Runs a multi-stage recipe: an ordered pipeline of bench/processing stages, one at a time. */
@@ -994,10 +932,9 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
      * The single craft entry point every OS surface (the terminal, the Network Interactor, and the CLI/IQL)
      * routes a request through, so all three behave the same. If a machine recipe on the network produces
      * {@code key} directly, that recipe runs (a processing run, or a multi-stage pipeline); otherwise a recursive
-     * bench-and-machine craft is planned. When a machine recipe's own inputs are not all in stock and other
-     * patterns can make them, the whole tree runs as one craft with the machine as a step; if nothing can make a
-     * missing input, the bare machine run delivers what the network does hold. {@code partial} applies only to
-     * the recursive fallback (a machine run always delivers what it can). {@code onSettle}, if given, fires when
+     * bench-and-machine craft is planned. When a machine recipe's own inputs are not all in stock, the whole tree
+     * runs as one craft with the machine as a step; a tree that does not close fails saying what raw thing it is
+     * short of, or with {@code partial} makes what it can. {@code onSettle}, if given, fires when
      * the resulting operation settles. Returns the operation, or null if nothing on the network makes {@code key}.
      */
     @Nullable
@@ -1009,8 +946,9 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
 
     /**
      * As above, run through one particular recipe: {@code recipe} indexes {@link #recipesFor}. A processing
-     * recipe runs the machine (or the whole tree when an input is short and something makes it), a multi-stage
-     * one runs its pipeline, and a bench one is planned recursively with that pattern first. An index out of
+     * recipe runs the machine (or the whole tree when an input is short, with that machine making the result), a
+     * multi-stage one runs its pipeline, and a bench one is planned recursively making the result only that way. An
+     * index out of
      * range runs the machine's own choice, the way the five-argument form does.
      */
     @Nullable
@@ -1244,14 +1182,51 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
         return true;
     }
 
-    /** The rolling statistics of this Mainframe's Operations. */
-    public OperationStatistics statistics() {
+    /**
+     * Pauses an in-flight Operation, or lets it go on, on request ({@link INetworkOperation#pause}). Returns false when
+     * no Operation with that id is in flight any more, or it is one that cannot be paused.
+     */
+    public boolean pauseOperation(final UUID id, final boolean pause) {
+        final var operation = findOperation(id);
+        if (operation == null || operation.isDone() || !operation.pause(pause)) {
+            return false;
+        }
+        setChanged();
+        return true;
+    }
+
+    /** The rolling statistics of this Mainframe's Operations, over the last game hour, day and 7 days. */
+    public NetworkStatistics statistics() {
         return scheduler.statistics();
     }
 
     /** Runs {@code work} on the next operations tick, after the storage index has caught up with this one. */
     public void runNextTick(final Runnable work) {
         scheduler.runNextTick(work);
+    }
+
+    /** Takes on a craft restored while its machine steps ran, which stands in the list until it plans again. */
+    public void trackResuming(final ResumingCraft craft) {
+        track(craft);
+    }
+
+    /** Whether craft work of this network other than {@code besides} is moving now: it may free what that waits for. */
+    public boolean craftingAtWork(final INetworkOperation besides) {
+        return scheduler.craftingAtWork(besides);
+    }
+
+    /**
+     * Plans again a craft restored after the world loaded, the way an order is planned: off the tick, with what the
+     * federated networks give it; null when nothing makes it.
+     */
+    @Nullable
+    public INetworkOperation resumeCraft(final StorageKey key, final long demand, final String label,
+                                         final OperationPriority priority) {
+        final INetworkOperation pending = crafts.planAsync(key, demand, true, label, null);
+        if (pending != null) {
+            pending.setPriority(priority);
+        }
+        return pending;
     }
 
     /** Takes an Operation on: the scheduler holds it, ticks it and writes it down when it settles. */
@@ -1308,8 +1283,14 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
         return List.copyOf(operationLog);
     }
 
+    /** Every Operation in flight, one an order: a craft's machine steps are in its record, not beside it. */
     public List<OperationRecord> activeOperationRecords() {
         return scheduler.liveRecords();
+    }
+
+    /** Every Operation in flight, a craft's machine steps among them, each share of one on its own machine. */
+    public List<OperationRecord> inFlightRecords() {
+        return scheduler.inFlightRecords();
     }
 
     /** The in-flight Operation with this id, or null when it has settled or never existed. */
@@ -1346,6 +1327,11 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
         return networking.failoverEnabled();
     }
 
+    /** Whether this Mainframe is up as the owner of a network: its engine orchestrating, not on standby in failover. */
+    public boolean ownsANetwork() {
+        return isRunning() && !failoverEnabled() && engineRole() == EngineRole.ORCHESTRATOR;
+    }
+
     public FailoverRole failoverRole() {
         return networking.failoverRole();
     }
@@ -1361,6 +1347,41 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
         if (networking.failoverEnabled() && level instanceof ServerLevel serverLevel) {
             networking.eraseOwnedNetwork(serverLevel);
         }
+    }
+
+    /** The part this Mainframe's network engine plays: the network's orchestrator, or a Subframe lending to it. */
+    public EngineRole engineRole() {
+        return networking.role();
+    }
+
+    /**
+     * Gives this Mainframe's network engine the part it is to play; false when it plays it already. A Subframe lets go
+     * of what it ran as an orchestrator; an orchestrator on a network that already has one is a network conflict.
+     */
+    public boolean setEngineRole(final EngineRole role) {
+        return networking.setRole(role);
+    }
+
+    /** Who takes this orchestrator's network over should it fall, or null for nobody or off a world. */
+    @Nullable
+    public MainframeBlockEntity successor() {
+        return level instanceof ServerLevel serverLevel ? networking.successor(serverLevel) : null;
+    }
+
+    /** The Mainframe orchestrating this one's network: itself when it does, the one it lends to, or null for none. */
+    @Nullable
+    public MainframeBlockEntity orchestrator() {
+        if (!(level instanceof ServerLevel serverLevel) || networkUuid() == null) {
+            return null;
+        }
+        final NetworkSystem system = NetworkSystem.get(serverLevel);
+        if (system.mainframeOf(networkUuid()).isEmpty()) {
+            return null;
+        }
+        return system.mainframePositionOf(networkUuid())
+                .map(pos -> Loaded.blockEntity(serverLevel, BlockPos.of(pos)) instanceof MainframeBlockEntity found
+                        ? found : null)
+                .orElse(null);
     }
 
     // IComputerTerminalHost: read-only monitoring for the Monitor terminal
@@ -1442,42 +1463,8 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
         return List.of();
     }
 
-    @Override
-    public long computerRamBuffer() {
-        return ramBuffer();
-    }
-
-    @Override
-    public int networkServerCount() {
-        if (networkUuid() != null && level instanceof ServerLevel serverLevel) {
-            return NetworkSystem.get(serverLevel).serversOf(networkUuid()).size();
-        }
-        return 0;
-    }
-
-    @Override
-    public long localStorageUsed() {
-        return localStore().used();
-    }
-
-    @Override
-    public long localStorageCapacity() {
-        return storageItems();
-    }
-
-    @Override
-    public IDataSink localStorage() {
-        return new StoreSink(localStore());
-    }
-
     public Map<StorageKey, Long> localSnapshot() {
         return localStore().view();
-    }
-
-    @Override
-    public int usableStorageSlots() {
-        final long capacity = storageItems(); // already net of OS footprint
-        return capacity <= 0 ? 0 : (int) Math.min(STORAGE_SLOTS, (capacity + 63) / 64);
     }
 
     @Override
@@ -1565,17 +1552,11 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
     public static final int NET_STATE_LINKED = 1;
     public static final int NET_STATE_CONFLICT = 2;
 
-    /* Values the assembly menu shows: worked out on the server, received by the client while the menu is open. */
-    private final DerivedInt assemblyRunning = fields().derived("AssemblyRunning", this::isRunning).toMenu();
-    private final DerivedInt assemblyBuildValid = fields().derived("AssemblyBuildValid", this::buildValid).toMenu();
-    private final DerivedInt assemblyCapacity = fields().derived("AssemblyCapacity",
-            () -> (int) Math.min(Integer.MAX_VALUE, capacity())).toMenu();
+    /* The Mainframe's own values on its assembly menu, beside the ones every cabinet shows. */
     private final DerivedInt assemblyParallelQueues = fields().derived("AssemblyParallelQueues",
             this::parallelQueues).toMenu();
     private final DerivedInt assemblyRamBuffer = fields().derived("AssemblyRamBuffer",
             () -> (int) Math.min(Integer.MAX_VALUE, ramBuffer())).toMenu();
-    private final DerivedInt assemblyAutoStart = fields().derived("AssemblyAutoStart", this::isAutoStart).toMenu();
-    private final DerivedInt assemblyManualOn = fields().derived("AssemblyManualOn", this::isManualOn).toMenu();
     private final DerivedInt assemblyNetworkState = fields().derived("AssemblyNetworkState",
             this::linkState).toMenu();
     private final DerivedInt assemblyPendingOps = fields().derived("AssemblyPendingOps", this::pendingOps).toMenu();
@@ -1588,18 +1569,6 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
             () -> networking.failoverRole().id()).toMenu();
     /* The speed of each of its own queues, the processor's first, for the screen to show. */
     private final DerivedInt[] assemblyQueueSpeeds = queueSpeedFields();
-
-    public boolean assemblyRunning() {
-        return assemblyRunning.isSet();
-    }
-
-    public boolean assemblyBuildValid() {
-        return assemblyBuildValid.isSet();
-    }
-
-    public long assemblyCapacity() {
-        return assemblyCapacity.getAsInt();
-    }
 
     public int assemblyParallelQueues() {
         return assemblyParallelQueues.getAsInt();
@@ -1622,14 +1591,6 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
             out[i] = fields().derived("AssemblyQueueSpeed" + i, () -> queueSpeed(queue)).toMenu();
         }
         return out;
-    }
-
-    public boolean assemblyAutoStart() {
-        return assemblyAutoStart.isSet();
-    }
-
-    public boolean assemblyManualOn() {
-        return assemblyManualOn.isSet();
     }
 
     public int assemblyNetworkState() {
@@ -1697,6 +1658,7 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
             nativeNetworkUuid = NetworkUuid.fromString(tag.getString("NetworkUuid"));
         }
         scheduler.completedTotal(tag.getLong("CompletedTotal"));
+        NetworkStatisticsNbt.load(scheduler.statistics(), tag.getCompound("NetworkStatistics"));
         operationLog.clear();
         final ListTag ops = tag.getList("OperationLog", Tag.TAG_COMPOUND);
         for (int i = 0; i < ops.size() && i < OPERATION_LOG_MAX; i++) {
@@ -1721,6 +1683,7 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
          * the live dispatcher itself is transient, so the snapshot reloads as the new base.
          */
         tag.putLong("CompletedTotal", completedOps());
+        tag.put("NetworkStatistics", NetworkStatisticsNbt.save(scheduler.statistics()));
         if (!operationLog.isEmpty()) {
             final ListTag ops = new ListTag();
             for (final OperationRecord rec : operationLog) {
@@ -1734,8 +1697,9 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
             if (operation instanceof IPersistentOperation persistent
                     && !operation.isDone() && !persistent.isEphemeral()) {
                 /*
-                 * A craft's machine steps read and write its in-memory pool, which does not survive a reload, so
-                 * they are not persisted; the parent craft re-plans and re-creates them from the handed-back pool.
+                 * A craft's machine steps are saved with what they hold apart, and go on after a reload; the craft
+                 * is saved with their ids and plans the rest once they settle (a restored one waiting for them is
+                 * saved as that craft again).
                  */
                 final CompoundTag state = persistent.saveState(registries);
                 scheduler.stampAsker(operation, state);
@@ -1991,5 +1955,28 @@ public class MainframeBlockEntity extends AbstractComputerBlockEntity
     /** Restarts a job: resumes it if paused and re-arms its trigger so it reschedules from now. */
     public void restartJob(final String jobName) {
         services.restartJob(jobName);
+    }
+
+    /**
+     * Tells the jobs that the team owning the network reached {@code step} along {@code axis}, by the ids the progress
+     * saves them by: the ones waiting on it fire at the job agent's next look.
+     */
+    public void stepReached(final String axis, final String step) {
+        services.stepReached(axis, step);
+    }
+
+    /*
+     * Lets go of one record of the full log: the oldest a bus ran on its own, so a craft or a move a player asked for
+     * stays in view however busy the buses are; with none of those, the oldest of all.
+     */
+    private void dropOldestRecord() {
+        final Iterator<OperationRecord> oldestFirst = operationLog.descendingIterator();
+        while (oldestFirst.hasNext()) {
+            if (MoveLabels.fromBus(oldestFirst.next().by())) {
+                oldestFirst.remove();
+                return;
+            }
+        }
+        operationLog.removeLast();
     }
 }

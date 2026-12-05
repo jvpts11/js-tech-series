@@ -29,6 +29,10 @@ class GuideLayoutTest {
             new GuideStyle.Pages(false, 340, 201, 15, 2), GuideStyle.Decor.drawing(), "", "",
             GuideStyle.Folios.DRAWING, "JI", new GuideStyle.Cover(GuideStyle.CoverKind.FOLDER, true, true),
             GuideStyle.HoldBar.HAZARD);
+    /** A book made as a mission's documents were: boxed heads, headed notices, short figures, by section. */
+    private static final GuideStyle MISSION = new GuideStyle("", Map.of(), new GuideStyle.Pages(true, 166, 201, 10, 1),
+            GuideStyle.Decor.missionDocument(), "", "", GuideStyle.Folios.SECTION_PAGE, "",
+            new GuideStyle.Cover(GuideStyle.CoverKind.BINDER, true, false), GuideStyle.HoldBar.PLAIN);
     private static final GuideManual MANUAL = new GuideManual("test:manual", "manual.title", List.of(), "", "",
             "test:style", List.of(GuideManual.EVERY_CHAPTER), List.of("about.one"), 0, "");
     /** A command as its mod would answer for it: what it is for, how it is typed, an option, an example, systems. */
@@ -262,6 +266,15 @@ class GuideLayoutTest {
     }
 
     @Test
+    void pieces_breaksATypeAfterTheAngleBracketOfItsArguments() {
+        final String word = "Action<NetworkEvent>)";
+        final List<String> pieces = GuideLayout.pieces(word, 6 * 12, TextSize.CODE, new FixedText(Map.of()));
+
+        assertEquals(List.of("Action<", "Network", "Event>)"), pieces);
+        assertTrue(GuideLayout.breaksBefore(word, "Action<".length()), "a type breaks after its angle bracket");
+    }
+
+    @Test
     void lay_numbersDrawingsBySectionInHundreds() {
         final GuideBook book = drawings();
 
@@ -296,6 +309,55 @@ class GuideLayoutTest {
         assertEquals(2, book.pages().get(press + 1).sheet());
         assertEquals("JI-101", book.pages().get(press + 1).folio());
         assertEquals(1, book.pages().get(book.pageOf("alpha:mill").orElseThrow()).sheets());
+    }
+
+    @Test
+    void lay_numbersASectionsDrawingsByItsLettersWhenItHasThem() {
+        final GuideBook book = drawings("GN", "MC");
+
+        assertEquals("JI-GN-001", book.numbers().get("alpha:intro"));
+        assertEquals("JI-MC-001", book.numbers().get("alpha:press"));
+        assertEquals("JI-MC-002", book.numbers().get("alpha:mill"));
+        assertEquals("JI-GN-000", book.pages().getFirst().folio(), "the list is sheet zero of the first section");
+    }
+
+    @Test
+    void lay_headsEachSectionsDrawingsWithItsTitleInTheList() {
+        final GuideBook book = drawings();
+
+        final List<GuidePiece> list = book.pages().getFirst().pieces();
+        final GuidePiece.Text head = list.stream().filter(piece -> piece instanceof GuidePiece.Text text
+                && text.text().equals("MACHINES.TITLE")).map(GuidePiece.Text.class::cast).findFirst().orElseThrow();
+        final GuidePiece.Text press = list.stream().filter(piece -> piece instanceof GuidePiece.Text text
+                && text.text().equals("press.title")).map(GuidePiece.Text.class::cast).findFirst().orElseThrow();
+        assertEquals(GuideStyle.ACCENT, head.colour(), "a section's title stands out from its drawings");
+        assertEquals("alpha:machines", head.link(), "and leads to its first drawing");
+        assertTrue(head.y() < press.y(), "over its drawings");
+    }
+
+    @Test
+    void lay_drawsAFigureMoreThanOneWayInOneRoomUnderItsSwitch() {
+        final GuideBlock.Modes modes = new GuideBlock.Modes(List.of("way.one", "way.two"), List.of(
+                new GuideBlock.Picture("a:short", "", "{}", 0, 40, "short.caption"),
+                new GuideBlock.Picture("a:tall", "", "{}", 0, 60, "tall.caption")));
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t", modes,
+                new GuideBlock.Paragraph("after.text"), new GuideBlock.Figure("minecraft:stone", "next.caption"))))));
+
+        final List<GuidePiece> pieces = book.pages().get(book.pageOf("alpha:t").orElseThrow()).pieces();
+        final GuidePiece.Switch toggle = pieces.stream().filter(GuidePiece.Switch.class::isInstance)
+                .map(GuidePiece.Switch.class::cast).findFirst().orElseThrow();
+        assertEquals(List.of("way.one", "way.two"), toggle.labels());
+        final List<GuidePiece.Way> ways = pieces.stream().filter(GuidePiece.Way.class::isInstance)
+                .map(GuidePiece.Way.class::cast).filter(way -> way.piece() instanceof GuidePiece.Picture).toList();
+        assertEquals(2, ways.size(), "each way's picture is there, marked with its way");
+        assertEquals(ways.get(0).y(), ways.get(1).y(), "both ways stand where the first does");
+        assertTrue(ways.get(0).y() >= toggle.y() + toggle.height(), "under the switch");
+        assertTrue(ways.stream().allMatch(way -> way.group().equals(toggle.group())), "named by the switch");
+        final GuidePiece.Text after = texts(book, "alpha:t").stream().filter(text -> text.text().equals("after.text"))
+                .findFirst().orElseThrow();
+        assertTrue(after.y() >= ways.get(1).y() + 60, "what follows comes after the tallest way: " + after.y());
+        assertTrue(texts(book, "alpha:t").stream().anyMatch(text -> text.text().equals(GuideTexts.FIGURE.key()
+                + "[1-2]")), "and the figure took one number, the next figure being the second");
     }
 
     @Test
@@ -598,6 +660,35 @@ class GuideLayoutTest {
     }
 
     @Test
+    void lay_runsALongSessionOnWithNoPartOverThePagesFoot() {
+        final List<GuideBlock.SessionLine> session = new ArrayList<>();
+        for (int i = 0; i < 80; i++) {
+            session.add(new GuideBlock.SessionLine("$ ", "echo " + i, true));
+        }
+        final int bottom = STYLE.pageHeight() - GuideLayout.FOOTER_ROOM;
+        // Whatever stands before it, the session's first part starts where some of its rows fit.
+        for (int filler = 1; filler <= 30; filler++) {
+            final List<String> lines = new ArrayList<>();
+            for (int i = 0; i < filler; i++) {
+                lines.add("line " + i + ";");
+            }
+            final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                    new GuideBlock.Listing("Fill.sgs", "", lines),
+                    new GuideBlock.Session("mymod:guide/terminal/dos", "Shell", session))))));
+            for (final GuideBook.Page page : book.pages()) {
+                for (final GuidePiece piece : page.pieces()) {
+                    if (piece instanceof GuidePiece.Session part) {
+                        final int before = filler;
+                        assertTrue(part.y() + part.height() <= bottom, () -> "after " + before + " lines, "
+                                + page.folio() + " has a part of the session down to " + (part.y() + part.height())
+                                + ", below " + bottom);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     void lay_drawsAKeyInASentenceAsOnePieceNeverBroken() {
         final FixedText text = new FixedText(Map.of("first.text", "to scroll, press [[Page Up]] or [[Page Down]] now"));
         final GuideBook book = lay(contents(), text);
@@ -739,6 +830,27 @@ class GuideLayoutTest {
     }
 
     @Test
+    void lay_shortensASceneUnderTheHeadingItCarriesOnSoItsCaptionEndsAboveTheFoot() {
+        // Room under the filler for the heading, not for the tallest scene, which moves on with its heading.
+        final GuideBook book = lay(new GuideContents(List.of(chapter("mod", entry("mod:hall",
+                new GuideBlock.Custom("mod:filler", 80, ""), new GuideBlock.Heading("hall.heading"),
+                new GuideBlock.Scene(List.of(new GuideBlock.SceneBlock(0, 0, 0, "mod:wall", "")),
+                        GuideBlock.SceneView.CORNER, List.of(), true, GuideBlock.Scene.MAX_HEIGHT,
+                        "hall.caption"))))));
+
+        final GuideBook.Page page = book.pages().stream().filter(each -> each.pieces().stream()
+                .anyMatch(piece -> piece instanceof GuidePiece.Scene)).findFirst().orElseThrow();
+        final GuidePiece.Scene scene = page.pieces().stream().filter(piece -> piece instanceof GuidePiece.Scene)
+                .map(piece -> (GuidePiece.Scene) piece).findFirst().orElseThrow();
+        assertTrue(page.pieces().stream().anyMatch(piece -> piece instanceof GuidePiece.Text text
+                && text.text().equalsIgnoreCase("hall.heading") && text.y() < scene.y()), "its heading came with it");
+        final int lowest = page.pieces().stream().filter(piece -> piece instanceof GuidePiece.Text)
+                .mapToInt(piece -> piece.y() + ((GuidePiece.Text) piece).size().lineHeight()).max().orElseThrow();
+        assertTrue(lowest <= GuideLayout.bottom(STYLE, 0), "its caption ends at " + lowest + ", above the foot at "
+                + GuideLayout.bottom(STYLE, 0));
+    }
+
+    @Test
     void lay_listsALegendTooLongForTwoColumnsInOne() {
         final GuideBook book = lay(sceneBook("one", "two"), new FixedText(Map.of(
                 "one", "The power button, which starts the computer", "two", "Tray")));
@@ -774,6 +886,164 @@ class GuideLayoutTest {
 
         assertEquals(List.of("one two", "three"), GuideLayout.wrap("one two three", 42, TextSize.BODY, text));
         assertEquals(List.of("abcde", "fghij"), GuideLayout.wrap("abcdefghij", 30, TextSize.BODY, text));
+    }
+
+    @Test
+    void lay_drawsAMultiblockThatIsThereAsAPeeledSceneAndLeavesOutOneThatIsNot() {
+        final GuideBlock.Multiblock gone = new GuideBlock.Multiblock("mod:gone", GuideBlock.SceneView.CORNER, 90,
+                "gone.caption");
+        final GuideBlock.Multiblock oven = new GuideBlock.Multiblock("mod:oven", GuideBlock.SceneView.CORNER, 90,
+                "oven.caption");
+        final GuideContents contents = new GuideContents(List.of(chapter("mod", entry("mod:oven", gone, oven))));
+        final IGuideText text = new MultiblockText(new FixedText(Map.of()), Map.of("mod:oven", List.of(
+                new GuideBlock.SceneBlock(0, 0, 0, "mod:brick", ""), new GuideBlock.SceneBlock(0, 1, 0, "mod:brick",
+                        ""))));
+
+        final GuideBook book = GuideLayout.lay(MANUAL, STYLE, contents, text);
+
+        final List<GuidePiece> pieces = book.pages().stream().flatMap(page -> page.pieces().stream()).toList();
+        final List<GuidePiece.Scene> scenes = pieces.stream().filter(piece -> piece instanceof GuidePiece.Scene)
+                .map(piece -> (GuidePiece.Scene) piece).toList();
+        assertEquals(1, scenes.size(), "a multiblock that is not installed leaves no scene");
+        assertTrue(scenes.getFirst().scene().layers(), "a multiblock is peeled layer by layer");
+        assertEquals(2, scenes.getFirst().scene().tall());
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Text line
+                && line.text().startsWith(GuideTexts.FIGURE.key() + "[1-1]")), "it is the first figure, the one"
+                + " left out not counted");
+    }
+
+    @Test
+    void lay_numbersBySectionThroughTheBookWhenItsFoliosAreBySection() {
+        final GuideBook book = mission(new GuideBlock.Paragraph("launch.text"));
+
+        assertEquals("1", book.numbers().get("space:launch"));
+        assertEquals("1.1", book.numbers().get("space:panel"));
+        assertEquals("2", book.numbers().get("space:worlds"));
+        assertEquals("2.1", book.numbers().get("space:moon"));
+    }
+
+    @Test
+    void lay_writesASectionsFoliosAfterItsLetters() {
+        final GuideBook book = mission(new GuideBlock.Paragraph("launch.text"));
+
+        assertEquals("LO 1-1", book.pages().get(book.pageOf("space:panel").orElseThrow()).folio());
+        assertEquals("WD 2-1", book.pages().get(book.pageOf("space:moon").orElseThrow()).folio());
+    }
+
+    @Test
+    void lay_headsABoxedSectionWithItsTitleAlone() {
+        // A checklist long enough to run over three pages, so the section has a right page of its own.
+        final List<GuideBlock.Check> lines = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            lines.add(new GuideBlock.Check("item" + i, "state", false));
+        }
+        final GuideBook book = mission(new GuideBlock.Checklist(lines));
+
+        final int from = book.pageOf("space:panel").orElseThrow();
+        final int to = book.pageOf("space:moon").orElseThrow();
+        final List<String> rightHeads = new ArrayList<>();
+        for (int page = from; page < to; page++) {
+            if (page % 2 == 1) {
+                rightHeads.add(book.pages().get(page).header());
+            }
+        }
+        assertTrue(!rightHeads.isEmpty() && rightHeads.stream().allMatch("launch.title"::equals),
+                () -> "the right pages of the launch section are headed " + rightHeads);
+    }
+
+    @Test
+    void lay_headsANoticeWithABarOfItsColourWhereTheStyleHeadsThem() {
+        final List<GuidePiece> pieces = missionPieces(new GuideBlock.Caution("careful"));
+
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Box box
+                && box.fill().equals(GuideStyle.CAUTION_PAPER) && box.edge().equals(GuideStyle.CAUTION)), () -> "the "
+                + "caution's ground: " + pieces);
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Box box
+                && box.fill().equals(GuideStyle.CAUTION) && box.edge().equals(GuideStyle.CAUTION)), () -> "its bar");
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Text text
+                && text.colour().equals(GuideStyle.PAPER) && text.text().equals("JSCORE.GUIDE.CAUTION")),
+                () -> "its word in the bar: " + pieces);
+    }
+
+    @Test
+    void lay_drawsAWarningAsBeforeWhereTheStyleDoesNotHeadNotices() {
+        final GuideBook book = lay(new GuideContents(List.of(chapter("mod", entry("mod:careful",
+                new GuideBlock.Warning("warned"), new GuideBlock.Caution("cautioned"))))));
+
+        final List<GuidePiece> pieces = book.pages().get(book.pageOf("mod:careful").orElseThrow()).pieces();
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Box box
+                && box.fill().equals(GuideStyle.HIGHLIGHT) && box.edge().equals(GuideStyle.WARNING)));
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Box box
+                && box.fill().equals(GuideStyle.HIGHLIGHT) && box.edge().equals(GuideStyle.CAUTION)));
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Text text
+                && text.colour().equals(GuideStyle.WARNING) && text.text().equals(GuideTexts.WARNING.key())));
+    }
+
+    @Test
+    void lay_setsAChecklistLineAsItsBoxNumberWordsAndStateBehindDots() {
+        final List<GuidePiece> pieces = missionPieces(new GuideBlock.Checklist(List.of(
+                new GuideBlock.Check("rocket", "on.pad", false), new GuideBlock.Check("tanks", "venting", true),
+                new GuideBlock.Check("climb", "", false))));
+
+        final List<GuidePiece.Leader> leaders = pieces.stream().filter(GuidePiece.Leader.class::isInstance)
+                .map(GuidePiece.Leader.class::cast).toList();
+        assertEquals(List.of("ROCKET", "TANKS"), leaders.stream().map(GuidePiece.Leader::left).toList());
+        assertEquals(List.of("ON.PAD", "VENTING"), leaders.stream().map(GuidePiece.Leader::right).toList());
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Text text
+                && text.text().equals("CLIMB")), "a line with no state has its words alone");
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Text text
+                && text.text().equals("3")), "every line is numbered");
+        final int columnEnd = GuideLayout.columnX(MISSION, 0) + MISSION.pages().width() - 2 * MISSION.margin();
+        assertEquals(1, pieces.stream().filter(piece -> piece instanceof GuidePiece.Box box
+                && box.fill().equals(GuideStyle.INK) && box.x() > columnEnd).count(),
+                "the changed line has a bar beside it in the margin, and no other line does");
+    }
+
+    @Test
+    void lay_numbersACardsStepsOnFromTheCardsBeforeIt() {
+        final List<GuidePiece> pieces = missionPieces(new GuideBlock.Card("leaving", 4, List.of(
+                new GuideBlock.CardStep("staging", "jolt", false), new GuideBlock.CardStep("space", "black", true))));
+
+        final String words = read(pieces);
+        assertTrue(words.contains("LEAVING") && words.contains("4  STAGING") && words.contains("5  SPACE"),
+                () -> "the card reads " + words);
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Box box
+                && box.fill().equals(GuideStyle.CARD)), "its title bar");
+        assertTrue(pieces.stream().filter(piece -> piece instanceof GuidePiece.Box box
+                && box.fill().equals(GuideStyle.RING)).count() > 2, "its rings");
+        assertEquals(2, pieces.stream().filter(piece -> piece instanceof GuidePiece.Box box
+                && box.fill().equals(GuideStyle.MARK)).count(), "the rule under its bar and the changed step's clip");
+    }
+
+    @Test
+    void lay_writesAFiguresNumberShortWhereTheStyleDoes() {
+        final List<GuidePiece> pieces = missionPieces(new GuideBlock.Figure("minecraft:stone", "orbit"));
+
+        assertTrue(pieces.stream().anyMatch(piece -> piece instanceof GuidePiece.Text text
+                && text.text().startsWith(GuideTexts.FIGURE_SHORT.key())), () -> "the caption: " + read(pieces));
+    }
+
+    /*
+     * A book made as a mission's documents were: numbered and tabbed by section, its notices headed, a section of
+     * launch operations whose entry holds {@code blocks}, then one of world data.
+     */
+    private static GuideBook mission(final GuideBlock... blocks) {
+        final GuideEntry panel = new GuideEntry("space:panel", "space:launch", 0, "panel.title", "", List.of(),
+                List.of(blocks));
+        final GuideEntry moon = new GuideEntry("space:moon", "space:worlds", 0, "moon.title", "", List.of(),
+                List.of(new GuideBlock.Paragraph("moon.text")));
+        return GuideLayout.lay(MANUAL, MISSION, new GuideContents(List.of(new GuideContents.Chapter(
+                new GuideChapter("space", 0, "space.title", "", ""), List.of(
+                        new GuideContents.Section(new GuideSection("space:launch", 0, "launch.title", "", "space",
+                                "LO", "#FFD52B23"), List.of(panel)),
+                        new GuideContents.Section(new GuideSection("space:worlds", 1, "worlds.title", "", "space",
+                                "WD", ""), List.of(moon)))))), new FixedText(Map.of()));
+    }
+
+    /* The pieces of the first page of the mission book's launch entry, which holds {@code blocks}. */
+    private static List<GuidePiece> missionPieces(final GuideBlock... blocks) {
+        final GuideBook book = mission(blocks);
+        return book.pages().get(book.pageOf("space:panel").orElseThrow()).pieces();
     }
 
     private static GuideBook lay(final GuideContents contents) {
@@ -836,6 +1106,11 @@ class GuideLayoutTest {
 
     /** A set of drawings: a first section of one drawing, a second of two, the first of them two sheets long. */
     private static GuideBook drawings() {
+        return drawings("", "");
+    }
+
+    /** The same set, its two sections numbered by the letters given, or by their place for none. */
+    private static GuideBook drawings(final String readingCode, final String machinesCode) {
         final GuideEntry intro = new GuideEntry("alpha:intro", "alpha:reading", 0, "intro.title", "", List.of(),
                 List.of(new GuideBlock.Paragraph("intro.text")));
         final GuideEntry press = new GuideEntry("alpha:press", "alpha:machines", 0, "press.title", "", List.of(),
@@ -845,10 +1120,10 @@ class GuideLayoutTest {
                 List.of(new GuideBlock.Paragraph("mill.text")));
         return GuideLayout.lay(MANUAL, DRAWINGS, new GuideContents(List.of(new GuideContents.Chapter(
                 new GuideChapter("alpha", 0, "alpha.title", "", ""), List.of(
-                        new GuideContents.Section(new GuideSection("alpha:reading", 0, "reading.title", ""),
-                                List.of(intro)),
-                        new GuideContents.Section(new GuideSection("alpha:machines", 1, "machines.title", ""),
-                                List.of(press, mill)))))), new FixedText(Map.of()));
+                        new GuideContents.Section(new GuideSection("alpha:reading", 0, "reading.title", "", "alpha",
+                                readingCode), List.of(intro)),
+                        new GuideContents.Section(new GuideSection("alpha:machines", 1, "machines.title", "", "alpha",
+                                machinesCode), List.of(press, mill)))))), new FixedText(Map.of()));
     }
 
     private static GuideContents.Chapter chapter(final String namespace, final GuideEntry entry) {
@@ -979,6 +1254,36 @@ class GuideLayoutTest {
         @Override
         public String amount(final long value, final String unit) {
             return value + " " + unit;
+        }
+    }
+
+    /** The words of {@code words}, and the multiblocks installed, each as its scene's blocks. */
+    private record MultiblockText(FixedText words, Map<String, List<GuideBlock.SceneBlock>> multiblocks)
+            implements IGuideText {
+
+        @Override
+        public String text(final String key, final Object... args) {
+            return this.words.text(key, args);
+        }
+
+        @Override
+        public int width(final String text, final TextSize size) {
+            return this.words.width(text, size);
+        }
+
+        @Override
+        public int recipeCount(final String type, final String output) {
+            return this.words.recipeCount(type, output);
+        }
+
+        @Override
+        public String amount(final long value, final String unit) {
+            return this.words.amount(value, unit);
+        }
+
+        @Override
+        public List<GuideBlock.SceneBlock> multiblock(final String id) {
+            return this.multiblocks.getOrDefault(id, List.of());
         }
     }
 }

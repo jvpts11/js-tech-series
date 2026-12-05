@@ -1,0 +1,27 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:tube_screen"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_vintage"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_amber_monitor"
+    },
+    {
+      "count": 1,
+      "item": "jscore:manganese_dust"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:amber_monitor"
+    }
+  ]
+}

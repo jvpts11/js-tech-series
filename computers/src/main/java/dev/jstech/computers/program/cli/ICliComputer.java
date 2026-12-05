@@ -22,8 +22,8 @@ import java.util.Locale;
  * commands reach. Every effecting call returns an {@link OpResult} describing what happened, never throwing for an
  * ordinary failure (unknown item, no network), so commands can print a clean message.
  */
-public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliOperations, ICliPackages,
-        ICliInstallation, ICliConfig, ICliRemote, ICliProcesses {
+public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliWifi, ICliOperations, ICliPackages,
+        ICliInstallation, ICliConfig, ICliRemote, ICliProcesses, ICliSystems {
 
     /**
      * One server of the network: what it is called, how many items it is holding and how many it could.
@@ -35,10 +35,47 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliO
     }
 
     /**
-     * One mounted drive for {@code df}: its letter, device name, capacity and free space, and whether a medium is
-     * present.
+     * One mounted drive for {@code df}: its letter, device name, capacity and free space, whether a medium is
+     * present, and its file system as {@code df -T} names it ({@code ext4}, {@code vfat}), empty when none is told.
      */
-    record MountInfo(char drive, String device, long capacityMbEq, long freeMbEq, boolean ready) {
+    record MountInfo(char drive, String device, long capacityMbEq, long freeMbEq, boolean ready, String type,
+                     long bytesPerItem) {
+
+        private static final long WEIGHT_PER_ITEM = 1000L;
+        private static final long BYTES_PER_MB = 1024L * 1024L;
+
+        /** A drive whose file system and era are not told. */
+        public MountInfo(final char drive, final String device, final long capacityMbEq, final long freeMbEq,
+                         final boolean ready) {
+            this(drive, device, capacityMbEq, freeMbEq, ready, "", 0L);
+        }
+
+        /**
+         * The drive's size in megabytes, as its file system counts them. Its capacity is a weight, thousandths of an
+         * item, and an item takes more bytes on a newer era's disk; a drive whose era is not told counts an item as a
+         * megabyte.
+         */
+        public long capacityMb() {
+            return megabytes(this.capacityMbEq);
+        }
+
+        /** What is free on it in megabytes, counted as its size is. */
+        public long freeMb() {
+            return megabytes(this.freeMbEq);
+        }
+
+        private long megabytes(final long weight) {
+            if (weight <= 0L) {
+                return 0L;
+            }
+            if (this.bytesPerItem <= 0L) {
+                return weight / WEIGHT_PER_ITEM;
+            }
+            // Whole items and the thousandths left over apart, so a large disk's bytes never run past a long.
+            final long bytes = weight / WEIGHT_PER_ITEM * this.bytesPerItem
+                    + weight % WEIGHT_PER_ITEM * this.bytesPerItem / WEIGHT_PER_ITEM;
+            return bytes / BYTES_PER_MB;
+        }
     }
 
     /**
@@ -229,8 +266,15 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliO
      * A line in a storage listing: a name, a quantity, and an optional detail (e.g. where the item lives). The name
      * is read in the player's language where it is a thing's name, and its English is what a search and a program
      * compare against.
+     *
+     * <p>The id is the registry id of the thing the row is, or empty for a row that is not a thing the network
+     * holds; two things can share a name, and only the id says which of them a picked row was.
      */
-    record StoredItem(Text name, long quantity, Text detail) {
+    record StoredItem(Text name, long quantity, Text detail, String id) {
+
+        public StoredItem(final Text name, final long quantity, final Text detail) {
+            this(name, quantity, detail, "");
+        }
 
         public StoredItem(final Text name, final long quantity) {
             this(name, quantity, Text.EMPTY);
@@ -259,6 +303,51 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliO
      * @param heldBytes  what is really held this moment, which is what moves while a program runs
      */
     record MemoryUse(int totalMb, int usedMb, long heldBytes) {
+    }
+
+    /**
+     * The swap behind a machine's memory (computers/docs/design/hardware.md).
+     *
+     * @param sizeMb       how big it is
+     * @param usedMb       how much is in it, what was promised past the memory
+     * @param areas        its swap partitions by the system's own names, on a system that keeps it on them
+     * @param pageFile     the page file's name on a Frames, or empty
+     * @param programs     how much of each program is in it, and how fast that leaves it running
+     * @param speedPercent the share of its speed what is in it runs at, by the disk it is on
+     */
+    record SwapUse(int sizeMb, int usedMb, List<SwapArea> areas, String pageFile, List<SwapProgram> programs,
+                   int speedPercent) {
+
+        /** No swap at all. */
+        public static final SwapUse NONE = new SwapUse(0, 0, List.of(), "", List.of(), 100);
+
+        public SwapUse {
+            areas = List.copyOf(areas);
+            programs = List.copyOf(programs);
+        }
+    }
+
+    /**
+     * One swap partition.
+     *
+     * @param device its name as the system writes it ({@code /dev/sda5}, {@code /dev/ada0p3})
+     * @param sizeMb its size
+     * @param usedMb how much of it is in use
+     */
+    record SwapArea(String device, int sizeMb, int usedMb) {
+    }
+
+    /**
+     * One thing running, with what it holds and how much of it is in swap.
+     *
+     * @param pid          its number
+     * @param name         its name
+     * @param mb           what it was given
+     * @param heldBytes    what it holds this moment
+     * @param inSwapMb     how much of it is in swap
+     * @param speedPercent the share of its speed it runs at for it
+     */
+    record SwapProgram(int pid, String name, int mb, long heldBytes, int inSwapMb, int speedPercent) {
     }
 
     /**
@@ -296,9 +385,19 @@ public interface ICliComputer extends ICliMachine, ICliFiles, ICliNetwork, ICliO
         }
     }
 
-    /** A snapshot of one in-flight operation; {@code id} is the short id {@code cancel} takes. */
+    /**
+     * A snapshot of one in-flight operation; {@code id} is the short id {@code cancel} takes. {@code cause} is why it
+     * is held up, empty where nothing says; {@code waited} and {@code ran} its ticks so far; {@code settled} the tick
+     * it settled at, -1 while it runs; {@code by} who asked for it.
+     */
     record ActiveOp(String id, String type, String item, long progress, long total, String status,
-                    String priority) {
+                    String priority, String cause, long waited, long ran, long settled, String by) {
+
+        /** A snapshot that says only what the list of operations shows: no cause, no times and no asker. */
+        public ActiveOp(final String id, final String type, final String item, final long progress, final long total,
+                        final String status, final String priority) {
+            this(id, type, item, progress, total, status, priority, "", 0L, 0L, -1L, "");
+        }
     }
 
     /**

@@ -6,6 +6,2245 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### API
+- Each thing where it belongs: J's Core's API stays at version 12 and J's Computers' is at version
+  8. The series' model has its own package: `dev.jstech.core.network`, `operation`, `peripheral` and `tier` are now
+  `dev.jstech.core.jstechseries.network`, `.operation`, `.peripheral` and `.tier`, and the client side of the series'
+  look `dev.jstech.core.jstechseries.theme.client`; `IMonitorable` and `INetworkNodeCapability` go to the network's
+  package, `Era` and `Eras` to the tiers', the progression axes of eras and tiers to `SeriesAxes`, and the Operations
+  engine's settings to `OperationSettings`. The platform names none of it: a cable's era is any `IAxisStep`
+  (`CableType.step`, `Builder.describe(TextKey, IAxisStep)`, `IAxisStep.named` and `colour`), its plugs are by the kind
+  of port they enter (`CableType.plug(String)`, `IPlugged`), a mod's networks keep their own grid
+  (`INetworkGrids`, `CoreGrids.keepNetworksIn`, `networkOf`, `joinedNetwork` and `assignNetwork`), and a manual's
+  highlighters are found through `GuideHighlighters.findWith`. `CoreRegisterEvent` gives way to
+  `RegisterOperationTypesEvent`, for kinds of Operation, and the programming languages move to J's Computers' API,
+  `dev.jstech.computers.api.language` (`IProgrammingLanguage`, `ILanguageProcess`, `IMachineView`, `LanguageRegistry`,
+  `ExecutionBalance`), registered through `ComputersRegisterEvent.languages()` and read through
+  `JsComputersApi.languages()`. `Device.fillsFromContainers` lets a bucket fill and empty a device's block, and
+  `FluidBlockItem` is the item of a block that keeps its fluid in it. The old fixed catalogue of materials,
+  `ModMaterial`, `MaterialForm` and `MaterialItems`, is gone: a mod declares the forms it uses with `MaterialUses.use`.
+- Multiblocks worked from their terminal, entries where they say, and big blocks apart: J's Core's
+  API stays at version 12, all experimental. The block a multiblock is worked from is its terminal, where it was its
+  controller: `MultiblockPattern.Builder.terminal`, `terminalBlock()`, `terminalX()`, `terminalY()`, `terminalZ()`
+  and `TERMINAL_CHAR`, `IStructureTerminal`, `LevelStructures.terminalHolding`, `MultiblockPartBlockEntity.terminalPos`
+  and `setTerminal`, `FormedPartBlockEntity.terminal()`, `Projectables.terminalOf` and `addTerminals`,
+  `ShapePreview.terminalBlock` and `withTerminal`, and `"terminal"` in a pattern's file. A place takes entries
+  (`Place.entry`, `Place.Entry`, `MultiblockPattern.Builder.entry`, `"entries"` in a file), counted under their name
+  and making their place a port of their kind, and two counts may go together (`MultiblockPattern.Builder.together`,
+  `MultiblockPattern.Together`, `"together"` in a file, `ShapeMatch.Wrong.APART`, `MachineStructure.NEEDS_TOGETHER`).
+  A block bigger than a block, placed whole, is a big block, in the new package `dev.jstech.core.bigblock`
+  (`AbstractBigBlock`, `IBigBlock`, `IBigBlockGeometry`, `BigBlockFootprint`, and `BigBlockPartBlockEntity` with its
+  `originPos`), which takes the place of `AbstractMultiblockControllerBlock`, `IMultiblockBlock`,
+  `IMultiblockGeometry` and `MultiblockPatternGeometry`; J's Computers' Mainframe and racks stand on it.
+- Hardware and computers as registries: J's Computers' API stays at version 8, all experimental.
+  `ComputersRegisterEvent` declares parts (`processor`, `graphicsCard`, `memory`, `disk`, `motherboard`,
+  `powerSupply`, `expansionCard`), the kinds they are made of (`memoryGeneration`, `slotGeneration`, `formFactor`,
+  `cardKind`), what an era's software ships on (`eraMedia`), computers (`computer`), servers (`server`) and machines
+  (`machine`), and `JsComputersApi` the same. `RamGeneration`, `PcieGeneration`, `FormFactor`, `ExpansionCardKind` and
+  `HostScope` are records open as ids where they were enums; `PlainCardSpec` is a card of a kind of a mod's own;
+  `ComputerDef` and `CaseParts` say what a computer is; `RackChassis` is a record of a server's `ComputerDef`, its
+  height, its cabinet and its `Look`; `SmallComputerBlock` is the block of a small computer another mod brings. The
+  part item classes (`CpuItem` and the rest) are gone: a part is an item and its entry. `IOperatingSpace.era()` gives
+  an `Era`.
+- Cards made for their machine: J's Computers' API stays at version 8, all experimental.
+  `ExpansionCardKind` is `(id, machines, refusal)`: `onlyIn(refusal, machines...)` makes a kind for its machines alone
+  and `fitsIn(machine)` asks it, the plain `new ExpansionCardKind(id)` going in any computer.
+  `IExpansionCardSpec.controlPorts()` is how many machines a card reads on the industrial control cable.
+- The plug of a card that reads machines: J's Computers' API stays at version 8.
+  `IExpansionCardSpec.controlPlug()` names the connector the industrial control cable plugs into on the card, and a
+  computer with such a card is a device whose port takes the cable's plug of that kind.
+- Removed: `ArchitectureSpec`, `ComputersRegisterEvent.architecture` and
+  `JsComputersApi.registerArchitecture`, the former name of the instruction set registration, deprecated in 0.5.0a
+  for one cycle. Register an `IsaSpec` with `ComputersRegisterEvent.isa` instead.
+- Cases that seat memory by processor: J's Computers' API is at version 9. `CaseParts` gains
+  `memoryPerProcessor`, how many modules each processor on the board opens, so a workstation's case counts one
+  processor and four modules on a board of one socket and two and eight on a board of two; the six-number constructor
+  is kept, counting the memory whatever the processors. Experimental.
+- Power supplies that wear: J's Computers' API is at version 10. `PsuSpec` gains `lifeDays`, how long the
+  supply lasts at full load, and `units`, two or more for a redundant one, with the earlier constructors kept and a
+  supply named without a life lasting as a PowerGold; `PsuCondition`, `PsuConditions` (a supply's wear on its item),
+  `PsuWear` (the wear's rule) and `PsuTexts` are new. A scripted supply's sheet takes `life_days` and `units`.
+  Experimental.
+- Cooling as parts: J's Computers' API is at version 11. `CoolerSpec` (a processor's cooler: its era, its
+  kind, stock, tower or water, and the watts it takes away), `CaseFanSpec` (a case fan: its era, its size and its
+  watts) and `CaseCooling` (what a computer's case takes away on its own and its fan seats at the rear, on the top and
+  at the front) are new. `ComputersRegisterEvent.cooler` and `caseFan`, and `JsComputersApi.registerCooler` and
+  `registerCaseFan`, declare other mods' items; `ComputerDef` gains its case's `cooling`, the four-part constructor
+  kept for a computer cooled from outside it, which keeps no temperature. A modpack's startup script declares them with
+  `JsComputers.cooler(item, {era, kind, takes_away_watts})` and `JsComputers.caseFan(item, {era, size_mm,
+  takes_away_watts})`. Experimental.
+- System tools under the menu: `DesktopEnvironmentDef` gains `menuOnly`, the bundled programs its menus
+  list with no icon on the wallpaper, and `onWallpaper`; the six-part constructor is kept for a desktop that puts an
+  icon of every program on it. Experimental.
+- A kind of card that keeps chunks loaded: J's Computers' API is at version 12. `ExpansionCardKind.ANCHOR`
+  is the Network Anchor Card's kind. Experimental.
+- The WAN Gateway Computer: J's Computers' API is at version 13. `HostScope.WAN_GATEWAY_COMPUTER` is the
+  machine, and `ExpansionCardKind.WAN_INTERFACE` the kind of the WAN Interface Cards, which go in that machine alone.
+  Experimental.
+- Quince's hardware: J's Computers' API is at version 14. `FormFactor` gains `drivesAScreen`, whether a
+  board of that form shows a picture with no graphics card, as an all-in-one's and a server's do (`EEB`'s is true, and
+  the two-part constructor makes a form whose boards do not); `MotherboardSpec.hasOwnVideo` reads it. `CpuSocketId`
+  gains `DIP_64`, `POWERQ_G3`, `POWERQ_G4` and `QUINCE_Q`, the sockets of Quince's logic boards; `RackChassis`
+  gains `QSERVE_LEGACY`, `QSERVE_TRANSITION`, `QSERVE_STANDARD` and `QSERVE_ADVANCED`, the qServe of each era, which
+  a rack draws as `RackChassis.Look.QSERVE`. Experimental.
+- Quince's processors and instruction sets: J's Computers' API is at version 15. `Isas` gains `M68K`,
+  `POWERPC` and `ARM64`. `IsaTranslator` is a translator a system carries, which runs the programs built for one
+  instruction set on a processor of another at a speed of its own; `IsaTranslators` holds them (`CHAMPOLLION` and
+  `CHAMPOLLION_2`), and `ComputersRegisterEvent.translator` adds one. `IsaFit` says which build of a program a machine
+  runs, and how fast. `OsDef` gains `isas`, a `SystemIsas` of the instruction sets it is built for and the translators
+  it carries, with `withIsas`, `withTranslators`, `builtFor`, `runsOn` and `translators`; `IOsHost.runsSystem` asks a
+  machine. `CpuDesign` gains `memoryItems`, the memory in a chip's package, and `heatSinkWatts`, a heat sink it
+  carries on itself, with `withMemory` and `withHeatSink`, as `CpuSpec` does; `ComputerBuild.packageMemory` adds the
+  memory up. Experimental.
+- Wi-Fi on the board: J's Computers' API is at version 23. `FormFactor` carries `carriesWifi`, whether a
+  board of it carries its Wi-Fi as an all-in-one's does, and `MotherboardSpec.hasBuiltInWifi` says whether a board's
+  machine joins a Wi-Fi with no card, from the Legacy on; the forms of `FormFactor` without it carry none.
+  Experimental.
+- Cooling built in: J's Computers' API is at version 22. `CaseCooling` carries `builtIn`, whether its
+  maker built its processors' cooling in, so none of them is ever bare; the form with four figures builds none in.
+  Experimental.
+- The Mining Computer: J's Computers' API is at version 21. `HostScope.MINING_COMPUTER` is the Mining
+  Computer's own scope, for a program or a command that runs only on a mining rig. Experimental.
+- Media in bytes: J's Computers' API is at version 20. `MediaFormat.capacityBytes()` is what a medium of
+  the format holds in real bytes, a USB stick's being its model's, in place of `capacityItems()`. Experimental.
+- Symbols for the directives: J's Computers' API is at version 19. `IProgrammingLanguage.CompileOptions`
+  carries `defined`, the symbols a build defines for `#if` beside the instruction set and the version; the form
+  without them defines none. Experimental.
+- OpenBSD and Linux Mint: J's Computers' API is at version 18. `OsDef` carries the packages its installer
+  lays down with the system, `withPackages`, and the name of the picture it comes up behind, `splash`. `Platform`
+  gains `OPENBSD`, `PackageManagerKind` gains `PKG_ADD`, `ShellKind` gains `KSH`, and `InstallerStyle` gains `OPENBSD`
+  and `MINT`. Experimental.
+- Wi-Fi cards: J's Computers' API is at version 17. `ExpansionCardKind.WIFI` is the kind of the Wi-Fi
+  cards, which the Personal, Crafting and Cluster Management Computers alone seat. Experimental.
+- Quince's systems: J's Computers' API is at version 16. `OsDef.desktopSystem` makes a system that comes
+  up at a desktop of its own, the one under its own id, with the shell its terminal opens and the manager its
+  packages come through. `Platform` gains `QUINCE`, `PackageManagerKind` gains `KEG`, `PanelStyle` gains
+  `QUINCE_CLASSIC` and `QUINCE_X`, and `InstallerStyle` gains `QUINCE_SYSTEM`, `QUINCE_OS_9` and `QUINCE_OS_X`.
+  Experimental.
+
+### Added
+- The manuals take a player through the whole game: where each of the chain's ores lies and how it is
+  refined, every chain machine drawn built with its recipes, the recipe of each era for every computer and device,
+  the abandoned buildings of each era and the settings that shape them, a first computer in survival, and how to
+  build, power, cool and connect each machine of a network, with what goes wrong at each. The file managers of every
+  system, Virtual Studio, Virtual Studio Code, Exposure, Knot, the Task Manager, Disk Management, backups across
+  tapes, the portables' apps and alerts, federation's rights and orders, and every integration with another mod have
+  their pages, in English and Brazilian Portuguese.
+- Σ, written in functions: the smaller language is now the language of the earliest machines, functions
+  and structs at the top of a file, pointers with `&`, `*` and `->`, arrays, `typedef`, `enum`, function pointers,
+  numbers written in hexadecimal, a number or an address as a condition, and `NULL`. Text is an array of `char`, as
+  `char name[32]`; there is no string type. `use standard;` brings its library in, and a program starts at
+  `int main(void)` or stays up with `on_init`, `on_tick` and `on_stop`. A function says it failed with what it gives
+  back, and `last_error()` says why. Its own calls on text write into the characters in memory: `strcpy`, `strncpy`,
+  `strcat`, `strlen`, `strstr` and `sprintf`; `fgets` reads a file's line into them, and `bus_items` writes the
+  network's stock into an array of the program's own struct. `scc` builds Σ and `sgsc` builds Σ#; a `.sg` file
+  written the old way, with classes, is told to become a `.sgs` file built with `sgsc`. The Book of Sigma's chapters
+  on Σ, the editors' templates and `computers/docs/SIGMA.md` are written for it.
+- Systems built of parts: a system a player writes can be a solution of parts, each in a folder of its
+  own: `boot`, a boot sector of up to 512 bytes the machine runs first; `kernel`, from `kmain`, with memory in pages,
+  a scheduler the timer's interrupt calls at the end of every slice, `save_context` and `load_context`, interrupts
+  installed with `irq_install` and a table of the 24 system calls; `drivers`, which talk to the machine through its
+  ports and interrupts (the screen, a keyboard sending a PC's key codes, the disk and the network); `fs`, the mod's
+  `fs_fat` or one of the system's own; `init`, `shell`, `libstd` and `setup`. Each part may be written in Σ or Σ#,
+  and the kernel's reach the machine with `use kernel;`. A `.osproj` file says the system's name, version, author,
+  era, instruction set, memory and file system. `sigma build --os` builds it part by part, says what it made of
+  each, and refuses a kernel that lacks what a machine needs to boot it: an entry, a memory manager, a scheduler,
+  a timer and a keyboard handler and a system call's entry; a system call its table leaves out is a warning.
+  Installed, the machine runs the boot sector and then the kernel, whose tty hands the keys typed to the program in
+  front of it. Virtual Studio and Exposure start a new Σ system with every part, and the Book of Sigma has a chapter
+  on it (computers/docs/design/player-systems.md).
+- System images: `sigma build --os` leaves the system's image in the folder's `out`, and the files that
+  install it in `out\media`: `setup.exe`, `autorun.inf`, a readme, a license, `sources\install.img` and
+  `sources\setup.inf`. Easy Disc Creator's Burn an image burns an image onto the blank disc in a drive, which then
+  installs the system.
+- Programs built to run by name: `sigma build` makes a program the machine's system runs as it runs its
+  own, `Name.exe` on the Frames and MC-DOS, `Name.app` on Quince and a bare name on Linux and the BSDs, in
+  `bin\Debug`, or `bin\Release` with `--release`, beside the sources, with a `.config` that says its version, what it
+  was built for and the memory it asks for. `--listing` keeps the listing too, and `-o` still writes a listing where
+  it is asked to. A built program needs no runtime, starts by its name at the prompt and with a double click in the
+  file manager; `sigma run` of a source needs the Sigma Runtime. With no source named, `sigma build` builds the
+  program in the folder the prompt is in, or in a folder named, its `src` included, and `--start` starts it once it
+  built. `sigma package` packs a built program, and its package needs no runtime either.
+- Other mods' storage in Σ#: `External.AE2` and `External.RefinedStorage` reach Applied Energistics 2's
+  and Refined Storage's networks through the Network Bridge nearest the machine: `MeNetwork.Nearest()` and
+  `RsNetwork.Nearest()`, with `Count`, `Items`, `Craft` (a job whose `Done`, `Brought` and `Failure` are read as it
+  goes), `Insert`, `Extract`, `Energy` and an ME system's `CraftingCpus`. Each namespace of `External` has a
+  `Present` that says whether its mod is installed; a call into one that is not stops the program saying so. In Σ,
+  `use ae2;`, `use refined;`, `use create;` and `use cc;` bring them in.
+- System.UI: `Table.AddItemRow` shows an item's icon in a row's first cell, and `ToolBar` is a row of
+  buttons with a picture and a word each, with `Picked` and `OnPick`. A player's desktop shows icons that start
+  programs with a double click, and a button on its panel for each window.
+- Virtual Studio: the Start Window keeps the recent projects between sessions, grouped by when they were
+  opened. New Project offers every shape in both languages, in a list that scrolls: Console App, Script, Class
+  Library, Desktop App, Service, Package, Operating System and Empty Project. Properties has pages (Application,
+  Build, Memory, Debug and References) with the project's kind, output, folder, memory and icon. Build writes the
+  program into `bin\Debug` or `bin\Release`, Start runs it with the memory it asks for, and Clean deletes both; a
+  Package project's Build packs each project it references. An empty project offers to become a Console App.
+- Exposure: a New Project wizard with a tree of every kind in both languages, a workspace of projects
+  each with its `src`, `res` and `bin`, a Package Explorer with Run As, Build Project and Clean, the Problems, What
+  the compiler said and Console tabs, and F11 to run.
+- Virtual Studio Code: a folder opens as the workspace, and Run builds the folder's program and starts
+  it. Select Language Mode, from the status bar's language or Ctrl+K M, sets the language a file is read in.
+- Knot: a repository is a folder. Changes lists every file the working copy changed, by its path,
+  ticked to go into one commit together; History lists the commits with the files each saved; Clone brings a
+  repository from KnotHub into a folder, and a folder can be made a repository.
+- File managers drawn as their systems drew them. Frames 10's File Explorer: This PC with its folders,
+  the drives' tiles with their bars and the network locations, Quick access as its home, the navigation tree, the
+  ribbon's tabs for each place, the address's crumbs, back and forward, search and a details pane. Frames 11's
+  command bar with New, Sort, View and Filter, and Home with Gallery. Frames 7's Computer with its drives grouped,
+  its command bar, Favorites and Libraries, and the details pane at the bottom. Frames XP's menu bar, toolbar,
+  address bar with Go, the blue task pane, Tiles and My Computer, and System Properties with its seven tabs. Frames
+  95's My Computer of big icons with the free space in its status bar. Dolphin's Places with capacity bars, its
+  Information panel and split view; GNOME Files' path buttons, sidebar with volumes to eject and Other Locations;
+  Nemo's menu bar, sidebar with usage bars and Computer view; CDE's File Manager with its menus, its iconic path and
+  Open Floppy and Open CD-ROM; Seeker's volumes on the desktop with their whole names, scroll bars, the grow box,
+  the list view's triangles and OS X's columns. This PC on the desktop opens File Explorer, and the machine's facts
+  are in Settings, under System.
+- Disk Management: the New Simple Volume wizard (its size, how it is formatted, and its last page);
+  Shrink says the total size after; Delete and Format are greyed on a mounted partition and on the EFI one.
+- Setup: the disk page of the Frames' Setup has a size box for New, and Refresh, Delete, Format and
+  Extend under the list of partitions.
+- Backups across tapes: a backup larger than the room left on a tape fills that room and goes on onto
+  the next tape, each part marked as one of so many; a restore reads every part, and the library's tapes say "full"
+  and "part 1 of 2".
+- Commands: `hostname` on the Frames; `diskpart`'s `list volume`, `select volume` and `detail volume`;
+  `rd /s /q`; `df -T` and `btrfs filesystem du`; `sudo`, and `lsblk` showing a stick mounted at `/media/<letter>`;
+  `systemctl` with `list-units`, `status`, `start`, `stop`, `restart` and `is-active`; on OpenBSD, `ifconfig`,
+  `netstat`, `disklabel`, `sysctl`, `swapctl`, `bioctl` and `pkg_add` from a disc; `datacomp status`; `tasklist`
+  lists the System process and the services on the Frames. `pckmgr list` and `apt list` read what is installed with
+  no network.
+- The Task Manager opens with Ctrl+Shift+Esc on the Frames and from the taskbar's menu, and the tray
+  shows how much memory the programs hold.
+- Villagers with no job take a Programmer's Desk or a Repair Bench as their work station.
+- Messenger: Everybody, the network's own name and how many people are on it, each line under its
+  sender's name; Gallery says to whom a picture was sent. qOS settings show a storage bar.
+- IQL: `CRAFT n PATTERN 'name'` orders what the network's pattern of that name makes, the way to ask for
+  one kind of an item when its id names several (an empty server, one built, one given its firmware). The name is
+  matched whatever its case; a name no pattern has, or one shared by patterns that make different things, is refused
+  saying so. It works in procedures and on every network engine, and the IQL Reference in ISMS lists it.
+- 67ark at the command prompt, with 7-Zip's letters: `67ark a` packs files into an archive, adding to one
+  that is there, `67ark x` takes them out where the prompt stands or into a folder, leaving a file already there as it
+  is, and `67ark l` lists what an archive holds.
+- Knot at the command prompt, as git's: `knot push <file> -m <message>`, `knot pull <file> [revision]`,
+  `knot log [file]` and `knot status`. A network with no KnotHub of its own uses one on a network it is federated
+  with, in the window too: reading it needs that network's port to grant seeing, and pushing to it, sending.
+- Sigma#: `OperationInfo` tells why an Operation fell short (`Cause`), the ticks it waited and ran, the
+  tick it settled at and who asked for it (`By`), for a program that keeps a log of its own.
+- A Mainframe keeps the last 256 settled Operations in its log, where it kept 32.
+- Quince's Crafting Computers: one in the case of the Russet Pro (Transition), the Russet Pro (Standard)
+  and the Russet Studio, made at the era's Electronics bench of the empty machine and its era's Crafting Card. Each
+  takes only its own Quince Logic Board, the machine's board with four slots for the Crafting Cards, made of that board
+  and the PCIe x16 Slots it lacks on that board's jig; like every Quince machine it has no drive bays. The Studio's takes its peripherals
+  and its access line from behind, and the crafting cable on any face.
+- Ruthenium ore, in veins of its own in the deepslate, as the Advanced's other metals lie: crushed in the
+  Crusher and melted in the Induction Furnace, it gives the ruthenium every Advanced wafer's wiring takes, which the
+  nickel ore's little by-product could not keep up with.
+- The Injection Moulder: a chain machine of every era, three blocks wide, two high and two deep, that
+  will mould the plastic bodies of sockets, slots and connectors, fan frames, bezels and cable jackets, each in the
+  mould its job lends it. Formed, it shows its clamp closing on the mould, the screw driving the shot through the
+  glowing barrel, the part cooling and the ejector pins pushing it out onto the take-off belt, and its screen draws
+  the same cycle. Built of a Machine Casing, its entries, a Peripheral Port for the computer that cuts its moulds, a
+  Clamp and an Injection Unit; and the Mould Blank, a block of steel of four Steel Plates at the Vintage bench, which
+  its moulds are cut from. Its recipes come with the moulded bodies.
+- Crafting Interfaces: the crafting cable an interface faces runs up to its plate, so the interface's own
+  cable shows connected to it; it still stays apart from the network the interface is mounted on.
+- A gas named on the network: a full Gas Cylinder, or any item that carries a gas of J's Core, names
+  its gas in a bus's filter and on a Pattern Studio cell, as a bucket names its fluid, so an Export Bus can send that
+  gas out of the network's storage.
+- The chain's machines of recipes take the series' machine upgrades on their Upgrades tab, in slots of
+  their era: 2 for the Vintage and for a machine that serves every era, built of Vintage parts, 3 for the Legacy and
+  the Transition, 4 from the Standard. What the upgrades gain adds up and what they save multiplies. The Cooling
+  Tower, the Chiller and the machines of a work of their own take none.
+- Every chain machine's recipes are shown on its own face in the recipe viewers, the Crusher's byproduct chance on its counter and the Optical Polisher's fibres on its drawing tower; a bench's kinds keep their pages.
+- The CDU: placed whole as the Supercomputer Rack is, the rack's own cabinet with two pumps and a plate exchanger in its bay, it stands between the racks and the Chiller, taking the racks' Hot Water back and sending them Cold Water, up to 64 mB/s for eight racks, and heating the Chiller's water a millibucket for a millibucket. Its four water ports are in its roof, its energy at its back, and it has its own screen, the names under its sight glasses kept inside their dark bank. Its item shows the CDU, in a slot, a hand and the recipe viewers.
+- Liquid cooling for the datacenter: Cold Water and Hot Water go round two loops through the pipes, 1 mB a second carrying 1 kW. The Supercomputer Rack takes Cold Water at a port in its roof and gives Hot Water at another, and sheds up to 8,000 W more; its window shows a drop, blue while it gets all it asks and amber when short, its tooltip the watts and the flow. The Chiller cools the racks' water, up to 120 mB/s for 30 kW, heating the tower's; the Cooling Tower cools the Chiller's, up to 200 mB/s, evaporating plain water from its FILL inlet. Both are built of the chain's kit and parts of their own (the tower's Basin, Louvres, Fills and Fan, the Chiller's Evaporator, Condenser and Compressor), each with its own screen. Plain water piped into a COLD inlet counts as Cold Water, to fill a loop. The Guide to Operations has a page on it.
+- A wafer's steps in the recipe viewers, JEI, EMI and REI alike: Lithography, Plasma Etching, Ion Implantation, Deposition and Packaging, each page the step running on its machine's own face, its loop playing, the step's items in the face's slots, its liquids in its sight glasses as fluids a viewer looks up and its gases in theirs, each glass saying on its tooltip how much the step takes. A page a mask, an era, a metal or a chip; U on a wafer in process shows the steps it goes through. The Air Separation Unit has its page too, on its face: nothing taken, as it draws the air round it, and the nitrogen, oxygen, argon and krypton a step gives in its four glasses.
+- Midsoft Lithography, the program of a computer cabled to a Lithography Station from the Legacy on,
+  writes the station's masks: put a Mask Blank in the station, pick the mask, and Write puts it on the blank in one
+  exposure's time, half on a computer two eras newer, the mask then standing where the blank was. On MC-DOS and MC-NET
+  it takes the whole screen (`litho`), the arrows and Tab picking the mask and W writing it; on the desktops it is a
+  window with a tab a kind of chip and Write Mask. Both show the station: what it does, the wafer it exposes, its
+  liquids and gases, the memory its computer holds for it and what is in its mask slot. A station exposing a wafer
+  writes no mask, and offers only the masks its computer's era makes chips for. The recipe viewers show a Mask Writing
+  page for each mask, the station, the computer and the program's installer what it needs and never uses up, and the
+  Mask Blank and every mask say in their tooltips how they are made. The Guide to Operations and the
+  Frames Resource Kit have its pages. The masks of the Legacy and later eras could not be made.
+- The qRusset G3's flavours and the coloured qRusset's colours have their recipes: the first of each,
+  empty, dyed at a crafting table with the dye of the colour, the Bondi Blue into the Blueberry, Strawberry, Lime,
+  Grape and Tangerine, the blue into the green, pink, silver, yellow, orange and purple. A computer with parts inside
+  is not dyed, so no dye eats its parts.
+- Crushed zirconium ore refines to hafnium in the Induction Furnace, four to one dust, the use its ore
+  is mined for: it was crushed and then used by nothing.
+- Eras of other mods: an era another mod declares between the series' own is an era of hardware
+  everywhere, its machines, its tables and its progress. Whatever a rule of the series says era by era, an era that
+  says nothing takes the nearest earlier era's, as the Exa and the Singularity take the Advanced's.
+- Hardware of other mods: any mod's item is a processor, a graphics card, memory, a disk, a board, a supply
+  or a card because it is declared one with its sheet, and J's Computers' own four hundred parts are declared the same
+  way. Its tooltip is written from the sheet, and it fits by the same rules as every other part. The generations of
+  memory and of slot, the form factors and the kinds of card are open too.
+- Computers of other mods: every computer is an entry saying its era, the boards its case takes, the
+  machine it is and how many parts its case counts, the Personal, Crafting and Cluster Management Computers, the
+  Mainframes and the servers among them. Another mod brings a small computer in the cases J's Computers ships, and a
+  machine of its own, which only the programs made for it install on.
+- Hardware from a modpack: KubeJS's startup scripts declare parts and their kinds, each as an object of
+  its sheet's fields (`JsComputers.processor`, `memory`, `motherboard` and the rest).
+- The network's event log: the Network Manager's Log tab shows, beside the Operations, what happened to
+  every machine on the network, newest first, at three levels (INFO, WARN, ERROR): a machine or a server's bay
+  switched on or off, two Mainframes on one network and the end of it. It filters by level, machine and period,
+  prints, and exports to a text file on a disk of the Mainframe. A network keeps its last seven days, at most 2,000
+  events, saved with the world.
+- Other mods' machines in the network's language: `QUERY` reads the state table another mod declares,
+  by its id or, when no other table shares it, its last part (`QUERY mymod:reactors WHERE temperature > 90`), a row
+  for each of its machines on the network with its columns, their units in the heading, and `at`, where it stands. A
+  name no table has, or one two tables share, is said rather than read as nothing. The studio's Object Explorer and
+  its suggestions know those tables and their columns.
+- The world's events on the network: `QUERY events` lists the world events the network sees, under way
+  where it stands or coming when a machine on it is the event's instrument; the event log writes each one expected,
+  under way and over; and a job can wait for one, `WHEN EVENT mymod:solar_storm COMING` (or `UNDER WAY`, `ENDED`).
+- Eras reached by building: the first working computer a player assembles of an era takes them and their
+  team to that era, along J's Core's axis of hardware eras that other mods can gate on, never back. When a team
+  reaches an era, or one of J's Industrial's tiers, each network it owns (the team of its Mainframe's operator)
+  writes it into its event log, "Era Standard reached by" the team, and a job can wait for it, `WHEN ERA standard
+  REACHED` or `WHEN TIER t3 REACHED`.
+- Two-socket workstations: three new EATX boards, the MF EATX Standard WS (2x LGA 2011) and the MF EATX
+  Advanced WS on 2x LGA 4677 and on 2x SP5. On any two-socket EATX board, the Legacy's and the Transition's too, a
+  Personal or Cluster Management Computer counts two processors and eight memory modules, and its assembly screen opens
+  a second row under the first for them; a board of one socket uses the first row only. The Crafting Computer takes no
+  EATX board. The two-socket boards are not drawn inside the case yet.
+- A rack's heat for any mod: a Server Rack answers J's Core's thermal budget from any of its blocks, the
+  heat of the machines turned on in it against what its cabinet and Cooling Units take away, and the share of their
+  speed they keep while it is over.
+- Computers run on energy: a running computer draws its parts' watts over its power supply's
+  efficiency from the grid, J's Energy in the low voltage class or FE while J's Core lets the series take it, from any
+  cable or block that gives it, J's Industrial's Industrial Controller Computers too; a rack's powered bays draw the
+  same from the cabinet, each through its own supply. Without
+  energy a computer does not start, and one that runs out goes dark at once, which the network's event log writes as
+  an ERROR. Every assembly screen has a DRAW readout, the parts against the supply with a bar amber near the rating
+  and red past it and the watts from the line in its tooltip, or NO POWER when nothing reaches it. The server setting
+  `power.draw_energy` turns the draw off, for a world with no energy.
+- Power supplies wear out: a supply wears while it is on, faster the nearer its rating it runs (eight times
+  its full-load life up to half its rating, three times up to four fifths), and the wear stays on the supply. At full
+  load a PowerBasic lasts 60 game days, a PowerGold 100, a PowerPlat 150 and a ServerPSU 250, each a little more or
+  less, and a rack over its thermal budget halves its servers'. The wear is a bar under the supply in the assembly
+  screens and a line in its tooltip. From 80% worn it is degraded: an amber edge on its seat, a warning at every boot
+  in the voice of each firmware, a mark under Power supplies in the Device Manager, a line on the firmware's Hardware
+  page and a WARN in the network's event log. At 100% it fails: the machine goes dark at once (an ERROR in the log) and
+  does not start, "PSU failure", until the supply is replaced. The MF ServerPSU 3000P (Redundant) has two units that
+  share the load, so one can fail and the other carries it all. The server settings `hardware.psu_failures` and
+  `hardware.psu_life_multiplier` turn it off or stretch every life.
+- Sudden shutdowns: a computer or a rack's server that loses its power instead of being switched off shuts
+  down suddenly. A line that still brings something, only less than the machine draws, is unstable power: a system
+  that is up goes down on its red page first (INTERNAL_POWER_ERROR on Frames, each Unix's own panic) and the machine is
+  dark after it; a failing power supply puts up its red page too, naming the supply; a line cut altogether takes it
+  with no page. What a Mainframe's Operations were carrying (a pull on its way to a player, what an INSERT had not
+  written, a craft's pool, what a pipeline held between its stages) and what a Personal Computer's card was working on
+  are lost, and the network's event log says how much and of what; the server setting `item_loss.power_loss` gives it
+  all back instead.
+- The check of the disks after a sudden shutdown: the disks a system had in use are left unclean, the mark
+  riding on each disk, and the next system to start from them checks them first, as its file system needs: ScanDisk
+  on Frames 95, chkdsk from Frames XP on, under the mark on Frames 10 and 11, fsck on Linux, FreeBSD and UNIX. FAT and
+  UFS take a second for every 64 items in use, from 5 seconds to a minute; the journals of NTFS and ext take 2
+  seconds; btrfs nothing; MC-DOS and MC-NET check nothing, as the real ones did not. A clean shutdown leaves no mark.
+- The Local heading of a computer's monitor shows what it draws, its parts' watts (DRAW) and what it takes
+  from the line in FE a tick (LINE), and its id across from its title, which tells it from machines of the same name.
+- UPSes: the MF PowerGuard, a UPS block for every era (the 300 of the Vintage and the Legacy, 90 kJ for up
+  to 300 W; the 500, 240 kJ and 500 W; the 800, 480 kJ and 800 W; the 1500, 1.35 MJ and 1,500 W). The energy cable
+  plugs into its back or either side, and every computer standing against it draws from it. While the line brings
+  what they draw it feeds them and charges on top, an empty battery full in ten game minutes; when the line goes or
+  falls short, the battery carries them and its amber lamp lights; above what it carries it is in bypass, its green
+  lamp blinking, and protects nothing. A line one class too high, or a surge, does not get through it: it carries the
+  computers on its battery instead. A look at it says how it stands, and how long its battery lasts.
+- The Rack UPS carries its rack: every one holds 2.7 MJ and carries 3 kW, and the new UPS Battery
+  Expansion, one for every era, adds 2.7 MJ each. It charges on top of what the rack draws and carries the bays when
+  the line goes; above 3 kW a UPS is in bypass.
+- A system knows its UPS: the battery stands in the notification area, green on the line, amber on the
+  battery, red near the end or in bypass, its charge in the tip. As the line goes, Frames raises "On battery" from
+  the battery with its charge, how long it lasts and that it shuts down at 10%; Plasma raises Power Management's
+  notice with its bar; the other desktops their notice with the charge under it; MC-DOS and MC-NET print the UPS's two
+  lines, and a Unix at its console gets the UPS daemon's broadcast. At 10% of the battery every system shuts itself
+  down cleanly, so nothing is lost and no disk is checked, and the network's event log says so as a WARN; no machine
+  stays up on so low a battery. In an outage a machine switched on starts on the battery, as it would on the line.
+- The PDU, one for every era: it measures what every bay of its rack draws and lays their power open to
+  the network. `QUERY power` lists every server of a rack with a PDU, the rack unit it tops, its watts and whether it
+  is on; `UPDATE power SET on = no WHERE server = 'VAULT-01'` switches bays off, or on with `yes`, from a prompt or
+  a job, as their PWR switches would, and says how many did not start for want of energy.
+- The Drive Shelf (2U, Standard): ten drive bays that join those of the server mounted right above it,
+  its storage and its array; with no server right above it, it does nothing, and says so.
+- The rack's screen shows its own units: a click on any of them picks it for the card. The Rack UPS
+  shows its charge on its readout, and its card where the power comes from, the charge, what it holds, the load, how
+  long it lasts and when it shuts down; a battery expansion lights its cells; the PDU lights an outlet for each unit
+  drawing and shows the rack's draw, its card each unit's; the Drive Shelf's badge points at the server it extends,
+  and its card counts its bays and drives. The header says ON BATTERY or BYPASS.
+- The guide's list of the network's tables and their columns has the `events` and `power` tables.
+- Temperature: every computer has a heat budget, what its case takes away on its own (60 W for the
+  Vintage's minitower up to 300 W for the High Performance) and what the cooler over each processor and its case fans
+  add, and its parts' watts heat it against it. Its temperature is its surroundings' plus 60 °C times the heat over
+  the budget, the surroundings from its biome (about 20 °C in the plains, 38 °C in the desert, 8 °C in the snow, and
+  10 °C more in the Nether), and it gets there over about half a minute. Up to 80 °C it runs at full speed; to 90 °C
+  it loses a little, as a processor that stops holding its boost; at 90 °C it throttles, slowing its capacity and its
+  programs' credits just enough to hold there, down to a quarter; at 100 °C, when not even a quarter holds the heat,
+  it trips: it goes dark at once, its disks are checked at the next start, the network's event log writes the trip
+  as an ERROR, and it does not start again until it has cooled below 60 °C. A computer slowed by heat wears its power
+  supply twice as fast. The server settings `temperature.ambient_base`, `biome_factor`, `nether_extra` and
+  `restart_below_c` set the surroundings and the restart.
+- Coolers and case fans, the parts that cool: each era's stock cooler (a bare heat sink in the Vintage, 20
+  W, to the Advanced's with its lit ring, 200 W), the Standard and Advanced tower coolers (250 and 300 W), the MF
+  AquaLoop 240 and 360 water coolers (300 W Standard, 400 W Advanced) and each era's case fan (80 to 120 mm, 20 to 60
+  W). A cooler or fan of the case's era or an older one fits. A water cooler takes its processor's cooler seat and two
+  fan seats for its radiator, the two on top when the case has them, else the two at the front, and brings its
+  radiator's own fans. Each is drawn inside the case by its own model: the cooler on its processor, the fans on the
+  case's seats and the radiator under the roof or behind the front, lit with the light of an Aesthetic case.
+- The assembly window's COOLING face: tabs under the lamps turn the window between the board and the
+  cooling, which shows the case's fan seats where they are and a cooler seat over each processor, the radiator lying
+  on the seats it takes; the tab's lamp lights while the machine lacks cooling. TEMP, HEAT, BUDGET, AMBIENT and CLOCK
+  read how it stands, and the state reads THROTTLED while it holds 90 °C.
+- The temperature where a player looks: the TEMP tile of the terminal's Local tab, the processor's
+  temperature and the case fans that turn on the firmware's hardware page, and the Device Manager's Batteries (the
+  UPS's) and Cooling (the coolers, the case fans that turn of the seats, and how hot the processors and the graphics
+  cards run). After a trip the next self-test warns of it in its firmware's voice, and the boot goes on.
+- The Mainframe's cabinet takes 1,500 W away on its own, and a cooler over each socket adds to it.
+- Every computer's heat for any mod: a computer that keeps a temperature answers J's Core's thermal
+  budget, its parts' watts, its budget, its temperature in kelvin and the share of its clock its heat leaves it.
+- The Vent Panel, one for every era: a perforated 1U blank that adds 500 W to its rack's heat budget,
+  drawn in the colour of the rack it is mounted in, with a card on the rack's screen as the Cooling Unit's.
+- The Mainframe draws what is in it, as a Personal Computer does: each part by its own model, the board
+  standing on the back of the card bay facing the front, on it the processors with the cooler over each, the memory
+  and the cards; the supply in its niche on the floor of the disk bay, and each disk in a sled with a handle and the
+  lamp that says it carries a system. The nine MTX boards have models of their own (four sockets, eight memory slots
+  as long as their era's modules, six expansion slots and their connectors). No cables are drawn inside.
+- Storage corruption: a network conflict corrupts a tenth of what both networks store, and a thermal trip
+  may corrupt the disks of the computer that shut down (a chance of 25% for each disk, 5% of it). Corrupted items
+  leave the network's index and wait for the Defrag, still taking their room; corruption can also hit a system's own
+  files, and a system missing the file that starts it does not start. Over half corrupted, bad sectors take the
+  capacity it goes over half by; over nine tenths, the disk dies with all it held, and formatting does not bring it
+  back. The private part of a Personal Computer is never touched.
+- The Defrag, on every system: DEFRAG on MC-DOS and MC-NET, its map of clusters in sixteen colours; the
+  Disk Defragmenter of Frames 95 (its grid of blocks), XP (its volumes and two bars) and 7 (its schedule and the state
+  of each disk), and Optimize Drives on 10 and 11, from the Start menu; and `fsck` on Linux, FreeBSD and UNIX. A pass
+  tries every corrupted item once (a hard disk gives back 95%, an SSD and an NVMe disk less as the damage grows),
+  mends a quarter of the bad sectors left, takes 3 minutes on a hard disk, 1 on an SSD and 30 seconds on NVMe, and
+  doubles that disk's wait for the network while it runs. It can be paused and stopped; Frames 7, 10 and 11 run it once
+  a week on a disk that needs it. Corrupted items are drawn in yellow and bad sectors in black, and each says what it
+  gave back and lost; the network's log says so too.
+- This PC and the Storage Insights show corruption: the corrupted share of a disk in red on its bar, what
+  bad sectors took hatched at its end, and a dead disk crossed out, "This disk has failed".
+- Every state of matter is data: gases, plasmas, supercritical fluids, slurries and exotic matter of J's
+  Core are stored, indexed, moved by buses and requested like items and liquids, each weighing as a liquid does, from
+  J's Core's own stores and a chemical mod's tanks alike; Mekanism's hydrogen, oxygen, chlorine, hydrogen chloride,
+  deuterium and tritium are J's Core's gases. The Network Interactor draws each with a swatch of its own (a gas a translucent cloud, a plasma
+  glowing from its centre, a supercritical fluid half liquid and half gas, a slurry grainy, exotic matter changing
+  colour), names its kind, and its category filter lists Liquids, Gases, Plasmas, Supercritical, Slurries and Exotic
+  matter, with Chemicals for what has no state.
+- Subframes: a Mainframe's network engine plays orchestrator or Subframe, ticked on the Network Manager's
+  Services tab or typed at its prompt, `iqlengine role subframe`. A Subframe counts for no network conflict, keeps no
+  index and runs no Operations; it lends the orchestrator its share of capacity and its graphics cards' queues when
+  both run the same engine, and is a reserve when it runs another. When the orchestrator falls and nobody runs the
+  network for 60 ticks, a Mainframe in failover takes it over first, then a Subframe running the same engine, then one
+  running another, the lowest-placed first; the network's engine becomes the new orchestrator's, and the event log
+  says who stopped answering, who took the network over, which engine runs now and how many Operations were
+  discarded. The Services tab shows the role with its two boxes, every Subframe with what it lends ("lends 1,382 it/t
+  and 2 queues", or "takes no work: a reserve"), and who takes the network over should the orchestrator fall.
+- The WAN Gateway Computer, one for each era from the Vintage to the Advanced: a computer of a 4x2x2
+  cabinet, a block wider than the Mainframe's, at either end of a long-distance line. It takes the Mainframe's
+  hardware and runs a system, joins its own network through the backbone as a Personal Computer does, and has four
+  ports for the long-distance line on its back, one in the middle of each lower block, each taking the line of the
+  gateway's era and the older ones. Its WAN Interface Cards, only for it and four at most, work its ports in turn:
+  the Modem Card (Vintage, Telephone Line, 1 it/t), the T1 Card (Legacy, Leased Line, 8 it/t), the T3 Card
+  (Transition, T3 Line, 24 it/t), the VLDC Card (Standard, VLDC, 64 it/t) and the Optical Transport Card (Advanced,
+  Dark Fibre, 256 it/t), each taking its era's line and the older ones. A line is up while the gateway runs with a
+  cable its card takes in the port. The cabinet shows a line module for each card, a green lamp for a line up and a
+  red one for a line down, and a blank where no card is; its assembly screen, the Mainframe's without the operations,
+  shows how many lines are up ("2 / 3 UP") and a lamp for each port.
+- Two places over a long-distance line. With a Mainframe on one side only, an up line extends that network
+  over the other place, whose computers, racks and cables join it as if one cable ran between them; with a Mainframe on
+  each side, the two networks federate and stay two, each with its own storage, index and Operations, and a Mainframe
+  put across an extension makes a federation, never a network conflict. Each port says what the network at its far end
+  may do here: see this network's items, take items, send items, craft here, fill its orders from this network's
+  stock, have things crafted here for its orders and keep here what finds no room on its own (a new port lets it see
+  and nothing more), and whether it relays for the networks behind it, up to three lines away. A line coming up, with what it
+  does, and going down are lines in the network's log, and the first federation earns Information Superhighway.
+- Nouvell BorderLink, the WAN Gateway Computer's service, a version for each era (1.0, 2.1, 3.8, 4.6 and
+  5.2): without it a gateway's lines stay down. On the Frames desktops it is a window with the four ports (the line,
+  the gateway at the far end, the mode and whether it is up), and under them the port picked, with what the far side
+  may do here, its relay and whether it is on, set with OK, Cancel and Apply; on MC-NET it is its own operating space,
+  with Ports, Log (the gateway's own lines of the network's log) and Console; at the prompt, `borderlink` lists the
+  ports, shows one (`borderlink port 2`), sets its switches (`borderlink port 2 relay on`) and shows the log.
+- The Network Interactor's Federated tab, after Network, and MC-NET's Federated heading: a network this one
+  is federated with, in a view of its own, with its card (over which port and line, at what speed, what this network
+  may do there, its item types, servers and craftable items, and what crosses to it now). From it, Request takes items
+  into this computer, Craft there has it craft something that stays there, and a stack dropped on its grid is sent to
+  it. A picker on its toolbar shows one network or all of them together: their grid sums what each lets be seen, an
+  item's card says how much of it each network holds, and a take draws on them in the order of the ports, port 1
+  first. Each crosses the line as an Operation that runs on both networks: the line holds what is on its way at the
+  speed of the slowest line on the way, it waits while the far side is not loaded, a line going down interrupts it,
+  losing what is on the line (or sending it back where it came from, with `item_loss.network_split` off), and
+  cancelling it cancels the far half too.
+- Orders and federated networks: an order its own network is short for fills what it lacks from the stock
+  of the networks that let it fill its orders there, in the order of the ports, and has what none holds made on one
+  that crafts for its orders, then fetched; it starts at once and waits for what comes in, each fetch and far craft a
+  line of its own under it, and fails with the reason when a network drops out. What a network has no room for, when
+  none of its storage has any left, is kept on the first network that lets it keep its overflow there. They run as
+  the Operations FETCH and STORE, and `borderlink port 2 fill on`, `craftfor` and `store` set the new rights. A
+  CRAFT typed at a prompt or written in IQL of something nothing on the network makes is made on the first federated
+  network that crafts for its orders and makes it, and brought over as it is made.
+- The advancement Information Superhighway, a goal: join two networks through their WAN Gateways.
+- Quince, the third maker of computers, and its twenty computers from the Vintage to the Advanced. The
+  Russet 128K, the qRusset G3 in six flavours, the white qRusset of the Transition, the thin one of the Standard and
+  the Advanced qRusset in seven colours are all-in-ones: their glass shows what the machine shows, as a monitor's
+  does, a click on it sits the player down at the machine, and their sound comes from their own case. The Russet
+  Power G4 and the Russet Pro of the Transition and of the Standard are towers whose left side comes off to show the
+  parts inside, with their own fans turning while they run; the Russet Studio is a small box that drives a monitor.
+  The all-in-ones and the Studio take their cables only from behind, where each line plugged in shows its socket on
+  the back and its cord into the machine, and have their power button behind them; a tower's is on its front.
+- Quince's hardware is closed: each of its machines takes only its own logic board, one of sixteen (one
+  for each machine, for the qServe of each era and for the Quince Mainframe of each era), and no other board goes in
+  it; the memory, the disks and the cards are the common ones. The Russet Pros' Quince Heat Sinks sit on the processor
+  where a PC's cooler does.
+- The qServe, Quince's 1U server for the ordinary racks, one for each era from the Legacy with its case,
+  drawn in the rack with its era's face; and the Quince Mainframe of the Transition, the Standard and the Advanced, the
+  Mainframe's cabinet in Quince's aluminium, which takes Quince's logic board for it.
+- Quince's firmware. A machine of Quince's starts with its own picture: the Happy Quince of the Russet
+  128K's ROM and of Open Firmware, EFI's fruit with its spinner on the Transition's grey and with its bar on the
+  Standard's black, and the Quince chip's on the Advanced. Switched on while sneaking, it opens its start-up choices,
+  as holding the key did, and waits there: Open Firmware's prompt on the Legacy (`quince-boot` goes on, `shut-down`
+  switches it off), the Startup Manager on the Transition and the Standard, with the volumes it can start from, and
+  the Startup Options on the Advanced, whose Options open its setup. Switched on with parts that make no computer, it
+  shows the Sad Quince and what is wrong, where any other machine only beeps.
+- Quince's processors: the Motoroller 68000 of the Russet 128K, the PowerQ G3 and the PowerQ G4 (the
+  whole module, its heat sink on it, which cools it with no cooler over it) of the Legacy's machines and the qServe,
+  and the Quince Q1, Q2 and Q3 of the
+  Advanced, which carry their graphics and their memory in the package, 8, 16 and 24 GB: a machine runs on one with no
+  memory module, the memory shared with the graphics, and the boards keep their memory slots besides. Each goes on
+  Quince's logic boards alone; the Transition's and the Standard's boards take the Integra processors of their era.
+- Quince's instruction sets, the 68k, the PowerPC and the ARM64, each running only the programs built
+  for it. `sigma build` builds a program for the instruction sets named after `--isa`, and with several makes a
+  universal build, the listing for each one after another in one file, every machine running the one for its own
+  processor. A system can carry translators that run another set's programs more slowly: Champollion runs PowerPC
+  programs on x86-64 processors at half their speed, and Champollion 2 x86-64 programs on Quince's own chips at four
+  fifths of it.
+- A system is built for an instruction set, and a machine whose processor runs none it was built for
+  neither installs nor starts it: the setup lists it "for ... processors", a cluster's installation leaves such a
+  node out, and a disk carried from one maker's machine to another's shows the firmware nothing to start. The
+  systems there were are built for the x86 line, as before.
+- Quince's six systems: the Quince System on the Russet 128K's 68k, from three floppies its installer
+  asks for one after another, each floppy saying which of the three it is; Quince OS 9 on the PowerPC; Quince OS X
+  on the PowerPC and on Integra, carrying Champollion; Quince OS X Server on Integra and on Quince's own chips; and
+  quinceOS on Quince's chips, whose recovery (reinstall it, First Aid on its disk, the startup disk) opens from the
+  start-up screen's Options. Each comes up at a desktop of its own: the menu bar with the fruit's menu and the
+  program in front, the Seeker for files, the disks and the Trash on the desktop, and from Quince OS X the Dock, in
+  the looks of their days, with their own wallpapers, icons and pointers. They run on the kernels quince_classic and
+  wallace (`uname` says Wallace), format their disks as HFS, HFS+, HFS+ journaled and APFS, and Disk Utility's First
+  Aid prints what fsck_hfs does. Help is the Help Center, and the Help Viewer from Quince OS X, and opens on The
+  Daemon Handbook, which gains a chapter on Quince's systems; the classic systems have no command line.
+- Quince's desktops are drawn at 100%, the size their systems were designed at, where every other system
+  keeps three quarters; the Display setting changes either.
+- The Seeker as each of Quince's systems drew it, titled with the folder it is on (Quince HD at the disk's
+  root, which is what a Quince system calls its startup disk until the player names it) and opening on its icons: the
+  Quince System's counts the items, what is in the disk and what is free under its title, Quince OS 9's says the
+  items and the room left over its list, and from Quince OS X it has back, forward and the views over a sidebar of
+  the devices and the places, with the items and the room left along its foot. Like the real one it keeps the Unix
+  folders, Volumes and the Desktop Folder out of sight at the disk's root.
+- Quince's classic systems open each program in a block of memory of its own, as its Get Info sets it:
+  of one size on the Quince System; on Quince OS 9 in its preferred size while that much is free, in what is left
+  above its minimum otherwise, and not at all below it. About This Computer shows each program's block and how much
+  of it is in use.
+- Quince OS X and quinceOS out of memory end nothing themselves: the programs pause and Force Quit
+  Applications asks which to quit, and they go on once there is room; only with nothing left to quit does the
+  system go down.
+- Quince's crash pages: the bomb of the classic systems, with its error's number and, on Quince OS 9,
+  the program that was running, and the grey page of the later ones asking you to restart in four languages. Both
+  stand until the player presses Restart or a key.
+- Quince's programs: Preview, qTunes (the machine's music, the same player every music program on it
+  shares), Expedition (a browser, waiting for a web the world has yet to build), the Quince Store (the programs the
+  network's Mirror serves, free, from the Standard) and, on Quince OS X Server, Server Admin, which starts and stops
+  the Mainframe's IQL Engine, Mirror and Automation Engine. From the Standard, `keg` installs the Mirror's programs
+  at the Terminal.
+- A program's source started on a computer is built for the computer's own processor, so it runs on a
+  PowerPC or a 68k as it does on the x86 line.
+- Wi-Fi: a Wireless Access Point for each era from the Legacy on, a network device that takes its era's
+  access cable and the energy cable through one face and gives its network to the small computers with a Wi-Fi card
+  within its reach (24, 32, 48 and 64 blocks) while it has its energy (10, 12, 15 and 20 W). The Legacy's blue and black
+  box and the Transition's piano-black one stand on a desk with their antennas, their lamps for power and traffic, and
+  a socket and cord on their back for each line plugged in, the data's in the colour of the era's access cable; the
+  Standard's white saucer and the Advanced's rounded square are fixed to a ceiling or a wall on their mounting plate,
+  take their cables through it, and come off with the block they are fixed to.
+- The Wi-Fi cards, one for each era from the Legacy on (PCI, then PCI Express), for the Personal, Crafting
+  and Cluster Management Computers alone, their antennas standing out of the computer's back. A computer with one and
+  no cable joins the network through an access point that reaches it, on the Wi-Fi picked for it in its system, at the
+  speed of the older of the card and the access point (4, 16, 64 and 128 items a tick), and its copies of files and
+  songs go no faster. The Network
+  Manager lists each access point as an ACCESS POINT node on its cable and counts them on its Hardware tab, shows a
+  computer's link as Wi-Fi, in a colour and dashes of its own on the Map, and says which end sets its speed for the
+  computer picked.
+- The portables: twelve PDAs, smartphones and tablets with the hardware of their era (the Hightide Pocket
+  and Pocket Pro, the qPhone, qPhone 5 and qPhone X, the Motoroller Landmark, the Hightide Wave, the Sunsung Nebula S10,
+  the qPad Air and qPad Pro, the Sunsung Nebula Tab and Tab S7). Carried where an access point reaches you, a portable
+  joins its network at the speed of the older end, and the Network Manager lists it as a PDA, SMARTPHONE or TABLET on
+  Wi-Fi. In the hand it is held as the game holds an item, its screen lit; used, it is held up in the middle of the view
+  over the blurred world, its own face framing its screen, which you press with the mouse.
+- The portables' systems, each in the look of its years: Frames Pocket of 2002 and 2007 on the PDAs, the
+  qOS of 2007, 2013 and 2017 on the qPhones and qPads, Droidix of 2009, 2014 and 2019 on the others. Each starts with
+  its maker's mark, its system's start and its lock, shows the world's time and the day, keeps the network's alerts in
+  its own place (a balloon and the Today, the lock and the Notification Center, the lock and the shade) with a badge on
+  the Alerts icon, shows its hardware, Wi-Fi and battery in its settings, and installs its apps from its store (the
+  Frames Marketplace, the Quince Store, the Droidix Store), served by the network's Mirror, all free. A swipe up from
+  the foot of the glass goes home on a device with no home button, as the qPhone X; one with its button keeps the
+  button for that.
+- A portable runs on its battery, the bar under its icon (about two game days, a day and a half on a PDA),
+  and switches off flat. A Mobile Device Charging Dock for each era from the Legacy on (the PDA's cradle, a white base,
+  an aluminium stand, a wireless stand) holds a portable of its era by a right click, charges it from the energy behind
+  it at its charger's watts, shows the battery filling on its screen and lights its lamp, and gives it back to an empty
+  hand.
+- The portables' network app, a smaller Network Interactor in each family's look: Stock, the network's
+  items, searched, each opening to be requested into the portable's own storage, never straight into the inventory;
+  Device, that storage, each line taken into the inventory or returned, with the Deposit of the inventory row by row or
+  all at once; and Craft, what the network makes, how many, its plan and the jobs running. A portable holds its storage
+  over its era's item size, less its system: 4 items on the Hightide Pocket, 112 on the qPhone 5, 1,000 on the qPad
+  Pro. On Frames Pocket the left soft key requests the item picked and the Menu holds the other pages.
+- The network's alerts to its portables: an item below the level a portable watches it at, an Operation that
+  failed, a degraded power supply, a UPS on its battery and a network conflict, each to the portables on the network
+  that take its kind. The Alerts app turns the five kinds on or off and watches up to 12 items, each with its level; a
+  watched item is told once until it comes back up. A client setting, Alerts on the HUD, shows them as J's Core's
+  notifications too, naming the device they came from.
+- The camera, the gallery, Maps, prospecting and the Messenger on the portables. The camera takes what you
+  see without the hand or the HUD, at its era's resolution (640 x 480, 1280 x 960, 4032 x 3024); the gallery keeps it in
+  the portable's storage and sends it to a personal computer of the network as a PNG file in its pictures folder. Maps
+  draws J's Core's map round you with the network's Mainframe, its access points and their reach; prospecting shows
+  which way the veins within 64 blocks lie and how strongly, never where; the Messenger talks to the network's service.
+- Whoever loses a portable loses what was on it: a portable whose item is destroyed (lava, fire, the void,
+  despawning) is let go at once, and one out of every inventory and dock for 72 hours of the server running too, as the
+  new `[wireless] lost_device_hours` setting says.
+- PNG pictures on the computers' disks: a file naming a picture the server keeps, weighing what the
+  picture does, as a song's file does.
+- The chain's ores, all in the Overworld: lead, zinc, nickel, aluminium, tantalum, chromium, manganese,
+  mercury and fluorspar near the surface (y 0 to 80, fluorspar down to −32 for its tuff, a vein about every 12
+  chunks), cobalt, silver and lithium deeper (y −16 to 40, every 16 chunks), and zirconium, tungsten and molybdenum
+  in the deepslate alone (y −64 to 0, every 24 chunks); tin keeps J's Core's veins. Each ore lies in the stone and the deepslate, the last three in the deepslate
+  only and fluorspar in its five rocks, and the forms the chain takes of each metal, compound and alloy (crushed ore,
+  ingots, nuggets, dust, lumps, plates, sheets, foils, wires, rods, boules, wafers, crystals, lenses) come with them,
+  with the chain's liquids: mercury, the acids and solvents, photoresist, ultrapure water, liquid crystal and the
+  batteries' electrolyte.
+- The chain's parts: memory and controller chips, their masks and finished wafers for each era from the
+  Vintage to the Advanced; the mask plate, ceramic packages, ceramic and tantalum capacitors, ferrite, inductors and
+  transformers; the laser diodes of the CD, DVD and Blu-ray drives; the cold cathode lamp, the tube, LCD and LED
+  screens and the self-lit panel, their lights animated; FR-2 and FR-4 laminates and each era's etched board; glass
+  and optical fibre, aluminium and gold bonding wire, floppy film, the platters, the blank disc and thermal paste. Each
+  is on the tab of the era it first appears in, and in the new `#jsc:chain` tag.
+- The Electronics Workbench, one for each era from the Vintage to the Advanced, where the parts are
+  assembled by hand: a bench makes the parts of its era and of the eras before it from the nine trays of its window,
+  each ingredient in a tray of its own and in any order, with nothing else in the trays. It works as a furnace does,
+  the part waiting in its tray once done, draws 40, 60, 300, 80 and 120 W from the Vintage to the Advanced through the
+  socket on its back, and takes nothing through its sides. Each era's parts are a kind of recipe of their own, shown
+  with the benches that make them.
+- The chain's machines: thirty-one multiblocks, each built of its own blocks round the Machine Terminal.
+  The Crusher, Grinder, Induction Furnace, Electrolytic Cell, Rolling Mill and Wire Drawer work ore and metals; the
+  Coke Oven, Chemical Reactor and Air Separation Unit the chemistry and the gases; the Siemens Reactor, Crystal Puller
+  and Wafer Saw the silicon; the Plasma Etcher, Ion Implanter, Deposition Chamber and Packaging Line the chips; the
+  Laminator, Board Etcher, Ceramic Kiln, Coil Winder, Optical Polisher and Display Line the boards, parts, glass and
+  screens. A Lithography Station serves the Vintage, the Legacy and the Advanced, and the ArF Lithography Station the
+  Transition and the Standard, and each era has its Electronics Assembly Line. A machine is built of its casing
+  (Machine, Refractory, Lined, Vacuum or Clean Room), its working blocks and its entries (the item, liquid and gas
+  inlets and outlets, the Power Entry and the Peripheral Port), told apart by their connector and their band, and it
+  forms as its Machine Terminal is placed, as a block beside the terminal changes, or as a player uses it. Formed, it
+  is drawn whole with its own model, showing what it works on in the colours of what goes in and comes out, its
+  beacon turning and its particles given off while it works; breaking its terminal gives back the Machine Terminal.
+- The chain's machines at work: each works a kind of recipe of its own, its steps and its draws first
+  estimates, from 0.5 kW for the Coil Winder to 10 kW for the Advanced Lithography Station, drawing J's Energy at low
+  voltage through its Power Entry and only while it works; the Coke Oven burns part of its own coal and draws nothing.
+  Things reach a machine through its inlets and leave through its outlets, so a hopper, a pipe, a bus or a Crafting
+  Interface works it. A Lithography Station from the Legacy on works only linked by peripheral cable, on its
+  Peripheral Port, to a running computer of the era before its recipe's or a later one, which runs the exposure as its
+  `litho` process and holds memory for it by the era, from 2 MB to 2,048 MB; a computer two eras newer exposes in half
+  the time. An Electronics Assembly Line works the bench recipes of its era and the older ones, at its era's bench's
+  draw. The Guide to Operations explains them in a section of its own.
+- The Prebuilder and the Preinstaller, two chain machines that make whole computers. The Prebuilder (3 by 3
+  by 2, its Case Lift, Robot Arms and Parts Trays) takes one empty case, of a Personal, Crafting or Cluster Management
+  Computer or a rack server, and up to sixteen parts in any order, and puts every part in its seat by the same rules
+  as the assembly screen, the board first; a part that does not fit builds nothing, and it says why. Formed, it shows
+  the work: the case rises on its lift with the kit in its two trays, and its two arms, each with its turret, its links
+  and their hydraulics, its telescope and its suction cup or two fingers, take each part from its tray, carry it over
+  the case turned as it will sit and set it on its seat through the open side; the finished computer sinks into the
+  base. The Preinstaller (2 by 2 by 2, its Cradle, Console, Board Fixture and Disk Dock) writes the firmware of a
+  board's era onto a computer's board, a loose board or a rack server's, and a system and its programs onto a
+  computer's system disk or a loose disk, from the install media among its inputs, which it reads and never uses up,
+  by the installer's rules; a job takes its step and a second more for every 100 MB it writes. Formed, it shows the
+  work too: a computer comes out of its housing on the cradle and docks while its console's screen fills the firmware's
+  bar and the system's, a loose board rises in the fixture under its pin head, a loose disk rises into the dock, and
+  the disc in the console's window turns while a system is read off it.
+- A motherboard made at an electronics bench or on an assembly line comes with no firmware on it, and its
+  tooltip says so: a computer built on it powers up and turns its fans and nothing more, its assembly screen says NO
+  FIRMWARE and its monitor that its board has none, until a Preinstaller writes it. Boards from the creative tab, from
+  loot and from trades carry theirs. A board's tooltip names its firmware: a text BIOS, a blue BIOS or a UEFI.
+- Recipes for everything the mod has: every part, computer, server, rack, peripheral, medium, cable,
+  router, bus, card, cooler, UPS and rack unit is made at the Electronics Workbench of its era, or by that era's
+  Electronics Assembly Line, from the chain's parts, by the rule its kind has in the design: a motherboard from its
+  populated boards and its components, a processor or a graphics card from its microarchitecture's chips, a computer
+  as its empty case. The Crafting Computer and the Cluster Management Computer are an empty Personal Computer of the
+  same case with its era's card in it for good; a computer with parts inside is not taken. Quince's logic boards and
+  machines follow the real machines. Every cable recipe gives 8. The chain's machines have theirs, from the ore to the
+  chip, and the benches and the machines' blocks theirs, the mechanical ones at the Crafting Table, as do the Vent
+  Panel and the Guide to Operations. No two recipes a machine or a bench runs take the same things. The raw ore of a
+  metal the furnace melts (tin, lead, zinc, silver, nickel, cobalt and manganese) gives its ingot in the furnace and
+  the blast furnace, as the game's raw iron does, so the machines' first step needs no machine. Each Lithography
+  Station's light is made at the bench of the era before (the KrF laser at the Vintage bench, the ArF laser at the
+  Legacy's, the EUV source at the Standard's), since an era's own bench takes chips only its own station makes. The
+  lead-free solder balls a Packaging Line takes from the Transition on are cut from its wire at the crafting table,
+  one for one.
+- The chips of every microarchitecture: a processor, graphics, hashing or mobile chip of each era's
+  dies, and its mask; the Vintage's Layouts, each chip's drawing cut in PVC film, from which the Vintage's
+  Lithography Station writes a mask on a mask blank; the masks and finished wafers of the laser diodes and the LEDs.
+  The board's components join the chain, sixty of them: the processor sockets, three of them Quince's, the memory and
+  expansion slots, the drive connectors and the power connectors; and each era's populated board, its etched board
+  with its controllers, its clock and its passives; and the copper coil.
+- A chip is made in one pass, each step a recipe of its machine turning one of the chip's wafers into the
+  next: a Lithography Station exposes a silicon wafer through the chip's mask, which stays in the station; the Plasma
+  Etcher etches it, the Ion Implanter dopes it with one dust and the Deposition Chamber lays its wiring on, up to four
+  metals at once through its four inlets, each step with the gases and liquids of its era. A newer era's chip takes
+  more of them and draws more power in the same time. Each wafer's tooltip names the machine it goes to next, and the
+  recipe viewer shows every step, so any network, another mod's too, can make a chip from its wafer. The Packaging
+  Line cuts the finished wafer into its chips, eight small or four big.
+- The Air Separation Unit takes in the air itself and gives nitrogen, oxygen, argon and krypton.
+- OpenBSD: the Blowfish Project's system at release 7.5, from the Legacy, secure by default. It starts
+  through `boot>`, which waits five seconds without a count, comes up in its kernel's own words and greets at `ksh`,
+  the computer's name and a hash for its prompt. Its installer asks at the terminal, question by question: the name,
+  sshd, X and xenodm, the root disk (`wd0` on IDE, `sd0` on SATA, the whole disk or the room beside what it holds)
+  and the sets, `bsd.rd`, `comp` and `man` of which may be left out, keeping their room off the disk and taking
+  `make`, `man` and `apropos` with them. `rcctl` switches its daemons: cron and sshd, pf, pflogd and syslogd that
+  always run, xenodm, which a desktop installed waits for before the computer comes up at it, and every service
+  installed, which comes switched off. Packages come with `pkg_add`, `pkg_info` and `pkg_delete`, the ports tree with
+  `cvs` and `make`, and the release's two patches with `syspatch`; `pfctl` reports on its firewall, `doas` runs a
+  command as another user, and `/etc` holds its `pf.conf`, `doas.conf`, `rc.conf.local` and `myname`. A panic stops
+  in its debugger, `ddb>`, with `show panic`, `trace` and `ps`, until `boot reboot`. Puffy is its mark, in
+  `screenfetch` and on This PC, and one picture of the sea hangs on every desktop it takes. The Daemon Handbook has a
+  chapter on it.
+- Linux Mint: Spearmint Linux's distribution, from the Standard, the one that comes up at its desktop,
+  Cinnamon, behind its own mark and five dots, its Menu button wearing the same mark. Its medium starts a live
+  session, the whole desktop off a disk in memory, which writes nothing to the computer's disks, with Install Linux
+  Mint on it: a guided installer in five screens, the installation type, the divider beside another system, who you
+  are, the copy and the end, which puts it on ext4 with a swap as big as the memory. Its two programs of its own are
+  the Software Manager, the Mirror's programs by Mint's categories with Network and Desktops, a program put forward
+  each day and the newest arrivals, with no ratings, and the Update Manager, which installs the updates ticked, a
+  program at once and the desktop the next time it starts, its shield on the panel while there are any. The Linux
+  Desk Reference has a chapter on it.
+- Starting through the network: from the Legacy on, the firmware starts a system's installer from the
+  Mirror of the network's Mainframe, with no medium in a drive. The Legacy and the Transition have Network (PXE) on
+  the Boot page of the Setup, which shows the network card's agent and then the Mirror's menu in the BIOS's blue; the
+  Standard and the Advanced have HTTP Boot in the Boot Manager, the Mirror's list on the firmware's own page with
+  INSTALL and BACK. The menu lists only the systems the machine runs, each with its house, and Boot from the local disk
+  last; with no Mirror on the network it says so and goes back to the firmware. A live medium's desktop starts the same
+  way, its installer copying over the network.
+- Systems that players write: an operating system written in Sigma#, a class that implements `ISystem` in
+  the new namespace `System.OS`, declaring its name, version, author, era, instruction set, memory and kernel with
+  `=>` and a value the compiler knows. Any computer runs it as its process 1, a server in a rack too, whose drives
+  keep the network's items whatever it runs and on which another computer starts programs with
+  `RemoteComputer.Start` as on any other: `OnBoot` draws its own boot page
+  (`Boot.Logo`, `Line`, `Progress` and `Done`), `OnTick` and `OnInput` run it, `OnShutdown` says goodbye, and a fault
+  it does not catch, `Panic.Halt` or `Program.Exit` brings the machine down on its own panic page, in its colours, with
+  the error and its lines, restarting after the seconds it asked for or when the player restarts the machine. It
+  stands on one of the mod's kernels or a kernel of its own, whose scheduler (none, cooperative, or preemptive in
+  slices of 16 to 256 instructions, a high program getting two a round and an idle one running only when the others
+  wait), file system, drivers, memory rule and shell it chooses, answering `OnSchedule` and `OnOutOfMemory` if it
+  wants; with a shell of its own it writes its own text screen (`Screen`, `Input`). It starts services, processes and
+  a desktop, and reads the machine's disk, memory and devices (`Processes`, `Disk`, `Memory`, `Services`, `Drivers`),
+  which Sigma reaches through `Standard`. `sigma build --os` writes its installer onto a blank medium of its era,
+  `sigma build --desktop` makes a desktop's package, and `sgpack --publish` puts both on the Mirror as the author's,
+  marked community; the boot manager lists it by its name. The Book of Sigma has a section on it, and the guide a page.
+- Desktops that players write: a class that implements `IDesktop` declares its menu's word, where its panel
+  runs, the style of its window frames, its six colours, its icons, its wallpaper and its programs. It is drawn as the
+  mod's desktops are, one panel with its name and the clock, the menu listing its programs, the Terminal and Settings,
+  any window put away, and Shut down. A system that starts it brings it, and the package managers of the mod's systems
+  install it from the Mirror by its name.
+- Version 3 of Sigma and Sigma#, which `sgsc` and `scc` 3.0 build. Both languages gain `const`, labels and
+  `goto` (`goto case` and `goto default` in Sigma#), INTERCAL's `comefrom`, `abstainfrom`, `reinstate`, `ignore` and
+  `remember`, the directives `#if`, `#elif`, `#else`, `#endif`, `#define`, `#undef`, `#error` and `#warning` (with
+  the instruction set, the era, `SIGMA_3` and a project's own `define:` lines as symbols), and pointers: `&`, `*`,
+  `->`, `p[i]`, the arithmetic and comparisons of pointers, `sizeof` and the type `byte`, with raw memory taken and
+  given back by `Memory.Alloc`, `AllocZeroed`, `Resize`, `Free`, `Copy`, `Fill` and `Compare`, which Sigma writes
+  with C's names (`malloc`, `calloc`, `realloc`, `free`, `memcpy`, `memset`, `memcmp`). Every block knows its size:
+  a read outside a live one stops a Sigma program with its system's own words, such as Segmentation fault (core
+  dumped) on Linux. Sigma# alone gains, in `unsafe` methods and blocks, the pointers and `stackalloc`; `sealed`,
+  static classes, `params`, local functions and `nameof`; tuples and their taking apart; extension methods; operators
+  and indexers on a program's own types; and exceptions: `try`, `catch`, `finally` and `throw`, thirteen exception types
+  from `Exception` to `AccessViolationException`, each with its message, file, line and trace, the halts of the
+  language thrown as them, and `finally` run when a program is stopped by `sigma stop`, the Task Manager or `kill`. A
+  build held to version 2 refuses all of it where it is written, a program written for version 2 compiles to the very
+  listing it always did, and a listing that uses an instruction of version 3 is written in version 4 of the format.
+  The Book of Sigma has a section on version 3, and its pages of errors and stops have every new code.
+- The debugger: `sgsc --debug` and Virtual Studio's Debug configuration build a program with the lines a
+  debugger reads, and define `DEBUG` for `#if`. Virtual Studio and Virtual Studio Code debug it with breakpoints set
+  in the margin or with F9, Continue, Step Over, Step Into and Step Out on F5, F10, F11 and Shift+F11, the variables,
+  watches and calls of the stopped program, and what it prints in the Output and the Debug Console, where it also
+  reads its input. Virtual Studio's Diagnostic Tools show the credits it has spent, split between its calls and the
+  steps, and the status bar of both turns orange while it is debugged. `sgdb`, which comes with `sgsc`, does the same
+  at the terminal with gdb's commands, from `break`, `run`, `next`, `step` and `finish` to `print`, `backtrace`,
+  `info locals` and `info credits`. Each step spends what running spends, a breakpoint on a line without code stops at
+  the next line that has some, and a program started by a debugger belongs to it: it ends when debugging stops and is
+  not saved with the world.
+- Programs that hear the network: `Operations.OnSettled` calls a handler with each Operation of the network
+  that settles, done or not, or once with the one whose id it is given, and `Pull`, `Push` and `Craft` answer with
+  that id in `AskResult.Id`, so a program can ask for a craft and hear when it is done. `Network.OnEvent` calls a
+  handler with each entry written to the network's event log, a `NetworkEvent` with its level, its machine, its text
+  and its tick. Both come with version 3 of Sigma#, cost nothing to listen and are kept when the world is saved.
+- The Sigma reference, the last chapter of the Guide to Operations: a page for each namespace of the
+  library with every call, what it gives, what it costs and the version it came in, written from the library itself.
+  `info sigma` and the Help of a desktop open it, and the Book of Sigma has a page on debugging.
+- Updates on every desktop: Settings > Programs marks each program the Mirror has a newer version of,
+  with "update available" and the two versions under its name and an Update button that installs it as the package
+  manager's upgrade does, and says at the top how many updates there are; the Unix desktops light the row. Each
+  package manager lists them with its own command and installs nothing while it does: `apt list --upgradable`,
+  `dnf check-update`, `pacman -Qu`, `emerge -pvuD @world`, `pkg version -vRL=`, `pkg_add -un` and `keg outdated`.
+  A package a player publishes again under its name is an update too, which every upgrade, the Update Manager and
+  Settings install from the Mirror's copy, and Settings lists the packages of players with the other programs.
+- Abandoned buildings: twenty kinds lie across the Overworld, each of one era, the Vintage near the
+  world's spawn and the Advanced far away: a house with an old computer in its attic, an electronic waste dump, an
+  overturned delivery van, a computer shop, a LAN house, a school computer room, a public library, a radio and
+  television station, a telephone exchange, a university lab, a bank with a Mainframe in its vault, a Midsoft office,
+  a software house office, a startup building, a game studio, a hacker's den in a basement, an electronics factory
+  with six of the chain's machines, a crypto mining farm, a datacenter and a supercomputing centre. About one in five
+  still works, its machines whole, their systems installed and set to come up as soon as they have energy; the rest
+  are ruins, their computers open with half their parts in their seats. Their chests draw 4 to 8 things from their
+  building's and era's table, the main one always with a way to a graphical system, and their frames show boxed
+  programs.
+- The hardware box: a carton found in the abandoned buildings, printed with its era's machine, a
+  computer's parts or a graphics card; it opens once and stays open.
+- The Programmer and the IT Technician: two villagers who trade in computers, at the Programmer's Desk and
+  the Repair Bench, made at the Crafting Table. A villager's level is the era of what it sells; the Programmer sells
+  systems and programs and buys paper, books and blank media, the IT Technician sells parts (boards with their
+  firmware), network cables in eights and monitors, and buys copper, tin and the parts of older eras. Every kind of
+  village may have a computer shop with both job sites and a Vintage demo computer running MC-DOS, and the recipe
+  viewer shows on each installer who sells it and where it is found.
+- A server sets the abandoned buildings in `jscomputers-server.toml`: the share that still work
+  (`survival.working_ruin_chance`), the distances where each era begins (`survival.era_distances`) and, for each
+  building, whether it is laid, how far apart and of which eras (`structures.<building>`); and whether the villagers
+  take their job sites and the villages have the shop (`villagers`).
+- A server can switch the mod's own chain off with `survival.own_chain` in `jscomputers-server.toml`: off,
+  the recipes of the chain's machines do not load and the chain's veins are not laid in the chunks made afterwards, so
+  the parts are made by J's Industrial's chain where it is installed, or found and bought only.
+- A Server Router for each era from the Legacy on: each takes the data cables of its era and the earlier
+  ones, wears the bank of ports of its era's backbone, and manages racks across all its sections by its era, 4 for the
+  Legacy's, 8 for the Transition's, 16 for the Standard's and 32 for the Advanced's. Its window shows its era in the
+  corner and its racks against that budget.
+- The Network Anchor Card, one for each era's slot: while its computer runs, it keeps the chunks round it
+  loaded through J's Core's chunk loading, under the name of whoever works the computer and within their quota: the
+  computer's own chunk in the Vintage (5 W) and the Legacy (8 W), the 3 by 3 round it in the Transition (10 W) and the
+  Standard (12 W), the 5 by 5 in the Advanced (15 W). A server in a rack takes one too, and the rack keeps the chunks
+  round it. A full quota leaves out the farthest chunks and the network's log says so; the card's tooltip shows the
+  area it keeps, how much of their quota its reader keeps already, and its draw. It is drawn in its slot inside the
+  computer and on the assembly screen.
+- A datacenter section's diagnostics: the Cluster Manager's section gains a Diagnostics tab with the last
+  minute's latency (from a request entering the router to its server's answer) against the section's base, its
+  throughput against the most it can move, and how many alerts stand; the last hour, minute by minute, the latency and
+  the throughput each on its own scale; and the alerts standing and since when: a server's disks over 90% full (WARN)
+  or 98% (ERROR), a rack over its thermal budget, the router at its rack budget, and the latency over twice the base
+  while it lasts. Each alert goes into the network's event log as it is raised, and the router keeps the hour across
+  restarts.
+- A network conflict costs: what the discarded Operations were carrying is lost, and the log says what.
+  The network splitting under an Operation (a cable pulled between the Mainframe and a server it was reading or
+  writing) loses what it was carrying too. The server's `[item_loss]` settings gain `network_split`,
+  `network_conflict` and `corruption`, all on by default; with one off, that situation gives everything back.
+- Other mods' machines do the network's work: `RUN` asks a machine of the network for a kind of Operation
+  its mod registered, `RUN mymod:accel_run ON 'Cyclotron-3fa2c1' WITH beam = 'proton', energy = 20 PRIORITY HIGH`,
+  from a prompt, the studio, a job (so a job can answer a world event on another mod's machine) or a program. `ON`
+  names the machine by the name a player gave it, by its block's name and short id, or by where it stands; without
+  it, the able machine with the fewest such requests in flight takes it. `WITH` gives the fields the kind reads, by
+  name, and a field it has not or a value it cannot read is refused, naming the field. The request waits for a queue
+  by its priority, goes to the machine and lets the queue go, so a machine's long work holds none of the Mainframe's
+  queues; it stays in the Processes tab, where calling it off stops the machine, and goes into the log under `RUN`,
+  with its kind, the machine and what was asked, once the machine says it is done. A machine that leaves the network
+  first fails it, saying so.
+- Cards made for their machine: a kind of card says which machines it goes in
+  (`ExpansionCardKind.onlyIn`), and every computer's slots keep its cards out but those, saying which machine the card
+  is made for; the cluster cards now go in the Cluster Management Computer alone. A card that reads machines gives its
+  computer ports on the industrial control cable (`IExpansionCardSpec.controlPorts`), and the computer keeps its links
+  on it by itself. A small computer another mod brings can be drawn from that mod's own files (`modelsOf`), on the
+  cases J's Computers ships.
+- A request to a machine that will not take it: without `ON`, a request goes to a machine that takes it (a
+  controller that reads the machine named), and one that names a machine that will not take it is refused with the
+  machine's reason.
+- A machine of the network that waits on items for an Operation it was given is brought them: once a
+  second the Mainframe sends it the first item it needs that the network stores, an export the log shows, and has the
+  ones the network lacks and can make crafted, so a machine laying a plan gets its blocks from the network's disks and
+  its autocrafting.
+- Kept conversations: whoever is at the server that runs the Messenger Service deletes the conversations
+  it keeps, from the Kept conversations button its Messenger shows there or with `msgsvc` at its prompt (`list`,
+  `delete N`, `delete --all`, `status`). A deleted conversation leaves every Messenger at once, without a word.
+- The Data Compressor, a service of a server bay (Vaultis, Standard): its drives hold a fifth more items,
+  and every read from the bay waits two ticks longer; worth it on a hard disk, a poor trade on NVMe.
+- The Tape Library, a 2U rack unit of every era with ten slots for the tapes of its era and a drive that
+  winds them, and the tapes: the 9-track reel (150 MB), the DLT (40 GB), the LTO-3 (400 GB), the LTO-6 (2.5 TB) and
+  the LTO-9 (18 TB). On a tape an item weighs what it weighs on a disk of the tape's era, so they hold 150, 2,560,
+  1,600, 10,240 and 73,728 items. Its card in the rack lists the tapes, what they hold and what the drive is doing.
+- The book of losses: a network writes down every item that stops existing, with when, how many, how and
+  where: what a dead disk took, what a Defrag gave up on, what a RAID 0 lost with a drive, and what a DROP destroyed.
+- The Backup Service (Vaultis, Legacy), a service on a rack server, and the Backup Console, its window on
+  any desktop, in four tabs: Jobs, Back up, Restore and Tapes. A job backs up the network's items, the files in every
+  computer's home folder, the computers' settings, the network's .craft patterns, the IQL and Sigma# scripts with the
+  Mainframe's saved views, procedures and jobs, and the computers' system images, to a Tape Library or to a file in the
+  Backups folder of another server's drive that weighs what the backup weighs. It runs by hand or at an hour, every
+  day or one day of the week, as an Automation Engine job. A restore gives items back through the book of losses, the
+  lesser of what the backup holds and what was lost since, each loss once: what was taken out, exported or crafted
+  never comes back, and a backup undoes a DROP. Files, settings, patterns and scripts are written back, and a system
+  image put back fixes a corrupted system. A tape winds to the end before it writes and to the backup before it reads.
+- The network's language: `BACKUP <job>` runs one of the Backup Service's jobs now, and a WHEN reads the
+  world's clock, `clock = '02:00'`, and the day of the week, `weekday = 'Sunday'`.
+- The Media Player, which comes with every desktop under its own name there: Media Player on Frames 95 and
+  11, Frames Media Player on XP, 7 and 10, Dragon Player on KDE Plasma, Videos on GNOME, Celluloid on Cinnamon, Audio on
+  CDE and the QuinceTime Player on Quince's systems, each looking like the player it is named after. It plays the
+  computer's songs through the computer's own player, the one Soundfoundry plays through, and image sequences: a
+  folder of pictures from Paint or a camera, shown in the order of their names at 12 a second, from 1 to 20 in its
+  options. CDE's Audio shows the picture where it draws a recording's wave. With no sound card it plays no recording,
+  and says so.
+- In Files, a folder's menu has Play and Add to the Media Player's list, and a song or a picture opens in
+  the Media Player from Open with.
+- Touch monitors: the Touch Monitor (Standard) and the Advanced Touch Monitor, flat panels with their glass
+  flush to the bezel and a touch mark on the chin, used where they stand. With the crosshair on the glass a right click
+  taps, holding and moving drags, and holding still a second is the right button; the first touch puts the computer's
+  screen on the glass, and the touches after it reach it there. A touch on a field, a document or a prompt brings up a
+  typing line where the chat's is, which types into the screen as the keyboard would, Enter sending Enter and Escape
+  putting it away, while the mouse still aims and the right button still touches; Frames 10 and Frames 11 also put up
+  their touch keyboard on the glass, docked along the desktop's foot and floating in its middle. Touch monitors of one
+  kind join into one big touch screen. Sneaking uses the block, and a click on the bezel sits down at it as before.
+- Scanners, a flatbed for each era on the peripheral cable: the Pakard ScanJot, the Epsilon Perfecta 1240U,
+  the Pakard ScanJot G4050, the Epsilon Perfecta V600 and the Epsilon Perfecta V39, at 8, 4, 2, 1 and 0.5 seconds a
+  page. Their lid opens while they read what lies on the glass, and the item stays: a written book or a book and quill
+  becomes a .book, an enchanted book a .ench, a map a .map, and a Printed Paper sheet a .txt or a .pix, in the scans
+  folder of the system at the cable's other end. The .book and the .ench open in the Editor and the .map in Paint, each
+  with its icon in every desktop's look; a .ench and a .map are sealed to the world that scanned them.
+- A printer copies a scanned map onto an empty map in its tray, from the Print dialog, `PRINT` or `lp`.
+- The Large Scale Printer, a Legacy machine 4 wide, 3 tall and 3 deep of the Paper Feeder, the Print Unit,
+  the Inking Unit and the Perfect Binder, the one machine that prints books: 3 paper and 2 seconds a book, paper by
+  hand, a bus or a hopper, energy through its back. A peripheral cable to its port lists it in the systems' Print
+  dialog for .book and .ench files, and the help prints the systems' and languages' own books on it (Frames 95's
+  Print, CDE's File > Print, Ctrl+P). Its books go into the network or a chest beside it, by a switch; a written book
+  comes out as a copy, a book and quill as a book and quill, and an enchanted book with every enchantment at its level.
+  The server setting `printing.enchanted_books` turns the printing of enchanted books off, and it then refuses them
+  saying why.
+- The Vinyl RW Drive, one for each era, and the Blank Vinyl Record. Soundfoundry records any music disc a
+  jukebox plays into Music/Vinyl, in the song's own time, while the drive plays it aloud, and cuts a recording of a disc
+  onto a blank vinyl, the cut being the original disc itself; its VNL button on the Legacy and Transition looks and its
+  Vinyl page on the Standard and the Advanced drive it.
+- Easy Disc Creator, by Roxa, a program on a CD for the Frames systems from Frames 95 on: it copies a
+  floppy, a CD, a DVD, a Blu-ray disc, a USB stick or a vinyl onto a blank of the same format or a larger one, at the
+  medium's write speed, reading the source first and asking for the blank when there is one drive. Install discs copy
+  like any other; the disks of the network's storage and the .dat files never do.
+- The Extended CD Drive, a duplicator tower two blocks tall with one reading tray and seven writing trays,
+  working on its own through its screen: the Legacy's for CDs, the Transition's for DVDs and CDs, the Advanced's for
+  Blu-ray discs, DVDs and CDs.
+- USB sticks by model: the Vaultis Pocket 8G and 16G (USB 2.0) and 32G (USB 3.0) of the Standard, made at
+  the Standard bench, and the 64G (USB-C) of the Advanced, made at the Advanced bench. The USB Flash Drive of before is
+  the 32G, and every stick has a flat icon of its own in a slot; in a USB port, in the hand and on the ground each is
+  drawn in three dimensions, its body and its plug in its own colours, the 64G's a slimmer USB-C.
+- Power in the system monitors: the Task Manager's Power tab on Frames XP and 7 and its Power page on
+  Frames 10 and 11, and the System Monitor's Power and Temperature, show what a machine's parts draw against its
+  supply, what the line gives in watts and FE a tick, its processor's temperature and its surroundings', each with its
+  history over the last game hour, day or 7 days, and the energy it took from the line today. A machine takes a
+  reading a second and keeps a week of them.
+- The Network Manager's longer statistics: the Stats tab covers the last game hour, day or 7 days, with
+  the day's peak and the time it came, and a graph of the orchestration capacity used over the last 2 game hours; the
+  Log's Operations view gives each Operation's time, id and who asked for it, and filters them by kind (CRAFT makes it
+  the history of the crafts), by who asked and by period; Devices gives each machine's uptime in game days and hours.
+- The Craft Planner's Print puts the plan on the computer's printer as a shopping list, the missing
+  ingredients on grey bands; its pill says how many ingredients are missing and which, and Craft stays grey until the
+  network holds them all.
+- Teracoin, the world's cryptocurrency: one chain of blocks for the whole server, saved with the world, a
+  block about every 10 minutes, its difficulty following the miners every 10 blocks over a floor that grows with the
+  world's days, 50 TRC a block halving every 2,100 blocks, and one block in twenty bringing a rare item into the network
+  storage of the machine that found it. Its numbers are in the `[teracoin]` section of `jscomputers-server.toml`, and
+  an operator restarts the halving with `/jstech crypto halving reset`.
+- Blockwright, the house of the Teracoin software, and its four programs from the Transition on: the
+  Crypto Wallet, whose wallets are files on the computer's disk (Overview, Send, Receive with the address as a square
+  of blocks, Transactions, Print and Wallets), the Blockwright miner at every prompt (`miner`, in the foreground or in
+  the background, alone or for a pool), the Mining Pool, a service on a rack server that shares each block's reward by
+  the work its miners gave less its owner's fee, with its card on the rack's window, and the Mining Panel, which shows
+  a network's pools, their miners and blocks, and their settings at the pool's own server. A portable carries a wallet
+  of its own in its Wallet app: its balance whole on its card however many coins it holds, the warning before one is
+  made on as many lines as it takes, and its newest moves, which the wheel scrolls.
+- The Mining Computer, a mining rig of each era from the Transition: an open frame with its mining board,
+  processor, memory, one supply, one disk and up to 4, 6 or 8 graphics cards on risers. The risers go in at its
+  assembly window; the cards are seated on them in the world, the rig switched off, and come out sneaking with an empty
+  hand. It runs a system and the miner, reached by ssh, and mines at start when told to. The MF Mining Boards, the
+  Mining Risers and the PCIe x1 Slot come with it, and the crypto mining farm's rigs are Mining Computers now, whole
+  in a working farm and missing a third of their cards in a ruin.
+- The ASICs, Blockwright's Forge S1 of the Standard (1,000,000 H/s at 1,400 W) and Forge A2 of the
+  Advanced (10,000,000 H/s at 3,200 W): blocks made only to mine, their fans turning, their window setting the payout
+  address and the pool.
+- The 3D printers, the Prosa i3 MK3 of the Standard and the Rattan Lab X1 of the Advanced, which turn TRC
+  into items: each prints the real item a row at a time, the Prosa sliding it into its tray and the Rattan's belt
+  carrying it into its floor, paid item by item from the wallet that sent the job, the TRC paid leaving the world. Their
+  window shows the item at work, the queue and the output. The Crypto Wallet's Print tab chooses the printer and the
+  copies from the server's price list, and its Auto print prints one item by itself whenever the balance passes what
+  the wallet keeps by its price.
+- Create, from 6.0.11 on the 6.0 line: a computer rides a contraption running, as if it were not carried,
+  on a bearing, a piston, a minecart or a train: its system, programs and open windows go on, it is used aboard as on
+  the ground, a monitor aboard shows its screen as it moves, and a whole network aboard works through its own cables
+  and power; a computer copying files or installing a system is a block Create may not move. The Mainframe, the Server
+  Rack, the Mining Computer and the WAN Gateway ride whole, each of their blocks holding on to the others, and come
+  down working, each part still bound to the machine however the contraption turned it. Wi-Fi reaches from where a
+  contraption is, or a ship of Create Aeronautics flies, so a train or a ship talks to the ground as it passes; a
+  computer aboard a ship keeps running in flight. With J's Industrial too, the industrial control cable reads Create's
+  turning blocks into the `create_kinetics` table (speed, stress, capacity, overstressed, and a Rotation Speed Controller's
+  target speed), and `UPDATE create_kinetics SET target_speed = ...` sets the Rotation Speed Controllers its WHERE
+  keeps. On another version of Create this work stays off, with a warning in the log.
+- Blocks for Create, each shown and made only with Create, from the Vintage era on. The Rotational
+  Interface, a computer's peripheral with a shaft out of its face, drives its kinetic network at a speed from -256 to
+  256 RPM and the capacity it is set to, or reads it; its steel panel has a tachometer, the gearbox turning, the stress
+  meter, the DRIVE/READ rocker, the speed's knob and the capacity's thumbwheels. The Rotational Scanner, in line on a
+  kinetic network, reads every block of it onto a scope and every machine of it into the `create_machines` table. The
+  Station Monitor stands against a train station: its departure board shows the next trains, the one at the platform
+  stands there with its schedule as Create's cards, its levers hold a train or send it on, and Edit opens the schedule
+  in Create's editor; the `create_trains` and `create_schedule` tables read and change the same. The Portable
+  Computational Interface docks as Create's Portable Storage Interface does, its connector meeting another's across up
+  to two blocks: docked, the data cables at their backs join their networks in a federation, and peripheral cables
+  reach across. The Logistics Uplink, with a Create Packager and a Stock Link against its item face, makes the network's
+  storage stock of Create's logistics network: Create's Stock Keepers order from it, the network orders from Create
+  (`create_stock`), and a craft orders from Create what it lacks, unless told not to; its window shows the way it is
+  joined, what Create may see, how many of each it keeps, Create's stock with an order, and its moves.
+- IQL and Sigma for the blocks for Create: `SET ROTATION 'name' DRIVE rpm [capacity]` or `READ`,
+  `UPDATE create_trains SET held = yes|no` or `at_platform = no`, `UPDATE create_schedule SET what = 'station'`,
+  `ORDER n 'item' FROM CREATE [VIA 'uplink']` and `SET UPLINK 'name' KEEP n`, `ORDERS TAKE|REFUSE` or
+  `CRAFTS ON|OFF`; in Sigma, `rotation("name")`, `scanner("name")`, `train("name")` and `uplink("name")`, each found
+  by its name among the devices of the machine's network.
+- A long-distance line through two docked Portable Computational Interfaces: cables laid from WAN Gateway
+  Computers' ports to the two interfaces' backs are one line while they stay docked, its length the two runs'
+  together, so the gateways link as over any line, under their ports' BorderLink settings. A train that carries a
+  gateway federates its network with the station's while it stands at the platform, and parts as it leaves.
+- Sending what a network keeps to a network it is federated with, from IQL and Sigma: `MOVE ALL TO NETWORK
+  'name'` sends everything, `MOVE ALL item TO NETWORK 'name'` all of one item and `MOVE n item TO NETWORK 'name'` that
+  many, the network named by the name its players gave it or by its id, with a `PRIORITY` if wanted; in Sigma,
+  `Network.SendTo(network, item, amount)` and `Network.SendAllTo(network)`. Each item goes as an Operation of its own
+  that takes its items out of storage only as it starts across, never what a craft holds, and puts back what the far
+  network had no room for.
+- Create's logistics sees the federation: through a Logistics Uplink, Create sees what each network
+  federated with the uplink's lets it see, and a Packager takes from them what each lets it take, as their BorderLink
+  ports say. What it takes of a federated network crosses the line at once, an Operation of the line in both
+  networks' logs; it takes from the uplink's own network first, then from the federated ones in its ports' order.
+- AE2 and Refined Storage make what only they make: an order of something neither the network nor one it
+  is federated with makes, in IQL or Sigma, is made on the AE2 or Refined Storage network joined to it and brought
+  into its storage, an Operation of its own in the log that waits on the other mod's job. A Refined Storage task
+  whose result has no room on Refined Storage's own disks for half a minute is stopped, and the order fails saying
+  so, rather than wait for ever.
+- AE2 and Refined Storage: the ME Computational Interface and the Refined Computational Interface, shown
+  and made only with their mod, join that mod's network at their face to ours at their data port behind. Each network
+  sees the other's storage as its own, takes from it and stores in it, and has made what the other makes: AE2 and
+  Refined Storage ask our network for its crafts as for their own, and an order of ours that falls short asks theirs.
+  In AE2 the interface takes a channel. Items and fluids cross, and so do Mekanism's chemicals, its gases among
+  them, with Applied Mekanistics for AE2 or Refined Storage's Mekanism integration.
+- The blocks for Create, AE2 and Refined Storage are made at the Vintage Electronics Workbench, each of
+  the part of its mod it works with, an etched board and a controller chip: the Rotational Interface of an Andesite
+  Casing, a Shaft and an electric motor; the Rotational Scanner of a Shaft, a Stressometer and a PVC sheet; the Station
+  Monitor of a Train Casing, a Display Link and a glass lens; the Portable Computational Interface of an Andesite
+  Casing, an electric motor and two copper wires; the Logistics Uplink of a Stock Link and a steel plate; and the ME
+  and Refined Computational Interfaces of their mod's own interface and a steel plate. Each recipe loads only with its
+  mod.
+- Partitions and file systems: a disk holds a partition table, the Master Boot Record from the Vintage to
+  the Transition (four partitions, the first 2 TB) or the GUID Partition Table from the Standard, and each partition
+  its own file system: FAT12, FAT16, FAT32, NTFS, exFAT, ext2, ext3, ext4, XFS, btrfs, UFS or ZFS, each from its era,
+  read by its systems and resized by its rules (an ext4 partition in use only grows). Every partition holding a file
+  system is a volume of its own, with its drive letter, its name on Linux and its place in the network's storage.
+- The disk tools: Disk Management on Frames XP to 11 (it cannot resize on XP), the KDE Partition Manager
+  with its pending operations, GNOME's Disks, diskpart, MC-DOS's FDISK, UNIX's fdisk, Linux's `fdisk -l`, `lsblk`
+  and one `mkfs` for each file system, FreeBSD's `gpart show`, and OpenBSD's `fdisk` and `disklabel -h`. None deletes
+  or formats the partition the system runs from or a swap it swaps to, a disk changes between MBR and GPT only when
+  empty, and a new table erases the disk. On the classic Quince systems, the Special menu's Erase Disk lists the
+  volumes the system reads and asks before it erases the one picked, the startup disk listed and never chosen, and
+  Set Startup lists the volumes with a system on them, the machine starting from the one picked the next time.
+- The installers' partition step, as each real one: Frames XP's text-mode list and its format choice,
+  the table of Frames 7 to 11 with New, Delete, Format and Extend, Install alongside on Ubuntu and Linux Mint with its
+  divider, Debian's and Fedora's partitions under each disk, and FreeBSD's Auto (ZFS), with a mirror on a second disk,
+  and Auto (UFS); MC-DOS, UNIX System V and Frames 95 take their disk. Under UEFI an installer makes the 512 MB EFI
+  partition first, and on Linux, the BSDs and UNIX a swap partition as big as the memory.
+- Two systems on one disk: GRUB lists every other system and the Frames Boot Manager, the Midsoft Boot
+  Manager each Frames with its partition, and the F12 boot menu every system on every partition; on the Vintage the
+  disk starts its active partition, set with FDISK or UNIX's fdisk.
+- Snapshots on btrfs and ZFS: `btrfs subvolume snapshot`, `list`, `set-default` (the next start mounts
+  the snapshot) and `delete`, `btrfs filesystem du -s`, and `zfs snapshot`, `list -t snapshot`, `rollback` (at once,
+  past later snapshots only with `-r`) and `destroy`. A snapshot keeps the items and the files, weighs what changed
+  since it was taken, and is saved with the world.
+- ZFS mirrors: a pool on two disks repairs a damaged part from the other as it is read, the items when
+  the network takes them and the system's files when the machine starts, and all of it with `zpool scrub`;
+  `zpool status` shows the pool, its disks, the repairs and the last scrub, and a pool missing its second disk is
+  degraded and repairs nothing.
+- Swap and the page file: a computer promises its memory and its swap together, and the part of a program
+  in the swap runs at a quarter of its speed on a hard disk, 60% on an SSD and 90% on NVMe. Frames' page file is one
+  and a half times the memory on 95 and XP and the same from 7, weighing on the system's disk; the other systems swap
+  to a partition. The Task Manager shows it (PF Usage and Commit on XP, the Memory page on 10 and 11), the System
+  Monitor has a swap line, and Linux has `free`, `swapon --show` and `top`, FreeBSD `swapinfo` and
+  `sysctl vm.swap_total`.
+- The guide's Disks and partitions section (partitions and file systems, the disk tools, two systems on
+  one disk, snapshots, ZFS mirrors, swap), and the books' pages on FDISK and diskpart and on the disks, the swap and
+  the snapshots at the Unix prompts.
+- 50 new advancements, 119 in all, in two new tabs and the four of before. Fab, on white concrete, follows
+  the chain from the Vintage Electronics Workbench through the Siemens Reactor, the Crystal Puller, the Wafer Saw, a
+  mask, the Lithography Stations of every era and the Packaging Line to a computer built by the Prebuilder and
+  flashed by the Preinstaller. Teracoin, on gold, has the first wallet, a block found, a pool, a rig's risers filled,
+  an ASIC, a gift to another player's wallet, 1,000 TRC held for seven days, a 3D print and the halving. Hardware
+  gains the Transition and Advanced builds, a burnt supply, a thermal trip, a UPS, thermal paste, Advanced fans, a
+  redundant supply losing a unit, a Quince machine and a printed book; Operating Systems gains Quince System and OS X,
+  OpenBSD, Linux Mint, a portable unlocked, a disk checked after a sudden shutdown, a system installed from a
+  building's chest (only the installer found there counts, not a copy), a Programmer's trade and an installer copied;
+  Networks & Operations gains an access point, a portable's request, a photo sent, a vein found, a Messenger message
+  and a network boot; and Sigma a breakpoint. The hidden ones show only once earned, and the guide's achievement
+  pages list every one.
+- Sigma# 3 reads the machine it runs on, in `System.Machine`: `Power` (the draw from the line, the
+  supply and how worn it is, the UPS and its charge), `Thermal` (the temperature, the heat made and the thermal
+  budget, the clock left, throttling, the last thermal trip), `Wireless` (the access point joined, the card's
+  standard, the link's speed and the signal where the machine stands), `DiskHealth` (each drive's death, damage, bad
+  sectors, corrupted items and last Defrag), `Settings` (a program's own settings, kept the way its system keeps them:
+  Frames' registry, an INI file on MC-DOS, `~/.config` or `/etc` on a Unix, the Library's Preferences on Quince OS X),
+  `Sensors` (what a J's Core sensor in front of a linked Redstone Interface reads) and `Signals` (a J's Core radio in
+  front of an interface, sending through a transmitter, and every frequency heard where the machine stands). A server
+  in a rack reads its own supply and the rack's UPS and heat. The Book of Sigma gains a section on them.
+- Sigma# 3 gains tools for text, files and data: `System.Text` (`StringBuilder`, `Regex` priced by the
+  text it reads and stopped when a pattern would read it hundreds of times over, `Json` read into a tree with
+  indexers, `Csv`, `Hash` SHA-256 and CRC-32, `Base64`), `Path` and `Directory`, a file's size and the tick it last
+  changed, `File.Watch` to be told when a file changes, `Queue`, `Stack` and `Set`, `List.Find` and `List.Sort` with
+  a function, and `Calendar` and `Stopwatch`. The Book of Sigma gains a section on them.
+- Sigma# 3 reaches past its machine: `EventLog.Write` puts an entry in the network's event log, which
+  `Network.OnEvent` hears; `Channel` sends copies of values up to 32 KB between programs on different computers, over
+  the network, the federation and Wi-Fi, a tick for each hop, and the channels a program hears are kept when the
+  world is saved. `System.Navigation` flies the J's Core moving structure a computer stands on (go to a place, hold a
+  height, follow a route, dock to another structure's clamp) and reads its altitude, speed, tilt and heading.
+  `System.Teracoin` reads and sends from a wallet file, reads the chain, sets the machine's miner as the `miner`
+  command does, and lists the network's Mining Pools. The Book of Sigma and the library reference gain their pages.
+- The chain's machines are heard as they work: each runs a loop of its own while it works, from real
+  recordings, the Crusher's jaws on the ore, the Grinder's drum, the Induction Furnace's hum, the Electrolytic Cell
+  bubbling over its current's hum, the Rolling Mill, the Wire Drawer, the Coke Oven's fire, the Chemical Reactor's
+  agitator, the Air Separation Unit's compressor, the Siemens Reactor, the Crystal Puller's pump, the Wafer Saw, the
+  Plasma Etcher, the Ion Implanter, the Deposition Chamber, the Packaging Line, the Laminator's press, the Board
+  Etcher's spray, the Ceramic Kiln, the Coil Winder, the Optical Polisher, the Display Line's gantry, the Lithography
+  Stations and the Electronics Assembly Lines of every era, the Preinstaller, the Large Scale Printer, the Cooling
+  Tower's fan and the Chiller's compressor; and the CDU's pumps hum while they move the racks' water. Each has its
+  subtitle, and is heard on the machines channel of the sound mixer.
+- The devices are heard as they work: an ASIC's fans scream while it mines, and a Mining Computer's cards'
+  fans whir while its miner works; a scanner's head sweeps its glass once a page; a UPS's relay clicks as its battery
+  takes the load from the line and as it gives it back, and its alarm beeps while it runs on the battery; an
+  Electronics Workbench is heard putting a part together; a Pattern Encoder's drive turns while its head is on the
+  disc; a Redstone Interface's relay clicks as its output goes on or off; and a portable set down in a Charging Dock
+  clicks into it and the dock beeps. All from real recordings, each with its subtitle.
+- A 3D printer's stepper motors are heard while it prints, and stop while it is paused; and the series'
+  villagers are heard at their work as the game's own are, the programmer typing at the Programmer's Desk and the IT
+  technician's screwdriver at the Repair Bench.
+- The Prebuilder is heard as it is seen at work: its press as the lift brings the empty case up and again
+  as the built computer sinks into the base, a servo as each arm sets off for a part and as it carries it over, and
+  each part clicking into its seat, all on the moments its drawn work reaches.
+- Autocrafting: a machine pattern's input can last several runs, as a Lithography Station's mask lasts
+  every wafer it exposes. In the Pattern Studio, Shift-click an input and set "One lasts this many
+  runs"; the cell shows the runs in its corner, as an output shows its chance. Such an input is kept in the machine:
+  while a job runs, the Crafting Interface puts more in only when the machine holds less than its amount, reading the
+  machine rather than counting what it fed, so one put in by hand is used too. The planner takes one for every few
+  runs it lasts, across the steps of a craft.
+  A pattern file written before keeps every input lasting one run.
+- Network names: a network takes the name its players give it, with Rename... in the Network Manager on
+  its Mainframe or `net name "<name>"` in the Mainframe's shell. The Network Manager heads its window with it, and the
+  Network Interactor's Federated tab, its status card and BorderLink name each network, and the WAN gateway it is
+  federated through, by it.
+- Wi-Fi by name and password: the Network Manager's Wireless tab sets the network's Wi-Fi, which every
+  access point of it carries (its name, a password and whether it asks for it), and lists those access points, with
+  where each stands, its era, its reach, the devices on the network through it and whether it is on. A phone, a PDA
+  or a tablet joins only a Wi-Fi its player picked on its Wi-Fi page, opened from its settings on Frames Pocket, qOS
+  and Droidix alike, giving the password once; from then on it joins it by itself whenever it is in reach, until the
+  password changes. Its settings name the Wi-Fi it is on.
+- Each system's own Wi-Fi picker: a computer with a Wi-Fi card joins only a Wi-Fi picked in its system,
+  as a phone does, and from then on by itself whenever it is in reach. Its network icon opens the picker its real
+  system had: Frames XP's Wireless Network Connection with the key asked twice, Frames 7's list over the tray and its
+  Connect to a Network, Frames 10's dark flyout with its quick tiles and Frames 11's list, both asking the key in the
+  network's row; GNOME 2's nm-applet menu and its dialog, GNOME 3's system menu, Wi-Fi Networks and its dialogs over
+  the dimmed screen, KDE 4's Network Management, Plasma's Networks applet and Cinnamon's network applet; a fan in
+  Quince OS X's menu bar opens its AirPort menu, called Wi-Fi on the flat face and on quinceOS, and Quince OS 9's
+  AirPort, with its Choose network pop-up and its signal meter, is in the Apple menu. Each switches the radio, and a
+  box such as Connect automatically, left unticked, joins for this time only. On a Wi-Fi, the network icon shows the
+  signal in bars. At the prompt: nmcli on Linux from the Transition on; iwlist, iwconfig, wpa_passphrase and
+  wpa_supplicant on the Legacy's Linux, the key written into /etc/wpa_supplicant.conf; ifconfig, wpa_passphrase and
+  service netif on FreeBSD; and netsh wlan on Frames from 7 on, which joins a network the machine keeps a profile of.
+  Frames 95, KDE 2, GNOME 1, CDE, MC-DOS and the Quince System, which had no Wi-Fi of their own, leave a card unused.
+  Quince's all-in-ones, from the qRusset G3 on, carry their era's Wi-Fi on their logic board, as the real ones did, and
+  join a Wi-Fi with no card; their board's tooltip says so.
+- Quince's WAN Gateway Computer, from the Transition on: the gateway in Quince's brushed aluminium, taking
+  Quince's logic board for the Mainframe of its era. And Quince's displays, one for each era from the Legacy on: the
+  tube in clear graphite plastic, the aluminium-framed panel, the black glass to its rim and the hairline bezel. Each
+  is made at its era's bench with a bezel moulded for it.
+- Quince's pointers: the arrow black with its white edge, the I-beam over text that can be typed into and
+  the pointing hand over a link; Quince OS X and quinceOS add the open hand over what can be dragged about and the
+  closed one while it is.
+- Quince OS X and quinceOS move as the real ones did: a window minimised pours into its place in the Dock
+  in the genie, foot first, and back out the same way; a window opens from a little smaller as it comes clear and
+  closes shrinking a little as it fades; a starting program's icon leaps in the Dock until its window is up.
+- The portables move: on qOS an app grows out of its icon over the home, which sinks back a little, and
+  goes back into it; on Droidix a tap ripples where it lands, then the app grows out of its icon; on qOS from 2013 an
+  alert comes in as a banner sliding down from the top for a few seconds, a tap on it opening the alerts. Frames
+  Pocket keeps only its busy wheel, as the real one had.
+- System files: every system's folders hold the files a real one of its kind does (Frames' boot manager,
+  kernel, drivers and registry, Linux's and BSD's kernel, loader, libraries and configuration, MC-DOS's IO.SYS,
+  MCDOS.SYS and COMMAND.COM, Quince's boot.efi, kernel and launchd), and each of them can be deleted, after the
+  warning the system gave. A file deleted takes away what it did: without one the system needs to start, the machine
+  says at its next start which file it wanted, in its system's own words, and does not run; without its shell there
+  is no desktop, without the network driver no network, without the video driver only the basic display, without the
+  sound files no sound, without a drive's driver no drive, without a program's files the program does not open, and
+  without the pointers, the sounds or the wallpaper the plain ones. Installing the system or the program again puts
+  them back.
+
+### Changed
+- Each Frames edition keeps its own disk: Frames 95 puts a person's files in My Documents at the root, its
+  desktop in its system folder and autoexec.bat and config.sys beside them; Frames XP keeps each person under Documents
+  and Settings and what everybody shares under All Users; from Frames 7 on, the people are under Users. A 32 bit
+  edition has one Program Files. Every program, the desktop, the scanner, the music, the pictures, the wallets and the
+  backups follow the tree of the edition installed.
+- Frames 95's My Computer is a window of big icons under its menu bar (File, Edit, View, Help), each name
+  whole on two lines, the Control Panel with its own picture, an empty CD drive shown, and a drive's free space and
+  capacity whole on the status bar. Its Explorer is titled "Exploring - (C:)", has the toolbar of its day (the place
+  box, Up, Cut, Copy, Paste, Undo, Delete, Properties and the four views), a heading over each pane (All Folders,
+  Contents of) and counts objects and the disk's free space; a disk nobody named is called by its letter, (C:).
+- Frames XP's folder toolbar has its standard buttons, flat with a picture beside each name: Back with its
+  caret, Forward, Up, Search, Folders and Views; its address has the caret of the places it can go to and a green Go.
+- Frames 10's File Explorer: flat arrows, the caret of the places gone through lately, the address with the
+  place's picture first and its caret and refresh at the end, the ribbon's help, chevrons in the navigation pane, and
+  "11 items    1 item selected" on its status bar. Frames 10 and 11 list an empty CD drive among the drives.
+- GNOME's Files and Nemo show the path as a row of buttons from Home; GNOME's Files, Nemo and Dolphin have
+  buttons of a picture each (back, forward, Nemo's up, the search, the views, the menu) and draw their grids' pictures
+  at twice the size. Nemo's sidebar bookmarks progs; Dolphin's Information panel tells of the folder while nothing in it
+  is chosen.
+- A qPhone's Settings list the Wi-Fi it is on, its network, its battery, its storage with a bar and what
+  fills it (the photos and the items it keeps), the Messenger's room and the device, each value in a column on the
+  right. A phone names the network it is on by the name it was given, in its settings and in Messenger.
+- The Backup Console's Tapes say what each tape holds: the job, the day and, for a backup spanning tapes,
+  which part; a tape written on that was never labelled says "no label", not "blank".
+- Knot clones a repository into a folder of its name, and refuses a folder that already holds files, as git
+  does.
+- `sigma build --os` writes the boot sector, the kernel and the shell's and the setup's listings into the
+  project's obj folder; installed, the system keeps them at its own root.
+- Virtual Studio: "Same folder for solution and project" puts both in one folder; the Edit menu has Undo,
+  Redo, Cut, Copy, Paste and Select All; Build saves what is open first; a build says where it wrote the program as
+  Frames writes a path; Start runs the program under the debugger with what it prints in the Terminal; a Σ Console App
+  says it starts at int main, and the templates' descriptions end at a whole word. Live checking reads a system's
+  kernel, drivers, file system and init together, as its build links them. Virtual Studio Code's terminal opens in the
+  workspace's folder.
+- Player kernels can tell the boot screen how far they are with `boot_progress(int)`
+  (`Hardware.BootProgress` in Σ#); a new system's kmain reports its steps.
+- `whoami` answers as each system names its user (root on the BSDs, player on Linux, the machine and
+  player on Frames); `lsblk` lists the optical drives as sr devices; `df` sizes a mount by its era; `systemctl` names
+  Fedora's and Arch's cron and SSH services as they do. Frames 95's prompt says "Bad command or file name"; later Frames
+  say a command is not recognized.
+- The installers: the end of a setup says the installation medium can be taken out; Frames 10 asks to
+  "Name your PC"; a graphical setup's partition question has OK and Cancel; the partition table sizes its columns to
+  what they hold and a new partition starts at half the free space.
+- The Task Manager's Performance page gives memory in use and free in megabytes.
+- A machine's case says a Network Anchor Card's full quota with an amber lamp before it.
+- Σ# reaches Create's and ComputerCraft's blocks through `External.Create` and `External.ComputerCraft`,
+  where they were in `System.*`: a program that uses `Rotation`, `Scanner`, `Train`, `Uplink` or the Gateway adds
+  the `using` of its namespace.
+- Saves: what a disk holds is kept by the world under the disk's id, not inside the item, and a machine
+  is sent only what is shown of it; a program's state and a rack server's session are saved apart from the chunk's
+  data, the snapshot held to the program's memory, so a world full of computers no longer grows its chunks past
+  what a chunk may hold.
+- Programs hold the system's memory: from the Transition on, each process takes its share of the
+  machine's memory, so a program that starts copies of itself without end brings the Frames down on a blue page,
+  MEMORY_MANAGEMENT. Ending the system's own process brings them down with CRITICAL_PROCESS_DIED.
+- A Mainframe's crafting dispatch looks its buses' interfaces up once and runs only while crafts are in
+  flight; reading a block from another chunk no longer asks the chunk to load; a formed machine's parts look for
+  their terminal when placed and loaded, not every tick. A world with many networks idles lighter.
+- File Explorer on Frames 10 and 11 opens on Quick access and is titled by the place it is on.
+- The printed page is typed in a monospaced font, and a print's table keeps its first column whole.
+- Copying a disc takes as long as its medium's speed: a floppy slowest, a Blu-ray fastest, a stick at
+  once.
+- The Performance tab shows its facts stacked beside the graph, which keeps a minute with the newest at
+  its right edge, its grid moving with it.
+- A full Chunk Anchor card says how many places it holds and how many it may, in the tower's screen and
+  to whoever watches the console.
+- A computer draws power and heats by how hard it works: with nothing to do its parts draw 30% of their
+  watts, and all of them at full load. How hard it works is the most of what its programs spend of its processors,
+  the share of its Operations' queues a Mainframe gives out (its Subframes working as hard) and the bench work it
+  does for a craft; a server in a rack works by its own programs. The Task Manager's processor load is that load,
+  where it showed a number that drifted on its own, and what a program reads of the machine's draw, what a UPS
+  carries and what a rack sheds follow it. The power supply a build needs still counts every watt of its parts.
+- A Crafting Receiving Bus whose interfaces are idle sends whatever comes out of its machine to the
+  network, as an Import Bus does: an ore put into a crusher by hand comes out crushed and goes to the network. While
+  a job of its interfaces runs it still moves nothing on its own, so the job is credited what it fed for. A fluid or
+  a gas the machine makes, left in the tank at its outlet when a job ended before it came out, goes to the network
+  too, where it stayed, filled the tank and stopped the machine for good; a tank of anything the machine does not
+  make stays, as the machine's own.
+- The Electrolytic Cell gives chlorine and oxygen by outlets of their own, so a cell given no salt no
+  longer fills the chlorine's pipe with oxygen: its service end has the hydrogen's and the chlorine's outlets up top
+  and the oxygen's under the chlorine's, where its power entry was; the power entry moves to its head's end, in the
+  place of its Lined Casing, its stencil above it. A cell built before forms again once a Gas Outlet and the Power
+  Entry stand in their new places.
+- An idle chain machine stands empty and cold: what goes through it shows only while it works (the ore,
+  the melt, the wafers, the boards, the strips, the glass, the wire on its spools, the parts on an assembly line's
+  reels, the brine in a cell's sight tube, the etchant in an etcher's sump), and so does the glow of its work (a
+  furnace's heater and melt, a kiln's lining, a plasma, an implanter's beam, a lithography station's flash). A tool
+  shows while one is in its slot, working or not: a lithography station's mask (the memory chip's or the
+  processor's, as the mask is), an Injection Moulder's mould left between its halves. Status lamps stay lit.
+- The Packaging Line's belt moves: cleats across it and down its front edge ride with the strips, where
+  ribs painted on the belt stood still under them.
+- An old device works on a newer computer, as a real one does: every device's port takes the peripheral
+  cable of every era, so a Floppy Drive joined to a Standard Mainframe with the Mainframe's own cable reads the
+  floppies of the Vintage, and a Standard computer reaches a Vintage monitor, speaker or printer the same way. A
+  computer still takes no cable newer than its own era's. The drives' line on what cable their port takes is gone.
+- Board components: each socket, slot and connector is made of its own plastic body, "Socket Body (LGA
+  1700)" or "Body (DDR5 DIMM Slot)", which the Injection Moulder moulds from the plastic the component took before,
+  in the body's own mould, lent to the job and never used up; the component takes its body where it took the
+  plastic, so no component's lot makes another any more. Each body's mould is cut on a Mould Blank in the moulder by
+  the computer linked to its peripheral port: the Lithography program shows a linked moulder with its plastic, its
+  mould slot and the moulds it cuts, a list each for the sockets, the slots and the connectors, and Cut Mould cuts
+  the one picked in one step, the mould standing where its blank was; on MC-DOS, W cuts it. The recipe viewer has a
+  Mould Cutting page for each mould, and the Guide to Operations a page on cutting one.
+- Case fans: each era's fan is built on its own frame and rotor, "Fan Frame (Vintage)" to "Fan Frame
+  (Advanced)", which the Injection Moulder moulds from the plastic the fan took before, in the frame's own mould; the
+  Lithography program lists the five moulds in a Fans list of their own.
+- Bezels: every server case, Personal Computer, monitor, mainframe and server rack, and the floppy drive,
+  is built with its own bezel, "Bezel (Server Case)", and each MF AquaLoop with its own pump cover, which the
+  Injection Moulder moulds from the plastic the product took before, in the piece's own mould; a mainframe's bezel
+  is moulded of two sheets of its era's plastic and a rack's of one, and the Prebuilder's robot arm takes a cover
+  moulded of a PVC sheet. The Lithography program lists their moulds in a Bezels list.
+- Cable jackets: every cable is made with its own jacket, "Jacket (Cat 5e Cable)", which the Injection
+  Moulder extrudes from the PVC the cable took before, through the cable's own extrusion die, "Extrusion Die (Cat 5e
+  Cable)", cut on a Mould Blank like a mould and lent to the job like one; the Lithography program lists the dies in
+  a Cables list.
+- Board jigs: every motherboard is assembled on its form factor's jig, "Board Jig (ATX)", one each for
+  AT, Baby-AT, ATX, EATX, EEB, MTX and MNG, and each of Quince's logic boards on its own; a jig is cut on a Mould
+  Blank at the Injection Moulder, listed in the Lithography program's Jigs list, and is never used up: a job lends it
+  to the Electronics Assembly Line and takes it back, and at the bench it stays in its tray.
+- Films: a computer's printer prints the Vintage's Layouts and each era's phototool on Blank Film, two
+  of a PVC sheet at the Vintage's bench. The Lithography program shows a printer linked to its computer as it shows a
+  station, with its tray and a Layouts and a Phototools list, and Print Film (W on MC-DOS) prints the film picked; the
+  printer waits for Blank Film in its tray as it waits for paper. A Layout is no longer made at a bench, and each
+  era's etched board is etched through its phototool, which a job lends the Board Etcher and never uses up; the
+  Vintage's phototool is also laid out by hand on a Blank Film at the Vintage's bench, so the first etched board needs
+  no printer. The recipe viewer has a Film Printing page for each film, and the Guide to Operations a page on
+  printing one.
+- Seven small parts each take the material that makes them what they are, so a bigger part's lot never
+  makes one of them: the Vintage stock cooler its clip (a steel rod), the hot-swap drive bay its rails (a steel rod),
+  the copper coil its bobbin (a PVC sheet), the inductor its tinned leads (a tin nugget), the glass lens its
+  aluminium ring (an aluminium sheet), the ceramic package its tinned lead frame (a tin nugget) and the Vaultis Array
+  PCI its read cache (a Legacy memory chip).
+- The Vintage Lithography Station's mercury lamp is made with a Mercury Arc Tube, quartz, a tungsten
+  nugget and 100 mB of mercury sealed at the Display Line, in place of a bucket of mercury.
+- The Board Etcher has a second inlet, below the first, for the phototool its job lends it: with one
+  inlet the laminate and the phototool could not both be in, and no etched board was ever made.
+- No recipe's lot holds another recipe a machine works, counting the earlier eras' recipes a later bench
+  works too, so a lot arriving a part at a time never starts the wrong one. The Mould Blank takes a chromium nugget
+  (tool steel), the Blank Film a silver dust (its emulsion), ultrapure water 50 mB of sulfuric acid (its ion-exchange
+  beds' regenerant), the Vintage stock cooler an aluminium sheet (its fins), the Russet Pro's 2006 heat sink a steel
+  plate (its mounting plate), the Legacy speaker a Legacy etched board (its amplifier), the tape reel an aluminium
+  sheet (its reel), the DLT tape a cobalt dust (its coat), the CD-RW a zinc sulfide dust (its dielectric) and epoxy
+  resin a caustic soda dust; water electrolysis keeps a caustic soda dust in the cell as its electrolyte; and the
+  six EATX boards with two processor sockets are assembled on a jig of their own, the Board Jig (Dual EATX).
+- A Crafting Computer plans with every output a machine pattern always gives, not only its first: a thing
+  a machine makes beside its result, as each class of a chip comes off the Packaging Line beside the plain ones, can be
+  crafted, and what else a run gives counts for the steps after it instead of running the machine again.
+- A Crafting Interface that runs one recipe at a time tells recipes apart by their items' components too:
+  two recipes that differ only in them, as two classes of one chip do, were one recipe to it, so both were fed into
+  one machine, which then ran neither and stopped the craft.
+- A machine step of a craft that waits for what an earlier step is still making is no longer taken for
+  a stopped machine: a long chain's last step starts with its first inputs and waited for the rest longer than its
+  machine may stand still, so a craft of memory modules or drives ended partial with most of its parts still coming.
+- The Network Interactor's storage gauge counts what the network holds as it counts its room: it counted
+  a liquid's or a gas's millibuckets as items, so a network holding a few tanks read as full, its gauge red and its
+  card holding more items than it had room for.
+- JEI shows the recipes and uses of a stack in the Network Interactor's grid, on every tab with one, as it
+  does over a slot: the grid is drawn by the desktop, so its stacks were never seen as ingredients.
+- Crafting Computers on one crafting cable agree about which interfaces each drives: each counted the
+  cable's interfaces from its own side and drove its share in that order, so one interface could be driven by two
+  computers and another by none. A Repeater on a crafting cable now carries it on, as it carries the data lines: the
+  interfaces beyond it are on the same network instead of the cable ending at it.
+- A window on a computer's desktop stays inside the desktop: one opened on a larger desktop, or one the
+  desktop shrank under with the game's window, shrinks to fit, never below its program's smallest, and moves in. The
+  Crafting Manager's buttons and the ends of its lists lay under the taskbar in a small game window, so its lists
+  seemed to stop before their end.
+- The Crafting Manager loads a machine recipe into a second interface the player names, so a second
+  machine works it too: a recipe the computer kept anywhere was refused as "Already loaded". Into the interface that
+  holds it, or into the first place with room, a recipe kept is still left as it is.
+- Files copies and moves a folder onto another drive, a disc or a floppy, with every file and folder in
+  it: pasting one there did nothing and said nothing. A move takes the folder away only once all of it is across.
+  Shift+click selects the run from the row clicked last, Ctrl+click adds a row or takes it out, and a copy or a cut
+  after Ctrl+A takes everything selected instead of nothing.
+- The Crafting Manager reads recipe files from the computer's own disk as well as from a disc: "From"
+  chooses the disk among the computer's own and the medium in each linked drive, named with the drive letters the
+  file explorer gives them. A double click opens a folder, `..` goes back up, and the Manager remembers the last
+  folder of each disk. Files are picked as the file explorer picks them: a click takes one, Shift+click the run from
+  the one clicked last, Ctrl+click adds or drops one, and Ctrl+A takes them all. Load all takes the folder shown, and
+  Download writes into it. A click on a file used to add it to the picked ones or take it out.
+- A liquid or a gas a machine recipe makes can be ordered: the Network Interactor's crafts, the
+  terminal's, a portable's network app and the Craft Planner list it with its own icon, and order it in millibuckets,
+  a bucket to begin with and by tenths and whole buckets. A machine recipe whose result was a liquid was left out of
+  every list, so mercury or phenol could only come as part of something else. A prompt finds a liquid or a gas by its
+  name as it finds an item: `iql CRAFT 1000 jscore:mercury`, and a key's own id such as `gas|jscore:chlorine`; it
+  answered that no item was called that. The Craft Planner no longer cuts the player off for a recipe that takes a
+  liquid somewhere in its tree: the liquid's line of the tree could not be sent.
+- An order or a job that takes from the network leaves what a craft holds reserved: a second order took
+  the solder a first one had reserved, and the first one's step stood waiting for what was gone. An order counting on
+  stock another craft reserved plans to make its own instead.
+- An order of a machine's own result is shared among the machines that hold its recipe, as a craft's
+  step is: of sixteen wafers two Deposition Chambers each take eight, where the whole order went to one and the
+  other stood idle.
+- The Electrolytic Cell's BRINE is on a plate on its brine tank, where it read as the name of the item
+  inlet under it. An empty item inlet of a machine's screen says what it takes: the items of the machine's recipes,
+  and on the cell how its brine is made from the salt and the water; that Ctrl and a click lock it is said under them.
+- A bucket used on a machine's liquid inlet empties into it and comes back empty, and an empty one used on
+  a liquid outlet fills from it; a bucket used on any liquid or gas entry of a machine never pours into the world. A
+  full bucket on a Liquid Inlet poured its water out beside the machine.
+- A bucket of a liquid left-clicked onto the Network Interactor's grid hands over its liquid and comes
+  back empty, as a right click does: a left click stored the bucket itself, with its liquid in it, as an item.
+- A machine's port bound to one product wears a pipe marking on its faces out of the machine, as plants
+  mark their pipes: a band in the colour the product's cylinder shoulder wears, its formula and an arrow the way it
+  flows. A Crafting Input Router feeding such a port says what the port takes, and when its filter sends something
+  else, what it sends, where it said the port took nothing.
+- A Crafting Interface set against its machine no longer lists its inputs as having no router on its
+  cable: it feeds the machine directly.
+- A mask on a Lithography page of JEI wears a ring in its slot's corner, as every slot of what a
+  machine needs and never uses up does now; its tooltip and a line under the page say it stays in the station, and that a
+  pattern made from the page keeps it in the machine.
+- A bus whose run of cable is longer than its cable reaches says so on its OFFLINE lamp: how many cables
+  the run has past the last router, how far its cable reaches, and that a router or a repeater on the way renews it.
+- A monitor with no computer in reach says on its glass how a monitor finds its computer, and how
+  far its era's peripheral cable reaches; it was dark. A peripheral that links tells the players near it, over the
+  hotbar, which computer it linked to, where, and over how many blocks of cable.
+- An empty Gas Cylinder used in the air opens the list of every gas of the Core, made yet or not,
+  with a search; Mark marks it for the gas picked, painting its shoulder for it. Marked, it fills with that gas alone
+  and stands for the gas in a pattern's cell or a bus's filter; sneaking and used in the air, it loses its mark. A gas
+  had no name in a pattern until a machine had made it into a cylinder.
+- JEI and EMI list the Core's gases, each drawn as the cylinder painted for it, and find the recipes
+  that take or make one; a gas dragged from JEI onto a Pattern Studio cell sets that cell to the gas, and a page sent
+  to the Studio brings its gases with it.
+- The Network Interactor's Operations tab lists one line an order: a craft's machine steps are in its
+  detail alone, where each stood in the list as a CRAFT of its own. A live order's detail has Pause and Cancel side by
+  side: paused, nothing new starts, what the machines already hold is finished and counted, what it reserved stays
+  reserved and it never times out, its row says "hold" and Pause becomes Resume; cancelled, what it held goes back to
+  the network and it is logged as dropped.
+- A CRAFT has a colour of its own, purple, and a RUN teal, in every view of the Operations; as writes
+  they were amber, and a RUN blue. The palette `jsc:operation/types` gains `craft` and `run`.
+- An amount stepper takes digits: its number is a field, so 1000 is typed rather than stepped to.
+  The Pattern Studio's amount popup opens with the amount selected, and the digits typed straight away replace it.
+- Quince's own computers are Russets, not PCs: their parts' screen says RUSSET and "Name this
+  computer...".
+- On a small window a desktop rises into the room over its monitor, so the recipe viewer's buttons in the
+  window's bottom corners no longer cover the name and the light on the monitor's chin.
+- The Injection Moulder shows what it moulds: the part it ejects, drops and carries out on its belt is the
+  recipe's own body, and both halves of its mould show that body's mould, or the mould it cuts; the pellets in its
+  hopper are the colour of the recipe's plastic. Its screen's face shows the same body leaving the mould, and so does
+  its recipe page.
+- Autocrafting: a job lends its machine the tool its recipe keeps in it, a mask or a mould, and takes it
+  back to the network when it ends, so one Lithography Station exposes every chip, each job bringing its own mask; a
+  station kept the first mask it was fed and could serve no other chip. A recipe brought from the recipe viewer into
+  the Pattern Studio keeps its tool in the machine, which the viewer now shows as the station's catalyst.
+- Chip classes: the Packaging Line tests a wafer's dies and sorts them into a row of seven bins under its
+  window, the plain chips and classes A to F, as a fab grades its dies. A wafer gives as many plain chips as before and
+  as many again of each class its chip has, from two to six, so no model costs more wafers. Each model of a family
+  takes its own class of the chip that makes it (the die of a processor or a graphics card, the memory of a disk or a
+  module, the controller of the rest), so the lot of a bigger model no longer makes a smaller one: fed an NVMe 8T's
+  nine memory chips, the Advanced Electronics line made a 4T. A classed chip says its class in its name, "Memory Chip
+  (Advanced, Class A)", and in its tooltip, carries a dot of paint on its package's corner in its class's colour, and
+  lists apart in the recipe viewer, whose Packaging Line pages show the bins. The line's packaging takes what it took
+  for a wafer before. Chips already in a world stay plain.
+- Wafers: each chip has a wafer of its own for each step, no longer one Wafer in Process for every chip
+  with its chip and layer kept on it: an Exposed, an Etched, a Doped and a Finished Wafer of that chip, such as the
+  Exposed Processor Wafer (Way 4, Advanced), each drawn as its era's wafer at that step. A wafer goes through each
+  machine once, the layers gone: a chip of a newer era takes what all its layers took, in one pass. The wafers of
+  light have theirs too, gallium nitride's laser diodes and LEDs each their own, so the finished gallium arsenide
+  wafer, which the recipe viewer showed no recipe for, shows its steps. A Wafer in Process or a Finished Wafer in a
+  world before is gone.
+- Crafting Interfaces: an interface against one of the series' machines, its own or its formed one's
+  port, runs one recipe at a time unless it is set otherwise, as one feeding through routers does: the machine's one
+  inlet took two recipes' inputs into the same slots, and a recipe of exact inputs, as the Packaging Line's are, never
+  ran.
+- Autocrafting: where several recipes make the same thing, a craft makes it the first way that closes, so
+  zinc ingots smelted from zinc dust ground from zinc ingots no longer stop a plan that has the raw zinc; and the craft
+  dialog opens on the first recipe that can deliver, not on one that loops back on itself.
+- Autocrafting: a craft asked of a machine whose inputs are short builds the whole tree, or, where the tree
+  does not close, fails saying what raw thing the network is short of and nothing on it makes, instead of running the
+  machine's step alone on what is in stock and timing out. With a partial craft allowed it makes what it can.
+- Network Interactor: what makes an item and what it is used in take three lines each in the details
+  panel, a last line saying how many more, so the Request and Craft buttons below them stay in one place.
+- The manual's page on building a chain machine says how many upgrades a machine takes by its era:
+  two in a Vintage machine, three in a Legacy or Transition one, four from the Standard on.
+- Autocrafting on many machines: a craft shares a machine step among the machines whose Crafting
+  Interfaces hold its recipe, a share each, as far as its Crafting Computer's threads go, so two kilns of one recipe
+  each fire half the stone where one fired it all while the other stood idle.
+- Abandoned buildings of real blocks: every block of every building and of the villages' computer shops
+  is one a player can get back by breaking it. The Fitting block is gone: the signs are the game's signs with their
+  words on them, the lights sea lanterns and lanterns, the benches' wafers, chips and Phi coprocessors item frames
+  holding the real items, the seats and counters the game's slabs and stairs, and the cable trays and coolant lines
+  the real cables of J's Computers and the Core's copper pipes, the cold water's dyed light blue and the warm
+  water's red. The datacenter is cooled by two Chillers on its roof and a Cooling Tower in its yard, the
+  supercomputing centre by a Chiller and two Cooling Towers in its yard and a CDU at the head of each row of racks,
+  all formed.
+- The chain's machines wear the series' ports: every entry, on a formed machine and as a loose block, a
+  steel recess in the machine's own wall with an opening the shape of what it carries (an item hatch, a liquid's mouth,
+  a gas's perforated cap, the gold ring of FE, a J's Energy bushing, the peripheral socket) and lamps green in and red
+  out, lit by day and by night. A loose entry is the Machine Casing with its port on every face. Some machines were
+  reshaped round their ports, none moved: a vaporizer row and a product cabinet on the Air Separation Unit, a raised
+  chamber on the Plasma Etcher, a reflux condenser on the Chemical Reactor, the Induction Furnace's casting table
+  raised. They wore green and orange frames round pictures that told an inlet from an outlet only by colour.
+- Every chain machine has a screen of its own: its Main tab is the machine drawn at work, the jaw crusher, the ball mill turning its charge, the coke battery, the induction furnace, the reactor's propeller and the rest, moving while it works and still while it waits, with its slots let into its body where its items go in and come out, its sight glasses showing what each tank holds, and its meter, LCD, lamps and switch as every machine screen has them. The Crusher has an outlet for each of its three byproducts, as zinc ore gives indium, germanium and sulfur, and writes the running recipe's byproduct chance beside them; the Plasma Etcher's glasses show its acid as well as its two gases; the Optical Polisher shows its lens polisher, or its fibre drawing tower while it draws fibre. The words stencilled on the machines' parts are in the player's language. The Large Scale Printer opens every machine's screen too, its face its feeder with the sheets it holds and the three places a book waits in, and a sixth tab, Queue, for what its own window did: the queue, the copy it is on, PAUSE and CANCEL, the BOOKS TO lever, the books printed and whether the server lets enchanted books print.
+- One port per product: a machine's repeated ports are each bound to their own and tagged with it in the
+  pipe-marking colours, so the pipe on one carries that alone. The Air Separation Unit's four gas outlets give
+  krypton, argon, nitrogen and oxygen; the Electrolytic Cell's two hydrogen and the anode's chlorine or oxygen; the
+  Siemens Reactor's two gas inlets take hydrogen chloride and hydrogen, the Plasma Etcher's chlorine and argon, the
+  Display Line's two liquid inlets liquid crystal and mercury, the ArF Lithography Station's ultrapure water and
+  photoresist. The Chemical Reactor's inlets are A and B: while it works a recipe, A takes its first liquid or gas and
+  B its second, and idle each takes anything. Every port of a kind took any of it.
+- Every machine of the chain has a terminal of its own, the Plasma Etcher Terminal of the Plasma Etcher,
+  the Crusher Terminal of the Crusher, in the chain's tab and drawn as its formed machine: made at a crafting table of
+  the Machine Terminal, a part now, and the first working block of that machine no other machine has (the Plasma
+  Etcher's of an Etch Chamber), placed at the machine's terminal place it forms that machine, and broken it gives
+  itself back. One Machine Terminal stood for every machine and turned back into it when broken.
+- A chain machine's terminal, before its machine forms, is a block of the casing the machine is built
+  in, its panel set in the front of that casing: the Coke Oven's in refractory brick, the Lithography Stations' in
+  the clean room casing, a machine built of no casing in the plain Machine Casing. Its sides showed one of the
+  machine's other blocks, often an item outlet, and its front a frame of its own.
+- `mkfs` on Linux is `mkfs.ext4`, beside a `mkfs` for each other file system, and formats a partition,
+  `mkfs.ext4 /dev/sdb1`, refusing the one the system runs from.
+- Removable media in real bytes: a floppy disk holds 1.44 MB, a CD 700 MB, a DVD 4.7 GB, a Blu-ray 25 GB
+  and a USB stick 8 to 64 GB by model, and a file takes on a medium exactly the bytes it weighs. A medium's tooltip
+  says what it holds to the byte and what is still free. Files, patterns and stored items fill a medium; an installer
+  always fits, as the system takes its room on the disk it goes to. A copy needs a blank holding at least the source's
+  bytes.
+- Statistics in game time: the `stats` command and Σ#'s `Mainframe.PeakToday` count the last game hour
+  and the game day, as the event log does, where they counted real hours; a machine's uptime is kept across a reload.
+- Disks of their era: the Dock Station's trays take only disks of its era, the Standard, or of an older
+  one. A disk newer than a computer, a server or the Dock, held over its slot, names itself, says it is too new and
+  the era it needs; a refusal over a slot breaks into short lines.
+- The DVD Drive is a Transition drive, as the Transition's own programs come on DVD.
+- Virtual Studio's Start button starts debugging, and Ctrl+F5 runs without it; its configuration is a
+  choice between Debug and Release, Debug first. In Virtual Studio Code F5 starts debugging, Ctrl+F5 runs the file, and
+  the Run icon of the side bar opens Run and Debug.
+- `kill -9` stops a program without its `OnDestroy`, as SIGKILL runs nothing; `kill` and `sigma stop`
+  still let it say goodbye.
+- The chain's machines, as the benches, make a recipe only from exactly what it takes: while an inlet
+  holds anything the recipe does not take, the machine makes nothing of it.
+- Computers draw energy, switched off, lets the chain's machines run free of energy too.
+- A one-block computer broken gives itself back whole, once: one item with
+  every part in its seat and its name, whose tooltip lists the parts and what it still lacks to run, and which stands
+  again as it was when placed. Only the media in its front drives come out on their own. Before, its parts spilled.
+- A computer, or a server in its rack, that its UPS takes over writes it in the network's log: "On its
+  UPS's battery: the power went".
+- Building from the network: a player who carries a portable joined to a network builds from its storage.
+  J's Core's building tools take from it what the inventory lacks, and the Multiblock Builder takes from it when
+  Network storage is the source chosen on its display, which shows what the network holds of each block. A block that
+  cannot stay goes back to the network, or to the player when the network has no room; out of every access point's
+  reach, the network is no source.
+- IQL: the computers table gives every computer its era, a Cluster Management Computer's too, and names a
+  WAN Gateway Computer as one; the network's log calls a gateway `WAN-` and its short id, This PC "WAN Gateway
+  Computer".
+- A WAN Gateway Computer's line is up while the gateways at both its ends run Nouvell BorderLink with the
+  port on and each card takes the line, where it was up while the gateway ran with a cable in the port.
+- The Network Interactor's Operations tab and MC-NET's Ops heading name the network an Operation crosses
+  to, and its details say where the crossing has got to: on the line, waiting for the far side, or what became of it.
+- The Network Manager's Services tab lists the Subframes right under the engine's card, by machine, engine
+  and what each does, and no longer shows a note under a Subframe that runs another engine: it is a reserve now.
+- The Server Router of before is the Standard's, and manages 16 racks where it managed 8; it takes the data
+  cables up to the Standard's, where it took every era's.
+- A rack's heat is a temperature: the cabinet has one temperature for every machine in it, from its
+  heat budget (1,000 W, its Cooling Units and now its Vent Panels) and the load of its powered bays, by the same rules
+  as a computer's. The cut the rack had, the budget over the load down to a quarter, is now its throttling at 90 °C;
+  past what a quarter holds, at 100 °C, every running bay goes dark at once, and no bay switches on until the cabinet
+  has cooled below 60 °C. The rack's screen shows the temperature beside its units, "THROTTLED" with the share in
+  its header, a server's state THROTTLED, and the Cooling Unit's and the Vent Panel's cards what they add, the
+  budget, the load and the temperature.
+- The cases bring no cooler and no fans of their own: the cooler over a processor and the case fans are
+  parts the player fits, and a computer built before has none until they are fitted.
+- The workshop cards cost energy: the Workshop's work and an UPDATE's are paid by the computer that has
+  the cards, smelting 2 kJ an item, enchanting 10 kJ for every level the enchanting table would take, repairing 2 kJ
+  for every percent of durability given back, combining 10 kJ for every level the anvil would ask, naming 5 kJ. The
+  computer owes it and pays it off as the grid fills its store, and the cards' next paid work waits until it has. The
+  server setting `update.cost` makes it levels instead (half of what the game's own block takes, at least one, still
+  no lapis), both, or nothing; a player still needs the level an enchanting offer asks for. Before, enchanting took 1,
+  1 and 2 levels, the anvil two thirds of its levels, and the furnace nothing.
+- Item data with a version: each of the 21 kinds of data J's Computers' items carry (a server's storage
+  and hardware, a disk's files and systems, a medium's contents, a name, a printed document, a card's recipes and the
+  rest) is saved with the version of its layout beside its value, so a later change to one can bring an item saved
+  before it up to date. An item saved before reads as it was; what travels to the players is the value alone.
+- Listeners declared: every class of the three mods that answers the game's events is
+  handed to the buses from its mod's constructor, through a `listen` method of its own, rather than found by an
+  annotation, so what runs is what the constructor says; a mod's mistake in what it declares stops the load saying
+  what to change.
+- Its own settings: how long the disks take to answer, the share of its capacity a Subframe lends and the
+  time the computers' programs may take each tick leave J's Core's balance file for J's Computers' own,
+  `jscomputers-server.toml`, in a "Disks and programs" section, where a server that changed them sets them again; the
+  Operations engine's keep the series' file, `jstech-operations.toml`.
+- Programming languages are J's Computers': a mod adds one through J's Computers' registration event,
+  as Sigma and Sigma Sharp are added.
+- Drawn by J's Core's models: the Mainframes, the racks, the drives, the Dock Station, the Pattern
+  Encoders, the printers, the Redstone Interfaces and the small computers' cases and parts are drawn by J's Core's
+  models from the same files, with their lamps, trays, discs and parts as before, and GeckoLib is no longer needed by
+  any mod of the series.
+- The Redstone Interface speaks the Core's signals: whatever reads sensors (a comparator's reader, a
+  controller, another computer's interface) reads the strength its lens shows, read or emitted, and an interface
+  whose lens is on a sensor or a machine reads what that says, as it reads redstone.
+- Reduce motion is the Core's: the setting is J's Core's accessibility one, `motion.reduce` in
+  `jstech-accessibility.toml`, and J's Computers' own client setting of that name is gone.
+- Permissions: reading Soundfoundry's music catalogue again and acting on a Network Gateway from a
+  computer are permission nodes of their own, which a server's permission mod grants by player, dimension and claim;
+  without one, reloading the catalogue takes an operator and every player may act on a Gateway, as before.
+- Eras in saves: an era is saved by its id (`jscore:legacy`), and progress along every axis by the
+  step's name, so an era another mod inserts moves nothing a world saved. A world saved before starts its progress
+  over, and the era advancements wait for the era by its id.
+- Tooltips of the slots a card fits are one sentence for every card ("Fits a PCI-e slot").
+- A DROP runs without asking: the studio no longer asks before a DROP of items or of a saved view,
+  procedure or job, as a real database does not. It still asks before a DELETE of ALL.
+- Manuals: the Guide to Operations and the six books beside it are written in Markdown, a file for each
+  page in each language, so a resource pack rewrites or translates any page by shipping its file. They say what they
+  said before. The chain's pages are one section of the Guide, The Fab, opening with a page that walks the chain in
+  the order you use it, and the Teracoin section gains a page on the Crypto Wallet of a portable and Teracoin from a
+  program.
+- Survival in the documentation: the Guide's welcome and library pages, the README, Getting started and
+  the modpack page say that every part is made along the mod's own chain and every book at the Crafting Table or the
+  Large Scale Printer, the creative tabs being for creative.
+- The design pages describe what came with this release: J's Computers' and J's Core's pages say
+  what is built, and each lists at its end only what is still to build.
+- Starting again after a thermal trip: a computer or a rack starts again below 60 °C, or within 5 °C of
+  surroundings warmer than 55 °C, where it waited to be within a degree of them; the event log and the assembly
+  window say how cool it has to be.
+- The MF PowerGuard's red lamp asks for a new battery once the battery is near its end, down to the 10%
+  at which the systems shut themselves down; it was always dark.
+- Lost portables: a portable last in the inventory of a player who is away is no longer let go after
+  72 hours unseen, since it is in their inventory still, and one holding a wallet is never let go, so its key is never
+  lost.
+- The Advanced High Performance Cluster Management Computer has its recipe, from the Advanced High
+  Performance Personal Computer and a Fabric DPU, as every other case's has.
+- Autocrafting: a Crafting Interface is called by the machine it feeds in every window, the Crafting
+  Manager's lists and pickers and the windows of the routers and Receiving Buses: a formed machine by its own name
+  ("Ion Implanter"), not by the port the interface faces ("Item Inlet"); two machines of a kind each with its place,
+  "Plasma Etcher (19, 122, 316)". One a player named keeps its name, and one facing no machine is called by its place
+  as before.
+- Crafting Manager: a search on the "This computer" line narrows the recipes to those whose name, or whose
+  place's, holds what is typed. Its place picker is as wide as its longest place, with how full each is beside it.
+  The Interfaces tab drops the Machine column, which the interface's name now says, and spreads the rest so no head
+  runs into the next.
+- Pattern Studio: the Machine and Multi-stage tabs have an Into row, which opens the Crafting Manager's
+  "Load into" picker with the interfaces the computer drives, each by its machine. Load puts the recipe there, or in
+  the first with room when none is chosen, as before; a chosen one full or gone says so and the recipe goes nowhere
+  else. Load put a machine's recipe in the first interface with room, whatever its machine, so an Advanced chip's etch
+  steps landed on the lithography station's interface.
+- Autocrafting: a craft that fails says why under its status in the Network Interactor, as every other
+  Operation's reason shows: a machine step that fell short names its machine, the step's number of all and its recipe,
+  "Plasma Etcher (19, 122, 316) stopped taking anything at step 2 of 33, Adv memory L1 etch", where it said its
+  ingredients ran out. Its steps are listed numbered and by their recipes' names, with their runs and done, running,
+  waiting or failed; an Advanced chip's thirty-three steps all read "Wafer in Process (Advanced) x1" before, and the
+  list kept thirty-two of them. The log of recent Operations lets go of the oldest a bus ran first, so a craft asked
+  for stays in it however busy the buses are.
+- Each step of an Operation shows its kind beside it (CRAFT, FETCH), in its colour in the Network
+  Interactor, as the Operations list shows an Operation's; in the Network Manager and the network terminal too.
+
+### Fixed
+- A system built from a folder named relative to where the prompt stands keeps its whole folder.
+- A player's system that panics stays on its panic page until a key is pressed, then restarts; it no
+  longer comes back to the boot screen while it goes down. Its console no longer echoes a typed line twice, and its
+  letters stand in the middle of their cells.
+- The prompt printed when a program ends names the folder the shell is in.
+- Files are stamped by the world's clock, as the tray and `date` read it, so a file made in the morning
+  says the morning.
+- What the explorers draw in their panes is clipped where the pane ends, wherever the window stands, so the
+  XP task pane shows its boxes and a free-space line no longer runs out of its tile. Menus and drop-downs open over the
+  window's edge. A disc that cannot be written to has no free space.
+- The taskbar keeps its buttons in the order the windows were opened after the monitor is closed and opened.
+- The Task Manager's columns line up under their headings.
+- cmd redirects `echo test> file` with no space before the arrow; `diskpart` lists the CD and DVD drives.
+- The explorers' side panes show a scroll bar when they hold more than they show; Frames 95's Start menu
+  is as wide as its longest entry; Quince's disc wears a disc.
+- Easy Disc Creator says when a copy is done, with its icon, and counts drive letters as the explorers do.
+- Frames 11's command bar no longer overlaps Filter and Details, and its navigation pane lists the network
+  once, with Home and Gallery in their pictures.
+- A setup's partition list reads the disk's table only when one is written; the firmware says when the
+  chosen medium cannot start the machine.
+- Dolphin's free space fits its bar.
+- Federation: items sent to a network with no room for them stay where they were, and the sending side
+  says the send failed and why, where they were taken and lost; a network that may not send says which network and
+  that its gateway grants sending.
+- The Automation Engine's jobs run on NextgreIQL's and Prophet's engines too.
+- A computer is named after the PC it is installed on, and keeps that name through the setup.
+- The Frames' Setup under UEFI makes the 512 MB EFI system partition on an empty disk, first.
+- POWER switches a computer on with AUTO START on.
+- F12 during the self-test opens the boot menu, where the machine went on past it.
+- Ubuntu's installer starts on installing alongside the system already there, and its first line can be
+  clicked.
+- Programs installed on one of two systems on a disk no longer vanish when the other is opened.
+- A setup open on a monitor closes when the computer loses power.
+- bsdinstall says to remove the installation media, whatever it was, and the login banner counts every
+  disk of a ZFS pool.
+- The crash page counts its percentage the same on every screen that shows it.
+- A long GRUB entry is cut at the menu's edge, as GRUB does, where it wrapped.
+- A new scale in Settings applies at once.
+- A rack server's firmware shows its processor and memory.
+- Drive letters stay with their drives after a restart.
+- The Frames show paths from `C:\`, `C:\Users\Public` included; Enter on a path typed into a save
+  window saves there; a stick's path is its letter's.
+- `dir` with `*` and with a file's name lists what they match.
+- The boot subvolume of a Btrfs disk cannot be deleted; a ZFS snapshot shows the room it uses; the disks
+  are numbered the same in the firmware and at boot.
+- A scanner's sweep is heard while it reads and stops when it is done.
+- The Media Player opens what it is given in the window it has open, and Play on a folder of songs
+  plays the folder from its first song.
+- Easy Disc Creator: a refused burn clears its question, and a question waits until no other box shows.
+- The line a program halted on is not printed twice on its console.
+- A Mainframe reports the memory of its video card, as a computer does.
+- Running a program from the desktop by a path that starts with `/` finds it, and a program that cannot
+  start says so in a balloon.
+- Programs a rack server runs are started and listed as a computer's are.
+- Σ#: `Split` on a `char` splits on that letter.
+- Two computers with a wallpaper of the same path each show their own.
+- A system on one of the mod's kernels uses that kernel's paths.
+- A cable laid on a block that takes it on another side says which side.
+- A server in a rack keeps running when its bay is looked at from the rack's window; a bay takes one
+  unit.
+- Virtual Studio: a click in the code moves the keyboard to it.
+- Quince's desktop shows a volume's whole name.
+- Nouvell BorderLink and the Lithography program, installed on a computer with a desktop, get their
+  launcher in the start menu and its search, where their windows could not be opened there; BorderLink's window
+  opens whole, its OK, Cancel and Apply inside its frame.
+- Crafting Manager: when the crafting cable runs on past the 1,024 blocks a network follows, its status
+  line says so, where the machines beyond that point dropped out with no word.
+- Starting through the network: a guided installer chosen from the Mirror's list, Fedora's among them,
+  comes up at once, where the monitor went back to "No bootable device" and the installation never moved.
+- Fedora's installer: on its pages that ask, the keys its foot names do what it says, c continuing, q
+  quitting and r drawing the page again, where only Enter went on; never while a name is being typed.
+- MC-DOS greets with the computer's name and the drives it can reach, where it said "machine" and "no
+  drives" on a computer with a name and a floppy drive.
+- A computer's terminal shows only its own programs' lines, where an installation's lines on other
+  computers of the network appeared in every open terminal.
+- IQL: `SET` on a router or bus sets a filter by a gas, a liquid or any kind of data by its id, as it
+  did by an item, where it said it was set and stored nothing; one named that does not exist is answered "no item,
+  fluid or gas named".
+- Autocrafting: an order short of something with no recipe and none held says what it is short of and
+  how much, where it said there was no way to make it.
+- Quince OS: a program's bundle in Applications opened in the Seeker starts the program, where it opened
+  an empty folder.
+- A Mainframe that took up another place's network while that place's Mainframe was off no longer
+  stands by for good once the other runs it again across a federated WAN line: with no line extending that network
+  over its place, it lets the network's id go and runs its own network, so its Operations, its machines and the
+  Network Interactor on its computers come back.
+- Pattern Studio: an output's amount popup takes, under its amount, any chance from 1 to 100 percent,
+  as the 5 of a rare byproduct needs, and a recipe sent from JEI keeps the chance of each byproduct. Right-click only
+  stepped through 100, 75, 50, 25 and 10, and a transfer made every byproduct sure, so the network planned too few
+  runs of the machine that gives it and the next step waited for what never came.
+- Prophet YourIQL: KEEP, WATCH and FORGET name an item by its full id, by its short name from any mod
+  (`tin_ingot`), or by the name the game shows (`KEEP Tin Ingot >= 128`), in any capitals and with or without quotes.
+  A short name of the series, as the manual's own `steel_ingot`, answered that no item was called so. When two mods
+  have an item of the same name, the one the network can make is taken, then the one it holds; otherwise the answer
+  lists their ids.
+- Programs: a Σ# script that is waiting for its next turn, or for what it listens to, reads as parked in
+  the list of running programs. It read as finished while it was still up and still heard every Operation.
+- Autocrafting: a pattern holding a thing the game no longer has, an item a later version took away, is
+  left out whole when it is read, with a line in the log saying why. It was read back without that thing, as a
+  recipe that made its result out of less, and the planner took it as the cheaper way: the job then fed a machine
+  that had no recipe for what it got, and the order failed.
+- A Standard or Advanced access point that cannot go where it is placed says why over the hotbar: it goes
+  under a ceiling or on a wall, never on a floor, where the Legacy's and the Transition's stand on a desk; and it needs a
+  solid face, which a cable in the wall is once a facade closes its face. It was not placed, without a word. The manual
+  explains how its cables run inside the ceiling or the wall, through a facaded cable block.
+- A phone or tablet held up with its battery flat shows its empty battery for three seconds, a red sliver in
+  it and a plug under it, before its screen goes dark: its screen stayed black, as one broken would.
+- A Crafting Interface that feeds its machine through routers with empty filters sends each input through
+  one against a face of the machine that takes it: a liquid went to the first router on the cable, even the one on
+  the item inlet, and the job waited there for good with nothing said.
+- The Pattern Studio loads a machine's or a pipeline's recipe into the Crafting Interface chosen under
+  Into when another interface holds it already, so a second machine can share the step: the button stood greyed out
+  as "Loaded" while any interface held the recipe. With the first interface with room chosen, a recipe held anywhere
+  still shows as loaded.
+- A machine's console keeps what was said at it when its terminal is closed and opened again: the
+  commands typed and the machine's answers are still there, as a desktop's programs are, where it came back a fresh
+  console. What the machine says while nobody looks is there too.
+- A piece that leaves a machine's loop before its end (a strip off the Packaging Line's belt, a board
+  into a machine's mouth, a part set down on a board) no longer slides back, over its last moment in sight, toward
+  where it shows again: it goes on at the pace it kept, or stays where it was set. Seen on the assembly lines, the
+  Ceramic Kiln, the Large Scale Printer and the Packaging Line.
+- The ore falling through a Crusher and the water raining in a Cooling Tower fall on and are gone at the
+  bottom, as their approved models draw them: each lump and each drop slid back up to the top over one frame.
+- A Crusher standing idle holds no ore: the lumps falling into it and those lying on its bars show only
+  while it works. A Cooling Tower rains only while it works.
+- `interac ops` keeps a space between an operation's id and what it does: the six-character id filled
+  its whole column and ran into the word after it.
+- A monitor showing a desktop in the world no longer asks its machine for anything: a Pattern Studio, a
+  Crafting Manager or a Network Interactor open on a monitor in sight asked the server for fresh state a few times a
+  second, as if a player were at the screen, and the server refused every one of them and wrote so to its log.
+- A craft makes its bench steps while its machines work: a lithography station's tin nuggets for its
+  next layers, made from tin ingots at the bench, waited for every machine of the craft to stop, which in a chain of
+  steps never came, so the station stood still once the nuggets in stock were used up and the craft ended short. The
+  Crafting Computer is claimed for each bench run beside the machines and let go of again.
+- The chain machines' working loops no longer run backwards: at the end of its loop the Packaging Line's
+  strips slid back where they started, and the assembly lines' boards and parts did, and in the middle of it a strip,
+  a board or a part took the place of the one beside it and slid back to it. Each now moves on in its place, and the
+  next one stands where it got to as the loop starts again. The Ceramic Kiln, the Injection Moulder and the Large
+  Scale Printer had pieces that jumped back the same way, and no longer do.
+- A craft restored after a restart while its machine steps ran stands in the Operations list waiting to
+  resume, its steps in its detail, and can be paused or cancelled; it vanished from the list until it planned again,
+  and a second save before then lost it.
+- The Network Interactor's search starts empty on another tab picked: what was typed on one tab narrowed
+  the next tab's list.
+- A desktop's icons no longer light under the pointer through a window standing over them.
+- `iql` at a command line hands the statement on as it was typed: a name in quotes, `'Kiln A'`, reached
+  the language without its quotes and the statement failed.
+- `interac list 9654` looks for 9654 in the names held; a number alone was read as an amount and the
+  whole stock listed.
+- A bus clicked onto a face of a block with cables on two of its sides goes on the cable that face
+  touches: it went on whichever cable came first in a fixed order of sides, the one above among them.
+- MC-NET's prompt with no space on it says `install interactor` puts one on from its disc in a drive; it
+  named `netgetter`, a package manager MC-NET does not have.
+- The Structure Projector and the Multiblock Builder call the chain's machines by their names
+  ("Advanced Lithography Station") and no longer by the words of their ids ("Lithography Advanced").
+- A monitor's screen opens whole on a small window: the interface's scale goes low enough for the frame
+  round the glass, whose top and chin fell out of an 854 by 480 window.
+- What keeps the recipe viewers off a Quince all-in-one's frame is its own face, not its era's monitor.
+- The Injection Moulder shows a fan frame or a bezel it moulds, and that part's mould on its mould halves,
+  as it shows a component's body: it showed neither, its belt and mould empty while it worked.
+- Autocrafting: a machine job that gives up or is cancelled takes back to the network what it fed the
+  machine and no recipe used, items, liquids and gases, so the next job finds the machine as it would have found it; a
+  failed lead-acid battery left its lead and PVC in the Electrolytic Cell, and no other recipe of exact inputs ran
+  there after it. Not while the machine still works a step, nor while another job runs on the same interface, and an
+  input meant to stay in the machine, one that lasts many runs, stays.
+- Craft dialog: a short ingredient is named by the raw thing behind it that nothing makes, not as
+  "Missing 2 Polysilicon Rod - nothing on the network makes it" when a pattern makes polysilicon and the chlorine is
+  what is short.
+- Craft dialog: every recipe of an item has its card, one the dialog cannot describe too, so the card
+  picked is the recipe that runs; one left out had moved every card after it onto the next recipe. A recipe picked
+  there is the only way the craft makes the result itself, as the dialog showed it.
+- Network Interactor: a click on an item puts the keyboard down from the search, so C opens its craft
+  instead of typing into the search.
+- Autocrafting: a machine's job no longer fails while the machine is still working a step longer than the
+  pattern's timeout, as a wafer step of ten or twenty seconds did against the Pattern Studio's 200 ticks; the job
+  waits as long as the machine says it is working.
+- Pattern Studio: Burn, Save to disk, Load and Clear take a name, note or timeout just typed without Enter
+  first; Burn wrote the timeout from before, and Clear left the typed name and timeout behind.
+- Abandoned buildings: a working building's racks stand with their UPS charged, as its battery banks are;
+  they stood at no charge.
+- Abandoned buildings: a working building's computers show a picture. None of the eras' processors in
+  them has graphics of its own, so each now holds a modest graphics card of its era (a VGA-256, a Vertex FX 5200, a
+  Vertex 8600 GT, a Vertex GTX 550 Ti, a Vertex RTX 3060), which the chests may also give; and the Legacy computer is
+  whole, its processor a Pentix 4 2.4C that fits its Socket 478 board.
+- Abandoned buildings: a working datacenter works. Over each hot aisle hang as many Server Routers as their
+  era's rack budget asks (five in the Legacy, one in the Advanced), each over its own length of the tray, so every
+  rack is managed, where most stood outside any router's budget; its Mainframe stands in the hall, against its south
+  wall facing the rows; the operations room's computers are on its network, and each drives its own screen and a row of
+  the wall of screens, which stands a block off the wall with its cables behind it, where the wall was linked to
+  nothing; the battery banks feed every rack, the Mainframe, the desks, the Chillers and the Cooling Tower; the plant's
+  pipes meet the ports that take its water, the tower a block off the wall where its cold outlet was walled in; and
+  its hall and its two rooms are lit by panels in the ceiling, where the hall was dark and the rooms unlit.
+- Abandoned buildings: a working supercomputing centre works. The fabric runs behind each row of racks,
+  where a supercomputer rack takes it, where it ran over their tops and joined none, and the HBW Interface at its east
+  end joins every node to the network of the Mainframe under it and of the control room's computers; the Cluster
+  Management Computer comes up, where it stood off and on no network, and drives its two screens and the
+  visualisation wall, which stands a block off the front with its cables behind it; the racks' water runs from each
+  CDU over every rack's inlet and back from its outlet, the chilled water between the CDUs and the Chiller and the
+  condenser water between the Chiller and both towers, each dyed apart and at the ports that take it, where the runs
+  met no port and the hall's loop joined the yard's; the battery banks feed the racks, the CDUs, the Mainframe, the
+  desks, the Chiller and the towers; and panels in the ceiling light every room.
+- Abandoned buildings: a working building's Mainframes and rack servers show a picture. A Mainframe's board
+  and the Legacy server's drive no screen by themselves, so each now holds the plainest graphics card of its era that
+  its board takes.
+- Every fan turns real blades: a case fan's, a cooler's and a radiator's, and the fans of the ASIC
+  Forges, the Prosa i3 MK3's head and the Russet towers, are seven wide plates pitched about their own line, as a PC
+  fan's. They were flat strips lying in the fan's face.
+- The Russet Pros' heat sinks are made: the Transition's at the Transition electronics bench of 4
+  aluminium sheets, 2 copper rods and a thermal paste, the Standard's at the Standard bench of 6 sheets, 4 rods and a
+  paste. Passive, with no fan of their own, they had no recipe.
+- A mining rig's riser no longer tells how to take its card off whenever the player looks at it: the hint
+  shows when a click without sneaking finds a card seated there, which a sneaking click with an empty hand takes off.
+- Fluorspar is good for something as it is mined: the Crusher crushes its ore, in any rock, or raw
+  fluorspar into 2 fluorspar dust, the dust the chain's hydrofluoric acid, liquid crystal and calcium fluoride take,
+  with a fluorspar crystal one time in ten. Nothing took the ore or the raw before, so a recipe viewer showed no use
+  for them.
+- The abandoned buildings' monitors look into their rooms, the way the computers beside them on their
+  desks look; every one of them was turned to the wall, its screen hidden.
+- The page of a chain machine's multiblock in JEI, EMI and REI shows its terminal again, in the shape and
+  among the materials: it named the terminal the machine's becomes once formed, which has no item, so the page left it
+  out. It names the Machine Terminal a player places there now, and the Structure Projector's ghost asks for it too.
+- JEI, EMI and REI show the recipes of a chain machine by the machine itself, drawn as it stands formed and
+  made small enough for a slot, where they showed one of its parts: the Advanced Electronics Assembly Line's recipes
+  showed its placement head, the Crusher's its roll. An assembly line's recipes still show the Electronics Workbench
+  first, whose recipes they are. Each machine's picture is an item of its own, its guide entry's too, in no creative
+  tab, and places nothing.
+- Disks: a partition asked for with a size past what a number holds is refused, where its size wrapped
+  round and it was made; a partition named by a number past any partition's names none, where the command acted on
+  the one the number wrapped round to; and formatting another disk that carries a system no longer takes a
+  Mainframe's installed services with it, which only the disk it starts from does.
+- An Electronics Workbench goes on with the part under way when its chunk loads again, where it started
+  the part over.
+- Σ#: a value sent on a channel, written longer than it weighs as a list of numbers is, reaches the
+  programs hearing it, where it stopped the server's tick, and one written past 128K letters is refused where it is
+  sent, as a generic component's is; a text too big for the program stops it before it is built (`Text.Format`,
+  `Text.Replace`, `Regex.Replace`, a `StringBuilder`'s `Append` and `ToString`), where it was built first and could
+  run the server out of memory; a pattern read reads at most 16M letters a call, and one nested too deep to compile
+  stops the program; a system registers at most 64 services, and a program watches at most 64 things at once.
+- Teracoin: the first window of blocks is timed from the first block found, so a world idle a long while
+  meets quick blocks as quick; a wallet whose file cannot be written leaves no address behind; a name already taken
+  in a folder written with its slash is seen as taken; and two miners off any network standing at the same place in
+  two worlds are told apart.
+- On the classic Quince systems, a question or a note is their own alert, the stop or the caution sign
+  beside the words and the round buttons along its foot, where it was the dialog of the other desktops.
+- Every desktop's launcher stays on the screen however many programs are installed, where Frames 95's,
+  XP's and 7's, KDE's, Cinnamon's and the period desktops' ran up past the top of the screen. Frames XP's left column
+  holds the programs it has room for, and All Programs opens beside the menu the list of every program, in as many
+  columns as it needs, where it opened Settings; Frames 7's left column holds what it has room for and its search
+  finds the rest; the other launchers' lists scroll with the wheel, a thumb at their side.
+- Disk tools: Disk Management and the KDE Partition Manager show their status bar along the foot of the
+  window, which the window cut off, and open big enough for three disks, their columns spreading across a wider
+  window. Disk Management's disks show their picture and say they are online, and each volume has its picture; the
+  KDE Partition Manager draws each partition as wide as its share of the disk, filled as far as it is used, with a
+  padlock beside each mounted one and the drive's picture beside each device; GNOME's Disks rules off a disk's name
+  from its details; as the real tools did.
+- The Disk Defragmenter opens big enough for all it shows, where the window cut it off: the status bar
+  along the foot on XP, and on Frames 10 and 11 the right of its list of drives and the button under its schedule,
+  whose columns keep to the list and their headings to their columns.
+- Installers: a disk the installation is set to erase, as one formatted at the firmware is, is listed as
+  one stretch of unallocated space, as the installation counts it, where it still listed the partitions it would lose
+  under words about free space; under a disk that holds nothing, which the installation lays out afresh, Frames 7 to
+  11 say Next erases it, where they said it made a partition of free space and left every other partition; and the
+  sizes in their table keep to their columns on a big disk, where they ran into each other. The text setups of Frames
+  95 and XP are in the grey of their screens and underline their heading, as theirs did, and FreeBSD's menu of its ZFS
+  pool offers Select and Cancel, as bsdinstall's did, where it offered OK.
+- Frames' notice as its UPS takes over says the UPS carries the PC, on one line.
+- Swap: the Task Manager's Memory page names the kind of memory after its size ("32.0 GB DDR4"), and
+  top, when part of a program is in swap, ends with what that costs on the disk it is on and the program it slows the
+  most.
+- Teracoin: the Crypto Wallet and the Mining Panel are written in their desktop's own text, their headings
+  and the balance larger and their tabs roomier, as their designs draw them, where every line was in the small type;
+  they open big enough for it, the Print tab lays its prices three to a row with the order beside them, and their
+  tables' headings no longer offer a sort that sorted nothing.
+- A Mining Pool on a server nobody has named goes by the server's name on the network, where the Mining
+  Panel said the network had no pool, the miners and ASICs listed it with no name and `miner status` said it ran on
+  nothing ("on , fee 1%").
+- A mining rig's cards stay on its risers while its screen is open, where opening the screen counted none
+  and they went out of sight on the rig in the world until a card was next seated or taken off.
+- A terminal window shows what a tool in front asks in the player's language, where it showed the
+  question's key ("jsc.miner.press_q" for the miner's Press Q to stop); and the miner opens in Blockwright's gold,
+  where it opened in a red, and counts "1 minute" since a pool's last block, where it said "1 minutes".
+- The Backup Service backs up Teracoin wallets: the Back up tab offers them beside the system images, with
+  the computers that keep one, and a restore puts a lost wallet's file back where it was, with its address.
+- The Backup Console is written in its desktop's own text and opens big enough for it, where every line was
+  in a type smaller still than the small one: its jobs' table keeps a column for what each job keeps, where it was
+  squeezed to a letter, the buttons stand under the jobs, and the tables take the columns of its design.
+- The Messenger's Kept conversations window lists its conversations in rows as tall as its design draws
+  them, with room round its words and buttons, where the rows were squeezed together.
+- A scanner's window shows the page under its glass as it is read, the light bar running down each page,
+  where it filled the preview over the whole scan and showed nothing of a map or an enchanted book until it was done;
+  a printed sheet, a map and an enchanted book each have their own paper and ink. Its header names the scanner in its
+  era's accent and says which page it reads ("PAGE 3 OF 12"), what it makes and its pace sit in readouts, Scan stays
+  lit while it reads, a map goes by its number, and the window takes the places of its design.
+- The Extended CD Drive's window says what disc it reads by the disc's own kind and its size ("CD-ROM,
+  120 KB", "DVD-ROM, 3.9 GB"), where it gave only the format and called any disc under a megabyte "0 MB"; each
+  writing tray is a row of its own, the window is headed by the tower's name in its era's
+  accent without the era, Copy stays lit while it copies, the formats it writes fit their readout ("CD, DVD, BD"),
+  and the window takes the places of its design.
+- Easy Disc Creator's Disc Copier is drawn as designed: Roxa's band over its Copy tab, each drive chosen
+  from a list that says what every drive holds, a line under each field saying what the chosen one holds ("Plant
+  backup: a CD-RW, 150 KB of 700 MB", "A blank CD-RW, 700 MB: room for the copy", a music disc's song and length),
+  the speed with how long the copy will take, and the copies in a list; it opens with the first disc and the first
+  blank already chosen. While it copies, the steps done are green and Frames XP's bar fills in blocks, as Frames
+  XP's progress bars now all do. Its messages are boxes with the error mark, or the blank they ask for, beside the
+  words. Names of discs and drives are in the player's language, where they were in the server's.
+- A copy between two drives is written at the blank's own speed, as Easy Disc Creator says, where it was
+  written at the speed of the disc copied. A vinyl copy waiting for its blank shows its recording done and its cut
+  waiting, where it showed a disc copy's steps, and names the song recorded without its file's extension.
+- The Standard Soundfoundry's Vinyl page answers its clicks, where Record, Cut, Eject and the choice of
+  a recording landed off the page and did nothing. The page shows the drive's record beside its lines, its entry in
+  the sidebar is a round record, and a cut says which disc it gives back ("Music Disc, C418 - cat").
+- The classic Soundfoundry shows a vinyl recording on its own display, the record lamp and the time
+  recorded with the song marked "*** RECORDING"; its level meter is green to yellow to red, and the path a recording
+  is saved to fits the VNL plate, its first folders left off.
+- The Large Scale Printer's window is headed by the machine's name in its era's accent, where it gave its
+  terminal block's; an enchanted book queued before the server turned their printing off says "off on this server"
+  in red, as the Enchanted readout's "off" now is, where it said it was waiting; each queued book sits in a slot, and
+  the window takes the places of its design.
+- The Print window lists a computer's Large Scale Printers first when the document is a book, the first
+  of them chosen, where a book went to the first page printer unless one was picked; the printers are listed in the
+  desktop's own text, where it was the small one.
+- The touch keyboards of Frames 10 and Frames 11 are the size their design draws them, a third bigger,
+  their keys easier to touch; and the typing line of a wall of touch monitors says it types into the touch wall.
+- Racks and servers: a datacenter section's Diagnostics tab in the Cluster Manager is drawn as designed,
+  in the desktop's full text, its figures a third larger, the last hour on a fine grid under a legend of swatches,
+  and the alerts' header on a band; it keeps the whole chart, four alerts and both notes in a maximized window. A
+  section with one rack or one server says so in the singular, where it said "1 racks" and "1 servers".
+- The Craft Planner shows a plan the network falls short of whole: each stage at all its runs and each
+  ingredient what the plan needs against what the network holds, so the red Missing pill names what is short and
+  Craft stays greyed while it is, where the plan was cut to the stock, offered to craft only part of it, and said an
+  item whose raw material the network had none of could not be crafted. While Craft is greyed, Print is the window's
+  default button. The printed list lines its three tables up on one column with each figure right-aligned under its
+  head, and dates itself from Day 1 as the desktop's clock does, where it said Day 0 on the first day.
+- Quince: the startup disk's icon opens the Seeker on what the disk holds, where it opened on an empty
+  folder; quinceOS and Quince OS X Server draw Quince OS X's program icons in the Dock and on the desktop, where
+  most were plain stand-ins; the QuinceTime Player has its place and its icon in the Dock, after Preview; and an
+  all-in-one's name, light and vents stand under its glass as its face is designed, clear of the qRusset G3's
+  striped foot, which shows its shell's two tones side by side.
+- Quince: New Window and the Go menu's Applications and Utilities open those folders with what they hold,
+  where they opened empty; About This Computer names each program as the desktop does (TextPad, the Seeker), cuts a
+  long name short of its size, stands tall enough to keep the line under the bars in sight, and credits Quince
+  Computer, Inc.
+- Quince: the bomb of the Quince System and Quince OS 9 and the grey page of Quince OS X and quinceOS
+  show over the desktop the system went down on, where they were drawn behind it and the player saw only the
+  stilled desktop with no Restart to press; Force Quit Applications names each program as the desktop does, where it
+  wrote the window's key, and breaks its bold first line within the window.
+- Quince: the Quince Store features the programs with windows of their own before the services behind
+  them, shows three rows of them in its window as designed, and cuts a long name or house short of the next column,
+  where names ran into each other and off the window; the menu bar keeps its menus clear of the clock, leaving out
+  those that do not fit beside a long program name.
+- Quince: quinceOS Utilities breaks each choice's line within its window, where the lines ran past its
+  edge, and draws a disk or the fruit on each choice's tile, as designed.
+- Quince: the classic installers cut a long disk name on their desktop short of the glass's edge, where
+  it ran off the glass.
+- Settings lists a computer's programs in the order they were installed, where the order changed from one
+  time to the next, and its Programs page scrolls when there are more programs than the window holds, where the
+  last ones ran off the window.
+- A peripheral cable plugs into a Lithography Station's Peripheral Port, so a station of the Legacy on
+  works through its computer.
+- The Network Interactor's Operations tab gives each Operation its own state, where it read the states in
+  another order and showed a finished Operation as waiting and a running one as failed.
+- The Exa and the Singularity draw what the Advanced draws: the supercomputer rack, the server rack, the
+  speaker and the Pattern Encoder's USB-C took the Standard's look in those eras.
+- `man` at a UNIX prompt finds an entry of the manuals written in Markdown again, the Core's among them,
+  by its name or its English title.
+- Crafting: a pipeline whose stage times out or ends short stops there, as a partial craft saved as one,
+  where the next stages went on with what was not there, and its record counts what its last stage made, where it
+  counted the stage's number; a bus's baseline drops when a machine's held items leave, so later outputs are
+  credited; a plan's fluid and matter inputs are named and counted as what they are, where they read as Air with
+  nothing in stock; a recipe the Crafting Manager loads from a file written by hand is mirrored as the computer writes
+  it, so taking it out of the ROM takes its mirror too, where the mirror stayed and another was written beside it; and
+  the planner says what a recipe lacks when none of its runs can start, where it said no recipe made the item.
+- Operations: a SELECT or MOVE into another computer or Server stops once that machine is broken, where it
+  went on taking items out of the network into a store nobody kept; a server or bus whose chunk is let go waits for
+  it to load, where the network took it for gone; Storage Insights lists a bus's faces within what its reply carries;
+  the Network Manager's log lists the newest Operation first, where it listed the oldest first; EXPLAIN ANALYZE on a
+  SELECT runs the SELECT; and IQL orders a column of numbers and words the same way every time.
+- Prophet: a craft that made less than asked is asked for again for what it did not make, where all of it
+  counted as on its way; and the crafts it has under way are saved with the Mainframe and taken up again after a
+  reload, where it forgot them and ordered them twice.
+- The gateway runs a program at no more than the host's priority ceiling, watches at most 32 names a
+  computer and refuses a chemical nobody knows, and says nothing of stock when it is turned off, where it said there
+  was none.
+- Files and disks: deleting the entry of a whole medium deletes nothing, where it erased everything on
+  it; a restore writes through the disk's own checks; an archive refuses a file named only with spaces, where every
+  file after it came out holding the wrong bytes, and one that does not unpack whole gives nothing back; an archive
+  written by hand no longer weighs nothing by claiming recordings too large to add up; and a project named after a
+  reserved word (`class`, `using`) is refused, where its first source did not compile.
+- Systems: a machine standing at its self-test with its system folder deleted goes on to a disc put in
+  after, never into the deleted system; the Linux desktops list their disk tool, KDE's Partition Manager and GNOME's
+  Disks, in their menus, where it had no launcher; an installation keeps the disk it was prepared on once its copy
+  begins; the drive a player's packages are installed on, listed and removed from is the system's; and a program
+  handle on another machine needs that machine running and allowing remote programs.
+- Firmware: the storage page shows the array the machine has, where it showed none, and a change to an
+  array in use asks for Enter a second time.
+- A Mirror shelf holding a package larger than a save's longest text is saved whole, where the world's
+  save failed; a playlist deleted in one window is not made again by adding to it from another; and a broken Import
+  Bus gives a fluid or chemical it held back to its source, or to its network where the source takes nothing in on
+  that face, where the fluid was lost.
+- A machine started again after a rebuild comes up cold, where it came back with its old desktop; a
+  program's recording of unknown length keeps its voice to the end; and a monitor's Console heading shows a running
+  tool's output.
+- Payloads stay within what they carry, where a player was disconnected: a rack server's long name on This
+  PC, a process name up to a job's length, a wallpaper's long path, and a Crafting Manager removing more recipes than
+  one message holds, which it now sends in turns.
+- Windows: a second Settings or Storage Insights window gets its own answers, where only the last opened
+  did; closing an editor or ISMS tab left of the one in front keeps that one in front; a text window's pop-up list
+  scrolls to its pick; a restored desktop gives each window of a program its own place; a click on a zoomed editor
+  lands on the row under it, Replace All marks the file changed, and checking one folder keeps the problems found in
+  the others; the Virtual Studio reopens a recent folder with a dot in its name as a folder, builds nothing for a
+  library, and refuses a new project over a solution that is there, where it wrote over its files; and the Crafting
+  Interface's Software tab wraps its statements instead of cutting them.
+- The Pattern Studio says the disc is out after it was ejected, where it said the bay was empty; the IQL
+  script picker lists every script on the system disk; and the Cluster Manager reads unloaded racks without loading
+  them.
+- Shells: `head -n 20 notes.txt` and `tail -n 20 notes.txt` read the file, where they read the count as
+  its name; `export A=1 B=2` sets both names, where B went into A's value; crontab refuses days it does not know,
+  where a list it misread ran every day as part of the command; a machine's jobs count against its memory, so it
+  holds no more than its memory allows; `cluster install` says a second install is refused while one runs, where it
+  said it had started; a terminal tool that fails as it runs lets go of the terminal, where it failed again every
+  tick and took the machine's tick with it; and an installer's fdisk refuses a partition that would run past the last
+  sector the table leaves usable.
+- IQL: a clause said twice is refused, where the second replaced the first, an IF or a WHERE among them;
+  LIMIT takes one row or more, where LIMIT 0 returned every row; MAX JOBS past what a count holds is refused, where it
+  wrapped round to another number or to none; and a bus's TIME BETWEEN refuses minutes, where 18:30 was quietly 18.
+- Sigma and Sigma#: an element or a field written as a value answers what was written, where an element
+  answered nothing and a field's object was worked out twice; a floating comparison with NaN is false and -0.0 is
+  0.0, as IEEE 754 has them; an error after a hundred warnings is still reported, so the program does not build; a
+  method that takes a struct by its address has room for it; two caught locals of one name in sibling blocks are kept
+  apart; a lambda in a field's starting value that keeps the variable of the lambda around it is refused as not built
+  yet, where it read nothing; a type argument with a dotted name is read as a type; null no longer fits a struct, nor
+  may one be locked or disposed; a delegate made on an object runs the object's own override; completions inside a
+  nested type find that type; a package file marked with no last line and holding none is refused, where it failed
+  to read; and renaming a program over and over keeps only its last name in its memory.
+- The anvil card names an item put on it after another as itself, where it renamed it to the name typed
+  for the one before and charged for it.
+- Music: a song brought again to a nearly full disk lands on its own file; a computer switched off while
+  it played no longer says its voices were taken; a playlist keeps a song a line, and as many as it holds; an
+  operator's catalogue reload is always answered; and a data pack's albums under the namespace "config" no longer
+  take the place of the server folder's own.
+- Buses: the per-item max is marked as set by whoever set it, apart from the keep; an Export Bus whose
+  filter or tags change sends by them from its next send; a second click on a condition's or a tag's remove takes
+  off nothing more; and the Crafting Interface's most jobs and routes go a step from what the interface holds, so
+  quick clicks all count, its Software tab naming each setting in the player's language.
+- Gateways: the budget shown counts the ticks a gateway rested as spent on nothing; the header counts
+  every Gateway, not the sixteen the rail lists; an operation is looked up by its id for an hour after it settles,
+  as documented; a Gateway at the world's origin shows its detail; and a second Gateway Manager window is kept up
+  to date.
+- Peripheral links: a cable beside a device is passed through only once it is known to lead on, so a
+  link along it is found.
+- Start-up and terminals: the start-up chooser keeps its pick on its row when a volume goes; the
+  self-test bar of a screen left open for days stays whole; the Command Prompt keeps the lines of the last 64
+  machines, where it kept every one visited, and shows a selection made forwards over repeated text from its real
+  end; the installer's Switch Disk goes to the first disk when none was chosen; and text past sixteen bits, an emoji,
+  keeps the letters after it in their cells.
+- Programs' saves: two windows saving at once each hear how their own save went; the Editor and Paint
+  keep a page changed after its save was sent marked unsaved; the Archiver opens only an archive it wrote; and a
+  Code editor's file with a path too long for a disk says so instead of waiting.
+- Desktop programs: two System Monitors or Task Managers of one machine both stay up to date; a program
+  refused for memory is closed at once; a program opened again with its machine's layout is listed once, and one let
+  go with an old layout is closed; the Trash picks no hidden row; the Application Manager opens no icon it did not
+  draw; the Settings scale steps the right way from a size it does not list; a command a finished one queues waits
+  its turn; and Tab moves between the fields of a program's window.
+- More desktop programs: Exposure's outline is read again for a file opened again and goes to the
+  declaration it names; the Help viewer's Home opens the book it opened on, a link to another book's page opens it
+  there, and find-next from a chapter starts inside it; the profiler keeps the rows being read in place; Recent
+  Files lists no path that would read back as two; the Network Interactor keeps a search with a ; in it; the
+  Network Manager and the Cluster Manager drop a filter or a selection for what is gone, or keep a click made
+  while an answer was on its way; Prophet's console never scrolls past its lists; and a program's file dialog
+  opened in a window behind another is answered.
+- Monitors in the world: up to 512 faces are kept while in sight, where past 48 they were built again
+  at every picture, losing their windows and their moving parts.
+- Recipes: two pipelines that end in the same thing by different ways are two recipes; the catalogue's
+  dots plan with the machines' recipes too, as the plan does; a recipe's mirror never writes over another's; a
+  recipe moved to a card that will not take it stays where it was; and a recipe named twice in one removal is taken
+  off once.
+- Prophet: a watch that crafts to a level counts what its own crafts still bring, so it no longer asks
+  twice for the same gap; and an interval past the numbers a console sends falls back to the default.
+- Storage: an External Storage Bus counts a bucket of a liquid or a gas as an item's room, as its free
+  room is counted; a disk's drive letters start at D: with no system disk, C: staying the system's; and a computer
+  broken while its upload was on its way hands what came back to the player.
+- Files: a copy between two other machines goes at the slower of their cables; a move that replaces a
+  file on the same disk puts it back if the move does not go through; and a folder read for a code editor stops
+  short of what one reply can carry.
+- Installers and automation: an installer restarts only from its last page; a copy begun from a found
+  installer still counts as found once it is re-timed; a job made again under its name starts afresh; and an IQL
+  script job takes IQL files only.
+- Messenger, clusters and more: a Messenger window whose service has gone is told so; the Cluster
+  Manager says moving only of a move that started, and keeps the Mainframe in a long list of destinations; a
+  printed picture's last row and column keep their ink; a disk's size just under a terabyte reads 1.0 TB; the
+  Soundfoundry share shows two bars for a cable of no speed of its own; a playlist's song chosen past the numbers
+  plays nothing; Professional Larper also asks for screenfetch on Linux Mint and OpenBSD; Network.Computer("") finds
+  none; a player-written system's banners credit its author; run or open at the prompt says a program opens from
+  the desktop; and a Server's parts are not taken in or out of one no longer held.
+- Recipe viewers: a recipe of more slots than the Pattern Studio holds, or with a very long id, comes
+  over instead of failing to send.
+- Systems and their disks: Quince OS 9 keeps its scans and wallets in Documents, not in a Documents
+  inside it; the start-up menu keeps the firmware setup and the chosen system when it has to leave systems out; a
+  player's system with a very long reboot delay waits all of it; a copy given another extension takes the kind it
+  names, as a rename does; the Recycle Bin says when its index is full rather than that the disk has no room; a name
+  on the system disk starting with media: or net: is refused, as it would read as another volume; a disk swapped
+  under the prompt leaves no folder or ssh target of the last one behind; and a server cabinet that has left the
+  world reads as holding nothing.
+- The prompt: du gives each thing's size and a total; interac lists by name from everything held, keeps
+  its panel's numbers whole on a narrow glass and acts on the thing picked when two share a name; the MC-DOS Shell's
+  tree shows the folders inside the folder looked at however deep it is, and its search reads up to 1,024 folders;
+  MSD changes only a port it draws; sh refuses an arrow naming an empty name and an arrow on a command in the middle
+  of a pipeline; an empty file reads as no lines, and a last newline starts none; a hidden answer a tool was given is
+  not given again after the world is loaded; and the calculator says when a power or a number is not one.
+- Settings and IQL: an accent colour written with a sign is refused; an IQL job's trigger is the same
+  whatever the case its name is written in, and a trigger word inside a name is not taken for the trigger; and SET
+  BUS refuses a second setting written after a filter's list instead of filing its words as items.
+- Installing by hand: fdisk refuses a partition number or a first sector it cannot give, and a size
+  written with a point or counted back from the end, instead of misreading them, and a size in P is petabytes;
+  mkfs refuses the mounted root and the mounted EFI partition, and a disk given a GPT label before any partition;
+  a place of the medium counts as bound into the new system only when it is bound under its root; and chroot needs
+  the root mounted.
+- Sigma: completion offers nothing after a finished using; .5, 10.ToString(), -2147483648 and
+  -9223372036854775808L read as they do in C#; an editor paints a string's whole width, and a mistake quotes it as
+  typed; a backslash ending a line leaves the string unclosed there; a lambda may keep a variable a lock declares;
+  a package pasted with Windows line ends reads; a very long run of operators or of calls is refused as too deep
+  rather than taking the compiler with it; -= takes off a combined handler as a whole; a listing's instructions
+  after a field are said to be outside any method; a project may not be named Script or IScript; and a startup
+  script that leaves an era out is told the eras there are.
+- The ISMS profiler: a trace started again from its own handler goes on hearing the network, and a
+  completed statement shows no length rather than nought ticks.
+- Frames 10: the taskbar's search box shows what is typed into it, its end in sight when it is long, rather
+  than the line it waits with.
+- File explorers: the count of what a folder holds counts the stored items' folder with the rest, as every
+  icon the window shows.
+- MC-NET Setup: its first page says it makes the machine the network's MC-NET server, with no wrong article.
+- Drives: looked at, a drive says the newest peripheral cable its port takes and the computer it is linked
+  to, or that no computer reaches it on a cable it takes. A Floppy Drive on a Standard computer's own peripheral cable
+  stayed unlinked and nothing said why: its parallel port takes the Vintage peripheral cable or an older one, which a
+  newer computer takes too.
+- Command Prompt: a network system with no operating space installed says "netgetter install interactor
+  puts one on." with one space before "puts", not two.
+- Mainframe Console: a program installed at its prompt shows its bar to the end and says it is in, as at a
+  Command Prompt, rather than stopping at "Setting up".
+- Autocrafting: a Crafting Receiving Bus on the item outlet of a formed machine, as every chain machine is,
+  ties itself to the Crafting Interface or the routers on the same machine's inlet. It looked only at the very block it
+  faced, so it never credited the job, the output stayed in the machine and the craft failed on its timeout. Two
+  interfaces, or two routers, on ports of one formed machine count as one machine too.
+- Pattern Studio: a cell's tooltip says "1 item per run", not "1 items".
+- Autocrafting: a craft planned on stock that other orders used before it could reserve it has its network
+  make what it lacks, straight into the craft, and goes on. It waited on what was gone until it timed out, and so did
+  every order planned at the same time on the same stock, none of them able to start. What nothing on the network
+  makes, and a tool a machine has on loan, it still waits for: they come back, or come from a federated network.
+- Autocrafting: a craft is planned however many steps deep it goes, up to 64. The planner stopped at 16 and
+  called the rest missing, so a part whose materials lie many steps deep, as a chip's from its ores, could never be
+  asked for.
+- Autocrafting: the craft popup's estimate counts what the network crafts first. For a machine's recipe it
+  counted the last step alone, so a chip made from its silicon wafer said only its packaging's time.
+- Chip fabrication: a liquid or a gas a wafer's step does not use stays in the machine's tank and stops
+  nothing. A Plasma Etcher kept stocked with acid for an older era's wafers etched no Advanced wafer with its chlorine
+  and argon, and said NO INPUT; the other way round too.
+- Portable devices: a device switched on draws nothing on that tick. Picked up on a tick when a step of
+  drawing fell due, a new one came out a step short of full, as if it had been on for that step.
+- A chain machine's port labels stand inside their panel's frame, at the depth of its wall, where they
+  floated off it; photoresist is labelled PR, where its name ran into the arrow.
+- A processor under no cooler heats by itself while it works, slowing from 90 °C and stopping at 100 °C,
+  whatever its case or its cabinet cools; the assembly screen says so over a bare seat. Quince's all-in-ones, whose
+  maker built their cooling in, are the exception.
+- An access point fixed to a ceiling or a wall hangs from a cable block that brings it a line it takes,
+  bare or behind a facade, as well as from a solid face.
+- A plan feeds a recipe's byproduct that comes only by chance from what it expects to get, planning those
+  ways after the ones that make it for sure, and runs them again when they come out short.
+- A bus's screen and the Crafting Interface's open in their era's look from the first frame, where they
+  showed the Standard's for a tick; a computer's screen opens with its windows already open, where its desktop showed
+  bare for a tick.
+- A desktop's hints stay up while the pointer moves over the same thing, where they came up again at
+  every move.
+- Installing Quince OS X on a Standard machine no longer disconnects its player: the installer carries
+  every file system's name to the screen.
+- The Network Manager lists a WAN Gateway Computer as a WAN gateway, by its name, where it said a PC,
+  unnamed; and the Network Interactor's Federated tab cuts a long caption before its count and fits each card's lines.
+- The Mainframe's Operations columns take the room their figures need, so DONE no longer runs into its
+  count past 1,000; a failed start's box grows to hold its last line.
+- A craft on a network whose storage has gone dark says so while it waits, and fails for that reason,
+  where it waited without a word and then blamed a lock another Operation held; the network's log says that the
+  storage of a server that stops suddenly left with it, and that orders needing it wait.
+- A machine step whose Crafting Interface feeds no machine says so on its order while it waits, where it
+  waited without a word for good.
+- A Prophet KEEP whose craft makes nothing waits twice as long each time before it tries again, up to
+  sixteen times as long, and starts over once a craft makes something: one that failed every half minute filled
+  the Mainframe's log and hid everything else.
+- The Network Interactor's craft window breaks a missing item's line onto two rows where it cut it
+  mid-word, and says the item is crafted first rather than "before the stages start" for a recipe with no stages.
+- The Frames 11 installer opens on its welcome page, where its first page said "Setup is finished."
+- A machine step whose machine stops for a fault of its own says which on its order ("stopped: No
+  energy", a blown fuse, overheating), where it said the machine had stopped taking anything.
+- A craft's machine step shared among several machines waits while another of its machines is at work,
+  where the one fed first took all its craft had and the others, given nothing, were given up on as machines that
+  stopped taking anything, failing the whole order; one given up on for an input that never came says so.
+- A craft waiting for what another craft holds, or for a Crafting Computer another uses, waits while
+  the network's other crafts are at work, and gives up only after a whole wait in which none moved: a large order of
+  many crafts failed after a minute, its crafts given up on one after another while the others worked.
+- An order in progress when the world was saved is planned again a few seconds after it loads, the way
+  an order is planned, with what federated networks give it, and is written down as failed, saying why, when nothing
+  makes it any more: one that could not be planned at the very moment the world loaded was lost without a word.
+- Blocks aboard moving structures, a Create train's among them, work as on the ground: a
+  click on one reaches it, where the train took the click for its own carriage behind the block; a menu or a desktop
+  shown on a monitor aboard stays open, where it closed as it opened; a monitor's or a case's screen aboard shows its
+  machine's picture, and a ship's cabin its readings in flight, where they stayed dark; a model of the Core's aboard
+  moves as it does on the ground; and a part standing in the world, a structure's hands or a zipline behind a block
+  aboard no longer take the click meant for it.
+- Sigma: a program that declares an interface builds, where the compiler failed as such a program became
+  whole, taking the game down from the editor; and a call made through the abstract class that declares a method
+  runs the method of the object's own class, where the program was refused as it loaded ("nothing answers").
+- Logistics Uplink: a Packager is told it may take only what the network gives it, never what a craft
+  holds reserved, where with a craft holding much of an item it could pack more than left the network.
+- Logistics Uplink: what it orders from Create goes to the address on its Packager's sign, where it went
+  with no address, so its packages never reached the Frogport that waits for them.
+- Portable Computational Interface: its connector aboard a Create train is lit as the day around it,
+  where it was drawn black.
+- Portable Computational Interface: its connector is drawn whole, where it was drawn inside out, its near
+  sides missing and its far ones showing through as loose plates; and docked, the steel clip over the joint is drawn,
+  where a player never saw it.
+
 ## [0.5.3a] - 2026-11-04
 
 Codename: Boron.

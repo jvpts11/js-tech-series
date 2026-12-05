@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:packaging_line",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:finished_wafer_processor_transition_netburst"
+    },
+    {
+      "count": 4,
+      "item": "jscore:lead_free_solder_nugget"
+    },
+    {
+      "count": 1,
+      "item": "jscore:epoxy_resin_plate"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 4,
+      "id": "jsc:processor_chip_transition_netburst"
+    }
+  ]
+}

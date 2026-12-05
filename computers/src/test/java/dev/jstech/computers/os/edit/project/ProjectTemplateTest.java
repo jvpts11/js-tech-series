@@ -75,31 +75,36 @@ class ProjectTemplateTest {
         assertEquals("", ProjectTemplate.EMPTY_PROJECT.source("Blank", SHARP));
     }
 
-    /** The smaller language has no interfaces, so its script stands on the class and opens its one namespace. */
+    /** The smaller language is written in functions: its script is on_init and on_tick, its library brought by use. */
     @Test
-    void source_inTheSmallerLanguage_standsOnScriptAndOpensItsOneNamespace() {
+    void source_inTheSmallerLanguage_isTheFunctionsTheMachineCalls() {
         final String script = ProjectTemplate.SCRIPT.source("Watch", SIGMA);
-        assertTrue(script.contains("class Watch : Script"), script);
-        assertTrue(script.contains("public override void OnTick()"), script);
-        assertTrue(script.contains("using Standard.*;"), script);
-        assertFalse(script.contains("System"), script);
+        assertTrue(script.contains("void on_init(void)"), script);
+        assertTrue(script.contains("void on_tick(void)"), script);
+        assertTrue(script.contains("use standard;"), script);
+        assertFalse(script.contains("class") || script.contains("System"), script);
     }
 
     /**
      * Every line of the studio's list starts as something that already builds, in the language it says it is
-     * in. A library has no entry of its own, so it is built the way it always is: into a program that uses it.
+     * in. A library has no entry of its own, so it is built the way it always is: into a program that uses it. An
+     * empty project and a package start with no source at all, so there is nothing of theirs to build yet; a system
+     * written in Σ is built part by part, which its own template's test covers.
      */
     @Test
     void everyOffer_startsAsSomethingThatBuildsInItsOwnLanguage() {
         for (final ProjectTemplate.Offer offer : ProjectTemplate.Offer.all()) {
-            if (offer.template() == ProjectTemplate.EMPTY_PROJECT) {
+            if (offer.template() == ProjectTemplate.EMPTY_PROJECT || offer.template() == ProjectTemplate.PACKAGE
+                    || !offer.moreFiles("Sample").isEmpty()) {
                 continue;
             }
             final List<SourceFile> sources = new ArrayList<>();
             sources.add(new SourceFile(offer.firstSource("Sample"), offer.source("Sample")));
             if (offer.template() == ProjectTemplate.CLASS_LIBRARY) {
-                sources.add(new SourceFile("Uses.sg", "using Sample.*; namespace Uses; class Uses { "
-                        + "static void Main() { int answer = Sample.Answer(); } }"));
+                sources.add(offer.language().full()
+                        ? new SourceFile("Uses.sgs", "using Sample.*; namespace Uses; class Uses { "
+                        + "static void Main() { int answer = Sample.Answer(); } }")
+                        : new SourceFile("uses.sg", "int main(void) { int got = answer(); return got; }\n"));
             }
             final SigmaCompiler.Result built =
                     SigmaCompiler.compile(sources, offer.project("Sample").platform(), offer.language());
@@ -141,5 +146,20 @@ class ProjectTemplateTest {
         assertFalse(ProjectTemplate.isValidProjectName("a\"b"));
         assertFalse(ProjectTemplate.isValidProjectName("Sorter,v2"));
         assertFalse(ProjectTemplate.isValidProjectName("My.App"));
+    }
+
+    @Test
+    void isValidProjectName_refusesReservedWords() {
+        assertFalse(ProjectTemplate.isValidProjectName("class"));
+        assertFalse(ProjectTemplate.isValidProjectName("using"));
+        assertFalse(ProjectTemplate.isValidProjectName("static"));
+        assertTrue(ProjectTemplate.isValidProjectName("Class"));
+    }
+
+    @Test
+    void isValidProjectName_refusesTheTypesAScriptStandsOn() {
+        assertFalse(ProjectTemplate.isValidProjectName("Script"));
+        assertFalse(ProjectTemplate.isValidProjectName("IScript"));
+        assertTrue(ProjectTemplate.isValidProjectName("Scripts"));
     }
 }

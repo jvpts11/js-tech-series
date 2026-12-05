@@ -1,0 +1,8 @@
+{
+  "values": [
+    {
+      "id": "create:stock_link",
+      "required": false
+    }
+  ]
+}

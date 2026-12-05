@@ -9,22 +9,15 @@ package dev.jstech.core.registry;
 
 import dev.jstech.core.JsCore;
 import dev.jstech.core.content.ModContent;
-import dev.jstech.core.material.MaterialItems;
 import net.neoforged.bus.api.IEventBus;
 
 /**
- * The items the core registers: the material catalogue (the dusts, plates and other forms the mods of the
- * series process and trade). The core has no creative tab of its own; a mod that works the materials shows
- * them in its tab.
+ * The Core's own content. The things of the materials are not declared here: the Core registers those the installed
+ * mods use, as the game registers its things ({@code MaterialUses}).
  */
 public final class CoreItems {
 
     public static final ModContent CONTENT = new ModContent(JsCore.MODID);
-
-    static {
-        // Fills the material catalogue as soon as this class loads, before anything can look an item up.
-        MaterialItems.register(CONTENT);
-    }
 
     private CoreItems() {
     }

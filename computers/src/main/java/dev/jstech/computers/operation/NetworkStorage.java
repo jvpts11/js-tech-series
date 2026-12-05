@@ -13,8 +13,8 @@ import dev.jstech.computers.bus.BusSettings;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.network.ServerNode;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -54,9 +54,12 @@ public final class NetworkStorage {
     private final Map<NodeUuid, Entry> byNode;
     /* The stores in the order they are filled: the highest priority first, ties as the network lists them. */
     private final List<Entry> fillOrder;
+    /* Whether every store the network has was in view when this was built; one in an unloaded chunk is left out. */
+    private final boolean complete;
 
-    private NetworkStorage(final List<Entry> entries) {
+    private NetworkStorage(final List<Entry> entries, final boolean complete) {
         this.entries = entries;
+        this.complete = complete;
         this.byNode = new HashMap<>(entries.size() * 2);
         for (final Entry entry : entries) {
             byNode.putIfAbsent(entry.node(), entry);
@@ -76,6 +79,8 @@ public final class NetworkStorage {
     }
 
     private static final Map<NetworkUuid, TickView> VIEWS = new HashMap<>();
+    /* Another mod's storage network is filled last, after the network's own servers and its buses. */
+    private static final int FOREIGN_PRIORITY = -1;
 
     public static NetworkStorage of(final ServerLevel level, final NetworkUuid network) {
         final long now = level.getGameTime();
@@ -106,20 +111,26 @@ public final class NetworkStorage {
     private static NetworkStorage build(final ServerLevel level, final NetworkUuid network) {
         final NetworkSystem system = NetworkSystem.get(level);
         final List<Entry> entries = new ArrayList<>();
+        boolean complete = true;
         for (final ServerNode server : system.serversOf(network)) {
-            system.locationOf(server.nodeUuid()).ifPresent(loc -> {
-                if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack) {
-                    entries.add(new Entry(server.nodeUuid(),
-                            new ServerNodeStore(rack.getServerStorage(loc.slot())), true));
-                }
-            });
+            final var loc = system.locationOf(server.nodeUuid()).orElse(null);
+            if (loc == null) {
+                continue;
+            }
+            final BlockPos at = BlockPos.of(loc.rackPos());
+            complete &= level.isLoaded(at);
+            if (Loaded.blockEntity(level, at) instanceof ServerRackBlockEntity rack) {
+                entries.add(new Entry(server.nodeUuid(), new ServerNodeStore(rack.getServerStorage(loc.slot())), true));
+            }
         }
         /*
          * A Personal Computer contributes only the published share of its disks, as a SELECT-source.
          * With the default-private permille this list is empty until the owner publishes some storage.
          */
         for (final NetworkSystem.PersonalComputerNode pc : system.personalComputersOf(network)) {
-            if (Loaded.blockEntity(level, BlockPos.of(pc.pos())) instanceof PersonalComputerBlockEntity pcBe) {
+            final BlockPos at = BlockPos.of(pc.pos());
+            complete &= level.isLoaded(at);
+            if (Loaded.blockEntity(level, at) instanceof PersonalComputerBlockEntity pcBe) {
                 entries.add(new Entry(pc.nodeUuid(), new PcPublicNodeStore(pcBe.localStore()), false));
             }
         }
@@ -128,20 +139,38 @@ public final class NetworkStorage {
             entries.add(new Entry(bus.node(), new ExternalNodeStore(bus), bus.access() != BusSettings.READ_ONLY,
                     bus.fillPriority()));
         }
-        return new NetworkStorage(entries);
+        complete &= !ExternalStores.anyWaitingToLoad(level, network);
+        // Another mod's storage network a block lends it, filled after the network's own and its buses'.
+        for (final ForeignStores.Mount mount : ForeignStores.of(level).of(network, level.getGameTime())) {
+            entries.add(new Entry(mount.node(), new ForeignNodeStore(mount.store()), true, FOREIGN_PRIORITY));
+        }
+        return new NetworkStorage(entries, complete);
     }
 
     public static NetworkStorage ofServers(final ServerLevel level, final Collection<NodeUuid> nodes) {
         final NetworkSystem system = NetworkSystem.get(level);
         final List<Entry> entries = new ArrayList<>();
+        boolean complete = true;
         for (final NodeUuid node : nodes) {
-            system.locationOf(node).ifPresent(loc -> {
-                if (Loaded.blockEntity(level, BlockPos.of(loc.rackPos())) instanceof ServerRackBlockEntity rack) {
-                    entries.add(new Entry(node, new ServerNodeStore(rack.getServerStorage(loc.slot())), true));
-                }
-            });
+            final var loc = system.locationOf(node).orElse(null);
+            if (loc == null) {
+                continue;
+            }
+            final BlockPos at = BlockPos.of(loc.rackPos());
+            complete &= level.isLoaded(at);
+            if (Loaded.blockEntity(level, at) instanceof ServerRackBlockEntity rack) {
+                entries.add(new Entry(node, new ServerNodeStore(rack.getServerStorage(loc.slot())), true));
+            }
         }
-        return new NetworkStorage(entries);
+        return new NetworkStorage(entries, complete);
+    }
+
+    /**
+     * Whether every store the network has was in view when this was built. A server, a computer or a bus in a chunk
+     * that is not loaded is left out of what this counts, so a count of nothing may only mean it is out of reach.
+     */
+    public boolean complete() {
+        return complete;
     }
 
     /**
@@ -244,6 +273,44 @@ public final class NetworkStorage {
             total += pulled;
         }
         return total;
+    }
+
+    /**
+     * Like {@link #select(StorageKey, long, IDataSink)}, but leaves on each server what the operations of
+     * {@code index} hold reserved there, read against what the server really holds: a job that is no step of the
+     * craft that reserved a thing never takes it from under that craft.
+     */
+    public long selectUnreserved(final StorageKey key, final long amount, final IDataSink destination,
+                                 final NetworkIndex index) {
+        long moved = 0L;
+        for (final Entry entry : entries) {
+            if (moved >= amount) {
+                break;
+            }
+            final long free = entry.store().count(key) - index.reservedOn(key, entry.node());
+            if (free <= 0L) {
+                continue;
+            }
+            final long wanted = Math.min(amount - moved, free);
+            final long got = pull(entry.store(), key, wanted, destination);
+            moved += got;
+            if (got < wanted) {
+                break; // the destination is full and no other node can help
+            }
+        }
+        return moved;
+    }
+
+    /**
+     * How much of {@code key} the operations of {@code index} leave free, read as {@link #selectUnreserved} reads it:
+     * what it would take into a destination with room for all of it.
+     */
+    public long unreserved(final StorageKey key, final NetworkIndex index) {
+        long free = 0L;
+        for (final Entry entry : entries) {
+            free += Math.max(0L, entry.store().count(key) - index.reservedOn(key, entry.node()));
+        }
+        return free;
     }
 
     public Map<NodeUuid, Long> selectBreakdown(final StorageKey key, final long amount,

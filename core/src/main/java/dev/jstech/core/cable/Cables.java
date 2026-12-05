@@ -10,6 +10,7 @@ package dev.jstech.core.cable;
 import dev.jstech.core.grid.CoreGrids;
 import dev.jstech.core.grid.GridPlace;
 import dev.jstech.core.grid.GridPlaces;
+import dev.jstech.core.util.Loaded;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,6 +21,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -48,10 +51,19 @@ public final class Cables {
      * and asking the game for the block entity of a place that has none is not free: it looks the place up, takes it
      * off the list of block entities waiting to load, and goes to make one before finding the block has none. Machines
      * ask about the places round them every tick, so that cost was paid many times over.
+     *
+     * <p>On the server a loaded chunk is read itself: the level's own read leaves a ticket on the chunk for the next
+     * tick to clear, which, from every machine every tick, cost more than the reading.
      */
     public static @Nullable CableBlockEntity at(final BlockGetter level, final BlockPos pos) {
-        return level.getBlockState(pos).getBlock() instanceof CableBlock
-                && level.getBlockEntity(pos) instanceof CableBlockEntity cable ? cable : null;
+        final LevelChunk chunk = level instanceof ServerLevel server ? Loaded.serverChunk(server, pos) : null;
+        final BlockGetter from = chunk != null ? chunk : level;
+        if (!(from.getBlockState(pos).getBlock() instanceof CableBlock)) {
+            return null;
+        }
+        final BlockEntity entity = chunk != null ? chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE)
+                : level.getBlockEntity(pos);
+        return entity instanceof CableBlockEntity cable ? cable : null;
     }
 
     /** Whether the block at {@code pos} is a cable block holding a wire of {@code type}. */

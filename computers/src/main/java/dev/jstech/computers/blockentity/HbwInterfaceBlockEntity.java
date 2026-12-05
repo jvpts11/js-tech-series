@@ -12,10 +12,10 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.hardware.PhiCoprocessorSpec;
-import dev.jstech.computers.item.PhiCoprocessorItem;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.rack.RackChassis;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.cable.CableBlockEntity;
@@ -24,10 +24,10 @@ import dev.jstech.core.cable.Cables;
 import dev.jstech.core.cable.Wire;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
-import dev.jstech.core.network.DataLine;
-import dev.jstech.core.network.DataLines;
-import dev.jstech.core.network.DataLink;
-import dev.jstech.core.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLines;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -147,7 +147,7 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
 
     private void survey(final ServerLevel serverLevel) {
         final List<NodeRef> discovered = new ArrayList<>();
-        final Set<BlockPos> seenControllers = new HashSet<>();
+        final Set<BlockPos> seenOrigins = new HashSet<>();
         final Set<BlockPos> visited = new HashSet<>();
         final ArrayDeque<Reach> queue = new ArrayDeque<>();
         final FacePorts own = getBlockState().getBlock() instanceof IFaceConnector connector ? connector.ports() : null;
@@ -177,7 +177,7 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
                 final ServerRackBlockEntity rack = cabinetAt(serverLevel, neighbor);
                 if (rack != null && rack.rackType() == RackChassis.RackType.SUPERCOMPUTER
                         && (current.fabric() == null || takes(portsOf(rack), current.fabric()))
-                        && seenControllers.add(rack.getBlockPos())) {
+                        && seenOrigins.add(rack.getBlockPos())) {
                     /*
                      * The cabinet's link light: this survey already walks the whole fabric every tick, so
                      * the cabinet is told here rather than walking it again itself.
@@ -200,15 +200,15 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
             long crafts = 0;
             if (Loaded.blockEntity(serverLevel, node.rack()) instanceof ServerRackBlockEntity rack) {
                 final ItemStack server = rack.getServers().getStackInSlot(node.row());
-                final PhiCoprocessorItem phi = installedPhi(server);
+                final PhiCoprocessorSpec phi = installedPhi(server);
                 if (phi == null) {
                     code = SLOT_EMPTY;
-                } else if (!phi.spec().fitsSlot(i)) {
+                } else if (!phi.fitsSlot(i)) {
                     code = SLOT_UNDER_RATED;
                 } else if (!rack.bayPowerOn(node.row()) || ServerItem.build(server) == null) {
                     code = SLOT_OFFLINE; // a node is a real computer: assembled + its bay switched on, or inert
                 } else {
-                    code = SLOT_OK_BASE + modelIndex(phi.spec());
+                    code = SLOT_OK_BASE + modelIndex(phi);
                     crafts = PhiCoprocessorSpec.craftsForSlot(i);
                     budget += crafts;
                 }
@@ -258,31 +258,31 @@ public class HbwInterfaceBlockEntity extends SyncedBlockEntity {
         return rack.getBlockState().getBlock() instanceof IFaceConnector connector ? connector.ports() : null;
     }
 
-    /** The rack a block belongs to (the controller itself or any part of the cabinet), or null. */
+    /** The rack a block belongs to (the origin itself or any part of the cabinet), or null. */
     @Nullable
     private static ServerRackBlockEntity cabinetAt(final ServerLevel level, final BlockPos pos) {
         final BlockEntity be = Loaded.blockEntity(level, pos);
         if (be instanceof ServerRackBlockEntity rack) {
             return rack;
         }
-        if (be instanceof ServerRackPartBlockEntity part && part.controllerPos() != null
-                && Loaded.blockEntity(level, part.controllerPos()) instanceof ServerRackBlockEntity rack) {
+        if (be instanceof ServerRackPartBlockEntity part && part.originPos() != null
+                && Loaded.blockEntity(level, part.originPos()) instanceof ServerRackBlockEntity rack) {
             return rack;
         }
         return null;
     }
 
     /**
-     * The crafting co-processor seated in a node's expansion slot, or null. A node's hardware is a data
-     * component whose container is only as long as what was written to it, so the slot range is
+     * The sheet of the crafting co-processor seated in a node's expansion slot, or null. A node's hardware is a
+     * data component whose container is only as long as what was written to it, so the slot range is
      * checked against the container's real size rather than indexed blindly.
      */
     @Nullable
-    public static PhiCoprocessorItem installedPhi(final ItemStack server) {
+    public static PhiCoprocessorSpec installedPhi(final ItemStack server) {
         final ItemContainerContents parts = ServerItem.hardware(server);
         final int end = Math.min(parts.getSlots(), ServerHardwareHandler.GPU_START + ServerHardwareHandler.GPU);
         for (int slot = ServerHardwareHandler.GPU_START; slot < end; slot++) {
-            if (parts.getStackInSlot(slot).getItem() instanceof PhiCoprocessorItem phi) {
+            if (HardwareRegistry.card(parts.getStackInSlot(slot)) instanceof PhiCoprocessorSpec phi) {
                 return phi;
             }
         }

@@ -1,0 +1,47 @@
+{
+  "type": "jsc:transition_electronics",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:board_jig_atx"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:populated_board_transition"
+    },
+    {
+      "count": 1,
+      "item": "jsc:socket_lga_1156"
+    },
+    {
+      "count": 4,
+      "item": "jsc:memory_slot_ddr3"
+    },
+    {
+      "count": 4,
+      "item": "jsc:expansion_slot_pcie"
+    },
+    {
+      "count": 4,
+      "item": "jsc:storage_sata"
+    },
+    {
+      "count": 1,
+      "item": "jsc:power_atx24"
+    }
+  ],
+  "outputs": [
+    {
+      "components": {
+        "jsc:no_firmware": {
+          "SaveVersion": 1,
+          "Value": {}
+        }
+      },
+      "count": 1,
+      "id": "jsc:motherboard_atx_transition_1156"
+    }
+  ]
+}

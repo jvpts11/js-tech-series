@@ -12,9 +12,9 @@ import java.util.function.Function;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * How a family of machines drawn with GeckoLib looks, said once: which model each one is drawn with (by era, by
- * kind), the folder their textures are in, and the animation they share. Each model is a file of its own, its
- * texture an atlas named after it, so a family's files sit side by side:
+ * How a family of machines drawn from geometry files looks, said once: which model each one is drawn with (by era,
+ * by kind), the folder their textures are in, and the animation they share. Each model is a file of its own, its
+ * texture an atlas named after it, so a family's files sit side by side, laid out as GeckoLib and Bedrock lay them:
  *
  * <pre>{@code
  * assets/<mod>/geo/<model>.geo.json
@@ -22,13 +22,13 @@ import net.minecraft.resources.ResourceLocation;
  * assets/<mod>/animations/<animation>.animation.json
  * }</pre>
  *
- * <p>It names nothing of GeckoLib, so it is declared with the blocks, where both sides see it; the player's game
- * draws with it through the Core's GeckoLib model, and a mod that draws with GeckoLib brings GeckoLib with it:
+ * <p>It is declared with the blocks, where both sides see it; the player's game draws the family with the Core's
+ * models, from the same files:
  *
  * <pre>{@code
  * GeoLook<RackEntity> RACK = GeoLook.of(MODID, "rack", "rack", rack -> rack.modelName());
  * CONTENT.block("server_rack", ServerRackBlock::new).geo(RACK)...
- * super(new LookGeoModel<>(RACK));   // in the renderer
+ * event.registerBlockEntityRenderer(RACK_ENTITY.get(), context -> KitBlockEntityRenderer.look(RACK).build());
  * }</pre>
  *
  * @param modid     the mod whose files they are
@@ -52,14 +52,18 @@ public record GeoLook<T>(String modid, String folder, String animation, Function
         return new GeoLook<>(modid, folder, animation, model);
     }
 
-    /** The model file of the model called {@code name}. */
+    /**
+     * The model file of the model called {@code name}: one of the family's mod, or, for a name that says its mod
+     * ({@code othermod:computer_standard_neutral_reader}), one another mod brings to the family in its own files.
+     */
     public ResourceLocation modelFile(final String name) {
-        return ResourceLocation.fromNamespaceAndPath(this.modid, "geo/" + name + ".geo.json");
+        return ResourceLocation.fromNamespaceAndPath(namespaceOf(name), "geo/" + pathOf(name) + ".geo.json");
     }
 
-    /** The atlas of the model called {@code name}. */
+    /** The atlas of the model called {@code name}, in its mod's files as its model is. */
     public ResourceLocation textureFile(final String name) {
-        return ResourceLocation.fromNamespaceAndPath(this.modid, "textures/block/" + this.folder + "/" + name + ".png");
+        return ResourceLocation.fromNamespaceAndPath(namespaceOf(name),
+                "textures/block/" + this.folder + "/" + pathOf(name) + ".png");
     }
 
     /** The animation file the family shares. */
@@ -75,5 +79,17 @@ public record GeoLook<T>(String modid, String folder, String animation, Function
     /** The atlas {@code drawn} is painted with. */
     public ResourceLocation textureOf(final T drawn) {
         return textureFile(this.model.apply(drawn));
+    }
+
+    /* The mod a model's files are in: the one its name says before a colon, or the family's. */
+    private String namespaceOf(final String name) {
+        final int colon = name.indexOf(':');
+        return colon < 0 ? this.modid : name.substring(0, colon);
+    }
+
+    /* A model's name without the mod it says. */
+    private static String pathOf(final String name) {
+        final int colon = name.indexOf(':');
+        return colon < 0 ? name : name.substring(colon + 1);
     }
 }

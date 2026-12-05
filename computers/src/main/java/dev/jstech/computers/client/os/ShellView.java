@@ -32,12 +32,13 @@ import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.gui.TextScreen;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -237,6 +238,11 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         return this.session;
     }
 
+    @Override
+    public BlockPos host() {
+        return this.host;
+    }
+
     /** Asks the program in front to stop, the way Ctrl+C at the terminal does. */
     public void interrupt() {
         if (this.busy) {
@@ -249,6 +255,10 @@ public final class ShellView extends Panel implements ShellViews.IListener {
     public void release() {
         ShellViews.forget(this);
         CodeFileReplies.forget(this.opening);
+        if (this.editor != null) {
+            this.editor.discard();
+            this.editor = null;
+        }
     }
 
     /**
@@ -458,7 +468,8 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         if (this.ownGround != 0) {
             return this.ownGround;
         }
-        return this.ownWindow && this.osSkin.form() == OsSkin.Form.MOTIF
+        // CDE's terminal window and Quince's Terminal were paper, written on in black.
+        return this.ownWindow && (this.osSkin.form() == OsSkin.Form.MOTIF || this.osSkin.quince())
                 ? TermPalette.PAPER.get().ground()
                 : groundOf(this.osSkin);
     }
@@ -481,6 +492,8 @@ public final class ShellView extends Panel implements ShellViews.IListener {
             case GNOME1, CLEARLOOKS -> c.gnomeGround();
             // A slate with the cast of CDE's own backdrop, for a panel inside another program.
             case MOTIF -> c.motifGround();
+            // Quince's classic faces have no prompt of their own; a panel inside a program there is the flat one's.
+            case ONE_BIT, PLATINUM, PULP -> c.flatGround();
         };
     }
 
@@ -611,7 +624,8 @@ public final class ShellView extends Panel implements ShellViews.IListener {
     /** What stands in front of what is typed: the prompt, a tool's question, or nothing while something runs. */
     private String promptNow() {
         if (this.keyboard.asking()) {
-            return this.keyboard.standing().text().stripTrailing();
+            // In the player's language: a keyed line off the wire knows no English of its own.
+            return this.keyboard.standing().toLine().text(GameText.LOADED).stripTrailing();
         }
         return this.busy ? "" : this.prompt;
     }
@@ -677,7 +691,7 @@ public final class ShellView extends Panel implements ShellViews.IListener {
      * <p>Read off the machine on the client, the way the other screens here do it, and the middle generation when
      * the computer is not loaded, which only decides a year for a system nobody has heard of.
      */
-    private HardwareEra era() {
+    private Era era() {
         final Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getBlockEntity(this.host)
                 instanceof AbstractComputerBlockEntity computer

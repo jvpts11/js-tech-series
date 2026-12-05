@@ -7,7 +7,7 @@
  */
 package dev.jstech.computers.program.iql;
 
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
 
 import java.util.Objects;
 
@@ -23,6 +23,9 @@ import java.util.Objects;
  * direction, and {@code limit} caps the rows ({@link #NO_LIMIT} when uncapped). {@code priority} is the
  * scheduling level an action asks for ({@code PRIORITY HIGH}); the default when the clause is absent.
  * {@code update} is what an UPDATE's {@code SET} asks the card to do, and null for every other verb.
+ * {@code pattern} is the name of the pattern a {@code CRAFT ... PATTERN 'name'} asks for the result of, when an item's
+ * id alone cannot say which of its kinds is meant (an empty server and one built and given its firmware share one);
+ * empty for every other statement, and {@code item} is empty with it.
  */
 public record IqlOperation(IqlVerb verb,
                            long quantity,
@@ -35,7 +38,8 @@ public record IqlOperation(IqlVerb verb,
                            boolean orderByDescending,
                            int limit,
                            OperationPriority priority,
-                           IqlUpdate update) {
+                           IqlUpdate update,
+                           String pattern) {
 
     /** Quantity sentinel for {@code ALL}. */
     public static final long ALL = -1L;
@@ -71,12 +75,20 @@ public record IqlOperation(IqlVerb verb,
         if (priority == null) {
             priority = OperationPriority.DEFAULT;
         }
+        if (pattern == null) {
+            pattern = "";
+        }
     }
 
     /** A bare action: a verb, a quantity ({@link #ALL}/{@link #NONE} or a count), and an item. */
     public static IqlOperation action(final IqlVerb verb, final long quantity, final String item) {
         return new IqlOperation(verb, quantity, item, "", "", null, null, "", false, NO_LIMIT,
-                OperationPriority.DEFAULT, null);
+                OperationPriority.DEFAULT, null, "");
+    }
+
+    /** Whether it asks for what a pattern of the network makes, by the pattern's name, rather than for an item. */
+    public boolean byPattern() {
+        return !pattern.isEmpty();
     }
 
     /** Whether this is an UPDATE, with what its {@code SET} asks for. */

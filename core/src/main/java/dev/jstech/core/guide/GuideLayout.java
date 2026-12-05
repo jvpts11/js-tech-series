@@ -65,6 +65,10 @@ public final class GuideLayout {
     private String currentEntry = "";
     /** How many scenes the entry being laid has shown so far, which tells each from the others. */
     private int entryScenes;
+    /** How many figures drawn more than one way the manual has laid so far, which tells their switches apart. */
+    private int modeGroups;
+    /** Whether the ways of such a figure are being laid, which keep the room it took. */
+    private boolean measuring;
     /** The words the tables laid so far had to cut, too wide for any room they had. */
     private final List<String> cut = new ArrayList<>();
     private List<GuidePiece> pieces = new ArrayList<>();
@@ -85,10 +89,20 @@ public final class GuideLayout {
     private String chapterId = "";
     private String chapterTitle = "";
     private String sectionLabel = "";
+    /** The open section's letters and number, and how many pages it has, for a manual numbered by section. */
+    private String sectionCode = "";
+    private String sectionNumber = "";
+    private int pageInSection;
     /** The head of the page being laid, as it was when the page was opened. */
     private String pageLabel = "";
+    /** The section the page being laid belongs to, as it was when the page was opened, and its page in it. */
+    private String pageSectionCode = "";
+    private String pageSectionNumber = "";
+    private int pageOfSection;
     private String drawing = "";
     private String drawingTitle = "";
+    /** The letters of the first section, which the drawing list is numbered by. */
+    private String listCode = "";
     private boolean open;
 
     /** Where the head of a page is written, and the rule under it; the client draws both. */
@@ -144,6 +158,8 @@ public final class GuideLayout {
     public static final String GLOSSARY = "glossary";
     /** The strip along the foot of a scene's frame, holding what the pointer does to it and its buttons. */
     public static final int SCENE_STRIP = 11;
+    /** How tall the switch over a figure drawn more than one way is. */
+    public static final int SWITCH_ROW = 11;
     /** A line of a scene's legend: how tall it is, and how far its words are set in past its balloon. */
     public static final int SCENE_KEY_ROW = 12;
     public static final int SCENE_KEY_ROOM = 15;
@@ -151,7 +167,7 @@ public final class GuideLayout {
     /** How far below a legend line's top its small words start, level with the middle of its balloon. */
     private static final int KEY_TEXT_DROP = 3;
     /** What a path or a piece of code may be broken after when it is too wide for its line. */
-    private static final String BREAKS_AFTER = "/\\.(,=:_-@|";
+    private static final String BREAKS_AFTER = "/\\.(<,=:_-@|";
     private static final int PARAGRAPH_GAP = 4;
     private static final int BLOCK_GAP = 6;
     private static final int CAPTION_GAP = 3;
@@ -162,6 +178,34 @@ public final class GuideLayout {
     private static final int SMALL_FIX_INDENT = 4;
     private static final int SECTION_INDENT = 10;
     private static final int BOX_PAD = 4;
+    /** Above and below the word in a headed notice's bar. */
+    private static final int NOTICE_BAR_PAD = 1;
+    /** A checklist line: its box, where its number and its words start, the room under it, a changed line's bar. */
+    private static final int CHECK_BOX = 7;
+    private static final int CHECK_NUMBER = 10;
+    private static final int CHECK_ITEM = 18;
+    private static final int CHECK_GAP = 4;
+    private static final int CHANGE_BAR = 2;
+    private static final int CHANGE_BAR_GAP = 3;
+    /** A card on rings: how far in from the column's edges, its rings, its bar, its steps, its shadow and its clip. */
+    private static final int CARD_INSET = 4;
+    private static final int CARD_RISE = 2;
+    private static final int CARD_RING_FROM = 8;
+    private static final int CARD_RING_STEP = 7;
+    private static final int CARD_RING_WIDTH = 3;
+    private static final int CARD_RING_HEIGHT = 5;
+    private static final int CARD_BAR_TOP = 6;
+    private static final int CARD_BAR = 12;
+    private static final int CARD_STEPS_TOP = 25;
+    private static final int CARD_BOX = 9;
+    private static final int CARD_BOX_LEFT = 6;
+    private static final int CARD_TEXT = 20;
+    private static final int CARD_NAME_GAP = 3;
+    private static final int CARD_RULE_GAP = 2;
+    private static final int CARD_STEP_GAP = 8;
+    private static final int CARD_SHADOW = 2;
+    private static final int CARD_CLIP = 6;
+    private static final int CARD_CLIP_OUT = 3;
     /** The fewest rows a part of a parted table keeps, at the foot of one page and at the top of the next. */
     private static final int MIN_PART_ROWS = 3;
     private static final int TITLE_GAP = 2;
@@ -177,6 +221,10 @@ public final class GuideLayout {
     private static final int LIST_TITLE_X = 44;
     private static final int LIST_SHEETS_FROM_RIGHT = 90;
     private static final int LIST_ROW = 14;
+    /** How tall the row of a section's title is in the drawing list. */
+    private static final int LIST_HEADING_ROW = 10;
+    /** The room between a drawing's number and its title in the drawing list. */
+    private static final int LIST_NUMBER_GAP = 8;
     private static final int DRAWING_SECTION = 100;
     private static final String TAB = GuideStyle.TAB;
     private static final String ELLIPSIS = "...";
@@ -290,8 +338,9 @@ public final class GuideLayout {
 
     /**
      * A word too wide for the room in pieces that fit: broken where code and paths break, after a slash, a dot, a
-     * bracket, a comma, an equals sign, a colon, an underscore, a hyphen, an at sign or a bar, or between a small
-     * letter and a capital; cut between two letters only where it has none of those.
+     * bracket, the angle bracket that opens a type's arguments, a comma, an equals sign, a colon, an underscore, a
+     * hyphen, an at sign or a bar, or between a small letter and a capital; cut between two letters only where it has
+     * none of those.
      */
     static List<String> pieces(final String word, final int room, final TextSize size, final IGuideText text) {
         final List<String> pieces = new ArrayList<>();
@@ -377,6 +426,8 @@ public final class GuideLayout {
 
     /** Numbers every section and entry first, so a link may lead to one printed after it. */
     private void number(final GuideContents contents) {
+        // A manual numbered by section counts its sections through the whole book, an entry by its section alone.
+        final boolean bySection = this.style.folios() == GuideStyle.Folios.SECTION_PAGE;
         int chapterNo = 0;
         int sectionsBefore = 0;
         for (final GuideContents.Chapter chapter : contents.chapters()) {
@@ -386,23 +437,30 @@ public final class GuideLayout {
             for (final GuideContents.Section section : chapter.sections()) {
                 sectionNo++;
                 sectionsBefore++;
-                this.numbers.put(section.section().id(), this.drawings
-                        ? this.drawingNumber((sectionsBefore - 1) * DRAWING_SECTION) : chapterNo + "." + sectionNo);
+                // A section with letters of its own numbers its drawings by them; one without, by its place.
+                final String code = section.section().code();
+                final int base = code.isEmpty() ? (sectionsBefore - 1) * DRAWING_SECTION : 0;
+                if (sectionsBefore == 1) {
+                    this.listCode = code;
+                }
+                final String numbered = bySection ? String.valueOf(sectionsBefore) : chapterNo + "." + sectionNo;
+                this.numbers.put(section.section().id(), this.drawings ? this.drawingNumber(code, base)
+                        : numbered);
                 int entryNo = 0;
                 for (final GuideEntry entry : section.entries()) {
                     entryNo++;
-                    this.numbers.put(entry.id(), this.drawings
-                            ? this.drawingNumber((sectionsBefore - 1) * DRAWING_SECTION + entryNo)
-                            : chapterNo + "." + sectionNo + "." + entryNo);
+                    this.numbers.put(entry.id(), this.drawings ? this.drawingNumber(code, base + entryNo)
+                            : numbered + "." + entryNo);
                 }
             }
         }
     }
 
-    /** A drawing's number: the style's letters and three figures, JI-102. */
-    private String drawingNumber(final int number) {
+    /** A drawing's number: the style's letters, its section's when it has them, and three figures, JI-GS-002. */
+    private String drawingNumber(final String code, final int number) {
         final String figures = String.format(Locale.ROOT, "%03d", number);
-        return this.style.drawingPrefix().isEmpty() ? figures : this.style.drawingPrefix() + "-" + figures;
+        final String lettered = code.isEmpty() ? figures : code + "-" + figures;
+        return this.style.drawingPrefix().isEmpty() ? lettered : this.style.drawingPrefix() + "-" + lettered;
     }
 
     private void chapter(final GuideContents.Chapter part) {
@@ -418,6 +476,10 @@ public final class GuideLayout {
         this.chapterId = part.chapter().id();
         this.chapterTitle = this.text.text(part.chapter().titleKey());
         this.sectionLabel = this.chapterTitle;
+        // The chapter's opening pages belong to no section, and so are numbered by the chapter.
+        this.sectionCode = "";
+        this.sectionNumber = "";
+        this.pageInSection = 0;
         if (this.drawings) {
             // A set of drawings has no opening pages: its list says what each drawing is.
             this.bodyTargets.put(this.chapterId, this.body.size());
@@ -500,8 +562,18 @@ public final class GuideLayout {
     }
 
     private void section(final GuideContents.Section part) {
-        this.sectionLabel = this.numbers.get(part.section().id()) + " "
-                + this.text.text(part.section().titleKey());
+        // A boxed head has the folio beside it, so it names the section without its number.
+        final String title = this.text.text(part.section().titleKey());
+        this.sectionLabel = this.style.decor().boxedHeads() ? title : this.numbers.get(part.section().id()) + " "
+                + title;
+        this.sectionCode = part.section().code();
+        this.sectionNumber = this.numbers.get(part.section().id());
+        this.pageInSection = 0;
+        if (this.drawings) {
+            // The drawing list heads each section's drawings with its title, as a set's list groups its disciplines.
+            this.drawingRows.add(new DrawingRow("", this.text.text(part.section().titleKey()).toUpperCase(Locale.ROOT),
+                    part.section().id(), true));
+        }
         boolean first = true;
         for (final GuideEntry entry : part.entries()) {
             this.entry(entry);
@@ -525,7 +597,7 @@ public final class GuideLayout {
             // A drawing's number and title stand in its title block, not over its views.
             this.drawing = number;
             this.drawingTitle = title;
-            this.drawingRows.add(new DrawingRow(number, title, entry.id()));
+            this.drawingRows.add(new DrawingRow(number, title, entry.id(), false));
         } else {
             this.lines(number + "  " + title, 0, this.width, TextSize.HEADING, GuideStyle.HEADING, "");
             this.y += TITLE_GAP;
@@ -566,6 +638,20 @@ public final class GuideLayout {
             case GuideBlock.Plan plan -> this.plan(plan);
             case GuideBlock.Command command -> this.command(command);
             case GuideBlock.Scene scene -> this.scene(scene);
+            case GuideBlock.Multiblock multiblock -> {
+                // A multiblock that is not installed leaves no figure, nor a gap in their numbers.
+                final List<GuideBlock.SceneBlock> blocks = this.text.multiblock(multiblock.multiblock());
+                if (!blocks.isEmpty()) {
+                    this.scene(multiblock.scene(blocks));
+                }
+            }
+            case GuideBlock.Structure structure -> {
+                // A structure whose file is missing leaves no figure either.
+                final List<GuideBlock.SceneBlock> blocks = this.text.structure(structure.structure());
+                if (!blocks.isEmpty()) {
+                    this.scene(structure.scene(blocks));
+                }
+            }
             case GuideBlock.Custom custom -> {
                 // A block taller than the text area would run past the page foot, so it is cut to the area.
                 final int height = Math.min(custom.height(), this.bottom() - this.top);
@@ -574,7 +660,55 @@ public final class GuideLayout {
                         custom.data()));
                 this.y += height + BLOCK_GAP;
             }
+            case GuideBlock.Modes modes -> this.modes(modes, entry);
+            case GuideBlock.Caution caution -> this.notice(caution.key(), GuideTexts.CAUTION.key(), GuideStyle.CAUTION,
+                    GuideStyle.CAUTION_PAPER);
+            case GuideBlock.Checklist checklist -> this.checklist(checklist);
+            case GuideBlock.Card card -> this.card(card);
         }
+    }
+
+    /*
+     * A figure drawn more than one way: each way laid out alone first, to learn how tall it is; then the switch, and
+     * every way where the first stands, in the room the tallest takes, each piece marked with the way it belongs to.
+     * Nothing of it moves on to the next column but the whole, and it takes one number whichever way is shown.
+     */
+    private void modes(final GuideBlock.Modes modes, final GuideEntry entry) {
+        final int figuresBefore = this.figures;
+        final int scenesBefore = this.entryScenes;
+        final int startY = this.y;
+        int tallest = 0;
+        this.measuring = true;
+        for (final GuideBlock way : modes.ways()) {
+            final int from = this.pieces.size();
+            this.block(way, entry);
+            tallest = Math.max(tallest, this.y - startY);
+            this.pieces.subList(from, this.pieces.size()).clear();
+            this.y = startY;
+            this.figures = figuresBefore;
+            this.entryScenes = scenesBefore;
+        }
+        this.measuring = false;
+        this.ensure(SWITCH_ROW + tallest);
+        this.modeGroups++;
+        final String group = this.currentEntry + "#modes" + this.modeGroups;
+        this.place(new GuidePiece.Switch(this.x(), this.y, this.width, SWITCH_ROW, group,
+                modes.labelKeys().stream().map(this.text::text).toList()));
+        final int top = this.y + SWITCH_ROW;
+        int end = top;
+        this.measuring = true;
+        for (int i = 0; i < modes.ways().size(); i++) {
+            this.y = top;
+            this.figures = figuresBefore;
+            final int from = this.pieces.size();
+            this.block(modes.ways().get(i), entry);
+            for (int at = from; at < this.pieces.size(); at++) {
+                this.pieces.set(at, new GuidePiece.Way(group, i, this.pieces.get(at)));
+            }
+            end = Math.max(end, this.y);
+        }
+        this.measuring = false;
+        this.y = end;
     }
 
     /** A paragraph of running text, its links and keys drawn as such; nothing at all for no words. */
@@ -658,9 +792,15 @@ public final class GuideLayout {
         }
     }
 
+    /* The number of the figure just counted, written in full or short as the style writes it. */
+    private String figureLabel() {
+        return this.text.text((this.style.decor().shortFigures() ? GuideTexts.FIGURE_SHORT : GuideTexts.FIGURE).key(),
+                this.chapterNumber + "-" + this.figures);
+    }
+
     private void figure(final GuideBlock.Figure figure) {
         this.figures++;
-        final String label = this.text.text(GuideTexts.FIGURE.key(), this.chapterNumber + "-" + this.figures);
+        final String label = this.figureLabel();
         final List<String> caption = this.captionLines(label, this.text.text(figure.captionKey()));
         this.ensure(FIGURE_HEIGHT + CAPTION_GAP + this.captionHeight(label, caption));
         this.place(new GuidePiece.Box(this.x(), this.y, this.width, FIGURE_HEIGHT, GuideStyle.SHADE,
@@ -675,7 +815,7 @@ public final class GuideLayout {
     /* A picture is counted with the figures, drawn as wide as asked (the column at most) and centred in it. */
     private void picture(final GuideBlock.Picture picture) {
         this.figures++;
-        final String label = this.text.text(GuideTexts.FIGURE.key(), this.chapterNumber + "-" + this.figures);
+        final String label = this.figureLabel();
         final List<String> caption = this.captionLines(label, this.text.text(picture.captionKey()));
         final int askedWidth = picture.width() == 0 ? this.width : Math.min(this.width, picture.width());
         final int askedHeight = picture.width() == 0 || picture.width() <= this.width ? picture.height()
@@ -687,7 +827,8 @@ public final class GuideLayout {
                 : Math.max(1, askedWidth * pictureHeight / askedHeight);
         this.ensure(pictureHeight + CAPTION_GAP + this.captionHeight(label, caption));
         this.place(new GuidePiece.Picture(this.x() + (this.width - pictureWidth) / 2, this.y, pictureWidth,
-                pictureHeight, picture.image(), picture.drawing(), picture.data()));
+                pictureHeight, picture.image(), picture.drawing(), picture.data(), picture.frames(),
+                picture.frameTicks()));
         this.y += pictureHeight + CAPTION_GAP;
         this.caption(label, caption);
         this.y += BLOCK_GAP;
@@ -830,6 +971,10 @@ public final class GuideLayout {
         final int frame = SESSION_HEAD + 2 * CODE_PAD;
         if (frame + rows.size() * CODE_PITCH <= this.bottom() - this.top) {
             this.ensure(frame + rows.size() * CODE_PITCH);
+        } else if (this.y > this.top
+                && (this.bottom() - this.y - frame) / CODE_PITCH < Math.min(MIN_PART_ROWS, rows.size())) {
+            // A longer one starts where a few rows of it fit, as a listing does, never over the page's foot.
+            this.nextColumn();
         }
         int at = 0;
         while (at < rows.size() || at == 0) {
@@ -968,27 +1113,141 @@ public final class GuideLayout {
     }
 
     private void warning(final GuideBlock.Warning warning) {
+        this.notice(warning.key(), GuideTexts.WARNING.key(), GuideStyle.WARNING, GuideStyle.WARNING_PAPER);
+    }
+
+    /*
+     * A warning or a caution in a box of its own, its word over its sentence: on the highlight inside an edge of its
+     * colour, or, in a style that heads its notices, under a bar of its colour with its word in it, on a pale ground
+     * of that colour. One too tall for a page runs on as lines in its colour.
+     */
+    private void notice(final String key, final String wordKey, final String colour, final String paper) {
         final TextSize body = this.sized(TextSize.BODY);
         final TextSize bold = this.sized(TextSize.BOLD);
-        final List<List<Run>> lines = this.richWrap(this.text.text(warning.key()), this.width - 2 * BOX_PAD, body);
-        final int height = 2 * BOX_PAD + bold.lineHeight() + lines.size() * body.lineHeight();
+        final boolean headed = this.style.decor().headedNotices();
+        final List<List<Run>> lines = this.richWrap(this.text.text(key), this.width - 2 * BOX_PAD, body);
+        final int bar = bold.lineHeight() + 2 * NOTICE_BAR_PAD;
+        final int height = headed ? bar + 2 * BOX_PAD + lines.size() * body.lineHeight()
+                : 2 * BOX_PAD + bold.lineHeight() + lines.size() * body.lineHeight();
         if (height > this.bottom() - this.top) {
-            this.richLines(this.text.text(warning.key()), 0, this.width, body, GuideStyle.WARNING);
+            this.richLines(this.text.text(key), 0, this.width, body, colour);
             this.y += PARAGRAPH_GAP;
             return;
         }
         this.ensure(height);
-        this.place(new GuidePiece.Box(this.x(), this.y, this.width, height, GuideStyle.HIGHLIGHT,
-                GuideStyle.WARNING));
-        this.place(new GuidePiece.Text(this.x() + BOX_PAD, this.y + BOX_PAD,
-                this.upper(this.text.text(GuideTexts.WARNING.key())), bold, GuideStyle.WARNING, ""));
+        final String word = this.upper(this.text.text(wordKey));
         final int boxBottom = this.y + height;
-        this.y += BOX_PAD + bold.lineHeight();
+        if (headed) {
+            this.place(new GuidePiece.Box(this.x(), this.y, this.width, height, paper, colour));
+            this.place(new GuidePiece.Box(this.x(), this.y, this.width, bar, colour, colour));
+            // The word in the bar is typed, as the documents' were.
+            this.place(new GuidePiece.Text(this.x() + (this.width - this.text.width(word, TextSize.CODE)) / 2,
+                    this.y + NOTICE_BAR_PAD + 1, word, TextSize.CODE, GuideStyle.PAPER, ""));
+            this.y += bar + BOX_PAD;
+        } else {
+            this.place(new GuidePiece.Box(this.x(), this.y, this.width, height, GuideStyle.HIGHLIGHT, colour));
+            this.place(new GuidePiece.Text(this.x() + BOX_PAD, this.y + BOX_PAD, word, bold, colour, ""));
+            this.y += BOX_PAD + bold.lineHeight();
+        }
         for (final List<Run> line : lines) {
             this.placeRun(line, BOX_PAD, body, GuideStyle.INK);
             this.y += body.lineHeight();
         }
         this.y = boxBottom + BLOCK_GAP;
+    }
+
+    /*
+     * A checklist: each line a box to tick, its number, what to look at and, past a row of dots, what it should be,
+     * typed as a crew's checklist was; a line the revision changed has a bar beside it in the margin. A line moves on
+     * whole.
+     */
+    private void checklist(final GuideBlock.Checklist checklist) {
+        final TextSize size = TextSize.CODE;
+        final int row = Math.max(CHECK_BOX, size.lineHeight()) + CHECK_GAP;
+        int number = 0;
+        for (final GuideBlock.Check line : checklist.lines()) {
+            number++;
+            this.ensure(row);
+            this.place(new GuidePiece.Box(this.x(), this.y, CHECK_BOX, CHECK_BOX, GuideStyle.PAPER, GuideStyle.INK));
+            this.place(new GuidePiece.Text(this.x() + CHECK_NUMBER, this.y, String.valueOf(number), size,
+                    GuideStyle.INK, ""));
+            final String item = this.upper(this.text.text(line.itemKey()));
+            if (line.stateKey().isEmpty()) {
+                this.place(new GuidePiece.Text(this.x() + CHECK_ITEM, this.y, item, size, GuideStyle.INK, ""));
+            } else {
+                this.place(new GuidePiece.Leader(this.x() + CHECK_ITEM, this.y, this.width - CHECK_ITEM, "", item,
+                        this.upper(this.text.text(line.stateKey())), size, GuideStyle.INK, "", ""));
+            }
+            if (line.changed()) {
+                this.place(new GuidePiece.Box(this.x() + this.width + CHANGE_BAR_GAP, this.y - 1, CHANGE_BAR,
+                        row - CHECK_GAP + 2, GuideStyle.INK, GuideStyle.INK));
+            }
+            this.y += row;
+        }
+        this.y += BLOCK_GAP - CHECK_GAP;
+    }
+
+    /*
+     * A card on rings, as a crew wore their checklists on the cuff: the rings over its top edge, a bar of the card's
+     * colour with its title under a rule of the mark's colour, then each step under a box to tick, its number and name
+     * in bold and what it is under them, a rule after each; a step the revision changed has a clip on the card's edge.
+     * The card moves on whole.
+     */
+    private void card(final GuideBlock.Card card) {
+        final TextSize typed = TextSize.CODE;
+        final TextSize bold = this.sized(TextSize.BOLD);
+        final TextSize body = this.sized(TextSize.BODY);
+        final int left = this.x() + CARD_INSET / 2;
+        final int width = this.width - CARD_INSET;
+        final int room = width - CARD_TEXT - CARD_BOX_LEFT;
+        final List<List<List<Run>>> texts = new ArrayList<>();
+        int steps = 0;
+        for (final GuideBlock.CardStep step : card.steps()) {
+            final List<List<Run>> lines = step.textKey().isEmpty() ? List.of()
+                    : this.richWrap(this.text.text(step.textKey()), room, body);
+            texts.add(lines);
+            steps += bold.lineHeight() + CARD_NAME_GAP + lines.size() * body.lineHeight() + CARD_STEP_GAP;
+        }
+        final int height = CARD_STEPS_TOP + steps;
+        this.ensure(Math.min(CARD_RISE + height + CARD_SHADOW, this.bottom() - this.top));
+        final int top = this.y + CARD_RISE;
+        this.place(new GuidePiece.Box(left + CARD_SHADOW, top + CARD_SHADOW, width, height, GuideStyle.SHADE,
+                GuideStyle.SHADE));
+        this.place(new GuidePiece.Box(left, top, width, height, GuideStyle.PAPER, GuideStyle.RULE));
+        for (int ring = left + CARD_RING_FROM; ring < left + width - CARD_RING_FROM; ring += CARD_RING_STEP) {
+            this.place(new GuidePiece.Box(ring, this.y, CARD_RING_WIDTH, CARD_RING_HEIGHT, GuideStyle.RING,
+                    GuideStyle.RING));
+        }
+        this.place(new GuidePiece.Box(left, top + CARD_BAR_TOP, width, CARD_BAR, GuideStyle.CARD, GuideStyle.CARD));
+        this.place(new GuidePiece.Box(left, top + CARD_BAR_TOP + CARD_BAR, width, 1, GuideStyle.MARK,
+                GuideStyle.MARK));
+        final String title = this.upper(this.text.text(card.titleKey()));
+        this.place(new GuidePiece.Text(left + (width - this.text.width(title, typed)) / 2,
+                top + CARD_BAR_TOP + (CARD_BAR - typed.lineHeight()) / 2 + 1, title, typed, GuideStyle.PAPER, ""));
+        this.y = top + CARD_STEPS_TOP;
+        int number = card.first() - 1;
+        for (int i = 0; i < card.steps().size(); i++) {
+            final GuideBlock.CardStep step = card.steps().get(i);
+            number++;
+            final int stepTop = this.y;
+            this.place(new GuidePiece.Box(left + CARD_BOX_LEFT, this.y, CARD_BOX, CARD_BOX, GuideStyle.PAPER,
+                    GuideStyle.INK));
+            this.place(new GuidePiece.Text(left + CARD_TEXT, this.y + 1, number + "  "
+                    + this.upper(this.text.text(step.nameKey())), bold, GuideStyle.INK, ""));
+            this.y += bold.lineHeight() + CARD_NAME_GAP;
+            for (final List<Run> line : texts.get(i)) {
+                this.placeRun(line, left - this.x() + CARD_TEXT, body, GuideStyle.INK);
+                this.y += body.lineHeight();
+            }
+            this.place(new GuidePiece.Box(left + CARD_BOX_LEFT, this.y + CARD_RULE_GAP, width - 2 * CARD_BOX_LEFT, 1,
+                    GuideStyle.RULE, GuideStyle.RULE));
+            this.y += CARD_STEP_GAP;
+            if (step.changed()) {
+                this.place(new GuidePiece.Box(left + width - CARD_CLIP_OUT, stepTop, CARD_CLIP,
+                        this.y - stepTop - CARD_STEP_GAP, GuideStyle.MARK, GuideStyle.MARK));
+            }
+        }
+        this.y = top + height + CARD_SHADOW + BLOCK_GAP;
     }
 
     private void problems(final GuideBlock.Problems problems) {
@@ -1094,12 +1353,15 @@ public final class GuideLayout {
      */
     private void scene(final GuideBlock.Scene scene) {
         this.figures++;
-        final String label = this.text.text(GuideTexts.FIGURE.key(), this.chapterNumber + "-" + this.figures);
+        final String label = this.figureLabel();
         final List<String> caption = this.captionLines(label, this.text.text(scene.captionKey()));
         final int captionRoom = CAPTION_GAP + this.captionHeight(label, caption);
-        // A scene taller than a fresh page holds with its caption is drawn shorter, so nothing runs past the foot.
-        final int frame = Math.min(scene.height() + SCENE_STRIP, this.bottom() - this.top - captionRoom);
-        this.ensure(frame + captionRoom);
+        // A scene taller than a fresh page holds with its caption is drawn shorter, so nothing runs past the foot; and
+        // shorter still under a heading that moved on with it, measured once it has moved.
+        final int asked = scene.height() + SCENE_STRIP;
+        this.ensure(Math.min(asked, this.bottom() - this.top - captionRoom) + captionRoom);
+        final int room = this.measuring ? this.bottom() - this.top : this.bottom() - this.y;
+        final int frame = Math.min(asked, room - captionRoom);
         this.entryScenes++;
         final String id = this.currentEntry + "#" + this.entryScenes;
         this.place(new GuidePiece.Scene(this.x(), this.y, this.width, frame, id, scene));
@@ -1430,6 +1692,10 @@ public final class GuideLayout {
 
     /** Moves on to the next column when what comes next is taller than the room left in this one. */
     private void ensure(final int height) {
+        // A figure drawn more than one way keeps its room as a whole, so none of its ways moves on alone.
+        if (this.measuring) {
+            return;
+        }
         if (this.y + height > this.bottom() && this.y > this.top) {
             this.nextColumn();
         }
@@ -1473,14 +1739,19 @@ public final class GuideLayout {
         this.y = this.top;
         this.column = 0;
         this.pageInChapter++;
+        this.pageInSection++;
         this.pageLabel = this.sectionLabel;
+        this.pageSectionCode = this.sectionCode;
+        this.pageSectionNumber = this.sectionNumber;
+        this.pageOfSection = this.pageInSection;
         this.open = true;
     }
 
     private void finishPage() {
         if (this.open) {
             this.body.add(new BodyPage(this.pieces, this.chapterId, this.chapterTitle, this.pageLabel,
-                    this.chapterNumber, this.pageInChapter, this.drawing, this.drawingTitle));
+                    this.chapterNumber, this.pageInChapter, this.drawing, this.drawingTitle, this.pageSectionCode,
+                    this.pageSectionNumber, this.pageOfSection));
             this.open = false;
         }
     }
@@ -1534,6 +1805,9 @@ public final class GuideLayout {
                 case CHAPTER_PAGE -> page.chapterNumber() + "-" + page.pageInChapter();
                 case SEQUENTIAL -> String.valueOf(this.front + i + 1);
                 case DRAWING -> page.drawing().isEmpty() ? String.valueOf(this.front + i + 1) : page.drawing();
+                case SECTION_PAGE -> page.sectionCode().isEmpty()
+                        ? page.chapterNumber() + "-" + page.pageInChapter()
+                        : page.sectionCode() + " " + page.sectionNumber() + "-" + page.pageInSection();
             });
         }
         return folios;
@@ -1688,13 +1962,16 @@ public final class GuideLayout {
     }
 
     /**
-     * The drawing list a set of drawings opens with: each drawing's number, title and how many sheets it has, then
-     * the manual's notes on where to start; as many sheets of it as its rows need.
+     * The drawing list a set of drawings opens with: each drawing's number, title and how many sheets it has, under
+     * its section's title, then the manual's notes on where to start; as many sheets of it as its rows need.
      */
     private void layDrawingList(final List<GuideBook.Page> pages, final int[] sheets) {
         final String title = this.text.text(GuideTexts.DRAWING_LIST.key());
         final int x = this.style.margin();
-        final int titleX = x + LIST_TITLE_X;
+        // The titles stand clear of the widest number, which a section's letters make longer: JI-GS-001.
+        final int numbers = this.drawingRows.stream().filter(row -> !row.heading())
+                .mapToInt(row -> this.text.width(row.number(), TextSize.CODE)).max().orElse(0);
+        final int titleX = x + Math.max(LIST_TITLE_X, numbers + LIST_NUMBER_GAP);
         final int sheetsX = Math.max(titleX + LIST_TITLE_X, x + this.fullWidth - LIST_SHEETS_FROM_RIGHT);
         final int bottom = this.style.decor().titleBlock()
                 ? this.style.pageHeight() - FRAME - TITLE_BLOCK_HEIGHT - LABEL_GAP : bottom(this.style, 0);
@@ -1702,10 +1979,17 @@ public final class GuideLayout {
         List<GuidePiece> page = this.listSheet(title, x, titleX, sheetsX);
         int lineY = this.top + TextSize.TITLE.lineHeight() + 10;
         for (final DrawingRow row : this.drawingRows) {
-            if (lineY + LIST_ROW > bottom) {
+            // A section's title keeps to the sheet of its first drawing.
+            if (lineY + (row.heading() ? LIST_HEADING_ROW + LIST_ROW : LIST_ROW) > bottom) {
                 list.add(page);
                 page = this.listSheet(title, x, titleX, sheetsX);
                 lineY = this.top + TextSize.TITLE.lineHeight() + 10;
+            }
+            if (row.heading()) {
+                page.add(new GuidePiece.Text(x, lineY + 3, row.title(), TextSize.SMALL_BOLD, GuideStyle.ACCENT,
+                        row.target()));
+                lineY += LIST_HEADING_ROW;
+                continue;
             }
             lineY += 3;
             final Integer at = this.bodyTargets.get(row.target());
@@ -1732,7 +2016,8 @@ public final class GuideLayout {
             lineY += PARAGRAPH_GAP;
         }
         list.add(page);
-        final String number = this.drawingNumber(0);
+        // The list is sheet zero of the set, numbered as its first section is.
+        final String number = this.drawingNumber(this.listCode, 0);
         for (int i = 0; i < list.size(); i++) {
             pages.add(new GuideBook.Page(number, "", "", list.get(i), title, i + 1, list.size()));
         }
@@ -1883,11 +2168,15 @@ public final class GuideLayout {
     /**
      * A page of a chapter as it was laid, before the front matter's length fixes its place and its head.
      *
-     * @param drawing the number of the drawing it is a sheet of, in a set of drawings, or empty
-     * @param title   that drawing's title
+     * @param drawing       the number of the drawing it is a sheet of, in a set of drawings, or empty
+     * @param title         that drawing's title
+     * @param sectionCode   the letters of the section it belongs to, or empty for a page of no section with them
+     * @param sectionNumber that section's number
+     * @param pageInSection which page of that section it is, from one
      */
     private record BodyPage(List<GuidePiece> pieces, String chapter, String chapterTitle, String sectionLabel,
-                            int chapterNumber, int pageInChapter, String drawing, String title) {
+                            int chapterNumber, int pageInChapter, String drawing, String title, String sectionCode,
+                            String sectionNumber, int pageInSection) {
     }
 
     /**
@@ -1909,6 +2198,7 @@ public final class GuideLayout {
     }
 
     /** A row of the drawing list: a drawing's number, its title, and the entry it is. */
-    private record DrawingRow(String number, String title, String target) {
+    /** A row of the drawing list: a drawing, or the title its section's drawings stand under. */
+    private record DrawingRow(String number, String title, String target, boolean heading) {
     }
 }

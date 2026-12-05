@@ -87,12 +87,17 @@ public final class ProgramLauncher {
         final String name = slash < 0 ? path : path.substring(slash + 1);
         final int dot = path.lastIndexOf('.');
         final String extension = dot < 0 ? "" : path.substring(dot + 1).toLowerCase(Locale.ROOT);
-        if (!MachinePrograms.runs(extension)) {
+        // A built program (an .exe, an .app, a Unix's bare name) runs when what it holds is a listing.
+        final boolean mayBeBuilt = MachineListing.mayBeBuilt(extension);
+        if (!MachinePrograms.runs(extension) && !mayBeBuilt) {
             return new Launch(0, name, Refusal.NO_RUNNER, MachinePrograms.NOTHING_RUNS.with(name, extension), 0, 0);
         }
         final ICliComputer.FsResult file = reader.apply(path);
         if (!file.ok()) {
             return new Launch(0, name, Refusal.UNREADABLE, file.message(), 0, 0);
+        }
+        if (!MachinePrograms.runs(extension) && !MachineListing.isListing(file.message().english())) {
+            return new Launch(0, name, Refusal.NO_RUNNER, MachinePrograms.NOTHING_RUNS.with(name, extension), 0, 0);
         }
         final int room = heapMb <= 0 ? MachinePrograms.DEFAULT_HEAP_MB : Math.min(heapMb, MachinePrograms.MAX_HEAP_MB);
         /*
@@ -103,8 +108,10 @@ public final class ProgramLauncher {
         if (programs == null) {
             return new Launch(0, name, Refusal.NO_RUNNER, MachinePrograms.NOTHING_RUNS.with(name, extension), 0, 0);
         }
-        if (!machine.ramLedger().fits(room) && !machine.memoryShort(name, room)) {
-            return new Launch(0, name, Refusal.NO_MEMORY, Text.EMPTY, room, machine.ramLedger().freeMb());
+        // What it holds of the machine's memory is its heap and what any process of the machine's era takes besides.
+        final int holds = room + MachinePrograms.processMb(machine.displayEra());
+        if (!machine.ramLedger().fits(holds) && !machine.memoryShort(name, holds)) {
+            return new Launch(0, name, Refusal.NO_MEMORY, Text.EMPTY, holds, machine.ramLedger().freeMb());
         }
         final MachinePrograms.Started started =
                 programs.start(name, file.message().english(), room, block, args, parent, priority);

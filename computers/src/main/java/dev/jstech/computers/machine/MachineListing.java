@@ -9,9 +9,13 @@ package dev.jstech.computers.machine;
 
 import com.mojang.logging.LogUtils;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.IsaFit;
 import dev.jstech.computers.hardware.IsaSpec;
+import dev.jstech.computers.hardware.IsaTranslator;
 import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.vm.listing.AsmProgram;
 import dev.jstech.computers.vm.listing.AsmReader;
 import dev.jstech.computers.vm.listing.ListingError;
@@ -24,6 +28,7 @@ import dev.jstech.computers.vm.program.SnapshotException;
 import dev.jstech.computers.vm.program.Values;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.nbt.CompoundTag;
@@ -43,6 +48,13 @@ public final class MachineListing {
 
     /** The extension of a listing, without the dot. */
     public static final String EXTENSION = "asm";
+    /** What a program built for the Frames ends in, and one built for Quince. */
+    public static final String EXECUTABLE = "exe";
+    public static final String APPLICATION = "app";
+    /* How every listing begins, whoever names the file. */
+    private static final String HEADER = ".asm";
+    /** The memory a boot sector runs in: a real one has the 64 KB below where it was loaded. */
+    private static final long BOOT_SECTOR_HEAP = 64L * 1024;
 
     /** What a listing is called in front of a person, in their language. */
     public static final TextKey LABEL = TextKey.of("jsc.machine_listing.label", "Σ# program");
@@ -58,6 +70,44 @@ public final class MachineListing {
     }
 
     /**
+     * Whether a file's text is a listing whatever it is called: a program built to an {@code .exe} on the Frames, an
+     * {@code .app} on Quince, or a name with no extension on a Unix, is the listing under the name its system runs
+     * programs by.
+     */
+    public static boolean isListing(final String text) {
+        return text != null && text.startsWith(HEADER);
+    }
+
+    /** Whether files with that extension may be a built program: an {@code .exe}, an {@code .app}, or none at all. */
+    public static boolean mayBeBuilt(final String extension) {
+        final String lower = extension == null ? "" : extension.toLowerCase(Locale.ROOT);
+        return lower.isEmpty() || EXECUTABLE.equals(lower) || APPLICATION.equals(lower);
+    }
+
+    /**
+     * What a program built for that system is called: {@code name.exe} on MC-DOS and the Frames, {@code name.app} on
+     * Quince, the bare name on every Unix.
+     */
+    public static String builtName(final String name, final Platform platform) {
+        return switch (platform) {
+            case MC_DOS, MC_NET, FRAMES -> name + "." + EXECUTABLE;
+            case QUINCE -> name + "." + APPLICATION;
+            default -> name;
+        };
+    }
+
+    /**
+     * What the {@code .config} beside a built program says: its version, the system and instruction sets it was built
+     * for, that it needs no runtime, and the memory it asks for, in megabytes.
+     */
+    public static String config(final Platform platform, final String builtFor, final int heapMb) {
+        return "version=1.0\n"
+                + "built-for=" + platform.label() + ", " + builtFor.toLowerCase(Locale.ROOT) + "\n"
+                + "needs=no runtime\n"
+                + "heap=" + heapMb + "\n";
+    }
+
+    /**
      * Starts the program a listing holds.
      *
      * @param heapBytes how much memory the program may hold at once
@@ -67,8 +117,13 @@ public final class MachineListing {
     @Nullable
     public static IMachineRuntime start(final String listing, final long heapBytes, final BlockEntity machine,
                                         final List<String> arguments) {
-        final ProgramImage program = read(listing, machine);
+        final Loaded loaded = load(listing, machine);
+        final ProgramImage program = loaded.problems().isEmpty() ? loaded.image() : null;
         if (program == null || program.entryPoint() == null) {
+            return null;
+        }
+        // A player's operating system is booted by the machine, never started at a prompt.
+        if (program.shape() == Shape.SYSTEM) {
             return null;
         }
         final Process process = new Process(program, heapBytes, hostOf(machine));
@@ -84,7 +139,54 @@ public final class MachineListing {
                 process.begin(script, "OnInit");
             }
         }
-        return new SigmaProgram(process);
+        return new SigmaProgram(process, loaded.speedPercent());
+    }
+
+    /**
+     * Boots the operating system a listing holds (computers/docs/design/player-systems.md): its object is made and told
+     * the machine is coming up, through its {@code OnBoot}.
+     *
+     * @return the system running, or null when the listing holds no system this machine runs
+     */
+    @Nullable
+    public static SigmaProgram boot(final String listing, final long heapBytes, final BlockEntity machine) {
+        final Loaded loaded = load(listing, machine);
+        final ProgramImage program = loaded.problems().isEmpty() ? loaded.image() : null;
+        if (program == null || program.entryPoint() == null || program.shape() != Shape.SYSTEM) {
+            return null;
+        }
+        final Process process = new Process(program, heapBytes, hostOf(machine));
+        final Values.Obj system = process.create(program.entryPoint());
+        if (system == null) {
+            return null;
+        }
+        if (process.declares(system, "OnBoot")) {
+            process.begin(system, "OnBoot");
+        }
+        return new SigmaProgram(process, loaded.speedPercent());
+    }
+
+    /**
+     * Runs a system's boot sector at once, before its kernel: the little program its build wrote as boot.bin, held to
+     * {@code budget} instructions. What it printed, which the machine shows as it comes up; nothing for one that is
+     * no program to start at a Main.
+     */
+    public static List<String> runBootSector(final String listing, final BlockEntity machine, final int budget) {
+        final Loaded loaded = load(listing, machine);
+        final ProgramImage program = loaded.problems().isEmpty() ? loaded.image() : null;
+        if (program == null || program.entryPoint() == null || program.shape() != Shape.CONSOLE) {
+            return List.of();
+        }
+        final Process process = new Process(program, BOOT_SECTOR_HEAP, hostOf(machine));
+        process.beginStatic(program.entryPoint(), "Main");
+        process.step(budget);
+        return process.console();
+    }
+
+    /** Whether the listing holds an operating system, which a machine boots rather than starts at a prompt. */
+    public static boolean holdsSystem(final String listing) {
+        final Loaded loaded = load(listing, null);
+        return loaded.image() != null && loaded.image().shape() == Shape.SYSTEM;
     }
 
     /**
@@ -95,13 +197,14 @@ public final class MachineListing {
      */
     @Nullable
     public static IMachineRuntime restore(final String listing, final CompoundTag saved, final BlockEntity machine) {
-        final ProgramImage program = read(listing, machine);
+        final Loaded loaded = load(listing, machine);
+        final ProgramImage program = loaded.problems().isEmpty() ? loaded.image() : null;
         if (program == null) {
             return null;
         }
         try {
             return new SigmaProgram(Process.restore(program,
-                    SnapshotTag.read(SigmaProgram.snapshotOf(saved)), hostOf(machine)));
+                    SnapshotTag.read(SigmaProgram.snapshotOf(saved)), hostOf(machine)), loaded.speedPercent());
         } catch (final SnapshotException damaged) {
             // One program that cannot come back is left out; the machine and the rest of its programs load.
             LOGGER.warn("A saved program on the machine at {} was left out: {}", machine.getBlockPos(),
@@ -132,56 +235,65 @@ public final class MachineListing {
     }
 
     /**
-     * Reads a listing, or null when it is not one, when something in it has nothing to answer it, or when the
-     * machine it was brought to does not run programs built the way this one was.
+     * Reads a listing and makes ready the build of it the machine runs: nothing when it is not a listing, when
+     * something in it has nothing to answer it, or when the machine it was brought to runs none of its builds.
      */
-    @Nullable
-    private static ProgramImage read(final String listing, @Nullable final BlockEntity machine) {
-        final Loaded loaded = load(listing, machine);
-        return loaded.problems().isEmpty() ? loaded.image() : null;
-    }
-
     private static Loaded load(final String listing, @Nullable final BlockEntity machine) {
         final AsmReader reader = new AsmReader(listing);
-        final AsmProgram program = reader.read();
+        final List<AsmProgram> builds = reader.readAll();
         if (reader.hasProblems()) {
-            return new Loaded(null, reader.problems());
+            return new Loaded(null, reader.problems(), IsaFit.FULL_SPEED);
         }
-        final ListingProblem wrongMachine = refusedBy(machine, program);
-        if (wrongMachine != null) {
-            return new Loaded(null, List.of(wrongMachine));
+        final IOsHost computer = machine instanceof IOsHost host ? host : null;
+        final ComputerBuild build = computer == null ? null : computer.currentBuild();
+        final IsaSpec here = build == null ? null : build.isa();
+        /*
+         * Only a machine with a processor chooses, so a host that is not a computer runs the first build. A program is
+         * instructions for a processor, and one that does not understand any of them cannot be made to, unless the
+         * machine's system carries a translator for one; the listing is not at fault, and runs untouched elsewhere.
+         */
+        final IsaFit fit = here == null ? new IsaFit(0, IsaFit.FULL_SPEED, null)
+                : IsaFit.of(here, isasOf(builds), translatorsOf(computer)).orElse(null);
+        if (fit == null) {
+            return new Loaded(null, List.of(new ListingProblem(builds.getFirst().isaLine(), 1,
+                    ListingError.ISA_MISMATCH.code(), ListingError.ISA_MISMATCH.message(namesOf(builds), here.name()))),
+                    IsaFit.FULL_SPEED);
         }
-        final ProgramImage image = ProgramImage.of(program);
-        return new Loaded(image, image.problems());
+        final ProgramImage image = ProgramImage.of(builds.get(fit.build()));
+        return new Loaded(image, image.problems(), fit.speedPercent());
+    }
+
+    /** The instruction sets the builds were built for, in the order the listing carries them. */
+    private static List<String> isasOf(final List<AsmProgram> builds) {
+        final List<String> isas = new ArrayList<>(builds.size());
+        for (final AsmProgram one : builds) {
+            isas.add(one.isa());
+        }
+        return isas;
+    }
+
+    /** What the machine's system carries to run the programs of another processor; nothing with no system. */
+    private static List<IsaTranslator> translatorsOf(final IOsHost computer) {
+        final OsDef os = computer.installedOs();
+        return os == null ? List.of() : os.translators();
     }
 
     /**
-     * Why that machine will not run this program, or null when it will.
-     *
-     * <p>The listing is not at fault here and would run untouched on another computer: a program is instructions for
-     * a processor, and a processor that does not understand them cannot be made to. Only a machine with a processor
-     * answers this, so a host that is not a computer holds no program against anything.
+     * The instruction sets a program was built for as a person reads them, each by the name it is written under, or by
+     * its id when no mod has brought one under that name.
      */
-    @Nullable
-    private static ListingProblem refusedBy(@Nullable final BlockEntity machine, final AsmProgram program) {
-        if (!(machine instanceof IOsHost computer)) {
-            return null;
+    private static String namesOf(final List<AsmProgram> builds) {
+        final List<String> names = new ArrayList<>(builds.size());
+        for (final AsmProgram one : builds) {
+            names.add(Isas.byId(one.isa()).map(IsaSpec::name).orElse(one.isa()));
         }
-        final ComputerBuild build = computer.currentBuild();
-        final IsaSpec here = build == null ? null : build.isa();
-        if (here == null || here.runs(program.isa())) {
-            return null;
-        }
-        return new ListingProblem(program.isaLine(), 1, ListingError.ISA_MISMATCH.code(),
-                ListingError.ISA_MISMATCH.message(nameOf(program.isa()), here.name()));
+        return String.join(", ", names);
     }
 
-    /** An instruction set as a person reads it, falling back to its id when no mod has brought one under that name. */
-    private static String nameOf(final String isa) {
-        return Isas.byId(isa).map(IsaSpec::name).orElse(isa);
-    }
-
-    /** A listing made ready, with everything wrong with it; there is no image when the text could not be read. */
-    private record Loaded(@Nullable ProgramImage image, List<ListingProblem> problems) {
+    /**
+     * A listing made ready, with everything wrong with it, and how fast the build the machine runs goes: there is no
+     * image when the text could not be read.
+     */
+    private record Loaded(@Nullable ProgramImage image, List<ListingProblem> problems, int speedPercent) {
     }
 }

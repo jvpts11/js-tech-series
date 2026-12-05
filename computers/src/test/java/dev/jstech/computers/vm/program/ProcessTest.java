@@ -335,6 +335,34 @@ class ProcessTest {
     }
 
     @Test
+    void program_renamedOverAndOver_holdsOnlyItsLastName() {
+        // The name is read once, so only what the renames make is counted, not a literal read on every turn.
+        final Process once = run("""
+                        string name = "Farm Watch"; Program.SetName(name);
+                """);
+        final Process often = run("""
+                        string name = "Farm Watch";
+                        for (int i = 0; i < 200; i++) { Program.SetName(name); }
+                """);
+        assertFinished(often);
+        assertEquals(once.heap().used(), often.heap().used(), "a name it no longer has is let go");
+    }
+
+    @Test
+    void stringBuilder_clearedOverAndOver_holdsOnlyWhatIsInIt() {
+        final Process once = run("""
+                        string row = "row"; StringBuilder text = new StringBuilder();
+                        text.Clear(); text.AppendLine(row);
+                """);
+        final Process often = run("""
+                        string row = "row"; StringBuilder text = new StringBuilder();
+                        for (int i = 0; i < 200; i++) { text.Clear(); text.AppendLine(row); }
+                """);
+        assertFinished(often);
+        assertEquals(once.heap().used(), often.heap().used(), "a line cleared away is counted no more");
+    }
+
+    @Test
     void program_hasNoNameUntilItGivesItselfOne() {
         final Process process = run("        Console.PrintLine(\"quiet\");");
         assertFinished(process);
@@ -869,6 +897,38 @@ class ProcessTest {
     }
 
     @Test
+    void run_takesOffACombinedHandlerAsAWholeRun() {
+        final ProgramImage program = loadSource("""
+                delegate void Note(int n);
+                class Monitor : IScript {
+                    event Note Notes;
+                    event Note Both;
+
+                    void First(int n) { Console.PrintLine("first " + n); }
+                    void Second(int n) { Console.PrintLine("second " + n); }
+                    void Third(int n) { Console.PrintLine("third " + n); }
+
+                    public void OnInit() { }
+                    public void OnTick() {
+                        Both += First;
+                        Both += Second;
+                        Notes += First;
+                        Notes += Second;
+                        Notes += Third;
+                        Notes -= Both;
+                        Notes(1);
+                    }
+                    public void OnDestroy() { }
+                }
+                """);
+        final Process process = new Process(program, ROOM, IHost.still());
+        process.begin(process.create(program.entryPoint()), "OnTick");
+        process.step(PLENTY);
+        assertFinished(process);
+        assertEquals(List.of("third 1"), process.console());
+    }
+
+    @Test
     void run_carriesOnFromWhereItStopped() {
         final ProgramImage program = load("", """
                         for (int i = 0; i < 3; i++) {
@@ -1004,5 +1064,54 @@ class ProcessTest {
         assertTrue(process.message().english().startsWith("the runtime could not carry this out"),
                 String.valueOf(process.message()));
         assertFalse(process.console().contains("never"));
+    }
+
+    @Test
+    void answer_givesBackWhatTheMethodReturned() {
+        final ProgramImage program = load("", "");
+        final Process process = new Process(program, ROOM, IHost.still());
+        final Values.Obj self = process.create(program.entryPoint());
+
+        final Process.Answer answer = process.answer(self, "Twice", List.of(21), PLENTY);
+
+        assertTrue(answer.given());
+        assertEquals(42, ((Number) answer.value()).intValue());
+        assertTrue(answer.used() > 0);
+        assertEquals(1, process.threads(), "the question ran on no thread of the program's own");
+    }
+
+    @Test
+    void answer_givesNothingForAMethodThatIsNotThere() {
+        final ProgramImage program = load("", "");
+        final Process process = new Process(program, ROOM, IHost.still());
+        final Values.Obj self = process.create(program.entryPoint());
+
+        assertFalse(process.answer(self, "Thrice", List.of(1), PLENTY).given());
+        assertFalse(process.answers(self, "Twice", 2), "Twice takes one argument, not two");
+        assertTrue(process.answers(self, "Twice", 1));
+    }
+
+    @Test
+    void answer_givesNothingWhenTheMethodDoesNotReturnInTime() {
+        final ProgramImage program = loadSource("class Monitor : IScript {\n"
+                + "    int Spin(int n) { while (true) { n = n + 1; } return n; }\n"
+                + "    public void OnInit() { }\n    public void OnTick() { }\n    public void OnDestroy() { }\n}\n");
+        final Process process = new Process(program, ROOM, IHost.still());
+        final Values.Obj self = process.create(program.entryPoint());
+
+        final Process.Answer answer = process.answer(self, "Spin", List.of(0), 200);
+
+        assertFalse(answer.given());
+        assertTrue(answer.used() >= 200);
+        assertFalse(process.state() == Process.State.HALTED, () -> String.valueOf(process.message()));
+        assertEquals(1, process.threads(), "the question left behind is ended, not kept as a thread");
+    }
+
+    @Test
+    void takeGaveUpTurn_isTrueOnceAfterAYield() {
+        final Process process = run("        Thread.Yield();");
+
+        assertTrue(process.takeGaveUpTurn());
+        assertFalse(process.takeGaveUpTurn(), "asking forgets it");
     }
 }

@@ -1,0 +1,41 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:legacy_lithography",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:mask_processor_legacy_k7"
+    }
+  ],
+  "energy_per_tick": 450,
+  "fluid_inputs": [
+    {
+      "amount": 300,
+      "fluid": "jscore:photoresist"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jscore:silicon_wafer"
+    }
+  ],
+  "matter_inputs": [
+    {
+      "amount": 30,
+      "material": "jscore:krypton"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exposed_wafer_processor_legacy_k7"
+    }
+  ]
+}

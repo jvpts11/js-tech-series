@@ -41,19 +41,28 @@ class SigmaCorpusTest {
 
     /** The programs of the corpus, kept under {@code sigma/corpus} as source and as the listing each compiles to. */
     private static final List<String> PROGRAMS = List.of("Library", "Programs", "Machine", "Network", "Gateway",
-            "Ui", "Steps", "Values", "Sound", "OldNames", "Buses", "Redstone", "Crafting", "Widgets");
+            "Ui", "Steps", "Values", "Sound", "OldNames", "Buses", "Redstone", "Crafting", "Widgets", "Systems",
+            "Exceptions", "Pointers", "Listeners", "Readings", "Toolkit", "Reach", "Create", "Storage", "Kernel");
     /** The programs built on what came after the first version, which that version refuses for it. */
     private static final Set<String> LATER = Set.of("Sound", "OldNames", "Buses", "Redstone", "Crafting",
-            "Widgets");
+            "Widgets", "Exceptions", "Pointers", "Listeners", "Readings", "Toolkit", "Reach", "Create", "Storage",
+            "Kernel");
+    /**
+     * What the first version refuses a later program with: what came later as needing it, and the words it kept back
+     * for a later version, try and throw among them, as kept.
+     */
+    private static final Set<String> REFUSED_FOR_ITS_VERSION = Set.of("S3057", "S2014");
 
     /**
      * The types the compiler declares as the language's own core, which the corpus is not about.
      *
      * <p>Both shapes of entry point are here for the same reason: their three methods are what a program that
-     * stays up is made of, not something a program reaches for, and the corpus programs run at a terminal.
+     * stays up is made of, not something a program reaches for, and the corpus programs run at a terminal. A
+     * player's system and desktop are entry points too: what they declare, they declare, and reach for nothing. So
+     * is a kernel: the machine calls its hooks, and nothing calls them by name.
      */
-    private static final Set<String> CORE =
-            Set.of("object", "string", "List", "Map", "Action", "Func", "IScript", "Script");
+    private static final Set<String> CORE = Set.of("object", "string", "List", "Map", "Action", "Func", "IScript",
+            "Script", "ISystem", "IDesktop", "KernelBase");
 
     @Test
     void compile_writesTheListingsItWroteBefore() throws IOException {
@@ -86,7 +95,8 @@ class SigmaCorpusTest {
             final SigmaCompiler.Result first =
                     SigmaCompiler.compile(files, AsmProgram.DEFAULT_ISA, LanguageLevel.SIGMA_SHARP, 1);
             if (LATER.contains(name)) {
-                assertTrue(!first.ok() && first.diagnostics().stream().allMatch(d -> "S3057".equals(d.code())),
+                assertTrue(!first.ok() && first.diagnostics().stream()
+                                .allMatch(d -> REFUSED_FOR_ITS_VERSION.contains(d.code())),
                         () -> "the first version should refuse " + name + " only for its version: "
                                 + first.diagnostics());
                 continue;

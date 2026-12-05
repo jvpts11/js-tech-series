@@ -7,8 +7,12 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.hardware.PsuCondition;
+import dev.jstech.computers.hardware.PsuConditions;
+import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.rack.RaidMode;
+import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
@@ -19,6 +23,8 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,18 +32,59 @@ import java.util.List;
 /**
  * Server to client: everything the firmware boot manager shows for one computer: the boot entries (each
  * disk, with or without a system; each linked drive holding a bootable medium), the preferred boot disk,
- * and the hardware summary. Sent in reply to {@link RequestFirmwareStatePayload} and after every
- * {@link FirmwareActionPayload} that changes the state.
+ * the hardware summary, and the power supply, whose wear the self-test warns of. Sent in reply to
+ * {@link RequestFirmwareStatePayload} and after every {@link FirmwareActionPayload} that changes the state.
+ *
+ * <p>The network boot's entry comes apart from the others, in {@code network}: only the setup's boot page offers it,
+ * so the self-test never lists it among the drives nor starts it on its own.
  */
 public record FirmwareStatePayload(
         BlockPos hostPos,
-        int eraId,
+        int eraPlace,
         Machine machine,
         int bootSlot,
         int installTargetSlot,
         List<Entry> entries,
-        RaidInfo raid
+        RaidInfo raid,
+        @Nullable Psu psu,
+        @Nullable Thermal thermal,
+        @Nullable Entry network
 ) implements CustomPacketPayload {
+
+    /**
+     * The power supply as the self-test reads it: its name, what it is, and how worn it is.
+     *
+     * @param name      the supply by model
+     * @param spec      what the supply is: its rating, its life, its units
+     * @param condition how worn each of its units is
+     */
+    public record Psu(Text name, PsuSpec spec, PsuCondition condition) {
+    }
+
+    /**
+     * The processor's temperature as the firmware reads it (computers/docs/design/temperature.md), the case fans that
+     * turn, and the thermal trip that last shut the machine down, which its self-test warns of.
+     *
+     * @param celsius  how hot the processor is, in whole °C
+     * @param fans     the case fans turning
+     * @param fanSeats the seats the case has for them
+     * @param lastTrip how hot it was at the trip that last shut it down, in whole °C; 0 when none did
+     */
+    public record Thermal(int celsius, int fans, int fanSeats, int lastTrip) {
+    }
+
+    /**
+     * The same state with the processor's temperature left out, at 0: what a screen that does not show it carries, so
+     * a temperature that moves as the machine warms does not make its picture new every degree. The trip it warns of
+     * stays.
+     */
+    public FirmwareStatePayload withoutTemperature() {
+        if (thermal == null) {
+            return this;
+        }
+        return new FirmwareStatePayload(hostPos, eraPlace, machine, bootSlot, installTargetSlot, entries, raid, psu,
+                new Thermal(0, thermal.fans(), thermal.fanSeats(), thermal.lastTrip()), network);
+    }
 
     /**
      * What the firmware found when the machine powered on: the same facts its self-test reads out and its
@@ -113,6 +160,8 @@ public record FirmwareStatePayload(
 
     public static final int KIND_DISK = 0;
     public static final int KIND_MEDIA = 1;
+    /** Booting from the network: the Mirror's systems, through the card's PXE agent or the UEFI's HTTP boot. */
+    public static final int KIND_NETWORK = 2;
     public static final int MAX_ENTRIES = 32;
 
     /** The most capacities a RAID summary carries, one per mode, so the encoder and the decoder agree on the cap. */
@@ -124,7 +173,8 @@ public record FirmwareStatePayload(
      * <p>A self-test prints these in columns, a boot menu names the device beside what is on it, and a setup
      * page lists them a third way, so they arrive apart and each screen puts them together as its own age did.
      *
-     * @param kind        {@link #KIND_DISK} (an installed disk) or {@link #KIND_MEDIA} (a drive's medium)
+     * @param kind        {@link #KIND_DISK} (an installed disk), {@link #KIND_MEDIA} (a drive's medium) or
+     *                    {@link #KIND_NETWORK} (the network)
      * @param ref         the disk slot index, or the media reader's packed block position, the computer's own for a
      *                    drive on its front
      * @param osId        the OS on it ({@code ""} when the disk has no system / the medium is not an installer)
@@ -138,14 +188,23 @@ public record FirmwareStatePayload(
      * @param installMode the id of the OS's install mode for a medium (guided / live manual / source), else -1
      * @param bay         for a medium, which of the reader's volumes it is on, as {@link MediaVolume#bay()} counts
      *                    them; {@link MediaVolume#MEDIUM} for a disk
+     * @param partition   for a disk, the partition the system is on, so a disk carrying several has a line for each;
+     *                    0 for the disk as it is, and for anything else
      */
     public record Entry(int kind, long ref, String osId, Text label, Text device, String size, Text note,
-                        boolean bootable, int installMode, int bay) {
+                        boolean bootable, int installMode, int bay, int partition) {
 
         /** An entry for a disk, or for the medium of a reader on a cable. */
         public Entry(final int kind, final long ref, final String osId, final Text label, final Text device,
                      final String size, final Text note, final boolean bootable, final int installMode) {
-            this(kind, ref, osId, label, device, size, note, bootable, installMode, MediaVolume.MEDIUM);
+            this(kind, ref, osId, label, device, size, note, bootable, installMode, MediaVolume.MEDIUM, 0);
+        }
+
+        /** An entry for the medium on one of a reader's volumes. */
+        public Entry(final int kind, final long ref, final String osId, final Text label, final Text device,
+                     final String size, final Text note, final boolean bootable, final int installMode,
+                     final int bay) {
+            this(kind, ref, osId, label, device, size, note, bootable, installMode, bay, 0);
         }
     }
 
@@ -160,6 +219,33 @@ public record FirmwareStatePayload(
         entries = List.copyOf(entries);
     }
 
+    /** The state of a machine whose power supply is not read: the guide's pictures, a host with none. */
+    public FirmwareStatePayload(final BlockPos hostPos, final int eraPlace, final Machine machine, final int bootSlot,
+                                final int installTargetSlot, final List<Entry> entries, final RaidInfo raid) {
+        this(hostPos, eraPlace, machine, bootSlot, installTargetSlot, entries, raid, null, null, null);
+    }
+
+    /** The state of a machine whose temperature is not read: one with none of its own. */
+    public FirmwareStatePayload(final BlockPos hostPos, final int eraPlace, final Machine machine, final int bootSlot,
+                                final int installTargetSlot, final List<Entry> entries, final RaidInfo raid,
+                                @Nullable final Psu psu) {
+        this(hostPos, eraPlace, machine, bootSlot, installTargetSlot, entries, raid, psu, null, null);
+    }
+
+    /** The state of a machine that cannot boot from the network: the Vintage's, or a Quince machine. */
+    public FirmwareStatePayload(final BlockPos hostPos, final int eraPlace, final Machine machine, final int bootSlot,
+                                final int installTargetSlot, final List<Entry> entries, final RaidInfo raid,
+                                @Nullable final Psu psu, @Nullable final Thermal thermal) {
+        this(hostPos, eraPlace, machine, bootSlot, installTargetSlot, entries, raid, psu, thermal, null);
+    }
+
+    /** The supply {@code stack} as the self-test reads it, or null for anything that is no supply. */
+    @Nullable
+    public static Psu psuOf(final ItemStack stack) {
+        final PsuSpec spec = PsuConditions.spec(stack);
+        return spec == null ? null : new Psu(GameText.of(stack.getHoverName()), spec, PsuConditions.of(stack));
+    }
+
     @Override
     public CustomPacketPayload.Type<FirmwareStatePayload> type() {
         return TYPE;
@@ -167,25 +253,17 @@ public record FirmwareStatePayload(
 
     private static void encode(final RegistryFriendlyByteBuf buf, final FirmwareStatePayload p) {
         buf.writeBlockPos(p.hostPos);
-        buf.writeVarInt(p.eraId);
+        buf.writeVarInt(p.eraPlace);
         writeMachine(buf, p.machine);
         buf.writeVarInt(p.bootSlot);
         buf.writeVarInt(p.installTargetSlot);
         buf.writeVarInt(Math.min(p.entries.size(), MAX_ENTRIES));
         for (int i = 0; i < p.entries.size() && i < MAX_ENTRIES; i++) {
-            final Entry e = p.entries.get(i);
-            buf.writeVarInt(e.kind());
-            buf.writeVarLong(e.ref());
-            buf.writeUtf(e.osId(), 64);
-            TextCodecs.STREAM_CODEC.encode(buf, e.label());
-            // A model's name is cut to the column it is drawn in; a drive's kind is put together at the other end.
-            TextCodecs.STREAM_CODEC.encode(buf, e.device() instanceof Text.Literal model && model.value().length() > 48
-                    ? Text.literal(TextBounds.clip(model.value(), 48)) : e.device());
-            buf.writeUtf(e.size(), 16);
-            TextCodecs.STREAM_CODEC.encode(buf, e.note());
-            buf.writeBoolean(e.bootable());
-            buf.writeVarInt(e.installMode());
-            buf.writeInt(e.bay());
+            writeEntry(buf, p.entries.get(i));
+        }
+        buf.writeBoolean(p.network != null);
+        if (p.network != null) {
+            writeEntry(buf, p.network);
         }
         final RaidInfo raid = p.raid == null ? RaidInfo.ABSENT : p.raid;
         buf.writeBoolean(raid.present());
@@ -199,6 +277,24 @@ public record FirmwareStatePayload(
                 buf.writeVarLong(raid.capacities().get(i));
             }
         }
+        buf.writeBoolean(p.psu != null);
+        if (p.psu != null) {
+            TextCodecs.STREAM_CODEC.encode(buf, p.psu.name());
+            final PsuSpec spec = p.psu.spec();
+            buf.writeVarInt(spec.wattage());
+            buf.writeVarInt(spec.efficiencyPercent());
+            buf.writeBoolean(spec.autoScaling());
+            buf.writeVarInt(spec.lifeDays());
+            buf.writeVarInt(spec.units());
+            PsuConditions.STREAM_CODEC.encode(buf, p.psu.condition());
+        }
+        buf.writeBoolean(p.thermal != null);
+        if (p.thermal != null) {
+            buf.writeVarInt(p.thermal.celsius());
+            buf.writeVarInt(p.thermal.fans());
+            buf.writeVarInt(p.thermal.fanSeats());
+            buf.writeVarInt(p.thermal.lastTrip());
+        }
     }
 
     private static FirmwareStatePayload decode(final RegistryFriendlyByteBuf buf) {
@@ -210,10 +306,9 @@ public record FirmwareStatePayload(
         final int count = Math.min(buf.readVarInt(), MAX_ENTRIES);
         final List<Entry> entries = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            entries.add(new Entry(buf.readVarInt(), buf.readVarLong(), buf.readUtf(64),
-                    TextCodecs.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf), buf.readUtf(16),
-                    TextCodecs.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readVarInt(), buf.readInt()));
+            entries.add(readEntry(buf));
         }
+        final Entry network = buf.readBoolean() ? readEntry(buf) : null;
         RaidInfo raid = RaidInfo.ABSENT;
         if (buf.readBoolean()) {
             final int mode = buf.readVarInt();
@@ -226,7 +321,39 @@ public record FirmwareStatePayload(
             }
             raid = new RaidInfo(true, mode, members, drives, capacities);
         }
-        return new FirmwareStatePayload(pos, era, machine, bootSlot, target, entries, raid);
+        Psu psu = null;
+        if (buf.readBoolean()) {
+            final Text name = TextCodecs.STREAM_CODEC.decode(buf);
+            final PsuSpec spec = new PsuSpec(Math.max(1, buf.readVarInt()), Math.max(1, Math.min(100,
+                    buf.readVarInt())), buf.readBoolean(), Math.max(1, buf.readVarInt()), Math.max(1, buf.readVarInt()));
+            psu = new Psu(name, spec, PsuConditions.STREAM_CODEC.decode(buf));
+        }
+        final Thermal thermal = buf.readBoolean()
+                ? new Thermal(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()) : null;
+        return new FirmwareStatePayload(pos, era, machine, bootSlot, target, entries, raid, psu, thermal, network);
+    }
+
+    private static void writeEntry(final RegistryFriendlyByteBuf buf, final Entry e) {
+        buf.writeVarInt(e.kind());
+        buf.writeVarLong(e.ref());
+        buf.writeUtf(e.osId(), 64);
+        TextCodecs.STREAM_CODEC.encode(buf, e.label());
+        // A model's name is cut to the column it is drawn in; a drive's kind is put together at the other end.
+        TextCodecs.STREAM_CODEC.encode(buf, e.device() instanceof Text.Literal model && model.value().length() > 48
+                ? Text.literal(TextBounds.clip(model.value(), 48)) : e.device());
+        buf.writeUtf(e.size(), 16);
+        TextCodecs.STREAM_CODEC.encode(buf, e.note());
+        buf.writeBoolean(e.bootable());
+        buf.writeVarInt(e.installMode());
+        buf.writeInt(e.bay());
+        buf.writeVarInt(e.partition());
+    }
+
+    private static Entry readEntry(final RegistryFriendlyByteBuf buf) {
+        return new Entry(buf.readVarInt(), buf.readVarLong(), buf.readUtf(64),
+                TextCodecs.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf), buf.readUtf(16),
+                TextCodecs.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readVarInt(), buf.readInt(),
+                buf.readVarInt());
     }
 
     private static void writeMachine(final RegistryFriendlyByteBuf buf, final Machine m) {

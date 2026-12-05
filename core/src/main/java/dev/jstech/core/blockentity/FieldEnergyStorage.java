@@ -11,6 +11,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.neoforged.neoforge.energy.EnergyStorage;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The FE a block entity holds, declared with where it goes: {@link #save()}, {@link #toClient()},
@@ -84,6 +85,16 @@ public final class FieldEnergyStorage extends EnergyStorage implements IField {
         return true;
     }
 
+    /** Spends up to {@code amount} FE, as much as there is, and says how much. */
+    public int spendUpTo(final int amount) {
+        final int spent = Math.max(0, Math.min(amount, energy));
+        if (spent > 0) {
+            energy -= spent;
+            flags.changed();
+        }
+        return spent;
+    }
+
     /** Makes up to {@code amount} FE, as much as there is room for, and says how much. */
     public int generate(final int amount) {
         final int stored = Math.min(amount, capacity - energy);
@@ -92,6 +103,29 @@ public final class FieldEnergyStorage extends EnergyStorage implements IField {
             flags.changed();
         }
         return stored;
+    }
+
+    /**
+     * Makes it hold up to {@code to}, as an upgrade that enlarges its buffer does; what it held past the new capacity
+     * is lost.
+     */
+    public void setCapacity(final int to) {
+        final int capacityNow = Math.max(0, to);
+        if (capacityNow != capacity) {
+            capacity = capacityNow;
+            energy = Math.min(energy, capacity);
+            flags.changed();
+        }
+    }
+
+    /** The most it takes at a time. */
+    public int maxReceive() {
+        return maxReceive;
+    }
+
+    /** Makes it take up to {@code to} at a time, as upgrades that have its machine draw more have it take more. */
+    public void setMaxReceive(final int to) {
+        maxReceive = Math.max(0, to);
     }
 
     /** Sets the stored energy, kept between none and the capacity. */
@@ -104,6 +138,7 @@ public final class FieldEnergyStorage extends EnergyStorage implements IField {
     }
 
     @Override
+    @ApiStatus.Internal
     public FieldFlags flags() {
         return flags;
     }

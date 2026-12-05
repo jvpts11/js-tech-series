@@ -8,6 +8,7 @@
 package dev.jstech.computers.crafting;
 
 import dev.jstech.computers.ComputingModule;
+import dev.jstech.computers.block.RepeaterBlock;
 import dev.jstech.computers.block.part.CraftingInterfacePart;
 import dev.jstech.computers.block.part.CraftingRouterPart;
 import dev.jstech.computers.block.part.ReceivingBusPart;
@@ -16,6 +17,8 @@ import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.CableType;
 import dev.jstech.core.cable.Cables;
+import dev.jstech.core.multiblock.FormedPartBlockEntity;
+import dev.jstech.core.multiblock.MultiblockPartBlockEntity;
 import dev.jstech.core.multipart.IFacePart;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayDeque;
@@ -31,6 +34,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -49,33 +53,35 @@ public final class CraftingFloor {
     private final ServerLevel level;
     private final Set<BlockPos> cables;
     private final List<BlockPos> computers;
+    private final boolean cut;
     private final List<Site> interfaces = new ArrayList<>();
     private final List<Site> receivers = new ArrayList<>();
     private final List<Site> looseRouters = new ArrayList<>();
     private final Map<Site, Reach> reaches = new HashMap<>();
     private final Map<Site, BlockPos> drivenBy = new HashMap<>();
+    /*
+     * Each bus's interfaces and each block's machine, as first worked out: the Mainframe asks for them every tick its
+     * jobs run, and a network is read again often enough (and at once when a part changes) for them to stand.
+     */
+    private final Map<Site, List<Site>> ties = new HashMap<>();
+    private final Map<BlockPos, BlockPos> machines = new HashMap<>();
 
     /** The most cable blocks one crafting network is followed through, so a huge or looping run stays bounded. */
     public static final int MOST_BLOCKS = 1024;
     /** The most cable blocks an interface's own cable is followed through. */
     public static final int MOST_OWN_BLOCKS = 128;
 
-    private CraftingFloor(final ServerLevel level, final Set<BlockPos> cables, final List<BlockPos> computers) {
+    private CraftingFloor(final ServerLevel level, final Set<BlockPos> cables, final List<BlockPos> computers,
+                          final boolean cut) {
         this.level = level;
         this.cables = cables;
         this.computers = computers;
+        this.cut = cut;
     }
 
     /** The crafting network the crafting cable beside {@code device} (a Crafting Computer) belongs to. */
     public static CraftingFloor around(final ServerLevel level, final BlockPos device) {
-        final List<BlockPos> starts = new ArrayList<>();
-        for (final Direction d : Direction.values()) {
-            final BlockPos next = device.relative(d);
-            if (holdsCrafting(level, next)) {
-                starts.add(next);
-            }
-        }
-        return scan(level, starts);
+        return scan(level, cablesBeside(level, List.of(device)));
     }
 
     /** The crafting network the crafting cable at {@code cable} belongs to. */
@@ -91,6 +97,14 @@ public final class CraftingFloor {
     /** The Crafting Computers touching the network, by position. */
     public List<BlockPos> computers() {
         return computers;
+    }
+
+    /**
+     * Whether the cable runs on past the {@link #MOST_BLOCKS} it is followed through, so whatever stands beyond is out
+     * of every computer's reach: what the Crafting Manager warns of, since those machines drop out without a word.
+     */
+    public boolean cut() {
+        return cut;
     }
 
     /** Every Crafting Interface on the network, in the order the cable reaches them. */
@@ -144,30 +158,17 @@ public final class CraftingFloor {
 
     /**
      * The interfaces the Receiving Bus at {@code site} credits: those it was tied to by hand, or, tied by none, those
-     * whose machine is the block it faces.
+     * that feed the machine it faces, which for a formed machine is any of its blocks: the bus on its outlet, the
+     * interface or the routers on its inlets.
      */
     public List<Site> tiedTo(final Site site) {
-        final ReceivingBusPart bus = site.part(level, ReceivingBusPart.class);
-        if (bus == null) {
-            return List.of();
+        final List<Site> known = ties.get(site);
+        if (known != null) {
+            return known;
         }
-        final List<Site> out = new ArrayList<>();
-        if (!bus.tiedByHand().isEmpty()) {
-            for (final UUID id : bus.tiedByHand()) {
-                final Site tied = interfaceById(id);
-                if (tied != null) {
-                    out.add(tied);
-                }
-            }
-            return out;
-        }
-        final BlockPos faced = site.faced();
-        for (final Site candidate : interfaces) {
-            if (faced.equals(reach(candidate).machine())) {
-                out.add(candidate);
-            }
-        }
-        return out;
+        final List<Site> found = List.copyOf(readTies(site));
+        ties.put(site, found);
+        return found;
     }
 
     /** The Receiving Buses that credit the interface at {@code site}. */
@@ -181,8 +182,47 @@ public final class CraftingFloor {
         return out;
     }
 
-    /* Follows the crafting wire from {@code starts}, gathering the cable blocks, the computers and the parts. */
+    /**
+     * Whether the blocks at {@code a} and {@code b} are one machine: the same block, or two blocks of one formed
+     * machine, such as its item inlet and its item outlet.
+     */
+    public boolean sameMachine(@Nullable final BlockPos a, @Nullable final BlockPos b) {
+        return a != null && b != null && machineOf(a).equals(machineOf(b));
+    }
+
+    /**
+     * The machine the part at {@code site} reaches: a formed machine's terminal, whichever of its ports the part faces,
+     * or the block itself; null when it reaches none.
+     */
+    @Nullable
+    public BlockPos machineFed(final Site site) {
+        final BlockPos faced = reach(site).machine();
+        return faced == null ? null : machineOf(faced);
+    }
+
+    /*
+     * Follows the crafting wire from {@code starts}, gathering the cable blocks, the computers and the parts. Every
+     * computer on one cable has to see its interfaces in one order, or each drives a share of them counted from its
+     * own side of the cable and two computers disagree about whose each one is: so once the computers are known, the
+     * cable is followed again from all of them at once, in the order of their places, and its order is that one.
+     */
     private static CraftingFloor scan(final ServerLevel level, final List<BlockPos> starts) {
+        final Followed found = follow(level, starts);
+        final List<BlockPos> computers = new ArrayList<>(found.computers());
+        computers.sort(Comparator.comparingLong(BlockPos::asLong));
+        final Followed ordered = computers.isEmpty() ? found : follow(level, cablesBeside(level, computers));
+        final CraftingFloor floor = new CraftingFloor(level, ordered.cables(), computers, ordered.cut());
+        floor.gatherParts();
+        floor.drive();
+        return floor;
+    }
+
+    /*
+     * The crafting cable from {@code starts} out, in the order it is reached, and the computers beside it. A Repeater
+     * the wire runs into carries it on to every cable whose crafting wire meets it on another face, as it carries the
+     * data lines: the cable goes on after it as one network.
+     */
+    private static Followed follow(final ServerLevel level, final List<BlockPos> starts) {
         final CableType crafting = ComputingModule.CRAFTING_CABLE.get();
         final Set<BlockPos> visited = new LinkedHashSet<>();
         final Deque<BlockPos> queue = new ArrayDeque<>();
@@ -196,11 +236,19 @@ public final class CraftingFloor {
             final BlockPos current = queue.poll();
             final CableBlockEntity cable = Cables.at(level, current);
             if (cable == null) {
+                for (final Direction d : Direction.values()) {
+                    final BlockPos next = current.relative(d);
+                    final CableBlockEntity beyond = Cables.at(level, next);
+                    if (beyond != null && beyond.crosses(crafting, d.getOpposite()) && visited.add(next)) {
+                        queue.add(next);
+                    }
+                }
                 continue;
             }
             for (final Direction d : Direction.values()) {
                 final BlockPos next = current.relative(d);
-                if (cable.crosses(crafting, d) && holdsCrafting(level, next) && visited.add(next)) {
+                if (cable.crosses(crafting, d) && (holdsCrafting(level, next) || repeats(level, next))
+                        && visited.add(next)) {
                     queue.add(next);
                 }
                 if (!cable.hasPart(d) && level.isLoaded(next)
@@ -209,12 +257,33 @@ public final class CraftingFloor {
                 }
             }
         }
-        final List<BlockPos> sortedComputers = new ArrayList<>(computers);
-        sortedComputers.sort(Comparator.comparingLong(BlockPos::asLong));
-        final CraftingFloor floor = new CraftingFloor(level, visited, sortedComputers);
-        floor.gatherParts();
-        floor.drive();
-        return floor;
+        return new Followed(visited, computers, !queue.isEmpty());
+    }
+
+    /* The crafting cable blocks beside each of {@code devices}, in their order and then the game's order of faces. */
+    private static List<BlockPos> cablesBeside(final ServerLevel level, final List<BlockPos> devices) {
+        final List<BlockPos> out = new ArrayList<>();
+        for (final BlockPos device : devices) {
+            for (final Direction d : Direction.values()) {
+                final BlockPos next = device.relative(d);
+                if (holdsCrafting(level, next) && !out.contains(next)) {
+                    out.add(next);
+                }
+            }
+        }
+        return out;
+    }
+
+    /* Whether the block at {@code pos} is a Repeater, which the crafting wire runs through when it takes it. */
+    private static boolean repeats(final ServerLevel level, final BlockPos pos) {
+        return level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof RepeaterBlock;
+    }
+
+    /*
+     * The cable blocks followed, in the order reached (a Repeater passed through among them), the computers, and
+     * whether the cable ran on past the most blocks followed.
+     */
+    private record Followed(Set<BlockPos> cables, Set<BlockPos> computers, boolean cut) {
     }
 
     private void gatherParts() {
@@ -309,11 +378,53 @@ public final class CraftingFloor {
             final BlockPos target = router.faced();
             if (machine == null) {
                 machine = target;
-            } else if (!machine.equals(target)) {
+            } else if (!sameMachine(machine, target)) {
                 several = true;
             }
         }
         return new Reach(Mode.CABLE, machine, List.copyOf(routers), reachesAt, shared, several);
+    }
+
+    /* The interfaces the bus at {@code site} credits, read from the world (see tiedTo). */
+    private List<Site> readTies(final Site site) {
+        final ReceivingBusPart bus = site.part(level, ReceivingBusPart.class);
+        if (bus == null) {
+            return List.of();
+        }
+        final List<Site> out = new ArrayList<>();
+        if (!bus.tiedByHand().isEmpty()) {
+            for (final UUID id : bus.tiedByHand()) {
+                final Site tied = interfaceById(id);
+                if (tied != null) {
+                    out.add(tied);
+                }
+            }
+            return out;
+        }
+        final BlockPos faced = site.faced();
+        for (final Site candidate : interfaces) {
+            if (sameMachine(faced, reach(candidate).machine())) {
+                out.add(candidate);
+            }
+        }
+        return out;
+    }
+
+    /*
+     * The machine the block at {@code pos} is part of: a formed multiblock's terminal for any of its blocks (each port
+     * keeps the terminal it belongs to), or the block itself. Read from the world once for this network.
+     */
+    private BlockPos machineOf(final BlockPos pos) {
+        final BlockPos known = machines.get(pos);
+        if (known != null) {
+            return known;
+        }
+        final BlockEntity entity = Loaded.blockEntity(level, pos);
+        final BlockPos terminal = entity instanceof MultiblockPartBlockEntity part ? part.terminalPos()
+                : entity instanceof FormedPartBlockEntity formed ? formed.terminal() : null;
+        final BlockPos machine = terminal != null ? terminal : pos.immutable();
+        machines.put(pos.immutable(), machine);
+        return machine;
     }
 
     private static boolean holdsCrafting(final ServerLevel level, final BlockPos pos) {

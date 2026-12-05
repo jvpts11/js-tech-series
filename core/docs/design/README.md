@@ -4,11 +4,11 @@ This folder contains the design spec of J's Core. The entire library is made bas
 purpose of not only making every system that will exist sane and easy to build by anyone, but also of leaving no doubt
 about the things yet to be made.
 
-Each page covers one subject. Inside a page, what the Core already does comes first, and what is designed but not built
-yet is in a section called **To build**. Much of the Core is already built and explained, with code, in its programmers'
-documentation ([J's Core documentation](../README.md)); these pages say what each part is for and the rules behind it,
-and link to that documentation instead of repeating it. Every number in these pages is a first estimate, to be tuned in
-play.
+Each page covers one subject. Inside a page, **What exists today** says how much of it is built and where its
+programmers' documentation explains it, with code ([J's Core documentation](../README.md)); **The design** says what
+each part is for and the rules behind it; and **Still to build**, at its end, lists what is designed and not built yet,
+and what was left to another mod of the series. As of October 2026 nearly all of the Core is built. Every number in
+these pages is a first estimate, to be tuned in play.
 
 ## The pages
 
@@ -29,7 +29,7 @@ play.
 | [Machines](machines.md) | The machine framework: resources, sides, never jammed, recipes, control, setting up fast, upgrades. |
 | [Multiblocks](multiblocks.md) | Shapes by pattern or by rule, the inside that counts, ports, forming, building, multiblocks as data. |
 | [Networks and Operations](networks-and-operations.md) | The data network's model, peripheral links, Operations, machines of any mod on the network, state as tables. |
-| [Redstone and signals](redstone-and-signals.md) | Sixteen channels in a cable, logic gates and circuits, signals by frequency, every sensor on redstone. |
+| [Redstone and signals](redstone-and-signals.md) | Signals by frequency, every sensor on redstone, the bridge to J's Computers' network, the signal probe. |
 | [The world](world.md) | Terrain and biomes, veins, reservoirs, structures, sky, day and weather, the physics kit, worlds that change, chunks. |
 | [Hazards](hazards.md) | The hazard kit, hazards of items, the lungs, treatment, radiation and its kinds, dissonance, pollution. |
 | [Explosions and fire](explosions-and-fire.md) | Blasts through blocks at the speed of sound, fire by material, air and wind, and its classes. |
@@ -42,14 +42,16 @@ play.
 | [Lighting and effects](lighting-and-effects.md) | Coloured and dynamic light, bloom, particles, beams, smoke and screen effects. |
 | [Manuals](manuals.md) | The guide framework, 3D and animated scenes, finding one's way, export to the web. |
 | [Modpacks](modpacks.md) | Everything as data, scripts, unification, tools for packs, and stepping aside for other mods. |
-| [For those who make mods](developers.md) | Capabilities, calls from screens, work off the tick, codecs, errors that teach, inspectors, the Gradle plugin. |
+| [For those who make mods](developers.md) | Capabilities, calls from screens, work off the tick, codecs, errors that teach, the studio, the MCP server for agents, the Gradle plugin. |
 | [Low level](low-level.md) | Reaching into the game, and native animated models. |
 | [Implementation](implementation.md) | Performance, settings and state. |
 | [The series](series.md) | Who depends on whom, and what each mod takes from the Core. |
 
 ## The order of building
 
-The Core grows with the mods that need it, so each part is built when its first real user starts, by its dependencies:
+The Core grows with the mods that need it, so each part is built when its first real user starts, by its dependencies.
+The ten steps below were built in this order, and are done; what each page still lists comes next, as the mods that
+need it grow:
 
 1. **Order in the house**: the series' package and the wider promise, with the test of everything reachable; J's
    Computers' settings and programming languages move to J's Computers; telemetry leaves the peripheral types; the J's

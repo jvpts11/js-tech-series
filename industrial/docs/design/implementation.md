@@ -5,8 +5,12 @@ Performance, the settings and their keys, compatibility with other mods, and how
 ## What exists today
 
 J's Industrial has its three machines, the Coal Generator and one energy cable, built on J's Core's machine framework,
-cable block and energy grid. It has no settings of its own yet; J's Core's settings system (files, screen, ranges) is
-ready for them.
+cable block and energy grid. It has no settings of its own yet: each setting below waits for its mechanic, and
+`jsindustrial-server.toml` is born with the first. Every consequence will be made with the switch of the mod's API
+(`Consequences.of`), on by default and saying what happens when it is off. A source built to be forgotten declares
+that it fails safe, through J's Core's machine kit: a line too high only keeps it from starting, heat past its limit
+stops it without harm, and nothing it does of itself damages it; J's Core's containment already stops taking more and
+releases nothing without energy.
 
 ## To build
 
@@ -20,7 +24,7 @@ tick, on a virtual thread, with its result landing on the main thread.
 - **Pollution, radiation and fallout** are kept per chunk and spread at a low rate, not every tick.
 - **The Aleph's laws** are read per region, in O(1).
 - **Machines tick only when they have something to do**; a machine waiting for input costs nothing.
-- **Giant multiblocks** (the Creation Forge, the LHC, the Superheavy Fusion Ring) run from their controller; their other
+- **Giant multiblocks** (the Creation Forge, the LHC, the Superheavy Fusion Ring) run from their terminal; their other
   blocks don't tick.
 - **Reactors** simulate their physics (temperature, xenon, decay heat) at a coarse step, not every tick.
 
@@ -59,6 +63,7 @@ part of the mod off as a "module".
 | The Aleph | on | [The Aleph](aleph.md) |
 | Dissonance | on | [The Aleph](aleph.md) |
 | Swords, and each other kind of tool | on | [Tools and armour](tools-and-armour.md) |
+| J's Industrial makes the basic lines (its own recipes for J's Core's pipes, cable and battery bank) | off; the Core's recipes make them | [Energy](energy.md), [Fluids and gases](fluids-and-gases.md) |
 | Discoverers name the elements beyond 118 | on | [Materials](materials.md) |
 | Require the "-ium" ending | off | [Materials](materials.md) |
 | Radiation's effects | on | [Nuclear](nuclear.md) |
@@ -75,7 +80,7 @@ part of the mod off as a "module".
 
 ### Saving state
 
-- Machines and multiblocks keep their state in their block entities; a formed multiblock keeps it in its controller.
+- Machines and multiblocks keep their state in their block entities; a formed multiblock keeps it in its terminal.
 - **Reservoirs** of oil, gas and brine are kept in J's Core's data over areas, so other mods read them.
 - **Pollution, radiation and fallout** are kept per chunk.
 - **Research** is kept per team, as a J's Core progression.

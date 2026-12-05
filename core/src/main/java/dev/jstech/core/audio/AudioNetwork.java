@@ -7,20 +7,20 @@
  */
 package dev.jstech.core.audio;
 
-import dev.jstech.core.JsCore;
+import dev.jstech.core.audio.acoustics.EarRingPayload;
+import dev.jstech.core.audio.acoustics.ListenerAirPayload;
 import dev.jstech.core.client.audio.AudioEngine;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import dev.jstech.core.client.audio.acoustics.AcousticsClient;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * What the sound system sends over the network: the sounds of a player's own screen, which only they hear, the
- * notes of a synthesised sound, which each client that hears them makes into samples, and cues, whose sound each
- * client picks from its own packs.
+ * notes of a synthesised sound, which each client that hears them makes into samples, cues, whose sound each client
+ * picks from its own packs, the air round a player's head, and a blast ringing their ears.
  */
-@EventBusSubscriber(modid = JsCore.MODID)
 public final class AudioNetwork {
 
     private static final String VERSION = "1";
@@ -28,13 +28,29 @@ public final class AudioNetwork {
     private AudioNetwork() {
     }
 
-    @SubscribeEvent
+    /** Hands the mod's bus what this answers, once, from the mod's constructor. */
+    public static void listen(final IEventBus modBus) {
+        modBus.addListener(RegisterPayloadHandlersEvent.class, AudioNetwork::onRegisterPayloads);
+    }
+
     public static void onRegisterPayloads(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar(VERSION);
         registrar.playToClient(ScreenSoundPayload.TYPE, ScreenSoundPayload.STREAM_CODEC, AudioNetwork::onScreenSound);
         registrar.playToClient(ToneSoundPayload.TYPE, ToneSoundPayload.STREAM_CODEC, AudioNetwork::onToneSound);
         registrar.playToClient(CueSoundPayload.TYPE, CueSoundPayload.STREAM_CODEC, AudioNetwork::onCueSound);
         registrar.playToClient(ToneStopPayload.TYPE, ToneStopPayload.STREAM_CODEC, AudioNetwork::onToneStop);
+        registrar.playToClient(ListenerAirPayload.TYPE, ListenerAirPayload.STREAM_CODEC, AudioNetwork::onListenerAir);
+        registrar.playToClient(EarRingPayload.TYPE, EarRingPayload.STREAM_CODEC, AudioNetwork::onEarRing);
+    }
+
+    /* Runs on a client only, as the ones below. */
+    private static void onListenerAir(final ListenerAirPayload payload, final IPayloadContext context) {
+        context.enqueueWork(() -> AcousticsClient.told(payload));
+    }
+
+    /* Runs on a client only, as the ones below. */
+    private static void onEarRing(final EarRingPayload payload, final IPayloadContext context) {
+        context.enqueueWork(() -> AcousticsClient.ring(payload));
     }
 
     /* Runs on a client only, as the ones below. */

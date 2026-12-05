@@ -1,5 +1,6 @@
 {
   "cross": "#FFFFFFFF",
   "dim": "#80000000",
-  "disc": "#FFD0021B"
+  "disc": "#FFD0021B",
+  "info": "#FF1E6FD9"
 }

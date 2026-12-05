@@ -7,13 +7,14 @@
  */
 package dev.jstech.computers.operation.payload.crafting;
 
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.CraftPlannerApp;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
+import dev.jstech.computers.client.portable.PortableApps;
 import dev.jstech.computers.crafting.AnyTagResolver;
 import dev.jstech.computers.crafting.CraftPlanner;
+import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.ProcessingPattern;
@@ -35,9 +36,9 @@ import dev.jstech.computers.operation.payload.crafting.CraftPlanMath.PlanPreview
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.core.operation.IOperationResult;
-import dev.jstech.core.operation.OperationPriority;
-import dev.jstech.core.operation.OperationStatus;
+import dev.jstech.core.jstechseries.operation.IOperationResult;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.jstechseries.operation.OperationStatus;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
@@ -49,14 +50,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -75,7 +76,6 @@ import static dev.jstech.computers.operation.payload.terminal.TerminalHosts.craf
 /**
  * The payloads that plan and submit a craft from a terminal and send the list of what the network can craft.
  */
-@EventBusSubscriber(modid = JsComputers.MODID)
 public final class CraftingPayloads {
 
     /** How long a built catalog is reused at most, in ticks, however still the network looks. */
@@ -91,8 +91,12 @@ public final class CraftingPayloads {
     private CraftingPayloads() {
     }
 
+    /** Hands the game's bus what this answers, once, from the mod's constructor. */
+    public static void listen() {
+        NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, CraftingPayloads::onServerStopped);
+    }
+
     /* The kept catalogs hold their level; a server that stops lets them go, so a world left is not kept alive. */
-    @SubscribeEvent
     public static void onServerStopped(final ServerStoppedEvent event) {
         CATALOGS.clear();
     }
@@ -122,8 +126,9 @@ public final class CraftingPayloads {
         if (player.containerMenu instanceof ComputerTerminalMenu menu) {
             menu.setCraftPlan(payload);
         } else {
-            // The desktop Network Interactor has no container menu; route the plan to its craft popup.
+            // The desktop Network Interactor and a portable's network app have no container menu: both are told.
             NetworkInteractorApp.acceptCraftPlan(payload);
+            PortableApps.take(payload);
         }
     }
 
@@ -167,6 +172,8 @@ public final class CraftingPayloads {
         // "Any" cells are judged against what the network holds, the way a craft would resolve them.
         final var patterns = AnyTagResolver
                 .resolveAll(mainframe.networkPatterns(), stock);
+        // The machines' recipes too, as the plan the dot promises makes what the bench cannot with them.
+        final var machines = mainframe.networkProcessingPatterns();
         final Map<StorageKey, CraftCatalogPayload.Entry> entries = new LinkedHashMap<>();
         for (final var pattern : patterns) {
             final StorageKey key = StorageKey.of(pattern.result());
@@ -174,7 +181,7 @@ public final class CraftingPayloads {
                 continue;
             }
             final byte dot;
-            if (planner.plan(key, 1, patterns, stock).feasible()) {
+            if (planner.plan(key, 1, patterns, machines, stock).feasible()) {
                 dot = CraftCatalogPayload.DOT_GREEN;
             } else {
                 boolean any = false;
@@ -186,14 +193,17 @@ public final class CraftingPayloads {
                 }
                 dot = any ? CraftCatalogPayload.DOT_AMBER : CraftCatalogPayload.DOT_RED;
             }
-            entries.put(key, new CraftCatalogPayload.Entry(pattern.result().copy(), dot,
+            entries.put(key, new CraftCatalogPayload.Entry(key, dot,
                     mainframe.hasMultiStageRecipe(key),
                     TextBounds.clip(pattern.name(), CraftCatalogPayload.MAX_LABEL)));
             if (entries.size() >= CraftCatalogPayload.MAX_ENTRIES) {
                 break;
             }
         }
-        // Machine recipes (processing / multi-stage) the network can run, shown by their primary item result.
+        /*
+         * Machine recipes (processing / multi-stage) the network can run, shown by their primary result: an item, or
+         * a liquid or gas, which is ordered in its own units as the network stores it.
+         */
         for (final var recipe : mainframe.networkMachineRecipes()) {
             if (entries.size() >= CraftCatalogPayload.MAX_ENTRIES) {
                 break;
@@ -201,10 +211,6 @@ public final class CraftingPayloads {
             final StorageKey key = recipe.resultKey();
             if (key == null || entries.containsKey(key)) {
                 continue;
-            }
-            final ItemStack result = key.stack(1);
-            if (result.isEmpty()) {
-                continue; // a fluid result: the item catalog cannot render it yet (v1)
             }
             byte dot = CraftCatalogPayload.DOT_AMBER;
             if (recipe.proc().isPresent()) {
@@ -221,7 +227,7 @@ public final class CraftingPayloads {
                         : (any ? CraftCatalogPayload.DOT_AMBER : CraftCatalogPayload.DOT_RED);
             }
             final String label = recipe.proc().map(p -> p.name()).orElse(recipe.multi().map(m -> m.name()).orElse(""));
-            entries.put(key, new CraftCatalogPayload.Entry(result, dot, recipe.multi().isPresent(),
+            entries.put(key, new CraftCatalogPayload.Entry(key, dot, recipe.multi().isPresent(),
                     TextBounds.clip(label, CraftCatalogPayload.MAX_LABEL)));
         }
         return List.copyOf(entries.values());
@@ -230,16 +236,26 @@ public final class CraftingPayloads {
     private static void handleCraftPlanRequest(final CraftPlanRequestPayload payload, final ServerPlayer player,
                                                final ServerLevel level) {
         final IComputerTerminalHost host = craftHost(player, level, payload.monitorPos(), payload.hostPos());
-        if (host == null || host.networkUuid() == null || payload.quantity() <= 0L) {
+        if (host == null || host.networkUuid() == null) {
             return;
         }
-        final MainframeBlockEntity mainframe = resolveMainframe(level, host.networkUuid());
+        sendPlan(player, level, host.networkUuid(), payload.result(), payload.quantity(), payload.recipe(),
+                count -> rememberedRecipe(host, payload.result(), count));
+    }
+
+    /**
+     * Sends {@code player} how the network {@code network} would craft {@code quantity} of {@code result}: with the
+     * recipe {@code asked}, or when that is none of them, the one {@code remembered} says out of how many there
+     * are. A machine's dialog and a portable's network app ask it alike.
+     */
+    public static void sendPlan(final ServerPlayer player, final ServerLevel level, final NetworkUuid network,
+                                final StorageKey result, final long quantity, final int asked,
+                                final IntUnaryOperator remembered) {
+        final MainframeBlockEntity mainframe = quantity <= 0L ? null : resolveMainframe(level, network);
         if (mainframe == null) {
             return;
         }
-        final StorageKey key = StorageKey.of(payload.result());
-        final long quantity = payload.quantity();
-        final ItemStack result = payload.result();
+        final StorageKey key = result;
         // A craft's plan is the network's engine's to make; with none running, the dialog is told so.
         final ICraftPlanning planner = mainframe.networkOperations().planner();
         if (planner == null) {
@@ -248,22 +264,29 @@ public final class CraftingPayloads {
             return;
         }
         final var machines = mainframe.networkProcessingPatterns();
-        final var stock = NetworkStorage
-                .of(level, host.networkUuid()).query();
+        final var stock = NetworkStorage.of(level, network).query();
         /*
-         * Which recipe to plan with: the one the dialog named, else the one this machine remembers the
-         * player picking for the item, else the first. The reply carries every recipe that makes the item
-         * when there is more than one, so the dialog can offer the choice.
+         * Which recipe to plan with: the one asked for, else the one the machine asking remembers the
+         * player picking for the item, else the first that can deliver, so a loop of patterns (zinc ingots from
+         * zinc dust ground from zinc ingots) is never where the dialog starts. The reply carries every recipe that
+         * makes the item when there is more than one, so the dialog can offer the choice.
          */
         final List<NetworkRecipe> recipes = mainframe.recipesFor(key);
-        int chosen = payload.recipe();
+        int chosen = asked;
         if (chosen < 0 || chosen >= recipes.size()) {
-            chosen = rememberedRecipe(host, key, recipes.size());
+            chosen = remembered.applyAsInt(recipes.size());
         }
         final List<RecipeChoice> options = recipes.size() > 1
                 ? recipeChoices(level, mainframe, planner, recipes, key, quantity, machines, stock) : List.of();
+        if (chosen < 0 || chosen >= recipes.size()) {
+            chosen = firstFeasible(options);
+        }
         final NetworkRecipe recipe = recipes.isEmpty() ? null : recipes.get(chosen);
-        final var patterns = mainframe.patternsPreferring(recipe == null ? null : recipe.bench().orElse(null));
+        // Planned as the craft of the chosen card runs: that recipe the only way the result itself is made.
+        final CraftingPattern pickedBench = recipe == null ? null : recipe.bench().orElse(null);
+        final ProcessingPattern pickedMachine = recipe == null ? null : recipe.proc().orElse(null);
+        final var patterns = CraftPlanning.benchesFor(key, pickedBench, pickedMachine, mainframe.networkPatterns());
+        final var pinned = CraftPlanning.machinesFor(key, pickedBench, pickedMachine, machines);
         final int recipeIndex = chosen;
         /*
          * A machine recipe plans by its own direct inputs, red where short, with a line per shortfall saying
@@ -274,14 +297,16 @@ public final class CraftingPayloads {
         final var machinePlan = recipe == null || !recipe.usesMachine() ? null
                 : planMachineRecipe(recipe, quantity, stock);
         if (machinePlan != null) {
-            final Cover cover = coverShortfalls(planner, machinePlan.rows(), patterns, machines, stock,
-                    machinePlan.plainMachine());
+            final Cover cover = coverShortfalls(planner, machinePlan.rows(), patterns, pinned, stock,
+                    machinePlan.plainMachine(), plan -> estimateTicks(level, mainframe, plan));
             final boolean feasible = machinePlan.feasible()
                     || (machinePlan.plainMachine() && cover.covered()
-                            && planner.plan(key, quantity, patterns, machines, stock).feasible());
+                            && planner.plan(key, quantity, patterns, pinned, stock).feasible());
+            // What the tree crafts first takes its own time before the machine's step runs.
+            final int estimate = (int) Math.min(Integer.MAX_VALUE, machinePlan.estimateTicks() + cover.ticks());
             PacketDistributor.sendToPlayer(player, new CraftPlanPayload(
                     result, quantity, machinePlan.rows(), feasible,
-                    feasible ? quantity : machinePlan.maxFeasible(), machinePlan.estimateTicks(),
+                    feasible ? quantity : machinePlan.maxFeasible(), estimate,
                     recipeIndex, options, cover.lines(), machinePlan.stages()));
             return;
         }
@@ -291,7 +316,7 @@ public final class CraftingPayloads {
          * a dispatcher the plan is made here and now instead.
          */
         final Supplier<PlanPreview> preview =
-                () -> planPreview(planner, key, quantity, patterns, machines, stock);
+                () -> planPreview(planner, key, quantity, patterns, pinned, stock);
         final Consumer<PlanPreview> reply = made ->
                 PacketDistributor.sendToPlayer(player, new CraftPlanPayload(result, quantity, made.rows(),
                         made.feasible(), made.maxFeasible(), estimateTicks(level, mainframe, made.plan()),
@@ -306,7 +331,7 @@ public final class CraftingPayloads {
         }
     }
 
-    /** The recipe index this machine remembers for {@code key} when it is still one of {@code count}, else 0. */
+    /** The recipe index this machine remembers for {@code key} when it is still one of {@code count}, else -1. */
     private static int rememberedRecipe(final IComputerTerminalHost host, final StorageKey key, final int count) {
         if (host instanceof IOsHost computer && computer.console() != null) {
             final int remembered = computer.console().settings().recipeChoice(key.id());
@@ -314,52 +339,80 @@ public final class CraftingPayloads {
                 return remembered;
             }
         }
+        return -1;
+    }
+
+    /** The first of {@code options} the network can deliver through, or the first of all when none can. */
+    private static int firstFeasible(final List<RecipeChoice> options) {
+        for (int i = 0; i < options.size(); i++) {
+            if (options.get(i).feasible()) {
+                return i;
+            }
+        }
         return 0;
     }
 
-    /** What the network would craft to cover the short rows, one line each, and whether every one is coverable. */
-    private record Cover(List<Text> lines, boolean covered) {
+    /**
+     * What the network would craft to cover the short rows, one line each, whether every one is coverable, and how
+     * long crafting them first takes, in ticks.
+     */
+    private record Cover(List<Text> lines, boolean covered, long ticks) {
     }
 
     /**
      * One line per short row. A processing run's tree crafts what is short when a pattern makes it
-     * ({@code treeCovers}); a pipeline runs on what is in stock, so its line says to request the thing first.
+     * ({@code treeCovers}), and the time {@code estimate} gives each of those plans adds up; a pipeline runs on what
+     * is in stock, so its line says to request the thing first.
      */
     private static Cover coverShortfalls(final ICraftPlanning planner, final List<CraftPlanPayload.Row> rows,
                                          final List<CraftingPattern> patterns,
                                          final List<ProcessingPattern> machines,
-                                         final Map<StorageKey, Long> stock, final boolean treeCovers) {
+                                         final Map<StorageKey, Long> stock, final boolean treeCovers,
+                                         final ToIntFunction<CraftPlanner.Plan> estimate) {
         final List<Text> lines = new ArrayList<>();
         boolean covered = true;
+        long ticks = 0L;
         for (final CraftPlanPayload.Row row : rows) {
             if (row.satisfied()) {
                 continue;
             }
             final long shortfall = row.need() - row.have();
-            final Text name = GameText.of(row.item().getHoverName());
-            final var plan = planner.plan(StorageKey.of(row.item()), shortfall, patterns, machines, stock);
+            final Text name = GameText.of(row.name());
+            final var plan = planner.plan(row.key(), shortfall, patterns, machines, stock);
             if (plan.feasible() && !plan.steps().isEmpty()) {
                 if (lines.size() < CraftPlanPayload.MAX_COVER) {
                     lines.add(treeCovers
-                            ? CraftTexts.CRAFTED_BEFORE_STAGES.with(shortfall, name, rawSummary(plan),
+                            ? CraftTexts.CRAFTED_FIRST.with(shortfall, name, rawSummary(plan),
                                     firstStepName(plan))
                             : CraftTexts.CRAFT_IT_FIRST.with(shortfall, name, firstStepName(plan)));
                 }
                 covered &= treeCovers;
+                if (treeCovers) {
+                    ticks += estimate.applyAsInt(plan);
+                }
             } else {
                 covered = false;
-                if (lines.size() < CraftPlanPayload.MAX_COVER) {
-                    lines.add(CraftTexts.NOTHING_MAKES_IT.with(shortfall, name));
+                // What is short is named by the raw thing behind it that nothing makes, not by what a pattern makes.
+                final List<Text> raw = plan.unmakeable().isEmpty()
+                        ? List.of(CraftTexts.NOTHING_MAKES_IT.with(shortfall, name)) : unmakeableLines(plan);
+                for (final Text line : raw) {
+                    if (lines.size() < CraftPlanPayload.MAX_COVER && !lines.contains(line)) {
+                        lines.add(line);
+                    }
                 }
             }
         }
-        return new Cover(List.copyOf(lines), covered);
+        return new Cover(List.copyOf(lines), covered, ticks);
     }
 
-    /** One line per thing a recursive plan found nothing to make (or not enough of in stock). */
+    /**
+     * One line per raw thing a recursive plan falls short of and nothing on the network makes; where the shortage is
+     * not of such a thing (a loop of patterns), one per thing it falls short of.
+     */
     private static List<Text> unmakeableLines(final CraftPlanner.Plan plan) {
         final List<Text> lines = new ArrayList<>();
-        for (final var missing : plan.missing().entrySet()) {
+        final var shortOf = plan.unmakeable().isEmpty() ? plan.missing() : plan.unmakeable();
+        for (final var missing : shortOf.entrySet()) {
             if (lines.size() >= CraftPlanPayload.MAX_COVER) {
                 break;
             }
@@ -398,7 +451,7 @@ public final class CraftingPayloads {
         if (mainframe == null) {
             return;
         }
-        final StorageKey resultKey = StorageKey.of(payload.result());
+        final StorageKey resultKey = payload.result();
         final Runnable refresh = () -> {
             dispatchTerminalOpsLog(player, net, level);
             dispatchActiveOperations(player, net, level);

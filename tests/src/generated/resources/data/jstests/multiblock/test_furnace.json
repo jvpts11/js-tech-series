@@ -5,6 +5,11 @@
         "jstests:test_furnace_part"
       ]
     },
+    "G": {
+      "blocks": [
+        "jstests:test_furnace_part"
+      ]
+    },
     "I": {
       "blocks": [
         "jstests:test_furnace_part"
@@ -24,14 +29,16 @@
   "layers": [
     [
       "PIP",
-      "E#P",
+      "E#G",
       "POP"
     ]
   ],
   "name": "test_furnace",
   "ports": {
     "E": "energy_input",
+    "G": "gas_input",
     "I": "item_input",
     "O": "item_output"
-  }
+  },
+  "terminal": "jstests:test_furnace_terminal"
 }

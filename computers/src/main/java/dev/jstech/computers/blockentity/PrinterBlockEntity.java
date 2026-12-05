@@ -13,6 +13,7 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.PeripheralLinks;
 import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.PrinterBlock;
+import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.client.audio.MachineSoundSources;
 import dev.jstech.computers.printer.PrintedDocument;
 import dev.jstech.computers.printer.PrintedDocuments;
@@ -28,27 +29,26 @@ import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.id.IStableId;
 import dev.jstech.core.id.StableIds;
-import dev.jstech.core.peripheral.IPeripheralEndpoint;
-import dev.jstech.core.peripheral.PeripheralCableType;
-import dev.jstech.core.peripheral.PeripheralLink;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
+import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.maps.MapId;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * A printer: a peripheral of a computer, linked over the peripheral cable like a drive, that prints whatever the
@@ -60,12 +60,15 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>The players who see it are sent what it prints, how far it is, its queue as rows, and whether it is printing,
  * waiting or paused; the documents themselves stay on the server until they come out.
  */
-public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint, IAudible, GeoBlockEntity {
+public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint, IAudible {
 
-    private final AnimatableInstanceCache geckoCache = GeckoLibUtil.createInstanceCache(this);
-    /* The tray takes plain paper only, a sheet a page. */
+    /*
+     * The tray takes plain paper, a sheet a page, empty maps, a map for each copy of a scanned map, or Blank Film, a
+     * film for each Layout or phototool the lithography program prints.
+     */
     private final FieldItemHandler paper = fields().items("Paper", 1).save().toClient().dropsWhenBroken()
-            .accepts((index, stack) -> stack.is(Items.PAPER));
+            .accepts((index, stack) -> stack.is(Items.PAPER) || stack.is(Items.MAP)
+                    || stack.is(ChainChips.BLANK_FILM.get()));
     /* The output only gives: the printer puts its sheets there, a player takes them. */
     private final FieldItemHandler output = fields().items("Output", OUTPUT_SLOTS).save().toClient()
             .dropsWhenBroken().slotLimit(1).accepts((index, stack) -> false);
@@ -116,16 +119,26 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
      */
     @Nullable
     public PrintJob submit(final PrintedDocument document, final int copies, final String user, final long time) {
-        if (queue.get().size() >= QUEUE_MAX) {
-            return null;
-        }
-        final PrintJob job = new PrintJob(nextId.get(), document.printedBy(model()), Math.max(1, Math.min(99, copies)),
-                user, time);
-        nextId.set(nextId.get() + 1);
-        final List<PrintJob> now = new ArrayList<>(queue.get());
-        now.add(job);
-        setQueue(now);
-        return job;
+        return submit(document, copies, user, time, PrintJob.NO_MAP, PrintJob.NO_FILM);
+    }
+
+    /**
+     * Puts the film {@code film}, a Vintage Layout or a board's phototool, in the queue, printed on a Blank Film from
+     * the tray; the job, or null when the queue is full. {@code document} names it in the queue.
+     */
+    @Nullable
+    public PrintJob submitFilm(final PrintedDocument document, final Item film, final String user, final long time) {
+        return submit(document, 1, user, time, PrintJob.NO_MAP, BuiltInRegistries.ITEM.getKey(film));
+    }
+
+    /**
+     * Puts a copy of the map numbered {@code map} in the queue, each copy onto an empty map from the tray, as a
+     * cartography table copies one; the job, or null when the queue is full. {@code document} names it in the queue.
+     */
+    @Nullable
+    public PrintJob submitMap(final PrintedDocument document, final int map, final int copies, final String user,
+                              final long time) {
+        return submit(document, copies, user, time, Math.max(0, map), PrintJob.NO_FILM);
     }
 
     /** The jobs waiting, the one printing first. */
@@ -188,6 +201,11 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
     /** How many sheets of the current job are out. */
     public int sheetsDone() {
         return sheetsDone.get();
+    }
+
+    /** How far into the page coming out it is, in ticks of the model's {@link PrinterModel#pageTicks()}. */
+    public int pageTicksDone() {
+        return pageTicks.get();
     }
 
     /** How many sheets of paper are in the tray. */
@@ -269,18 +287,6 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
         return printing.get() ? List.of(LoopRequest.of(sound(model()))) : List.of();
     }
 
-    /* The page sliding out of the printer, looping while it prints; the lamps are shown and hidden by the renderer. */
-    @Override
-    public void registerControllers(final AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "printer", 0, state -> printing.get()
-                ? state.setAndContinue(RawAnimation.begin().thenLoop(clip(model()))) : PlayState.STOP));
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return geckoCache;
-    }
-
     /** The sound a printer makes while a page comes out. */
     public static SoundKey sound(final PrinterModel model) {
         return switch (model) {
@@ -294,13 +300,29 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
 
     /** The animation of a printer's page coming out. */
     public static String clip(final PrinterModel model) {
-        return "animation.printer.print_" + model.era().serializedName();
+        return "animation.printer.print_" + HardwareEra.withParts(model.era()).path();
+    }
+
+    /* A job in the queue; the map it copies, or {@link PrintJob#NO_MAP} for a document on paper. */
+    @Nullable
+    private PrintJob submit(final PrintedDocument document, final int copies, final String user, final long time,
+                            final int map, final ResourceLocation film) {
+        if (queue.get().size() >= QUEUE_MAX) {
+            return null;
+        }
+        final PrintJob job = new PrintJob(nextId.get(), document.printedBy(model()), Math.max(1, Math.min(99, copies)),
+                user, time, map, film);
+        nextId.set(nextId.get() + 1);
+        final List<PrintJob> now = new ArrayList<>(queue.get());
+        now.add(job);
+        setQueue(now);
+        return job;
     }
 
     /*
-     * A page at a time: with a job, paper in the tray and, before a copy starts, a free place in the output, the
-     * printer counts the page's ticks, takes a sheet when the page is out, and hands each copy over when its last page
-     * is.
+     * A page at a time: with a job, paper in the tray (an empty map, for a map's copy; a Blank Film, for a film) and,
+     * before a copy starts, a free place in the output, the printer counts the page's ticks, takes a sheet when the
+     * page is out, and hands each copy over when its last page is.
      */
     private void tickPrint() {
         final List<PrintJob> now = queue.get();
@@ -311,8 +333,11 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
         }
         final PrintJob job = now.getFirst();
         final int sheets = job.document().sheets();
-        if (paper.getStackInSlot(0).isEmpty()) {
-            stall(Wait.NO_PAPER);
+        final ItemStack tray = paper.getStackInSlot(0);
+        final Wait lacking = job.printsFilm() ? Wait.NO_FILM : job.copiesMap() ? Wait.NO_MAP : Wait.NO_PAPER;
+        final Item takes = job.printsFilm() ? ChainChips.BLANK_FILM.get() : job.copiesMap() ? Items.MAP : Items.PAPER;
+        if (!tray.is(takes)) {
+            stall(lacking);
             return;
         }
         if (sheetsDone.get() % sheets == 0 && pageTicks.get() == 0 && freeOutput() < 0) {
@@ -346,10 +371,20 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
         waiting.set(why);
     }
 
-    /* One copy of the job, as the sheet that carries it, into the first free place in the output. */
+    /* One copy of the job, as the sheet or the map that carries it, into the first free place in the output. */
     private void deliver(final PrintJob job) {
         final int slot = freeOutput();
         if (slot < 0) {
+            return;
+        }
+        if (job.copiesMap()) {
+            final ItemStack map = new ItemStack(Items.FILLED_MAP);
+            map.set(DataComponents.MAP_ID, new MapId(job.map()));
+            output.setStackInSlot(slot, map);
+            return;
+        }
+        if (job.printsFilm()) {
+            output.setStackInSlot(slot, new ItemStack(BuiltInRegistries.ITEM.get(job.film())));
             return;
         }
         final ItemStack sheet = new ItemStack(ComputingModule.PRINTED_PAPER.get());
@@ -382,7 +417,9 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
         NONE(0),
         PAUSED(1),
         NO_PAPER(2),
-        OUTPUT_FULL(3);
+        OUTPUT_FULL(3),
+        NO_MAP(4),
+        NO_FILM(5);
 
         private final int id;
 
@@ -408,16 +445,35 @@ public class PrinterBlockEntity extends SyncedBlockEntity implements IPeripheral
      * @param copies    how many copies
      * @param user      who sent it
      * @param submitted the world's time when it was sent
+     * @param map       the map it copies onto empty maps, or {@link #NO_MAP} for a document on paper
+     * @param film      the film it prints on a Blank Film, by its item, or {@link #NO_FILM} for one on paper
      */
-    public record PrintJob(int id, PrintedDocument document, int copies, String user, long submitted) {
+    public record PrintJob(int id, PrintedDocument document, int copies, String user, long submitted, int map,
+                           ResourceLocation film) {
 
+        /** What a job on paper copies: no map. */
+        public static final int NO_MAP = -1;
+        /** What a job on paper or onto maps prints: no film. */
+        public static final ResourceLocation NO_FILM = ResourceLocation.withDefaultNamespace("air");
         public static final Codec<PrintJob> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("id").forGetter(PrintJob::id),
                 PrintedDocuments.CODEC.fieldOf("document").forGetter(PrintJob::document),
                 Codec.INT.optionalFieldOf("copies", 1).forGetter(PrintJob::copies),
                 Codec.STRING.optionalFieldOf("user", "").forGetter(PrintJob::user),
-                Codec.LONG.optionalFieldOf("submitted", 0L).forGetter(PrintJob::submitted)
+                Codec.LONG.optionalFieldOf("submitted", 0L).forGetter(PrintJob::submitted),
+                Codec.INT.optionalFieldOf("map", NO_MAP).forGetter(PrintJob::map),
+                ResourceLocation.CODEC.optionalFieldOf("film", NO_FILM).forGetter(PrintJob::film)
         ).apply(i, PrintJob::new));
+
+        /** Whether it copies a map rather than printing on paper. */
+        public boolean copiesMap() {
+            return map != NO_MAP;
+        }
+
+        /** Whether it prints a film on a Blank Film rather than on paper. */
+        public boolean printsFilm() {
+            return !NO_FILM.equals(film);
+        }
     }
 
     /**

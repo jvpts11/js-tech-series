@@ -8,14 +8,19 @@
 package dev.jstech.computers.program.cli;
 
 
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.text.TextLists;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import net.minecraft.server.level.ServerLevel;
 
 /**
  * The commands that reach the data network: what it holds, what it is doing and the statements sent to it.
@@ -48,6 +53,14 @@ final class NetworkCommands {
         private static final TextKey SUBFRAMES = TextKey.of("jsc.cli.network.net.subframes", "subframes");
         private static final TextKey INDEXED_TYPES =
                 TextKey.of("jsc.cli.network.net.indexed_types", "indexed types");
+        private static final TextKey NAME = TextKey.of("jsc.cli.network.net.name", "name");
+        private static final TextKey NO_NAME = TextKey.of("jsc.cli.network.net.no_name", "(none)");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.network.net.usage", "[name [\"<new name>\"]]");
+        private static final TextKey ONLY_MAINFRAME = TextKey.of("jsc.cli.network.net.only_mainframe",
+                "only the network's Mainframe names it");
+        private static final TextKey NAMED = TextKey.of("jsc.cli.network.net.named", "the network is named %s");
+        private static final TextKey UNNAMED = TextKey.of("jsc.cli.network.net.unnamed",
+                "the network has no name now");
 
         /** On every machine, since saying "not on a network" is half of what it is for. */
         @Override public CommandScope scope() {
@@ -70,18 +83,66 @@ final class NetworkCommands {
             return SUMMARY.text();
         }
 
+        @Override public Text usage() {
+            return USAGE.text();
+        }
+
         @Override public void run(final CliContext ctx) {
             final ICliComputer.NetSummary n = ctx.computer().network();
             if (!n.linked()) {
                 ctx.out().error(NOT_ON_NETWORK);
                 return;
             }
+            if (ctx.hasArgs() && "name".equalsIgnoreCase(ctx.arg(0))) {
+                name(ctx);
+                return;
+            }
             ctx.out().row(NETWORK, ctx.computer().networkId());
+            nameOf(ctx).ifPresent(name -> ctx.out().row(NAME, name));
             ctx.out().row(MAINFRAME.text(), n.mainframePresent() ? PRESENT.text() : MISSING.text());
             ctx.out().row(SERVERS, CliText.group(n.servers()));
             ctx.out().row(COMPUTERS, CliText.group(n.personalComputers()));
             ctx.out().row(SUBFRAMES, CliText.group(n.subframes()));
             ctx.out().row(INDEXED_TYPES, CliText.group(n.indexedTypes()));
+        }
+
+        /*
+         * {@code net name}: the network's name; {@code net name "Rede C"}, on its Mainframe, names it, and an empty
+         * name in quotes takes its name away. Federated networks see the name.
+         */
+        private static void name(final CliContext ctx) {
+            if (ctx.argCount() < 2) {
+                ctx.out().row(NAME.text(), nameOf(ctx).map(Text::literal).orElse(NO_NAME.text()));
+                return;
+            }
+            if (!ctx.computer().isMainframe()
+                    || !(ctx.computer().hostBlock() instanceof MainframeBlockEntity mainframe)
+                    || !(mainframe.getLevel() instanceof ServerLevel level) || mainframe.networkUuid() == null) {
+                ctx.out().error(ONLY_MAINFRAME);
+                return;
+            }
+            final String kept = NetworkNames.set(level.getServer(), mainframe.networkUuid(),
+                    unquoted(ctx.typedAfter(1)));
+            ctx.out().line(kept.isEmpty() ? UNNAMED.text() : NAMED.with(kept));
+        }
+
+        /* The name of the machine's network, if it has one. */
+        private static Optional<String> nameOf(final CliContext ctx) {
+            if (!(ctx.computer().hostBlock() instanceof AbstractComputerBlockEntity computer)
+                    || !(computer.getLevel() instanceof ServerLevel level) || computer.networkUuid() == null) {
+                return Optional.empty();
+            }
+            return NetworkNames.of(level.getServer(), computer.networkUuid());
+        }
+
+        /* {@code typed} with the quotes round it taken off, as a name in quotes is typed. */
+        private static String unquoted(final String typed) {
+            final String plain = typed.strip();
+            if (plain.length() >= 2 && (plain.charAt(0) == '"' || plain.charAt(0) == '\'')
+                    && plain.charAt(plain.length() - 1) == plain.charAt(0)) {
+                return plain.substring(1, plain.length() - 1);
+            }
+            return plain;
         }
     }
 
@@ -128,7 +189,9 @@ final class NetworkCommands {
                 ctx.out().error(USAGE_HINT);
                 return;
             }
-            final IqlParseResult parsed = IqlParser.tryParse(ctx.rest(0));
+            // The statement as typed: the shell's words have lost the quotes around a name of several words.
+            final String statement = ctx.typed();
+            final IqlParseResult parsed = IqlParser.tryParse(statement);
             if (!parsed.ok()) {
                 ctx.out().error(SYNTAX.with(parsed.error()));
                 return;
@@ -142,7 +205,7 @@ final class NetworkCommands {
              * The whole statement goes to the network's engine, so a definition (a view, a procedure, a job) is
              * answered here exactly as in the studio, instead of being parsed as an action it is not.
              */
-            final ICliComputer.StatementResult outcome = ctx.computer().runStatement(ctx.rest(0), QUERY_LIMIT);
+            final ICliComputer.StatementResult outcome = ctx.computer().runStatement(statement, QUERY_LIMIT);
             if (!outcome.ok()) {
                 ctx.out().error(outcome.said());
                 return;

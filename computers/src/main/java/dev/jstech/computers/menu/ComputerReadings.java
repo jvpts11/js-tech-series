@@ -7,10 +7,13 @@
  */
 package dev.jstech.computers.menu;
 
+import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.menu.MenuValue;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
@@ -65,6 +68,12 @@ final class ComputerReadings {
     private final MenuValue indexHealth;
     private final MenuValue indexHealthTypes;
     private final MenuValue patternsHost;
+    private final MenuValue partsWatts;
+    private final MenuValue lineWatts;
+    private final MenuValue temperature;
+
+    /** What {@link #temperature} reads for a machine with no temperature of its own, a server's rack aside. */
+    public static final int NO_TEMPERATURE = -1_000;
 
     /** Declares every reading on the menu that owns it, through that menu's own value and flag factories. */
     ComputerReadings(@Nullable final IComputerTerminalHost host, final Level level,
@@ -110,6 +119,14 @@ final class ComputerReadings {
          * can be pulled while a player is looking straight at this tab.
          */
         this.patternsHost = flag.apply(() -> hostFlag(ComputerTerminalMenu::teachable));
+        this.partsWatts = value.apply(() -> hostInt(IComputerTerminalHost::partsWatts));
+        this.lineWatts = value.apply(() -> hostInt(IComputerTerminalHost::lineWatts));
+        this.temperature = value.apply(() -> thermal().known() ? thermal().celsius() : NO_TEMPERATURE);
+    }
+
+    /** How hot the machine is, in whole °C, or {@link #NO_TEMPERATURE} for one with no temperature of its own. */
+    public int temperature() {
+        return temperature.get();
     }
 
     public boolean running() {
@@ -248,6 +265,14 @@ final class ComputerReadings {
         return patternsHost.isSet();
     }
 
+    public int partsWatts() {
+        return partsWatts.get();
+    }
+
+    public int lineWatts() {
+        return lineWatts.get();
+    }
+
     private int craftComputerCount() {
         if (host == null || host.networkUuid() == null || !(level instanceof ServerLevel serverLevel)) {
             return 0;
@@ -260,8 +285,13 @@ final class ComputerReadings {
         if (host == null) {
             return 0;
         }
-        final HardwareEra hostEra = host.displayEra();
-        return hostEra == null ? -1 : hostEra.id();
+        final Era hostEra = host.displayEra();
+        return EraCodecs.placeOf(hostEra);
+    }
+
+    /* How the host's heat stands: none for a host that keeps no temperature. */
+    private ThermalState thermal() {
+        return host instanceof IOsHost machine ? machine.thermal() : ThermalState.NONE;
     }
 
     private int hostInt(final ToIntFunction<IComputerTerminalHost> getter) {

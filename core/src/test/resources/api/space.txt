@@ -1,0 +1,256 @@
+# The public API of the mod in the folder 'space': every type and member a mod
+# built on it can reach. The number before a line is the version of the API that brought
+# it in the shape written there. Whatever came after the stable version carries
+# @ApiStatus.Experimental; the stable version rises only once what came up to
+# it meets the bar docs/API.md sets for a stable part. Kept by the API surface test,
+# which writes to build/api-photo what this file would have to say when the API changes.
+stable 0
+3 dev.jstech.space.api.IWorldGenerator  type interface
+3 dev.jstech.space.api.IWorldGenerator  abstract DensityFunction ground(SpaceWorld, HolderGetter<NormalNoise.NoiseParameters>, HolderGetter<DensityFunction>)
+3 dev.jstech.space.api.IWorldGenerator  abstract SurfaceRules.RuleSource surface(SpaceWorld)
+3 dev.jstech.space.api.IWorldModifier  type interface
+3 dev.jstech.space.api.IWorldModifier  default DensityFunction ground(SpaceWorld, DensityFunction, HolderGetter<NormalNoise.NoiseParameters>, HolderGetter<DensityFunction>)
+3 dev.jstech.space.api.IWorldModifier  default SurfaceRules.RuleSource surface(SpaceWorld, SurfaceRules.RuleSource)
+1 dev.jstech.space.api.JsSpaceApi  type final class
+1 dev.jstech.space.api.JsSpaceApi  static final int VERSION
+11 dev.jstech.space.api.OrbitKind  type enum implements IStableName
+11 dev.jstech.space.api.OrbitKind  DEEP_SPACE
+11 dev.jstech.space.api.OrbitKind  GEOSTATIONARY
+11 dev.jstech.space.api.OrbitKind  LOW
+11 dev.jstech.space.api.OrbitKind  POLAR
+11 dev.jstech.space.api.OrbitKind  RADIATION_BELT
+11 dev.jstech.space.api.OrbitKind  String serializedName()
+11 dev.jstech.space.api.OrbitKind  static final Codec<OrbitKind> CODEC
+11 dev.jstech.space.api.ProbeType  type record(String name, boolean lands)
+11 dev.jstech.space.api.ProbeType  static final Codec<ProbeType> CODEC
+11 dev.jstech.space.api.ProbeTypes  type final class
+11 dev.jstech.space.api.ProbeTypes  static Map<ResourceLocation, ProbeType> all(Level)
+11 dev.jstech.space.api.ProbeTypes  static Map<ResourceLocation, ProbeType> declared()
+11 dev.jstech.space.api.ProbeTypes  static Optional<ProbeType> get(Level, ResourceLocation)
+11 dev.jstech.space.api.ProbeTypes  static ProbeType declare(ResourceLocation, ProbeType)
+9 dev.jstech.space.api.Propellant  type record(String name, List<Component> components, double vacuumIsp, boolean hypergolic)
+9 dev.jstech.space.api.Propellant  boolean solid()
+9 dev.jstech.space.api.Propellant  double share(ResourceLocation)
+9 dev.jstech.space.api.Propellant  static final Codec<Propellant> CODEC
+9 dev.jstech.space.api.Propellant.Component  type record(ResourceLocation material, MatterState state, double share)
+9 dev.jstech.space.api.Propellant.Component  static final Codec<Component> CODEC
+9 dev.jstech.space.api.Propellants  type final class
+9 dev.jstech.space.api.Propellants  static Map<ResourceLocation, Propellant> all(Level)
+9 dev.jstech.space.api.Propellants  static Map<ResourceLocation, Propellant> declared()
+9 dev.jstech.space.api.Propellants  static Optional<Propellant> get(Level, ResourceLocation)
+9 dev.jstech.space.api.Propellants  static Propellant declare(ResourceLocation, Propellant)
+10 dev.jstech.space.api.RocketKit  type record(List<List<String>> layers, Map<String, ResourceLocation> key, Optional<Integer> stretch, Optional<List<String>> alone, Optional<List<String>> foot)
+10 dev.jstech.space.api.RocketKit  Map<ResourceLocation, Integer> counts(int, boolean)
+10 dev.jstech.space.api.RocketKit  Optional<List<List<String>>> built(int, boolean)
+10 dev.jstech.space.api.RocketKit  int least()
+10 dev.jstech.space.api.RocketKit  int width()
+10 dev.jstech.space.api.RocketKit  static RocketKit of(List<List<String>>, Map<String, ResourceLocation>)
+10 dev.jstech.space.api.RocketKit  static final Codec<RocketKit> CODEC
+10 dev.jstech.space.api.RocketKits  type final class
+10 dev.jstech.space.api.RocketKits  static Map<ResourceLocation, RocketKit> all(Level)
+10 dev.jstech.space.api.RocketKits  static Map<ResourceLocation, RocketKit> declared()
+10 dev.jstech.space.api.RocketKits  static Optional<RocketKit> get(Level, ResourceLocation)
+10 dev.jstech.space.api.RocketKits  static RocketKit declare(ResourceLocation, RocketKit)
+8 dev.jstech.space.api.RocketPart  type record(String name, Kind kind, int diameter, int topDiameter, int height, boolean stretches, double mass, double propellant, Optional<Engine> engine, int seats, int tier)
+8 dev.jstech.space.api.RocketPart  static final Codec<RocketPart> CODEC
+8 dev.jstech.space.api.RocketPart  static final List<Integer> DIAMETERS
+8 dev.jstech.space.api.RocketPart.Engine  type record(double thrust, double seaLevelIsp, double vacuumIsp, ResourceLocation propellant)
+8 dev.jstech.space.api.RocketPart.Engine  static final Codec<Engine> CODEC
+8 dev.jstech.space.api.RocketPart.Kind  type enum implements IStableName
+8 dev.jstech.space.api.RocketPart.Kind  ADAPTER
+8 dev.jstech.space.api.RocketPart.Kind  CAPSULE
+8 dev.jstech.space.api.RocketPart.Kind  CARGO_CONTAINER
+8 dev.jstech.space.api.RocketPart.Kind  CONTROL_THRUSTERS
+8 dev.jstech.space.api.RocketPart.Kind  DOCKING_PORT
+8 dev.jstech.space.api.RocketPart.Kind  ENGINE
+8 dev.jstech.space.api.RocketPart.Kind  ENGINE_MOUNT
+8 dev.jstech.space.api.RocketPart.Kind  ESCAPE_TOWER
+8 dev.jstech.space.api.RocketPart.Kind  FAIRING
+8 dev.jstech.space.api.RocketPart.Kind  GRID_FINS
+8 dev.jstech.space.api.RocketPart.Kind  HABITATION
+8 dev.jstech.space.api.RocketPart.Kind  INSTRUMENT_RING
+8 dev.jstech.space.api.RocketPart.Kind  LANDER_ASCENT
+8 dev.jstech.space.api.RocketPart.Kind  LANDER_DESCENT
+8 dev.jstech.space.api.RocketPart.Kind  LANDING_LEGS
+8 dev.jstech.space.api.RocketPart.Kind  PAYLOAD_ADAPTER
+8 dev.jstech.space.api.RocketPart.Kind  RADIAL_SEPARATOR
+8 dev.jstech.space.api.RocketPart.Kind  SEPARATION_RING
+8 dev.jstech.space.api.RocketPart.Kind  SERVICE_MODULE
+8 dev.jstech.space.api.RocketPart.Kind  SOLID_BOOSTER
+8 dev.jstech.space.api.RocketPart.Kind  String serializedName()
+8 dev.jstech.space.api.RocketPart.Kind  TANK
+8 dev.jstech.space.api.RocketPart.Kind  boolean endsStage()
+8 dev.jstech.space.api.RocketPart.Kind  static final Codec<Kind> CODEC
+8 dev.jstech.space.api.RocketParts  type final class
+8 dev.jstech.space.api.RocketParts  static Map<ResourceLocation, RocketPart> all(Level)
+8 dev.jstech.space.api.RocketParts  static Map<ResourceLocation, RocketPart> declared()
+8 dev.jstech.space.api.RocketParts  static Optional<RocketPart> get(Level, ResourceLocation)
+8 dev.jstech.space.api.RocketParts  static RocketPart declare(ResourceLocation, RocketPart)
+11 dev.jstech.space.api.SatelliteType  type record(String name, List<OrbitKind> orbits)
+11 dev.jstech.space.api.SatelliteType  static final Codec<SatelliteType> CODEC
+11 dev.jstech.space.api.SatelliteTypes  type final class
+11 dev.jstech.space.api.SatelliteTypes  static Map<ResourceLocation, SatelliteType> all(Level)
+11 dev.jstech.space.api.SatelliteTypes  static Map<ResourceLocation, SatelliteType> declared()
+11 dev.jstech.space.api.SatelliteTypes  static Optional<SatelliteType> get(Level, ResourceLocation)
+11 dev.jstech.space.api.SatelliteTypes  static SatelliteType declare(ResourceLocation, SatelliteType)
+12 dev.jstech.space.api.ShipClass  type enum implements IStableName
+12 dev.jstech.space.api.ShipClass  SMALL
+12 dev.jstech.space.api.ShipClass  String serializedName()
+12 dev.jstech.space.api.ShipClass  int room()
+14 dev.jstech.space.api.ShipFinish  type record(String name)
+14 dev.jstech.space.api.ShipFinish  static final Codec<ShipFinish> CODEC
+14 dev.jstech.space.api.ShipFinishes  type final class
+14 dev.jstech.space.api.ShipFinishes  static Map<ResourceLocation, ShipFinish> all(Level)
+14 dev.jstech.space.api.ShipFinishes  static Map<ResourceLocation, ShipFinish> declared()
+14 dev.jstech.space.api.ShipFinishes  static Optional<ShipFinish> get(Level, ResourceLocation)
+14 dev.jstech.space.api.ShipFinishes  static ShipFinish declare(ResourceLocation, ShipFinish)
+13 dev.jstech.space.api.ShipKit  type record(List<Piece> pieces, Map<String, ResourceLocation> key)
+13 dev.jstech.space.api.ShipKit  static final Codec<ShipKit> CODEC
+13 dev.jstech.space.api.ShipKit.Anchor  type enum implements IStableName
+13 dev.jstech.space.api.ShipKit.Anchor  COCKPIT_JOINT
+13 dev.jstech.space.api.ShipKit.Anchor  SECTION
+13 dev.jstech.space.api.ShipKit.Anchor  SPINE_END
+13 dev.jstech.space.api.ShipKit.Anchor  String serializedName()
+13 dev.jstech.space.api.ShipKit.Anchor  WING_ROOT
+13 dev.jstech.space.api.ShipKit.Piece  type record(Anchor anchor, int x, int y, int z, List<List<String>> layers, boolean mirrored)
+13 dev.jstech.space.api.ShipKits  type final class
+13 dev.jstech.space.api.ShipKits  static Map<ResourceLocation, ShipKit> all(Level)
+13 dev.jstech.space.api.ShipKits  static Map<ResourceLocation, ShipKit> declared()
+13 dev.jstech.space.api.ShipKits  static Optional<ShipKit> get(Level, ResourceLocation)
+13 dev.jstech.space.api.ShipKits  static ShipKit declare(ResourceLocation, ShipKit)
+16 dev.jstech.space.api.ShipMaker  type record(String name, String mark)
+16 dev.jstech.space.api.ShipMaker  new(String)
+15 dev.jstech.space.api.ShipMaker  static final Codec<ShipMaker> CODEC
+15 dev.jstech.space.api.ShipMakers  type final class
+15 dev.jstech.space.api.ShipMakers  static Map<ResourceLocation, ShipMaker> all(Level)
+15 dev.jstech.space.api.ShipMakers  static Map<ResourceLocation, ShipMaker> declared()
+15 dev.jstech.space.api.ShipMakers  static Optional<ShipMaker> get(Level, ResourceLocation)
+15 dev.jstech.space.api.ShipMakers  static ShipMaker declare(ResourceLocation, ShipMaker)
+18 dev.jstech.space.api.ShipPart  type record(String name, ShipPartKind kind, ShipClass shipClass, ShipPlace place, double length, int room, boolean airlock, boolean carries, Optional<ResourceLocation> maker, Figures figures, boolean rolls)
+16 dev.jstech.space.api.ShipPart  new(String, ShipPartKind, ShipClass, ShipPlace, double, int, boolean, boolean, Optional<ResourceLocation>)
+18 dev.jstech.space.api.ShipPart  new(String, ShipPartKind, ShipClass, ShipPlace, double, int, boolean, boolean, Optional<ResourceLocation>, Figures)
+12 dev.jstech.space.api.ShipPart  static final Codec<ShipPart> CODEC
+17 dev.jstech.space.api.ShipPart.Figures  type record(double mass, double thrust, double lift, double power, int seats, int beds, double wing)
+17 dev.jstech.space.api.ShipPart.Figures  new(double, double, double, double, int, int)
+16 dev.jstech.space.api.ShipPart.Figures  static final Codec<Figures> CODEC
+16 dev.jstech.space.api.ShipPart.Figures  static final Figures NONE
+17 dev.jstech.space.api.ShipPart.Figures  static final double WING_SPEED
+12 dev.jstech.space.api.ShipPartKind  type enum implements IStableName
+12 dev.jstech.space.api.ShipPartKind  AIR_ENGINE
+12 dev.jstech.space.api.ShipPartKind  COCKPIT
+12 dev.jstech.space.api.ShipPartKind  FINS
+12 dev.jstech.space.api.ShipPartKind  GEAR
+12 dev.jstech.space.api.ShipPartKind  HOLD
+12 dev.jstech.space.api.ShipPartKind  HULL
+12 dev.jstech.space.api.ShipPartKind  MAIN_ENGINE
+12 dev.jstech.space.api.ShipPartKind  MODULE
+12 dev.jstech.space.api.ShipPartKind  REACTOR
+12 dev.jstech.space.api.ShipPartKind  String serializedName()
+12 dev.jstech.space.api.ShipPartKind  THRUSTERS
+12 dev.jstech.space.api.ShipPartKind  WINGS
+12 dev.jstech.space.api.ShipParts  type final class
+12 dev.jstech.space.api.ShipParts  static Map<ResourceLocation, ShipPart> all(Level)
+12 dev.jstech.space.api.ShipParts  static Map<ResourceLocation, ShipPart> declared()
+12 dev.jstech.space.api.ShipParts  static Optional<ShipPart> get(Level, ResourceLocation)
+12 dev.jstech.space.api.ShipParts  static ShipPart declare(ResourceLocation, ShipPart)
+12 dev.jstech.space.api.ShipPlace  type enum implements IStableName
+12 dev.jstech.space.api.ShipPlace  AROUND
+12 dev.jstech.space.api.ShipPlace  NOSE
+12 dev.jstech.space.api.ShipPlace  ON_WINGS
+12 dev.jstech.space.api.ShipPlace  SIDES
+12 dev.jstech.space.api.ShipPlace  SPINE
+12 dev.jstech.space.api.ShipPlace  SPINE_END
+12 dev.jstech.space.api.ShipPlace  String serializedName()
+12 dev.jstech.space.api.ShipPlace  TAIL
+12 dev.jstech.space.api.ShipPlace  UNDER
+12 dev.jstech.space.api.ShipPlace  WING_ROOT
+2 dev.jstech.space.api.SpaceAdvancementTab  type enum
+2 dev.jstech.space.api.SpaceAdvancementTab  LEAVING_THE_EARTH
+2 dev.jstech.space.api.SpaceAdvancementTab  MARS
+2 dev.jstech.space.api.SpaceAdvancementTab  ResourceLocation advancement(String)
+2 dev.jstech.space.api.SpaceAdvancementTab  ResourceLocation root()
+2 dev.jstech.space.api.SpaceAdvancementTab  String path()
+2 dev.jstech.space.api.SpaceAdvancementTab  THE_MOON
+5 dev.jstech.space.api.SpaceLandmark  type record(String name, ResourceLocation world, Kind kind, double longitude, double latitude, double radius)
+5 dev.jstech.space.api.SpaceLandmark  static final Codec<SpaceLandmark> CODEC
+5 dev.jstech.space.api.SpaceLandmark.Kind  type enum implements IStableName
+5 dev.jstech.space.api.SpaceLandmark.Kind  CRATER
+5 dev.jstech.space.api.SpaceLandmark.Kind  String serializedName()
+5 dev.jstech.space.api.SpaceLandmark.Kind  static final Codec<Kind> CODEC
+5 dev.jstech.space.api.SpaceLandmarks  type final class
+5 dev.jstech.space.api.SpaceLandmarks  static List<SpaceLandmark> declaredOn(ResourceLocation)
+5 dev.jstech.space.api.SpaceLandmarks  static Map<ResourceLocation, SpaceLandmark> all(Level)
+5 dev.jstech.space.api.SpaceLandmarks  static Map<ResourceLocation, SpaceLandmark> declared()
+5 dev.jstech.space.api.SpaceLandmarks  static SpaceLandmark declare(ResourceLocation, SpaceLandmark)
+6 dev.jstech.space.api.SpaceSuit  type record(String name, ResourceLocation helmet, ResourceLocation chest, ResourceLocation legs, ResourceLocation feet, int air, double coldest, double hottest)
+6 dev.jstech.space.api.SpaceSuit  boolean stands(double)
+6 dev.jstech.space.api.SpaceSuit  static final Codec<SpaceSuit> CODEC
+6 dev.jstech.space.api.SpaceSuits  type final class
+6 dev.jstech.space.api.SpaceSuits  static Map<ResourceLocation, SpaceSuit> all(Level)
+6 dev.jstech.space.api.SpaceSuits  static Map<ResourceLocation, SpaceSuit> declared()
+6 dev.jstech.space.api.SpaceSuits  static Optional<SpaceSuit> worn(LivingEntity)
+6 dev.jstech.space.api.SpaceSuits  static SpaceSuit declare(ResourceLocation, SpaceSuit)
+3 dev.jstech.space.api.SpaceWorld  type record(String name, ResourceLocation system, ResourceKey<Level> dimension, Optional<ResourceLocation> generator, List<ResourceLocation> modifiers, double diameter)
+3 dev.jstech.space.api.SpaceWorld  static final Codec<SpaceWorld> CODEC
+3 dev.jstech.space.api.SpaceWorlds  type final class
+3 dev.jstech.space.api.SpaceWorlds  static Map<ResourceLocation, SpaceWorld> all(Level)
+3 dev.jstech.space.api.SpaceWorlds  static Map<ResourceLocation, SpaceWorld> declared()
+19 dev.jstech.space.api.SpaceWorlds  static Optional<SpaceWorld> anywhere(ResourceLocation)
+3 dev.jstech.space.api.SpaceWorlds  static Optional<SpaceWorld> get(Level, ResourceLocation)
+3 dev.jstech.space.api.SpaceWorlds  static Optional<SpaceWorld> ofDimension(Level, ResourceKey<Level>)
+3 dev.jstech.space.api.SpaceWorlds  static SpaceWorld declare(ResourceLocation, SpaceWorld)
+11 dev.jstech.space.api.SpacecraftSize  type enum implements IStableName
+11 dev.jstech.space.api.SpacecraftSize  CUBESAT
+11 dev.jstech.space.api.SpacecraftSize  LARGE
+11 dev.jstech.space.api.SpacecraftSize  MEDIUM
+11 dev.jstech.space.api.SpacecraftSize  String serializedName()
+11 dev.jstech.space.api.SpacecraftSize  static final Codec<SpacecraftSize> CODEC
+6 dev.jstech.space.api.SuitModule  type record(String name, Kind kind, EquipmentSlot piece, double amount)
+6 dev.jstech.space.api.SuitModule  static final Codec<SuitModule> CODEC
+6 dev.jstech.space.api.SuitModule.Kind  type enum implements IStableName
+6 dev.jstech.space.api.SuitModule.Kind  AIR
+6 dev.jstech.space.api.SuitModule.Kind  LIGHT
+6 dev.jstech.space.api.SuitModule.Kind  RADIATION
+6 dev.jstech.space.api.SuitModule.Kind  String serializedName()
+7 dev.jstech.space.api.SuitModule.Kind  VISOR
+6 dev.jstech.space.api.SuitModule.Kind  static final Codec<Kind> CODEC
+6 dev.jstech.space.api.SuitModules  type final class
+6 dev.jstech.space.api.SuitModules  static Map<ResourceLocation, SuitModule> all(Level)
+6 dev.jstech.space.api.SuitModules  static Map<ResourceLocation, SuitModule> declared()
+6 dev.jstech.space.api.SuitModules  static Optional<SuitModule> get(Level, ResourceLocation)
+6 dev.jstech.space.api.SuitModules  static SuitModule declare(ResourceLocation, SuitModule)
+6 dev.jstech.space.api.WorldDanger  type enum implements IStableName
+6 dev.jstech.space.api.WorldDanger  COLD
+6 dev.jstech.space.api.WorldDanger  COSMIC_RADIATION
+6 dev.jstech.space.api.WorldDanger  CRUSHING_PRESSURE
+6 dev.jstech.space.api.WorldDanger  DUST
+6 dev.jstech.space.api.WorldDanger  GRAVITY
+6 dev.jstech.space.api.WorldDanger  HEAT
+6 dev.jstech.space.api.WorldDanger  PERCHLORATES
+6 dev.jstech.space.api.WorldDanger  POISONOUS_AIR
+6 dev.jstech.space.api.WorldDanger  RADIATION_BELTS
+6 dev.jstech.space.api.WorldDanger  SOLAR_STORMS
+6 dev.jstech.space.api.WorldDanger  STRONG_FIELDS
+6 dev.jstech.space.api.WorldDanger  String serializedName()
+6 dev.jstech.space.api.WorldDanger  THIN_AIR
+6 dev.jstech.space.api.WorldDanger  VACUUM
+6 dev.jstech.space.api.WorldDanger  VIOLENT_STARS
+6 dev.jstech.space.api.WorldDanger  static final Codec<WorldDanger> CODEC
+6 dev.jstech.space.api.WorldDangers  type final class
+6 dev.jstech.space.api.WorldDangers  static List<WorldDanger> declare(ResourceLocation, List<WorldDanger>)
+6 dev.jstech.space.api.WorldDangers  static List<WorldDanger> of(Level, ResourceLocation)
+6 dev.jstech.space.api.WorldDangers  static Map<ResourceLocation, List<WorldDanger>> all(Level)
+6 dev.jstech.space.api.WorldDangers  static Map<ResourceLocation, List<WorldDanger>> declared()
+3 dev.jstech.space.api.WorldGenerators  type final class
+3 dev.jstech.space.api.WorldGenerators  static Map<ResourceLocation, IWorldGenerator> all()
+3 dev.jstech.space.api.WorldGenerators  static Optional<IWorldGenerator> get(ResourceLocation)
+3 dev.jstech.space.api.WorldGenerators  static void register(ResourceLocation, IWorldGenerator)
+3 dev.jstech.space.api.WorldModifiers  type final class
+3 dev.jstech.space.api.WorldModifiers  static Map<ResourceLocation, IWorldModifier> all()
+3 dev.jstech.space.api.WorldModifiers  static Optional<IWorldModifier> get(ResourceLocation)
+3 dev.jstech.space.api.WorldModifiers  static void register(ResourceLocation, IWorldModifier)
+4 dev.jstech.space.api.WorldProperties  type final class
+4 dev.jstech.space.api.WorldProperties  static Map<ResourceLocation, WorldProperty> all()
+4 dev.jstech.space.api.WorldProperties  static Optional<WorldProperty> get(ResourceLocation)
+4 dev.jstech.space.api.WorldProperties  static void register(ResourceLocation, WorldProperty)
+4 dev.jstech.space.api.WorldProperty  type record(String name, boolean essential)

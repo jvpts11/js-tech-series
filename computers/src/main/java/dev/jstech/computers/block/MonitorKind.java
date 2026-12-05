@@ -9,7 +9,8 @@ package dev.jstech.computers.block;
 
 import com.mojang.serialization.Codec;
 import dev.jstech.core.gui.Tube;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.util.StringRepresentable;
 
 /**
@@ -35,10 +36,27 @@ public enum MonitorKind implements StringRepresentable {
     STANDARD("standard", HardwareEra.STANDARD, Tube.COLOUR, true, new int[] {3, 3, 61, 42},
             new int[] {53, 52, 58, 57}),
     COLOR("advanced", HardwareEra.ADVANCED, Tube.COLOUR, true, new int[] {1, 1, 63, 42},
-            new int[] {29, 57, 35, 62});
+            new int[] {29, 57, 35, 62}),
+    /* The touch versions of the two flat panels: the same glass, flush to the bezel, and the touch mark on the chin. */
+    TOUCH_STANDARD("touch_standard", HardwareEra.STANDARD, Tube.COLOUR, true, new int[] {3, 3, 61, 42},
+            new int[] {53, 52, 58, 57}),
+    TOUCH_ADVANCED("touch_advanced", HardwareEra.ADVANCED, Tube.COLOUR, true, new int[] {1, 1, 63, 42},
+            new int[] {29, 57, 35, 62}),
+    /*
+     * Quince's displays, one an era from the Legacy on, for the towers that have no screen of their own: the tube in
+     * clear graphite plastic, then the aluminium-framed flat panel, the black glass to its rim and the hairline bezel.
+     */
+    QUINCE_LEGACY("quince_legacy", HardwareEra.LEGACY, Tube.COLOUR, false, new int[] {8, 7, 56, 39},
+            new int[] {50, 52, 56, 57}),
+    QUINCE_TRANSITION("quince_transition", HardwareEra.TRANSITION, Tube.COLOUR, true, new int[] {4, 4, 60, 41},
+            new int[] {55, 50, 59, 54}),
+    QUINCE_STANDARD("quince_standard", HardwareEra.STANDARD, Tube.COLOUR, true, new int[] {4, 5, 60, 42},
+            new int[] {55, 55, 59, 59}),
+    QUINCE_ADVANCED("quince_advanced", HardwareEra.ADVANCED, Tube.COLOUR, true, new int[] {3, 4, 61, 43},
+            new int[] {55, 55, 59, 59});
 
     private final String id;
-    private final HardwareEra era;
+    private final Era era;
     private final Tube tube;
     private final boolean flat;
     private final int[] glass;
@@ -48,7 +66,7 @@ public enum MonitorKind implements StringRepresentable {
     /** The front is drawn this many units across. */
     public static final int FRONT = 64;
 
-    MonitorKind(final String id, final HardwareEra era, final Tube tube, final boolean flat, final int[] glass,
+    MonitorKind(final String id, final Era era, final Tube tube, final boolean flat, final int[] glass,
                 final int[] button) {
         this.id = id;
         this.era = era;
@@ -58,13 +76,21 @@ public enum MonitorKind implements StringRepresentable {
         this.button = button;
     }
 
+    /**
+     * Whether its glass is a touch screen, which a player uses by touching it in the world rather than by sitting
+     * down at it (computers/docs/design/peripherals.md).
+     */
+    public boolean touch() {
+        return this == TOUCH_STANDARD || this == TOUCH_ADVANCED;
+    }
+
     /** The name its model and textures go by. */
     @Override
     public String getSerializedName() {
         return id;
     }
 
-    public HardwareEra era() {
+    public Era era() {
         return era;
     }
 

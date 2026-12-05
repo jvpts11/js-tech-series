@@ -55,6 +55,19 @@ final class ManualControls {
                     g.fill(x + 4 + dot[0], y + 1 + dot[1], x + 5 + dot[0], y + 2 + dot[1], mark);
                 }
             }
+            case BOOKMARKS -> {
+                // A ribbon hanging down, cut in a V at its end.
+                g.fill(x + 5, y + 1, x + 9, y + 6, mark);
+                g.fill(x + 5, y + 6, x + 6, y + 8, mark);
+                g.fill(x + 8, y + 6, x + 9, y + 8, mark);
+            }
+            case TEAR -> {
+                // A sheet, its left edge torn in teeth where it left the rings.
+                g.fill(x + 6, y + 1, x + 10, y + 8, mark);
+                for (int tooth = 0; tooth < 4; tooth++) {
+                    g.fill(x + 5 - tooth % 2, y + 1 + 2 * tooth, x + 6, y + 2 + 2 * tooth, mark);
+                }
+            }
             case BACK, FORWARD -> {
                 // A solid triangle, its point to the left for Back and to the right for Forward, and a short tail.
                 final boolean back = kind == Kind.BACK;
@@ -83,17 +96,17 @@ final class ManualControls {
     }
 
     /**
-     * A chapter's tab at the binder's edge, its number in the middle: the shown chapter's reaches two pixels over the
-     * page and one further out, its number bold; the one under the pointer a pixel over the page, lighter.
+     * A chapter's tab at the binder's edge, its number in the middle, or a section's with its letters: the shown one
+     * reaches two pixels over the page and one further out, its writing bold; the one under the pointer a pixel over
+     * the page, lighter.
      */
     static void tab(final GuiGraphics g, final Font font, final GuideStyle style, final ManualScreenLayout.Rect rect,
-                    final int number, final boolean on, final boolean pointed, final int colour, final int ink) {
+                    final String written, final boolean on, final boolean pointed, final int colour, final int ink) {
         final int x = rect.x() - (on ? 2 : pointed ? 1 : 0);
         final int right = rect.x() + rect.width() + (on ? 1 : 0);
         final int fill = pointed && !on ? ManualButtonLook.lighten(colour, TAB_LIT) : colour;
         bevel(g, x, rect.y(), right - x, rect.height(), fill, ManualButtonLook.lighten(fill, TAB_LIGHT),
                 ManualButtonLook.darken(fill, TAB_SHADE));
-        final String written = String.valueOf(number);
         final TextSize size = on ? TextSize.SMALL_BOLD : TextSize.SMALL;
         final int width = GuideFonts.width(font, written, size, style);
         GuideFonts.draw(g, font, written, size, style, x + (right - x - width + 1) / 2,
@@ -112,6 +125,6 @@ final class ManualControls {
 
     /** The buttons on the cover's top edge. */
     enum Kind {
-        CONTENTS, BACK, FORWARD, SEARCH
+        CONTENTS, BACK, FORWARD, SEARCH, BOOKMARKS, TEAR
     }
 }

@@ -12,22 +12,31 @@ import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.config.ComputersServerConfig;
+import dev.jstech.computers.machine.PlayerSystemBoot;
 import dev.jstech.computers.hardware.ComputerBuild;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
 import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.MachineSwap;
+import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.QuinceFamily;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.install.OsInstallRunner;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.audio.Audio;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -78,6 +87,7 @@ public final class BootRunner {
         halted(machine, phases, level, pos);
         menu(machine, phases, level);
         boot(machine, phases, level, pos);
+        PlayerSystemBoot.tick(machine, level, pos);
     }
 
     /**
@@ -96,6 +106,29 @@ public final class BootRunner {
         ScreenSessions.bootWatchers(level, pos);
     }
 
+    /**
+     * A system was chosen at the boot menu: the machine boots it, unless the choice hands over to another manager's
+     * menu, as GRUB's Frames Boot Manager does to the Midsoft Boot Manager when the disk carries more than one Frames
+     * (computers/docs/design/storage-devices.md), which is then what the machine stands at.
+     */
+    public static void chosen(final IOsHost machine, final BootPhases phases, final ServerLevel level,
+                              final BlockPos pos) {
+        final BootManager was = phases.menuOf();
+        phases.endMenu();
+        final BootMenu next = BootLines.menuFor(machine, MENU_TICKS);
+        if (was == BootManager.GRUB && next.manager() == BootManager.KICKMGR && !next.isEmpty()) {
+            phases.beginMenu(level.getGameTime(), MENU_TICKS, next.manager());
+            showMenu(machine, level, pos);
+            return;
+        }
+        // A system chosen at the menu is looked at as one started on its own: one missing what it needs stops there.
+        if (machine.hasOs() && !SystemIntegrity.check(machine).whole()) {
+            phases.halt();
+            return;
+        }
+        phases.beginBoot();
+    }
+
     /** How long this machine's system takes to come up: its size, over the disk it sits on and the era. */
     public static int bootLength(final IOsHost machine) {
         final OsDef system = machine.installedOs();
@@ -103,11 +136,28 @@ public final class BootRunner {
             return 0;
         }
         final ItemStack disk = machine.systemDisk();
-        final int diskSpeed = disk.getItem() instanceof DiskItem drive
-                ? drive.spec().tier().speedMultiplier() : 1;
-        final HardwareEra era = machine.installedEra();
+        final int diskSpeed = HardwareRegistry.disk(disk) instanceof DiskSpec drive
+                ? drive.tier().speedMultiplier() : 1;
+        final Era era = machine.installedEra();
         return BootTiming.bootTicks(system.footprintMb(), diskSpeed, era,
                 BootTiming.tightRam(machine.ramTotalMb(), system.ramMb()));
+    }
+
+    /**
+     * The desktop the machine comes up at, or nothing when it starts at the terminal: the desktop installed, but on
+     * OpenBSD only once xenodm is switched on, which is that system secure by default
+     * (computers/docs/design/operating-systems.md).
+     */
+    @Nullable
+    public static ResourceLocation desktopAtBoot(final IOsHost machine) {
+        // A player's system chooses its desktop as it comes up, with Desktop.Start, and none is known before.
+        if (PlayerSystemBoot.isPlayers(machine)) {
+            return machine.systemRun().desktop();
+        }
+        final OsDef system = machine.installedOs();
+        final boolean xenodmOff = system != null && system.platform() == Platform.OPENBSD
+                && (machine.console() == null || !machine.console().settings().xenodmEnabled());
+        return xenodmOff ? null : machine.installedDesktopId();
     }
 
     /**
@@ -169,7 +219,8 @@ public final class BootRunner {
             timePost(machine, phases, now);
             return;
         }
-        if (!phases.postDone(now)) {
+        // A machine at the start-up choices a sneaking power-on opened waits there for the player's choice.
+        if (!phases.postDone(now) || machine.atStartupChoices()) {
             return;
         }
         machine.setNeedsPost(false);
@@ -179,9 +230,20 @@ public final class BootRunner {
         }
         /*
          * The self-test is the moment the machine settles what it is running, which is what makes a desktop
-         * installed a moment ago wait for a restart instead of turning up on the next look at the monitor.
+         * installed a moment ago wait for a restart instead of turning up on the next look at the monitor. A live
+         * medium asked for from the setup is what it runs now, and one that was running is gone with the restart.
          */
-        machine.setBootedDesktopId(machine.installedDesktopId());
+        machine.settleLiveSession();
+        // Each disk opens the partition it starts, before anything asks what system the machine runs.
+        machine.openBootPartitions();
+        // The logs, temporary files and prefetches a player deleted are written again as the system comes up.
+        final OsDef starting = machine.installedOs();
+        final ItemStack systemDisk = machine.systemDisk();
+        if (starting != null && systemDisk != null && !systemDisk.isEmpty()) {
+            RemovedFiles.restoreLogs(systemDisk, starting.platform(), QuinceFamily.classic(starting.familyRank())
+                    && starting.platform() == Platform.QUINCE);
+        }
+        machine.setBootedDesktopId(desktopAtBoot(machine));
         /*
          * A machine with nothing to boot ends its self-test on the era's own failure and stays there, the way
          * one does: whoever is watching reads what happened instead of being dropped into the setup.
@@ -197,7 +259,7 @@ public final class BootRunner {
             phases.halt();
             return;
         }
-        final boolean bootable = machine.hasOs() && health.state() != SystemIntegrity.State.NO_SYSTEM;
+        final boolean bootable = systemToBoot(machine, health);
         if (!bootable && !machine.hasBootableMedium()) {
             /*
              * Written down rather than simply left: the machine is standing at its own failure, and a monitor
@@ -268,11 +330,13 @@ public final class BootRunner {
          * what gives it somewhere to go, and that is how such a machine is repaired. The system is asked about
          * first because the medium means walking every drive the machine is cabled to.
          */
-        if (!(machine.hasOs() && SystemIntegrity.check(machine).whole()) && !machine.hasBootableMedium()) {
+        final SystemIntegrity.Result health = SystemIntegrity.check(machine);
+        if (!(machine.hasOs() && health.whole()) && !machine.hasBootableMedium()) {
             return;
         }
         phases.resume();
-        if (machine.hasOs()) {
+        // The medium it was given is what it goes on to when its own system is gone, as a self-test decides.
+        if (systemToBoot(machine, health)) {
             enterMenuOrBoot(machine, phases, level, pos, level.getGameTime());
             return;
         }
@@ -281,12 +345,21 @@ public final class BootRunner {
         }
     }
 
+    /*
+     * Whether the machine's own system is one to start: installed, and whole. One missing a file its start needs is
+     * passed over for a medium in a drive, as a firmware goes to the next device; it started anyway before, with a
+     * disc in the drive.
+     */
+    private static boolean systemToBoot(final IOsHost machine, final SystemIntegrity.Result health) {
+        return machine.hasOs() && health.whole();
+    }
+
     /** Stops at the boot manager when it has something to ask and the player wants it, and boots otherwise. */
     private static void enterMenuOrBoot(final IOsHost machine, final BootPhases phases, final ServerLevel level,
                                         final BlockPos pos, final long now) {
         final BootMenu list = BootLines.menuFor(machine, MENU_TICKS);
         if (!list.isEmpty() && ComputersServerConfig.showBootMenu()) {
-            phases.beginMenu(now, MENU_TICKS);
+            phases.beginMenu(now, MENU_TICKS, list.manager());
             showMenu(machine, level, pos);
         } else {
             phases.beginBoot();
@@ -324,8 +397,22 @@ public final class BootRunner {
             return;
         }
         final long now = level.getGameTime();
+        // A player's system comes up until it says it is up (computers/docs/design/player-systems.md).
+        final boolean players = PlayerSystemBoot.isPlayers(machine);
         if (phases.bootUntimed()) {
-            phases.timeBoot(now, bootLength(machine));
+            if (players) {
+                PlayerSystemBoot.start(machine);
+                // A system that could not start went down on its page, which stays in front of whoever watches.
+                if (phases.goingDown()) {
+                    return;
+                }
+            }
+            // Disks a sudden shutdown left unclean are checked first, as long as their file system takes.
+            final DiskCheck check = DiskChecks.atBoot(machine);
+            phases.timeBoot(now, players ? PlayerSystemBoot.BOOT_TICKS : bootLength(machine), check);
+            if (!check.isEmpty()) {
+                JscEvents.awardHost(machine, JscEvents.DISK_CHECKED, "");
+            }
             /*
              * Whoever watched the self-test end is still looking at it, so they are shown the system coming up the
              * moment the machine knows how long that takes.
@@ -337,12 +424,22 @@ public final class BootRunner {
             }
             return;
         }
-        if (!phases.bootDone(now)) {
+        if (players ? !PlayerSystemBoot.done(machine) : !phases.bootDone(now)) {
             return;
         }
         phases.endBoot();
         phases.systemUp(now);
+        final boolean checked = DiskChecks.cameUp(machine);
+        // A Frames sizes its page file as it comes up, by the memory the machine has now.
+        final boolean paged = MachineSwap.sizePageFile(machine);
+        if (checked || paged) {
+            machine.setChanged();
+        }
         machine.systemCameUp();
+        // OpenBSD's rc starts only the services rcctl switched on.
+        OpenBsdServices.cameUp(machine);
+        // A player's system starts what it registered, and the desktop it chose.
+        PlayerSystemBoot.cameUp(machine);
         machine.systemSound(level, SystemSound.STARTUP);
         final boolean balloon = greet(machine);
         if (machine.onScreen()) {
@@ -431,7 +528,7 @@ public final class BootRunner {
      * when it fails, on the machines of the ages whose firmware was a BIOS, up to the Transition; a machine of the
      * Standard on, whose firmware is a UEFI, comes up without it.
      */
-    public static boolean beepsAfterSelfTest(@Nullable final HardwareEra era) {
+    public static boolean beepsAfterSelfTest(@Nullable final Era era) {
         return era != null && era.isAtMost(HardwareEra.TRANSITION);
     }
 }

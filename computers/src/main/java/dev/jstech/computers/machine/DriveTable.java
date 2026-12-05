@@ -8,13 +8,15 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.os.OsDisks;
-import dev.jstech.computers.ComputingModule;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelDef;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.DiskSnapshots;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.fs.InstallerLayout;
@@ -23,13 +25,23 @@ import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MachineMedia;
+import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -72,39 +84,148 @@ public final class DriveTable {
         this.drives = drives;
     }
 
-    /** The drives that block has as they are now; none when it is not a computer. */
+    /**
+     * The drives that block has as they are now; none when it is not a computer. Every partition is a volume of its own
+     * (computers/docs/design/storage-devices.md): the system's is C:, then come the other partitions of its disk and of
+     * the other disks, each in a file system the running system reads; one it cannot read gets no letter, as a Linux
+     * partition gets none from Frames.
+     */
     public static DriveTable of(final BlockEntity block, final ServerLevel level) {
         if (!(block instanceof IOsHost computer)) {
             return NONE;
         }
         final List<Drive> table = new ArrayList<>();
         final ItemStack system = computer.systemDisk();
-        char letter = 'C';
+        final OsDef os = computer.installedOs();
+        // C: is the system's, with a system disk or without: a data disk is never read as the system.
         if (!system.isEmpty()) {
-            final OsDef os = computer.installedOs();
-            final KernelDef kernel = os != null ? OsRegistry.getKernel(os.kernelId()) : null;
+            final KernelDef kernel = os != null ? OsRegistry.kernelOf(os) : null;
             final FilesystemKind kind = kernel != null ? kernel.filesystem() : FilesystemKind.NONE;
             table.add(new Drive('C', system, kind, computer::setChanged));
-            letter = 'D';
         }
-        // Data disks: every disk slot holding a real disk other than the boot disk.
-        for (int i = 0; i < computer.diskSlots() && letter <= 'Z'; i++) {
+        // Then every other volume the running system reads, each at the letter it keeps (volumeLetters).
+        final Map<String, Character> letters = volumeLetters(computer);
+        final Set<Character> taken = new HashSet<>(letters.values());
+        taken.add('C');
+        for (int i = 0; i < computer.diskSlots(); i++) {
             final ItemStack disk = computer.diskInSlot(i);
-            if (disk.isEmpty() || disk == system || !(disk.getItem() instanceof DiskItem)) {
+            if (disk.isEmpty() || !DriveVolumes.isDisk(disk)) {
                 continue;
             }
-            table.add(new Drive(letter, disk, FilesystemKind.HIERARCHICAL, computer::setChanged));
-            letter++;
+            for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+                final Character letter = letters.get(placeOf(i, volume));
+                if (letter != null) {
+                    table.add(new Drive(letter, volume.stack(), FilesystemKind.HIERARCHICAL, () -> {
+                        volume.commit();
+                        computer.setChanged();
+                    }));
+                }
+            }
         }
-        // Then the removable drives, in the order the machine keeps them, so a letter stays with its drive.
-        for (final IMediaDrive drive : MachineMedia.of(computer, level).drives()) {
+        // Then the removable drives at the letters left, in the order the machine keeps them.
+        final List<IMediaDrive> media = MachineMedia.of(computer, level).drives();
+        final List<Character> mediaLetters = mediaLetters(taken, media.size());
+        for (int i = 0; i < mediaLetters.size(); i++) {
+            final IMediaDrive drive = media.get(i);
+            table.add(new Drive(mediaLetters.get(i), drive.medium(), FilesystemKind.HIERARCHICAL, drive::commit));
+        }
+        table.sort(Comparator.comparing(Drive::drive));
+        return new DriveTable(table);
+    }
+
+    /**
+     * The letters the machine's removable drives go by, in the order the machine keeps its drives: the ones Explorer
+     * and the prompt show them at, so a program that names a drive names it as they do.
+     */
+    public static List<Character> mediaLetters(final IOsHost computer, final ServerLevel level) {
+        final Set<Character> taken = new HashSet<>(volumeLetters(computer).values());
+        taken.add('C');
+        return mediaLetters(taken, MachineMedia.of(computer, level).drives().size());
+    }
+
+    /* The letters left from D: after {@code taken}, one for each of {@code count} drives, as far as Z: goes. */
+    private static List<Character> mediaLetters(final Set<Character> taken, final int count) {
+        final List<Character> out = new ArrayList<>(count);
+        char letter = 'D';
+        for (int i = 0; i < count; i++) {
+            while (letter <= 'Z' && taken.contains(letter)) {
+                letter++;
+            }
             if (letter > 'Z') {
                 break;
             }
-            table.add(new Drive(letter, drive.medium(), FilesystemKind.HIERARCHICAL, drive::commit));
+            out.add(letter);
             letter++;
         }
-        return new DriveTable(table);
+        return out;
+    }
+
+    /**
+     * The letter of each volume the running system reads besides its own C:, by {@code "slot:partition"} (see
+     * {@link #placeOf}): the letter the machine gave the volume before, while no other volume has it, else the lowest
+     * free from D:, remembered by the volume from then on, as Frames remembers its mounted devices. A partition made
+     * or a disk put in leaves every other volume its letter.
+     */
+    public static Map<String, Character> volumeLetters(final IOsHost computer) {
+        final ItemStack system = computer.systemDisk();
+        final OsDef os = computer.installedOs();
+        final Map<String, String> volumes = new LinkedHashMap<>();
+        for (int i = 0; i < computer.diskSlots(); i++) {
+            final ItemStack disk = computer.diskInSlot(i);
+            if (disk.isEmpty() || !DriveVolumes.isDisk(disk)) {
+                continue;
+            }
+            for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+                if (volume.stack() != system && reads(os, computer.installedEra(), volume)) {
+                    final UUID id = volume.stack().get(ComputingComponents.DISK_VOLUME.get());
+                    volumes.put(placeOf(i, volume), id == null ? placeOf(i, volume) : id.toString());
+                }
+            }
+        }
+        final ComputerSettings settings = computer.console() == null ? null : computer.console().settings();
+        final Map<String, Character> out = new LinkedHashMap<>();
+        final Set<Character> taken = new HashSet<>(Set.of('C'));
+        if (settings != null) {
+            volumes.forEach((place, id) -> {
+                final char kept = settings.driveLetter(id);
+                if (kept >= 'D' && kept <= 'Z' && taken.add(kept)) {
+                    out.put(place, kept);
+                }
+            });
+        }
+        char next = 'D';
+        boolean given = false;
+        for (final Map.Entry<String, String> volume : volumes.entrySet()) {
+            if (out.containsKey(volume.getKey())) {
+                continue;
+            }
+            while (next <= 'Z' && taken.contains(next)) {
+                next++;
+            }
+            if (next > 'Z') {
+                break;
+            }
+            taken.add(next);
+            out.put(volume.getKey(), next);
+            if (settings != null) {
+                settings.rememberDriveLetter(volume.getValue(), next);
+                given = true;
+            }
+        }
+        if (given) {
+            computer.markChanged();
+        }
+        return out;
+    }
+
+    /** Where a volume is among a machine's disks: its disk's slot and its partition's number, 0 for a whole disk. */
+    public static String placeOf(final int slot, final DiskPartitions.Volume volume) {
+        return placeOf(slot, volume.partition() == null ? 0 : volume.partition().number());
+    }
+
+    /** The same, from the disk's slot and the partition's number. */
+    public static String placeOf(final int slot, final int partition) {
+        return slot + ":" + partition;
     }
 
     /** Every drive, in letter order. */
@@ -164,23 +285,39 @@ public final class DriveTable {
         return ICliComputer.FsResult.fail(NOT_READY.with(String.valueOf(Character.toUpperCase(drive))));
     }
 
-    /** Free space in mB-equivalents on a disk or medium: its capacity less the items, files and system it holds. */
+    /**
+     * Free space in mB-equivalents on a volume or medium: its capacity (a partition's, or a whole disk's) less the
+     * items, files and system it holds.
+     */
     public static long freeWeightOf(final ItemStack stack) {
-        final long capacityItems;
-        if (stack.getItem() instanceof DiskItem diskItem) {
-            capacityItems = diskItem.spec().capacityItems();
+        final long capacity;
+        if (HardwareRegistry.disk(stack) instanceof DiskSpec) {
+            // Bad sectors take their share of the room, and a dead disk has none.
+            capacity = DriveVolumes.usableCapacity(stack, DiskPartitions.capacityItems(stack))
+                    * StorageKey.MB_EQ_PER_ITEM;
         } else if (stack.getItem() instanceof FormattedMediaItem mediaItem) {
-            capacityItems = mediaItem.format().capacityItems();
+            // A pressed disc is full: it holds what it was pressed with and takes nothing more.
+            if (!mediaItem.writable()) {
+                return 0L;
+            }
+            capacity = mediaItem.capacityWeight();
         } else {
             return 0L;
         }
-        final long capacity = capacityItems * StorageKey.MB_EQ_PER_ITEM;
         final long storageUsed = DriveVolumes.usedWeight(stack);
-        final long fsUsed = DiskFilesystem.filesWeight(stack);
+        final long fsUsed = DiskFilesystem.filesWeight(stack) + DiskSnapshots.filesWeight(stack);
         final ResourceLocation osId = OsDisks.systemOn(stack);
         final OsDef os = osId != null ? OsRegistry.getOs(osId) : null;
         final long osReserved = os != null
-                ? os.footprintItemsOn(DiskFilesystem.eraOf(stack)) * StorageKey.MB_EQ_PER_ITEM : 0L;
+                ? (OsDisks.footprintItemsOn(stack, os, DiskFilesystem.eraOf(stack))
+                + OsDisks.pageItemsOn(stack, osId, DiskFilesystem.eraOf(stack))) * StorageKey.MB_EQ_PER_ITEM : 0L;
         return Math.max(0L, capacity - storageUsed - fsUsed - osReserved);
+    }
+
+    /* Whether the running system reads that volume's file system; a machine with no system letters them all. */
+    private static boolean reads(@Nullable final OsDef os, @Nullable final Era era,
+                                 final DiskPartitions.Volume volume) {
+        final FileSystemType fs = volume.partition() == null ? null : volume.partition().fs();
+        return os == null || fs != null && fs.readBy(os.platform(), era);
     }
 }

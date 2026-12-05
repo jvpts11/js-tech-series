@@ -9,9 +9,12 @@ package dev.jstech.computers.os;
 
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.monitor.VideoMemory;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.program.ComputerConsoleState;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -29,20 +32,27 @@ public final class MachineMemory {
 
     /** What a window no program owns (a system's welcome) holds on a Legacy machine: a tool the system ships. */
     private static final int OWNERLESS_WINDOW_MB = 16;
+    /** The memory a DOS reaches without its memory manager: the first megabyte, no more. */
+    private static final int CONVENTIONAL_MB = 1;
 
     private MachineMemory() {
     }
 
     /** That machine's ledger. A machine that is off or has no system holds nothing. */
     public static RamLedger ledgerOf(final IOsHost host) {
-        final RamLedger ledger = new RamLedger(host.ramTotalMb());
+        // Behind the memory, the swap its system keeps (computers/docs/design/hardware.md).
+        final MachineSwap.Swap swap = MachineSwap.of(host);
+        // MC-DOS without its memory manager reaches only the memory below the first megabyte.
+        final int total = host.lacks(SystemTree.Role.MEMORY) ? Math.min(host.ramTotalMb(), CONVENTIONAL_MB)
+                : host.ramTotalMb();
+        final RamLedger ledger = new RamLedger(total, swap.sizeMb(), swap.speedPercent());
         final OsDef os = host.installedOs();
         if (os == null || !host.isRunning()) {
             return ledger;
         }
         ledger.add(os.displayName(), os.ramMb(), RamLedger.Kind.SYSTEM);
         // Every program holds what it holds on a machine of this one's era.
-        final HardwareEra era = host.displayEra();
+        final Era era = host.displayEra();
         final ComputerConsoleState console = host.console();
         final ResourceLocation desktopId = host.bootedDesktopId();
         final DesktopEnvironmentDef desktop = desktopId != null ? OsRegistry.getDesktop(desktopId) : null;
@@ -75,19 +85,58 @@ public final class MachineMemory {
         }
         final MachinePrograms scripts = host.programs();
         if (scripts != null) {
+            // Each holds its heap and what a process of this era takes besides (MachinePrograms.processMb).
+            final int perProcess = MachinePrograms.processMb(era);
             for (final var one : scripts.view()) {
-                ledger.add(one.name(), one.heapMb(), one.heldBytes(), RamLedger.Kind.PROCESS, one.id());
+                ledger.add(one.name(), one.heapMb() + perProcess, one.heldBytes(), RamLedger.Kind.PROCESS, one.id());
             }
         }
-        // Graphics on the processor's die borrow the system's memory for what they show.
         if (host instanceof BlockEntity be && be.getLevel() instanceof ServerLevel level) {
+            // What it runs for the devices linked to it, each a process of its own.
+            for (final RamLedger.Entry work : host.hostedWork(level.getGameTime())) {
+                ledger.add(work.name(), work.mb(), RamLedger.Kind.PROCESS);
+            }
+            // Graphics on the processor's die borrow the system's memory for what they show.
             ledger.add("graphics", VideoMemory.sharedHeldMb(level, host), RamLedger.Kind.GRAPHICS);
         }
-        for (final OpenWindow window : host.openWindows()) {
-            ledger.add(window.key(), windowRamMb(window.key(), era, spec -> builtHere(console, spec)),
+        final List<OpenWindow> windows = host.openWindows();
+        final List<Integer> weights = classic(os)
+                ? classicBlocks(console, era, keysOf(windows), host.ramTotalMb() - ledger.usedMb())
+                : null;
+        for (int at = 0; at < windows.size(); at++) {
+            final OpenWindow window = windows.get(at);
+            ledger.add(window.key(), weights != null ? weights.get(at)
+                    : windowRamMb(window.key(), era, spec -> builtHere(console, spec)),
                     RamLedger.Kind.WINDOW, window.key());
         }
         return ledger;
+    }
+
+    /**
+     * The block each window holds on a classic Quince system, in the order they opened: the partition its program's
+     * Get Info set, or the one its maker suggests, as {@link QuincePartitions} weighs them in {@code freeMb}.
+     */
+    public static List<Integer> classicBlocks(@Nullable final ComputerConsoleState console, @Nullable final Era era,
+                                              final List<String> keys, final int freeMb) {
+        final List<QuincePartitions.Partition> blocks = new ArrayList<>(keys.size());
+        for (final String key : keys) {
+            blocks.add(partitionOf(console == null ? Map.of() : console.settings().partitions(), key,
+                    windowRamMb(key, era, spec -> builtHere(console, spec))));
+        }
+        return QuincePartitions.weigh(blocks, freeMb);
+    }
+
+    /** The block a window's program opens in: what its Get Info set, or the size its maker suggests. */
+    public static QuincePartitions.Partition partitionOf(final Map<String, QuincePartitions.Partition> set,
+                                                         final String key, final int suggestedMb) {
+        final ProgramSpec spec = WindowKeys.program(key);
+        final QuincePartitions.Partition chosen = spec == null ? null : set.get(spec.id().getPath());
+        return chosen != null ? chosen : QuincePartitions.Partition.suggested(suggestedMb);
+    }
+
+    /** Whether that system opens its programs in fixed blocks of memory, as Quince's classic systems do. */
+    public static boolean classic(@Nullable final OsDef os) {
+        return os != null && os.platform() == Platform.QUINCE && QuinceFamily.classic(os.familyRank());
     }
 
     /** Everything the session holds before the player opens a window: the system, its desktop, its services. */
@@ -104,11 +153,28 @@ public final class MachineMemory {
         if (host.installedOs() == null) {
             return windows;
         }
-        final HardwareEra era = host.displayEra();
+        final Era era = host.displayEra();
         final ComputerConsoleState console = host.console();
+        final int budget = host.ramTotalMb() - host.ramReservedMb();
+        if (classic(host.installedOs())) {
+            // A classic system's blocks are what was free when each opened, so every window fits until one gets nothing.
+            final List<Integer> blocks = classicBlocks(console, era, keysOf(windows), budget);
+            final List<OpenWindow> kept = new ArrayList<>();
+            for (int at = 0; at < windows.size() && blocks.get(at) > 0; at++) {
+                kept.add(windows.get(at));
+            }
+            return kept;
+        }
         return RamLedger.withinBudget(windows,
-                window -> windowRamMb(window.key(), era, spec -> builtHere(console, spec)),
-                host.ramTotalMb() - host.ramReservedMb());
+                window -> windowRamMb(window.key(), era, spec -> builtHere(console, spec)), budget);
+    }
+
+    private static List<String> keysOf(final List<OpenWindow> windows) {
+        final List<String> keys = new ArrayList<>(windows.size());
+        for (final OpenWindow window : windows) {
+            keys.add(window.key());
+        }
+        return keys;
     }
 
     /**
@@ -118,7 +184,7 @@ public final class MachineMemory {
      *
      * @param builtHere which programs the machine built from source, which hold a little less
      */
-    public static int windowRamMb(final String key, @Nullable final HardwareEra era,
+    public static int windowRamMb(final String key, @Nullable final Era era,
                                   final Predicate<ProgramSpec> builtHere) {
         final ProgramSpec spec = WindowKeys.program(key);
         return spec != null ? spec.ramMbOn(era, builtHere.test(spec)) : EraMemory.scaled(OWNERLESS_WINDOW_MB, era);

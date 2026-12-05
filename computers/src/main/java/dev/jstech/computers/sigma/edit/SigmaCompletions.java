@@ -110,6 +110,8 @@ public final class SigmaCompletions {
 
     /** What the calls written with no type in front of them are listed under, which is the language itself. */
     private static final String LANGUAGE = "the language";
+    /** What the new Σ's own calls written with no type in front of them are listed under. */
+    private static final String C_LANGUAGE = "the language, as C";
 
     /** What a using writes to bring in everything a namespace holds. */
     private static final String ALL = "*";
@@ -161,7 +163,10 @@ public final class SigmaCompletions {
     private static int since(final LanguageLevel level, final Item item) {
         final BareFunctions.Function bare = bareFunction(item);
         if (bare != null) {
-            return bare.in(level) ? bare.since() : Integer.MAX_VALUE;
+            // A shared one the new Σ has its own of is never offered there; its own is.
+            final boolean replaced = LANGUAGE.equals(item.owner()) && level == LanguageLevel.SIGMA
+                    && BareFunctions.ownOf(item.label()) != null;
+            return bare.in(level) && !replaced ? bare.since() : Integer.MAX_VALUE;
         }
         if (item.sort() == Sort.TYPE) {
             return SigmaVersions.sinceType(level, item.label());
@@ -169,8 +174,14 @@ public final class SigmaCompletions {
         return SigmaVersions.sinceMember(level, item.owner(), item.label(), takenBy(item.signature()));
     }
 
-    /** The call written with no type in front of it that a candidate is, or null when it is not one. */
+    /**
+     * The call written with no type in front of it that a candidate is, or null when it is not one: the new Σ's own
+     * for a candidate listed as Σ's, and the one the languages share otherwise.
+     */
     private static BareFunctions.Function bareFunction(final Item item) {
+        if (C_LANGUAGE.equals(item.owner())) {
+            return BareFunctions.ownOf(item.label());
+        }
         return LANGUAGE.equals(item.owner()) ? BareFunctions.named(item.label()) : null;
     }
 
@@ -211,10 +222,21 @@ public final class SigmaCompletions {
         if (model == null || unit == null) {
             return Scope.NONE;
         }
-        IDecl.ITypeDecl around = spanning(unit.types(), line);
-        if (around == null) {
+        CompilationUnit.Declared top = null;
+        for (final CompilationUnit.Declared declared : unit.declared()) {
+            if (declared.type().line() <= line) {
+                top = declared;
+            }
+        }
+        if (top == null) {
             return Scope.NONE;
         }
+        IDecl.ITypeDecl around = top.type();
+        /*
+         * The type is found by its whole name, as it was declared under, so a nested Tree.Node is never taken for a
+         * Node declared beside Tree, nor for another type's nested Node.
+         */
+        String qualified = top.namespace().isEmpty() ? around.name() : top.namespace() + "." + around.name();
         int memberStart = around.line();
         while (true) {
             final IDecl.IMemberDecl member = around instanceof IDecl.ClassDecl made
@@ -227,8 +249,10 @@ public final class SigmaCompletions {
                 break;
             }
             around = nested.type();
+            qualified = qualified + "." + around.name();
         }
-        final NamedType enclosing = model.declaredType(around.name());
+        final NamedType exact = model.declaredType(qualified);
+        final NamedType enclosing = exact != null ? exact : model.declaredType(around.name());
         final List<IBinding.Variable> variables = new ArrayList<>();
         for (final SemanticModel.DeclaredVariable declared : model.variables()) {
             if (declared.file().equals(file) && declared.line() >= memberStart && declared.line() <= line) {
@@ -407,6 +431,11 @@ public final class SigmaCompletions {
                 }
                 for (final BareFunctions.Form form : function.forms()) {
                     items.add(new Item(function.name(), form.written(function.name()), Sort.METHOD, LANGUAGE));
+                }
+            }
+            for (final BareFunctions.Function function : BareFunctions.ownStartingWith(wanted)) {
+                for (final BareFunctions.Form form : function.forms()) {
+                    items.add(new Item(function.name(), form.written(function.name()), Sort.METHOD, C_LANGUAGE));
                 }
             }
         }

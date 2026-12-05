@@ -1,0 +1,7 @@
+{
+  "model": "jsspace:jsmodels/ship/small_lab.gltf",
+  "textures": [
+    "jsspace:textures/models/ship/small_lab_enamel.png"
+  ],
+  "triangles": 9000
+}

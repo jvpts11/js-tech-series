@@ -44,7 +44,14 @@ public enum BootManager implements IStableName {
      * every start, and offers what else can be done from there. It lists only what this machine can really do,
      * which leaves the boot itself, starting over, and the firmware where the firmware is reached that way.
      */
-    LOADER("loader");
+    LOADER("loader"),
+
+    /**
+     * OpenBSD's boot, which stops at {@code boot>} and waits five seconds with no count shown: any key stops the wait,
+     * and Enter or {@code boot} starts the system (computers/docs/design/operating-systems.md). Like the loader it
+     * boots only its own system, and it lists nothing at all.
+     */
+    BOOT_PROMPT("boot_prompt");
 
     private static final StableNames<BootManager> NAMES = StableNames.of(BootManager.class);
 
@@ -55,9 +62,12 @@ public enum BootManager implements IStableName {
     private static final TextKey LOADER_FIRMWARE =
             TextKey.of("jsc.boot.boot_manager.loader_firmware", "Firmware settings");
     private static final TextKey LOADER_WELCOME = TextKey.of("jsc.boot.boot_manager.loader_welcome", "Welcome to %s");
-    private static final TextKey GRUB_OTHER =
-            TextKey.of("jsc.boot.boot_manager.grub_other", "%s Boot Manager (on %s)");
-    private static final TextKey KICKMGR_OTHER = TextKey.of("jsc.boot.boot_manager.kickmgr_other", "%s (Disk %s)");
+    private static final TextKey GRUB_OTHER = TextKey.of("jsc.boot.boot_manager.grub_other", "%s (on %s)");
+    /* Under UEFI GRUB finds the Frames by the boot manager they share on the EFI partition, as the real one does. */
+    private static final TextKey GRUB_FRAMES =
+            TextKey.of("jsc.boot.boot_manager.grub_frames", "Frames Boot Manager (on %s)");
+    private static final TextKey KICKMGR_OTHER =
+            TextKey.of("jsc.boot.boot_manager.kickmgr_other", "%s (Disk %s, partition %s)");
 
     private final String serializedName;
 
@@ -71,6 +81,7 @@ public enum BootManager implements IStableName {
             case LINUX -> GRUB;
             case FRAMES -> KICKMGR;
             case FREEBSD -> LOADER;
+            case OPENBSD -> BOOT_PROMPT;
             default -> NONE;
         };
     }
@@ -91,7 +102,7 @@ public enum BootManager implements IStableName {
      * not: another system on the same machine is reached from the firmware's own boot menu, as it really is.
      */
     public boolean listsSystems() {
-        return this != LOADER;
+        return this != LOADER && this != BOOT_PROMPT;
     }
 
     /** What the manager writes across the top of its list: its own name, or the loader's greeting. */
@@ -100,7 +111,8 @@ public enum BootManager implements IStableName {
             case GRUB -> Text.literal("GNU GRUB  version 2.12");
             case KICKMGR -> Text.literal("Midsoft Boot Manager");
             case LOADER -> LOADER_WELCOME.with("FreeBSD");
-            case NONE -> Text.EMPTY;
+            // OpenBSD's boot heads its page with what it probed of the machine, which only the machine can say.
+            case BOOT_PROMPT, NONE -> Text.EMPTY;
         };
     }
 
@@ -122,7 +134,7 @@ public enum BootManager implements IStableName {
             case GRUB -> GRUB_FIRMWARE.text();
             case KICKMGR -> KICKMGR_FIRMWARE.text();
             case LOADER -> LOADER_FIRMWARE.text();
-            case NONE -> Text.EMPTY;
+            case BOOT_PROMPT, NONE -> Text.EMPTY;
         };
     }
 
@@ -130,14 +142,23 @@ public enum BootManager implements IStableName {
      * How it names a system that is not the one running.
      *
      * <p>The two families differ in what they think is worth saying. GRUB names the device, because on a real
-     * machine that is how you tell two installations apart. The Frames manager names the edition and the disk
-     * it is on, because that is what its own list said.
+     * machine that is how you tell two installations apart. The Frames manager names the edition, the disk and the
+     * partition it is on, and does so for the running one too.
+     *
+     * @param device    the partition as GRUB names it ({@code /dev/sda5})
+     * @param disk      the disk's number, from 0
+     * @param partition the partition's number, from 1
      */
-    public Text label(final String systemName, final String device, final int slot) {
+    public Text label(final String systemName, final String device, final int disk, final int partition) {
         return switch (this) {
             case GRUB -> GRUB_OTHER.with(systemName, device);
-            case KICKMGR -> KICKMGR_OTHER.with(systemName, slot);
+            case KICKMGR -> KICKMGR_OTHER.with(systemName, disk, partition);
             default -> Text.literal(systemName);
         };
+    }
+
+    /** How GRUB names the Frames under UEFI: by the boot manager they share, on the EFI partition at {@code device}. */
+    public static Text framesBootManager(final String device) {
+        return GRUB_FRAMES.with(device);
     }
 }

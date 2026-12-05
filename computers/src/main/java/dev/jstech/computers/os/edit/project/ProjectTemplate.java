@@ -9,11 +9,15 @@ package dev.jstech.computers.os.edit.project;
 
 import dev.jstech.computers.hardware.Isas;
 import dev.jstech.computers.sigma.LanguageLevel;
+import dev.jstech.computers.sigma.lex.TokenKind;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -34,15 +38,32 @@ public enum ProjectTemplate {
                     "A program with a Main that runs at the terminal it was started from, prints as it goes, "
                             + "and is gone when it returns."),
             TextKey.of("jsc.project.kind.console", "Console")),
+    DESKTOP_APP(TextKey.of("jsc.project.desktop_app", "Desktop App"), ProjectFile.Kind.DESKTOP,
+            TextKey.of("jsc.project.desktop_app.description",
+                    "A program with its own window, buttons and lists, started from the Start menu or the desktop."),
+            TextKey.of("jsc.project.kind.desktop", "Desktop")),
     SCRIPT(TextKey.of("jsc.project.script", "Script"), ProjectFile.Kind.SCRIPT,
             TextKey.of("jsc.project.script.description",
                     "A program that stays up: set up once, called every tick, told when it is stopped. "
                             + "For watching the network and reacting to it."),
             TextKey.of("jsc.project.kind.script", "Script")),
+    SERVICE(TextKey.of("jsc.project.service", "Service"), ProjectFile.Kind.SERVICE,
+            TextKey.of("jsc.project.service.description",
+                    "Runs in the background from boot, with no window; started and stopped from Services."),
+            TextKey.of("jsc.project.kind.service", "Service")),
     CLASS_LIBRARY(TextKey.of("jsc.project.class_library", "Class Library"), ProjectFile.Kind.LIBRARY,
             TextKey.of("jsc.project.class_library.description",
                     "Classes shared by other projects. Has no entry point of its own and compiles into theirs."),
             TextKey.of("jsc.project.kind.library", "Library")),
+    PACKAGE(TextKey.of("jsc.project.package", "Package"), ProjectFile.Kind.PACKAGE,
+            TextKey.of("jsc.project.package.description",
+                    "Wraps other projects into one package that the package manager installs, with its icon and "
+                            + "shortcuts."),
+            TextKey.of("jsc.project.kind.package", "Package")),
+    OPERATING_SYSTEM(TextKey.of("jsc.project.operating_system", "Operating System"), ProjectFile.Kind.SYSTEM,
+            TextKey.of("jsc.project.operating_system.description",
+                    "A system of your own: builds its system image and the files that install it."),
+            TextKey.of("jsc.project.kind.system", "System")),
     EMPTY_PROJECT(TextKey.of("jsc.project.empty_project", "Empty Project"), ProjectFile.Kind.EMPTY,
             TextKey.of("jsc.project.empty_project.description",
                     "A project with no files in it. For starting from nothing."),
@@ -60,6 +81,11 @@ public enum ProjectTemplate {
     /* What the list adds under a shape in the smaller language, which runs where the full one does not. */
     private static final TextKey RUNS_EVERYWHERE = TextKey.of("jsc.project.runs_everywhere",
             "%s Runs on every machine, the earliest included.");
+    private static final TextKey CONSOLE_APP_SIGMA = TextKey.of("jsc.project.console_app.description_sigma",
+            "A program that starts at its int main, runs at the terminal it was started from, prints as it goes, "
+                    + "and is gone when main returns.");
+    /* The types a script's starter stands on, in the smaller language and in the full one. */
+    private static final Set<String> SCRIPT_BASES = Set.of("Script", "IScript");
 
     ProjectTemplate(final TextKey title, final ProjectFile.Kind kind, final TextKey description,
                     final @Nullable TextKey kindWord) {
@@ -92,10 +118,14 @@ public enum ProjectTemplate {
             return this.template.title();
         }
 
-        /** What the list says under the title, which for the smaller language says where it runs. */
+        /**
+         * What the list says under the title, which for the smaller language says where it runs. A console program in
+         * Σ starts at int main, not at a Main, and says so.
+         */
         public Text description() {
-            return this.language.full() ? this.template.description()
-                    : RUNS_EVERYWHERE.with(this.template.description());
+            final Text own = this.template == CONSOLE_APP && this.language == LanguageLevel.SIGMA
+                    ? CONSOLE_APP_SIGMA.text() : this.template.description();
+            return this.language.full() ? own : RUNS_EVERYWHERE.with(own);
         }
 
         /** The words the filters match: the language, the platforms, and the kind. */
@@ -123,6 +153,10 @@ public enum ProjectTemplate {
 
         public String source(final String projectName) {
             return this.template.source(projectName, this.language);
+        }
+
+        public Map<String, String> moreFiles(final String projectName) {
+            return this.template.moreFiles(projectName, this.language);
         }
     }
 
@@ -168,6 +202,16 @@ public enum ProjectTemplate {
                 || this.kindWord != null && this.kindWord.english().equals(kindFilter);
     }
 
+    /** The shape a project of that kind was made from, the Empty Project for a kind no shape makes. */
+    public static ProjectTemplate of(final ProjectFile.Kind kind) {
+        for (final ProjectTemplate template : values()) {
+            if (template.kind == kind) {
+                return template;
+            }
+        }
+        return EMPTY_PROJECT;
+    }
+
     /** The kinds the filter steps through, in the order the templates are listed. */
     public static List<TextKey> kindWords() {
         final List<TextKey> out = new ArrayList<>();
@@ -181,10 +225,13 @@ public enum ProjectTemplate {
 
     /**
      * Whether a name can be a project's name. The starter source uses it as a namespace, a class name and the text
-     * of a string literal, so it has to be an identifier: letters, digits and underscores, not starting with a digit.
+     * of a string literal, so it has to be an identifier: letters, digits and underscores, not starting with a digit,
+     * and no reserved word, which a source would not take as a name. Nor the name of the type a script's starter
+     * stands on: its class would stand on itself, which no build takes.
      */
     public static boolean isValidProjectName(final String name) {
-        if (name == null || name.isEmpty() || !isIdentifierStart(name.charAt(0))) {
+        if (name == null || name.isEmpty() || !isIdentifierStart(name.charAt(0)) || TokenKind.keyword(name) != null
+                || SCRIPT_BASES.contains(name)) {
             return false;
         }
         for (int i = 1; i < name.length(); i++) {
@@ -202,7 +249,10 @@ public enum ProjectTemplate {
 
     /** The name of the first source a project of this template starts with, or empty for none. */
     public String firstSource(final String projectName, final LanguageLevel language) {
-        return this == EMPTY_PROJECT ? "" : projectName + "." + language.sourceExtension();
+        if (this.inParts(language)) {
+            return SystemPartsTemplate.FIRST;
+        }
+        return this == EMPTY_PROJECT || this == PACKAGE ? "" : projectName + "." + language.sourceExtension();
     }
 
     /**
@@ -211,10 +261,18 @@ public enum ProjectTemplate {
      */
     public ProjectFile project(final String projectName, final LanguageLevel language) {
         final String first = firstSource(projectName, language);
-        return new ProjectFile(projectName, this.kind, language.id(),
-                first.isEmpty() ? List.of() : List.of(first), List.of(),
-                this.kind == ProjectFile.Kind.LIBRARY || this.kind == ProjectFile.Kind.EMPTY
-                        ? "" : ProjectFile.defaultEntry(projectName),
+        final List<String> sources = new ArrayList<>();
+        if (!first.isEmpty()) {
+            sources.add(first);
+        }
+        // A system written in Σ lists every source of its parts.
+        for (final String path : this.moreFiles(projectName, language).keySet()) {
+            if (LanguageLevel.ofSource(path) != null) {
+                sources.add(path);
+            }
+        }
+        return new ProjectFile(projectName, this.kind, language.id(), sources, List.of(),
+                this.kind.buildsAProgram() ? ProjectFile.defaultEntry(projectName) : "",
                 Isas.oldestFor(language).id());
     }
 
@@ -223,7 +281,28 @@ public enum ProjectTemplate {
      * the project so the type is not a name the language has taken.
      */
     public String source(final String projectName, final LanguageLevel language) {
+        if (this.inParts(language)) {
+            return SystemPartsTemplate.files(projectName).get(SystemPartsTemplate.FIRST);
+        }
         return language.full() ? sharpSource(projectName) : sigmaSource(projectName);
+    }
+
+    /**
+     * The files a new project starts with beside its first source, by their paths inside its folder: a system
+     * written in Σ is built of parts, each in a folder of its own (computers/docs/design/player-systems.md).
+     */
+    public Map<String, String> moreFiles(final String projectName, final LanguageLevel language) {
+        if (!this.inParts(language)) {
+            return Map.of();
+        }
+        final Map<String, String> files = new LinkedHashMap<>(SystemPartsTemplate.files(projectName));
+        files.remove(SystemPartsTemplate.FIRST);
+        return files;
+    }
+
+    /* Whether a project of this template is a system built of parts: one written in Σ. */
+    private boolean inParts(final LanguageLevel language) {
+        return this == OPERATING_SYSTEM && language == LanguageLevel.SIGMA;
     }
 
     private String sharpSource(final String projectName) {
@@ -239,6 +318,68 @@ public enum ProjectTemplate {
                         }
                     }
                     """.formatted(projectName, projectName, projectName);
+            case DESKTOP_APP -> """
+                    using System.UI.*;
+
+                    namespace %s;
+
+                    class %s {
+                        static void Main() {
+                            Window window = new Window("%s", 200, 120);
+                            Column column = new Column();
+                            column.Add(new Label("Hello from %s"));
+                            window.Content = column;
+                            window.Show();
+                        }
+                    }
+                    """.formatted(projectName, projectName, projectName, projectName);
+            case SERVICE -> """
+                    using System.*;
+                    using System.IO.*;
+
+                    namespace %s;
+
+                    class %s : IScript {
+                        public void OnInit() {
+                            Console.PrintLine("%s is running");
+                        }
+
+                        public void OnTick() {
+                        }
+
+                        public void OnDestroy() {
+                        }
+                    }
+                    """.formatted(projectName, projectName, projectName);
+            case OPERATING_SYSTEM -> """
+                    using System.OS.*;
+
+                    namespace %s;
+
+                    class %s : ISystem {
+                        public string Name => "%s";
+                        public string Version => "1.0";
+                        public string Author => "";
+                        public Era Era => Era.Standard;
+                        public Isa Isa => Isa.X86_64;
+                        public int MemoryMb => 64;
+                        public Kernel Kernel => Kernel.Of("linux");
+
+                        public void OnBoot() {
+                            Boot.Line("Starting %s...");
+                            Boot.Done();
+                        }
+
+                        public void OnTick() {
+                        }
+
+                        public void OnInput(InputEvent e) {
+                        }
+
+                        public void OnShutdown() {
+                        }
+                    }
+                    """.formatted(projectName, projectName, projectName, projectName);
             case SCRIPT -> """
                     using System.*;
                     using System.IO.*;
@@ -266,53 +407,61 @@ public enum ProjectTemplate {
                         }
                     }
                     """.formatted(projectName, projectName);
-            case EMPTY_PROJECT -> "";
+            case EMPTY_PROJECT, PACKAGE -> "";
         };
     }
 
     /*
-     * The same shapes in the smaller language. Its whole library is one namespace, and a program that stays up
-     * stands on a class there rather than answering an interface, since the language has none; it fills in only
-     * the calls it uses and says override on each. It prints the way the languages of those machines printed,
-     * with printf and a line break written into the format.
+     * The same shapes in the smaller language, written as C (computers/docs/SIGMA.md): functions at the top of the
+     * file, the library brought in with use, and a program that stays up writing on_init and on_tick, which the
+     * machine calls. It prints the way the languages of those machines printed, with printf and a line break written
+     * into the format.
      */
     private String sigmaSource(final String projectName) {
         return switch (this) {
-            case CONSOLE_APP -> """
-                    using Standard.*;
+            case CONSOLE_APP, DESKTOP_APP -> """
+                    use standard;
 
-                    namespace %s;
-
-                    class %s {
-                        static void Main() {
-                            printf("Hello from %s\\n");
-                        }
+                    int main(void) {
+                        printf("Hello from %s\\n");
+                        return 0;
                     }
-                    """.formatted(projectName, projectName, projectName);
+                    """.formatted(projectName);
             case SCRIPT -> """
-                    using Standard.*;
+                    use standard;
 
-                    namespace %s;
-
-                    class %s : Script {
-                        public override void OnInit() {
-                            printf("%s is up\\n");
-                        }
-
-                        public override void OnTick() {
-                        }
+                    void on_init(void) {
+                        printf("%s is up\\n");
                     }
-                    """.formatted(projectName, projectName, projectName);
+
+                    void on_tick(void) {
+                    }
+                    """.formatted(projectName);
+            case SERVICE -> """
+                    use standard;
+
+                    void on_init(void) {
+                        printf("%s is running\\n");
+                    }
+
+                    void on_tick(void) {
+                    }
+                    """.formatted(projectName);
+            case OPERATING_SYSTEM -> """
+                    use standard;
+
+                    int main(void) {
+                        Boot.Line("Starting %s...");
+                        Boot.Done();
+                        return 0;
+                    }
+                    """.formatted(projectName);
             case CLASS_LIBRARY -> """
-                    namespace %s;
-
-                    public class %s {
-                        public static int Answer() {
-                            return 42;
-                        }
+                    int answer(void) {
+                        return 42;
                     }
-                    """.formatted(projectName, projectName);
-            case EMPTY_PROJECT -> "";
+                    """;
+            case EMPTY_PROJECT, PACKAGE -> "";
         };
     }
 }

@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.api.client;
 
+import dev.jstech.core.jstechseries.tier.Era;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -20,7 +21,6 @@ import org.jetbrains.annotations.ApiStatus;
  * player sees and types is the space's. What the network holds and does, the space asks the machine for through its
  * own payloads, as any screen of its own mod does.
  */
-@ApiStatus.Experimental
 public interface IOperatingSpace {
 
     /** The machine's menu, holding the player's inventory as real slots, for the screen to be built on. */
@@ -35,6 +35,7 @@ public interface IOperatingSpace {
     /** Which space the machine runs. */
     ResourceLocation spaceId();
 
-    /** The era of the machine's hardware by its name, {@code vintage}, {@code legacy} and so on, for the look. */
-    String era();
+    /** The era of the machine's hardware, for the look; any mod's era, the series' own among them. */
+    @ApiStatus.Experimental
+    Era era();
 }

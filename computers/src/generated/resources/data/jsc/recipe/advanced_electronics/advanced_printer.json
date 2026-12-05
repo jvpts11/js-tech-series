@@ -1,0 +1,38 @@
+{
+  "type": "jsc:advanced_electronics",
+  "inputs": [
+    {
+      "count": 3,
+      "item": "jscore:polycarbonate_sheet"
+    },
+    {
+      "count": 2,
+      "item": "jscore:electric_motor"
+    },
+    {
+      "type": "neoforge:components",
+      "components": {
+        "jsc:chip_class": {
+          "SaveVersion": 1,
+          "Value": 1
+        }
+      },
+      "count": 1,
+      "items": "jsc:controller_chip_advanced"
+    },
+    {
+      "count": 1,
+      "item": "jscore:led"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_advanced"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:advanced_printer"
+    }
+  ]
+}

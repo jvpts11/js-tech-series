@@ -5,20 +5,12 @@ behaving, instead of the usual "items and fluids", where "fluid" ends up meaning
 
 ## What exists today
 
-Everything moves through NeoForge's standard capabilities, so it works with the machines and pipes of any mod
-([Energy and resources](../ENERGY_AND_RESOURCES.md)):
+Everything this page designs is built, as of November 2026: each state its own, with its storage, its line and its
+bridges, pressure that bursts, the containment of exotic matter with the Antimatter Trap, and, since Carbon, J's
+Computers' storage keeping every state. How a mod uses it, with code: [Energy and
+resources](../ENERGY_AND_RESOURCES.md).
 
-- **Items**, in inventories, with faces a machine's owner sets (in, out, both, closed) named from the block's own front,
-  and filters by item, id or tag with amounts.
-- **Fluids**, as NeoForge fluids, in tanks and in pipes of the cable block. A pipe stands a range of temperatures and
-  takes some **marks**: `jscore:gases` (a gas needs a pipe that holds pressure) and `jscore:corrosive`; they are data
-  tags, so a data pack can mark any mod's fluids. A run carries only what every pipe of it takes. Amounts are in mB: a
-  block is one cubic metre, a thousand mB.
-- **Chemicals** that are neither items nor fluids (Mekanism's gases, for example) move through **bridges**, as an id and
-  an amount, with no mod named in the Core; without a bridge there are none, and nothing breaks.
-- Moving between two stores is all or nothing.
-
-## To build
+## The design
 
 ### Each state its own
 
@@ -36,9 +28,33 @@ Everything moves through NeoForge's standard capabilities, so it works with the 
 - **Lines of different states never join**: each has its own line of the cable block
   ([Cables and lines](cables-and-lines.md)).
 - **Bridges** bring in other mods' gases (fluids tagged as gases, Mekanism's gases), so none is left out. Liquids need
-  no bridge, being NeoForge fluids already.
+  no bridge, being NeoForge fluids already. Mekanism keeps four kinds of chemical in one registry: its gases are gases
+  (rendered as a gas or not), its slurries are slurries, and its infusions and pigments are no state of matter of
+  their own, so no line of the Core carries them; Mekanism's own tubes still do.
 - **Changing state** is a mod's recipe (a liquefier, a boiler, a plasma torch); the Core knows the states and how each
   is kept, not how to go from one to another.
+
+### Pressure that bursts
+
+What is held under pressure, a gas or a supercritical fluid, can be held past what its vessel stands, and then the
+vessel bursts, as a real one does.
+
+- **A tank may say what it stands**: a pressure above the one it is filled to. Nothing fills it past its own pressure
+  by itself; something stronger than it can (a compressor, a hotter gas), and once it holds more than it stands it
+  bursts: its block is gone, what it held is let out, and a blast goes off with **the energy the gas held** above the
+  air around it, Brode's measure, through the Core's explosions ([Explosions and fire](explosions-and-fire.md)).
+- **A relief valve** opens past its setting, between the tank's own pressure and the one it bursts at, and lets a
+  little out each tick until the tank is back at its setting. A valve too small for what is forced in does not save
+  the tank.
+- **A pipe may say the pressure it holds.** A store holding a gas at more is carried none of, and the gas reaches the
+  pipe as something it is not made for, as a fluid too hot does: by the pipe's own rule it holds, or it bursts with the
+  force of the gas a block of it held.
+- A tank or a pipe that says nothing never bursts; each mod's design says which of its own do, and at what.
+- **Valves on a line are the Core's**, for any mod's pipes: a block between two runs of a liquid or a gas line that
+  lets through one way only, always (a check valve), by hand or by a redstone signal; one may let a single fluid
+  through alone, and every one counts its flow for a comparator, as a flow meter. A **relief valve block** stands
+  against a vessel and lets its excess out above its setting, into a discharge tank or the air, so a heated vessel
+  that has one never bursts.
 
 ### Containment of exotic matter
 

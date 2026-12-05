@@ -7,6 +7,9 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.UiComponent;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -101,6 +104,15 @@ public interface IDesktopApp {
     }
 
     /**
+     * The icon the title bar wears for where the program stands now, before the program's own: an explorer showing
+     * This PC wears This PC's, as File Explorer does. Null, the default, leaves the program's icon.
+     */
+    @Nullable
+    default ResourceLocation placeIconId() {
+        return null;
+    }
+
+    /**
      * Asks the app to open a file, which is what happens when one is double-clicked or picked with
      * "Open with". An app that opens no files ignores it, which is why it does nothing by default.
      *
@@ -174,6 +186,26 @@ public interface IDesktopApp {
         return false;
     }
 
+    /**
+     * Whether the program takes typing now: a field with its caret, a document, a prompt. On a touch monitor a touch
+     * that leaves such a program in front brings up the typing line, and the system's touch keyboard where it has one.
+     */
+    default boolean takesTyping() {
+        return false;
+    }
+
+    /**
+     * Whether something in {@code root}, at any depth, has the keyboard and takes every key as typing: what a program
+     * built of components answers {@link #takesTyping()} with.
+     */
+    static boolean typingIn(final Panel root) {
+        final UiComponent focused = root.focusedChild();
+        if (focused instanceof Panel inner) {
+            return typingIn(inner);
+        }
+        return focused != null && focused.takesTyping();
+    }
+
     /** Handles a key being let go while this app's window is focused; returns true if consumed. */
     default boolean keyReleased(int key, int scanCode, int modifiers) {
         return false;
@@ -207,8 +239,24 @@ public interface IDesktopApp {
                              int mouseX, int mouseY) {
     }
 
+    /**
+     * Draws what the program has open over its window, a menu or a list dropped down, in a late pass with no clip:
+     * a menu opened near the window's edge runs past it, as one does on a desktop, instead of being cut at the frame.
+     * Called for the window in front, in the same absolute pixels {@link #renderContent} drew in.
+     */
+    default void renderPopups(GuiGraphics graphics, Font font, int mouseX, int mouseY, float partialTick) {
+    }
+
     /** Handles a mouse-wheel scroll over this app's window ({@code delta} &gt; 0 is up); true if consumed. */
     default boolean mouseScrolled(double delta) {
+        return false;
+    }
+
+    /**
+     * Whether the program asked, with a Close button of its own, for its window to close: asked after every click on
+     * it, and the window then closes as the title bar's close button closes it.
+     */
+    default boolean wantsToClose() {
         return false;
     }
 
@@ -227,5 +275,15 @@ public interface IDesktopApp {
      */
     default void renderTooltip(GuiGraphics graphics, Font font, int x, int y, int width, int height,
                                int mouseX, int mouseY) {
+    }
+
+    /**
+     * What the program shows a stored thing for under the cursor, at the same pixels {@link #renderTooltip} gets: what
+     * a recipe viewer looks up when asked over the desktop. Null over anything else; the real inventory slots are the
+     * screen's own, which the viewer reads itself.
+     */
+    @Nullable
+    default StorageKey keyAt(int mouseX, int mouseY) {
+        return null;
     }
 }

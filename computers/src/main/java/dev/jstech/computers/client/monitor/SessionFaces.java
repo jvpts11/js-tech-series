@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.client.monitor;
 
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.AbstractComputerScreen;
 import dev.jstech.computers.client.BootMenuScreen;
 import dev.jstech.computers.client.BootSequenceScreen;
@@ -37,11 +36,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -50,25 +47,35 @@ import org.jetbrains.annotations.Nullable;
  * session opens for a player at it, built from the same opening, moved on tick by tick as an open one is, and drawn
  * onto the face. So the face and the open screen are one picture, not a picture and its summary.
  */
-@EventBusSubscriber(modid = JsComputers.MODID, value = Dist.CLIENT)
 public final class SessionFaces {
 
-    /**
-     * The faces drawn by screens at once, the least recently seen let go past that: as many as a room of screens shows,
-     * since a face let go while still in sight was built anew at every picture.
+    /*
+     * A face goes once it has not been drawn for this many ticks: out of sight, not merely waiting its turn, since a
+     * face let go while still in sight would be built anew at every picture, its moving parts back at their start.
      */
-    private static final int KEPT = 48;
+    private static final int UNSEEN_TICKS = 100;
+    /* The faces drawn by screens at once, past which the first built go: far past what a room of screens shows. */
+    private static final int MOST_KEPT = 512;
     /* What a monitor's glass keeps clear round itself, which a screen drawing a face is laid out with. */
     private static final int AROUND_X = MonitorGlass.BESIDE;
     private static final int AROUND_Y = MonitorGlass.ABOVE_AND_BELOW;
-    private static final Map<BlockPos, Shown> SHOWN = new LinkedHashMap<>(16, 0.75F, true) {
+    private static final Map<BlockPos, Shown> SHOWN = new LinkedHashMap<>() {
         @Override
         protected boolean removeEldestEntry(final Map.Entry<BlockPos, Shown> eldest) {
-            return size() > KEPT;
+            return size() > MOST_KEPT;
         }
     };
 
+    /* The game's ticks counted while it runs, which the faces' last drawing is told by. */
+    private static long ticks;
+
     private SessionFaces() {
+    }
+
+    /** Hands the game's bus what this answers, once, from the mod's client constructor. */
+    public static void listen() {
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, SessionFaces::onClientTick);
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, SessionFaces::onLeave);
     }
 
     /** Draws the face of the monitor at {@code monitor}, whose machine is in the session {@code picture} says. */
@@ -83,6 +90,7 @@ public final class SessionFaces {
             shown = new Shown(picture, screen);
             SHOWN.put(monitor.immutable(), shown);
         }
+        shown.paintedAt = ticks;
         // The screen lays itself out round the glass, as on a game window; the glass falls on the picture.
         if (g instanceof LiveGraphics live) {
             live.shift(-AROUND_X / 2, -AROUND_Y / 2);
@@ -102,17 +110,17 @@ public final class SessionFaces {
         return shown == null ? null : shown.screen();
     }
 
-    @SubscribeEvent
     public static void onClientTick(final ClientTickEvent.Post event) {
         if (SHOWN.isEmpty() || Minecraft.getInstance().isPaused()) {
             return;
         }
+        ticks++;
+        SHOWN.values().removeIf(shown -> ticks - shown.paintedAt > UNSEEN_TICKS);
         for (final Shown shown : SHOWN.values()) {
             shown.screen().tickFace();
         }
     }
 
-    @SubscribeEvent
     public static void onLeave(final ClientPlayerNetworkEvent.LoggingOut event) {
         SHOWN.clear();
     }
@@ -130,7 +138,7 @@ public final class SessionFaces {
         return switch (picture.opening()) {
             case OpenPostPayload post -> {
                 BootSequenceScreen.faceWith(FirmwareKind.byId(post.firmwareKind()), post.name(), left, post.halted(),
-                        GameText.resolve(post.complaint()), picture.state());
+                        GameText.resolve(post.complaint()), post.quince(), picture.state());
                 yield AbstractComputerScreen.face(() -> new BootSequenceScreen(
                         menu(inventory, monitor, post.host(), picture, MonitorSessionMenu.Phase.POST), inventory,
                         Component.empty()), AROUND_X, AROUND_Y);
@@ -143,7 +151,7 @@ public final class SessionFaces {
             }
             case OpenSystemBootPayload boot -> {
                 SystemBootScreen.faceWith(boot.sequence(), left, boot.totalTicks(), boot.endsDark(), boot.splash(),
-                        boot.who());
+                        boot.who(), boot.check());
                 yield AbstractComputerScreen.face(() -> new SystemBootScreen(
                         menu(inventory, monitor, boot.hostPos(), picture, MonitorSessionMenu.Phase.SYSTEM_BOOT),
                         inventory, Component.empty()), AROUND_X, AROUND_Y);
@@ -192,7 +200,24 @@ public final class SessionFaces {
         return new MonitorSessionMenu(0, inventory, monitor, host, picture.era(), phase);
     }
 
-    /** One face drawn by a screen: the session it was built for, and the screen. */
-    private record Shown(IMonitorPicture.Session picture, AbstractComputerScreen<?> screen) {
+    /** One face drawn by a screen: the session it was built for, the screen, and the tick it was last drawn at. */
+    private static final class Shown {
+
+        private final IMonitorPicture.Session picture;
+        private final AbstractComputerScreen<?> screen;
+        private long paintedAt;
+
+        Shown(final IMonitorPicture.Session picture, final AbstractComputerScreen<?> screen) {
+            this.picture = picture;
+            this.screen = screen;
+        }
+
+        IMonitorPicture.Session picture() {
+            return picture;
+        }
+
+        AbstractComputerScreen<?> screen() {
+            return screen;
+        }
     }
 }

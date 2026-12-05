@@ -77,10 +77,12 @@ public final class ByNameProgram {
         if (!computer.hasFiles() || !computer.canRunPrograms()) {
             return null;
         }
+        // A program built to an .exe answers to its name on MC-DOS and the Frames, to its bare name on every Unix, and
+        // to its name with .app on Quince, as each system ran what it had built.
         final String path = switch (computer.platform()) {
-            case MC_DOS -> dosCandidate(word, computer);
-            case UNIX -> posixCandidate(word, computer);
-            default -> null;
+            case MC_DOS, MC_NET, FRAMES -> dosCandidate(word, computer);
+            case UNIX, LINUX, FREEBSD, OPENBSD -> posixCandidate(word, computer);
+            case QUINCE -> posixCandidate(word, computer);
         };
         if (path == null) {
             return null;
@@ -127,22 +129,25 @@ public final class ByNameProgram {
      */
     @Nullable
     private static String dosCandidate(final String word, final ICliComputer computer) {
-        final String named = withExtension(word);
-        if (computer.readFile(named).ok()) {
-            return named;
-        }
-        final String here = caseMatch(named, computer.fileNames());
-        if (here != null) {
-            return here;
-        }
-        for (final String dir : pathDirectories(computer)) {
-            final String candidate = dir + "\\" + named;
-            if (computer.readFile(candidate).ok()) {
-                return candidate;
+        // A built program is an .exe; a listing kept as itself still answers to its name too.
+        for (final String named : List.of(withExtension(word, MachineListing.EXECUTABLE),
+                withExtension(word, MachineListing.EXTENSION))) {
+            if (computer.readFile(named).ok()) {
+                return named;
             }
-            final String there = caseMatch(named, fileNamesIn(computer, dir));
-            if (there != null) {
-                return dir + "\\" + there;
+            final String here = caseMatch(named, computer.fileNames());
+            if (here != null) {
+                return here;
+            }
+            for (final String dir : pathDirectories(computer)) {
+                final String candidate = dir + "\\" + named;
+                if (computer.readFile(candidate).ok()) {
+                    return candidate;
+                }
+                final String there = caseMatch(named, fileNamesIn(computer, dir));
+                if (there != null) {
+                    return dir + "\\" + there;
+                }
             }
         }
         return null;
@@ -200,22 +205,38 @@ public final class ByNameProgram {
      */
     @Nullable
     private static String posixCandidate(final String word, final ICliComputer computer) {
-        final String named = withExtension(word);
-        if (named.indexOf('/') >= 0) {
-            return computer.readFile(named).ok() ? named : null;
-        }
-        for (final String dir : pathDirectories(computer)) {
-            final String candidate = dir + "/" + named;
-            if (computer.readFile(candidate).ok()) {
-                return candidate;
+        // A built program is the bare name on a Unix and the name with .app on Quince; a listing answers as before.
+        final List<String> names = computer.platform() == Platform.QUINCE
+                ? List.of(withExtension(word, MachineListing.APPLICATION),
+                        withExtension(word, MachineListing.EXTENSION))
+                : List.of(word, withExtension(word, MachineListing.EXTENSION));
+        for (final String named : names) {
+            if (named.indexOf('/') >= 0) {
+                if (runnable(computer, named)) {
+                    return named;
+                }
+                continue;
+            }
+            for (final String dir : pathDirectories(computer)) {
+                final String candidate = dir + "/" + named;
+                if (runnable(computer, candidate)) {
+                    return candidate;
+                }
             }
         }
         return null;
     }
 
+    /* Whether the file is there and is something the machine runs: a listing, under its own name or a built one. */
+    private static boolean runnable(final ICliComputer computer, final String path) {
+        final ICliComputer.FsResult read = computer.readFile(path);
+        return read.ok() && (path.toLowerCase(Locale.ROOT).endsWith("." + MachineListing.EXTENSION)
+                || MachineListing.isListing(read.message().english()));
+    }
+
     /** The name a word is looked for under: itself, when it already names the extension, or with it added. */
-    private static String withExtension(final String word) {
-        final String extension = "." + MachineListing.EXTENSION;
-        return word.toLowerCase(Locale.ROOT).endsWith(extension) ? word : word + extension;
+    private static String withExtension(final String word, final String extension) {
+        final String dotted = "." + extension;
+        return word.toLowerCase(Locale.ROOT).endsWith(dotted) ? word : word + dotted;
     }
 }

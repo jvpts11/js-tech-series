@@ -4,7 +4,7 @@
 
 .class Corpus.WidgetsCorpus
 
-.method static void Main() slots 40
+.method static void Main() slots 41
     ldstr   "Widgets"
     ldc.i4  320
     ldc.i4  200
@@ -177,6 +177,27 @@
     ldstr   "d"
     call    Table.AddRow(string, string, string, string) -> void
     ldloc   14
+    ldstr   "minecraft:iron_ingot"
+    ldstr   "Iron"
+    call    Table.AddItemRow(string, string) -> void
+    ldloc   14
+    ldstr   "minecraft:iron_ingot"
+    ldstr   "Iron"
+    ldstr   "64"
+    call    Table.AddItemRow(string, string, string) -> void
+    ldloc   14
+    ldstr   "minecraft:iron_ingot"
+    ldstr   "Iron"
+    ldstr   "64"
+    ldstr   "ok"
+    call    Table.AddItemRow(string, string, string, string) -> void
+    newobj  ToolBar()
+    stloc   16
+    ldloc   16
+    ldstr   "new"
+    ldstr   "New"
+    call    ToolBar.Add(string, string) -> void
+    ldloc   14
     ldc.i4  1
     stfld   Table.Selected
     ldloc   14
@@ -190,26 +211,26 @@
     ldc.i4  1
     ldc.i4  1
     call    Table.Cell(int, int) -> string
-    stloc   16
-    newobj  TreeView()
     stloc   17
-    ldloc   17
+    newobj  TreeView()
+    stloc   18
+    ldloc   18
     ldstr   "This PC"
     call    TreeView.Add(string) -> int
-    stloc   18
-    ldloc   17
-    ldstr   "C:"
-    ldloc   18
-    call    TreeView.Add(string, int) -> int
     stloc   19
-    ldloc   17
+    ldloc   18
+    ldstr   "C:"
     ldloc   19
-    call    TreeView.NodeText(int) -> string
+    call    TreeView.Add(string, int) -> int
     stloc   20
-    ldloc   17
-    ldloc   19
+    ldloc   18
+    ldloc   20
+    call    TreeView.NodeText(int) -> string
+    stloc   21
+    ldloc   18
+    ldloc   20
     stfld   TreeView.Selected
-    ldloc   17
+    ldloc   18
     dup
     ldfld   TreeView.OnSelect
     ldnull
@@ -217,12 +238,12 @@
     call    Delegate.Combine(Action, Action) -> Action
     stfld   TreeView.OnSelect
     newobj  MenuBar()
-    stloc   21
-    ldloc   21
+    stloc   22
+    ldloc   22
     ldstr   "File"
     ldstr   "Open"
     call    MenuBar.Add(string, string) -> void
-    ldloc   21
+    ldloc   22
     dup
     ldfld   MenuBar.OnPick
     ldnull
@@ -231,11 +252,11 @@
     stfld   MenuBar.OnPick
     ldloc   14
     newobj  ContextMenu(Widget)
-    stloc   22
-    ldloc   22
+    stloc   23
+    ldloc   23
     ldstr   "Rename"
     call    ContextMenu.Add(string) -> void
-    ldloc   22
+    ldloc   23
     dup
     ldfld   ContextMenu.OnPick
     ldnull
@@ -243,69 +264,69 @@
     call    Delegate.Combine(Action, Action) -> Action
     stfld   ContextMenu.OnPick
     newobj  StatusBar()
-    stloc   23
+    stloc   24
     ldstr   "Ready"
     newobj  StatusBar(string)
-    stloc   24
-    ldloc   24
+    stloc   25
+    ldloc   25
     ldstr   "Ready"
     stfld   StatusBar.Text
-    ldloc   24
+    ldloc   25
     ldstr   "12:30"
     call    StatusBar.Add(string) -> void
     newobj  Image()
-    stloc   25
+    stloc   26
     ldstr   "/photo.pix"
     newobj  Image(string)
-    stloc   26
-    ldloc   26
+    stloc   27
+    ldloc   27
     ldstr   "/photo.pix"
     stfld   Image.Path
     newobj  Chart()
-    stloc   27
+    stloc   28
     ldc.i4  0
     ldc.i4  100
     newobj  Chart(int, int)
-    stloc   28
-    ldloc   28
+    stloc   29
+    ldloc   29
     ldstr   "CPU"
     stfld   Chart.Text
-    ldloc   28
+    ldloc   29
     ldc.i4  0
     stfld   Chart.Least
-    ldloc   28
+    ldloc   29
     ldc.i4  100
     stfld   Chart.Most
-    ldloc   28
+    ldloc   29
     ldc.r8  61.0
     call    Chart.Add(double) -> void
     newobj  LogView()
-    stloc   29
-    ldloc   29
+    stloc   30
+    ldloc   30
     ldstr   "10:14 INFO started"
     call    LogView.Add(string) -> void
     newobj  OpenFileDialog()
-    stloc   30
+    stloc   31
     ldstr   "Open"
     newobj  OpenFileDialog(string)
-    stloc   31
-    ldloc   31
+    stloc   32
+    ldloc   32
     ldstr   "Open"
     stfld   OpenFileDialog.Title
-    ldloc   31
+    ldloc   32
     ldstr   "/"
     stfld   OpenFileDialog.Path
-    ldloc   31
+    ldloc   32
     ldstr   "*.txt"
     stfld   OpenFileDialog.Filter
-    ldloc   31
+    ldloc   32
     dup
     ldfld   OpenFileDialog.OnChoose
     ldnull
     ldfn    Corpus.WidgetsCorpus.Heard() -> void
     call    Delegate.Combine(Action, Action) -> Action
     stfld   OpenFileDialog.OnChoose
-    ldloc   31
+    ldloc   32
     dup
     ldfld   OpenFileDialog.OnCancel
     ldnull
@@ -313,30 +334,30 @@
     call    Delegate.Combine(Action, Action) -> Action
     stfld   OpenFileDialog.OnCancel
     newobj  SaveFileDialog()
-    stloc   32
+    stloc   33
     ldstr   "Save"
     newobj  SaveFileDialog(string)
-    stloc   33
-    ldloc   33
+    stloc   34
+    ldloc   34
     ldstr   "Save"
     stfld   SaveFileDialog.Title
-    ldloc   33
+    ldloc   34
     ldstr   "/"
     stfld   SaveFileDialog.Path
-    ldloc   33
+    ldloc   34
     ldstr   "*.txt"
     stfld   SaveFileDialog.Filter
-    ldloc   33
+    ldloc   34
     ldstr   "a.txt"
     stfld   SaveFileDialog.Name
-    ldloc   33
+    ldloc   34
     dup
     ldfld   SaveFileDialog.OnChoose
     ldnull
     ldfn    Corpus.WidgetsCorpus.Heard() -> void
     call    Delegate.Combine(Action, Action) -> Action
     stfld   SaveFileDialog.OnChoose
-    ldloc   33
+    ldloc   34
     dup
     ldfld   SaveFileDialog.OnCancel
     ldnull
@@ -344,21 +365,21 @@
     call    Delegate.Combine(Action, Action) -> Action
     stfld   SaveFileDialog.OnCancel
     newobj  ItemSlot()
-    stloc   34
+    stloc   35
     ldstr   "minecraft:diamond"
     newobj  ItemSlot(string)
-    stloc   35
+    stloc   36
     ldstr   "minecraft:diamond"
     ldc.i4  64
     newobj  ItemSlot(string, int)
-    stloc   36
-    ldloc   36
+    stloc   37
+    ldloc   37
     ldstr   "minecraft:diamond"
     stfld   ItemSlot.Item
-    ldloc   36
+    ldloc   37
     ldc.i4  64
     stfld   ItemSlot.Amount
-    ldloc   36
+    ldloc   37
     dup
     ldfld   ItemSlot.OnClick
     ldnull
@@ -366,14 +387,14 @@
     call    Delegate.Combine(Action, Action) -> Action
     stfld   ItemSlot.OnClick
     newobj  ItemPicker()
-    stloc   37
-    ldloc   37
+    stloc   38
+    ldloc   38
     ldstr   "minecraft:diamond"
     call    ItemPicker.Add(string) -> void
-    ldloc   37
+    ldloc   38
     ldc.i4  1
     stfld   ItemPicker.Selected
-    ldloc   37
+    ldloc   38
     dup
     ldfld   ItemPicker.OnSelect
     ldnull
@@ -381,40 +402,40 @@
     call    Delegate.Combine(Action, Action) -> Action
     stfld   ItemPicker.OnSelect
     newobj  OperationView()
-    stloc   38
-    ldloc   38
+    stloc   39
+    ldloc   39
     ldstr   "SELECT 64 diamond"
     stfld   OperationView.Text
-    ldloc   38
+    ldloc   39
     ldstr   "PROCESSING"
     stfld   OperationView.State
-    ldloc   38
+    ldloc   39
     ldc.i4  3
     conv.i8
     stfld   OperationView.Done
-    ldloc   38
+    ldloc   39
     ldc.i4  5
     conv.i8
     stfld   OperationView.Total
-    ldloc   38
+    ldloc   39
     ldstr   "Mainframe"
     stfld   OperationView.Computer
-    ldloc   38
+    ldloc   39
     ldstr   "op"
     call    Operations.Get(string) -> OperationInfo
     call    OperationView.Show(OperationInfo) -> void
     ldstr   "corpus:dial"
     newobj  GenericComponent(string)
-    stloc   39
-    ldloc   39
+    stloc   40
+    ldloc   40
     ldc.i4  5
     stfld   GenericComponent.Data
-    ldloc   39
+    ldloc   40
     ldnull
     ldfn    Corpus.WidgetsCorpus.Acted(ComponentAction) -> void
     call    GenericComponent.OnAction(Action<ComponentAction>) -> void
     ldloc   1
-    ldloc   21
+    ldloc   22
     call    Column.Add(Widget) -> void
     ldloc   1
     ldloc   12
@@ -439,19 +460,16 @@
     ldloc   14
     call    Column.Add(Widget) -> void
     ldloc   1
-    ldloc   17
+    ldloc   18
     call    Column.Add(Widget) -> void
     ldloc   1
-    ldloc   26
-    call    Column.Add(Widget) -> void
-    ldloc   1
-    ldloc   28
+    ldloc   27
     call    Column.Add(Widget) -> void
     ldloc   1
     ldloc   29
     call    Column.Add(Widget) -> void
     ldloc   1
-    ldloc   36
+    ldloc   30
     call    Column.Add(Widget) -> void
     ldloc   1
     ldloc   37
@@ -463,21 +481,24 @@
     ldloc   39
     call    Column.Add(Widget) -> void
     ldloc   1
-    ldloc   24
+    ldloc   40
+    call    Column.Add(Widget) -> void
+    ldloc   1
+    ldloc   25
     call    Column.Add(Widget) -> void
     ldloc   0
     ldloc   1
     stfld   Window.Content
     ldloc   0
     call    Window.Show() -> void
-    ldloc   31
+    ldloc   32
     ldloc   0
     call    OpenFileDialog.Show(Window) -> void
-    ldloc   33
+    ldloc   34
     ldloc   0
     call    SaveFileDialog.Show(Window) -> void
-    ldloc   16
-    ldloc   20
+    ldloc   17
+    ldloc   21
     call    string.Concat(string, string) -> string
     ldloc   8
     ldfld   RadioGroup.Count
@@ -491,37 +512,37 @@
     ldloc   14
     ldfld   Table.Count
     call    string.Concat(string, int) -> string
-    ldloc   17
+    ldloc   18
     ldfld   TreeView.Count
     call    string.Concat(string, int) -> string
-    ldloc   28
+    ldloc   29
     ldfld   Chart.Count
     call    string.Concat(string, int) -> string
-    ldloc   29
+    ldloc   30
     ldfld   LogView.Count
     call    string.Concat(string, int) -> string
-    ldloc   37
+    ldloc   38
     ldfld   ItemPicker.Count
     call    string.Concat(string, int) -> string
-    ldloc   37
+    ldloc   38
     ldfld   ItemPicker.Picked
     call    string.Concat(string, string) -> string
-    ldloc   21
+    ldloc   22
     ldfld   MenuBar.Picked
     call    string.Concat(string, string) -> string
-    ldloc   21
+    ldloc   22
     ldfld   MenuBar.PickedMenu
     call    string.Concat(string, string) -> string
-    ldloc   22
+    ldloc   23
     ldfld   ContextMenu.Picked
     call    string.Concat(string, string) -> string
-    ldloc   39
+    ldloc   40
     ldfld   GenericComponent.Kind
     call    string.Concat(string, string) -> string
-    ldloc   39
+    ldloc   40
     ldfld   GenericComponent.Data
     call    string.Concat(string, object) -> string
-    ldloc   38
+    ldloc   39
     ldfld   OperationView.Done
     call    string.Concat(string, long) -> string
     ldloc   4
@@ -533,22 +554,22 @@
     ldloc   10
     ldfld   GroupBox.Text
     call    string.Concat(string, string) -> string
-    ldloc   23
+    ldloc   24
     ldfld   StatusBar.Text
     call    string.Concat(string, string) -> string
-    ldloc   25
+    ldloc   26
     ldfld   Image.Path
     call    string.Concat(string, string) -> string
-    ldloc   27
+    ldloc   28
     ldfld   Chart.Count
     call    string.Concat(string, int) -> string
-    ldloc   30
+    ldloc   31
     ldfld   OpenFileDialog.Path
     call    string.Concat(string, string) -> string
-    ldloc   32
+    ldloc   33
     ldfld   SaveFileDialog.Name
     call    string.Concat(string, string) -> string
-    ldloc   34
+    ldloc   35
     ldfld   ItemSlot.Amount
     call    string.Concat(string, int) -> string
     call    Console.PrintLine(string) -> void
@@ -560,19 +581,19 @@
     call    TabView.Clear() -> void
     ldloc   14
     call    Table.Clear() -> void
-    ldloc   17
+    ldloc   18
     call    TreeView.Clear() -> void
-    ldloc   21
-    call    MenuBar.Clear() -> void
     ldloc   22
+    call    MenuBar.Clear() -> void
+    ldloc   23
     call    ContextMenu.Clear() -> void
-    ldloc   24
+    ldloc   25
     call    StatusBar.Clear() -> void
-    ldloc   28
-    call    Chart.Clear() -> void
     ldloc   29
+    call    Chart.Clear() -> void
+    ldloc   30
     call    LogView.Clear() -> void
-    ldloc   37
+    ldloc   38
     call    ItemPicker.Clear() -> void
     ret
 

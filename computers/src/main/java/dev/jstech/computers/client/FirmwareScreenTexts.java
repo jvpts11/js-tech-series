@@ -160,6 +160,18 @@ public final class FirmwareScreenTexts {
     static final TextKey LABEL_MONITORS = TextKey.of("jsc.firmware.screen.label_monitors", "Monitors");
     static final TextKey LABEL_HARDWARE_ERA = TextKey.of("jsc.firmware.screen.label_hardware_era", "Hardware Era");
     static final TextKey LABEL_BOOT_DISK = TextKey.of("jsc.firmware.screen.label_boot_disk", "Boot Disk");
+    static final TextKey LABEL_POWER_SUPPLY = TextKey.of("jsc.firmware.screen.label_power_supply", "Power Supply");
+    /** The processor's temperature, and the case fans that turn beside it. */
+    static final TextKey LABEL_CPU_TEMPERATURE = TextKey.of("jsc.firmware.screen.label_cpu_temperature",
+            "CPU Temperature");
+    static final TextKey CPU_TEMPERATURE = TextKey.of("jsc.firmware.screen.cpu_temperature", "%s °C");
+    static final TextKey CPU_TEMPERATURE_FANS = TextKey.of("jsc.firmware.screen.cpu_temperature_fans",
+            "%s °C, %s of %s case fans");
+    /** The power supply's wear; and the line each firmware reads the supply out in. */
+    static final TextKey PSU_WORN = TextKey.of("jsc.firmware.screen.psu_worn", "%s%% worn");
+    static final TextKey PSU_LINE = TextKey.of("jsc.firmware.screen.psu_line", "%s, %s");
+    static final TextKey PSU_LINE_DEGRADED = TextKey.of("jsc.firmware.screen.psu_line_degraded", "%s, %s: degraded");
+    static final TextKey PSU_LINE_NAMED = TextKey.of("jsc.firmware.screen.psu_line_named", "%s: %s");
     static final TextKey LABEL_INSTALL_TARGET =
             TextKey.of("jsc.firmware.screen.label_install_target", "Install Target");
     static final TextKey NO_DISK = TextKey.of("jsc.firmware.screen.no_disk", "no disk");
@@ -190,6 +202,8 @@ public final class FirmwareScreenTexts {
     // The key hints along the foot.
     static final TextKey FORMAT_ARMED = TextKey.of("jsc.firmware.screen.format_armed",
             "F again: FORMAT DISK (erases everything)   ESC: Exit");
+    static final TextKey RAID_ARMED = TextKey.of("jsc.firmware.screen.raid_armed",
+            "Enter again: CHANGE THE ARRAY (erases it)   ESC: Exit");
     static final TextKey SETUP_KEYS = TextKey.of("jsc.firmware.screen.setup_keys",
             "Enter: Boot   Tab: Page   F: Format   ESC: Exit");
 
@@ -202,6 +216,34 @@ public final class FirmwareScreenTexts {
             "The highlighted entry will be executed when you press Enter.");
     static final TextKey LOADER_COUNTDOWN = TextKey.of("jsc.firmware.screen.loader_countdown",
             "The highlighted entry will be executed automatically in %ss.");
+
+    // The network boot: the help beside its entry, the PXE agent's screen, and the UEFI's HTTP Boot list.
+    static final TextKey NET_HELP = TextKey.of("jsc.firmware.screen.net_help",
+            "Boot from the network: the firmware asks the Mainframe's Mirror for the systems it serves, and boots the"
+                    + " installer of the one you choose.");
+    static final TextKey PXE_AGENT = TextKey.of("jsc.firmware.screen.pxe_agent", "%s PXE Boot Agent v2.1");
+    static final TextKey PXE_CARD = TextKey.of("jsc.firmware.screen.pxe_card", "CLIENT MAC ADDR: %s");
+    static final TextKey PXE_ADDRESSES = TextKey.of("jsc.firmware.screen.pxe_addresses",
+            "CLIENT IP: %s  MASK: %s  DHCP IP: %s");
+    static final TextKey PXE_MIRROR = TextKey.of("jsc.firmware.screen.pxe_mirror", "Mirror: %s (%s)");
+    static final TextKey PXE_TITLE = TextKey.of("jsc.firmware.screen.pxe_title", "Network boot - the Mirror on %s");
+    static final TextKey NET_INSTALLER = TextKey.of("jsc.firmware.screen.net_installer", "%s installer");
+    static final TextKey PXE_COMMUNITY = TextKey.of("jsc.firmware.screen.pxe_community", "%s, community");
+    static final TextKey LOCAL_DISK = TextKey.of("jsc.firmware.screen.local_disk", "Boot from the local disk");
+    static final TextKey ONLY_RUNS = TextKey.of("jsc.firmware.screen.only_runs",
+            "Only what this computer can run is listed.");
+    static final TextKey PXE_ENTER = TextKey.of("jsc.firmware.screen.pxe_enter", "Enter: boot");
+    static final TextKey PXE_CHOOSE = TextKey.of("jsc.firmware.screen.pxe_choose", "Up/Down: choose");
+    static final TextKey PXE_BACK = TextKey.of("jsc.firmware.screen.pxe_back", "Esc: back to the firmware");
+    static final TextKey HTTP_TITLE = TextKey.of("jsc.firmware.screen.http_title", "HTTP Boot - the Mirror on %s");
+    static final TextKey HTTP_WHERE = TextKey.of("jsc.firmware.screen.http_where", "%s - %s");
+    static final TextKey HTTP_COMMUNITY = TextKey.of("jsc.firmware.screen.http_community", "%s - community");
+    static final TextKey HTTP_MORE = TextKey.of("jsc.firmware.screen.http_more", "%s more");
+    static final TextKey HTTP_SCROLL = TextKey.of("jsc.firmware.screen.http_scroll", "scroll");
+    static final TextKey HTTP_STARTED = TextKey.of("jsc.firmware.screen.http_started",
+            "Start HTTP Boot over IPv4 ... the list came from %s.");
+    static final TextKey HTTP_INSTALL = TextKey.of("jsc.firmware.screen.http_install", "INSTALL");
+    static final TextKey HTTP_BACK = TextKey.of("jsc.firmware.screen.http_back", "BACK");
 
     private FirmwareScreenTexts() {
     }

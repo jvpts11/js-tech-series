@@ -14,14 +14,14 @@ import dev.jstech.computers.block.RouterBlock;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackPartBlockEntity;
 import dev.jstech.computers.operation.payload.NodeLink;
+import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Cables;
 import dev.jstech.core.cable.Wire;
-import dev.jstech.core.network.ConnectivityIndex;
-import dev.jstech.core.network.DataLink;
-import dev.jstech.core.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.ConnectivityIndex;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.Collection;
@@ -85,7 +85,7 @@ final class NodeLinks {
         }
         if (best == null) {
             return optical ? new NodeLink("", true, true, 0, NodeLink.REASON_NONE, NodeLink.NO_PLACE,
-                    NodeLink.NO_PLACE) : NodeLink.NONE;
+                    NodeLink.NO_PLACE, null) : NodeLink.NONE;
         }
         return NodeLink.up(best, optical, index.runLength(bestCable),
                 best.straight() ? routerOf(bestCable) : NodeLink.NO_PLACE);
@@ -108,7 +108,7 @@ final class NodeLinks {
 
     /**
      * The machines joined to the network that lost their link, each once, by the block it stands at (a cabinet by its
-     * controller), with why: first those beyond a fibre that bends, then those beyond a run too long.
+     * origin), with why: first those beyond a fibre that bends, then those beyond a run too long.
      */
     Map<BlockPos, NodeLink> lost() {
         final Map<BlockPos, NodeLink> lost = new LinkedHashMap<>();
@@ -198,8 +198,9 @@ final class NodeLinks {
 
     private void addMachine(final BlockPos pos, final Set<BlockPos> machines) {
         final BlockEntity entity = Loaded.blockEntity(level, pos);
-        if (entity instanceof ServerRackPartBlockEntity part && part.controllerPos() != null) {
-            addMachine(part.controllerPos(), machines);
+        // A cabinet's other blocks stand for its origin, where the machine is.
+        if (entity instanceof BigBlockPartBlockEntity part && part.originPos() != null) {
+            addMachine(part.originPos(), machines);
         } else if (entity instanceof ServerRackBlockEntity rack && !network.equals(rack.networkUuid())) {
             machines.add(pos.immutable());
         } else if (entity instanceof AbstractComputerBlockEntity computer && !(entity instanceof MainframeBlockEntity)

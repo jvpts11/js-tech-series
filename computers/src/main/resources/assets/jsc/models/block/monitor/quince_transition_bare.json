@@ -1,0 +1,10 @@
+{
+  "parent": "jsc:block/monitor/body",
+  "textures": {
+    "particle": "jsc:block/monitor/quince_transition_side",
+    "front": "jsc:block/monitor/quince_transition_front",
+    "side": "jsc:block/monitor/quince_transition_side",
+    "top": "jsc:block/monitor/quince_transition_top",
+    "back": "jsc:block/monitor/quince_transition_back"
+  }
+}

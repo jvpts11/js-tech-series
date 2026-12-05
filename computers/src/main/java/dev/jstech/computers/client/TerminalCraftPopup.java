@@ -15,10 +15,9 @@ import dev.jstech.computers.operation.payload.CraftCatalogPayload;
 import dev.jstech.computers.operation.payload.CraftPlanPayload;
 import dev.jstech.computers.operation.payload.CraftPlanRequestPayload;
 import dev.jstech.computers.operation.payload.CraftSubmitPayload;
-import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.GuiGraphics;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -110,6 +109,10 @@ final class TerminalCraftPopup {
     void typed(final long value) {
         this.amount = Math.max(1, Math.min(MOST, value));
         this.planCountdown = PLAN_DELAY;
+        // Too many is shown as the most there may be, which is what is planned; an empty field is left to be typed.
+        if (value > MOST) {
+            this.qty.set(this.amount);
+        }
     }
 
     void render(final GuiGraphics g, final int mouseX, final int mouseY) {
@@ -130,9 +133,9 @@ final class TerminalCraftPopup {
         g.fill(px, py, px + POPUP_W, py + POPUP_H, JsTechTheme.panel());
         g.fill(px, py, px + POPUP_W, py + 1, JsTechTheme.accent());
 
-        screen.drawDataIcon(g, StorageKey.of(pattern.result()), -1L, px + 6, py + 5);
+        screen.drawDataIcon(g, pattern.result(), -1L, px + 6, py + 5);
         Draw.text(g, screen.tabFont(), GameText.resolve(TerminalTexts.CRAFT_TITLE.with(
-                        trim(pattern.result().getHoverName().getString(), 18))),
+                        trim(pattern.result().displayName().getString(), 18))),
                 px + 28, py + 8, JsTechTheme.text());
 
         /*
@@ -155,8 +158,8 @@ final class TerminalCraftPopup {
         } else {
             for (int i = 0; i < Math.min(PLAN_ROWS, plan.rows().size()); i++) {
                 final var row = plan.rows().get(i);
-                screen.drawDataIcon(g, StorageKey.of(row.item()), -1L, px + 6, rowY - 2);
-                Draw.text(g, screen.tabFont(), trim(row.item().getHoverName().getString(), 14),
+                screen.drawDataIcon(g, row.key(), -1L, px + 6, rowY - 2);
+                Draw.text(g, screen.tabFont(), trim(row.name().getString(), 14),
                         px + 26, rowY + 2, JsTechTheme.text());
                 final String counts = ComputerTerminalScreen.fmt(row.have()) + " / "
                         + ComputerTerminalScreen.fmt(row.need());

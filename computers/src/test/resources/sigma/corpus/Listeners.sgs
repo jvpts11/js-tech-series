@@ -1,0 +1,27 @@
+using System.*;
+using System.IO.*;
+using System.Network.*;
+using System.Operations.*;
+namespace Corpus;
+class ListenersCorpus {
+    static void Main() {
+        Operations.OnSettled(Settled);
+        AskResult crafted = Operations.Craft("minecraft:iron_block", 2);
+        if (crafted.Ok && crafted.Id != "") {
+            Operations.OnSettled(crafted.Id, Settled);
+        }
+        Network.OnEvent(Logged);
+        AskResult some = Network.SendTo("MainNetwork", "minecraft:iron_ingot", 64);
+        AskResult all = Network.SendAllTo("MainNetwork");
+        Console.PrintLine("" + some.Ok + some.Message + all.Ok + all.Message);
+    }
+
+    static void Settled(OperationInfo operation) {
+        Console.PrintLine(operation.Id + operation.Status + operation.Moved);
+        Console.PrintLine(operation.By + operation.Cause + operation.Waited + operation.Ran + operation.Settled);
+    }
+
+    static void Logged(NetworkEvent entry) {
+        Console.PrintLine(entry.Level + entry.Machine + entry.Text + entry.Tick);
+    }
+}

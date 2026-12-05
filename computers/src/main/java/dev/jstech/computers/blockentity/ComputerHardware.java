@@ -8,18 +8,21 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.hardware.CaseBays;
+import dev.jstech.computers.hardware.CaseCooling;
+import dev.jstech.computers.hardware.CaseFanSpec;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.CoolerSpec;
+import dev.jstech.computers.hardware.CoolingFit;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
+import dev.jstech.computers.hardware.MotherboardSpec;
+import dev.jstech.computers.hardware.PsuConditions;
+import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.hardware.RamSpec;
-import dev.jstech.computers.item.CpuItem;
-import dev.jstech.computers.item.DiskItem;
-import dev.jstech.computers.item.IExpansionCardItem;
-import dev.jstech.computers.item.MotherboardItem;
-import dev.jstech.computers.item.PsuItem;
-import dev.jstech.computers.item.RamItem;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.computers.os.BoardFirmware;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.core.jstechseries.tier.Era;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +32,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The parts installed in one computer: the slots they sit in, and what they add up to.
@@ -44,6 +48,8 @@ final class ComputerHardware {
     private final ItemStackHandler handler;
     @Nullable
     private ComputerBuild cached;
+    /* What its cooling comes to, worked out with the build and kept as long. */
+    private CoolingFit cooling = CoolingFit.NONE;
     /*
      * Whether those parts make a computer that can be switched on, settled when the build is and not on every
      * ask. The question is asked of every machine on every tick, through isRunning, and answering it walks the
@@ -104,16 +110,49 @@ final class ComputerHardware {
     ComputerBuild current() {
         if (this.dirty) {
             this.cached = compute();
-            this.powered = this.cached != null && this.cached.isPowered();
+            this.powered = this.cached != null && this.cached.isPowered() && !PsuConditions.failed(psu());
+            this.cooling = computeCooling();
             this.dirty = false;
         }
         return this.cached;
     }
 
-    /** Whether the installed parts make a computer that can be switched on. */
+    /** What its cooling comes to as the parts stand: the case's, its coolers' and its fans' watts. */
+    CoolingFit cooling() {
+        current();
+        return this.cooling;
+    }
+
+    /** The cooler over processor {@code index}, or null for none. */
+    @Nullable
+    CoolerSpec cooler(final int index) {
+        return index < this.layout.coolerCount()
+                ? HardwareRegistry.cooler(this.handler.getStackInSlot(this.layout.coolerStart() + index)) : null;
+    }
+
+    /** The fan seats the water coolers' radiators take, of the case {@code cooling}. */
+    Set<Integer> radiatorSeats(final CaseCooling cooling) {
+        final List<CoolerSpec> coolers = new ArrayList<>(this.layout.coolerCount());
+        for (int i = 0; i < this.layout.coolerCount(); i++) {
+            coolers.add(cooler(i));
+        }
+        return cooling.radiatorSeats(coolers);
+    }
+
+    /** Whether the installed parts make a computer that can be switched on: a failed power supply makes none. */
     boolean valid() {
         current();
         return this.powered;
+    }
+
+    /** Whether the board in its slot came out of the chain blank: switched on, the machine turns its fans only. */
+    boolean firmwareMissing() {
+        return BoardFirmware.blank(this.handler.getStackInSlot(this.layout.motherboardSlot()));
+    }
+
+    /** The power supply in its slot, the stack itself, which carries the supply's wear; empty for none. */
+    ItemStack psu() {
+        return this.handler.getStackInSlot(this.layout.psuSlot());
     }
 
     void save(final CompoundTag tag, final HolderLookup.Provider registries, final String key) {
@@ -137,7 +176,7 @@ final class ComputerHardware {
     }
 
     /** How many of the layout's 5.25-inch bays the case really has, by the era of the case. */
-    int caseBays(final HardwareEra caseEra) {
+    int caseBays(final Era caseEra) {
         return Math.min(this.layout.bayCount(), CaseBays.of(caseEra));
     }
 
@@ -156,23 +195,24 @@ final class ComputerHardware {
      */
 
     int boardCpuSlots() {
-        final MotherboardItem board = board();
-        return board == null ? 0 : Math.min(this.layout.cpuCount(), board.spec().cpuSlots());
+        final MotherboardSpec board = board();
+        return board == null ? 0 : Math.min(this.layout.cpuCount(), board.cpuSlots());
     }
 
+    /* The memory a workstation's case uses goes by the processors its board carries: a second row for a second. */
     int boardRamSlots() {
-        final MotherboardItem board = board();
-        return board == null ? 0 : Math.min(this.layout.ramCount(), board.spec().ramSlots());
+        final MotherboardSpec board = board();
+        return board == null ? 0 : Math.min(this.layout.ramFor(boardCpuSlots()), board.ramSlots());
     }
 
     int boardPcieSlots() {
-        final MotherboardItem board = board();
-        return board == null ? 0 : Math.min(this.layout.pcieCount(), board.spec().pcieSlots());
+        final MotherboardSpec board = board();
+        return board == null ? 0 : Math.min(this.layout.pcieCount(), board.pcieSlots());
     }
 
     int boardDiskSlots() {
-        final MotherboardItem board = board();
-        return board == null ? 0 : Math.min(this.layout.diskCount(), board.spec().diskSlots());
+        final MotherboardSpec board = board();
+        return board == null ? 0 : Math.min(this.layout.diskCount(), board.diskSlots());
     }
 
     /**
@@ -180,9 +220,9 @@ final class ComputerHardware {
      * alone, so the assembly GUI can adopt the era's skin the moment a board goes in.
      */
     @Nullable
-    HardwareEra installedEra() {
-        final MotherboardItem board = board();
-        return board == null ? null : board.spec().era();
+    Era installedEra() {
+        final MotherboardSpec board = board();
+        return board == null ? null : board.era();
     }
 
     int installedCpus() {
@@ -229,65 +269,93 @@ final class ComputerHardware {
 
     /** The board installed, or null when the board slot is empty or holds something else. */
     @Nullable
-    private MotherboardItem board() {
-        return this.handler.getStackInSlot(this.layout.motherboardSlot()).getItem()
-                instanceof MotherboardItem board ? board : null;
+    private MotherboardSpec board() {
+        return HardwareRegistry.board(this.handler.getStackInSlot(this.layout.motherboardSlot()));
     }
 
     @Nullable
     private ComputerBuild compute() {
         final ItemStack boardStack = this.handler.getStackInSlot(this.layout.motherboardSlot());
-        if (!(boardStack.getItem() instanceof MotherboardItem motherboard)
-                || !this.machine.isAcceptedBoard(boardStack)) {
+        final MotherboardSpec motherboard = HardwareRegistry.board(boardStack);
+        if (motherboard == null || !this.machine.isAcceptedBoard(boardStack)) {
             /*
              * A board this computer does not accept (wrong form factor or wrong era) yields no build, so a
              * direct setStackInSlot or a board installed before an era gate existed can never run the machine.
              */
             return null;
         }
-        if (!(this.handler.getStackInSlot(this.layout.psuSlot()).getItem() instanceof PsuItem psu)) {
+        final PsuSpec psu = HardwareRegistry.psu(this.handler.getStackInSlot(this.layout.psuSlot()));
+        if (psu == null) {
             return null;
         }
         /*
          * Every count is clamped to what the installed board exposes, so a part in a slot the board
          * does not offer is ignored.
          */
-        final int cpuCount = Math.min(this.layout.cpuCount(), motherboard.spec().cpuSlots());
         final List<CpuSpec> cpus = new ArrayList<>();
-        for (int i = 0; i < cpuCount; i++) {
-            if (this.handler.getStackInSlot(this.layout.cpuStart() + i).getItem() instanceof CpuItem cpu) {
-                cpus.add(cpu.spec());
-            }
+        for (int i = 0; i < boardCpuSlots(); i++) {
+            add(cpus, HardwareRegistry.cpu(this.handler.getStackInSlot(this.layout.cpuSlot(i))));
         }
-        final int ramCount = Math.min(this.layout.ramCount(), motherboard.spec().ramSlots());
         final List<RamSpec> rams = new ArrayList<>();
-        for (int i = 0; i < ramCount; i++) {
-            if (this.handler.getStackInSlot(this.layout.ramStart() + i).getItem() instanceof RamItem ram) {
-                rams.add(ram.spec());
-            }
+        for (int i = 0; i < boardRamSlots(); i++) {
+            add(rams, HardwareRegistry.ram(this.handler.getStackInSlot(this.layout.ramSlot(i))));
         }
-        final int pcieCount = Math.min(this.layout.pcieCount(), motherboard.spec().pcieSlots());
         final List<IExpansionCardSpec> pcieCards = new ArrayList<>();
-        for (int i = 0; i < pcieCount; i++) {
-            if (this.handler.getStackInSlot(this.layout.pcieStart() + i).getItem()
-                    instanceof IExpansionCardItem card) {
-                pcieCards.add(card.cardSpec());
-            }
+        for (int i = 0; i < Math.min(this.layout.pcieCount(), motherboard.pcieSlots()); i++) {
+            add(pcieCards, HardwareRegistry.card(this.handler.getStackInSlot(this.layout.pcieStart() + i)));
         }
-        final int diskCount = Math.min(this.layout.diskCount(), motherboard.spec().diskSlots());
         final List<DiskSpec> disks = new ArrayList<>();
-        for (int i = 0; i < diskCount; i++) {
-            if (this.handler.getStackInSlot(this.layout.diskStart() + i).getItem() instanceof DiskItem disk) {
-                disks.add(disk.spec());
-            }
+        for (int i = 0; i < Math.min(this.layout.diskCount(), motherboard.diskSlots()); i++) {
+            add(disks, HardwareRegistry.disk(this.handler.getStackInSlot(this.layout.diskStart() + i)));
         }
         // The disks in the case's hot-swap bays, which hold, draw and run as the board's do.
         final List<DiskSpec> frontDisks = new ArrayList<>();
         for (int bay = 0; bay < this.machine.frontDiskSlots(); bay++) {
-            if (this.machine.frontDisk(bay).getItem() instanceof DiskItem disk) {
-                frontDisks.add(disk.spec());
+            add(frontDisks, HardwareRegistry.disk(this.machine.frontDisk(bay)));
+        }
+        return new ComputerBuild(motherboard, cpus, pcieCards, rams, psu, disks, frontDisks);
+    }
+
+    /*
+     * The coolers over the processors the board seats and the fans in the seats the case has, less those a radiator
+     * takes; a computer cooled from outside it has none of this.
+     */
+    private CoolingFit computeCooling() {
+        final CaseCooling cooling = this.machine.computer().cooling();
+        if (!this.machine.computer().cooled()) {
+            return CoolingFit.NONE;
+        }
+        final List<CoolerSpec> coolers = new ArrayList<>();
+        int bare = 0;
+        final int processors = Math.min(boardCpuSlots(), this.layout.coolerCount());
+        for (int i = 0; i < processors; i++) {
+            final CpuSpec cpu = HardwareRegistry.cpu(this.handler.getStackInSlot(this.layout.cpuSlot(i)));
+            // A module carrying its own heat sink is cooled by it, as a stock cooler would have been in its seat.
+            final CoolerSpec cooler = cpu != null && cpu.design().heatSinkWatts() > 0
+                    ? new CoolerSpec(cpu.era(), CoolerSpec.Kind.STOCK, cpu.design().heatSinkWatts()) : cooler(i);
+            coolers.add(cooler);
+            // A closed machine's maker built its processors' cooling in: none of them is bare.
+            if (cooler == null && cpu != null && !cooling.builtIn()) {
+                bare++;
             }
         }
-        return new ComputerBuild(motherboard.spec(), cpus, pcieCards, rams, psu.spec(), disks, frontDisks);
+        // A water cooler's radiator holds its seats wherever its pump sits, on a socket the board has or not.
+        final Set<Integer> radiators = radiatorSeats(cooling);
+        final List<CaseFanSpec> fans = new ArrayList<>();
+        final int seats = Math.min(cooling.fans(), this.layout.fanCount());
+        int turning = 0;
+        for (int seat = 0; seat < seats; seat++) {
+            final CaseFanSpec fan = radiators.contains(seat) ? null
+                    : HardwareRegistry.caseFan(this.handler.getStackInSlot(this.layout.fanStart() + seat));
+            fans.add(fan);
+            turning += fan == null ? 0 : 1;
+        }
+        return new CoolingFit(cooling.budgetWatts(coolers, fans), turning, seats - radiators.size(), bare);
+    }
+
+    private static <S> void add(final List<S> into, final @Nullable S part) {
+        if (part != null) {
+            into.add(part);
+        }
     }
 }

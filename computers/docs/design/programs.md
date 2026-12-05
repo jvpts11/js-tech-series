@@ -17,8 +17,8 @@ A program takes **no** orchestration capacity from Operations. What it spends:
 - **Video memory:** graphical windows and programs that draw (Paint).
 - **Instructions:** a Σ# program spends the machine's instruction credits ([Σ and Σ#](sigma.md)).
 
-What a program holds grows with the era of the machine it runs on, and a computer that hasn't the memory for it answers as
-its system does: Frames goes down, Linux, FreeBSD and UNIX end what holds the most, MC-DOS and MC-NET refuse it
+What a program holds grows with the era of the machine it runs on, and a computer that hasn't the memory for it answers
+as its system does: Frames goes down, Linux, FreeBSD and UNIX end what holds the most, MC-DOS and MC-NET refuse it
 ([Operating systems](operating-systems.md)).
 
 What decides whether a program installs on a machine:
@@ -146,7 +146,7 @@ without it, the system's lock applies. Memory and disk figures are estimates.
 | KDE Plasma | KDE Guild | desktop | Legacy | 224 | 256 | Linux, FreeBSD | any |
 | GNOME | GNOME Trust | desktop | Legacy | 256 | 192 | Linux, FreeBSD | any |
 | Cinnamon | Spearmint Linux | desktop | Standard | 160 | 160 | Linux, FreeBSD | any |
-| CDE | Open Desk Consortium | desktop | Legacy | 16 | 32 | UNIX, FreeBSD, Linux | any |
+| CDE | Open Desk Consortium | desktop | Vintage | 16 | 32 | UNIX, FreeBSD, Linux | any |
 | Interactor | Nouvell Networks | operating space | Vintage | 1 | 2 | MC-NET | any |
 
 What each one does is in its description in the registry and on the page of its subject: the engines and their studios
@@ -162,10 +162,15 @@ the Storage Insights in [Interface](interface.md); Soundfoundry in [Sound](sound
 - **Midsoft Messenger** and **Messenger Service:** conversations between whoever is on the network. The service lives on
   a server; it grows on disk with the conversations it keeps and in memory with whoever has the messenger open.
 - **Knot** and **KnotHub** (Daylight Foundation): the network's code repository, revision by revision, on a server; Knot
-  sends files and shows who changed what.
+  sends files and shows who changed what. At the prompt, as git's command line: `knot push <file> -m <message>`,
+  `knot pull <file> [revision]`, `knot log [file]` and `knot status`; a file is kept by its name. A KnotHub on a
+  network federated with this one is reached as its items are: reading it (status, log, pull) needs its port to grant
+  seeing, and pushing to it, sending.
 - **Exceed** (Midsoft): a spreadsheet whose cells ask the network what it stores.
 - **Paint** (Bellwether Labs): an image in an indexed palette, which can also become the desktop's wallpaper.
-- **67ark** (Vaultis): packs files into one that weighs less, to stretch a small disk.
+- **67ark** (Vaultis): packs files into one that weighs less, to stretch a small disk. At the prompt, as 7-Zip's
+  command line: `67ark a <archive.ark> <files>` packs, adding to an archive that is there, `67ark x <archive.ark>
+  [folder]` takes the files out (one already there is left as it is), and `67ark l <archive.ark>` lists them.
 - **screenfetch:** the system's identity with the distribution's logo; until it is installed, the prompt answers
   "command not found", and that is how the package manager is learnt.
 - Games: Minesweeper, Solitaire and Snake.
@@ -189,6 +194,7 @@ KDE Guild's on Plasma), except the network tools, which are JSC Technologies' wh
 | Arch Collective | Arch Linux, screenfetch |
 | Gentoo Foundry | Gentoo |
 | Daemon Foundation | FreeBSD, ee |
+| Blowfish Project | OpenBSD |
 | Bellwether Labs | UNIX System V, Paint |
 | Open Desk Consortium | CDE |
 | KDE Guild | KDE Plasma |
@@ -199,6 +205,7 @@ KDE Guild's on Plasma), except the network tools, which are JSC Technologies' wh
 | Voidsoft | Soundfoundry |
 | Nextgre | NextgreIQL and its studio |
 | Prophet | Prophet YourIQL and its console |
+| Moon Mesosystems | nothing yet: a house waiting for its first software and hardware |
 
 Hardware makers are in [Eras](eras.md).
 
@@ -234,46 +241,69 @@ package, and each manager's update verb brings the out-of-date ones to the regis
 version is the version of the language it knows (sgsc 2.0 is Σ# 2). Out-of-date programs keep running; they never break
 on their own.
 
-## To build
+## The programs that came with Carbon
 
 - **Programs in survival.** Installation media are never crafted: they are found in abandoned buildings and sold by the
   Programmer, a villager whose level is the era of what it sells ([Survival](survival.md)). Media copy them and the
-  Mirror serves them, as today.
+  Mirror serves them.
 - **Systems and desktops written by players** are packages too: published to the Mirror and installed from it, or
   copied on media ([Systems written by players](player-systems.md)).
-- **The "update available" badge.** Settings > Programs marks with "update available" every program whose registry
-  version is newer than the installed one, and each manager's `list` marks them too (like `apt list --upgradable`).
-- **The Backup Service:** a service on a rack server (there is no backup chassis) that keeps **data only**: files,
-  settings, `.craft` patterns, IQL and Σ# scripts, Teracoin wallets ([Teracoin](teracoin.md)) and system images.
-  - **Nothing can be duplicated through it:** the contents of an **item** never go into a backup, in any form, on any
-    medium. The only redundancy for items is RAID ([Servers and racks](servers-and-racks.md)), which mirrors the volume
-    without ever copying it out.
-  - It keeps backups on another server's disk or in the **Tape Library**, a rack unit per era, huge and slow: cold
-    storage.
-  - Backups run by hand or as an Automation Engine job (every night, for example).
+- **The "update available" badge.** Settings > Programs marks, on every desktop and in its skin, every program whose
+  version on the Mirror is different from the installed one, not only newer, with *update available: 1.4 (installed
+  1.3)* under its name and an Update button that installs the new version as the manager's upgrade does; the page counts
+  the updates at the top. Each package manager marks them in its own list, with its real command: `apt list
+  --upgradable`, `dnf check-update`, `pacman -Qu`, `emerge -pvuD @world`, `pkg version -vRL=`, `pkg_add -un`, and `keg
+  outdated` on Quince's systems; on OpenBSD, `syspatch` is the badge for the system itself. Settings > Programs also
+  lists the players' packages, each with Uninstall, and shows 0 or a dash for a version it doesn't know. Frames and UNIX
+  System V, with no manager, have Settings alone, and Linux Mint's Update Manager follows the same rule, with its shield
+  on the panel.
+- **The Backup Service:** a service on a rack server (there is no backup chassis) that backs up files, settings,
+  `.craft` patterns, IQL and Σ# scripts, Teracoin wallets ([Teracoin](teracoin.md)), system images and the
+  network's items.
+  - **Items without duplication:** a backup of items keeps what the network held. The network keeps a **ledger of
+    losses** (a failure, a Defrag that gave up, a dead disk, a RAID 0 that lost a drive, a virus, a DROP), and restoring
+    gives back, item by item, the lesser of what the backup holds and what the ledger lost since it, each loss once.
+    What left the network, was exported or was crafted never comes back; a backup undoes a DROP.
+  - It keeps backups on another server's disk, as a `.bak` in its Backups folder, or in the **Tape Library**, a 2U rack
+    unit per era with ten tape slots and its card, which takes only the tapes of its era and serves the network of the
+    servers in its rack ([Servers and racks](servers-and-racks.md)): cold storage, huge and slow. The tapes are items of
+    their era, with their real native capacity, and on a tape an item weighs what it weighs on a disk of the tape's era:
+    the reel holds 150 items, the DLT 2,560, the LTO-3 1,600, the LTO-6 10,240 and the LTO-9 73,728. A tape winds before
+    it reads or writes.
+  - Backups run by hand or as an Automation Engine job, with the BACKUP verb (every night, for example, with the
+    `clock` and `weekday` fields of WHEN). The ledger of losses counts the servers in racks.
   - **Restoring** puts files back: a system image fixes a corrupted system ([Storage](storage.md)); a restored wallet
-    gives back access to its coins.
-  - The **Backup Console** (Vaultis, Legacy, any desktop machine) is its window, the same pattern as the Messenger and
-    the Messenger Service: the service lives on the rack, and the console sets the backups and restores them.
-- **The Messenger** never reaches the game's chat: conversations stay on the network, and whoever runs the Messenger
-  Service can delete the conversations it keeps.
-- **More programs**, decided and waiting:
+    gives back access to its coins; items come back as above.
+  - The **Backup Console** (Vaultis, Legacy, any desktop machine) is its window, in four tabs (Jobs, Back up, Restore
+    and Tapes), the same pattern as the Messenger and the Messenger Service: the service lives on the rack, and the
+    console sets the backups and restores them.
+- **The Messenger** never reaches the game's chat: conversations stay on the network. Whoever is at the Messenger
+  Service's server deletes the conversations it keeps (only its administrator once accounts exist), with `msgsvc`
+  (`list`, `delete N`, `delete --all`, `status`); a deleted conversation leaves every Messenger without notice.
+- **More programs:**
   - **The Media Player** comes with every desktop system (it isn't installed), under each environment's real name:
     Media Player on Frames 95, Frames Media Player from Frames XP on, Dragon Player on KDE Plasma, Videos on
     GNOME, Celluloid on Cinnamon, Audio on CDE and the QuinceTime Player on Quince's systems ([Quince](quince.md)). It
     plays the machine's songs (Ogg Vorbis and Wave, Soundfoundry's files, only the local ones: the library and streaming
-    stay Soundfoundry's) and **image sequences**, a folder of pictures from Paint or the camera played in order at up
-    to 20 a second, the mod's video. It opens from Files and follows the sound hardware's rules
+    stay Soundfoundry's) and **image sequences**, a folder of pictures from Paint or the camera played in the
+    order of their names, 12 a second at first and from 1 to 20 in its options, the mod's video (CDE's Audio shows
+    the picture in its wave's place). It opens from Files, whose folder menu has Play and Add to list, and follows the
+    sound hardware's rules
     ([Sound](sound.md)): with no sound card it plays no recordings. Command `media`, 8 MB of memory.
   - **The Data Compressor:** a storage service on a server (Vaultis, Standard). More items per disk (+20%, an estimate)
     at the cost of a longer wait on every read (+2 ticks): good on a hard disk, debatable on an SSD, bad on NVMe, where
-    it triples the wait. A trade-off for the player to decide.
+    it triples the wait. A trade-off for the player to decide. A compressed disk taken out of its bay can show more
+    than full.
   - **Teracoin's software** ([Teracoin](teracoin.md)), by a new house, **Blockwright**: the Crypto Wallet, the Mining
     Panel, the `miner` at the prompt and the Mining Pool service.
-  - **The firewall, the IDS and the antivirus**, with security's second phase ([Security](security.md)).
   - **The Defrag**, which every computer comes with ([Storage](storage.md)).
-  - **The AI framework** of each era, the **inference service** and the **AI management program**
-    ([Artificial intelligence](ai.md)).
+  - **The disk tools**, which every system ships: **FDISK** at the prompt on MC-DOS and Frames 95; **Disk Management**
+    (and `diskpart`) on Frames XP to 11; `fdisk` on every Linux, with the **KDE Partition Manager** on KDE Plasma and
+    **GNOME Disks** on GNOME and Cinnamon; `gpart` on FreeBSD, `fdisk` and `disklabel` on OpenBSD, `fdisk` on UNIX;
+    **Disk Utility** on Quince OS X and quinceOS, **Drive Setup** on Quince OS 9.
+    They partition, format and resize by the rules of [Storage devices](storage-devices.md), and refuse to touch the
+    partition the system runs from. The table Arch's `fdisk` writes during the install is the disk's real table from
+    then on.
 
   Their figures (estimates), as in the table above:
 
@@ -289,5 +319,14 @@ on their own.
 
   Linux Mint's Software Manager (64 MB) and Update Manager (32 MB) come with it, by Spearmint Linux
   ([Operating systems](operating-systems.md)).
-- **How they look:** every new program wears the skin of the desktop it runs on, as the others do (only Soundfoundry
-  has a skin of its own), and each has an approved mock before any code of its window.
+
+## How new programs look
+
+Every new program wears the skin of the desktop it runs on, as the others do (only Soundfoundry
+has a skin of its own), and each has an approved mock before any code of its window.
+
+## To build
+
+- **The firewall, the IDS and the antivirus**, with security's second phase ([Security](security.md)).
+- **The AI framework** of each era, the **inference service** and the **AI management program**
+  ([Artificial intelligence](ai.md)).

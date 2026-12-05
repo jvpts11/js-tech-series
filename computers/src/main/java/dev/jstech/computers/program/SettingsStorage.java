@@ -8,6 +8,7 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.audio.SoundOutput;
+import dev.jstech.computers.os.QuincePartitions;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,6 +41,12 @@ final class SettingsStorage {
         s.putBoolean("RemovableAutoOpen", settings.removableAutoOpen());
         s.putBoolean("RemoteAllowed", settings.remoteAllowed());
         s.putBoolean("CronEnabled", settings.cronEnabled());
+        s.putBoolean("XenodmEnabled", settings.xenodmEnabled());
+        s.putInt("SetsLeftOut", settings.setsLeftOut());
+        s.putInt("PatchesInstalled", settings.patchesInstalled());
+        if (!settings.daemonsEnabled().isEmpty()) {
+            s.put("DaemonsEnabled", strings(settings.daemonsEnabled()));
+        }
         s.putBoolean("TaskbarCentered", settings.taskbarCentered());
         s.putBoolean("DarkMode", settings.darkMode());
         if (!settings.effectsOff().isEmpty()) {
@@ -69,6 +76,12 @@ final class SettingsStorage {
             settings.recipeChoices().forEach(choices::putInt);
             s.put("RecipeChoices", choices);
         }
+        if (!settings.partitions().isEmpty()) {
+            final CompoundTag blocks = new CompoundTag();
+            settings.partitions().forEach((program, block) ->
+                    blocks.putIntArray(program, new int[] {block.minimumMb(), block.preferredMb()}));
+            s.put("Partitions", blocks);
+        }
         if (!settings.themePreset().isEmpty()) {
             s.putString("Theme", settings.themePreset());
         }
@@ -76,6 +89,11 @@ final class SettingsStorage {
             final CompoundTag apps = new CompoundTag();
             settings.defaultApps().forEach(apps::putString);
             s.put("DefaultApps", apps);
+        }
+        if (!settings.driveLetters().isEmpty()) {
+            final CompoundTag letters = new CompoundTag();
+            settings.driveLetters().forEach(letters::putString);
+            s.put("DriveLetters", letters);
         }
         if (!settings.variables().isEmpty()) {
             final CompoundTag named = new CompoundTag();
@@ -101,6 +119,10 @@ final class SettingsStorage {
         settings.setRemovableAutoOpen(!s.contains("RemovableAutoOpen") || s.getBoolean("RemovableAutoOpen"));
         settings.setRemoteAllowed(!s.contains("RemoteAllowed") || s.getBoolean("RemoteAllowed"));
         settings.setCronEnabled(!s.contains("CronEnabled") || s.getBoolean("CronEnabled"));
+        settings.setXenodmEnabled(s.getBoolean("XenodmEnabled"));
+        settings.setSetsLeftOut(s.getInt("SetsLeftOut"));
+        settings.setPatchesInstalled(s.getInt("PatchesInstalled"));
+        settings.setDaemonsEnabled(strings(s.getList("DaemonsEnabled", Tag.TAG_STRING)));
         settings.setTaskbarCentered(!s.contains("TaskbarCentered") || s.getBoolean("TaskbarCentered"));
         settings.setDarkMode(s.getBoolean("DarkMode"));
         settings.setEffectsOff(strings(s.getList("EffectsOff", Tag.TAG_STRING)));
@@ -131,8 +153,18 @@ final class SettingsStorage {
             choices.put(key, choicesTag.getInt(key));
         }
         settings.putRecipeChoices(choices);
+        final Map<String, QuincePartitions.Partition> blocks = new LinkedHashMap<>();
+        final CompoundTag blocksTag = s.getCompound("Partitions");
+        for (final String program : blocksTag.getAllKeys()) {
+            final int[] sizes = blocksTag.getIntArray(program);
+            if (sizes.length == 2) {
+                blocks.put(program, new QuincePartitions.Partition(sizes[0], sizes[1]));
+            }
+        }
+        settings.putPartitions(blocks);
         settings.setThemePreset(s.getString("Theme"));
         settings.putDefaultApps(texts(s.getCompound("DefaultApps")));
+        settings.putDriveLetters(texts(s.getCompound("DriveLetters")));
         settings.putVariables(texts(s.getCompound("Variables")));
     }
 

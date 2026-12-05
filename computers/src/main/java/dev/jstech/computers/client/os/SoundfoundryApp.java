@@ -15,6 +15,7 @@ import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
 import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.operation.payload.SoundfoundryActionPayload;
 import dev.jstech.computers.operation.payload.SoundfoundryStatePayload;
+import dev.jstech.computers.operation.payload.VinylStatePayload;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.SoundfoundryState;
 import dev.jstech.core.client.audio.media.MediaPlayer;
@@ -55,7 +56,10 @@ public final class SoundfoundryApp implements IDesktopApp {
     private final TreeSet<Integer> picked = new TreeSet<>();
     private final float[] levels = new float[SoundfoundryLayout.BARS];
     private OsSkin skin = OsSkin.fallback();
+    private final SoundfoundryVinylPlate vinyl;
     private boolean playlistShown = true;
+    /* The Vinyl RW Drive's plate, which takes the playlist's place under the player while it is shown. */
+    private boolean vinylShown;
     private boolean playerShaded;
     private boolean listShaded;
     private int scroll;
@@ -94,10 +98,15 @@ public final class SoundfoundryApp implements IDesktopApp {
     private static final long MARQUEE_PACE = 60L;
     private static final String MARQUEE_GAP = "  ***  ";
     private static final String SAVE_NAME = "playlist.m3u";
+    /* The display's record lamp while the Vinyl RW Drive records, and a tick's milliseconds for its clock. */
+    private static final int RECORD_LAMP = 5;
+    private static final long MILLIS_A_TICK = 50L;
+    private static final int VINYL_RECORDING = 1;
 
     public SoundfoundryApp(final BlockPos host) {
         this.host = host;
         this.dialog = new FileDialog(host, this);
+        this.vinyl = new SoundfoundryVinylPlate(host);
         look();
     }
 
@@ -113,8 +122,8 @@ public final class SoundfoundryApp implements IDesktopApp {
 
     @Override
     public int defaultHeight() {
-        return SoundfoundryLayout.playerHeight(playerShaded)
-                + SoundfoundryLayout.playlistHeight(playlistShown, listShaded);
+        return SoundfoundryLayout.playerHeight(playerShaded) + (vinylShown ? SoundfoundryLayout.PLAYLIST_H
+                : SoundfoundryLayout.playlistHeight(playlistShown, listShaded));
     }
 
     @Override
@@ -140,7 +149,7 @@ public final class SoundfoundryApp implements IDesktopApp {
     @Override
     public boolean frameDragAt(final int x, final int y) {
         final int top = playerHeight();
-        return onBar(x, y) || playlistShown && onBar(x, y - top);
+        return onBar(x, y) || (playlistShown || vinylShown) && onBar(x, y - top);
     }
 
     @Override
@@ -206,7 +215,9 @@ public final class SoundfoundryApp implements IDesktopApp {
         } else {
             renderPlayer(g, font, x, y, known);
         }
-        if (playlistShown) {
+        if (vinylShown) {
+            vinyl.render(g, font, x, y + top, focused, pressedIndex(true));
+        } else if (playlistShown) {
             if (listShaded) {
                 SoundfoundrySkin.plate(g, x, y + top, SoundfoundryLayout.WIDTH, SoundfoundryLayout.SHADE_H);
                 SoundfoundrySkin.bar(g, font, x, y + top, words(SoundfoundryAppTexts.PLAYLIST), focused,
@@ -231,6 +242,12 @@ public final class SoundfoundryApp implements IDesktopApp {
         final int top = playerHeight();
         if (ly < top) {
             clickedPlayer(lx, ly, button);
+        } else if (vinylShown) {
+            if (SoundfoundryLayout.CLOSE.contains(lx, ly - top)) {
+                vinylShown = false;
+            } else {
+                vinyl.clicked(lx, ly - top);
+            }
         } else if (playlistShown) {
             clickedPlaylist(lx, ly - top, button);
         }
@@ -393,8 +410,11 @@ public final class SoundfoundryApp implements IDesktopApp {
                 && known.state().status() != SoundfoundryStatePayload.STOPPED) {
             dragging = DRAG_POSITION;
             dragValue = SoundfoundryLayout.valueAt(SoundfoundryLayout.POSITION, SoundfoundryLayout.POSITION_THUMB, lx);
+        } else if (SoundfoundryLayout.VNL.contains(lx, ly)) {
+            vinylShown = !vinylShown;
         } else if (SoundfoundryLayout.PL.contains(lx, ly)) {
-            playlistShown = !playlistShown;
+            playlistShown = !playlistShown || vinylShown;
+            vinylShown = false;
         } else if (SoundfoundryLayout.NET.contains(lx, ly)) {
             ActiveDesktop.openOrFocus(SoundfoundryShareApp.KEY);
         } else if (SoundfoundryLayout.PREVIOUS.contains(lx, ly)) {
@@ -684,6 +704,15 @@ public final class SoundfoundryApp implements IDesktopApp {
                     c.amber());
             centred(g, font, words(SoundfoundryAppTexts.DEVICE), x + display.x() + display.w() / 2, y + 35,
                     c.amber());
+        } else if (recording() != null) {
+            // While the Vinyl RW Drive records, the display shows the record lamp and the time recorded.
+            final VinylStatePayload vinylNow = recording();
+            SoundfoundrySkin.fill(g, x + SoundfoundryLayout.STATUS_X, y + SoundfoundryLayout.STATUS_Y + 1,
+                    RECORD_LAMP, RECORD_LAMP, c.record());
+            SoundfoundrySkin.clock(g, x + SoundfoundryLayout.CLOCK_X, y + SoundfoundryLayout.CLOCK_Y,
+                    vinylNow.elapsed() * MILLIS_A_TICK, true);
+            SoundfoundrySkin.bars(g, x + SoundfoundryLayout.BARS_X, y + SoundfoundryLayout.BARS_BOTTOM, levels,
+                    false);
         } else {
             final SoundfoundrySkin.Glyph glyph = status == SoundfoundryStatePayload.PLAYING
                     ? SoundfoundrySkin.Glyph.PLAY : status == SoundfoundryStatePayload.PAUSED
@@ -732,7 +761,9 @@ public final class SoundfoundryApp implements IDesktopApp {
         SoundfoundrySkin.slider(g, x + vol.x(), y + vol.y(), vol.w(), volume, !device);
         final Rect bal = SoundfoundryLayout.BALANCE;
         SoundfoundrySkin.slider(g, x + bal.x(), y + bal.y(), bal.w(), balance, !device);
-        labelled(g, font, x, y, SoundfoundryLayout.PL, SoundfoundryAppTexts.PL, device && playlistShown, !device);
+        labelled(g, font, x, y, SoundfoundryLayout.VNL, SoundfoundryAppTexts.VNL, device && vinylShown, !device);
+        labelled(g, font, x, y, SoundfoundryLayout.PL, SoundfoundryAppTexts.PL, device && playlistShown
+                && !vinylShown, !device);
         labelled(g, font, x, y, SoundfoundryLayout.NET, SoundfoundryAppTexts.NET,
                 device && ActiveDesktop.windowOpen(SoundfoundryShareApp.KEY), !device);
         final Rect pos = SoundfoundryLayout.POSITION;
@@ -779,6 +810,9 @@ public final class SoundfoundryApp implements IDesktopApp {
             line = GameText.resolve(importing);
         } else if (known != null && !known.state().trouble().isEmpty()) {
             line = GameText.resolve(known.state().trouble());
+        } else if (recording() != null) {
+            line = GameText.resolve(SoundfoundryAppTexts.SONG_RECORDING.with(recording().song(),
+                    clockText(recording().length() * MILLIS_A_TICK)));
         } else {
             line = songLine(known);
         }
@@ -905,6 +939,13 @@ public final class SoundfoundryApp implements IDesktopApp {
     private static String clockText(final long millis) {
         final long seconds = Math.max(0L, millis / 1000L);
         return seconds / 60L + ":" + String.format(Locale.ROOT, "%02d", seconds % 60L);
+    }
+
+    /* The Vinyl RW Drive's state while it records a disc, or null when it does not. */
+    @Nullable
+    private VinylStatePayload recording() {
+        final VinylStatePayload vinylNow = SoundfoundryVinyl.state(host);
+        return vinylNow != null && vinylNow.drive() != 0L && vinylNow.work() == VINYL_RECORDING ? vinylNow : null;
     }
 
     /* What this machine's music plays under, as the server names it. */

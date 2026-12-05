@@ -36,6 +36,22 @@ class TtyScriptProcessTest {
     }
 
     @Test
+    void advance_anEffectThatFails_isNotRunAgain() {
+        final int[] runs = {0};
+        final TtyScriptProcess tool = started(TtyScript.script().effect(() -> {
+            runs[0]++;
+            throw new IllegalStateException("the disk went");
+        }).say("after").done());
+        try {
+            tool.advance(0, this.glass);
+        } catch (final IllegalStateException failed) {
+            // The terminal holding the tool lets it go; what matters here is that it would not fail again.
+        }
+        tool.advance(1, this.glass);
+        assertEquals(1, runs[0], "a failed effect is out of the script, not run on every turn");
+    }
+
+    @Test
     void advance_aToolThatOnlySpeaks_saysItAllAtOnceAndIsOver() {
         final TtyScriptProcess tool = started(TtyScript.script().say("one").say("two").done());
         tool.advance(0, this.glass);
@@ -77,6 +93,17 @@ class TtyScriptProcessTest {
         tool.advance(10, this.glass);
         assertEquals(List.of("before", "100%", "after"), this.glass.shown);
         assertEquals(2, this.glass.redraws, "the first drawing was a line, the two after it went over it");
+    }
+
+    /** A glass that saw a bar half drawn is shown it finished, though it finished while nobody watched. */
+    @Test
+    void advance_aBarThatEndedUnwatched_isShownFinishedBeforeAnythingUnderIt() {
+        final TtyScriptProcess tool = started(TtyScript.script()
+                .redraw(10, progress -> CliLine.plain((int) (progress * 100) + "%")).pause(5).say("after").done());
+        tool.advance(5, this.glass);
+        tool.advance(12, null);
+        tool.advance(20, this.glass);
+        assertEquals(List.of("100%", "after"), this.glass.shown);
     }
 
     @Test

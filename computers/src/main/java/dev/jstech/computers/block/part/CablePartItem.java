@@ -13,15 +13,16 @@ import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Cables;
 import dev.jstech.core.cable.Wire;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.multipart.IFacePart;
 import dev.jstech.core.multipart.PartType;
-import dev.jstech.core.network.DataLine;
-import dev.jstech.core.network.DataLink;
-import dev.jstech.core.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.List;
 import java.util.function.Supplier;
@@ -121,17 +122,22 @@ public class CablePartItem extends Item {
         }
 
         /*
-         * Clicked another block (e.g. a chest): mount on an adjacent cable so the bus faces that
-         * block. Prefer the cable behind the clicked face, then any other adjacent cable.
+         * Clicked another block (e.g. a chest): mount on an adjacent cable so the bus faces that block. The cable
+         * the clicked face touches comes first, then the one on the far side of the block, then any other: with
+         * cables on two sides, a part clicked onto one face went on whichever cable came first in a fixed order.
          */
-        final Direction behind = context.getClickedFace().getOpposite();
-        final InteractionResult viaBehind = tryAdjacentCable(context, clicked, behind);
-        if (viaBehind != InteractionResult.PASS) {
-            return viaBehind;
+        final Direction toward = context.getClickedFace();
+        final Direction behind = toward.getOpposite();
+        boolean cableBeside = false;
+        for (final Direction direction : List.of(toward, behind)) {
+            final InteractionResult result = tryAdjacentCable(context, clicked, direction);
+            if (result != InteractionResult.PASS) {
+                return result;
+            }
+            cableBeside |= level.getBlockEntity(clicked.relative(direction)) instanceof CableBlockEntity;
         }
-        boolean cableBeside = level.getBlockEntity(clicked.relative(behind)) instanceof CableBlockEntity;
         for (final Direction direction : Direction.values()) {
-            if (direction != behind) {
+            if (direction != toward && direction != behind) {
                 final InteractionResult result = tryAdjacentCable(context, clicked, direction);
                 if (result != InteractionResult.PASS) {
                     return result;
@@ -168,7 +174,7 @@ public class CablePartItem extends Item {
          */
         final boolean craftingPart = ComputingParts.isCrafting(type.get());
         final IFacePart made = type.get().create();
-        final HardwareEra era = made instanceof AbstractBusPart bus ? bus.era() : HardwareEra.STANDARD;
+        final Era era = made instanceof AbstractBusPart bus ? bus.era() : HardwareEra.STANDARD;
         final boolean fits = craftingPart ? DataWires.holds(cable, DataWires::isCrafting)
                 : DataWires.holds(cable, wire -> takes(era, wire));
         if (!fits) {
@@ -248,7 +254,7 @@ public class CablePartItem extends Item {
     }
 
     /* Whether a storage bus of {@code era} mounts on {@code wire}: an access or backbone cable of its era or before. */
-    private static boolean takes(final HardwareEra era, final Wire wire) {
+    private static boolean takes(final Era era, final Wire wire) {
         final DataLink link = DataWires.linkOf(wire);
         return link != null && (link.line() == DataLine.ACCESS || link.line() == DataLine.BACKBONE)
                 && link.era().level() <= era.level();

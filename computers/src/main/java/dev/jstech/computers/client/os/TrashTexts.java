@@ -21,6 +21,13 @@ final class TrashTexts {
 
     // The questions.
     static final TextKey CONFIRM = TextKey.of("jsc.trash.confirm", "Confirm File Delete");
+    // A system's warning about its own files, in the words it used.
+    static final TextKey DELETE_FILE = TextKey.of("jsc.trash.delete_file", "Delete File");
+    static final TextKey SYSTEM_ONE = TextKey.of("jsc.trash.system_one",
+            "%s is a system file.\nIf you remove it, %s or some programs may no longer work. Delete it anyway?");
+    static final TextKey SYSTEM_MANY = TextKey.of("jsc.trash.system_many",
+            "These %s items are system files.\nIf you remove them, %s or some programs may no longer work."
+                    + " Delete them anyway?");
     static final TextKey ONE_ON_DISC = TextKey.of("jsc.trash.one_on_disc",
             "%s is on a removable disc, so it cannot go to the %s.\nDelete it for good?");
     static final TextKey MANY_ON_DISC = TextKey.of("jsc.trash.many_on_disc",

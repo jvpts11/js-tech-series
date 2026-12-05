@@ -10,7 +10,9 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.SaveFilePayload;
+import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.PixImage;
+import dev.jstech.computers.os.fs.ScanFile;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
@@ -113,6 +115,8 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     private OsSkin skin = OsSkin.fallback();
     private PixImage image = new PixImage(64, 48);
     private final Deque<PixImage> undo = new ArrayDeque<>();
+    /* The pictures sent to be saved and not yet answered, the oldest first, as they were written. */
+    private final Deque<String> saving = new ArrayDeque<>();
     private String path = "";
     private Text status = PaintTexts.NEW_PICTURE.text();
     private boolean dirty;
@@ -253,16 +257,18 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
             this.status = PaintTexts.NO_SUCH_PICTURE.text();
             return;
         }
-        final PixImage loaded = PixImage.decode(content);
+        // A scanned map holds its picture under the map it names; it opens as a new picture, saved as one of Paint's.
+        final boolean map = FileType.ofPath(target) == FileType.MAP;
+        final PixImage loaded = PixImage.decode(map ? ScanFile.pictureOf(content) : content);
         if (loaded == null) {
             this.status = PaintTexts.NOT_A_PICTURE.with(target.substring(target.lastIndexOf('/') + 1));
             return;
         }
         pushUndo();
         this.image = loaded;
-        this.path = target;
+        this.path = map ? "" : target;
         this.dirty = false;
-        this.status = EditorTexts.OPENED.with(name());
+        this.status = EditorTexts.OPENED.with(target.substring(target.lastIndexOf('/') + 1));
     }
 
     private void chooseSave() {
@@ -284,6 +290,7 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
             return;
         }
         this.path = target;
+        this.saving.addLast(written);
         CodeFileReplies.expectSaved(this);
         PacketDistributor.sendToServer(new SaveFilePayload(host, target, written));
         FilesApps.diskChanged();
@@ -298,7 +305,9 @@ public final class PaintApp implements IDesktopApp, CodeFileReplies.IReader {
     @Override
     public void onSaved(final boolean ok, final Text message) {
         this.status = message;
-        if (ok) {
+        final String written = saving.pollFirst();
+        // Strokes drawn after the save was sent are not in the file, so a picture changed since stays unsaved.
+        if (ok && written != null && image.encode().equals(written)) {
             this.dirty = false;
         }
     }

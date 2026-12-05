@@ -8,17 +8,14 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
-import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
-import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
+import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.HostScope;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.Platform;
-import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.core.text.GameText;
@@ -59,6 +56,18 @@ final class DesktopLaunchers {
 
     /** What a player's own program is known by, ahead of the listing it starts at: it has no window to go by. */
     private static final String RUN_KEY = "run:";
+    /** The file explorer, which the startup disk on Quince's desktops opens at the root. */
+    private static final ResourceLocation FILES = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "files");
+    /** The startup disk's picture on Quince's desktops, drawn from the program pictures of each set. */
+    private static final ResourceLocation QUINCE_DISK_ICON =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "quince_disk");
+    /** A disc's picture on Quince's desktops, the disc each set draws for its optical drives. */
+    private static final ResourceLocation QUINCE_DISC_ICON =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "quince_disc");
+    /* The drives whose volume is a disc. */
+    private static final Set<String> OPTICAL = Set.of("cd_drive", "dvd_drive", "blu_ray_drive");
+    /* The system disk's root as the explorer asks for it: no path, where "/" would ask for a folder of that name. */
+    private static final String DISK_ROOT = "";
 
     DesktopLaunchers(final DesktopState desktop, final BlockPos host, final BlockPos monitorPos,
                      final ResourceLocation desktopId, final ResourceLocation osId,
@@ -113,12 +122,18 @@ final class DesktopLaunchers {
         final int rank = OsRegistry.osVersionRank(osId);
         final Platform platform = desktop.platform();
         for (final ProgramSpec spec : OsRegistry.programs()) {
-            if (spec.kind() != ProgramKind.APP || !spec.platforms().contains(platform)
+            // A hybrid runs headless and has its panel where there is a desktop (BorderLink, Lithography): it is
+            // launched as an app is, or its window could never be opened.
+            if (!spec.kind().launchedFromDesktop() || !spec.platforms().contains(platform)
                     || !ProgramClient.hasWindow(spec.id())) {
                 continue;
             }
             if (spec.preinstalled()) {
-                if (chrome != null && !chrome.bundles(spec.id())) {
+                /*
+                 * A program that ships with a system rather than with its desktop (Linux Mint's own two, the live
+                 * medium's installer) is on the machine because that system's install put it there.
+                 */
+                if (chrome != null && !chrome.bundles(spec.id()) && !installed.contains(spec.id().getPath())) {
                     continue;
                 }
                 if (!hostScopeAllows(spec.hostScope())) {
@@ -152,11 +167,35 @@ final class DesktopLaunchers {
     /** Makes the wallpaper's icons again, after the programs or the trash's picture changed. */
     void rebuildIcons() {
         icons.clear();
+        // A player's desktop lists what it starts in its menu alone (computers/docs/design/player-systems.md).
+        if (desktop.panelStyle() == PanelStyle.PLAYER) {
+            return;
+        }
+        /*
+         * Quince's desktops show the startup disk first, at the top of the right edge; opening it opens the Seeker at
+         * the disk's root, which the explorer names with no path at all.
+         */
+        if (desktop.quince()) {
+            icons.add(new Launcher(WindowKeys.of(FILES), GameText.resolve(DiskFilesPayload.QUINCE_DISK),
+                    QUINCE_DISK_ICON, () -> new FilesApp(host, desktopId.getPath(), DISK_ROOT, monitorPos)));
+            // Then every other volume mounted, each by its whole name, opening the Seeker at its root.
+            for (final DiskFilesPayload.WireVolume volume : desktop.volumes()) {
+                // A disc in an optical drive wears a disc; a disk and a stick the startup disk's picture.
+                final ResourceLocation picture = OPTICAL.contains(volume.icon()) ? QUINCE_DISC_ICON : QUINCE_DISK_ICON;
+                icons.add(new Launcher(WindowKeys.of(FILES) + "/" + volume.key(), GameText.resolve(volume.label()),
+                        picture, () -> new FilesApp(host, desktopId.getPath(), volume.key(), monitorPos)));
+            }
+        }
         final DeskTrash trash = desktop.trash();
         if (trash.onWallpaper()) {
             icons.add(trash.launcher());
         }
-        icons.addAll(all);
+        // A system tool the desktop keeps under its menu (the Disk Defragmenter) has no icon of its own.
+        for (final Launcher launcher : all) {
+            if (chrome == null || launcher.programId() == null || chrome.onWallpaper(launcher.programId())) {
+                icons.add(launcher);
+            }
+        }
     }
 
     /** The first launcher that answers {@code test}, or null. */
@@ -180,6 +219,19 @@ final class DesktopLaunchers {
     @Nullable
     Launcher byLabel(final String label) {
         return find(l -> l.label().equals(label));
+    }
+
+    /**
+     * The launcher of the program whose file the disk names {@code name}: its label in English, as its file and its
+     * bundle in Quince's Applications are named whatever language the player reads; or null.
+     */
+    @Nullable
+    Launcher byDiskName(final String name) {
+        return find(l -> {
+            final ProgramSpec spec = l.programId() == null ? null : OsRegistry.getProgram(l.programId());
+            return spec != null && (chrome != null ? chrome.launcherLabel(spec).text().english()
+                    : spec.displayName()).equals(name);
+        });
     }
 
     /** The launcher of a program, or null when this desktop does not offer it. */
@@ -211,23 +263,14 @@ final class DesktopLaunchers {
         return GameText.resolve(chrome != null ? chrome.launcherLabel(spec) : spec.name());
     }
 
-    /** Whether the machine this desktop runs on is (an instance of) {@code type}. */
-    private boolean hostIs(final Class<?> type) {
-        return Minecraft.getInstance().level != null
-                && type.isInstance(Minecraft.getInstance().level.getBlockEntity(host));
-    }
-
-    /** Whether a program's host scope allows it on this machine. */
+    /**
+     * Whether a program's host scope allows it on this machine, as the machine's entry names it; a rack shows the
+     * desktop of the server mounted in it, so a rack host is a server session.
+     */
     private boolean hostScopeAllows(final HostScope scope) {
-        return switch (scope) {
-            case ANY -> true;
-            case MAINFRAME -> hostIs(MainframeBlockEntity.class);
-            case CRAFTING_COMPUTER -> hostIs(CraftingComputerBlockEntity.class);
-            // A rack shows the desktop of the server mounted in it, so a rack host is a server session.
-            case SERVER -> hostIs(ServerRackBlockEntity.class);
-            case CLUSTER_MANAGEMENT_COMPUTER -> hostIs(ClusterManagementComputerBlockEntity.class);
-            case PERSONAL_COMPUTER -> hostIs(PersonalComputerBlockEntity.class);
-        };
+        return scope == HostScope.ANY || Minecraft.getInstance().level != null
+                && Minecraft.getInstance().level.getBlockEntity(host) instanceof IOsHost machine
+                && scope.admits(machine.machine());
     }
 
     /** A player's own program on this desktop: what to call it, what to draw, and what to run. */

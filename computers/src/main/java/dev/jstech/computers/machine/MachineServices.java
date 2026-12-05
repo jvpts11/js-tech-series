@@ -18,6 +18,7 @@ import dev.jstech.computers.vm.program.IHost;
 import dev.jstech.computers.vm.program.IWorldFunction;
 import dev.jstech.computers.vm.program.ProgramMilestone;
 import dev.jstech.computers.vm.system.MemberId;
+import dev.jstech.core.text.Text;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -60,6 +61,16 @@ public final class MachineServices implements IHost {
 
     @Nullable
     private ComputerInfoService computer;
+    @Nullable
+    private MachineStateService state;
+    @Nullable
+    private ProgramSettingsService settings;
+    @Nullable
+    private NetworkMessagingService messaging;
+    @Nullable
+    private NavigationService navigation;
+    @Nullable
+    private TeracoinService teracoin;
 
     @Nullable
     private NetworkReadService network;
@@ -101,7 +112,13 @@ public final class MachineServices implements IHost {
     private RedstoneService redstone;
 
     @Nullable
+    private DeviceService devices;
+
+    @Nullable
     private CraftingService crafting;
+
+    @Nullable
+    private PlayerSystemService system;
 
     /**
      * The services of {@code machine}: a computer, or one server in a rack. A rack answers for whichever of its servers
@@ -170,6 +187,18 @@ public final class MachineServices implements IHost {
         return this.block instanceof AbstractComputerBlockEntity && info != null && info.textMode();
     }
 
+    /** What the system the machine runs stops a program with that read or wrote outside its memory. */
+    @Override
+    public Text accessViolation(final Text plain) {
+        return CrashWords.of(this.machine.installedOs(), plain);
+    }
+
+    /** A program here waits on the network: the machine is put among those told what happens on theirs. */
+    @Override
+    public void listensToNetwork() {
+        NetworkListening.wants(this.block);
+    }
+
     /** Whether this server's settings let a program use components that reach outside the game. */
     @Override
     public boolean outsideComponents() {
@@ -232,6 +261,61 @@ public final class MachineServices implements IHost {
     public ComputerInfoService computer() {
         this.follow();
         return this.computer;
+    }
+
+    /**
+     * The machine's own readings, its power, its heat and its Wi-Fi, as what runs on it reads them.
+     *
+     * @return null when the machine has no shell
+     */
+    @Nullable
+    public MachineStateService state() {
+        this.follow();
+        return this.state;
+    }
+
+    /**
+     * Its programs' own settings, kept the way its system keeps them.
+     *
+     * @return null when the machine has no shell
+     */
+    @Nullable
+    public ProgramSettingsService settings() {
+        this.follow();
+        return this.settings;
+    }
+
+    /**
+     * What its programs say on the network: the event log, and the channels.
+     *
+     * @return null when the machine has no shell
+     */
+    @Nullable
+    public NetworkMessagingService messaging() {
+        this.follow();
+        return this.messaging;
+    }
+
+    /**
+     * The moving structure the machine stands on, as its programs fly it.
+     *
+     * @return null when the machine has no shell
+     */
+    @Nullable
+    public NavigationService navigation() {
+        this.follow();
+        return this.navigation;
+    }
+
+    /**
+     * Teracoin: the chain, the wallets in the machine's files, its miner and its network's pools.
+     *
+     * @return null when the machine has no shell
+     */
+    @Nullable
+    public TeracoinService teracoin() {
+        this.follow();
+        return this.teracoin;
     }
 
     /**
@@ -378,6 +462,18 @@ public final class MachineServices implements IHost {
     }
 
     /**
+     * J's Computers' blocks for other mods the machine reaches: its Rotational Interfaces and Scanners, the trains its
+     * Station Monitors watch, its network's Logistics Uplinks.
+     *
+     * @return null when the machine has no shell, or is no computer
+     */
+    @Nullable
+    public DeviceService devices() {
+        this.follow();
+        return this.devices;
+    }
+
+    /**
      * The Crafting Interfaces and Crafting Input Routers of the machine's crafting network, which its programs find by
      * name and set.
      *
@@ -387,6 +483,17 @@ public final class MachineServices implements IHost {
     public CraftingService crafting() {
         this.follow();
         return this.crafting;
+    }
+
+    /**
+     * What the machine does for the operating system a player wrote that runs on it (computers/docs/design/
+     * player-systems.md): made once, since it keeps nothing of its own beyond the machine it serves.
+     */
+    public PlayerSystemService system() {
+        if (this.system == null) {
+            this.system = new PlayerSystemService(this.machine, this);
+        }
+        return this.system;
     }
 
     /** Makes the shell and what goes through it again when the machine is in another world than before. */
@@ -402,6 +509,11 @@ public final class MachineServices implements IHost {
             this.remotes = new RemoteComputerService(terminal, server);
             this.files = new FileService(this.block, server, this.remotes.paths(), this.shell::currentLocation);
             this.computer = new ComputerInfoService(this.block, this.machine, this.shell);
+            this.state = new MachineStateService(this.machine, terminal, this.block, server);
+            this.settings = new ProgramSettingsService(this.machine, this.files);
+            this.messaging = new NetworkMessagingService(this.machine, this.block, server);
+            this.navigation = new NavigationService(this.block, server);
+            this.teracoin = new TeracoinService(this.machine, server, this.block.getBlockPos(), this.files);
             // Operations first: the network hands their rows back when a query asks for them.
             this.operations = new OperationsService(terminal, server, this.shell);
             this.network = new NetworkReadService(terminal, server, this.shell, this.operations);
@@ -423,15 +535,22 @@ public final class MachineServices implements IHost {
                 this.gateways = new GatewayBridgeService(computer, server);
                 this.sound = new SoundService(computer, server);
                 this.redstone = new RedstoneService(computer, server);
+                this.devices = new DeviceService(computer, server);
             } else {
                 this.gateways = null;
                 this.sound = null;
                 this.redstone = null;
+                this.devices = null;
             }
         } else {
             this.shell = null;
             this.files = null;
             this.computer = null;
+            this.state = null;
+            this.settings = null;
+            this.messaging = null;
+            this.navigation = null;
+            this.teracoin = null;
             this.network = null;
             this.mainframe = null;
             this.operations = null;
@@ -445,6 +564,7 @@ public final class MachineServices implements IHost {
             this.sound = null;
             this.buses = null;
             this.redstone = null;
+            this.devices = null;
             this.crafting = null;
         }
     }

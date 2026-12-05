@@ -14,9 +14,9 @@ import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.trace.TracePoints;
-import dev.jstech.core.operation.ILatencyScheduler;
-import dev.jstech.core.operation.OperationBalance;
-import dev.jstech.core.operation.OperationFailure;
+import dev.jstech.core.jstechseries.operation.ILatencyScheduler;
+import dev.jstech.core.jstechseries.operation.OperationBalance;
+import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -245,6 +245,20 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
         return waiting && !settled();
     }
 
+    /**
+     * The machine went dark suddenly: what its destination was holding back until the end, on its way to a player, is
+     * lost with it. What reached the destination tick by tick, a disk or an inventory, is there already.
+     */
+    @Override
+    public Map<StorageKey, Long> lose() {
+        if (settled()) {
+            return Map.of();
+        }
+        final long carried = destination.dropHeld();
+        finish();
+        return carried > 0L ? Map.of(key, carried) : Map.of();
+    }
+
     public NetworkSelectOperation onSettle(final Runnable callback) {
         setOnSettle(callback);
         return this;
@@ -267,6 +281,11 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
             case OperationRecord.TYPE_DELETE -> ComputingOperations.DELETE;
             default -> ComputingOperations.SELECT;
         };
+    }
+
+    @Override
+    public String askedBy() {
+        return destinationLabel;
     }
 
     @Override

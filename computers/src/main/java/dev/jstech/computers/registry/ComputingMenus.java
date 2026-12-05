@@ -8,6 +8,10 @@
 package dev.jstech.computers.registry;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.integration.create.LogisticsUplinkMenu;
+import dev.jstech.computers.integration.create.RotationalInterfaceMenu;
+import dev.jstech.computers.integration.create.RotationalScannerMenu;
+import dev.jstech.computers.integration.create.StationMonitorMenu;
 import dev.jstech.computers.menu.ClusterManagementComputerMenu;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
@@ -21,19 +25,26 @@ import dev.jstech.computers.menu.DosTerminalMenu;
 import dev.jstech.computers.menu.ExportBusMenu;
 import dev.jstech.computers.menu.ImportBusMenu;
 import dev.jstech.computers.menu.LinuxTtyMenu;
+import dev.jstech.computers.menu.AsicMenu;
 import dev.jstech.computers.menu.MainframeMenu;
+import dev.jstech.computers.menu.MiningComputerMenu;
+import dev.jstech.computers.menu.Printer3DMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.menu.NetTerminalMenu;
 import dev.jstech.computers.menu.NetworkGatewayMenu;
+import dev.jstech.computers.menu.ExtendedCdDriveMenu;
 import dev.jstech.computers.menu.PatternEncoderMenu;
 import dev.jstech.computers.menu.PersonalComputerMenu;
 import dev.jstech.computers.menu.PrinterMenu;
 import dev.jstech.computers.menu.ReceivingBusMenu;
 import dev.jstech.computers.menu.RedstoneInterfaceMenu;
+import dev.jstech.computers.menu.ScannerMenu;
 import dev.jstech.computers.menu.ServerAssemblyMenu;
 import dev.jstech.computers.menu.ServerRackMenu;
 import dev.jstech.computers.menu.ServerRouterMenu;
 import dev.jstech.computers.menu.SpeakerMenu;
+import dev.jstech.computers.menu.WanGatewayMenu;
+import dev.jstech.computers.menu.WorkbenchMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -85,6 +96,12 @@ public final class ComputingMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<PrinterMenu>> PRINTER_MENU =
             menu("printer", PrinterMenu::fromNetwork);
 
+    public static final DeferredHolder<MenuType<?>, MenuType<ScannerMenu>> SCANNER_MENU =
+            menu("scanner", ScannerMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<ExtendedCdDriveMenu>> EXTENDED_CD_DRIVE_MENU =
+            menu("extended_cd_drive", ExtendedCdDriveMenu::fromNetwork);
+
     public static final DeferredHolder<MenuType<?>, MenuType<DockStationMenu>> DOCK_STATION_MENU =
             menu("dock_station", DockStationMenu::fromNetwork);
 
@@ -93,6 +110,18 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<MainframeMenu>> MAINFRAME_MENU =
             menu("mainframe", MainframeMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<WanGatewayMenu>> WAN_GATEWAY_MENU =
+            menu("wan_gateway", WanGatewayMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<MiningComputerMenu>> MINING_COMPUTER_MENU =
+            menu("mining_computer", MiningComputerMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<AsicMenu>> ASIC_MENU =
+            menu("asic", AsicMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<Printer3DMenu>> PRINTER_3D_MENU =
+            menu("printer_3d", Printer3DMenu::fromNetwork);
 
     public static final DeferredHolder<MenuType<?>, MenuType<PersonalComputerMenu>> PERSONAL_COMPUTER_MENU =
             menu("personal_computer", PersonalComputerMenu::fromNetwork);
@@ -112,6 +141,20 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<RedstoneInterfaceMenu>> REDSTONE_INTERFACE_MENU =
             menu("redstone_interface", RedstoneInterfaceMenu::fromNetwork);
+
+    // The blocks for Create
+
+    public static final DeferredHolder<MenuType<?>, MenuType<RotationalInterfaceMenu>> ROTATIONAL_INTERFACE_MENU =
+            menu("rotational_interface", RotationalInterfaceMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<RotationalScannerMenu>> ROTATIONAL_SCANNER_MENU =
+            menu("rotational_scanner", RotationalScannerMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<StationMonitorMenu>> STATION_MONITOR_MENU =
+            menu("station_monitor", StationMonitorMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<LogisticsUplinkMenu>> LOGISTICS_UPLINK_MENU =
+            menu("logistics_uplink", LogisticsUplinkMenu::fromNetwork);
 
     // What a monitor shows
 
@@ -144,6 +187,9 @@ public final class ComputingMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<DesktopMenu>> DESKTOP_MENU =
             menu("desktop", DesktopMenu::fromNetwork);
+
+    public static final DeferredHolder<MenuType<?>, MenuType<WorkbenchMenu>> WORKBENCH_MENU =
+            menu("electronics_workbench", WorkbenchMenu::new);
 
     private ComputingMenus() {
     }

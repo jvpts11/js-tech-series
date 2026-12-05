@@ -9,20 +9,22 @@ package dev.jstech.computers.client;
 
 import dev.jstech.computers.gui.layout.DockLayout;
 import dev.jstech.computers.hardware.DiskSpec;
-import dev.jstech.computers.item.DiskItem;
 import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.menu.DockStationMenu;
 import dev.jstech.computers.os.media.DockStationBlockEntity;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Grounds;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
+import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -70,6 +72,14 @@ public class DockStationScreen extends AbstractComputerScreen<DockStationMenu> {
     @Override
     public void render(final GuiGraphics g, final int mouseX, final int mouseY, final float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
+        // A disk newer than the dock held over a tray says why it stays out, as an assembly screen's slots do.
+        final ItemStack carried = menu.getCarried();
+        final List<Component> why = carried.isEmpty() || hoveredSlot == null ? List.of()
+                : menu.refusal(hoveredSlot, carried);
+        if (!why.isEmpty()) {
+            RefusalTooltip.render(g, font, why, mouseX, mouseY);
+            return;
+        }
         if (hover(mouseX, mouseY, DockLayout.LAMP_X, DockLayout.LAMP_Y, DockLayout.LAMP_SIZE, DockLayout.LAMP_SIZE)) {
             g.renderTooltip(font, GameText.component(linked() ? LINKED : OFFLINE), mouseX, mouseY);
         }
@@ -93,7 +103,7 @@ public class DockStationScreen extends AbstractComputerScreen<DockStationMenu> {
     /** The dock's own era, the Standard, whose skin its window wears. */
     @Override
     @Nullable
-    protected HardwareEra screenEra() {
+    protected Era screenEra() {
         return HardwareEra.STANDARD;
     }
 
@@ -167,8 +177,7 @@ public class DockStationScreen extends AbstractComputerScreen<DockStationMenu> {
     /* A disk's era and how much of it is used; a stick's share used. */
     private static String detail(final ItemStack held) {
         final long free = DriveTable.freeWeightOf(held);
-        if (held.getItem() instanceof DiskItem disk) {
-            final DiskSpec spec = disk.spec();
+        if (HardwareRegistry.disk(held) instanceof DiskSpec spec) {
             final long capacity = spec.capacityItems() * StorageKey.MB_EQ_PER_ITEM;
             final long usedMb = capacity <= 0 ? 0L : spec.capacityMb() * (capacity - free) / capacity;
             final String era = GameText.resolve(spec.era().text());
@@ -182,7 +191,7 @@ public class DockStationScreen extends AbstractComputerScreen<DockStationMenu> {
                 final String prefix = kind == MediaKind.OS_INSTALL ? "os.jsc." : "program.jsc.";
                 return GameText.resolve(INSTALLS.with(Component.translatable(prefix + payload.getPath()).getString()));
             }
-            final long capacity = medium.format().capacityItems() * StorageKey.MB_EQ_PER_ITEM;
+            final long capacity = medium.capacityWeight();
             final long percent = capacity <= 0 ? 0L : (capacity - free) * 100L / capacity;
             return GameText.resolve(FULL_PERCENT.with(percent));
         }

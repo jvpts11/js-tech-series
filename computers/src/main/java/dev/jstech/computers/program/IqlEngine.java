@@ -11,12 +11,14 @@ import dev.jstech.computers.advancement.Acting;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.operation.MemberRuns;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlBusStatement;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlDefinitionParser;
+import dev.jstech.computers.program.iql.IqlFederatedMove;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlParseResult;
 import dev.jstech.computers.program.iql.IqlParser;
@@ -24,6 +26,8 @@ import dev.jstech.computers.program.iql.IqlRedstoneStatement;
 import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.iql.IqlVerb;
+import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedSends;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -68,7 +72,7 @@ public final class IqlEngine {
             "IQL stopped after %s statements for one request (procedures running others too many times?)");
     private static final TextKey SYNTAX = TextKey.of("jsc.service.iql.syntax", "syntax: %s");
     private static final TextKey NO_SAVED_OBJECTS = TextKey.of("jsc.service.iql.no_saved_objects",
-            "the network's engine keeps no views, procedures or jobs");
+            "the network's engine keeps no views or procedures");
     private static final TextKey GUARD_NOT_MET =
             TextKey.of("jsc.service.iql.guard_not_met", "the IF did not hold, so the %s was not run");
     /** Why a job is not made: jobs are the Automation Engine's, whichever engine plans the network's work. */
@@ -86,6 +90,8 @@ public final class IqlEngine {
             TextKey.of("jsc.service.iql.procedure_ran_many", "procedure %s ran %s statements");
     private static final TextKey ROWS_ONE = TextKey.of("jsc.service.iql.rows_one", "%s row");
     private static final TextKey ROWS_MANY = TextKey.of("jsc.service.iql.rows_many", "%s rows");
+    private static final TextKey UNKNOWN_THING = TextKey.of("jsc.service.iql.unknown_thing",
+            "nothing is called %s");
 
     /* The job whose body is running now, on the server's thread, so what it sets on a bus is marked with its name. */
     private static final ThreadLocal<String> RUNNING_JOB = new ThreadLocal<>();
@@ -113,6 +119,11 @@ public final class IqlEngine {
             public IqlTable queryTable(final String object, final IIqlCondition where, final String server,
                                        final int limit, final String orderBy, final boolean descending) {
                 return computer.queryTable(object, where, server, limit, orderBy, descending);
+            }
+
+            @Override
+            public Text tableProblem(final String object) {
+                return computer.tableProblem(object);
             }
 
             @Override
@@ -225,11 +236,45 @@ public final class IqlEngine {
                     job == null ? IqlBusSetter.TYPED : job);
             return new Outcome(set.ok(), set.message(), List.of());
         }
+        // The racks' bays are switched through their PDUs.
+        if (parsed.isPower()) {
+            return IqlPowerSetter.apply(mainframe, parsed.power());
+        }
+        // Create's Rotation Speed Controllers the network's computers read are set through the control cable.
+        if (parsed.isKinetics()) {
+            return IqlKineticsSetter.apply(mainframe, parsed.kinetics());
+        }
+        // The blocks for other mods: a Rotational Interface, the trains and schedules, an uplink, an order.
+        if (parsed.isDevice()) {
+            final String job = RUNNING_JOB.get();
+            return IqlDeviceSetter.apply(mainframe, parsed.device(), job == null ? IqlBusSetter.TYPED : job);
+        }
+        // Another mod's kind of Operation goes to a machine of the network, through the network's door.
+        if (parsed.isRun()) {
+            final MemberRuns.Outcome given = mainframe.networkOperations().run(parsed.run());
+            return new Outcome(given.ok(), given.said(), List.of());
+        }
+        // What this network keeps goes across a federation to the network the MOVE names.
+        if (parsed.isFederated()) {
+            return sendAcross(parsed.federated());
+        }
         return runOperation(parsed.operation(), depth);
     }
 
+    private Outcome sendAcross(final IqlFederatedMove move) {
+        final StorageKey only = move.everything() ? null : StorageKey.byName(move.item());
+        if (!move.everything() && only == null) {
+            return Outcome.fail(UNKNOWN_THING.with(move.item()));
+        }
+        final ICliComputer.OpResult sent = FederatedSends.send(mainframe, move.network(), only,
+                move.quantity() == IqlOperation.ALL ? FederatedSends.ALL : move.quantity(), move.priority());
+        return new Outcome(sent.ok(), sent.message(), List.of());
+    }
+
     private Outcome runDefinition(final IqlDefinition definition, final int depth) {
-        if (!savedObjects) {
+        // Jobs are the Automation Engine's, kept whichever engine plans the network's work; views and procedures only
+        // where that engine keeps them.
+        if (!savedObjects && definition.objectType() != IqlDefinition.ObjectType.JOB) {
             return Outcome.fail(NO_SAVED_OBJECTS.text());
         }
         return switch (definition.verb()) {
@@ -318,6 +363,11 @@ public final class IqlEngine {
                     mainframe.iqlCatalog().get(IqlDefinition.ObjectType.VIEW, operation.item());
             if (view != null) {
                 return run(view.body(), depth + 1); // QUERY <view> runs the saved query
+            }
+            // A name no table has, or one more than one other mod's table has, is said rather than read as nothing.
+            final Text problem = operation.verb() == IqlVerb.QUERY ? computer.tableProblem(operation.item()) : null;
+            if (problem != null) {
+                return Outcome.fail(problem);
             }
             final int limit = operation.limit() > 0 ? operation.limit() : queryRowLimit;
             final boolean ordered = !operation.orderBy().isEmpty();

@@ -9,7 +9,9 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.ThermalModel;
 import dev.jstech.computers.operation.payload.EndProcessPayload;
+import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.RequestSettingsPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload.DiskUse;
@@ -20,7 +22,7 @@ import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.VramLedger;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -37,7 +39,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Random;
 
 /**
  * The Task Manager: what this machine is running and what it is spending. Every desktop gets the tool it
@@ -66,6 +67,23 @@ public final class TaskManagerApp implements IDesktopApp {
     private static final int STATUS_H = 11;
     /** A box of three facts under the performance page's graphs. */
     private static final int FACTS_H = 3 * 9 + 4;
+    /* The Performance page's boxes: three names, each with its figure on a line of its own under it. */
+    private static final int STACKED_ROW = 18;
+    private static final int STACKED_FACTS_H = 3 * STACKED_ROW + 4;
+    /* Where each form keeps its Power page: XP's fifth tab, Frames 11's seventh page on the rail. */
+    private static final int LUNA_POWER = 4;
+    /* The pages of the rail of Frames 10 and 11, in its order. */
+    private static final int MODERN_PERFORMANCE = 1;
+    private static final int MODERN_MEMORY = 2;
+    private static final int MODERN_SERVICES = 3;
+    private static final int MODERN_STORAGE = 4;
+    private static final int MODERN_NETWORK = 5;
+    private static final int MODERN_GPU = 6;
+    private static final int MODERN_POWER = 7;
+    /* Watts are joules a second, and a tick a twentieth of one: what makes the line's watts FE a tick. */
+    private static final double TICKS_A_SECOND = 20.0;
+    /* The temperature a machine trips at, the top of its temperature's graphs. */
+    private static final double TRIP_C = ThermalModel.TRIP_AT;
 
     private final BlockPos host;
     private final Form form;
@@ -84,21 +102,30 @@ public final class TaskManagerApp implements IDesktopApp {
     private int cw;
     private int ch;
 
-    private final Load load = new Load();
+    /* How hard the machine works, in whole percent, as its server last said: the share its processor is busy. */
+    private int cpu;
     private final int[] cpuHistory = new int[HISTORY];
     private final int[] memHistory = new int[HISTORY];
+    /* What was promised, the memory and the page file together, a sample a second. */
+    private final int[] commitHistory = new int[HISTORY];
     /* The video memory held, in megabytes, and how busy the card was, a sample a second. */
     private final int[] vramHistory = new int[HISTORY];
     private final int[] gpuHistory = new int[HISTORY];
     private int samples;
     private long lastSampleAt;
+    /* The machine's power and temperature over the period the Power page shows. */
+    private final MachineReadingsView readings;
+    /* Where Frames 11's period buttons were drawn, for the clicks on them: x, y, width of each, and their height. */
+    private final int[][] periodButtons = new int[3][4];
 
-    private static TaskManagerApp active;
+    /* The Task Managers open, each told what its machine holds: two on one machine both stay up to date. */
+    private static final List<TaskManagerApp> OPEN = new ArrayList<>();
 
     public TaskManagerApp(final BlockPos host, final ResourceLocation desktopId) {
         this.host = host;
         this.form = formOf(desktopId);
-        active = this;
+        this.readings = new MachineReadingsView(host);
+        OPEN.add(this);
         PacketDistributor.sendToServer(new RequestSettingsPayload(host));
     }
 
@@ -109,19 +136,22 @@ public final class TaskManagerApp implements IDesktopApp {
             return Form.LUNA;
         }
         return switch (desktop.panelStyle()) {
-            case FRAMES_95 -> Form.CLOSE_BOX;
+            // Quince's Force Quit is the same short list with one button to end what is chosen.
+            case FRAMES_95, QUINCE_CLASSIC, QUINCE_X -> Form.CLOSE_BOX;
             // Frames 10's Task Manager was already the one 11 kept, with its graphs; 7's was still XP's tabs.
             case FRAMES_10, FRAMES_11 -> Form.MODERN;
             case KDE -> Form.PLASMA;
-            case GNOME, CINNAMON -> Form.GNOME;
+            case GNOME, CINNAMON, PLAYER -> Form.GNOME;
             case FRAMES_XP, FRAMES_7, CDE -> Form.LUNA;
         };
     }
 
     /** Routes a settings snapshot to the open Task Manager (shared with Settings and the System Monitor). */
     public static void accept(final SettingsSnapshotPayload payload) {
-        if (active != null && active.host.equals(payload.hostPos())) {
-            active.data = payload;
+        for (final TaskManagerApp manager : OPEN) {
+            if (manager.host.equals(payload.hostPos())) {
+                manager.data = payload;
+            }
         }
     }
 
@@ -205,6 +235,11 @@ public final class TaskManagerApp implements IDesktopApp {
         return data == null ? List.of() : data.ramUses();
     }
 
+    /* How many things hold memory: all of them, though only the first rows travel to be listed. */
+    private int processCount() {
+        return data == null ? 0 : data.ramUseTotal();
+    }
+
     /** Only the windows the player opened: what the older managers called tasks. */
     private List<RamUse> tasks() {
         final List<RamUse> out = new ArrayList<>();
@@ -234,7 +269,7 @@ public final class TaskManagerApp implements IDesktopApp {
         if (form == Form.LUNA) {
             return page == 0 ? tasks() : processes();
         }
-        if (form == Form.MODERN && page == 2) {
+        if (form == Form.MODERN && page == MODERN_SERVICES) {
             return services();
         }
         if (form == Form.PLASMA && page == 1) {
@@ -288,6 +323,16 @@ public final class TaskManagerApp implements IDesktopApp {
         return data == null ? 0 : data.ramUsedMb();
     }
 
+    /* The swap behind the memory, the page file on a Frames; none before the first snapshot. */
+    private SettingsSnapshotPayload.Swap swap() {
+        return data == null ? SettingsSnapshotPayload.Swap.NONE : data.swap();
+    }
+
+    /* What the machine may promise, the commit limit: its memory and its page file together. */
+    private int limitMb() {
+        return totalMb() + swap().sizeMb();
+    }
+
     /**
      * The bytes the machine is really holding this moment. The committed megabytes above are what it promised
      * and what says whether one more program fits; this is what moves while the programs run.
@@ -305,46 +350,31 @@ public final class TaskManagerApp implements IDesktopApp {
         return (int) (heldBytes() / RamLedger.BYTES_PER_MB);
     }
 
-    /** This process's share of the machine's load, by what it holds. See {@link Load} for what that means. */
+    /** This process's share of the machine's load, by what it holds. */
     private int cpuOf(final RamUse use) {
         final int total = Math.max(1, usedMb());
-        return (int) Math.round(load.percent() * (double) use.mb() / total);
+        return (int) Math.round(cpu * (double) use.mb() / total);
     }
 
     /**
-     * The machine's processor load. What a computer here truly spends is the work its scripts and services
-     * do, and until the scripting language exists there is almost none of it, but a real machine is never
-     * perfectly idle either, so the reading drifts around a small baseline instead of sitting at a dead
-     * zero. The drift is deliberately smaller than any real change, so a script starting still reads clearly.
+     * Samples the load and the memory once a second, so the graphs read a minute of the machine's life. The load is
+     * the server's: how hard the machine works (computers/docs/design/temperature.md), its programs, its Operations and
+     * its crafts, which its parts draw and heat it by; its readings are asked for again all the while it is open.
      */
-    private static final class Load {
-
-        private final Random noise = new Random();
-        private double value = 3.0;
-
-        void step(final double target) {
-            value += (target - value) * 0.2 + (noise.nextDouble() - 0.5) * 1.8;
-            value = Math.max(0.5, Math.min(100.0, value));
-        }
-
-        int percent() {
-            return (int) Math.round(value);
-        }
-    }
-
-    /** Samples the load and the memory once a second, so the graphs read a minute of the machine's life. */
     private void sample() {
+        readings.tick();
         final long now = System.currentTimeMillis();
         if (now - lastSampleAt < SAMPLE_MS) {
             return;
         }
         lastSampleAt = now;
-        // The baseline the machine idles around: the system itself, plus a little for each thing it runs.
-        load.step(2.0 + services().size() * 0.8 + tasks().size() * 0.6);
+        final MachineReadingsPayload latest = readings.latest();
+        cpu = latest == null ? 0 : latest.loadNow();
         final int at = samples % HISTORY;
-        cpuHistory[at] = load.percent();
+        cpuHistory[at] = cpu;
         // The graph follows what is held, so a program filling memory draws a rising line.
         memHistory[at] = heldMb();
+        commitHistory[at] = usedMb();
         vramHistory[at] = (int) (gpu().usedKb() / VramLedger.KB_PER_MB);
         gpuHistory[at] = gpu().load();
         samples++;
@@ -394,16 +424,25 @@ public final class TaskManagerApp implements IDesktopApp {
     @Override
     public void applySkin(final OsSkin osSkin) {
         this.skin = osSkin;
-        active = this;
+        // A window brought back with the machine's layout is told again what its machine holds.
+        if (!OPEN.contains(this)) {
+            OPEN.add(this);
+        }
+    }
+
+    @Override
+    public void onClosed() {
+        OPEN.remove(this);
     }
 
     /** The page names of the rail or the tab strip this form carries, in the player's language. */
     private String[] pages() {
         final TextKey[] keys = switch (form) {
             case LUNA -> new TextKey[] {TaskManagerTexts.APPLICATIONS, TaskManagerTexts.PROCESSES,
-                TaskManagerTexts.PERFORMANCE, TaskManagerTexts.NETWORKING};
+                TaskManagerTexts.PERFORMANCE, TaskManagerTexts.NETWORKING, TaskManagerTexts.POWER};
             case MODERN -> new TextKey[] {TaskManagerTexts.PROCESSES, TaskManagerTexts.PERFORMANCE,
-                TaskManagerTexts.SERVICES, TaskManagerTexts.STORAGE, TaskManagerTexts.NETWORK, TaskManagerTexts.GPU};
+                TaskManagerTexts.MEMORY, TaskManagerTexts.SERVICES, TaskManagerTexts.STORAGE, TaskManagerTexts.NETWORK,
+                TaskManagerTexts.GPU, TaskManagerTexts.POWER};
             case PLASMA -> new TextKey[] {TaskManagerTexts.OVERVIEW, TaskManagerTexts.APPLICATIONS,
                 TaskManagerTexts.PROCESSES, TaskManagerTexts.HISTORY};
             case GNOME -> new TextKey[] {TaskManagerTexts.PROCESSES, TaskManagerTexts.RESOURCES,
@@ -429,7 +468,7 @@ public final class TaskManagerApp implements IDesktopApp {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         frame++;
-        if (frame % REFRESH_FRAMES == 0) {
+        if (frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
             PacketDistributor.sendToServer(new RequestSettingsPayload(host));
         }
         sample();
@@ -461,7 +500,7 @@ public final class TaskManagerApp implements IDesktopApp {
         final int lx = x + pad;
         final int lw = width - 2 * pad;
         skin.field(g, lx, y + pad, lw, listH, false);
-        drawRows(g, font, tasks(), lx + 2, y + pad + 2, lw - 4, listH - 4, false);
+        drawRows(g, font, tasks(), lx + 2, y + pad + 2, lw - 4, listH - 4, null);
         final int textY = y + pad + listH + 3;
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.MAY_LOSE_WORK), lx, textY, skin.dim());
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.RESTARTS), lx, textY + 8, skin.dim());
@@ -497,7 +536,7 @@ public final class TaskManagerApp implements IDesktopApp {
                 skin.field(g, px, py, pw, listH, false);
                 columns(g, font, px + 2, py + 1, pw - 4, words(TaskManagerTexts.TASK, TaskManagerTexts.STATUS),
                         new int[] {0, pw - 52});
-                drawRows(g, font, tasks(), px + 2, py + 10, pw - 4, listH - 11, false);
+                drawRows(g, font, tasks(), px + 2, py + 10, pw - 4, listH - 11, null);
                 final int by = py + listH + 3;
                 final int bw = (pw - 8) / 3;
                 button(g, font, px + pw - 3 * bw - 8, by, bw, 13, TaskManagerTexts.END_TASK, canEnd());
@@ -507,25 +546,191 @@ public final class TaskManagerApp implements IDesktopApp {
             case 1 -> {
                 final int listH = ph - 17;
                 skin.field(g, px, py, pw, listH, false);
+                final int[] at = {0, pw - 118, pw - 74, pw - 48};
                 columns(g, font, px + 2, py + 1, pw - 4,
                         words(TaskManagerTexts.IMAGE_NAME, TaskManagerTexts.KIND, TaskManagerTexts.CPU,
-                                TaskManagerTexts.MEM_USAGE),
-                        new int[] {0, pw - 118, pw - 74, pw - 48});
-                drawRows(g, font, processes(), px + 2, py + 10, pw - 4, listH - 11, true);
+                                TaskManagerTexts.MEM_USAGE), at);
+                drawRows(g, font, processes(), px + 2, py + 10, pw - 4, listH - 11, at);
                 button(g, font, px + pw - 60, py + listH + 3, 60, 13, TaskManagerTexts.END_PROCESS, canEnd());
             }
             case 2 -> renderPerformance(g, font, px, py, pw, ph);
-            default -> renderNetworking(g, font, px, py, pw, ph);
+            case 3 -> renderNetworking(g, font, px, py, pw, ph);
+            default -> renderLunaPower(g, font, px, py, pw, ph);
         }
         final int sy = y + height - STATUS_H;
         g.fill(x, sy, x + width, sy + 1, skin.edge());
         final int third = width / 3;
-        Texts.small(g, font, GameText.resolve(TaskManagerTexts.PROCESS_COUNT.with(processes().size())), x + 4, sy + 2,
+        if (page == LUNA_POWER) {
+            // The Power tab's own status: the draw, the processor's heat, and the period its histories cover.
+            final MachineReadingsPayload now = readings.latest();
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.STATUS_POWER.with(now == null ? 0 : now.drawNow())),
+                    x + 4, sy + 2, skin.text());
+            if (now != null && now.hasTemperature()) {
+                Texts.small(g, font, GameText.resolve(TaskManagerTexts.STATUS_CPU_TEMPERATURE.with(now.celsius())),
+                        x + third + 4, sy + 2, skin.text());
+            }
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.STATUS_HISTORY.with(readings.periodWords())),
+                    x + 2 * third + 4, sy + 2, skin.text());
+            return;
+        }
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.PROCESS_COUNT.with(processCount())), x + 4, sy + 2,
                 skin.text());
-        Texts.small(g, font, GameText.resolve(TaskManagerTexts.CPU_USAGE_IS.with(load.percent())), x + third + 4,
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.CPU_USAGE_IS.with(cpu)), x + third + 4,
                 sy + 2, skin.text());
-        Texts.small(g, font, GameText.resolve(TaskManagerTexts.COMMIT.with(usedMb(), totalMb())),
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.COMMIT.with(usedMb(), limitMb())),
                 x + 2 * third + 4, sy + 2, skin.text());
+    }
+
+    /*
+     * XP's Power tab: the draw, what the line gives and the temperature, each a meter beside its history over the
+     * period the status bar names, and three boxes of figures under them (the draw against the supply, the line and
+     * the day's energy, the processor's heat and its surroundings').
+     */
+    private void renderLunaPower(final GuiGraphics g, final Font font, final int x, final int y, final int w,
+                                 final int h) {
+        final MachineReadingsPayload now = readings.latest();
+        if (now == null) {
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.READING_POWER), x + 2, y + 2, skin.dim());
+            return;
+        }
+        final int rows = now.hasTemperature() ? 3 : 2;
+        final int meterW = 68;
+        final int pitch = (h - FACTS_H - 4) / rows;
+        final int graphH = pitch - 8;
+        final int gx = x + meterW + 8;
+        final int gw = w - meterW - 10;
+        final int rating = Math.max(1, now.rating());
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.POWER), x + 2, y, skin.dim());
+        gauge(g, font, x + 2, y + 8, meterW, graphH - 2, GameText.resolve(TaskManagerTexts.WATTS.with(now.drawNow())),
+                (double) now.drawNow() / rating);
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.POWER_HISTORY), gx, y, skin.dim());
+        seriesGraph(g, gx, y + 8, gw, graphH - 2, now.draw(), rating);
+        final int ly = y + pitch;
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.FROM_LINE), x + 2, ly, skin.dim());
+        gauge(g, font, x + 2, ly + 8, meterW, graphH - 2,
+                GameText.resolve(TaskManagerTexts.FE_PER_TICK.with(Math.round(now.lineNow() / TICKS_A_SECOND))),
+                (double) now.lineNow() / rating);
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.LINE_HISTORY), gx, ly, skin.dim());
+        seriesGraph(g, gx, ly + 8, gw, graphH - 2, now.line(), rating);
+        if (now.hasTemperature()) {
+            final int ty = y + 2 * pitch;
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.TEMPERATURE), x + 2, ty, skin.dim());
+            gauge(g, font, x + 2, ty + 8, meterW, graphH - 2,
+                    GameText.resolve(TaskManagerTexts.CELSIUS.with(now.celsius())), now.celsius() / TRIP_C);
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.TEMPERATURE_HISTORY), gx, ty, skin.dim());
+            seriesGraph(g, gx, ty + 8, gw, graphH - 2, now.temperature(), (int) TRIP_C);
+        }
+        final int fy = y + rows * pitch;
+        final int box = w / 3;
+        facts(g, font, x + 2, fy, box - 4, new String[][] {
+            {GameText.resolve(TaskManagerTexts.DRAW), GameText.resolve(TaskManagerTexts.WATTS.with(now.drawNow()))},
+            {GameText.resolve(TaskManagerTexts.RATING), GameText.resolve(TaskManagerTexts.WATTS.with(now.rating()))},
+            {GameText.resolve(TaskManagerTexts.EFFICIENCY), GameText.resolve(TaskManagerTexts.PERCENT
+                    .with(now.lineNow() <= 0 ? 0 : Math.round(100.0 * now.drawNow() / now.lineNow())))}});
+        facts(g, font, x + box + 2, fy, box - 4, new String[][] {
+            {GameText.resolve(TaskManagerTexts.FROM_THE_LINE),
+                GameText.resolve(TaskManagerTexts.WATTS.with(now.lineNow()))},
+            {GameText.resolve(TaskManagerTexts.RATE),
+                GameText.resolve(TaskManagerTexts.FE_PER_TICK.with(Math.round(now.lineNow() / TICKS_A_SECOND)))},
+            {GameText.resolve(TaskManagerTexts.TODAY), MachineReadingsView.kwh(now.joulesToday())}});
+        if (now.hasTemperature()) {
+            facts(g, font, x + 2 * box + 2, fy, box - 4, new String[][] {
+                {GameText.resolve(TaskManagerTexts.CPU), GameText.resolve(TaskManagerTexts.CELSIUS
+                        .with(now.celsius()))},
+                {GameText.resolve(TaskManagerTexts.AROUND), GameText.resolve(TaskManagerTexts.CELSIUS
+                        .with(now.ambient()))}});
+        }
+    }
+
+    /*
+     * Frames 11's Power page: the supply by name and the period's buttons, the draw and the processor's temperature as
+     * the GPU page draws its graphs, and the figures under them.
+     */
+    private void renderModernPower(final GuiGraphics g, final Font font, final int x, final int y, final int w,
+                                   final int h) {
+        Draw.text(g, font, GameText.resolve(TaskManagerTexts.POWER), x, y, skin.text(), skin.windowBg());
+        int bx = x;
+        final String[] periods = words(NetworkEventLogTexts.LAST_HOUR, NetworkEventLogTexts.LAST_DAY,
+                NetworkEventLogTexts.LAST_WEEK);
+        for (int i = 0; i < periods.length; i++) {
+            final int bw = Texts.smallWidth(font, periods[i]) + 8;
+            periodButtons[i] = new int[] {bx, y + 11, bw, 10};
+            if (i == readings.period()) {
+                g.fill(bx, y + 11, bx + bw, y + 21, skin.accent());
+            } else {
+                Draw.outline(g, bx, y + 11, bw, 10, skin.edge());
+            }
+            Texts.small(g, font, periods[i], bx + 4, y + 13, i == readings.period() ? skin.windowBg() : skin.text());
+            bx += bw + 2;
+        }
+        final MachineReadingsPayload now = readings.latest();
+        if (now == null) {
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.READING_POWER), x, y + 26, skin.dim());
+            return;
+        }
+        final int graphH = 22;
+        int row = y + 25;
+        final String rating = GameText.resolve(TaskManagerTexts.WATTS.with(now.rating()));
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.DRAW), x, row, skin.dim());
+        Texts.small(g, font, rating, x + w - Texts.smallWidth(font, rating), row, skin.dim());
+        seriesGraph(g, x, row + 8, w, graphH, now.draw(), Math.max(1, now.rating()));
+        row += graphH + 10;
+        if (now.hasTemperature()) {
+            final String trip = GameText.resolve(TaskManagerTexts.CELSIUS.with((int) TRIP_C));
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.CPU_TEMPERATURE), x, row, skin.dim());
+            Texts.small(g, font, trip, x + w - Texts.smallWidth(font, trip), row, skin.dim());
+            seriesGraph(g, x, row + 8, w, graphH, now.temperature(), (int) TRIP_C);
+            row += graphH + 11;
+        } else {
+            Texts.small(g, font, Texts.clip(font, GameText.resolve(TaskManagerTexts.NO_TEMPERATURE), w), x, row,
+                    skin.dim());
+            row += 11;
+        }
+        final String line = GameText.resolve(TaskManagerTexts.WATTS_AND_RATE.with(now.lineNow(),
+                Math.round(now.lineNow() / TICKS_A_SECOND)));
+        final String[][] figures = now.hasTemperature() ? new String[][] {
+            {GameText.resolve(TaskManagerTexts.DRAW), GameText.resolve(TaskManagerTexts.WATTS.with(now.drawNow()))},
+            {GameText.resolve(TaskManagerTexts.FROM_THE_LINE), line},
+            {GameText.resolve(TaskManagerTexts.LOAD_ON_SUPPLY), loadOnSupply(now)},
+            {GameText.resolve(TaskManagerTexts.CPU_TEMPERATURE), GameText.resolve(TaskManagerTexts.CELSIUS
+                    .with(now.celsius()))},
+            {GameText.resolve(TaskManagerTexts.ENERGY_TODAY), MachineReadingsView.kwh(now.joulesToday())}}
+            : new String[][] {
+                {GameText.resolve(TaskManagerTexts.DRAW), GameText.resolve(TaskManagerTexts.WATTS
+                        .with(now.drawNow()))},
+                {GameText.resolve(TaskManagerTexts.FROM_THE_LINE), line},
+                {GameText.resolve(TaskManagerTexts.LOAD_ON_SUPPLY), loadOnSupply(now)},
+                {GameText.resolve(TaskManagerTexts.ENERGY_TODAY), MachineReadingsView.kwh(now.joulesToday())}};
+        facts(g, font, x, row, w, figures);
+    }
+
+    private static String loadOnSupply(final MachineReadingsPayload now) {
+        return GameText.resolve(TaskManagerTexts.PERCENT.with(now.rating() <= 0 ? 0
+                : Math.round(100.0 * now.drawNow() / now.rating())));
+    }
+
+    /* A series of the readings, oldest at the left, on the managers' green grid; an empty sample keeps the line. */
+    private void seriesGraph(final GuiGraphics g, final int x, final int y, final int w, final int h,
+                             final int[] series, final int max) {
+        g.fill(x, y, x + w, y + h, PALETTE.get().meterFace());
+        Draw.outline(g, x, y, w, h, skin.edge());
+        grid(g, x, y, w, h);
+        final int[] values = MachineReadingsView.filled(series);
+        if (values.length < 2) {
+            return;
+        }
+        final int span = Math.max(1, max);
+        int prevX = x;
+        int prevY = y + h - 1;
+        for (int i = 0; i < values.length; i++) {
+            final int px = x + (int) ((long) i * (w - 1) / (values.length - 1));
+            final int py = y + h - 1 - (int) ((long) Math.max(0, Math.min(span, values[i])) * (h - 2) / span);
+            if (i > 0) {
+                line(g, prevX, prevY, px, py);
+            }
+            prevX = px;
+            prevY = py;
+        }
     }
 
     /**
@@ -537,21 +742,30 @@ public final class TaskManagerApp implements IDesktopApp {
         final SettingsSnapshotPayload.Gpu gpu = gpu();
         final int rows = gpu.present() ? 3 : 2;
         final int meterW = 68;
-        final int pitch = (h - FACTS_H - 4) / rows;
+        final int pitch = (h - STACKED_FACTS_H - 4) / rows;
         final int graphH = pitch - 8;
         final int gx = x + meterW + 8;
         final int gw = w - meterW - 10;
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.CPU_USAGE), x + 2, y, skin.dim());
         gauge(g, font, x + 2, y + 8, meterW, graphH - 2,
-                GameText.resolve(TaskManagerTexts.PERCENT.with(load.percent())), load.percent() / 100.0);
+                GameText.resolve(TaskManagerTexts.PERCENT.with(cpu)), cpu / 100.0);
         Texts.small(g, font, GameText.resolve(TaskManagerTexts.CPU_HISTORY), gx, y, skin.dim());
         history(g, gx, y + 8, gw, graphH - 2, cpuHistory, 100);
         final int my = y + pitch;
-        Texts.small(g, font, GameText.resolve(TaskManagerTexts.MEMORY_USAGE), x + 2, my, skin.dim());
-        gauge(g, font, x + 2, my + 8, meterW, graphH - 2, GameText.resolve(TaskManagerTexts.MEGABYTES.with(heldMb())),
-                (double) heldMb() / totalMb());
-        Texts.small(g, font, GameText.resolve(TaskManagerTexts.MEMORY_HISTORY), gx, my, skin.dim());
-        history(g, gx, my + 8, gw, graphH - 2, memHistory, totalMb());
+        if (form == Form.LUNA) {
+            // XP shows what is promised against the memory and the page file together, the commit charge.
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.PF_USAGE), x + 2, my, skin.dim());
+            gauge(g, font, x + 2, my + 8, meterW, graphH - 2,
+                    GameText.resolve(TaskManagerTexts.MEGABYTES.with(usedMb())), (double) usedMb() / limitMb());
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.PAGE_FILE_HISTORY), gx, my, skin.dim());
+            history(g, gx, my + 8, gw, graphH - 2, commitHistory, limitMb());
+        } else {
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.MEMORY_USAGE), x + 2, my, skin.dim());
+            gauge(g, font, x + 2, my + 8, meterW, graphH - 2,
+                    GameText.resolve(TaskManagerTexts.MEGABYTES.with(heldMb())), (double) heldMb() / totalMb());
+            Texts.small(g, font, GameText.resolve(TaskManagerTexts.MEMORY_HISTORY), gx, my, skin.dim());
+            history(g, gx, my + 8, gw, graphH - 2, memHistory, totalMb());
+        }
         if (gpu.present()) {
             final int vy = y + 2 * pitch;
             Texts.small(g, font, GameText.resolve(TaskManagerTexts.VIDEO_MEMORY), x + 2, vy, skin.dim());
@@ -562,21 +776,88 @@ public final class TaskManagerApp implements IDesktopApp {
         }
         final int fy = y + rows * pitch;
         final int box = w / rows;
-        facts(g, font, x + 2, fy, box - 4, new String[][] {
-            {GameText.resolve(TaskManagerTexts.PROCESSES), String.valueOf(processes().size())},
+        // Each name with its figure under it, so a narrow box never draws one over the other.
+        stackedFacts(g, font, x + 2, fy, box - 4, new String[][] {
+            {GameText.resolve(TaskManagerTexts.PROCESSES), String.valueOf(processCount())},
             {GameText.resolve(TaskManagerTexts.PROGRAMS), String.valueOf(tasks().size())},
             {GameText.resolve(TaskManagerTexts.SERVICES), String.valueOf(services().size())}});
-        facts(g, font, x + box + 2, fy, box - 4, new String[][] {
+        stackedFacts(g, font, x + box + 2, fy, box - 4, form == Form.LUNA ? new String[][] {
             {GameText.resolve(TaskManagerTexts.IN_USE), RamLedger.heldLabel(heldBytes())},
-            {GameText.resolve(TaskManagerTexts.FREE_MB), JsTechTheme.fmt(Math.max(0, totalMb() - usedMb()))},
-            {GameText.resolve(TaskManagerTexts.PROCESSOR), clock()}});
+            {GameText.resolve(TaskManagerTexts.PAGE_FILE),
+                GameText.resolve(TaskManagerTexts.MEGABYTES.with(swap().usedMb()))},
+            {GameText.resolve(TaskManagerTexts.LIMIT), GameText.resolve(TaskManagerTexts.MEGABYTES.with(limitMb()))}}
+            : new String[][] {
+                // Both in whole megabytes, grouped the same way, so the two figures read as one machine's memory.
+                {GameText.resolve(TaskManagerTexts.IN_USE),
+                    GameText.resolve(TaskManagerTexts.MEGABYTES.with(JsTechTheme.fmt(usedMb())))},
+                {GameText.resolve(TaskManagerTexts.FREE_MB), GameText.resolve(TaskManagerTexts.MEGABYTES.with(
+                    JsTechTheme.fmt(Math.max(0, totalMb() - usedMb()))))},
+                {GameText.resolve(TaskManagerTexts.PROCESSOR), clock()}});
         if (gpu.present()) {
-            facts(g, font, x + 2 * box + 2, fy, box - 4, new String[][] {
+            stackedFacts(g, font, x + 2 * box + 2, fy, box - 4, new String[][] {
                 {GameText.resolve(TaskManagerTexts.VIDEO_TOTAL), VramLedger.label(gpu.totalKb())},
                 {GameText.resolve(TaskManagerTexts.VIDEO_MONITORS), VramLedger.label(gpu.monitorsKb())},
                 {GameText.resolve(TaskManagerTexts.VIDEO_FREE),
                     VramLedger.label(Math.max(0L, gpu.totalKb() - gpu.usedKb()))}});
         }
+    }
+
+    /**
+     * The Memory page of Frames 10 and 11 (computers/docs/design/hardware.md): how much is held and what is promised,
+     * the memory and the page file together, its figures, and the programs with part of themselves in the page file,
+     * each with how much and the speed that leaves it.
+     */
+    private void renderMemory(final GuiGraphics g, final Font font, final int x, final int y, final int w,
+                              final int h) {
+        Draw.text(g, font, GameText.resolve(TaskManagerTexts.MEMORY), x, y, skin.text(), skin.windowBg());
+        // The size and, after it, the memory's kind, a name the same in every language.
+        final String kind = data == null ? "" : GameText.resolve(data.ramKind());
+        final String size = GameText.resolve(TaskManagerTexts.GIGABYTES.with(gb(totalMb())))
+                + (kind.isEmpty() ? "" : " " + kind);
+        Texts.small(g, font, size, x + w - Texts.smallWidth(font, size), y + 1, skin.dim());
+        final int graphH = 20;
+        int row = y + 11;
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.MEMORY_USAGE_LOWER), x, row, skin.dim());
+        history(g, x, row + 8, w, graphH, memHistory, totalMb());
+        row += graphH + 10;
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.COMMITTED_GRAPH), x, row, skin.dim());
+        history(g, x, row + 8, w, graphH, commitHistory, limitMb());
+        row += graphH + 11;
+        final SettingsSnapshotPayload.Swap swap = swap();
+        facts(g, font, x, row, w, new String[][] {
+            {GameText.resolve(TaskManagerTexts.IN_USE),
+                GameText.resolve(TaskManagerTexts.GIGABYTES.with(gb(heldMb())))},
+            {GameText.resolve(TaskManagerTexts.AVAILABLE),
+                GameText.resolve(TaskManagerTexts.GIGABYTES.with(gb(Math.max(0, totalMb() - usedMb()))))},
+            {GameText.resolve(TaskManagerTexts.COMMITTED),
+                GameText.resolve(TaskManagerTexts.OF_GB.with(gb(usedMb()), gb(limitMb())))},
+            {GameText.resolve(TaskManagerTexts.PAGE_FILE), swap.sizeMb() <= 0
+                ? GameText.resolve(TaskManagerTexts.NO_PAGE_FILE)
+                : GameText.resolve(TaskManagerTexts.PAGE_FILE_USED.with(
+                        GameText.resolve(TaskManagerTexts.GIGABYTES.with(gb(swap.sizeMb()))),
+                        GameText.resolve(TaskManagerTexts.GIGABYTES.with(gb(swap.usedMb())))))}});
+        row += 4 * 9 + 6;
+        Texts.small(g, font, GameText.resolve(TaskManagerTexts.IN_THE_PAGE_FILE), x, row, skin.dim());
+        row += 9;
+        for (final RamUse use : data.ramUses()) {
+            if (use.inSwapMb() <= 0) {
+                continue;
+            }
+            if (row + 8 > y + h) {
+                break;
+            }
+            final String runs = GameText.resolve(TaskManagerTexts.RUNS_AT.with(use.speedPercent()));
+            final String held = GameText.resolve(TaskManagerTexts.MEGABYTES.with(use.inSwapMb()));
+            Texts.small(g, font, Texts.clip(font, use.label(), w / 2 - 4), x + 2, row, skin.text());
+            Texts.small(g, font, held, x + w / 2, row, skin.text());
+            Texts.small(g, font, runs, x + w - Texts.smallWidth(font, runs), row, skin.accent());
+            row += 9;
+        }
+    }
+
+    /* Megabytes as gigabytes with one decimal, as the Memory page writes them. */
+    private static String gb(final int mb) {
+        return String.format(Locale.ROOT, "%.1f", mb / 1024.0);
     }
 
     /**
@@ -651,15 +932,17 @@ public final class TaskManagerApp implements IDesktopApp {
         final int px = x + railW + 4;
         final int pw = width - railW - 8;
         switch (page) {
-            case 1 -> renderPerformance(g, font, px, y + 4, pw, height - 8);
-            case 3 -> renderDisks(g, font, px, y + 4, pw, height - 8);
-            case 4 -> renderNetworking(g, font, px, y + 4, pw, height - 8);
-            case 5 -> renderGpu(g, font, px, y + 4, pw, height - 8);
+            case MODERN_PERFORMANCE -> renderPerformance(g, font, px, y + 4, pw, height - 8);
+            case MODERN_MEMORY -> renderMemory(g, font, px, y + 4, pw, height - 8);
+            case MODERN_STORAGE -> renderDisks(g, font, px, y + 4, pw, height - 8);
+            case MODERN_NETWORK -> renderNetworking(g, font, px, y + 4, pw, height - 8);
+            case MODERN_GPU -> renderGpu(g, font, px, y + 4, pw, height - 8);
+            case MODERN_POWER -> renderModernPower(g, font, px, y + 4, pw, height - 8);
             default -> {
                 button(g, font, x + width - 48, y + 3, 44, 12, TaskManagerTexts.END_TASK_LOWER, canEnd());
-                columns(g, font, px, y + 18, pw, listColumns(TaskManagerTexts.NAME),
-                        new int[] {0, pw - 104, pw - 62, pw - 40});
-                drawRows(g, font, rows(), px, y + 27, pw, height - 31, true);
+                final int[] at = {0, pw - 104, pw - 62, pw - 40};
+                columns(g, font, px, y + 18, pw, listColumns(TaskManagerTexts.NAME), at);
+                drawRows(g, font, rows(), px, y + 27, pw, height - 31, at);
             }
         }
     }
@@ -702,7 +985,7 @@ public final class TaskManagerApp implements IDesktopApp {
             card(g, font, px, y + 4, cw - 2, cardH, GameText.resolve(TaskManagerTexts.MEMORY),
                     GameText.resolve(TaskManagerTexts.MEMORY_OF.with(heldMb(), totalMb())));
             card(g, font, px + cw + 2, y + 4, cw - 2, cardH, GameText.resolve(TaskManagerTexts.PROCESSOR),
-                    GameText.resolve(TaskManagerTexts.LOAD_AND_CLOCK.with(load.percent(), clock())));
+                    GameText.resolve(TaskManagerTexts.LOAD_AND_CLOCK.with(cpu, clock())));
             if (gpu.present()) {
                 card(g, font, px + 2 * cw + 4, y + 4, cw - 4, cardH, GameText.resolve(TaskManagerTexts.GPU),
                         GameText.resolve(TaskManagerTexts.VIDEO_OF.with(VramLedger.label(gpu.usedKb()),
@@ -711,9 +994,9 @@ public final class TaskManagerApp implements IDesktopApp {
         }
         final int ty = page == 0 ? y + cardH + 8 : y + 4;
         button(g, font, x + width - 46, ty - 1, 42, 11, TaskManagerTexts.END, canEnd());
-        columns(g, font, px, ty + 12, pw, listColumns(TaskManagerTexts.NAME),
-                new int[] {0, pw - 104, pw - 62, pw - 40});
-        drawRows(g, font, rows(), px, ty + 21, pw, y + height - (ty + 25), true);
+        final int[] at = {0, pw - 104, pw - 62, pw - 40};
+        columns(g, font, px, ty + 12, pw, listColumns(TaskManagerTexts.NAME), at);
+        drawRows(g, font, rows(), px, ty + 21, pw, y + height - (ty + 25), at);
     }
 
     private void renderGnome(final GuiGraphics g, final Font font, final int x, final int y,
@@ -742,9 +1025,9 @@ public final class TaskManagerApp implements IDesktopApp {
             case 1 -> renderPerformance(g, font, x + 4, py + 2, width - 8, height - barH - 8);
             case 2 -> renderDisks(g, font, x + 4, py + 2, width - 8, height - barH - 8);
             default -> {
-                columns(g, font, x + 4, py, width - 8, listColumns(TaskManagerTexts.PROCESS_NAME),
-                        new int[] {0, width - 112, width - 70, width - 48});
-                drawRows(g, font, rows(), x + 4, py + 9, width - 8, y + height - (py + 12), true);
+                final int[] at = {0, width - 112, width - 70, width - 48};
+                columns(g, font, x + 4, py, width - 8, listColumns(TaskManagerTexts.PROCESS_NAME), at);
+                drawRows(g, font, rows(), x + 4, py + 9, width - 8, y + height - (py + 12), at);
             }
         }
     }
@@ -794,6 +1077,19 @@ public final class TaskManagerApp implements IDesktopApp {
         }
     }
 
+    /* A box of figures as the Performance page sets them: each name small and dim, its figure under it. */
+    private void stackedFacts(final GuiGraphics g, final Font font, final int x, final int y, final int w,
+                              final String[][] pairs) {
+        Draw.outline(g, x, y, w, pairs.length * STACKED_ROW + 4, skin.edge());
+        int row = y + 2;
+        for (final String[] pair : pairs) {
+            Texts.small(g, font, pair[0], x + 3, row, skin.dim());
+            Draw.text(g, font, font.plainSubstrByWidth(pair[1], w - 6), x + 3, row + 8, skin.text(),
+                    skin.windowBg());
+            row += STACKED_ROW;
+        }
+    }
+
     /**
      * One of the boxed meters: a dark face with the figure over a foot filled to {@code fraction}, as those managers
      * drew them.
@@ -814,7 +1110,8 @@ public final class TaskManagerApp implements IDesktopApp {
                          final int[] series, final int max) {
         g.fill(x, y, x + w, y + h, PALETTE.get().meterFace());
         Draw.outline(g, x, y, w, h, skin.edge());
-        grid(g, x, y, w, h);
+        // The grid moves left a step with every sample, as the real one scrolls with the minute it shows.
+        grid(g, x, y, w, h, (int) ((long) samples * (w - 1) / (HISTORY - 1)));
         if (samples < 2) {
             return;
         }
@@ -823,9 +1120,9 @@ public final class TaskManagerApp implements IDesktopApp {
         int prevX = x;
         int prevY = y + h - 1;
         for (int i = 0; i < count; i++) {
-            // Oldest on the left: walk back from the newest sample.
+            // The newest at the right edge and a minute across the width, so a new machine's line grows from the right.
             final int idx = ((samples - count + i) % HISTORY + HISTORY) % HISTORY;
-            final int px = x + (int) ((long) i * (w - 1) / Math.max(1, count - 1));
+            final int px = x + w - 1 - (int) ((long) (count - 1 - i) * (w - 1) / (HISTORY - 1));
             final int py = y + h - 1 - (int) ((long) series[idx] * (h - 2) / span);
             if (i > 0) {
                 line(g, prevX, prevY, px, py);
@@ -836,12 +1133,21 @@ public final class TaskManagerApp implements IDesktopApp {
     }
 
     private static void grid(final GuiGraphics g, final int x, final int y, final int w, final int h) {
+        grid(g, x, y, w, h, 0);
+    }
+
+    /* The grid, its upright lines moved {@code moved} pixels to the left of where they stand on a still one. */
+    private static void grid(final GuiGraphics g, final int x, final int y, final int w, final int h,
+                             final int moved) {
         final int grid = PALETTE.get().grid();
         for (int gy = y + h / 4; gy < y + h; gy += Math.max(4, h / 4)) {
             g.fill(x + 1, gy, x + w - 1, gy + 1, grid);
         }
-        for (int gx = x + w / 6; gx < x + w; gx += Math.max(6, w / 6)) {
-            g.fill(gx, y + 1, gx + 1, y + h - 1, grid);
+        final int step = Math.max(6, w / 6);
+        for (int gx = x + w / 6 - moved % step; gx < x + w; gx += step) {
+            if (gx > x) {
+                g.fill(gx, y + 1, gx + 1, y + h - 1, grid);
+            }
         }
     }
 
@@ -885,11 +1191,13 @@ public final class TaskManagerApp implements IDesktopApp {
     }
 
     /**
-     * The process rows themselves. {@code detailed} adds the kind and the load beside the memory; the older
-     * managers' task list shows only the name and whether it is running.
+     * The process rows themselves. With the header's column offsets {@code at} (name, kind, load, memory, from
+     * {@code x}) each row puts its kind, its load and its memory under their headings, every row at the same places;
+     * without them it is the older managers' task list, the name and whether it is running.
      */
     private void drawRows(final GuiGraphics g, final Font font, final List<RamUse> list, final int x,
-                          final int y, final int w, final int h, final boolean detailed) {
+                          final int y, final int w, final int h, @Nullable final int[] at) {
+        final boolean detailed = at != null && at.length >= 4;
         final int fit = Math.max(1, h / ROW_H);
         scroll = Math.max(0, Math.min(scroll, Math.max(0, list.size() - fit)));
         for (int i = 0; i < fit && scroll + i < list.size(); i++) {
@@ -906,14 +1214,15 @@ public final class TaskManagerApp implements IDesktopApp {
             if (detailed) {
                 // What it is holding, not what it was promised: the number that moves while a program runs.
                 final String mb = RamLedger.heldLabel(use.heldBytes());
-                final int mbW = Texts.smallWidth(font, mb);
                 final String cpu = cpuOf(use) + "%";
-                final int cpuW = Texts.smallWidth(font, cpu);
                 final String kind = kindLabel(use.kind());
-                Texts.small(g, font, Texts.clip(font, shownName(use), w - mbW - cpuW - 62), x + 1, ry + 2, text);
-                Texts.small(g, font, kind, x + w - mbW - cpuW - 52, ry + 2, dim);
-                Texts.small(g, font, cpu, x + w - mbW - cpuW - 6, ry + 2, dim);
-                Texts.small(g, font, mb, x + w - mbW - 1, ry + 2, dim);
+                final int kindX = x + at[1];
+                final int cpuX = x + at[2];
+                final int memX = x + at[3];
+                Texts.small(g, font, Texts.clip(font, shownName(use), kindX - x - 4), x + 1, ry + 2, text);
+                Texts.small(g, font, Texts.clip(font, kind, cpuX - kindX - 2), kindX, ry + 2, dim);
+                Texts.small(g, font, cpu, cpuX, ry + 2, dim);
+                Texts.small(g, font, Texts.clip(font, mb, x + w - memX), memX, ry + 2, dim);
             } else {
                 // The task list has only the two columns its own manager had, at the header's own offsets.
                 Texts.small(g, font, Texts.clip(font, shownName(use), w - 54), x + 1, ry + 2, text);
@@ -1046,6 +1355,20 @@ public final class TaskManagerApp implements IDesktopApp {
             default -> {
             }
         }
+        // The Power page's period: XP's status bar moves it on, Frames 11's buttons pick it.
+        if (form == Form.LUNA && page == LUNA_POWER && mouseY >= y + h - STATUS_H) {
+            readings.next();
+            return;
+        }
+        if (form == Form.MODERN && page == MODERN_POWER) {
+            for (int i = 0; i < periodButtons.length; i++) {
+                final int[] b = periodButtons[i];
+                if (mouseX >= b[0] && mouseX < b[0] + b[2] && mouseY >= b[1] && mouseY < b[1] + b[3]) {
+                    readings.choose(i);
+                    return;
+                }
+            }
+        }
         // Then the buttons, then the rows: whichever the click actually landed on.
         if (endButtonHit(mouseX, mouseY, x, y, w, h)) {
             endSelected();
@@ -1108,7 +1431,7 @@ public final class TaskManagerApp implements IDesktopApp {
             case CLOSE_BOX -> new int[] {x + 8, y + 8, w - 16, h - 12 - 13 - 24};
             case LUNA -> page > 1 ? null
                     : new int[] {x + 7, y + MENU_H + 24, w - 14, y + h - STATUS_H - (y + MENU_H + 24) - 21};
-            case MODERN -> page == 0 || page == 2
+            case MODERN -> page == 0 || page == MODERN_SERVICES
                     ? new int[] {x + 78, y + 27, w - 86, h - 31} : null;
             case PLASMA -> page == 3 ? null
                     : new int[] {x + 66, y + (page == 0 ? 51 : 25), w - 74, h - (page == 0 ? 55 : 29)};

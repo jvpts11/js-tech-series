@@ -91,6 +91,10 @@ public final class Programs {
     public static final ResourceLocation GATEWAY_MANAGER =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "gateway_manager");
 
+    /** Nouvell BorderLink: what makes a WAN Gateway Computer carry its long-distance lines. */
+    public static final ResourceLocation BORDERLINK =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "borderlink");
+
     /** Minesweeper: the classic game, installed by the player like any other add-on. */
     public static final ResourceLocation MINESWEEPER =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "minesweeper");
@@ -119,9 +123,38 @@ public final class Programs {
     public static final ResourceLocation MESSENGER_SERVICE =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "messenger_service");
 
+    /** 67ark: Vaultis's archiver, which packs files into one that weighs less, in a window or at the prompt. */
+    public static final ResourceLocation ARK = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "ark");
+
+    /** Knot: what pushes a file to the network's KnotHub and brings a revision back, in a window or at the prompt. */
+    public static final ResourceLocation KNOT = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "knot");
+
     /** KnotHub: keeps the source a network is working on, revision by revision, on a server in a rack. */
     public static final ResourceLocation KNOT_HUB =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "knothub");
+
+    /** The Crypto Wallet: Blockwright's program that makes Teracoin wallets, sends from them and prints with them. */
+    public static final ResourceLocation CRYPTO_WALLET =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "crypto_wallet");
+
+    /** The Mining Panel: Blockwright's program that watches the network's Mining Pools and their miners. */
+    public static final ResourceLocation MINING_PANEL =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "mining_panel");
+
+    /**
+     * Lithography: Midsoft's program on the computer linked to a Lithography Station from the Legacy on, which shows
+     * the station and writes its masks; a text screen on MC-DOS, a window on the desktops.
+     */
+    public static final ResourceLocation LITHOGRAPHY =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "lithography");
+
+    /** The miner: Blockwright's program that spends a computer's hashrate on Teracoin, at the prompt. */
+    public static final ResourceLocation MINER =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "miner");
+
+    /** The Mining Pool: Blockwright's service that mines with its miners together, on a server in a rack. */
+    public static final ResourceLocation MINING_POOL =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "mining_pool");
 
     /** Predictive Cache: a server service that keeps its bay's most-wanted items staged, so reads come back sooner. */
     public static final ResourceLocation PREDICTIVE_CACHE =
@@ -134,6 +167,26 @@ public final class Programs {
     /** Integrity Monitor: a server service that re-reads its own bay after a drive is pulled while it runs. */
     public static final ResourceLocation INTEGRITY_MONITOR =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "integrity_monitor");
+
+    /** Data Compressor: a server service whose drives hold more items, each read waiting longer for it. */
+    public static final ResourceLocation DATA_COMPRESSOR =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "data_compressor");
+
+    /** Backup Service: backs up and restores the network, on a server in a rack. */
+    public static final ResourceLocation BACKUP_SERVICE =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "backup_service");
+
+    /** The Media Player: every desktop's player of the machine's songs and image sequences. */
+    public static final ResourceLocation MEDIA_PLAYER =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "media_player");
+
+    /** Backup Console: the Backup Service's window, on any desktop computer. */
+    public static final ResourceLocation BACKUP_CONSOLE =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "backup_console");
+
+    /** Easy Disc Creator: Roxa's copier of media onto blanks, from Frames 95 on. */
+    public static final ResourceLocation EASY_DISC_CREATOR =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "easy_disc_creator");
 
     /** Soundfoundry: Voidsoft's music player. */
     public static final ResourceLocation SOUNDFOUNDRY =

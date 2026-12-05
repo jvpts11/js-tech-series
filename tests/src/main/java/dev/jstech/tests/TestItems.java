@@ -47,6 +47,10 @@ public final class TestItems {
     public static final ContentTab TAB = TestSounds.CONTENT.tab("tests", "Test Items", () -> TestItems.FULL);
     /** The tab's one shelf, which the other test items join. */
     static final ContentTab.Section ITEMS = TAB.section();
+    /** A tab whose button shows a picture in place of an item, J's Space's Saturn V; it holds the full tool. */
+    public static final ContentTab PICTURED_TAB = TestSounds.CONTENT.tab("tests_pictured", "Pictured Test Tab",
+            "jsspace:gui/tab_icon");
+    static final ContentTab.Section PICTURED = PICTURED_TAB.section().with(() -> TestItems.FULL);
 
     /** Everything an item can hold. */
     public static final ItemEntry<Item> FULL = TestSounds.CONTENT.item("full_tool", Item::new)
@@ -59,6 +63,22 @@ public final class TestItems {
     public static final ItemEntry<Item> MODES_ONLY = TestSounds.CONTENT.item("modes_tool", Item::new)
             .named("Modes Test Tool").look(IItemLook.HANDMADE).tab(ITEMS)
             .modes(SCAN, MARK)
+            .register();
+
+    /**
+     * Another mod's copy of the Core's tin ingot, filed under the same common tag, so the unification has a copy to
+     * replace: its recipes and the loot table that drops it come out with the Core's ingot.
+     */
+    public static final ItemEntry<Item> FOREIGN_TIN = TestSounds.CONTENT.item("foreign_tin_ingot", Item::new)
+            .named("Foreign Tin Ingot").look(IItemLook.HANDMADE).tab(ITEMS)
+            .register();
+
+    /**
+     * A thing whose screen file shows its menu's slots wrongly on purpose ({@code test_slot_check.json}): one slot
+     * twice, one the menu has not, and one of the menu's left out, for the studio's checks across its parts to find.
+     */
+    public static final ItemEntry<Item> SLOT_CHECK = TestSounds.CONTENT.item("test_slot_check", Item::new)
+            .named("Test Slot Check").look(IItemLook.parent("minecraft:item/book")).tab(ITEMS)
             .register();
 
     private TestItems() {

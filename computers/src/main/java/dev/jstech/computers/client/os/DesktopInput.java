@@ -7,17 +7,24 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
 import dev.jstech.computers.operation.payload.NiDepositPayload;
 import dev.jstech.computers.operation.payload.NiShiftInsertPayload;
 import dev.jstech.computers.operation.payload.workshop.WorkshopActionPayload;
 import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.computers.os.WindowKeys;
+import dev.jstech.computers.os.fs.SystemTree;
+import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Where the pointer and the keyboard go on the desktop. A click travels down one layer at a time: whatever is modal
@@ -47,9 +54,17 @@ final class DesktopInput {
     private DesktopWindow pressedButton;
     /** When the icon that is picked was clicked, which tells a double click. */
     private long pickedAt;
+    /** Whether the button went down on the touch keyboard, whose drag and release are its own. */
+    private boolean onKeyboard;
 
     /** How close two clicks on one icon must come to open it, in milliseconds. */
     private static final long DOUBLE_CLICK_MS = 300L;
+    /** Linux Mint's Update Manager, which its shield on the panel opens. */
+    private static final ResourceLocation UPDATE_MANAGER =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "update_manager");
+    /* The Frames whose Ctrl+Shift+Esc opens the Task Manager: every one since the first with a Task Manager. */
+    private static final Set<PanelStyle> TASK_MANAGER_KEYS = EnumSet.of(PanelStyle.FRAMES_XP, PanelStyle.FRAMES_7,
+            PanelStyle.FRAMES_10, PanelStyle.FRAMES_11);
 
     DesktopInput(final DesktopScreen screen, final DesktopState desktop) {
         this.screen = screen;
@@ -62,6 +77,16 @@ final class DesktopInput {
         if (!desktop.view().onGlass(absX, absY)) {
             return Click.TAKEN;
         }
+        // On a touch monitor the system's touch keyboard takes the touches that land on it, ahead of everything.
+        final TouchKeyboard keyboard = desktop.touchKeyboard();
+        final double atX = desktop.view().localX(absX);
+        final double atY = desktop.view().localY(absY);
+        onKeyboard = keyboard.shown() && keyboard.box().contains(atX, atY);
+        if (onKeyboard) {
+            keyboard.touch(atX, atY).ifPresent(this::typeTouched);
+            return Click.TAKEN;
+        }
+        keyboard.reveal();
         if (clickedOverlay(absX, absY, button)) {
             return Click.TAKEN;
         }
@@ -69,14 +94,16 @@ final class DesktopInput {
         final double mouseX = view.localX(absX);
         final double mouseY = view.localY(absY);
         final int tbY = view.height() - view.panelBand();
-        if (clickedPanel(mouseX, mouseY, button, tbY)) {
+        // A system without its shell has no panel to click, and no icons on its background.
+        final boolean shell = !desktop.lacks(SystemTree.Role.SHELL);
+        if (shell && clickedPanel(mouseX, mouseY, button, tbY)) {
             return Click.TAKEN;
         }
         final Click inWindow = clickedWindow(absX, absY, mouseX, mouseY, button);
         if (inWindow == Click.TAKEN) {
             return Click.TAKEN;
         }
-        if (inWindow == Click.CONTAINER || clickedDesktop(mouseX, mouseY, button) == Click.CONTAINER) {
+        if (inWindow == Click.CONTAINER || shell && clickedDesktop(mouseX, mouseY, button) == Click.CONTAINER) {
             return Click.CONTAINER;
         }
         return Click.TAKEN;
@@ -84,7 +111,7 @@ final class DesktopInput {
 
     /** The pointer moved to a point on the game's screen with a button held. */
     Click drag(final double absX, final double absY, final int button) {
-        if (desktop.notices().popupUp()) {
+        if (onKeyboard || desktop.notices().popupUp()) {
             return Click.TAKEN;
         }
         final DesktopViewport view = desktop.view();
@@ -129,6 +156,10 @@ final class DesktopInput {
         final DesktopViewport view = desktop.view();
         final double x = view.localX(absX);
         final double y = view.localY(absY);
+        if (onKeyboard) {
+            onKeyboard = false;
+            return Click.TAKEN;
+        }
         desktop.volume().mouseReleased();
         if (desktop.notices().releasePopup(x, y, button)) {
             return Click.TAKEN;
@@ -181,6 +212,10 @@ final class DesktopInput {
         if (desktop.notices().popupUp()) {
             return true;
         }
+        // The Wi-Fi picker takes the typing while it asks a password, or while Plasma's search has it.
+        if (desktop.wifi().isOpen() && desktop.wifi().typed(c)) {
+            return true;
+        }
         final DeskFiles files = desktop.fileActions();
         // A desktop-icon rename captures typing before any window, until the name is as long as it may be.
         if (files.isRenaming() && c >= 32 && c != 127 && c != '/' && c != '\\' && files.type(c)) {
@@ -208,7 +243,7 @@ final class DesktopInput {
             return true;
         }
         if (notices.popupUp() || power.isOpen() || desktop.deskMenu().isOpen() || desktop.taskbar().menu().isOpen()
-                || desktop.fileActions().isRenaming() || desktop.start().isOpen()) {
+                || desktop.fileActions().isRenaming() || desktop.start().isOpen() || desktop.wifi().isOpen()) {
             return screen.keyPressed(key, scanCode, modifiers);
         }
         final DesktopWindow w = desktop.wm().focused();
@@ -221,9 +256,16 @@ final class DesktopInput {
         if (desktop.notices().keyPopup(key, scanCode, modifiers)) {
             return Click.TAKEN;
         }
+        if (desktop.wifi().isOpen() && desktop.wifi().keyPressed(key)) {
+            return Click.TAKEN;
+        }
         final VolumePopup volume = desktop.volume();
         if (key == 256 && volume.isOpen()) {
             volume.close();
+            return Click.TAKEN;
+        }
+        if (key == 256 && desktop.playerShell().menuOpen()) {
+            desktop.playerShell().close();
             return Click.TAKEN;
         }
         // The power dialog decides the fate of the whole machine, so it keeps the keyboard as it keeps the mouse.
@@ -259,6 +301,12 @@ final class DesktopInput {
         if (desktop.start().keyPressed(key)) {
             return Click.TAKEN;
         }
+        // Ctrl+Shift+Esc opens the Task Manager on the Frames that have one, whatever has the focus, as theirs does.
+        if (key == GLFW.GLFW_KEY_ESCAPE && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0
+                && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0 && TASK_MANAGER_KEYS.contains(desktop.panelStyle())) {
+            desktop.opener().openTaskManager();
+            return Click.TAKEN;
+        }
         // The program with the focus has first refusal, except of Escape, which closes the desktop.
         final DesktopWindow w = desktop.wm().focused();
         if (w != null && (key != 256 || w.app().wantsEscape()) && w.app().keyPressed(key, scanCode, modifiers)) {
@@ -288,7 +336,8 @@ final class DesktopInput {
         final double y = view.localY(absY);
         final VolumePopup volume = desktop.volume();
         final int panelY = view.panelOnTop() ? 0 : view.height() - view.panelBand();
-        if (dy != 0 && desktop.panelStyle() != PanelStyle.CDE && (volume.over(x, y) || !desktop.gnome2()
+        if (dy != 0 && desktop.panelStyle() != PanelStyle.CDE && desktop.panelStyle() != PanelStyle.PLAYER
+                && (volume.over(x, y) || !desktop.gnome2()
                 && desktop.tray().onSpeaker(x, y, view.width(), panelY, view.panelOnTop()))) {
             volume.nudge(dy > 0 ? 1 : -1);
             return true;
@@ -311,6 +360,19 @@ final class DesktopInput {
         final double y = view.localY(absY);
         // The power dialog decides the fate of the whole machine, so nothing behind it takes the click.
         if (desktop.power().click(x, y)) {
+            return true;
+        }
+        // A menu down from Quince's bar takes the next click wherever it lands.
+        if (desktop.quince() && desktop.quinceShell().menuOpen()) {
+            return desktop.quinceShell().click(x, y, button, view.width(), view.height());
+        }
+        // So does the menu of a player's desktop.
+        if (desktop.player() != null && desktop.playerShell().menuOpen()) {
+            return desktop.playerShell().click(x, y, view.height());
+        }
+        // The Wi-Fi picker takes the next click like a menu; a dialog of it asking a password keeps every click.
+        if (desktop.wifi().isOpen()) {
+            desktop.wifi().mouseClicked(x, y, button);
             return true;
         }
         // The volume control takes the next click like a menu: on it, it turns what it lands on; anywhere else it goes.
@@ -370,6 +432,14 @@ final class DesktopInput {
         if (desktop.copies().click(mouseX, mouseY)) {
             return true;
         }
+        // Quince's bar and Dock are its whole panel: a click anywhere else goes on to the windows and the desktop.
+        if (desktop.quince()) {
+            return desktop.quinceShell().click(mouseX, mouseY, button, view.width(), view.height());
+        }
+        // A player's desktop has its name and its clock on its one panel, and nothing else to click.
+        if (desktop.player() != null) {
+            return desktop.playerShell().click(mouseX, mouseY, view.height());
+        }
         // The panel's menu takes the next click wherever it lands: on an entry it runs it, anywhere else it closes.
         final PanelMenu panelMenu = desktop.panelMenu();
         if (panelMenu.click(mouseX, mouseY)) {
@@ -384,9 +454,21 @@ final class DesktopInput {
                 && desktop.transitionPanels().click(mouseX, mouseY, button, tbY)) {
             return true;
         }
+        // Linux Mint's Update Manager shield on the panel opens the Update Manager.
+        if (button == 0 && !view.panelOnTop() && desktop.tray().onUpdateShield(mouseX, mouseY, view.width(), tbY)) {
+            desktop.opener().openOrFocus(WindowKeys.of(UPDATE_MANAGER));
+            return true;
+        }
+        // The network icon on the panel opens the Wi-Fi picker, on a machine with a card and a system that had one.
+        if (!cde && !desktop.gnome2() && button == 0 && desktop.wifi().offered() && desktop.tray().onNetwork(mouseX,
+                mouseY, view.width(), view.panelOnTop() ? 0 : tbY, view.panelOnTop())) {
+            desktop.wifi().toggle(desktop.tray().networkX(view.width(), view.panelOnTop()));
+            return true;
+        }
         // The speaker on the panel: the left button opens the volume control, the right one its menu.
         if (!cde && !desktop.gnome2() && desktop.tray().onSpeaker(mouseX, mouseY, view.width(),
                 view.panelOnTop() ? 0 : tbY, view.panelOnTop())) {
+            desktop.wifi().close();
             if (button == 1) {
                 desktop.volume().openMenu((int) mouseX, tbY, view.panelOnTop());
             } else if (button == 0) {
@@ -579,6 +661,10 @@ final class DesktopInput {
             }
         }
         w.app().mouseClicked(w, mouseX, mouseY, button);
+        // A program with a Close button of its own closes its window the way the title bar's does.
+        if (w.app().wantsToClose()) {
+            desktop.wm().close(w);
+        }
         return Click.TAKEN;
     }
 
@@ -615,6 +701,11 @@ final class DesktopInput {
         if (!ni.hasPopup() && !desktop.carried().isEmpty() && (button == 0 || button == 1)) {
             final double lx = mouseX - (w.x() + 4);
             final double ly = mouseY - (w.y() + 18);
+            // On the Federated tab the whole stack crosses to the network shown, when it lets this one send.
+            if (button == 0 && ni.sendsAcross(lx, ly)) {
+                ni.sendAcross();
+                return Click.TAKEN;
+            }
             final int target = ni.cursorDepositTarget(lx, ly);
             if (target >= 0) {
                 PacketDistributor.sendToServer(new NiDepositPayload(desktop.hostPos(), desktop.monitorPos(), target,
@@ -664,6 +755,10 @@ final class DesktopInput {
                     return Click.TAKEN;
                 }
             }
+        }
+        if (button == 0 && desktop.player() != null && desktop.playerShell().clickIcon(mouseX, mouseY,
+                view.height())) {
+            return Click.TAKEN;
         }
         final DesktopIcons grid = desktop.iconGrid();
         final int slot = grid.slotAt(mouseX, mouseY, grid.perColumn());
@@ -732,6 +827,19 @@ final class DesktopInput {
             w.snapTo(0, top, halfW, workH);
         } else if (x >= view.width() - 4) {
             w.snapTo(halfW, top, view.width() - halfW, workH);
+        }
+    }
+
+    /* What a key of the touch keyboard types, typed as the keyboard's own key would be. */
+    private void typeTouched(final TouchKeyboard.Typed typed) {
+        if (!typed.text().isEmpty()) {
+            for (int i = 0; i < typed.text().length(); i++) {
+                typed(typed.text().charAt(i));
+            }
+            return;
+        }
+        if (!keyFirst(typed.key(), 0, typed.modifiers())) {
+            key(typed.key(), 0, typed.modifiers());
         }
     }
 

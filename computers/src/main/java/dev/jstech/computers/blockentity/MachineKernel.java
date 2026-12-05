@@ -9,9 +9,12 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.machine.MachinePrograms;
+import dev.jstech.computers.machine.PlayerMemory;
 import dev.jstech.computers.operation.payload.ScreenSessions;
+import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.boot.BootPhases;
 import dev.jstech.computers.os.crash.CrashCause;
@@ -19,7 +22,10 @@ import dev.jstech.computers.os.crash.CrashPage;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.crash.CrashStyle;
 import dev.jstech.computers.os.crash.OomKiller;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -49,6 +55,16 @@ final class MachineKernel {
     private OsDef up;
     /** The number the next process the kernel names takes, on a machine that keeps no programs to count them. */
     private int nextPid = MachinePrograms.FIRST_PID;
+    /**
+     * Whether the system is asking the player what to force quit, its programs paused, as Quince's later systems do
+     * when the memory runs out (computers/docs/design/quince.md). Part of the run, as the pause is.
+     */
+    private boolean asking;
+    /**
+     * What the program that asked needs on top of what the machine holds, which never enters the ledger while it waits:
+     * the question stands until that much is free, and not only until what is held fits.
+     */
+    private int askedMb;
 
     /** How often what the system holds is weighed against what it has: once a second. */
     private static final int WEIGH_TICKS = 20;
@@ -74,6 +90,40 @@ final class MachineKernel {
         this.up = null;
         this.oom.reset();
         this.nextPid = MachinePrograms.FIRST_PID;
+        this.asking = false;
+        this.askedMb = 0;
+    }
+
+    /** Whether the system has paused what it runs to ask the player what to force quit. */
+    boolean asking() {
+        return this.asking;
+    }
+
+    /**
+     * The player chose what to force quit from the question: what they named ends, by the tokens the question gave
+     * it, and the memory is weighed again, which lets the programs go on once it is enough. Short of that, the question
+     * stands with what is left to choose from; with nothing left, it closes, the program that asked not started.
+     */
+    void forceQuit(final IKernelHost machine, final ServerLevel level, final List<String> tokens) {
+        if (!this.asking) {
+            return;
+        }
+        final List<RamLedger.Entry> chosen = new ArrayList<>();
+        for (final RamLedger.Entry entry : machine.ramLedger().entries()) {
+            if (tokens.contains(entry.token())) {
+                chosen.add(entry);
+            }
+        }
+        oom.forceQuit(machine, level, chosen);
+        weigh(machine, level);
+        if (this.asking) {
+            final List<MemoryAskPayload.Asked> left = endable(machine);
+            if (left.isEmpty()) {
+                closeQuestion(machine, level);
+            } else {
+                machine.memoryAsked(level, left);
+            }
+        }
     }
 
     /** The system that came up in this run, or null when none has. */
@@ -91,7 +141,8 @@ final class MachineKernel {
     /**
      * Brings the running system down on its crash page for {@code cause}: everything it was running dies where it
      * stands, the session ends, and whoever is watching is shown the page. It stands its time, and then the machine
-     * starts over from its self-test; or, when what went was a part it cannot run without, the monitor goes dark.
+     * starts over from its self-test; or, when what went was a part it cannot run without or a cause that takes the
+     * power with it (the heat, the supply, the line), the monitor goes dark.
      *
      * @return whether it went down: a machine that is off, testing itself, at its boot menu, still bringing its system
      *         up or already on its way down, or whose system has no crash page (the earliest had none), stays as it is
@@ -110,15 +161,48 @@ final class MachineKernel {
         }
         final CrashPage page = CrashPages.of(style, system.platform(), cause,
                 MachineCrash.facts(machine, system, phases.upFor(now), moment));
-        final boolean dark = !machine.buildValid();
+        final boolean dark = !machine.buildValid() || cause.cutsPower();
         crash.begin(page, now, dark);
         if (dark) {
             // No computer is left to close down: the session ends now, and it owes a self-test once it is whole again.
             machine.setNeedsPost(true);
         } else {
             machine.goDown(now, page.totalTicks());
+            if (crash.held()) {
+                // A page that waits for the player keeps the machine down until it is let go.
+                phases.holdDown();
+            }
         }
         // Whatever each of them had up, a desktop, a prompt or a session of the monitor's own, the page takes it over.
+        if (machine.onScreen()) {
+            final BlockPos pos = machine.getBlockPos();
+            ScreenSessions.eachAtMachine(level, pos,
+                    (player, monitor) -> MonitorBlock.openCrash(player, level, monitor, pos, machine));
+        }
+        machine.setChanged();
+        return true;
+    }
+
+    /**
+     * Brings an operating system a player wrote down on its own page (computers/docs/design/player-systems.md), even in
+     * the middle of its coming up, which ends there. The page stands for the reboot the system asked for, or until the
+     * player restarts the machine.
+     *
+     * @return whether it went down: a machine that is off, or already down or on its way, stays as it is
+     */
+    boolean panic(final IKernelHost machine, final ServerLevel level, final CrashPage page) {
+        final long now = level.getGameTime();
+        if (!machine.isManualOn() || phases.goingDown() || page(now) != null) {
+            return false;
+        }
+        if (phases.booting()) {
+            phases.endBoot();
+        }
+        crash.begin(page, now, false);
+        machine.goDown(now, page.totalTicks());
+        if (crash.held()) {
+            phases.holdDown();
+        }
         if (machine.onScreen()) {
             final BlockPos pos = machine.getBlockPos();
             ScreenSessions.eachAtMachine(level, pos,
@@ -132,6 +216,7 @@ final class MachineKernel {
      * A program asked the machine for memory it no longer has: a window opened on its desktop, a program started at its
      * prompt, a service. A system of the Frames family does not refuse it: it goes down on its blue page. A Unix kernel
      * ends what holds the most until it fits, and panics only once nothing is left to end. MC-DOS and MC-NET refuse it.
+     * A player's system on a kernel of its own does as that kernel chose, or as the system answers.
      *
      * @param needMb what the program asks for on top of what the machine holds, or zero when it holds it already
      * @return whether there is room for it now
@@ -141,15 +226,64 @@ final class MachineKernel {
         if (system == null) {
             return false;
         }
+        final String rule = PlayerMemory.rule(machine);
+        if (rule != null) {
+            return switch (PlayerMemory.whenShort(machine, program, needMb, rule)) {
+                case ROOM -> true;
+                case REFUSED, DOWN -> false;
+                case END_HEAVIEST -> oom.makeRoom(machine, level, system, program, needMb,
+                        phases.upFor(level.getGameTime()), () -> takePid(machine));
+            };
+        }
         return switch (system.platform()) {
             case FRAMES -> {
                 crash(machine, level, CrashCause.MEMORY, CrashPages.Moment.memory(program, 0, List.of()));
                 yield false;
             }
-            case LINUX, FREEBSD, UNIX -> oom.makeRoom(machine, level, system, program, needMb,
+            case LINUX, FREEBSD, OPENBSD, UNIX -> oom.makeRoom(machine, level, system, program, needMb,
                     phases.upFor(level.getGameTime()), () -> takePid(machine));
+            // Quince's classic systems refuse what does not fit its partition; the later ones ask the player.
+            case QUINCE -> !QuinceFamily.classic(system.familyRank()) && ask(machine, level, program, needMb);
             case MC_DOS, MC_NET -> false;
         };
+    }
+
+    /**
+     * Quince OS X and quinceOS out of memory (computers/docs/design/quince.md): the programs pause, and the player is
+     * asked which of them to force quit, nothing ending without them; only when nothing is left to end does the kernel
+     * panic. The program that asked does not start; it may once the player has made room.
+     *
+     * @param needMb what the program asks for on top of what the machine holds, or zero when it holds it already
+     * @return false: there is no room for it now
+     */
+    private boolean ask(final IKernelHost machine, final ServerLevel level, final String program, final int needMb) {
+        final List<MemoryAskPayload.Asked> endable = endable(machine);
+        if (endable.isEmpty()) {
+            crash(machine, level, CrashCause.MEMORY, CrashPages.Moment.memory(program, 0, List.of()));
+            return false;
+        }
+        this.asking = true;
+        this.askedMb = Math.max(0, needMb);
+        machine.memoryAsked(level, endable);
+        return false;
+    }
+
+    /* What the player may force quit: every window, program and service the kernel could end. */
+    private static List<MemoryAskPayload.Asked> endable(final IKernelHost machine) {
+        final List<MemoryAskPayload.Asked> endable = new ArrayList<>();
+        for (final RamLedger.Entry entry : machine.ramLedger().entries()) {
+            if (OomKiller.killable(entry.kind())) {
+                endable.add(new MemoryAskPayload.Asked(entry.token(), entry.name(), entry.mb()));
+            }
+        }
+        return endable;
+    }
+
+    /* The question is over: the programs go on, and whoever is watching sees it close. */
+    private void closeQuestion(final IKernelHost machine, final ServerLevel level) {
+        this.asking = false;
+        this.askedMb = 0;
+        machine.memoryAsked(level, List.of());
     }
 
     /** Whether the machine's system ends programs for their memory, and so lets every window open first. */
@@ -173,7 +307,17 @@ final class MachineKernel {
             this.up = machine.installedOs();
         }
         final RamLedger ledger = machine.ramLedger();
-        if (this.up == null || ledger.usedMb() <= ledger.totalMb()) {
+        // What has part of itself in swap runs slower for it, by the disk the swap is on.
+        final MachinePrograms programs = machine.programs();
+        if (programs != null) {
+            programs.slowBySwap(swapPaces(ledger));
+        }
+        if (this.asking && ledger.usedMb() + this.askedMb <= ledger.promisableMb()) {
+            // The player made room: the question closes and the programs go on.
+            closeQuestion(machine, level);
+        }
+        // Out of memory only when the memory and the swap are both spent (computers/docs/design/hardware.md).
+        if (this.up == null || ledger.usedMb() <= ledger.promisableMb()) {
             return;
         }
         // What tipped it over is whatever came last, so the newest entry stands for the program that asked.
@@ -202,20 +346,37 @@ final class MachineKernel {
         }
     }
 
-    /** The page standing on the glass at {@code now}, or null when there is none or its time is up. */
+    /**
+     * The page standing on the glass at {@code now}, or null when there is none or its time is up. A page stands while
+     * the machine closes down behind it, or over a machine it left dark: switched off, the machine takes it with it,
+     * so a power cycle never comes back to an old page.
+     */
     @Nullable
     CrashPage page(final long now) {
-        return crash.page(now);
+        return phases.goingDown() || crash.endsDark() ? crash.page(now) : null;
     }
 
     /** The ticks the page still stands, none while a key holds it. */
     int remaining(final long now) {
-        return crash.remaining(now);
+        return page(now) == null ? 0 : crash.remaining(now);
     }
 
     /** Whether a key on the console has stopped the automatic reboot of the page standing at {@code now}. */
     boolean held(final long now) {
-        return crash.page(now) != null && crash.held();
+        return page(now) != null && crash.held();
+    }
+
+    /**
+     * The player restarted the machine while a page stood on it: the page goes and the closing-down behind it ends at
+     * once, so the self-test begins. Answers whether there was a page to let go.
+     */
+    boolean letGo(final long now) {
+        if (page(now) == null) {
+            return false;
+        }
+        crash.clear();
+        phases.releaseDown(now);
+        return true;
     }
 
     /** Whether the monitor goes dark after the page rather than the machine starting over. */
@@ -238,6 +399,11 @@ final class MachineKernel {
         oom.stop(service);
     }
 
+    /** Starts that service again after it was ended in this run. */
+    void startService(final ResourceLocation service) {
+        oom.start(service);
+    }
+
     /** Writes the run's memory down in {@code tag}, under a key of its own. */
     void save(final CompoundTag tag) {
         oom.save(tag);
@@ -254,5 +420,16 @@ final class MachineKernel {
     private int takePid(final IOsHost machine) {
         final MachinePrograms programs = machine.programs();
         return programs != null ? programs.takePid() : this.nextPid++;
+    }
+
+    /* The share of its speed each program with part of itself in swap runs at, by its number. */
+    private static Map<Integer, Integer> swapPaces(final RamLedger ledger) {
+        final Map<Integer, Integer> paces = new HashMap<>();
+        for (final RamLedger.Swapped swapped : ledger.swapped()) {
+            if (swapped.entry().kind() == RamLedger.Kind.PROCESS) {
+                paces.put(swapped.entry().id(), swapped.speedPercent());
+            }
+        }
+        return paces;
     }
 }

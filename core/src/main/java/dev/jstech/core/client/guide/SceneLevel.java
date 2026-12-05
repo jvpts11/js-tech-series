@@ -8,9 +8,10 @@
 package dev.jstech.core.client.guide;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.logging.LogUtils;
+import dev.jstech.core.log.CoreLogs;
 import dev.jstech.core.guide.GuideBlock;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
@@ -56,7 +57,7 @@ final class SceneLevel implements BlockAndTintGetter {
     private final int tall;
     private int shown;
 
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = CoreLogs.GUIDE.logger();
     /** The brightest light there is, which every place of a scene has. */
     private static final int FULL = 15;
     /** A tint that leaves a colour as it is: every channel at its brightest. */
@@ -64,11 +65,16 @@ final class SceneLevel implements BlockAndTintGetter {
 
     /** The world of a scene's blocks, every layer of it shown. */
     SceneLevel(final GuideBlock.Scene scene) {
+        this(scene, scene.blocks());
+    }
+
+    /** The scene standing as {@code blocks} say, one of its steps: its frame and its layers are the whole scene's. */
+    SceneLevel(final GuideBlock.Scene scene, final List<GuideBlock.SceneBlock> blocks) {
         this.tall = scene.tall();
         this.shown = this.tall;
         this.light = new LevelLightEngine(new NoChunks(this), false, false);
         final Minecraft game = Minecraft.getInstance();
-        for (final GuideBlock.SceneBlock block : scene.blocks()) {
+        for (final GuideBlock.SceneBlock block : blocks) {
             final BlockPos pos = new BlockPos(block.x(), block.y(), block.z());
             final BlockState state = stateOf(block);
             this.states.put(pos, state);
@@ -90,12 +96,28 @@ final class SceneLevel implements BlockAndTintGetter {
         this.shown = Math.max(1, Math.min(this.tall, layers));
     }
 
+    /** How many layers are shown, counted up from the bottom. */
+    int shown() {
+        return this.shown;
+    }
+
     /** The blocks shown and where they stand, for the renderer. */
     Map<BlockPos, BlockState> shownStates() {
         final Map<BlockPos, BlockState> out = new HashMap<>();
         this.states.forEach((pos, state) -> {
             if (pos.getY() < this.shown) {
                 out.put(pos, state);
+            }
+        });
+        return out;
+    }
+
+    /** The block entities of the blocks shown and where they stand, for their renderers. */
+    Map<BlockPos, BlockEntity> shownEntities() {
+        final Map<BlockPos, BlockEntity> out = new HashMap<>();
+        this.entities.forEach((pos, entity) -> {
+            if (pos.getY() < this.shown) {
+                out.put(pos, entity);
             }
         });
         return out;

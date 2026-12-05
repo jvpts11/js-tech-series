@@ -9,7 +9,9 @@ package dev.jstech.computers.client.os;
 
 import com.mojang.blaze3d.platform.Window;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.PointerShape;
 import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.core.motion.MotionSpec;
@@ -55,6 +57,19 @@ final class DesktopPointers {
             art("gnome_busy", 14, 14, 16, 7, 7), art("gnome_working", 22, 24, 16, 0, 0), null);
     private static final Set CINNAMON = new Set(art("cinnamon_arrow", 15, 22, 1, 0, 0),
             art("cinnamon_busy", 14, 14, 8, 7, 7), art("cinnamon_working", 22, 24, 8, 0, 0), null);
+    /*
+     * Quince's black arrow with its white edge on every one of its systems, its I-beam over text and its pointing hand
+     * over a link: the watch on the classic two; the spinning disc after them, with the open hand over what can be
+     * dragged about and the closed one while it is.
+     */
+    private static final Art QUINCE_ARROW = art("quince_arrow", 11, 17, 1, 0, 0);
+    private static final Art QUINCE_IBEAM = art("quince_ibeam", 7, 15, 1, 3, 7);
+    private static final Art QUINCE_HAND = art("quince_hand", 16, 17, 1, 5, 0);
+    private static final Set QUINCE_CLASSIC = new Set(QUINCE_ARROW, art("quince_watch", 9, 10, 1, 4, 5), null, null,
+            new Shapes(QUINCE_IBEAM, QUINCE_HAND, null, null));
+    private static final Set QUINCE_X = new Set(QUINCE_ARROW, art("quince_spin", 16, 16, 8, 8, 8), null, null,
+            new Shapes(QUINCE_IBEAM, QUINCE_HAND, art("quince_open_hand", 16, 16, 1, 8, 8),
+                    art("quince_closed_hand", 15, 16, 1, 8, 8)));
 
     DesktopPointers(final DesktopState desktop) {
         this.desktop = desktop;
@@ -72,7 +87,15 @@ final class DesktopPointers {
         if (desktop.starting() || desktop.copying()) {
             return set.working() != null ? State.WORKING : State.BUSY;
         }
-        return State.ARROW;
+        // The shape what is under it asked for, where the system has a pointer for it; its arrow where it has none.
+        final State shaped = switch (PointerShape.asked()) {
+            case TEXT -> State.TEXT;
+            case LINK -> State.LINK;
+            case GRAB -> State.GRAB;
+            case GRABBING -> State.GRABBING;
+            case ARROW -> State.ARROW;
+        };
+        return set.shaped(shaped) != null ? shaped : State.ARROW;
     }
 
     /**
@@ -86,6 +109,7 @@ final class DesktopPointers {
             case BUSY -> set.busy();
             case WORKING -> set.working() != null ? set.working() : set.busy();
             case LAUNCH -> set.launch() != null ? set.launch() : set.busy();
+            case TEXT, LINK, GRAB, GRABBING -> set.shaped(state) != null ? set.shaped(state) : set.arrow();
             case ARROW -> set.arrow();
         };
         final int frame = art.frames() > 1 ? frame(state, art) : 0;
@@ -128,7 +152,7 @@ final class DesktopPointers {
         final String kind = switch (state) {
             case WORKING -> MotionKinds.POINTER_WORKING;
             case LAUNCH -> MotionKinds.POINTER_LAUNCH;
-            case BUSY, ARROW -> MotionKinds.POINTER_BUSY;
+            case BUSY, ARROW, TEXT, LINK, GRAB, GRABBING -> MotionKinds.POINTER_BUSY;
         };
         final MotionSpec spec = desktop.motion().ongoing(kind);
         return Math.min(art.frames() - 1, Rhythm.frame(spec, MotionClock.loopMs()));
@@ -137,15 +161,22 @@ final class DesktopPointers {
     /* This desktop's cursors, by the look of its system and its generation. */
     private Set set() {
         final boolean period = desktop.periodPanel();
+        // A system whose pointers were deleted points with the plainest set there is.
+        if (desktop.lacks(SystemTree.Role.CURSOR)) {
+            return PLASMA;
+        }
         return switch (desktop.panelStyle()) {
             case FRAMES_95 -> FRAMES_95;
             case FRAMES_XP -> FRAMES_XP;
             // The Aero pointers came with 7 and stayed through 10 and 11.
             case FRAMES_7, FRAMES_10, FRAMES_11 -> AERO;
-            case KDE -> period ? KDE2 : PLASMA;
+            // A player's desktop draws no pointers of its own, so it points with the plainest of today's.
+            case KDE, PLAYER -> period ? KDE2 : PLASMA;
             case GNOME -> period ? GNOME1 : GNOME;
             case CINNAMON -> CINNAMON;
             case CDE -> CDE;
+            case QUINCE_CLASSIC -> QUINCE_CLASSIC;
+            case QUINCE_X -> QUINCE_X;
         };
     }
 
@@ -157,7 +188,7 @@ final class DesktopPointers {
 
     /** What the pointer shows. */
     enum State {
-        ARROW, BUSY, WORKING, LAUNCH
+        ARROW, BUSY, WORKING, LAUNCH, TEXT, LINK, GRAB, GRABBING
     }
 
     /**
@@ -167,7 +198,34 @@ final class DesktopPointers {
     record Art(ResourceLocation texture, int w, int h, int frames, int hotX, int hotY) {
     }
 
-    /** A system's cursors: the arrow, the busy one, and the working and launching ones it had, or null. */
-    record Set(Art arrow, Art busy, @Nullable Art working, @Nullable Art launch) {
+    /**
+     * A system's cursors: the arrow, the busy one, the working and launching ones it had, or null, and the shapes it
+     * takes over what is under it, or null where it has none and stays an arrow.
+     */
+    record Set(Art arrow, Art busy, @Nullable Art working, @Nullable Art launch, @Nullable Shapes shapes) {
+
+        Set(final Art arrow, final Art busy, @Nullable final Art working, @Nullable final Art launch) {
+            this(arrow, busy, working, launch, null);
+        }
+
+        /** Its pointer for {@code state} over what is under it, or null when it has none. */
+        @Nullable
+        Art shaped(final State state) {
+            if (shapes == null) {
+                return null;
+            }
+            return switch (state) {
+                case TEXT -> shapes.text();
+                case LINK -> shapes.link();
+                case GRAB -> shapes.grab();
+                case GRABBING -> shapes.grabbing();
+                case ARROW -> arrow;
+                case BUSY, WORKING, LAUNCH -> null;
+            };
+        }
+    }
+
+    /** The pointers a system has over text, a link, what can be dragged and what is being dragged, or null. */
+    record Shapes(@Nullable Art text, @Nullable Art link, @Nullable Art grab, @Nullable Art grabbing) {
     }
 }

@@ -129,7 +129,7 @@ class SigmaCompletionsTest {
     @Test
     void types_listsTheLanguagesOwnTypes() {
         final List<String> found = labels(SigmaCompletions.types(this.builtIns, null, "Net"));
-        assertEquals(List.of("Network"), found);
+        assertEquals(List.of("Network", "NetworkEvent", "NetworkException"), found);
     }
 
     @Test
@@ -225,6 +225,25 @@ class SigmaCompletionsTest {
     }
 
     @Test
+    void scopeAt_findsANestedTypeByItsWholeNameBesideATopLevelOneOfItsName() {
+        final String trees = PRELUDE + """
+                class Node {
+                    public int Top;
+                }
+                class Tree {
+                    class Node {
+                        public int Leaf;
+                        public void Grow() {
+                            int x = 0;
+                        }
+                    }
+                }
+                """;
+        assertEquals("Tests.Tree.Node", readAt(trees, 8).scope().enclosing().qualifiedName(),
+                "inside Tree's Node, never the Node declared beside Tree");
+    }
+
+    @Test
     void scopeAt_isNowhereOutsideEveryType() {
         final Read read = readAt(PRELUDE + "\n\nclass Farm { }", 2);
         assertEquals(SigmaCompletions.Scope.NONE, read.scope());
@@ -313,11 +332,14 @@ class SigmaCompletionsTest {
         assertEquals("Farm", named(items, "counter").owner());
     }
 
+    /** The types are offered with no scope, and the new Σ's own net_name with them, which Σ# never offers. */
     @Test
     void names_stillOffersTheTypesWhenThereIsNoScope() {
-        final List<String> found =
-                labels(SigmaCompletions.names(this.builtIns, null, SigmaCompletions.Scope.NONE, "Net"));
-        assertEquals(List.of("Network"), found);
+        final List<SigmaCompletions.Item> found =
+                SigmaCompletions.names(this.builtIns, null, SigmaCompletions.Scope.NONE, "Net");
+        assertEquals(List.of("net_name", "Network", "NetworkEvent", "NetworkException"), labels(found));
+        assertEquals(List.of("Network", "NetworkEvent", "NetworkException"),
+                labels(SigmaCompletions.within(LanguageLevel.SIGMA_SHARP, found)));
     }
 
     @Test
@@ -380,7 +402,7 @@ class SigmaCompletionsTest {
     @Test
     void namespaces_offersTheRootsOnABareUsing() {
         final List<String> roots = labels(SigmaCompletions.namespaces(this.builtIns, null, "", ""));
-        assertEquals(List.of("Standard", "System"), roots);
+        assertEquals(List.of("External", "Kernel", "Standard", "System"), roots);
     }
 
     /** The smaller language opens one namespace and nothing else, so that is all a using line offers it. */
@@ -396,8 +418,9 @@ class SigmaCompletionsTest {
     void within_theSmallerLanguage_onlyTheTypesOfItsLibraryAreOffered() {
         final List<SigmaCompletions.Item> types = SigmaCompletions.within(LanguageLevel.SIGMA,
                 SigmaCompletions.types(this.builtIns, null, ""));
-        assertEquals(List.of("Bus", "BusItem", "Computer", "Console", "Convert", "CraftInterface", "CraftRouter",
-                "FILE", "File", "Math", "Program", "Random", "Redstone", "Script", "Sound", "Speaker", "Time"),
+        assertEquals(List.of("Boot", "Bus", "BusItem", "Computer", "Console", "Convert", "CraftInterface",
+                "CraftRouter", "Desktop", "Disk", "Drivers", "FILE", "File", "Math", "Memory", "Panic", "Processes",
+                "Program", "Random", "Redstone", "Screen", "Script", "Services", "Sound", "Speaker", "Time"),
                 labels(types));
         assertEquals("Standard", named(types, "Console").owner());
         assertTrue(labels(SigmaCompletions.types(this.builtIns, null, "")).contains("Network"),
@@ -524,16 +547,16 @@ class SigmaCompletionsTest {
     /** What the program itself declares is the program's, whatever language it is written in. */
     @Test
     void within_theSmallerLanguage_whatTheProgramDeclaresStays() {
-        final String source = "using Standard.*; namespace Tests; class Silo { public int Stored; "
-                + "public int Room() { return 0; } } class M { static void Main() { Silo silo = new Silo(); } }";
+        final String source = "use standard;\nstruct silo { int stored; int room; };\n"
+                + "int main(void) { struct silo held; held.room = 4; return held.room; }\n";
         final SigmaSemantics.Result result =
                 SigmaSemantics.checkTolerant(List.of(new SourceFile("a.sg", source)));
         final List<SigmaCompletions.Item> types = SigmaCompletions.within(LanguageLevel.SIGMA,
-                SigmaCompletions.types(this.builtIns, result.model(), "Si"));
-        assertEquals(List.of("Silo"), labels(types));
+                SigmaCompletions.types(this.builtIns, result.model(), "si"));
+        assertEquals(List.of("silo"), labels(types));
         final List<SigmaCompletions.Item> members = SigmaCompletions.within(LanguageLevel.SIGMA,
-                SigmaCompletions.members(this.builtIns, result.model(), "Silo", "", false));
-        assertEquals(List.of("Room", "Stored"), labels(members));
+                SigmaCompletions.members(this.builtIns, result.model(), "silo", "", false));
+        assertEquals(List.of("room", "stored"), labels(members));
     }
 
     @Test

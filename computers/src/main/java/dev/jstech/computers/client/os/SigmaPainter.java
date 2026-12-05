@@ -17,7 +17,9 @@ import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.os.fs.PixImage;
 import dev.jstech.computers.os.ComponentKinds;
 import dev.jstech.computers.vm.program.ComponentValues;
+import dev.jstech.computers.vm.program.UiWidgets;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -63,6 +65,10 @@ final class SigmaPainter {
     static final int SLOT = 18;
     /** How tall an item picker's search line is. */
     static final int SEARCH_H = 14;
+    /* The room kept between a list row's left column and its right one. */
+    private static final int COLUMN_GAP = 6;
+    /* An item's picture in a table row, as tall as the row holds. */
+    private static final int ROW_ICON = 9;
     /** A clock time at the start of a log line, compiled once because every visible line is tested each frame. */
     private static final Pattern TIME = Pattern.compile("\\d{1,2}:\\d\\d(:\\d\\d)?");
 
@@ -150,6 +156,7 @@ final class SigmaPainter {
             case "Table" -> this.table(g, font, skin, widget, rect, mouseX, mouseY);
             case "TreeView" -> this.tree(g, font, skin, widget, rect, mouseX, mouseY);
             case "MenuBar" -> this.menuBar(g, font, skin, widget, rect, mouseX, mouseY);
+            case "ToolBar" -> SigmaToolBars.draw(g, font, skin, widget, rect, mouseX, mouseY);
             case "StatusBar" -> this.statusBar(g, font, skin, widget, rect, middle);
             case "Image" -> this.image(g, font, skin, widget, rect);
             case "Chart" -> this.chart(g, font, skin, widget, rect);
@@ -335,11 +342,15 @@ final class SigmaPainter {
             final boolean picked = at == widget.number(4) - 1;
             this.row(g, skin, rect, top, mouseX, mouseY, picked);
             final int colour = skin.listRowText(picked);
-            Draw.text(g, font, widget.rows().get(at), rect.x() + 4, top + 2, colour);
+            // The right column is drawn first and the left one cut short of it, so neither is written over the other.
+            int leftRoom = rect.w() - 8;
             if (at < widget.details().size() && !widget.details().get(at).isEmpty()) {
-                final String right = widget.details().get(at);
+                final String right = font.plainSubstrByWidth(widget.details().get(at), (rect.w() - 8) / 2);
                 Draw.text(g, font, right, rect.x() + rect.w() - 4 - font.width(right), top + 2, colour);
+                leftRoom -= font.width(right) + COLUMN_GAP;
             }
+            Draw.text(g, font, Texts.clip(font, widget.rows().get(at), Math.max(0, leftRoom)), rect.x() + 4, top + 2,
+                    colour);
         }
         if (widget.rows().size() > rows) {
             this.thumb(g, skin, rect, scroll, rows, widget.rows().size());
@@ -370,12 +381,20 @@ final class SigmaPainter {
             final int top = rect.y() + HEADER_H + 3 + i * ROW_H;
             final boolean picked = index == widget.number(4) - 1;
             this.row(g, skin, rect, top, mouseX, mouseY, picked);
-            final String[] cells = widget.rows().get(index).split("\t", -1);
+            final String row = widget.rows().get(index);
+            final String[] cells = UiWidgets.cellsOf(row);
+            // A row given an item wears its picture before its first cell, which steps aside for it.
+            final String item = UiWidgets.itemOf(row);
+            final int iconW = item.isEmpty() ? 0 : ROW_ICON + 2;
+            if (!item.isEmpty()) {
+                this.rowIcon(g, item, rect.x() + 4, top);
+            }
             int x = rect.x() + 2;
             for (int c = 0; c < widths.length; c++) {
                 if (c < cells.length) {
-                    Draw.text(g, font, font.plainSubstrByWidth(cells[c], widths[c] - 6), x + 3, top + 2,
-                            skin.listRowText(picked));
+                    final int shift = c == 0 ? iconW : 0;
+                    Draw.text(g, font, font.plainSubstrByWidth(cells[c], widths[c] - 6 - shift), x + 3 + shift,
+                            top + 2, skin.listRowText(picked));
                 }
                 x += widths[c];
             }
@@ -394,9 +413,11 @@ final class SigmaPainter {
             wants[c] = font.width(c < widget.details().size() ? widget.details().get(c) : "") + 10;
         }
         for (int r = 0; r < Math.min(widget.rows().size(), 64); r++) {
-            final String[] cells = widget.rows().get(r).split("\t", -1);
+            final String row = widget.rows().get(r);
+            final String[] cells = UiWidgets.cellsOf(row);
+            final int iconW = UiWidgets.itemOf(row).isEmpty() ? 0 : ROW_ICON + 2;
             for (int c = 0; c < Math.min(columns, cells.length); c++) {
-                wants[c] = Math.max(wants[c], font.width(cells[c]) + 8);
+                wants[c] = Math.max(wants[c], font.width(cells[c]) + 8 + (c == 0 ? iconW : 0));
             }
         }
         int total = 0;
@@ -567,6 +588,19 @@ final class SigmaPainter {
     }
 
     /** One slot of an item, drawn as the game draws items, with how many when that is more than one. */
+    /* An item's picture at a table row's height, before the row's first cell. */
+    private void rowIcon(final GuiGraphics g, final String item, final int x, final int top) {
+        final ItemStack stack = this.stackOf(item);
+        if (stack.isEmpty()) {
+            return;
+        }
+        g.pose().pushPose();
+        g.pose().translate(x, top + (ROW_H - ROW_ICON) / 2F, 0);
+        g.pose().scale(ROW_ICON / 16F, ROW_ICON / 16F, 1F);
+        DesktopItems.item(g, stack, 0, 0);
+        g.pose().popPose();
+    }
+
     void slot(final GuiGraphics g, final Font font, final OsSkin skin, final int x, final int y, final String item,
               final int amount, final boolean over) {
         skin.field(g, x, y, SLOT, SLOT, over);

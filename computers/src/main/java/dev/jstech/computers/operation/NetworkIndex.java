@@ -7,30 +7,35 @@
  */
 package dev.jstech.computers.operation;
 
+import dev.jstech.computers.backup.LossCause;
+import dev.jstech.computers.backup.NetworkLosses;
 import dev.jstech.computers.block.part.ExternalStorageBusPart;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.StorageTier;
-import dev.jstech.computers.item.DiskItem;
 import dev.jstech.computers.operation.index.Allocation;
 import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.computers.operation.index.ItemLocation;
 import dev.jstech.computers.operation.index.StorageAllocator;
 import dev.jstech.computers.operation.index.StorageLockTable;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.storage.DataCompression;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.network.ConnectivityIndex;
-import dev.jstech.core.network.DataLink;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.network.ServerNode;
-import dev.jstech.core.operation.IOperationResult;
-import dev.jstech.core.operation.OperationDispatch;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.core.jstechseries.network.ConnectivityIndex;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.ServerNode;
+import dev.jstech.core.jstechseries.operation.IOperationResult;
+import dev.jstech.core.jstechseries.operation.OperationDispatch;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -54,12 +59,16 @@ public final class NetworkIndex {
     private final Map<StorageKey, List<ItemLocation>> catalog = new LinkedHashMap<>();
     private final StorageLockTable<StorageKey> locks = new StorageLockTable<>();
     private final Map<NodeUuid, Long> indexedModCounts = new LinkedHashMap<>();
+    /* The storage nodes that left the network, until the Mainframe asks which; any caller of a pass may find them. */
+    private final Set<NodeUuid> left = new HashSet<>();
     // What the index is currently worth trusting, so hot events and ghost rows stop being invisible.
     private final IndexHealth health =
             new IndexHealth();
 
     /** How much read latency the Predictive Cache service saves its bay, in percent. */
     private static final int PREDICTIVE_CACHE_CUT_PERCENT = 15;
+    /* Another mod's storage network reads as slowly as an External Storage Bus's inventory: ten times a hard disk. */
+    private static final int FOREIGN_LATENCY = StorageTier.HDD.latencyTicks() * 10;
 
     /** The index's own health: what a hot event left unconfirmed and what a mass removal orphaned. */
     public IndexHealth health() {
@@ -130,6 +139,10 @@ public final class NetworkIndex {
             indexExternal(bus);
             indexedModCounts.put(bus.node(), bus.signature());
         }
+        for (final ForeignStores.Mount mount : ForeignStores.of(level).of(network, level.getGameTime())) {
+            indexForeign(mount);
+            indexedModCounts.put(mount.node(), mount.store().signature());
+        }
     }
 
     public void analyzeIncremental(final ServerLevel level, final NetworkUuid network) {
@@ -180,14 +193,36 @@ public final class NetworkIndex {
                 dirty.add(bus.node());
             }
         }
-        // Nodes no longer on the network (or unresolvable) leave the catalog entirely.
-        final List<NodeUuid> gone = new ArrayList<>();
-        for (final NodeUuid indexed : indexedModCounts.keySet()) {
-            if (!live.containsKey(indexed) && !livePcs.containsKey(indexed) && !liveExternal.containsKey(indexed)) {
-                gone.add(indexed);
+        // Another mod's storage network lent to it says by its signature when what it holds changed.
+        final Map<NodeUuid, ForeignStores.Mount> liveForeign = new LinkedHashMap<>();
+        for (final ForeignStores.Mount mount : ForeignStores.of(level).of(network, level.getGameTime())) {
+            liveForeign.put(mount.node(), mount);
+            final Long seen = indexedModCounts.get(mount.node());
+            if (seen == null || seen != mount.store().signature()) {
+                dirty.add(mount.node());
             }
         }
-        if (dirty.isEmpty() && gone.isEmpty()) {
+        /*
+         * Nodes no longer on the network leave the catalog entirely, and the Operations that reach them are lost with
+         * them. A node still on it whose chunk is not loaded only leaves the catalog until it loads, to be read again
+         * then: what its Operations carry is not lost for a chunk let go.
+         */
+        final Set<NodeUuid> registered = new HashSet<>();
+        system.serversOf(network).forEach(server -> registered.add(server.nodeUuid()));
+        system.personalComputersOf(network).forEach(pc -> registered.add(pc.nodeUuid()));
+        final List<NodeUuid> gone = new ArrayList<>();
+        final List<NodeUuid> unloaded = new ArrayList<>();
+        for (final NodeUuid indexed : indexedModCounts.keySet()) {
+            if (!live.containsKey(indexed) && !livePcs.containsKey(indexed) && !liveExternal.containsKey(indexed)
+                    && !liveForeign.containsKey(indexed)) {
+                if (registered.contains(indexed) || ExternalStores.waitingToLoad(level, indexed)) {
+                    unloaded.add(indexed);
+                } else {
+                    gone.add(indexed);
+                }
+            }
+        }
+        if (dirty.isEmpty() && gone.isEmpty() && unloaded.isEmpty()) {
             return; // nothing changed, the whole pass cost only counter comparisons
         }
         version++;
@@ -204,8 +239,13 @@ public final class NetworkIndex {
         }
         final Set<NodeUuid> stale = new HashSet<>(dirty);
         stale.addAll(gone);
+        stale.addAll(unloaded);
+        left.addAll(gone);
         dropServers(stale);
         for (final NodeUuid node : gone) {
+            indexedModCounts.remove(node);
+        }
+        for (final NodeUuid node : unloaded) {
             indexedModCounts.remove(node);
         }
         for (final NodeUuid node : dirty) {
@@ -218,6 +258,10 @@ public final class NetworkIndex {
                 final PersonalComputerBlockEntity pcBe = livePcs.get(node);
                 indexPc(pcBe, node);
                 indexedModCounts.put(node, pcBe.storageModCount());
+            } else if (liveForeign.containsKey(node)) {
+                final ForeignStores.Mount mount = liveForeign.get(node);
+                indexForeign(mount);
+                indexedModCounts.put(node, mount.store().signature());
             } else {
                 final ExternalStorageBusPart bus = liveExternal.get(node);
                 if (bus != null) {
@@ -226,6 +270,19 @@ public final class NetworkIndex {
                 }
             }
         }
+    }
+
+    /**
+     * The storage nodes that left the network since this was last asked, and forgets them: what the Mainframe needs to
+     * know which of its Operations the network split under (computers/docs/design/power.md).
+     */
+    public Set<NodeUuid> drainLeft() {
+        if (left.isEmpty()) {
+            return Set.of();
+        }
+        final Set<NodeUuid> out = Set.copyOf(left);
+        left.clear();
+        return out;
     }
 
     public int vacuum(final ServerLevel level, final NetworkUuid network) {
@@ -241,6 +298,9 @@ public final class NetworkIndex {
             }
             for (final ExternalStorageBusPart bus : ExternalStores.of(level, network)) {
                 registered.add(bus.node());
+            }
+            for (final ForeignStores.Mount mount : ForeignStores.of(level).of(network, level.getGameTime())) {
+                registered.add(mount.node());
             }
         }
         int freed = 0;
@@ -318,15 +378,16 @@ public final class NetworkIndex {
      * A server's read latency. Caching serves reads ahead of the drives, so the index records the latency
      * the query actually pays rather than the raw disk's. The read cache card is hardware in the server, its
      * cut set by its era; the Predictive Cache is software staging the hot items in RAM. They stack, because one
-     * shortens the fetch and the other avoids it.
+     * shortens the fetch and the other avoids it. A compressing bay adds the unpacking to whatever is left.
      */
     private static int latencyOf(final ServerRackBlockEntity rack, final int slot, final StorageTier tier) {
         int cut = rack.cacheCutPercent(slot);
         if (rack.serviceUp(slot, Programs.PREDICTIVE_CACHE)) {
             cut += PREDICTIVE_CACHE_CUT_PERCENT;
         }
-        return cut <= 0 ? tier.latencyTicks()
+        final int fetch = cut <= 0 ? tier.latencyTicks()
                 : Math.max(1, tier.latencyTicks() * Math.max(0, 100 - cut) / 100);
+        return fetch + DataCompression.readWait(rack, slot);
     }
 
     /** One node's contents as read on the main thread, for a catalog built off it. */
@@ -366,6 +427,10 @@ public final class NetworkIndex {
         for (final ExternalStorageBusPart bus : ExternalStores.of(level, network)) {
             snapshots.add(new NodeSnapshot(bus.node(), StorageTier.HDD, bus.latencyTicks(), bus.visible(),
                     bus.signature()));
+        }
+        for (final ForeignStores.Mount mount : ForeignStores.of(level).of(network, level.getGameTime())) {
+            snapshots.add(new NodeSnapshot(mount.node(), StorageTier.HDD, FOREIGN_LATENCY,
+                    new LinkedHashMap<>(mount.store().view()), mount.store().signature()));
         }
         dispatch.submit(context -> {
             /*
@@ -440,6 +505,19 @@ public final class NetworkIndex {
         });
     }
 
+    /*
+     * Another mod's storage network lent to it, as slow as an external inventory, so a SELECT reads the network's own
+     * storage first.
+     */
+    private void indexForeign(final ForeignStores.Mount mount) {
+        mount.store().view().forEach((key, quantity) -> {
+            if (quantity > 0L) {
+                catalog.computeIfAbsent(key, k -> new ArrayList<>())
+                        .add(new ItemLocation(mount.node(), StorageTier.HDD, quantity, FOREIGN_LATENCY));
+            }
+        });
+    }
+
     public static long serverThroughputCap(final ServerLevel level, final NodeUuid server) {
         // An external inventory moves at a tenth of what its bus's cable carries.
         final ExternalStorageBusPart external = ExternalStores.find(level, server);
@@ -485,6 +563,14 @@ public final class NetworkIndex {
         return rack.throttled(Math.min(build.totalCapacity(), build.ramBuffer()));
     }
 
+    /**
+     * How long a read or a write of the server in {@code slot} of {@code rack} waits for its drives with nothing else
+     * in its way, in ticks: what a transfer pays before its first items, by the fastest drive the server claims.
+     */
+    public static int answerTicks(final ServerRackBlockEntity rack, final int slot) {
+        return tierOf(rack, slot).latencyTicks();
+    }
+
     private static StorageTier tierOf(final ServerRackBlockEntity rack, final int slot) {
         /*
          * A server's drives live in the rack's front-panel bays, so its access tier is the fastest
@@ -492,8 +578,8 @@ public final class NetworkIndex {
          */
         StorageTier fastest = StorageTier.HDD;
         for (final ItemStack drive : rack.claimedDriveStacks(slot)) {
-            if (drive.getItem() instanceof DiskItem disk) {
-                fastest = fastest.faster(disk.spec().tier());
+            if (HardwareRegistry.disk(drive) instanceof DiskSpec disk) {
+                fastest = fastest.faster(disk.tier());
             }
         }
         return fastest;
@@ -542,6 +628,16 @@ public final class NetworkIndex {
             }
         }
         return total;
+    }
+
+    /** How much of {@code key} the operations running now hold reserved on {@code server}. */
+    public long reservedOn(final StorageKey key, final NodeUuid server) {
+        return locks.lockedOn(key, server);
+    }
+
+    /** How much of {@code key} the operations running now hold reserved, on every server. */
+    public long reserved(final StorageKey key) {
+        return locks.totalLocked(key);
     }
 
     public List<ItemLocation> locations(final StorageKey key) {
@@ -744,6 +840,7 @@ public final class NetworkIndex {
         locks.clear();
         indexedModCounts.clear();
         manualLocks.clear();
+        left.clear();
     }
 
     // Readout (for the Mainframe terminal's Maintenance tab)
@@ -780,8 +877,12 @@ public final class NetworkIndex {
                 .orElse(null);
     }
 
+    /*
+     * Each DROP below writes what it destroyed in the network's book of losses, as dropped by {@code by}, the machine
+     * that ran it, so a backup can give it back.
+     */
     public long dropType(final ServerLevel level, final NetworkUuid network, final StorageKey key,
-                         @Nullable final Set<NodeUuid> allowed) {
+                         @Nullable final Set<NodeUuid> allowed, final String by) {
         if (network == null) {
             return 0L;
         }
@@ -795,29 +896,36 @@ public final class NetworkIndex {
                 destroyed += store.extract(key, store.count(key));
             }
         }
+        NetworkLosses.lost(level, network, Map.of(key, destroyed), LossCause.DROP, by, -1);
         return destroyed;
     }
 
-    public long dropServer(final ServerLevel level, final NodeUuid server) {
+    public long dropServer(final ServerLevel level, final NetworkUuid network, final NodeUuid server,
+                           final String by) {
         final ServerStore store = storeOf(level, server);
         if (store == null) {
             return 0L;
         }
-        long destroyed = 0L;
+        final Map<StorageKey, Long> destroyed = new HashMap<>();
         // Copy the keys first: extract mutates the store's view as it goes.
         for (final StorageKey key : new ArrayList<>(store.view().keySet())) {
-            destroyed += store.extract(key, store.count(key));
+            destroyed.merge(key, store.extract(key, store.count(key)), Long::sum);
         }
-        return destroyed;
+        NetworkLosses.lost(level, network, destroyed, LossCause.DROP, by, -1);
+        long total = 0L;
+        for (final long count : destroyed.values()) {
+            total += count;
+        }
+        return total;
     }
 
-    public long dropAll(final ServerLevel level, final NetworkUuid network) {
+    public long dropAll(final ServerLevel level, final NetworkUuid network, final String by) {
         if (network == null) {
             return 0L;
         }
         long destroyed = 0L;
         for (final ServerNode server : NetworkSystem.get(level).serversOf(network)) {
-            destroyed += dropServer(level, server.nodeUuid());
+            destroyed += dropServer(level, network, server.nodeUuid(), by);
         }
         return destroyed;
     }

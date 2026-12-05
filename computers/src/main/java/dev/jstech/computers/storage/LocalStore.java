@@ -7,7 +7,11 @@
  */
 package dev.jstech.computers.storage;
 
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.ZfsMirrors;
+import dev.jstech.computers.registry.HardwareRegistry;
 import java.util.ArrayList;
 import java.util.Comparator;
 import net.minecraft.world.item.ItemStack;
@@ -19,15 +23,24 @@ import java.util.Map;
 
 /**
  * A computer's local storage as a capacity-bounded, component-preserving type → quantity store that lives
- * on its installed disks: each disk's items are its {@link StorageVolume}, so a computer's local storage is
- * literally the union of its disks. A write touches one volume in place and refreshes that disk's usage
- * summary, whatever the disk holds.
+ * on its installed disks: each volume's items are its {@link StorageVolume}, so a computer's local storage is
+ * literally the union of its volumes, a disk nothing has partitioned being one and a partitioned disk one for each
+ * partition that holds data (computers/docs/design/storage-devices.md). A write touches one volume in place and
+ * refreshes that volume's usage summary, whatever it holds.
  */
 public final class LocalStore implements IWeightedStore {
 
+    private final List<DiskPartitions.Volume> volumes;
+    /* What each volume holds, in order: the stacks every reading below walks. */
     private final List<ItemStack> disks;
+    /* The machine's disks themselves, the second member of a ZFS mirror among them though it is no volume. */
+    private final List<ItemStack> drives;
     private final Runnable onChanged;
     private final boolean balanced;
+    private final int roomPercent;
+
+    /** What drives hold when nothing packs their items tighter, in hundredths of their nameplate room. */
+    public static final int PLAIN_ROOM = 100;
 
     public LocalStore(final List<ItemStack> disks, final Runnable onChanged) {
         this(disks, onChanged, false);
@@ -39,9 +52,21 @@ public final class LocalStore implements IWeightedStore {
      *                 while its neighbours sit half empty.
      */
     public LocalStore(final List<ItemStack> disks, final Runnable onChanged, final boolean balanced) {
-        this.disks = disks;
+        this(disks, onChanged, balanced, PLAIN_ROOM);
+    }
+
+    /**
+     * @param roomPercent how many items the drives hold, in hundredths of their nameplate room: more than a hundred
+     *                    when a service packs the items tighter, which is what the Data Compressor buys a server
+     */
+    public LocalStore(final List<ItemStack> disks, final Runnable onChanged, final boolean balanced,
+                      final int roomPercent) {
+        this.volumes = DiskPartitions.storeVolumes(disks);
+        this.disks = this.volumes.stream().map(DiskPartitions.Volume::stack).toList();
+        this.drives = List.copyOf(disks);
         this.onChanged = onChanged;
         this.balanced = balanced;
+        this.roomPercent = roomPercent;
     }
 
     /** The disks in the order a write should visit them: by free space when balancing, else as given. */
@@ -52,7 +77,7 @@ public final class LocalStore implements IWeightedStore {
         // The free weight of each disk is read once, so the sort does not look every drive up per comparison.
         final List<DiskRoom> rooms = new ArrayList<>(disks.size());
         for (final ItemStack disk : disks) {
-            rooms.add(new DiskRoom(disk, diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM
+            rooms.add(new DiskRoom(disk, room(disk) * StorageKey.MB_EQ_PER_ITEM
                     - DriveVolumes.peek(disk).usedWeight()));
         }
         rooms.sort(Comparator.comparingLong(DiskRoom::free).reversed());
@@ -63,19 +88,30 @@ public final class LocalStore implements IWeightedStore {
         return ordered;
     }
 
+    /*
+     * The room a volume has, in items: its partition's, or a whole disk's, less what bad sectors took of it, and
+     * nothing of a dead one.
+     */
     private static long diskCapacity(final ItemStack disk) {
-        return disk.getItem() instanceof DiskItem item ? item.spec().capacityItems() : 0L;
+        return DriveVolumes.usableCapacity(disk, DiskPartitions.capacityItems(disk));
+    }
+
+    /* The items a drive holds here: its room, packed tighter when a service compresses what it keeps. */
+    private long room(final ItemStack disk) {
+        return diskCapacity(disk) * roomPercent / PLAIN_ROOM;
     }
 
     /** What one item costs on that drive, in megabytes: its era's word size decides. */
     private static long megabytesPerItem(final ItemStack disk) {
-        return disk.getItem() instanceof DiskItem item ? item.spec().era().mbPerItem() : 0L;
+        final DiskSpec spec = HardwareRegistry.disk(disk);
+        return spec != null ? EraStorage.mbPerItem(spec.era()) : 0L;
     }
 
+    /** The room these drives have, in items: less what bad sectors took of them, and nothing of a dead one. */
     public long capacity() {
         long total = 0L;
         for (final ItemStack disk : disks) {
-            total += diskCapacity(disk);
+            total += room(disk);
         }
         return total;
     }
@@ -95,14 +131,14 @@ public final class LocalStore implements IWeightedStore {
         return total;
     }
 
-    /** How many of those megabytes are spoken for, counted the same way, drive by drive. */
+    /** How many of those megabytes are spoken for, counted the same way, drive by drive, and less when packed. */
     public long usedMb() {
         long total = 0L;
         for (final ItemStack disk : disks) {
             total += DriveVolumes.peek(disk).usedWeight() * megabytesPerItem(disk)
                     / StorageKey.MB_EQ_PER_ITEM;
         }
-        return total;
+        return total * PLAIN_ROOM / roomPercent;
     }
 
     /**
@@ -158,14 +194,30 @@ public final class LocalStore implements IWeightedStore {
         return disks.size();
     }
 
-    /** Read-only access to the installed disk stacks, in slot order. */
+    /**
+     * Read-only access to what the volumes hold, in slot order: a disk nothing has partitioned (or an empty slot) is
+     * one, and a partitioned disk one for each partition that holds data.
+     */
     public List<ItemStack> disks() {
         return Collections.unmodifiableList(disks);
     }
 
     /** The public-share permille of one disk (the private default when out of range or not a disk). */
     public int diskPublicPermille(final int index) {
-        return index >= 0 && index < disks.size() ? DiskItem.publicPermille(disks.get(index)) : 0;
+        return index >= 0 && index < disks.size() ? DriveVolumes.publicPermille(disks.get(index)) : 0;
+    }
+
+    /**
+     * Sets one volume's public share, written back with its disk; false for an index past them or an empty slot, where
+     * nothing is set.
+     */
+    public boolean setPublicPermille(final int index, final int permille) {
+        if (index < 0 || index >= disks.size() || !DriveVolumes.isDisk(disks.get(index))) {
+            return false;
+        }
+        DriveVolumes.setPublicPermille(disks.get(index), permille);
+        volumes.get(index).commit();
+        return true;
     }
 
     /** The used data weight stored on one disk. */
@@ -193,12 +245,19 @@ public final class LocalStore implements IWeightedStore {
         return sum;
     }
 
+    /** One disk's public view: what of it the network may read, and the only part of it corruption can reach. */
+    public static Map<StorageKey, Long> publicViewOf(final ItemStack disk) {
+        return DiskStorageView.publicView(DriveVolumes.peek(disk).items(),
+                diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM, DriveVolumes.publicPermille(disk));
+    }
+
     /** The union of every disk's public view, what the network may read from this computer. */
     public Map<StorageKey, Long> publicView() {
         final Map<StorageKey, Long> merged = new LinkedHashMap<>();
         for (final ItemStack disk : disks) {
             final long capacityWeight = diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM;
-            DiskStorageView.publicView(DriveVolumes.peek(disk).items(), capacityWeight, DiskItem.publicPermille(disk))
+            DiskStorageView.publicView(DriveVolumes.peek(disk).items(), capacityWeight,
+                            DriveVolumes.publicPermille(disk))
                     .forEach((key, count) -> merged.merge(key, count, Long::sum));
         }
         return merged;
@@ -210,7 +269,7 @@ public final class LocalStore implements IWeightedStore {
         for (final ItemStack disk : disks) {
             final long capacityWeight = diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM;
             total += DiskStorageView.publicWeight(DriveVolumes.peek(disk).items(), capacityWeight,
-                    DiskItem.publicPermille(disk));
+                    DriveVolumes.publicPermille(disk));
         }
         return total;
     }
@@ -220,7 +279,8 @@ public final class LocalStore implements IWeightedStore {
         final Map<StorageKey, Long> merged = new LinkedHashMap<>();
         for (final ItemStack disk : disks) {
             final long capacityWeight = diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM;
-            DiskStorageView.privateView(DriveVolumes.peek(disk).items(), capacityWeight, DiskItem.publicPermille(disk))
+            DiskStorageView.privateView(DriveVolumes.peek(disk).items(), capacityWeight,
+                            DriveVolumes.publicPermille(disk))
                     .forEach((key, count) -> merged.merge(key, count, Long::sum));
         }
         return merged;
@@ -239,18 +299,19 @@ public final class LocalStore implements IWeightedStore {
                 break;
             }
             final StorageVolume volume = DriveVolumes.peek(disk);
+            healOnRead(disk, volume, key);
             if (volume.isEmpty()) {
                 continue;
             }
             final long capacityWeight = diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM;
             final long publicHave = DiskStorageView.publicView(volume.items(), capacityWeight,
-                    DiskItem.publicPermille(disk)).getOrDefault(key, 0L);
+                    DriveVolumes.publicPermille(disk)).getOrDefault(key, 0L);
             if (publicHave <= 0L) {
                 continue;
             }
             final long got = volume.take(key, Math.min(amount - taken, publicHave));
             if (got > 0L) {
-                DriveVolumes.refreshUsage(disk, volume);
+                refreshed(disk, volume);
                 taken += got;
             }
         }
@@ -278,7 +339,7 @@ public final class LocalStore implements IWeightedStore {
             if (remaining <= 0L) {
                 break;
             }
-            final long capacityWeight = diskCapacity(disk) * StorageKey.MB_EQ_PER_ITEM;
+            final long capacityWeight = room(disk) * StorageKey.MB_EQ_PER_ITEM;
             if (capacityWeight <= 0L) {
                 continue;
             }
@@ -293,7 +354,7 @@ public final class LocalStore implements IWeightedStore {
             }
             final long put = Math.min(remaining, roomNative);
             volume.add(key, put);
-            DriveVolumes.refreshUsage(disk, volume);
+            refreshed(disk, volume);
             remaining -= put;
         }
         final long stored = amount - remaining;
@@ -313,9 +374,10 @@ public final class LocalStore implements IWeightedStore {
                 break;
             }
             final StorageVolume volume = DriveVolumes.peek(disk);
+            healOnRead(disk, volume, key);
             final long got = volume.take(key, amount - taken);
             if (got > 0L) {
-                DriveVolumes.refreshUsage(disk, volume);
+                refreshed(disk, volume);
                 taken += got;
             }
         }
@@ -323,6 +385,27 @@ public final class LocalStore implements IWeightedStore {
             onChanged.run();
         }
         return taken;
+    }
+
+    /*
+     * Reading a key corruption damaged on a ZFS mirror repairs it from the other disk first, as ZFS does when it reads
+     * a damaged part (computers/docs/design/storage-devices.md); on anything else the damage stays for the Defrag.
+     */
+    private void healOnRead(final ItemStack disk, final StorageVolume volume, final StorageKey key) {
+        if (volume.corrupted().containsKey(key) && ZfsMirrors.heal(disk, drives, key) > 0L) {
+            refreshed(disk, volume);
+        }
+    }
+
+    /* Refreshes a volume's usage summary and writes it back with its disk, since a partition's view is a copy. */
+    private void refreshed(final ItemStack disk, final StorageVolume volume) {
+        DriveVolumes.refreshUsage(disk, volume);
+        for (final DiskPartitions.Volume each : volumes) {
+            if (each.stack() == disk) {
+                each.commit();
+                return;
+            }
+        }
     }
 
     private record DiskRoom(ItemStack disk, long free) {

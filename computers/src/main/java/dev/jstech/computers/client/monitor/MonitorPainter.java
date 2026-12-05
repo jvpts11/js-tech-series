@@ -27,6 +27,7 @@ import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.live.LiveGraphics;
 import dev.jstech.core.client.motion.MotionClock;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -39,11 +40,12 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,29 +58,31 @@ import org.jetbrains.annotations.Nullable;
  * after, to the whole picture.
  */
 @PaletteHolder
-@EventBusSubscriber(modid = JsComputers.MODID, value = Dist.CLIENT)
 public final class MonitorPainter {
 
     /** The inks of a text screen on a monitor's face. */
     private static final Palette<Inks> INKS = Palettes.declare(JsComputers.MODID, "monitor/picture", new Inks(
-            0xFF000000, 0xFFFFFFFF, 0xFFC0C0C0, 0xFF808080, 0xFF55FF55, 0xFFFF5555, 0xFFC0C0C0, 0xFF000000));
+            0xFF000000, 0xFFFFFFFF, 0xFFC0C0C0, 0xFF808080, 0xFF55FF55, 0xFFFF5555, 0xFFC0C0C0, 0xFF000000,
+            0xFFFFFF55));
     private static final int ROW = 10;
     private static final int MARGIN = 6;
     /* What a monitor's glass keeps clear round itself, which an area for the desktop leaves for it. */
     private static final int GLASS_SIDES = MonitorGlass.BESIDE;
     private static final int GLASS_ENDS = MonitorGlass.ABOVE_AND_BELOW;
     /*
-     * The desktops drawn for faces, by the monitor showing them, the least recently seen let go: as many as a room of
-     * screens shows at once, since a face let go while still in sight was built again at every picture, asking its
-     * machine what its desktop holds each time.
+     * A desktop drawn for a face goes once it has not been drawn for this many ticks: out of sight, not merely waiting
+     * its turn, since a face let go while still in sight was built again at every picture, its windows lost and its
+     * machine asked what its desktop holds each time.
      */
-    private static final int DESKTOPS_KEPT = 48;
+    private static final long UNSEEN_TICKS = 100L;
+    /* The desktops drawn for faces at once, past which the first made go: far past what a room of screens shows. */
+    private static final int MOST_KEPT = 512;
     /* How often a face asks again what its desktop holds, in ticks: every five seconds. */
     private static final long LISTING_EVERY = 100L;
-    private static final Map<BlockPos, Shown> DESKTOPS = new LinkedHashMap<>(16, 0.75F, true) {
+    private static final Map<BlockPos, Shown> DESKTOPS = new LinkedHashMap<>() {
         @Override
         protected boolean removeEldestEntry(final Map.Entry<BlockPos, Shown> eldest) {
-            return size() > DESKTOPS_KEPT;
+            return size() > MOST_KEPT;
         }
     };
 
@@ -90,6 +94,10 @@ public final class MonitorPainter {
                              final BlockPos monitor, final float partialTick) {
         final Inks inks = INKS.get();
         g.fill(0, 0, width, height, inks.ground());
+        // A touch monitor whose screen the player's game holds shows that screen, live under the finger.
+        if (TouchScreens.paint(g, monitor, partialTick)) {
+            return;
+        }
         if (!(picture instanceof IMonitorPicture.Session)) {
             SessionFaces.forget(monitor);
         }
@@ -128,6 +136,39 @@ public final class MonitorPainter {
         Draw.textCentered(g, font, wait, width / 2, by + MARGIN + 2 * ROW + 2, inks.dim());
     }
 
+    /**
+     * The monitor's own menu, on dark glass, saying it has no signal for want of a computer, and the rule it hangs from
+     * one by: the nearest, against it or at the end of its era's peripheral cable, up to how far that cable reaches.
+     * A monitor with no computer only said NO SIGNAL when clicked, and nothing on its glass.
+     */
+    public static void noComputer(final GuiGraphics g, final int width, final int height, final Era era,
+                                  final int reach) {
+        final Inks inks = INKS.get();
+        final Font font = Minecraft.getInstance().font;
+        g.fill(0, 0, width, height, inks.ground());
+        // Inside what the glass shows: the picture runs past it on every side.
+        final int boxW = width - 2 * GLASS_SIDES - 2 * MARGIN;
+        final List<FormattedCharSequence> rule = font.split(GameText.component(MonitorPaintTexts.NO_COMPUTER_RULE),
+                boxW - 2 * MARGIN);
+        final List<FormattedCharSequence> reaches = font.split(GameText.component(
+                MonitorPaintTexts.NO_COMPUTER_REACH.with(era.text(), reach)), boxW - 2 * MARGIN);
+        final int boxH = ROW * (1 + rule.size() + reaches.size()) + 2 * MARGIN;
+        final int bx = (width - boxW) / 2;
+        final int by = Math.max(GLASS_ENDS, (height - boxH) / 2);
+        g.fill(bx, by, bx + boxW, by + boxH, inks.pickedText());
+        Draw.outline(g, bx, by, boxW, boxH, inks.dim());
+        int y = by + MARGIN;
+        Draw.text(g, font, GameText.resolve(MonitorPaintTexts.NO_SIGNAL), bx + MARGIN, y, inks.bad());
+        for (final FormattedCharSequence line : rule) {
+            y += ROW;
+            Draw.text(g, font, line, bx + MARGIN, y, inks.plain());
+        }
+        for (final FormattedCharSequence line : reaches) {
+            y += ROW;
+            Draw.text(g, font, line, bx + MARGIN, y, inks.warn());
+        }
+    }
+
     /** The desktop drawn for the face of the monitor at {@code monitor}, or null while it draws none. */
     @Nullable
     public static OffscreenDesktop desktopOf(final BlockPos monitor) {
@@ -143,9 +184,23 @@ public final class MonitorPainter {
         }
     }
 
-    @SubscribeEvent
+    /** Hands the game's bus what this answers, once, from the mod's client constructor. */
+    public static void listen() {
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, MonitorPainter::onLeave);
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, MonitorPainter::onClientTick);
+    }
+
     public static void onLeave(final ClientPlayerNetworkEvent.LoggingOut event) {
         DESKTOPS.clear();
+    }
+
+    /* Lets go of the desktops of faces out of sight; a clock that went back, on another world, lets go of them too. */
+    public static void onClientTick(final ClientTickEvent.Post event) {
+        final ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && !DESKTOPS.isEmpty()) {
+            final long now = level.getGameTime();
+            DESKTOPS.values().removeIf(shown -> now - shown.paintedAt > UNSEEN_TICKS || now < shown.paintedAt);
+        }
     }
 
     /**
@@ -197,6 +252,7 @@ public final class MonitorPainter {
          * machine changes them) and every few seconds while it is drawn, for a folder made or a program pinned there.
          */
         final long now = Minecraft.getInstance().level == null ? 0L : Minecraft.getInstance().level.getGameTime();
+        shown.paintedAt = now;
         if (windowsMoved || now - shown.askedAt >= LISTING_EVERY) {
             shown.askedAt = now;
             PacketDistributor.sendToServer(new RequestFaceListingPayload(monitor.immutable()));
@@ -234,6 +290,8 @@ public final class MonitorPainter {
         private int programs = -1;
         /** The game time what the desktop holds was last asked for; long ago for a face just made. */
         private long askedAt = Long.MIN_VALUE / 2;
+        /** The game time the face was last drawn at. */
+        private long paintedAt;
 
         private Shown(final IMonitorPicture.Desktop made, final OffscreenDesktop desktop) {
             this.made = made;
@@ -249,6 +307,6 @@ public final class MonitorPainter {
     }
 
     private record Inks(int ground, int title, int plain, int dim, int good, int bad, int pickedBar,
-                        int pickedText) {
+                        int pickedText, int warn) {
     }
 }

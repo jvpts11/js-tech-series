@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.help.HelpForm;
+import dev.jstech.computers.operation.payload.LiveInstallPayload;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.PanelStyle;
@@ -16,6 +17,7 @@ import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.core.text.GameText;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -80,16 +82,41 @@ public final class ProgramClient {
     private static void registerBuiltins() {
         // Built-in Frames apps.
         register(rl("network"), (host, mon, os) -> new NetworkInteractorApp(host, mon));
-        register(rl("this_pc"), (host, mon, os) -> new ThisPcApp(host, os));
+        // Quince calls it About This Computer, and it is its own window: the memory, or the machine in brief.
+        // Frames XP's and 95's System Properties, where those systems kept the machine's facts.
+        register(rl("system_properties"), (host, mon, os) -> new SystemPropertiesApp(host, mon,
+                onStyle(os, PanelStyle.FRAMES_XP)));
+        // On the Frames This PC is the explorer's own place; the machine's facts are on Settings' System page.
+        register(rl("this_pc"), (host, mon, os) -> QuinceLook.of(os, null) != null ? new QuinceAboutApp(host, os)
+                : onFrames(os) ? new FilesApp(host, os.getPath(), ExplorerHome.COMPUTER, mon)
+                : new ThisPcApp(host, os));
         // CDE's settings are its Style Manager, which the approved desktop keeps to what CDE itself offered.
-        register(rl("settings"), (host, mon, os) -> onCde(os) ? new StyleManagerApp() : new SettingsApp(host, mon));
+        register(rl("settings"), (host, mon, os) -> onCde(os) ? new StyleManagerApp()
+                : quinceX(os) ? new QuincePreferencesApp(host, os) : new SettingsApp(host, mon));
+        // Quince's own programs (computers/docs/design/quince.md).
+        register(rl("preview"), (host, mon, os) -> new PreviewApp(host));
+        register(rl("qtunes"), (host, mon, os) -> new QTunesApp(host));
+        register(rl("expedition"), (host, mon, os) -> new ExpeditionApp());
+        register(rl("quince_store"), (host, mon, os) -> new QuinceStoreApp(host, os));
+        register(rl("server_admin"), (host, mon, os) -> new ServerAdminApp(host, os));
+        // Linux Mint's own programs (computers/docs/design/operating-systems.md).
+        register(rl("software_manager"), (host, mon, os) -> new SoftwareManagerApp(host));
+        register(rl("update_manager"), (host, mon, os) -> new UpdateManagerApp(host));
+        // The live desktop's Install Linux Mint opens no window of its own: the installer comes up over the session.
+        register(rl("live_installer"), (host, mon, os) -> {
+            PacketDistributor.sendToServer(new LiveInstallPayload(mon, host));
+            return null;
+        });
         register(rl("workstation_info"), (host, mon, os) -> new WorkstationInfoApp(host));
         // Its Devices dialog, which Devices... opens and which comes back with the session.
         register(rl("workstation_info/devices"), (host, mon, os) -> new WorkstationDevicesApp(host));
         // Help, in the form the desktop it opens on had it; Frames 95's topic window is a second window of its own.
         register(rl("help_viewer"), (host, mon, os) -> new HelpViewerApp(host, HelpViewerApp.formOf(os)));
         register(rl("help_viewer/topic"), (host, mon, os) -> new HelpViewerApp(host, HelpForm.FRAMES_95_TOPIC));
-        register(rl("files"), (host, mon, os) -> new FilesApp(host, os.getPath(), "", mon));
+        // Frames 10's and 11's File Explorer open on their own home: Quick access, and Home.
+        register(rl("files"), (host, mon, os) -> new FilesApp(host, os.getPath(),
+                onStyle(os, PanelStyle.FRAMES_10) || onStyle(os, PanelStyle.FRAMES_11) ? ExplorerHome.QUICK : "",
+                mon));
         register(rl("editor"), (host, mon, os) -> new EditorApp(host));
         register(rl("command_prompt"), (host, mon, os) -> new ShellApp(host, os));
         register(rl("system_monitor"), (host, mon, os) -> new SystemMonitorApp(host));
@@ -97,6 +124,10 @@ public final class ProgramClient {
         register(rl("network_manager"), (host, mon, os) -> new NetworkManagerApp(host, mon));
         register(rl("task_manager"), (host, mon, os) -> new TaskManagerApp(host, os));
         register(rl("device_manager"), (host, mon, os) -> new DeviceManagerApp(host, os));
+        // The Frames' Defrag, in the form of the edition it opens on.
+        register(rl("defrag"), (host, mon, os) -> new DefragApp(host, os));
+        // Frames' Disk Management, XP's or that of 7 to 11.
+        register(rl("disk_management"), (host, mon, os) -> new DiskManagementApp(host, os));
         // Installable programs.
         register(rl("isms"), (host, mon, os) -> new IsmsApp(host, mon));
         // Its Profiler, which Tools opens in a window of its own and which comes back with the session.
@@ -108,6 +139,8 @@ public final class ProgramClient {
         register(rl("workshop"), (host, mon, os) -> new WorkshopApp(host, mon));
         register(rl("cluster_manager"), (host, mon, os) -> new ClusterManagerApp(host));
         register(rl("gateway_manager"), (host, mon, os) -> new GatewayManagerApp(host));
+        // The WAN Gateway Computer's own service, a window on the Frames and an operating space on MC-NET.
+        register(rl("borderlink"), (host, mon, os) -> new BorderLinkApp(host, os));
         register(rl("minesweeper"), (host, mon, os) -> new MinesweeperApp(host));
         register(rl("solitaire"), (host, mon, os) -> new SolitaireApp());
         register(rl("snake"), (host, mon, os) -> new SnakeApp());
@@ -120,7 +153,13 @@ public final class ProgramClient {
         register(rl("soundfoundry/share"), (host, mon, os) -> new SoundfoundryShareApp(host));
         register(rl("exceed"), (host, mon, os) -> new ExceedApp(host, mon));
         register(rl("messenger"), (host, mon, os) -> new MessengerApp(host, mon));
+        register(rl("crypto_wallet"), (host, mon, os) -> new CryptoWalletApp(host));
+        register(rl("mining_panel"), (host, mon, os) -> new MiningPanelApp(host));
+        register(rl("lithography"), (host, mon, os) -> new LithographyApp(host));
         register(rl("knot"), (host, mon, os) -> new KnotApp(host, mon));
+        register(rl("backup_console"), (host, mon, os) -> new BackupConsoleApp(host, mon));
+        register(rl("easy_disc_creator"), (host, mon, os) -> new EasyDiscCreatorApp(host));
+        register(rl("media_player"), (host, mon, os) -> new MediaPlayerApp(host, mon, os));
         register(rl("storage_insights"), (host, mon, os) -> new StorageInsightsApp(host, mon));
         register(rl("craft_planner"), (host, mon, os) -> new CraftPlannerApp(host, mon));
         register(rl("automation_manager"), (host, mon, os) -> new AutomationManagerApp(host, mon));
@@ -128,8 +167,9 @@ public final class ProgramClient {
         register(rl("virtual_studio"), (host, mon, os) -> new VirtualStudioApp(host));
         register(rl("virtual_studio_code"), (host, mon, os) -> new VirtualStudioCodeApp(host));
         register(rl("exposure"), (host, mon, os) -> new ExposureApp(host));
-        // Linux's disk utility: the same volumes This PC lists, under the name that platform uses.
-        register(rl("disks"), (host, mon, os) -> new ThisPcApp(host, nameOf(rl("disks"))));
+        // Linux's disk tool: the KDE Partition Manager on KDE Plasma, GNOME's Disks everywhere else.
+        register(rl("disks"), (host, mon, os) -> os.getPath().startsWith("kde_plasma")
+                ? new PartitionManagerApp(host) : new GnomeDisksApp(host));
     }
 
     private static ResourceLocation rl(final String path) {
@@ -137,8 +177,26 @@ public final class ProgramClient {
     }
 
     /** Whether a program is being opened on CDE, whatever system CDE stands on. */
+    /** Whether that desktop is one of Quince's from Quince OS X on, whose settings are its System Preferences. */
+    private static boolean quinceX(final ResourceLocation desktopId) {
+        final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
+        return desktop != null && desktop.panelStyle() == PanelStyle.QUINCE_X;
+    }
+
     private static boolean onCde(final ResourceLocation desktopId) {
         final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
         return desktop != null && desktop.panelStyle() == PanelStyle.CDE;
+    }
+
+    /* Whether the desktop draws its panel in that style. */
+    private static boolean onStyle(final ResourceLocation desktopId, final PanelStyle style) {
+        final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
+        return desktop != null && desktop.panelStyle() == style;
+    }
+
+    /* Whether the desktop is one of the Frames', whose This PC is a place in the File Explorer. */
+    private static boolean onFrames(final ResourceLocation desktopId) {
+        final DesktopEnvironmentDef desktop = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
+        return desktop != null && !desktop.panelStyle().unixLike();
     }
 }

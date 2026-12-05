@@ -9,8 +9,10 @@ package dev.jstech.computers.vm.system;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The types of the language's library and of the machine a program runs on, declared once: what the compiler lets a
@@ -23,16 +25,42 @@ import java.util.Map;
 public final class SystemApi {
 
     private static final String IO = "System.IO";
+    /** The namespace of the third version's work on text: building it, matching it, and reading what it holds. */
+    public static final String TEXT = "System.Text";
     private static final String UTILS = "System.Utils";
     private static final String EXECUTION = "System.Execution";
     private static final String THREADING = "System.Threading";
     private static final String MACHINE = "System.Machine";
     private static final String NETWORK = "System.Network";
+    /** The namespaces of the other mods a program reaches, each only with its mod installed. */
+    public static final String EXTERNAL_CREATE = "External.Create";
+    public static final String EXTERNAL_CC = "External.ComputerCraft";
+    public static final String EXTERNAL_AE2 = "External.AE2";
+    public static final String EXTERNAL_RS = "External.RefinedStorage";
+    /** The namespace of the third version's flying of J's Core's moving structures. */
+    public static final String NAVIGATION = "System.Navigation";
+    /** The namespace of the third version's Teracoin: the wallets, the chain, the miner and the pools. */
+    public static final String TERACOIN = "System.Teracoin";
+    /** The namespace an operating system or a desktop a player writes is made with. */
+    public static final String OS = "System.OS";
+    /** The namespace the parts of a system of the player's own reach the machine's hardware through, in the new Σ. */
+    public static final String KERNEL = "Kernel";
+    /** The eras a system names, by the words a program writes them with. */
+    public static final List<String> ERAS = List.of("Vintage", "Legacy", "Transition", "Standard", "Advanced");
+    /** The instruction sets a system names, by the words a program writes them with. */
+    public static final List<String> ISAS = List.of("IA16", "IA32", "X86_64", "M68K", "PowerPC", "ARM64");
+    /** What a system's OnOutOfMemory answers to refuse the memory asked for, and to go down instead. */
+    public static final int MEMORY_REFUSE = -1;
+    public static final int MEMORY_GO_DOWN = 0;
     private static final String OPERATIONS = "System.Operations";
     private static final String UI = "System.UI";
     private static final String SOUND = "System.Sound";
 
     private static final String VOID = "void";
+    /** An address that says nothing of what lies there, which the calls of raw memory take and give. */
+    private static final String VOID_POINTER = "void*";
+    /** The new Σ's text: the address of characters in memory, ended by a zero. */
+    private static final String CHAR_POINTER = "char*";
     private static final String INT = "int";
     private static final String LONG = "long";
     private static final String FLOAT = "float";
@@ -45,6 +73,12 @@ public final class SystemApi {
     private static final String WIDGET = "Widget";
     /** A file a program opened, named as C names it. */
     private static final String OPEN_FILE = "FILE";
+    private static final String STRING_BUILDER = "StringBuilder";
+    private static final String JSON_VALUE = "JsonValue";
+    /** The rows of a table of text, each a list of its fields. */
+    private static final String TABLE_OF_TEXT = "List<List<string>>";
+    /** What a pattern costs: nothing beyond its call but the characters of the text it reads, a block at a time. */
+    private static final CallCost PATTERN = CallCost.perBlock(0, SigmaCosts.READ_PER_BLOCK);
 
     /* What Scan can read into, which has to match what the reader of a typed or stored line can produce. */
     private static final List<String> SCAN_KINDS = List.of(INT, LONG, DOUBLE, STRING, "char");
@@ -52,17 +86,37 @@ public final class SystemApi {
     /* Writing a file and closing one it was opened to write cost the same, a block at a time. */
     private static final CallCost FILE_WRITE = CallCost.perBlock(SigmaCosts.WRITE, SigmaCosts.WRITE_PER_BLOCK);
 
+    /*
+     * The members whose value never changes, "Owner.Name": the eras and instruction sets a system names, and the calls
+     * that declare its kernel. A property written with an arrow may hold only values made of these and of what is
+     * written out. Filled while the types below are declared, so it comes before them.
+     */
+    private static final Set<String> KNOWN = new HashSet<>();
+
     private static final List<TypeSpec> TYPES = List.of(math(), convert(), console(), program(), process(),
-            processMessage(), thread(), time(), random(), openFile(), file(), cpuInfo(), diskInfo(), osInfo(), processInfo(),
-            computer(), holdingInfo(), serverInfo(), network(), stockEvent(), subscription(), remoteComputer(),
+            processMessage(), thread(), time(), calendar(), stopwatch(), random(), openFile(), file(), fileEvent(),
+            path(), directory(), stringBuilder(), regex(), json(), jsonValue(), csv(), hash(), base64(), cpuInfo(),
+            diskInfo(), osInfo(), processInfo(), computer(), supplyInfo(), upsInfo(), power(), thermal(), wireless(),
+            diskHealth(), settings(), sensorReading(), sensors(), radioInfo(), heardSignal(), signals(), holdingInfo(),
+            serverInfo(), stockInfo(), network(),
+            stockEvent(), networkEvent(), eventLog(), channel(), channelMessage(), navigation(), wallet(), chain(),
+            miner(), pool(), subscription(), remoteComputer(),
             iqlResult(), iql(), workStat(), mainframe(), askResult(), operationInfo(), operations(), ccComputer(),
             ccPeripheral(), gatewayMessage(), gateway(), widget(), window(), box("Row"), box("Column"), label(),
             button(), textBox(), checkBox(), progressBar(), listBox(), canvas(), messageBox(), textArea(),
             ranged("NumberBox"), ranged("Slider"), choices("RadioGroup"), choices("ComboBox"), tabView(),
-            groupBox(), scrollView(), table(), treeView(), menuBar(), contextMenu(), statusBar(), image(), chart(),
+            groupBox(), scrollView(), table(), treeView(), menuBar(), toolBar(), contextMenu(), statusBar(), image(),
+            chart(),
             logView(), fileDialog("OpenFileDialog"), fileDialog("SaveFileDialog"), itemSlot(), itemPicker(),
             operationView(), componentAction(), genericComponent(), sound(), speaker(), bus(), busItem(), redstone(),
-            craftInterface(), craftRouter());
+            rotation(), scanner(), train(), uplink(), present(EXTERNAL_CREATE, "Create"),
+            present(EXTERNAL_CC, "ComputerCraft"),
+            storageNetwork(EXTERNAL_AE2, "MeNetwork", "MeStack", "CraftJob", true),
+            storedStack(EXTERNAL_AE2, "MeStack"), meCpu(), craftJob(EXTERNAL_AE2, "CraftJob"),
+            storageNetwork(EXTERNAL_RS, "RsNetwork", "RsStack", "RsCraftJob", false),
+            storedStack(EXTERNAL_RS, "RsStack"), craftJob(EXTERNAL_RS, "RsCraftJob"),
+            craftInterface(), craftRouter(), era(), isa(), kernel(), inputEvent(), screen(), input(), processes(),
+            disk(), memory(), services(), device(), drivers(), boot(), panic(), desktop(), hardware());
 
     private static final Map<String, TypeSpec> BY_TYPE = new HashMap<>();
     /** Every way of writing a call, under its owner and name, so a lookup does not walk the whole system. */
@@ -94,6 +148,14 @@ public final class SystemApi {
     /** Every way of writing the call {@code owner.name}, in the order they were declared; empty when there is none. */
     public static List<IMemberSpec> members(final String owner, final String name) {
         return BY_NAME.getOrDefault(owner + "." + name, List.of());
+    }
+
+    /**
+     * Whether {@code owner.name} is a value that never changes, or a call that makes one from such values: what a
+     * property written with an arrow may be made of.
+     */
+    public static boolean isKnown(final String owner, final String name) {
+        return KNOWN.contains(owner + "." + name);
     }
 
     /** The call {@code owner.name} that takes exactly {@code parameters}, or null when the system has no such call. */
@@ -189,6 +251,8 @@ public final class SystemApi {
         program.valueOnType(STRING, "Name", MemberKind.PROCESS, CallCost.FREE);
         program.valueOnType(STRINGS, "Args", MemberKind.PROCESS, CallCost.FREE);
         program.onType(VOID, "Exit", MemberKind.PROCESS, CallCost.FREE, INT);
+        // Why the last call of the library that answered no did so: how the new Σ, with no exceptions, learns why.
+        program.onType(STRING, "LastError", MemberKind.PROCESS, CallCost.FREE);
         program.valueOnType(LONG, "DroppedEvents", MemberKind.PROCESS, CallCost.FREE);
         program.onType("Process", "Start", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
         program.onType("Process", "Start", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRINGS);
@@ -268,6 +332,35 @@ public final class SystemApi {
         return new TypeSpec(UTILS, "Time", time.members);
     }
 
+    /**
+     * The world's calendar, as J's Core reads it where the machine stands: the hour and minute the clock shows, the
+     * day, the week and the day of the week, the season and its day, and the year, each counted from nought.
+     */
+    private static TypeSpec calendar() {
+        final Members calendar = new Members("Calendar");
+        for (final String reading : List.of("Hour", "Minute", "DayOfWeek", "DayOfSeason")) {
+            calendar.valueOnType(INT, reading, MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        }
+        for (final String reading : List.of("Day", "Week", "Year")) {
+            calendar.valueOnType(LONG, reading, MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        }
+        calendar.valueOnType(STRING, "Season", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        return new TypeSpec(UTILS, "Calendar", calendar.members);
+    }
+
+    /**
+     * A stretch of the program's own running, timed from Start: the ticks gone by and the credits the program spent
+     * since, which it reads of itself for nothing.
+     */
+    private static TypeSpec stopwatch() {
+        final Members watch = new Members("Stopwatch");
+        watch.onType("Stopwatch", "Start", MemberKind.PROCESS, CallCost.FREE);
+        watch.valueOnObject(LONG, "Ticks", MemberKind.PROCESS, CallCost.FREE);
+        watch.valueOnObject(LONG, "Credits", MemberKind.PROCESS, CallCost.FREE);
+        watch.onObject("Stopwatch", "Restart", MemberKind.PROCESS, CallCost.FREE);
+        return new TypeSpec(UTILS, "Stopwatch", watch.members);
+    }
+
     /** Chance, drawn from the program's own sequence, which a program may start again from a number of its choosing. */
     private static TypeSpec random() {
         final Members random = new Members("Random");
@@ -303,7 +396,120 @@ public final class SystemApi {
          */
         file.onType(OPEN_FILE, "Open", MemberKind.WORLD, read, STRING, STRING);
         file.onType(BOOL, "Move", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING, STRING);
+        /*
+         * The third version's: a file's size and the tick it last changed, each a glance at what the disk keeps of
+         * it, and being told when it changes, which costs nothing to ask, as a watch on the network does not.
+         */
+        file.onType(LONG, "Size", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), STRING);
+        file.onType(LONG, "Changed", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), STRING);
+        file.onType("Subscription", "Watch", MemberKind.PROCESS, CallCost.FREE, STRING, "Action<FileEvent>");
         return new TypeSpec(IO, "File", file.members);
+    }
+
+    /**
+     * Paths written as the system writes them, taken apart and put together: the language's own, with nothing of the
+     * machine, so a path is split the same on any system by the separators it was written with.
+     */
+    private static TypeSpec path() {
+        final Members path = new Members("Path");
+        path.pure(STRING, "Combine", STRING, STRING);
+        path.pure(STRING, "FileName", STRING);
+        path.pure(STRING, "Extension", STRING);
+        path.pure(STRING, "Folder", STRING);
+        return new TypeSpec(IO, "Path", path.members);
+    }
+
+    /** The machine's folders: whether one is there, making and removing one, and what one holds. */
+    private static TypeSpec directory() {
+        final Members directory = new Members("Directory");
+        directory.onType(BOOL, "Exists", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE_NETWORK), STRING);
+        directory.onType(BOOL, "Make", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING);
+        directory.onType(BOOL, "Delete", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING);
+        directory.onType(STRINGS, "Files", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ), STRING);
+        directory.onType(STRINGS, "Folders", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ), STRING);
+        return new TypeSpec(IO, "Directory", directory.members);
+    }
+
+    /*
+     * System.Text (computers/docs/design/sigma.md): building a text a piece at a time, matching it with a pattern,
+     * and reading the tables, trees and codes texts carry. All of it is the program's own work, which costs what its
+     * instructions cost, except a pattern, which is priced by how much of the text it reads.
+     */
+
+    private static TypeSpec stringBuilder() {
+        final Members builder = new Members(STRING_BUILDER);
+        builder.made();
+        builder.pureOnObject(STRING_BUILDER, "Append", STRING);
+        builder.pureOnObject(STRING_BUILDER, "AppendLine", STRING);
+        builder.pureOnObject(STRING_BUILDER, "Clear");
+        builder.pureOnObject(STRING, "ToString");
+        builder.valueOnObject(INT, "Length", MemberKind.PROCESS, CallCost.FREE);
+        return new TypeSpec(TEXT, STRING_BUILDER, builder.members);
+    }
+
+    /** A pattern over a text, priced by the characters it reads, which a pattern can read many times over. */
+    private static TypeSpec regex() {
+        final Members regex = new Members("Regex");
+        regex.onType(BOOL, "IsMatch", MemberKind.PROCESS, PATTERN, STRING, STRING);
+        regex.onType(STRINGS, "Match", MemberKind.PROCESS, PATTERN, STRING, STRING);
+        regex.onType(STRINGS, "Matches", MemberKind.PROCESS, PATTERN, STRING, STRING);
+        regex.onType(STRING, "Replace", MemberKind.PROCESS, PATTERN, STRING, STRING, STRING);
+        regex.onType(STRINGS, "Split", MemberKind.PROCESS, PATTERN, STRING, STRING);
+        return new TypeSpec(TEXT, "Regex", regex.members);
+    }
+
+    /** JSON read into a tree of values, each read with its indexer: {@code doc["items"][0]["name"]}. */
+    private static TypeSpec json() {
+        final Members json = new Members("Json");
+        json.pure(JSON_VALUE, "Parse", STRING);
+        return new TypeSpec(TEXT, "Json", json.members);
+    }
+
+    private static TypeSpec jsonValue() {
+        final Members value = new Members(JSON_VALUE);
+        value.pureOnObject(JSON_VALUE, "Get", STRING);
+        value.pureOnObject(JSON_VALUE, "At", INT);
+        value.pureOnObject(BOOL, "Has", STRING);
+        value.pureOnObject(STRINGS, "Keys");
+        value.pureOnObject(STRING, "AsString");
+        value.pureOnObject(DOUBLE, "AsNumber");
+        value.pureOnObject(BOOL, "AsBool");
+        value.valueOnObject(STRING, "Kind", MemberKind.PROCESS, CallCost.FREE);
+        value.valueOnObject(INT, "Count", MemberKind.PROCESS, CallCost.FREE);
+        return new TypeSpec(TEXT, JSON_VALUE, value.members);
+    }
+
+    /** CSV read into rows of fields, and rows written back out, quoted where a field needs it. */
+    private static TypeSpec csv() {
+        final Members csv = new Members("Csv");
+        csv.pure(TABLE_OF_TEXT, "Parse", STRING);
+        csv.pure(STRING, "Write", TABLE_OF_TEXT);
+        return new TypeSpec(TEXT, "Csv", csv.members);
+    }
+
+    /** A text's fingerprint: SHA-256 written in hexadecimal, and CRC-32 as a number. */
+    private static TypeSpec hash() {
+        final Members hash = new Members("Hash");
+        hash.pure(STRING, "Sha256", STRING);
+        hash.pure(LONG, "Crc32", STRING);
+        return new TypeSpec(TEXT, "Hash", hash.members);
+    }
+
+    /** A text written in Base64 and read back, by its bytes in UTF-8. */
+    private static TypeSpec base64() {
+        final Members base64 = new Members("Base64");
+        base64.pure(STRING, "Encode", STRING);
+        base64.pure(STRING, "Decode", STRING);
+        return new TypeSpec(TEXT, "Base64", base64.members);
+    }
+
+    /** A watched file that changed: its path, and the tick it changed in now and before, -1 for a file not there. */
+    private static TypeSpec fileEvent() {
+        final Members event = new Members("FileEvent");
+        event.recordValue(STRING, "Path");
+        event.recordValue(LONG, "Changed");
+        event.recordValue(LONG, "Previous");
+        return new TypeSpec(IO, "FileEvent", event.members);
     }
 
     /**
@@ -384,11 +590,163 @@ public final class SystemApi {
         return new TypeSpec(MACHINE, "Computer", computer.members);
     }
 
+    /*
+     * How the machine is fed, how hot it runs and how it reaches its network by air, each a glance at what it already
+     * knows of itself (computers/docs/design/power.md, temperature.md, wireless.md).
+     */
+
+    private static TypeSpec supplyInfo() {
+        final Members supply = new Members("SupplyInfo");
+        supply.recordValue(STRING, "Name");
+        supply.recordValue(INT, "RatingWatts");
+        supply.recordValue(INT, "Units");
+        supply.recordValue(INT, "UnitsFailed");
+        supply.recordValue(BOOL, "Degraded");
+        supply.recordValue(BOOL, "Failed");
+        return new TypeSpec(MACHINE, "SupplyInfo", supply.members);
+    }
+
+    private static TypeSpec upsInfo() {
+        final Members ups = new Members("UpsInfo");
+        ups.recordValue(STRING, "Name");
+        ups.recordValue(BOOL, "OnBattery");
+        ups.recordValue(BOOL, "Bypass");
+        ups.recordValue(INT, "ChargePercent");
+        ups.recordValue(LONG, "MinutesLeft");
+        return new TypeSpec(MACHINE, "UpsInfo", ups.members);
+    }
+
+    /** What the machine takes from the line now, the supply that feeds it, and the UPS that carries it, or null. */
+    private static TypeSpec power() {
+        final Members power = new Members("Power");
+        power.valueOnType(INT, "DrawWatts", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        power.valueOnType("SupplyInfo", "Supply", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        power.valueOnType("UpsInfo", "Ups", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        return new TypeSpec(MACHINE, "Power", power.members);
+    }
+
+    /** The machine's heat: how hot it is, what its parts make and its cooling takes, and the clock it is left. */
+    private static TypeSpec thermal() {
+        final Members thermal = new Members("Thermal");
+        thermal.valueOnType(BOOL, "Known", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        for (final String reading : List.of("Celsius", "AmbientCelsius", "HeatWatts", "BudgetWatts", "ClockPercent",
+                "LastTripCelsius")) {
+            thermal.valueOnType(INT, reading, MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        }
+        thermal.valueOnType(BOOL, "Throttled", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        return new TypeSpec(MACHINE, "Thermal", thermal.members);
+    }
+
+    /** How the machine is on its network by Wi-Fi: its card, the access point it joined and how fast it carries. */
+    private static TypeSpec wireless() {
+        final Members wireless = new Members("Wireless");
+        wireless.valueOnType(BOOL, "Joined", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        wireless.valueOnType(STRING, "AccessPoint", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        wireless.valueOnType(STRING, "Standard", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        wireless.valueOnType(INT, "Speed", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        wireless.valueOnType(INT, "Signal", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        return new TypeSpec(MACHINE, "Wireless", wireless.members);
+    }
+
+    /**
+     * The health of the machine's drives, each as its Defrag reads it: one by its letter, or null when no disk is
+     * there, and every one, which the machine walks its drives to gather.
+     */
+    private static TypeSpec diskHealth() {
+        final Members disk = new Members("DiskHealth");
+        disk.onType("DiskHealth", "Of", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), STRING);
+        disk.onType("List<DiskHealth>", "All", MemberKind.WORLD, CallCost.of(SigmaCosts.GATHER));
+        disk.recordValue(STRING, "Drive");
+        disk.recordValue(BOOL, "Dead");
+        disk.recordValue(INT, "DamagePercent");
+        disk.recordValue(INT, "BadSectorsPercent");
+        disk.recordValue(LONG, "CorruptedItems");
+        disk.recordValue(LONG, "LastDefragTick");
+        return new TypeSpec(MACHINE, "DiskHealth", disk.members);
+    }
+
+    /**
+     * The program's own settings, kept under its name in the file its system keeps them in: Frames' registry, an INI
+     * file, ~/.config or /etc, the Library's Preferences. Reading one reads that file; changing one writes it.
+     */
+    private static TypeSpec settings() {
+        final Members settings = new Members("Settings");
+        settings.onType(STRING, "Get", MemberKind.WORLD, CallCost.of(SigmaCosts.READ), STRING, STRING);
+        settings.onType(BOOL, "Set", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING, STRING);
+        settings.onType(BOOL, "Remove", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING);
+        settings.onType(STRINGS, "Names", MemberKind.WORLD, CallCost.of(SigmaCosts.READ));
+        settings.valueOnType(STRING, "Path", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        return new TypeSpec(MACHINE, "Settings", settings.members);
+    }
+
+    /**
+     * J's Core's sensors joined to the machine: each stands in front of the lens of a Redstone Interface linked to it,
+     * and is read by that interface's name; null for a name no interface answers to, none for one facing no sensor.
+     */
+    private static TypeSpec sensors() {
+        final Members sensors = new Members("Sensors");
+        sensors.onType("List<SensorReading>", "Read", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), STRING);
+        sensors.onType(STRINGS, "Names", MemberKind.WORLD, CallCost.of(SigmaCosts.GATHER));
+        return new TypeSpec(MACHINE, "Sensors", sensors.members);
+    }
+
+    private static TypeSpec sensorReading() {
+        final Members reading = new Members("SensorReading");
+        reading.recordValue(STRING, "Name");
+        reading.recordValue(DOUBLE, "Value");
+        reading.recordValue(DOUBLE, "Least");
+        reading.recordValue(DOUBLE, "Most");
+        reading.recordValue(STRING, "Unit");
+        return new TypeSpec(MACHINE, "SensorReading", reading.members);
+    }
+
+    /**
+     * J's Core's signals by frequency: a radio in front of the lens of a linked Redstone Interface, read by that
+     * interface's name, a transmitter sent through by setting the interface to emit, and every frequency heard where
+     * the machine stands.
+     */
+    private static TypeSpec signals() {
+        final Members signals = new Members("Signals");
+        signals.onType("RadioInfo", "Radio", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), STRING);
+        signals.onType(BOOL, "Send", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), STRING, INT);
+        signals.onType("List<HeardSignal>", "Heard", MemberKind.WORLD, CallCost.of(SigmaCosts.GATHER));
+        return new TypeSpec(MACHINE, "Signals", signals.members);
+    }
+
+    private static TypeSpec radioInfo() {
+        final Members radio = new Members("RadioInfo");
+        radio.recordValue(STRING, "Role");
+        radio.recordValue(STRING, "Band");
+        radio.recordValue(INT, "Frequency");
+        radio.recordValue(INT, "Value");
+        radio.recordValue(BOOL, "Clash");
+        return new TypeSpec(MACHINE, "RadioInfo", radio.members);
+    }
+
+    private static TypeSpec heardSignal() {
+        final Members heard = new Members("HeardSignal");
+        heard.recordValue(STRING, "Band");
+        heard.recordValue(INT, "Frequency");
+        heard.recordValue(INT, "Bars");
+        heard.recordValue(INT, "Value");
+        heard.recordValue(BOOL, "Clash");
+        heard.recordValue(BOOL, "Relayed");
+        return new TypeSpec(MACHINE, "HeardSignal", heard.members);
+    }
+
     private static TypeSpec holdingInfo() {
         final Members holding = new Members("HoldingInfo");
         holding.recordValue(STRING, "Server");
         holding.recordValue(LONG, "Quantity");
         return new TypeSpec(NETWORK, "HoldingInfo", holding.members);
+    }
+
+    /** One thing the network holds and how many of it there are, across all its servers. */
+    private static TypeSpec stockInfo() {
+        final Members stock = new Members("StockInfo");
+        stock.recordValue(STRING, "Item");
+        stock.recordValue(LONG, "Amount");
+        return new TypeSpec(NETWORK, "StockInfo", stock.members);
     }
 
     private static TypeSpec serverInfo() {
@@ -416,6 +774,8 @@ public final class SystemApi {
         network.onType(STRINGS, "Types", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ));
         network.onType("List<HoldingInfo>", "Find", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ), STRING);
         network.onType("List<ServerInfo>", "Servers", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ));
+        // Everything the network holds, each thing and how many of it: what the new Σ's bus_items reads.
+        network.onType("List<StockInfo>", "Stock", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ));
         /*
          * Being told beats asking. A program that wants to know when the iron runs low says so once and is called when
          * it happens, instead of asking every tick for the rest of the world's life. The program keeps what it asked to
@@ -428,7 +788,145 @@ public final class SystemApi {
                 "Action<StockEvent>");
         network.onType("List<RemoteComputer>", "Computers", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ));
         network.onType("RemoteComputer", "Computer", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE_NETWORK), STRING);
+        /*
+         * Sending what the network keeps to a network it is federated with: the network's name, then the thing and how
+         * many, or everything. It is an ask, as the Operations calls are, and answers whether it was taken and why not.
+         */
+        network.onType("AskResult", "SendTo", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING, LONG);
+        network.onType("AskResult", "SendAllTo", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
+        /*
+         * Each entry written to the network's event log, as it is written: a UPS on battery, a power supply that
+         * degraded, a conflict. Listening costs nothing, as watching does; the handler runs out of the program's
+         * credits.
+         */
+        network.onType(VOID, "OnEvent", MemberKind.PROCESS, CallCost.FREE, "Action<NetworkEvent>");
         return new TypeSpec(NETWORK, "Network", network.members);
+    }
+
+    /** An entry of the network's event log: how serious it is, the machine it is about, what it says, and when. */
+    private static TypeSpec networkEvent() {
+        final Members event = new Members("NetworkEvent");
+        event.recordValue(STRING, "Level");
+        event.recordValue(STRING, "Machine");
+        event.recordValue(STRING, "Text");
+        event.recordValue(LONG, "Tick");
+        return new TypeSpec(NETWORK, "NetworkEvent", event.members);
+    }
+
+    /** A program's own entry in the network's event log, which every program listening to the log hears. */
+    private static TypeSpec eventLog() {
+        final Members log = new Members("EventLog");
+        log.onType(VOID, "Write", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING, STRING);
+        return new TypeSpec(NETWORK, "EventLog", log.members);
+    }
+
+    /**
+     * Named ports between the programs of different computers: a program hears a channel for nothing, and sending on
+     * one asks the network to carry a copy of the value, a tick for every hop, which is work for the whole base.
+     */
+    private static TypeSpec channel() {
+        final Members channel = new Members("Channel");
+        channel.onType(VOID, "Listen", MemberKind.PROCESS, CallCost.FREE, STRING, "Action<ChannelMessage>");
+        channel.onType(VOID, "Close", MemberKind.PROCESS, CallCost.FREE, STRING);
+        channel.onType(VOID, "Send", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, OBJECT);
+        return new TypeSpec(NETWORK, "Channel", channel.members);
+    }
+
+    private static TypeSpec channelMessage() {
+        final Members message = new Members("ChannelMessage");
+        message.recordValue(STRING, "Channel");
+        message.recordValue(STRING, "From");
+        message.recordValue(OBJECT, "Value");
+        message.recordValue(LONG, "Tick");
+        return new TypeSpec(NETWORK, "ChannelMessage", message.members);
+    }
+
+    /**
+     * The moving structure the machine stands on, flown by J's Core's autopilot: the readings a flight sensor gives
+     * where the machine stands, each a glance, and the autopilot told to go to a place, hold a height, follow a route
+     * of points written three numbers each, dock to another structure's clamp, or let go. Each command is written to
+     * the autopilot, and costs what a write does.
+     */
+    private static TypeSpec navigation() {
+        final Members navigation = new Members("Navigation");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        navigation.valueOnType(BOOL, "Aboard", MemberKind.WORLD, glance);
+        navigation.valueOnType(BOOL, "Piloted", MemberKind.WORLD, glance);
+        for (final String reading : List.of("X", "Z", "Altitude", "Pressure", "Speed", "Climb", "Pitch", "Roll",
+                "Heading", "AboveGround", "ClearAhead")) {
+            navigation.valueOnType(DOUBLE, reading, MemberKind.WORLD, glance);
+        }
+        final CallCost command = CallCost.of(SigmaCosts.WRITE);
+        navigation.onType(BOOL, "GoTo", MemberKind.WORLD, command, DOUBLE, DOUBLE, DOUBLE, DOUBLE);
+        navigation.onType(BOOL, "HoldAltitude", MemberKind.WORLD, command, DOUBLE, DOUBLE);
+        navigation.onType(BOOL, "FollowRoute", MemberKind.WORLD, command, "List<double>", DOUBLE, BOOL);
+        navigation.onType(BOOL, "Dock", MemberKind.WORLD, command, DOUBLE, DOUBLE, DOUBLE, DOUBLE);
+        navigation.onType(BOOL, "Release", MemberKind.WORLD, command);
+        return new TypeSpec(NAVIGATION, "Navigation", navigation.members);
+    }
+
+    /*
+     * Teracoin (computers/docs/design/teracoin.md): the chain every wallet is on, the wallets in the machine's files,
+     * the machine's own miner and its network's pools. Amounts are whole hundred-millionths of a TRC, as the chain
+     * keeps them.
+     */
+
+    /** A wallet, by the file that holds it: any address's balance, the address a file holds, and a send. */
+    private static TypeSpec wallet() {
+        final Members wallet = new Members("Wallet");
+        wallet.onType(LONG, "Balance", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE_NETWORK), STRING);
+        wallet.onType(STRING, "Address", MemberKind.WORLD, CallCost.of(SigmaCosts.READ), STRING);
+        wallet.onType(BOOL, "Send", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRING, LONG, STRING);
+        return new TypeSpec(TERACOIN, "Wallet", wallet.members);
+    }
+
+    /** The chain: how many blocks it has, how hard the next one is to find, and what finding it pays. */
+    private static TypeSpec chain() {
+        final Members chain = new Members("Chain");
+        chain.valueOnType(INT, "Height", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE_NETWORK));
+        chain.valueOnType(LONG, "Difficulty", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE_NETWORK));
+        chain.valueOnType(LONG, "Reward", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE_NETWORK));
+        return new TypeSpec(TERACOIN, "Chain", chain.members);
+    }
+
+    /**
+     * The machine's own miner, read and set as its miner command does: what it is doing, how fast it hashes, the pool
+     * it mines for and the address it pays; started in the background and stopped, pointed at a pool, or set to mine
+     * alone. What a program sets is kept with the machine.
+     */
+    private static TypeSpec miner() {
+        final Members miner = new Members("Miner");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        miner.valueOnType(BOOL, "Installed", MemberKind.WORLD, glance);
+        miner.valueOnType(STRING, "Status", MemberKind.WORLD, glance);
+        miner.valueOnType(LONG, "Hashrate", MemberKind.WORLD, glance);
+        miner.valueOnType(STRING, "Pool", MemberKind.WORLD, glance);
+        miner.valueOnType(STRING, "Address", MemberKind.WORLD, glance);
+        miner.valueOnType(BOOL, "Background", MemberKind.WORLD, glance);
+        final CallCost set = CallCost.of(SigmaCosts.WRITE);
+        miner.onType(VOID, "SetAddress", MemberKind.WORLD, set, STRING);
+        miner.onType(VOID, "UsePool", MemberKind.WORLD, set, STRING);
+        miner.onType(VOID, "MineAlone", MemberKind.WORLD, set);
+        miner.onType(BOOL, "Start", MemberKind.WORLD, set);
+        miner.onType(VOID, "Stop", MemberKind.WORLD, set);
+        return new TypeSpec(TERACOIN, "Miner", miner.members);
+    }
+
+    /**
+     * A Mining Pool of the machine's network, by its name or its server's, the network's first for an empty name: a
+     * picture taken when it was asked for, or null when there is no such pool.
+     */
+    private static TypeSpec pool() {
+        final Members pool = new Members("Pool");
+        pool.onType(STRINGS, "Names", MemberKind.WORLD, CallCost.of(SigmaCosts.GATHER));
+        pool.onType("Pool", "Of", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE_NETWORK), STRING);
+        pool.recordValue(STRING, "Name");
+        pool.recordValue(STRING, "Host");
+        pool.recordValue(INT, "FeePermille");
+        pool.recordValue(LONG, "Hashrate");
+        pool.recordValue(INT, "Members");
+        pool.recordValue(INT, "Found");
+        return new TypeSpec(TERACOIN, "Pool", pool.members);
     }
 
     private static TypeSpec stockEvent() {
@@ -523,6 +1021,8 @@ public final class SystemApi {
         final Members asked = new Members("AskResult");
         asked.recordValue(BOOL, "Ok");
         asked.recordValue(STRING, "Message");
+        // The short id of the Operation an ask set going, which OnSettled waits on; empty when it set none going.
+        asked.recordValue(STRING, "Id");
         return new TypeSpec(OPERATIONS, "AskResult", asked.members);
     }
 
@@ -535,6 +1035,15 @@ public final class SystemApi {
         operation.recordValue(LONG, "Requested");
         operation.recordValue(STRING, "Status");
         operation.recordValue(STRING, "Priority");
+        /*
+         * What the operations log keeps of one beside, for a program that keeps a log of its own: why it fell short,
+         * the ticks it waited and ran, the tick it settled at (-1 while it runs) and who asked for it.
+         */
+        operation.recordValue(STRING, "Cause");
+        operation.recordValue(LONG, "Waited");
+        operation.recordValue(LONG, "Ran");
+        operation.recordValue(LONG, "Settled");
+        operation.recordValue(STRING, "By");
         return new TypeSpec(OPERATIONS, "OperationInfo", operation.members);
     }
 
@@ -562,6 +1071,12 @@ public final class SystemApi {
                 LONG);
         operations.onType("OperationInfo", "Get", MemberKind.WORLD, CallCost.of(SigmaCosts.READ), STRING);
         operations.onType("List<OperationInfo>", "List", MemberKind.WORLD, CallCost.perRow(SigmaCosts.READ));
+        /*
+         * Told when an Operation of the network settles, done or not: any of them, or the one an ask set going, by
+         * the Id it answered with ("tell me when this craft is done"). Listening costs nothing, as watching does.
+         */
+        operations.onType(VOID, "OnSettled", MemberKind.PROCESS, CallCost.FREE, "Action<OperationInfo>");
+        operations.onType(VOID, "OnSettled", MemberKind.PROCESS, CallCost.FREE, STRING, "Action<OperationInfo>");
         return new TypeSpec(OPERATIONS, "Operations", operations.members);
     }
 
@@ -571,7 +1086,7 @@ public final class SystemApi {
         computer.recordValue(STRING, "Name");
         computer.recordValue(STRING, "Label");
         computer.recordValue(BOOL, "Online");
-        return new TypeSpec(NETWORK, "CcComputer", computer.members);
+        return new TypeSpec(EXTERNAL_CC, "CcComputer", computer.members);
     }
 
     private static TypeSpec ccPeripheral() {
@@ -579,7 +1094,7 @@ public final class SystemApi {
         device.recordValue(STRING, "Name");
         device.recordValue(STRING, "Type");
         device.recordValue(STRINGS, "Methods");
-        return new TypeSpec(NETWORK, "CcPeripheral", device.members);
+        return new TypeSpec(EXTERNAL_CC, "CcPeripheral", device.members);
     }
 
     private static TypeSpec gatewayMessage() {
@@ -587,7 +1102,7 @@ public final class SystemApi {
         message.recordValue(LONG, "From");
         message.recordValue(STRING, "Text");
         message.recordValue(LONG, "Tick");
-        return new TypeSpec(NETWORK, "GatewayMessage", message.members);
+        return new TypeSpec(EXTERNAL_CC, "GatewayMessage", message.members);
     }
 
     /**
@@ -623,7 +1138,7 @@ public final class SystemApi {
         gateway.onType(BOOL, "Reboot", MemberKind.WORLD, CallCost.of(SigmaCosts.SEND_ACROSS), LONG);
         gateway.onType(BOOL, "Send", MemberKind.WORLD, CallCost.of(SigmaCosts.SEND_ACROSS), LONG, STRING);
         gateway.onType(VOID, "OnMessage", MemberKind.PROCESS, CallCost.FREE, "Action<GatewayMessage>");
-        return new TypeSpec(NETWORK, "Gateway", gateway.members);
+        return new TypeSpec(EXTERNAL_CC, "Gateway", gateway.members);
     }
 
     /*
@@ -838,6 +1353,10 @@ public final class SystemApi {
         table.drawn("AddRow", STRING, STRING);
         table.drawn("AddRow", STRING, STRING, STRING);
         table.drawn("AddRow", STRING, STRING, STRING, STRING);
+        // A row with an item's picture before its cells: the item's id, then the cells.
+        table.drawn("AddItemRow", STRING, STRING);
+        table.drawn("AddItemRow", STRING, STRING, STRING);
+        table.drawn("AddItemRow", STRING, STRING, STRING, STRING);
         table.drawn("Clear");
         table.onObject(STRING, "Cell", MemberKind.PROCESS, CallCost.FREE, INT, INT);
         table.valueOnObject(INT, "Count", MemberKind.PROCESS, CallCost.FREE);
@@ -870,6 +1389,20 @@ public final class SystemApi {
         bar.valueOnObject(STRING, "PickedMenu", MemberKind.PROCESS, CallCost.FREE);
         bar.told("OnPick");
         return new TypeSpec(UI, "MenuBar", WIDGET, bar.members);
+    }
+
+    /**
+     * A row of buttons along a window, each a picture with its words: Add takes the picture's name (refresh, export,
+     * new, open, save, delete, cut, copy, paste, search, settings) and the words; OnPick tells which was pressed.
+     */
+    private static TypeSpec toolBar() {
+        final Members bar = new Members("ToolBar");
+        bar.made();
+        bar.drawn("Add", STRING, STRING);
+        bar.drawn("Clear");
+        bar.valueOnObject(STRING, "Picked", MemberKind.PROCESS, CallCost.FREE);
+        bar.told("OnPick");
+        return new TypeSpec(UI, "ToolBar", WIDGET, bar.members);
     }
 
     /** The menu a widget opens when it is clicked with the other button, made for that widget. */
@@ -1052,6 +1585,157 @@ public final class SystemApi {
     }
 
     /**
+     * One of the Rotational Interfaces linked to the machine, a block for Create, found by the name it answers to, or
+     * null when none does. {@code Drive(rpm, su)} turns its shaft at {@code rpm} giving {@code su} of stress capacity,
+     * and {@code Read()} makes it read; each hands it back. {@code Speed} is the speed its shaft turns at, in RPM;
+     * {@code Stress} and {@code Capacity} the stress its network carries and the capacity it has, in su; and
+     * {@code Overstressed} whether it is overstressed: {@code rotation("North lift").Drive(64, 2048);}.
+     */
+    private static TypeSpec rotation() {
+        final Members rotation = new Members("Rotation");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        rotation.onType("Rotation", "Named", MemberKind.WORLD, glance, STRING);
+        rotation.recordValue(STRING, "Name");
+        rotation.onObject("Rotation", "Drive", MemberKind.WORLD, glance, INT, LONG);
+        rotation.onObject("Rotation", "Read", MemberKind.WORLD, glance);
+        rotation.valueOnObject(INT, "Speed", MemberKind.WORLD, glance);
+        rotation.valueOnObject(LONG, "Stress", MemberKind.WORLD, glance);
+        rotation.valueOnObject(LONG, "Capacity", MemberKind.WORLD, glance);
+        rotation.valueOnObject(BOOL, "Overstressed", MemberKind.WORLD, glance);
+        return new TypeSpec(EXTERNAL_CREATE, "Rotation", rotation.members);
+    }
+
+    /**
+     * One of the Rotational Scanners linked to the machine, found by its name, or null: what it last read of the
+     * kinetic network it stands in. {@code Blocks} is how many blocks the network has, {@code Speed} the speed of its
+     * shaft, {@code Stress} and {@code Capacity} the network's, and {@code Overstressed} whether it is:
+     * {@code scanner("Mill").Stress}.
+     */
+    private static TypeSpec scanner() {
+        final Members scanner = new Members("Scanner");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        scanner.onType("Scanner", "Named", MemberKind.WORLD, glance, STRING);
+        scanner.recordValue(STRING, "Name");
+        scanner.valueOnObject(INT, "Blocks", MemberKind.WORLD, glance);
+        scanner.valueOnObject(INT, "Speed", MemberKind.WORLD, glance);
+        scanner.valueOnObject(LONG, "Stress", MemberKind.WORLD, glance);
+        scanner.valueOnObject(LONG, "Capacity", MemberKind.WORLD, glance);
+        scanner.valueOnObject(BOOL, "Overstressed", MemberKind.WORLD, glance);
+        return new TypeSpec(EXTERNAL_CREATE, "Scanner", scanner.members);
+    }
+
+    /**
+     * A train of Create's that a Station Monitor linked to the machine watches, found by its name, or null.
+     * {@code Hold()} keeps it at its platform and {@code Release()} lets it go, each handing it back;
+     * {@code Send()} sends it on now, and {@code Destination(entry, station)} points the journey of its schedule's
+     * entry, counted from 1, at another station, each saying whether it did. {@code AtPlatform}, {@code Held},
+     * {@code Eta} (seconds until it arrives, -1 when unknown) and {@code Carriages} read it:
+     * {@code train("Ore Express").Hold();}.
+     */
+    private static TypeSpec train() {
+        final Members train = new Members("Train");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        train.onType("Train", "Named", MemberKind.WORLD, glance, STRING);
+        train.recordValue(STRING, "Name");
+        train.onObject("Train", "Hold", MemberKind.WORLD, glance);
+        train.onObject("Train", "Release", MemberKind.WORLD, glance);
+        train.onObject(BOOL, "Send", MemberKind.WORLD, glance);
+        train.onObject(BOOL, "Destination", MemberKind.WORLD, glance, INT, STRING);
+        train.valueOnObject(BOOL, "AtPlatform", MemberKind.WORLD, glance);
+        train.valueOnObject(BOOL, "Held", MemberKind.WORLD, glance);
+        train.valueOnObject(INT, "Eta", MemberKind.WORLD, glance);
+        train.valueOnObject(INT, "Carriages", MemberKind.WORLD, glance);
+        return new TypeSpec(EXTERNAL_CREATE, "Train", train.members);
+    }
+
+    /**
+     * A Logistics Uplink of the machine's network, found by its name, or null: the door to Create's logistics network.
+     * {@code Order(item, amount)} orders from Create, packed for its Packager's address, saying whether it went out;
+     * {@code Keep(n)} sets how many of each it keeps, handing it back; {@code Stock(item)} is how many Create holds:
+     * {@code uplink("Depot uplink").Order("copper_ingot", 64);}.
+     */
+    private static TypeSpec uplink() {
+        final Members uplink = new Members("Uplink");
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        uplink.onType("Uplink", "Named", MemberKind.WORLD, glance, STRING);
+        uplink.recordValue(STRING, "Name");
+        uplink.onObject(BOOL, "Order", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING, LONG);
+        uplink.onObject("Uplink", "Keep", MemberKind.WORLD, glance, LONG);
+        uplink.onObject(LONG, "Stock", MemberKind.WORLD, glance, STRING);
+        return new TypeSpec(EXTERNAL_CREATE, "Uplink", uplink.members);
+    }
+
+    /**
+     * Whether another mod is installed, for each namespace of {@code External}: {@code Create.Present},
+     * {@code ComputerCraft.Present}, {@code MeNetwork.Present}, {@code RsNetwork.Present}. A program asks before it
+     * reaches for the mod, since a call into one that is not installed stops it, saying so.
+     */
+    private static TypeSpec present(final String namespace, final String type) {
+        final Members mod = new Members(type);
+        mod.valueOnType(BOOL, "Present", MemberKind.WORLD, CallCost.FREE);
+        return new TypeSpec(namespace, type, mod.members);
+    }
+
+    /**
+     * Another mod's storage network the machine's network reaches through the Network Bridge nearest it, found with
+     * {@code Nearest()} or null: Applied Energistics 2's ME system ({@code MeNetwork}) or Refined Storage's
+     * ({@code RsNetwork}). {@code Count(item)} is how many it holds, {@code Items()} everything it holds,
+     * {@code Craft(item, n)} asks it to craft, what it makes coming to our network, {@code Insert} and
+     * {@code Extract} move items from our network into it and back, {@code Energy} is what it has stored, and an ME
+     * system's {@code CraftingCpus()} its crafting processors: {@code MeNetwork.Nearest().Craft("torch", 64);}.
+     */
+    private static TypeSpec storageNetwork(final String namespace, final String type, final String stack,
+                                           final String job, final boolean cpus) {
+        final Members grid = new Members(type);
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE_NETWORK);
+        grid.valueOnType(BOOL, "Present", MemberKind.WORLD, CallCost.FREE);
+        grid.onType(type, "Nearest", MemberKind.WORLD, glance);
+        grid.onObject(LONG, "Count", MemberKind.WORLD, glance, STRING);
+        grid.onObject("List<" + stack + ">", "Items", MemberKind.WORLD, glance);
+        grid.onObject(job, "Craft", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING, INT);
+        grid.onObject(INT, "Insert", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING, INT);
+        grid.onObject(INT, "Extract", MemberKind.WORLD, CallCost.of(SigmaCosts.WRITE), STRING, INT);
+        grid.valueOnObject(DOUBLE, "Energy", MemberKind.WORLD, glance);
+        if (cpus) {
+            grid.onObject("List<MeCpu>", "CraftingCpus", MemberKind.WORLD, glance);
+        }
+        return new TypeSpec(namespace, type, grid.members);
+    }
+
+    /** One kind of item another mod's storage network holds, and how many. */
+    private static TypeSpec storedStack(final String namespace, final String type) {
+        final Members stack = new Members(type);
+        stack.recordValue(STRING, "Item");
+        stack.recordValue(LONG, "Amount");
+        return new TypeSpec(namespace, type, stack.members);
+    }
+
+    /** One of an ME system's crafting processors: its name, whether it is busy, and its storage in bytes. */
+    private static TypeSpec meCpu() {
+        final Members cpu = new Members("MeCpu");
+        cpu.recordValue(STRING, "Name");
+        cpu.recordValue(BOOL, "Busy");
+        cpu.recordValue(LONG, "Bytes");
+        return new TypeSpec(EXTERNAL_AE2, "MeCpu", cpu.members);
+    }
+
+    /**
+     * A craft asked of another mod's storage network: what was asked and how many, then, read as it goes, whether it is
+     * {@code Done}, how many it has {@code Brought} to our network so far, and why it failed, when it did.
+     */
+    private static TypeSpec craftJob(final String namespace, final String type) {
+        final Members job = new Members(type);
+        final CallCost glance = CallCost.of(SigmaCosts.GLANCE);
+        job.recordValue(LONG, "Id");
+        job.recordValue(STRING, "Item");
+        job.recordValue(LONG, "Amount");
+        job.valueOnObject(BOOL, "Done", MemberKind.WORLD, glance);
+        job.valueOnObject(LONG, "Brought", MemberKind.WORLD, glance);
+        job.valueOnObject(STRING, "Failure", MemberKind.WORLD, glance);
+        return new TypeSpec(namespace, type, job.members);
+    }
+
+    /**
      * A bus of the machine's network, found by the name its owner gave it, or null when none is called so. Each setting
      * is set as its window sets it, refused where the bus's era cannot be set to it, and marked on the bus with the
      * program that set it; each hands the bus back, so they are written one after another:
@@ -1128,6 +1812,231 @@ public final class SystemApi {
         return new TypeSpec(NETWORK, "CraftRouter", router.members);
     }
 
+    /*
+     * System.OS (computers/docs/design/player-systems.md): what an operating system a player writes declares itself
+     * with and runs on. The work the machine does for it, drawing, files and windows, costs it nothing more than the
+     * call; what it starts costs what any program pays.
+     */
+
+    private static TypeSpec era() {
+        final Members era = new Members("Era");
+        for (final String name : ERAS) {
+            era.knownOnType("Era", name);
+        }
+        era.recordValue(STRING, "Name");
+        return new TypeSpec(OS, "Era", era.members);
+    }
+
+    private static TypeSpec isa() {
+        final Members isa = new Members("Isa");
+        for (final String name : ISAS) {
+            isa.knownOnType("Isa", name);
+        }
+        isa.recordValue(STRING, "Name");
+        return new TypeSpec(OS, "Isa", isa.members);
+    }
+
+    /*
+     * The kernel a system stands on: one of the mod's, by its name, or one of its own, each policy chosen. The drivers
+     * are named in one text, "text, graphics, sound", since a list written out is not a value the compiler knows.
+     */
+    private static TypeSpec kernel() {
+        final Members kernel = new Members("Kernel");
+        kernel.knownCall(true, "Kernel", "Of", STRING);
+        kernel.knownCall(true, "Kernel", "Own");
+        kernel.knownCall(false, "Kernel", "Scheduler", STRING);
+        kernel.knownCall(false, "Kernel", "Scheduler", STRING, INT);
+        kernel.knownCall(false, "Kernel", "FileSystem", STRING);
+        kernel.knownCall(false, "Kernel", "Drivers", STRING);
+        kernel.knownCall(false, "Kernel", "MemoryRule", STRING);
+        kernel.knownCall(false, "Kernel", "Shell", STRING);
+        kernel.recordValue(STRING, "Name");
+        return new TypeSpec(OS, "Kernel", kernel.members);
+    }
+
+    /** A key, a character, the mouse moving or a click, as it comes from the monitor to the system. */
+    private static TypeSpec inputEvent() {
+        final Members event = new Members("InputEvent");
+        event.recordValue(STRING, "Kind");
+        event.recordValue(INT, "Key");
+        event.recordValue(STRING, "Char");
+        event.recordValue(INT, "X");
+        event.recordValue(INT, "Y");
+        event.recordValue(INT, "Button");
+        return new TypeSpec(OS, "InputEvent", event.members);
+    }
+
+    /** The monitor's text screen, which a system with no desktop and a shell of its own writes on. */
+    private static TypeSpec screen() {
+        final Members screen = new Members("Screen");
+        screen.onType(VOID, "Write", MemberKind.WORLD, CallCost.FREE, STRING);
+        screen.onType(VOID, "WriteLine", MemberKind.WORLD, CallCost.FREE, STRING);
+        screen.onType(VOID, "Clear", MemberKind.WORLD, CallCost.FREE);
+        screen.onType(VOID, "Cursor", MemberKind.WORLD, CallCost.FREE, INT, INT);
+        screen.onType(VOID, "Colours", MemberKind.WORLD, CallCost.FREE, STRING, STRING);
+        screen.valueOnType(INT, "Columns", MemberKind.WORLD, CallCost.FREE);
+        screen.valueOnType(INT, "Rows", MemberKind.WORLD, CallCost.FREE);
+        return new TypeSpec(OS, "Screen", screen.members);
+    }
+
+    /** The keyboard and the mouse: the events come to the system's OnInput, and Focus hands them to a program. */
+    private static TypeSpec input() {
+        final Members input = new Members("Input");
+        input.onType(VOID, "Focus", MemberKind.WORLD, CallCost.FREE, "Process");
+        return new TypeSpec(OS, "Input", input.members);
+    }
+
+    private static TypeSpec processes() {
+        final Members processes = new Members("Processes");
+        processes.onType("Process", "Start", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
+        processes.onType("Process", "Start", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING, STRINGS);
+        processes.onType(VOID, "Stop", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), INT, STRING);
+        processes.onType("List<ProcessInfo>", "List", MemberKind.WORLD, CallCost.of(SigmaCosts.GATHER));
+        processes.onType(VOID, "SetPriority", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), INT, STRING);
+        processes.onType(VOID, "Yield", MemberKind.PROCESS, CallCost.FREE);
+        processes.valueOnType("Process", "Current", MemberKind.PROCESS, CallCost.FREE);
+        return new TypeSpec(OS, "Processes", processes.members);
+    }
+
+    /** The disk the system is on, beyond what File reads and writes: its room, and the other disks it mounts. */
+    private static TypeSpec disk() {
+        final Members disk = new Members("Disk");
+        disk.valueOnType(LONG, "FreeMb", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        disk.valueOnType(LONG, "SizeMb", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        disk.onType(STRINGS, "Mounted", MemberKind.WORLD, CallCost.of(SigmaCosts.GATHER));
+        return new TypeSpec(OS, "Disk", disk.members);
+    }
+
+    /** What the machine's memory holds and has free, and the answers a system gives when it runs out. */
+    private static TypeSpec memory() {
+        final Members memory = new Members("Memory");
+        memory.valueOnType(INT, "TotalMb", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        memory.valueOnType(INT, "FreeMb", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE));
+        memory.onType(INT, "HeldBy", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), INT);
+        memory.onType(STRINGS, "Ledger", MemberKind.WORLD, CallCost.of(SigmaCosts.GATHER));
+        memory.knownOnType(INT, "Refuse");
+        memory.knownOnType(INT, "GoDown");
+        /*
+         * The program's own raw memory, which pointers reach (computers/docs/design/sigma.md): taking a block and
+         * giving it back cost what new and dispose cost, and moving, setting and comparing bytes cost by how many there
+         * are. The values go in C's order, so malloc, memcpy and the rest are these calls under their old names.
+         */
+        memory.onType(VOID_POINTER, "Alloc", MemberKind.PROCESS, CallCost.FREE, LONG);
+        memory.onType(VOID_POINTER, "AllocZeroed", MemberKind.PROCESS, CallCost.FREE, LONG, LONG);
+        memory.onType(VOID_POINTER, "Resize", MemberKind.PROCESS, CallCost.FREE, VOID_POINTER, LONG);
+        memory.onType(VOID, "Free", MemberKind.PROCESS, CallCost.FREE, VOID_POINTER);
+        memory.onType(VOID, "Copy", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, VOID_POINTER, VOID_POINTER, LONG);
+        memory.onType(VOID, "Fill", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, VOID_POINTER, INT, LONG);
+        memory.onType(INT, "Compare", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, VOID_POINTER, VOID_POINTER, LONG);
+        /*
+         * Text and characters in memory, which is all the new Σ has for text (computers/docs/SIGMA.md): text put in
+         * memory with its zero after it, characters read up to their zero, and text copied into an array of them.
+         */
+        memory.onType(CHAR_POINTER, "PutText", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, STRING);
+        memory.onType(STRING, "ReadText", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, CHAR_POINTER);
+        memory.onType(VOID, "CopyText", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, CHAR_POINTER, STRING, LONG);
+        // C's own calls on characters in memory, which write into them: strcpy, strncpy and strcat.
+        memory.onType(CHAR_POINTER, "TextCopy", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, CHAR_POINTER,
+                CHAR_POINTER);
+        memory.onType(CHAR_POINTER, "TextCopyN", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, CHAR_POINTER,
+                CHAR_POINTER, INT);
+        memory.onType(CHAR_POINTER, "TextJoin", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, CHAR_POINTER,
+                CHAR_POINTER);
+        memory.onType(INT, "TextLength", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, CHAR_POINTER);
+        memory.onType(CHAR_POINTER, "TextFind", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, CHAR_POINTER,
+                CHAR_POINTER);
+        memory.onType(INT, "WriteText", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, CHAR_POINTER, STRING);
+        // C's fgets: the next line of a file the program opened, written into its characters.
+        memory.onType(CHAR_POINTER, "ReadLineInto", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, CHAR_POINTER, INT,
+                "FILE");
+        /*
+         * The rows of the network's stock written into an array of the player's own struct: where each row starts,
+         * where its name lies and how many characters it holds, where its amount lies and how wide it is. The
+         * compiler works those out from the struct; bus_items is how a program writes it.
+         */
+        memory.onType(INT, "PutStock", MemberKind.PROCESS, SigmaCosts.RAW_BYTES, VOID_POINTER, INT, INT, INT, INT,
+                INT, INT, "List<StockInfo>");
+        return new TypeSpec(OS, "Memory", memory.members);
+    }
+
+    /** Programs run as services, up while the system is: the registered ones come up at boot, in order. */
+    private static TypeSpec services() {
+        final Members services = new Members("Services");
+        services.onType(VOID, "Register", MemberKind.WORLD, CallCost.FREE, STRING, STRING);
+        services.onType(BOOL, "Start", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
+        services.onType(BOOL, "Stop", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), STRING);
+        services.onType(STRING, "Status", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), STRING);
+        return new TypeSpec(OS, "Services", services.members);
+    }
+
+    private static TypeSpec device() {
+        final Members device = new Members("Device");
+        device.recordValue(STRING, "Name");
+        device.recordValue(STRING, "Class");
+        return new TypeSpec(OS, "Device", device.members);
+    }
+
+    /** The devices the machine has, and whether the system drives each class of them. */
+    private static TypeSpec drivers() {
+        final Members drivers = new Members("Drivers");
+        drivers.onType("List<Device>", "Devices", MemberKind.WORLD, CallCost.of(SigmaCosts.GATHER));
+        drivers.onType(BOOL, "Has", MemberKind.WORLD, CallCost.of(SigmaCosts.GLANCE), STRING);
+        return new TypeSpec(OS, "Drivers", drivers.members);
+    }
+
+    /** What the screen shows while the system comes up. */
+    private static TypeSpec boot() {
+        final Members boot = new Members("Boot");
+        boot.onType(VOID, "Line", MemberKind.WORLD, CallCost.FREE, STRING);
+        boot.onType(VOID, "Logo", MemberKind.WORLD, CallCost.FREE, STRING);
+        boot.onType(VOID, "Progress", MemberKind.WORLD, CallCost.FREE, INT);
+        boot.onType(VOID, "Done", MemberKind.WORLD, CallCost.FREE);
+        return new TypeSpec(OS, "Boot", boot.members);
+    }
+
+    /** Bringing the machine down on a crash page with the system's own message, and what that page looks like. */
+    private static TypeSpec panic() {
+        final Members panic = new Members("Panic");
+        panic.onType(VOID, "Halt", MemberKind.WORLD, CallCost.FREE, STRING);
+        panic.onType(VOID, "Page", MemberKind.WORLD, CallCost.FREE, STRING);
+        panic.onType(VOID, "Colours", MemberKind.WORLD, CallCost.FREE, STRING, STRING);
+        panic.onType(VOID, "RebootAfter", MemberKind.WORLD, CallCost.FREE, INT);
+        return new TypeSpec(OS, "Panic", panic.members);
+    }
+
+    /** The desktop the system starts: one of the mod's desktop packages, or a player's. */
+    private static TypeSpec desktop() {
+        final Members desktop = new Members("Desktop");
+        desktop.onType(VOID, "Start", MemberKind.WORLD, CallCost.FREE, STRING);
+        desktop.onType(VOID, "Stop", MemberKind.WORLD, CallCost.FREE);
+        desktop.valueOnType(STRING, "Current", MemberKind.WORLD, CallCost.FREE);
+        return new TypeSpec(OS, "Desktop", desktop.members);
+    }
+
+    /**
+     * The machine's hardware, as the parts of a system of the player's own reach it from the new Σ with
+     * {@code use kernel;} (computers/docs/design/player-systems.md): its ports, the line typed at its keyboard, what
+     * it has of memory, disk and network, the programs it runs, and the system's own calls into its kernel.
+     */
+    private static TypeSpec hardware() {
+        final Members hardware = new Members("Hardware");
+        hardware.onType(INT, "In", MemberKind.WORLD, CallCost.FREE, INT);
+        hardware.onType(VOID, "Out", MemberKind.WORLD, CallCost.FREE, INT, INT);
+        hardware.onType(VOID, "TtyPush", MemberKind.WORLD, CallCost.FREE, "char");
+        hardware.onType(LONG, "MemoryKb", MemberKind.WORLD, CallCost.FREE);
+        hardware.onType(LONG, "DiskMb", MemberKind.WORLD, CallCost.FREE);
+        hardware.onType(STRING, "DiskLabel", MemberKind.WORLD, CallCost.FREE);
+        hardware.onType(STRING, "NetName", MemberKind.WORLD, CallCost.FREE);
+        hardware.onType(INT, "TaskCount", MemberKind.WORLD, CallCost.FREE);
+        hardware.onType(INT, "TaskPid", MemberKind.WORLD, CallCost.FREE, INT);
+        hardware.onType(INT, "Spawn", MemberKind.WORLD, CallCost.of(SigmaCosts.SUBMIT), STRING);
+        hardware.onType(VOID, "Focus", MemberKind.WORLD, CallCost.FREE, INT);
+        hardware.onType(INT, "Syscall", MemberKind.WORLD, CallCost.FREE, INT, INT, INT, INT);
+        hardware.onType(VOID, "BootProgress", MemberKind.WORLD, CallCost.FREE, INT);
+        hardware.onType(VOID, "BootDone", MemberKind.WORLD, CallCost.FREE);
+        return new TypeSpec(KERNEL, "Hardware", hardware.members);
+    }
+
     /** Gathers the members of one type, in the order they are declared. */
     private static final class Members {
 
@@ -1155,9 +2064,27 @@ public final class SystemApi {
             this.members.add(new MethodSpec(this.id(name, parameters), returns, false, kind, cost));
         }
 
+        /** A method called on an object of the type that the language answers with nothing but what it holds. */
+        void pureOnObject(final String returns, final String name, final String... parameters) {
+            this.onObject(returns, name, MemberKind.PURE, CallCost.FREE, parameters);
+        }
+
         /** A value read from the type. */
         void valueOnType(final String type, final String name, final MemberKind kind, final CallCost cost) {
             this.members.add(new PropertySpec(this.id(name), type, true, false, kind, cost, CallCost.FREE));
+        }
+
+        /** A value read from the type that never changes, one the compiler knows: an era, an instruction set. */
+        void knownOnType(final String type, final String name) {
+            this.valueOnType(type, name, MemberKind.PROCESS, CallCost.FREE);
+            KNOWN.add(this.owner + "." + name);
+        }
+
+        /** A call that makes a value the compiler knows out of values it knows, as a system declares its kernel. */
+        void knownCall(final boolean onType, final String returns, final String name, final String... parameters) {
+            this.members.add(new MethodSpec(this.id(name, parameters), returns, onType, MemberKind.PROCESS,
+                    CallCost.FREE));
+            KNOWN.add(this.owner + "." + name);
         }
 
         /** A value read from an object of the type. */

@@ -10,11 +10,14 @@ package dev.jstech.computers.client.os;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.jstech.computers.client.MachineKeyboard;
+import dev.jstech.computers.client.monitor.ITouchGlass;
 import dev.jstech.computers.client.monitor.MonitorTubes;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.config.ComputersClientConfig;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
+import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.client.developer.ScreenGestures;
 import dev.jstech.core.client.gui.screen.CoreContainerScreen;
 import dev.jstech.core.client.live.TubeFilter;
 import dev.jstech.core.client.recipeview.IKeepsViewersClear;
@@ -43,11 +46,13 @@ import org.lwjgl.glfw.GLFW;
  * inventory, and which desktop is up, the one the rest of the client reaches through {@link ActiveDesktop}.
  */
 public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
-        implements MachineKeyboard.ITakesKeysFirst, DesktopInspection, DesktopSurface, IKeepsViewersClear {
+        implements MachineKeyboard.ITakesKeysFirst, DesktopInspection, DesktopSurface, IKeepsViewersClear, ITouchGlass {
 
     private final DesktopState state;
     /** Where the pointer and the keyboard go, layer by layer. */
     private final DesktopInput input;
+    /** Whether the player's game holds this desktop on a touch monitor's glass rather than open over the game. */
+    private boolean touched;
     /*
      * Ctrl+B is the game's narrator switch, and the game flips it before any screen sees the key unless the screen's
      * focused control is a text box taking input. Every key on the desktop is the desktop's (C-b in Emacs above all),
@@ -58,6 +63,12 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     private KeySink keySink;
     /** Whether the game's own pointer is hidden over the glass, where the desktop draws its own. */
     private boolean osPointerHidden;
+    /*
+     * Where an agent's gesture last moved the pointer, until the mouse itself moves: the desktop is drawn with the
+     * pointer there, so its programs read it where the agent's wheel and clicks are, as they read the hand's.
+     */
+    @Nullable
+    private double[] agentPointer;
 
     static final int TASKBAR_H = 24;
     // Frames 11 taskbar: each centered item (Start + one per program) occupies this slot.
@@ -139,9 +150,35 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         return state.launcherLabels();
     }
 
+    /** The middle of the Quince bar's title at {@code index}, the fruit's first, or null off Quince or past them. */
+    @Nullable
+    public int[] quinceTitlePoint(final int index) {
+        return state.quince() ? state.quinceShell().titlePoint(index) : null;
+    }
+
+    /** The middle of the item of that name in the Quince menu that is down, or null when none is or it has none. */
+    @Nullable
+    public int[] quinceItemPoint(final String label) {
+        return state.quince() ? state.quinceShell().itemPoint(label) : null;
+    }
+
     /** Whether {@code app} runs in the front (focused) window; what a recipe viewer's drop or transfer targets. */
     public boolean isFront(final IDesktopApp app) {
         return state.isFront(app);
+    }
+
+    /**
+     * The stored thing the front window's program shows under the cursor, at the screen's own coordinates: what a
+     * recipe viewer looks up when asked over the desktop, as over a slot. Null off the glass or over anything else.
+     */
+    @Nullable
+    public StorageKey keyUnderMouse(final double mouseX, final double mouseY) {
+        final DesktopViewport view = state.view();
+        final DesktopWindow front = state.wm().front();
+        if (front == null || !view.onGlass(mouseX, mouseY)) {
+            return null;
+        }
+        return front.keyAt((int) Math.floor(view.localX(mouseX)), (int) Math.floor(view.localY(mouseY)));
     }
 
     /** Every window of a program (its dialogs aside), front-most last, named by its window key or its label. */
@@ -153,6 +190,11 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     @Nullable
     public DesktopWindow windowFor(final String label) {
         return state.windowFor(label);
+    }
+
+    /** Whether a window shown stands over the desktop's point ({@code x}, {@code y}): no icon there lights under it. */
+    public boolean windowOverDesktopAt(final int x, final int y) {
+        return DesktopPainter.windowOver(state.wm(), x, y);
     }
 
     /** Outer bounds of the framed monitor window (the bezel plus its chin), for a side panel placed beside it. */
@@ -212,10 +254,11 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
          * mouse. It is drawn from the mouse to a fraction of a pixel, read this frame.
          */
         final Window window = minecraft.getWindow();
-        final double mx = finer(mouseX, minecraft.mouseHandler.xpos(), window.getGuiScaledWidth(),
-                window.getScreenWidth());
-        final double my = finer(mouseY, minecraft.mouseHandler.ypos(), window.getGuiScaledHeight(),
-                window.getScreenHeight());
+        final double[] agent = agentPointer;
+        final double mx = agent != null ? agent[0] : finer(mouseX, minecraft.mouseHandler.xpos(),
+                window.getGuiScaledWidth(), window.getScreenWidth());
+        final double my = agent != null ? agent[1] : finer(mouseY, minecraft.mouseHandler.ypos(),
+                window.getGuiScaledHeight(), window.getScreenHeight());
         // Off the glass the pointer is over the monitor's frame, so nothing on the desktop lights under it.
         final boolean onGlass = view.onGlass(mx, my);
         final double lx = view.localX(mx);
@@ -294,6 +337,12 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
     }
 
     @Override
+    public void mouseMoved(final double mouseX, final double mouseY) {
+        agentPointer = ScreenGestures.making() ? new double[] {mouseX, mouseY} : null;
+        super.mouseMoved(mouseX, mouseY);
+    }
+
+    @Override
     public boolean mouseScrolled(final double mouseX, final double mouseY, final double dx, final double dy) {
         return input.scrolled(mouseX, mouseY, dy) || super.mouseScrolled(mouseX, mouseY, dx, dy);
     }
@@ -313,10 +362,44 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         return false;
     }
 
-    /** The desktop draws the player's pointer over the glass unless the player switched that off. */
+    /**
+     * The desktop draws the player's pointer over the glass unless the player switched that off; on a touch monitor's
+     * glass there is no pointer, only the finger.
+     */
     @Override
     public boolean ownPointer() {
-        return ComputersClientConfig.desktopCursors();
+        return !touched && ComputersClientConfig.desktopCursors();
+    }
+
+    @Override
+    public boolean touched() {
+        return touched;
+    }
+
+    @Override
+    public void holdOnGlass() {
+        touched = true;
+    }
+
+    /**
+     * Draws the desktop held on a touch monitor's glass, the finger where the pointer would be: the desktop alone,
+     * without the game's dimming, the game's pointer or what the rest of the game draws over an open screen.
+     */
+    @Override
+    public void paintTouched(final GuiGraphics g, final int fingerX, final int fingerY, final float partialTick) {
+        DesktopRequests.drain(state);
+        final DesktopViewport view = state.view();
+        final boolean onGlass = view.onGlass(fingerX, fingerY);
+        final double lx = view.localX(fingerX);
+        final double ly = view.localY(fingerY);
+        state.paint(g, onGlass ? (int) Math.floor(lx) : OFF_GLASS, onGlass ? (int) Math.floor(ly) : OFF_GLASS, lx, ly,
+                partialTick);
+        hoveredSlot = state.hoveredSlot();
+    }
+
+    @Override
+    public boolean takesTyping() {
+        return state.takesTyping();
     }
 
     /** Whether the game's own pointer is hidden over the glass right now, which a test reads. */
@@ -390,6 +473,10 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         // Become the desktop that is up, since the machine's answers go to that one, then ready it and ask.
         active = state;
         state.prepare();
+        // The windows came with the opening: laid out now, the first frame shows them, not the bare wallpaper.
+        if (menu.openingWindows() != null) {
+            state.takeWindows(menu.openingWindows());
+        }
         state.askMachine();
     }
 

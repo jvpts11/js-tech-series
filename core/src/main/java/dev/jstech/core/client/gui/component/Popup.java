@@ -118,6 +118,8 @@ public class Popup extends Panel {
     public void renderIn(final GuiGraphics g, final UiContext ctx, final int cx, final int cy, final int cw, final int ch) {
         placeIn(cx, cy, cw, ch);
         g.fill(cx, cy, cx + cw, cy + ch, dim);
+        // Nothing under a dialog is reached while it is open, so what drew under it no longer shapes the pointer.
+        PointerShape.begin();
         render(g, ctx);
     }
 

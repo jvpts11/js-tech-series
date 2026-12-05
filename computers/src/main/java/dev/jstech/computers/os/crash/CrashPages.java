@@ -9,6 +9,7 @@ package dev.jstech.computers.os.crash;
 
 import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.QuinceFamily;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -33,10 +34,23 @@ public final class CrashPages {
     private static final int LINUX_TICKS = 200;
     private static final int FREEBSD_TICKS = 300;
     private static final int UNIX_TICKS = 100;
+    /* What a Quince page stands once the player lets it go: the machine starts over at once. */
+    private static final int QUINCE_TICKS = 20;
+    /* What OpenBSD's debugger stands once boot reboot is typed: it waits for nothing else, so it goes at once. */
+    private static final int OPENBSD_TICKS = 20;
+    /** What stands between two cells of a table ddb prints in columns, which a console page lines up. */
+    public static final String CELL = "\t";
     /** The moment the kernels' clocks count from, so the time a panic prints is a plausible one. */
     private static final long EPOCH_BASE = 1_728_741_600L;
     private static final String LINUX_REBOOT = "Rebooting in 10 seconds..";
     private static final String FREEBSD_REBOOT = "Automatic reboot in 15 seconds - press a key on the console to abort";
+    /* The machine check a failing supply and a wavering line both raise, in each kernel's words. */
+    private static final String LINUX_POWER_CHECK =
+            "mce: [Hardware Error]: CPU 0: Machine Check Exception: 4 Bank 4: b200000000070f0f";
+    private static final String FREEBSD_POWER_CHECK = "MCA: Bank 4, Status 0xb200000000070f0f";
+    private static final String FREEBSD_MCA_FRAME = "0xffffffff810a4c71 at mca_intr+0x81";
+    private static final String SYSTEM_V_HARDWARE_TRAP = "Trap Type 00000002";
+    private static final String SYSTEM_V_POWER_FAIL = "PANIC: power fail";
 
     private CrashPages() {
     }
@@ -74,9 +88,14 @@ public final class CrashPages {
             return new Moment(asking, askingPid, killed, "", 0, "");
         }
 
-        /** The part called {@code part} was taken out from under the running system. */
+        /** The part called {@code part} was taken out from under the running system, or failed in it. */
         public static Moment hardware(final String part) {
             return new Moment("", 0, List.of(), "", 0, part);
+        }
+
+        /** Nothing the machine was running brought it down: the fault came from outside it, the heat or the line. */
+        public static Moment none() {
+            return new Moment("", 0, List.of(), "", 0, "");
         }
 
         /**
@@ -104,6 +123,9 @@ public final class CrashPages {
                 default -> CrashStyle.FRAMES_11;
             };
             case LINUX, FREEBSD, UNIX -> CrashStyle.CONSOLE;
+            case OPENBSD -> CrashStyle.DDB;
+            case QUINCE -> familyRank <= QuinceFamily.QUINCE_SYSTEM ? CrashStyle.QUINCE_BOMB
+                    : QuinceFamily.classic(familyRank) ? CrashStyle.QUINCE_OS_9_BOMB : CrashStyle.QUINCE_RESTART;
             case MC_DOS, MC_NET -> null;
         };
     }
@@ -124,6 +146,36 @@ public final class CrashPages {
                 default -> new CrashPage(style, cause, "", "", facts.part(), linux(cause, facts), LINUX_TICKS,
                         false);
             };
+            /*
+             * Quince's pages stand until the player restarts the machine, as the real ones did: the bomb's Restart and
+             * the grey page's power button. Its time only matters once it is let go.
+             */
+            case QUINCE_BOMB -> new CrashPage(style, cause, "ID = " + bombId(cause), "", facts.part(), List.of(),
+                    QUINCE_TICKS, true);
+            // Quince OS 9 names the program that was running when it fell, as a quoted line over the error's type.
+            case QUINCE_OS_9_BOMB -> new CrashPage(style, cause, "Error Type: " + Integer.parseInt(bombId(cause)),
+                    facts.asking().isEmpty() ? "" : "\"" + facts.asking() + "\"", facts.part(), List.of(),
+                    QUINCE_TICKS, true);
+            case QUINCE_RESTART -> new CrashPage(style, cause, "", "", facts.part(), List.of(), QUINCE_TICKS, true);
+            case DDB -> openBsd(cause, facts);
+            /*
+             * A player's system makes its own page from what it said (CrashPage.of a PlayerPanic); asked for here, with
+             * nothing of the system's to show, the machine falls back to a kernel's panic.
+             */
+            case PLAYER -> new CrashPage(CrashStyle.CONSOLE, cause, "", "", facts.part(), linux(cause, facts),
+                    LINUX_TICKS, false);
+        };
+    }
+
+    /**
+     * The number the bomb gives the error, the classic systems' own: 25 for memory that ran out, 02 for an address
+     * that was no longer there, as a part pulled out from under a running program leaves it, and 01 for anything else.
+     */
+    static String bombId(final CrashCause cause) {
+        return switch (cause) {
+            case MEMORY -> "25";
+            case HARDWARE -> "02";
+            default -> "01";
         };
     }
 
@@ -152,26 +204,43 @@ public final class CrashPages {
     public static String killLine(final Platform platform, final long uptimeTicks, final Victim victim) {
         return switch (platform) {
             case FREEBSD -> freeBsdKill(victim);
+            case OPENBSD -> openBsdKill(victim);
             case UNIX -> systemVKill(victim);
             default -> new Clock(uptimeTicks).stamp(linuxKill(victim));
         };
     }
 
+    /* Every fault of the hardware is the processor's machine check (12) on Frames 95; only where it happened varies. */
     private static CrashPage frames95(final CrashCause cause) {
-        return switch (cause) {
-            case HARDWARE -> new CrashPage(CrashStyle.FRAMES_95, cause, "12", "0028:C0001F12 in VXD VMM(01) + 00001F12",
-                    "", List.of(), FRAMES_95_TICKS, false);
-            case INIT_KILLED -> new CrashPage(CrashStyle.FRAMES_95, cause, "0D",
-                    "0028:C000A2F4 in VXD VMM(01) + 0000A2F4", "", List.of(), FRAMES_95_TICKS, false);
-            case MEMORY -> new CrashPage(CrashStyle.FRAMES_95, cause, "0E", "0028:C0011E36 in VXD VMM(01) + 00010E36",
-                    "", List.of(), FRAMES_95_TICKS, false);
+        final String code = cause.hardware() ? "12" : cause == CrashCause.INIT_KILLED ? "0D" : "0E";
+        final String where = switch (cause) {
+            case HARDWARE, THERMAL_TRIP -> "0028:C0001F12 in VXD VMM(01) + 00001F12";
+            case POWER_SUPPLY -> "0028:C0002A40 in VXD VMM(01) + 00002A40";
+            case UNSTABLE_POWER -> "0028:C0003B18 in VXD VMM(01) + 00003B18";
+            case INIT_KILLED -> "0028:C000A2F4 in VXD VMM(01) + 0000A2F4";
+            case MEMORY -> "0028:C0011E36 in VXD VMM(01) + 00010E36";
         };
+        return new CrashPage(CrashStyle.FRAMES_95, cause, code, where, "", List.of(), FRAMES_95_TICKS, false);
     }
 
+    /*
+     * The heat stops Frames XP with the machine check it always had, and Frames 7 with the hardware error report that
+     * replaced it; a power supply failing and the line wavering are both the power manager's internal error.
+     */
     private static CrashPage framesNt(final CrashStyle style, final CrashCause cause, final int ticks) {
+        final boolean seven = style == CrashStyle.FRAMES_7;
         return switch (cause) {
             case HARDWARE -> new CrashPage(style, cause, "MACHINE_CHECK_EXCEPTION",
                     "0x0000009C (0x00000004,0x80549C00,0xB2000000,0x00070F0F)", "", List.of(), ticks, false);
+            case THERMAL_TRIP -> seven
+                    ? new CrashPage(style, cause, "WHEA_UNCORRECTABLE_ERROR",
+                            "0x00000124 (0x00000000,0x85B2E8FC,0xB2000000,0x00000400)", "", List.of(), ticks, false)
+                    : new CrashPage(style, cause, "MACHINE_CHECK_EXCEPTION",
+                            "0x0000009C (0x00000004,0x80549C00,0xB2000000,0x00070F0F)", "", List.of(), ticks, false);
+            case POWER_SUPPLY -> new CrashPage(style, cause, "INTERNAL_POWER_ERROR",
+                    "0x000000A0 (0x00000101,0x00000003,0x00000000,0x00000000)", "", List.of(), ticks, false);
+            case UNSTABLE_POWER -> new CrashPage(style, cause, "INTERNAL_POWER_ERROR",
+                    "0x000000A0 (0x0000000F,0x00000002,0x00000000,0x00000000)", "", List.of(), ticks, false);
             case INIT_KILLED -> new CrashPage(style, cause, "CRITICAL_PROCESS_DIED",
                     "0x000000EF (0x89D2B1A8,0x00000000,0x00000000,0x00000000)", "", List.of(), ticks, false);
             case MEMORY -> new CrashPage(style, cause, "MEMORY_MANAGEMENT",
@@ -179,14 +248,17 @@ public final class CrashPages {
         };
     }
 
+    /* The page names the part that failed; the heat and the line are named by the screen, in the player's words. */
     private static CrashPage framesModern(final CrashStyle style, final CrashCause cause, final Facts facts) {
         final String code = switch (cause) {
-            case HARDWARE -> "WHEA_UNCORRECTABLE_ERROR";
+            case HARDWARE, THERMAL_TRIP -> "WHEA_UNCORRECTABLE_ERROR";
+            case POWER_SUPPLY, UNSTABLE_POWER -> "INTERNAL_POWER_ERROR";
             case INIT_KILLED -> "CRITICAL_PROCESS_DIED";
             case MEMORY -> "MEMORY_MANAGEMENT";
         };
-        return new CrashPage(style, cause, code, "", cause == CrashCause.HARDWARE ? facts.part() : "", List.of(),
-                FRAMES_MODERN_TICKS, false);
+        final boolean namesPart = cause == CrashCause.HARDWARE || cause == CrashCause.POWER_SUPPLY;
+        return new CrashPage(style, cause, code, "", namesPart ? facts.part() : "", List.of(), FRAMES_MODERN_TICKS,
+                false);
     }
 
     private static List<String> linux(final CrashCause cause, final Facts facts) {
@@ -206,6 +278,34 @@ public final class CrashPages {
                 out.add(clock.stamp("mce: [Hardware Error]: Run the above through 'mcelog --ascii'"));
                 out.add(clock.stamp("mce: [Hardware Error]: Machine check: Processor context corrupt"));
                 reason = "Fatal machine check";
+                out.add(clock.stamp("Kernel panic - not syncing: " + reason));
+                trace = List.of();
+            }
+            case THERMAL_TRIP -> {
+                out.add(clock.stamp("CPU0: Core temperature above threshold, cpu clock throttled (total events ="
+                        + " 214)"));
+                out.add(clock.stamp("CPU0: Package temperature above threshold, cpu clock throttled (total events ="
+                        + " 214)"));
+                out.add(clock.stamp("thermal thermal_zone0: critical temperature reached (100 C), shutting down"));
+                out.add(clock.stamp("mce: [Hardware Error]: CPU 0: Machine Check: 0 Bank 1: b200000000000400"));
+                out.add(clock.stamp("mce: [Hardware Error]: Thermal trip: processor shut itself down"));
+                reason = "Fatal machine check: thermal trip";
+                out.add(clock.stamp("Kernel panic - not syncing: " + reason));
+                trace = List.of();
+            }
+            case POWER_SUPPLY -> {
+                out.add(clock.stamp("power_supply PSU0: +12V rail out of range (9.8 V)"));
+                out.add(clock.stamp("power_supply PSU0: " + facts.part() + ": output failed"));
+                out.add(clock.stamp(LINUX_POWER_CHECK));
+                reason = "Fatal hardware error: power supply failure";
+                out.add(clock.stamp("Kernel panic - not syncing: " + reason));
+                trace = List.of();
+            }
+            case UNSTABLE_POWER -> {
+                out.add(clock.stamp("ACPI: \\_SB_.PSU0: AC input unstable (187 V, sag of 41 V)"));
+                out.add(clock.stamp("power_supply PSU0: input voltage out of range, 3 times in 2 seconds"));
+                out.add(clock.stamp(LINUX_POWER_CHECK));
+                reason = "Fatal hardware error: unstable power";
                 out.add(clock.stamp("Kernel panic - not syncing: " + reason));
                 trace = List.of();
             }
@@ -261,6 +361,26 @@ public final class CrashPages {
                 out.add("panic: Unrecoverable machine check exception");
                 frames = List.of("0xffffffff810a4c71 at mca_intr+0x81", "0xffffffff8109c2f3 at trap+0x93");
             }
+            case THERMAL_TRIP -> {
+                out.add("coretemp0: critical temperature detected, suggest system shutdown");
+                out.add("MCA: Bank 1, Status 0xb200000000000400");
+                out.add("MCA: CPU 0 UNCOR PCC thermal trip");
+                out.add("panic: Unrecoverable machine check exception");
+                frames = List.of(FREEBSD_MCA_FRAME);
+            }
+            case POWER_SUPPLY -> {
+                out.add("acpi_psu0: +12V output failed (" + facts.part() + ")");
+                out.add(FREEBSD_POWER_CHECK);
+                out.add("panic: power supply failure");
+                frames = List.of(FREEBSD_MCA_FRAME);
+            }
+            case UNSTABLE_POWER -> {
+                out.add("acpi_acad0: AC line voltage unstable (187 V)");
+                out.add("acpi_acad0: AC line voltage unstable (232 V)");
+                out.add(FREEBSD_POWER_CHECK);
+                out.add("panic: unstable power");
+                frames = List.of(FREEBSD_MCA_FRAME);
+            }
             case INIT_KILLED -> {
                 out.add(facts.typed());
                 out.add("init died (signal " + facts.signal() + ", exit 0)");
@@ -291,6 +411,84 @@ public final class CrashPages {
         return out;
     }
 
+    /**
+     * OpenBSD's stop in the kernel debugger: the panic, where it stopped, the thread that panicked in ddb's ps table,
+     * the trace, and the words about what a bug report needs, ending at {@code ddb>}. The page's stop code is the
+     * panic, for {@code show panic}; its stop line is ddb's whole ps table, a row a line, for {@code ps}.
+     */
+    private static CrashPage openBsd(final CrashCause cause, final Facts facts) {
+        final List<String> out = new ArrayList<>();
+        final String panic;
+        final List<String> trace;
+        switch (cause) {
+            case HARDWARE -> {
+                out.add("cpu0: machine check: bank 4 status 0xbe00000000800400");
+                panic = "machine check: " + (facts.part().isEmpty() ? "cpu0" : facts.part());
+                trace = List.of("mca_trap(d0c4e1a0) at mca_trap+0x1b", "trap(d0c4e1a0) at trap+0x2e7");
+            }
+            case THERMAL_TRIP -> {
+                out.add("cpu0: critical temperature exceeded");
+                panic = "machine check: cpu0: thermal trip";
+                trace = List.of("mca_trap(d0c4e1a0) at mca_trap+0x1b", "trap(d0c4e1a0) at trap+0x2e7");
+            }
+            case POWER_SUPPLY -> {
+                out.add("acpibtn0: power supply failure (" + facts.part() + ")");
+                panic = "power supply failure";
+                trace = List.of("acpi_intr(d6c1a000) at acpi_intr+0x3c", "intr_handler(d0c4e1a0) at intr_handler+0x1f");
+            }
+            case UNSTABLE_POWER -> {
+                out.add("acpiac0: AC line voltage unstable");
+                panic = "unstable power";
+                trace = List.of("acpi_intr(d6c1a000) at acpi_intr+0x3c", "intr_handler(d0c4e1a0) at intr_handler+0x1f");
+            }
+            case INIT_KILLED -> {
+                out.add(facts.typed());
+                panic = "init died (signal " + facts.signal() + ", exit 0)";
+                trace = List.of("exit1(d6c19e40," + facts.signal() + ",0,0) at exit1+0x2c1",
+                        "sigexit(d6c19e40," + facts.signal() + ") at sigexit+0x6f");
+            }
+            case MEMORY -> {
+                for (final Victim victim : facts.killed()) {
+                    out.add(openBsdKill(victim));
+                }
+                panic = "malloc: out of space in kmem_map";
+                trace = List.of("malloc(1000,2,1) at malloc+0x5c1", "uvm_fault(d0c8e2a0,0,0,1) at uvm_fault+0xa4");
+            }
+            default -> throw new IllegalStateException();
+        }
+        // The tables are cells apart, as ddb lines them up in columns; the first cell marks the thread that panicked.
+        out.add("panic: " + panic);
+        out.add("Stopped at      db_enter+0x4:   popl    %ebp");
+        out.add(String.join(CELL, "", "TID", "PID", "UID", "PRFLAGS", "PFLAGS", "CPU", "COMMAND"));
+        out.add(String.join(CELL, "*", "23118", "1", "0", "0x0", "0x400", "0", facts.initName()));
+        out.add("db_enter() at db_enter+0x4");
+        out.add("panic(d0b7a2f4) at panic+0x7a");
+        out.addAll(trace);
+        out.add("end trace frame: 0xf2a41f8c, count: " + (trace.size() + 9));
+        out.add("https://www.openbsd.org/ddb.html describes the minimum info required in bug");
+        out.add("reports.  Insufficient info makes it difficult to find and fix bugs.");
+        // ddb's process table: the base system's daemons, what asked for memory when it ran out, and init.
+        final List<String> ps = new ArrayList<>();
+        ps.add(String.join(CELL, "", "PID", "TID", "PPID", "UID", "S", "FLAGS", "WAIT", "COMMAND"));
+        ps.add(String.join(CELL, "", "4211", "81642", "1", "0", "3", "0x83", "ttyin", "ksh"));
+        if (!facts.asking().isEmpty()) {
+            ps.add(String.join(CELL, "", String.valueOf(facts.askingPid()), "40417", "4211", "0", "7", "0x3", "",
+                    facts.asking()));
+        }
+        ps.add(String.join(CELL, "", "212", "30577", "1", "0", "3", "0x80", "kqread", "sshd"));
+        ps.add(String.join(CELL, "", "198", "61290", "1", "0", "3", "0x80", "nanoslp", "cron"));
+        ps.add(String.join(CELL, "", "96", "11734", "1", "0", "3", "0x90", "bpf", "pflogd"));
+        ps.add(String.join(CELL, "", "71", "52018", "1", "0", "3", "0x90", "kqread", "syslogd"));
+        ps.add(String.join(CELL, "*", "1", "23118", "0", "0", "7", "0x0", "", facts.initName()));
+        return new CrashPage(CrashStyle.DDB, cause, panic, String.join("\n", ps), facts.part(), out,
+                OPENBSD_TICKS, true);
+    }
+
+    /** The line OpenBSD logs for a process it killed for want of memory. */
+    public static String openBsdKill(final Victim victim) {
+        return "uvm_fault: pid " + victim.pid() + " (" + victim.name() + "), uid 0: killed: out of swap";
+    }
+
     private static List<String> systemV(final CrashCause cause, final Facts facts) {
         final List<String> out = new ArrayList<>();
         final String panic;
@@ -298,7 +496,26 @@ public final class CrashPages {
         switch (cause) {
             case HARDWARE -> {
                 panic = "PANIC: memory parity error";
-                trap = "Trap Type 00000002";
+                trap = SYSTEM_V_HARDWARE_TRAP;
+            }
+            case THERMAL_TRIP -> {
+                out.add("WARNING: processor 0 over temperature");
+                out.add("");
+                panic = "PANIC: thermal trip on processor 0";
+                trap = SYSTEM_V_HARDWARE_TRAP;
+            }
+            case POWER_SUPPLY -> {
+                out.add("WARNING: power supply failure");
+                out.add("");
+                panic = SYSTEM_V_POWER_FAIL;
+                trap = SYSTEM_V_HARDWARE_TRAP;
+            }
+            case UNSTABLE_POWER -> {
+                out.add("WARNING: AC power unstable");
+                out.add("WARNING: AC power unstable");
+                out.add("");
+                panic = SYSTEM_V_POWER_FAIL;
+                trap = SYSTEM_V_HARDWARE_TRAP;
             }
             case INIT_KILLED -> {
                 out.add(facts.typed());

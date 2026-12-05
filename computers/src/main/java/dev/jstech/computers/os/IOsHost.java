@@ -7,27 +7,38 @@
  */
 package dev.jstech.computers.os;
 
+import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.audio.ProgramCue;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.core.text.Text;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.NetworkReadService;
 import dev.jstech.computers.os.boot.IBootingMachine;
 import dev.jstech.computers.os.crash.CrashCause;
+import dev.jstech.computers.os.crash.CrashPage;
 import dev.jstech.computers.os.crash.CrashPages;
+import dev.jstech.computers.os.fs.RemovedFiles;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.install.IInstallingMachine;
+import dev.jstech.computers.os.player.PlayerSystems;
+import dev.jstech.computers.os.player.SystemRun;
+import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.program.ComputerConsoleState;
-import dev.jstech.core.JsCore;
-import dev.jstech.core.peripheral.IPeripheralOwner;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -44,6 +55,19 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
 
     /** Whether the machine is powered on with a valid build. */
     boolean isRunning();
+
+    /** How long the machine's system has been up at {@code now}, in ticks; zero for one that is not up. */
+    default long upTicks(final long now) {
+        return 0L;
+    }
+
+    /**
+     * The kind of machine this computer is, as its entry names it: what decides which programs made for one machine
+     * install and show a launcher on it. A host with no entry of its own is no machine in particular.
+     */
+    default HostScope machine() {
+        return HostScope.ANY;
+    }
 
     /**
      * Switches the machine on or off, as its own power control does. Shutting down from inside the
@@ -139,6 +163,33 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     /** The disk the firmware boots (the preferred slot when it holds a system), or EMPTY. */
     ItemStack systemDisk();
 
+    /**
+     * What the installed system goes without, for files of its own a player deleted (SystemTree): its shell, a
+     * driver and the device with it, its fonts, its sounds. None while nothing of it is gone.
+     */
+    default Set<SystemTree.Role> missingRoles() {
+        final OsDef os = this.installedOs();
+        final ItemStack disk = this.systemDisk();
+        if (os == null || disk == null || disk.isEmpty()) {
+            return Set.of();
+        }
+        return RemovedFiles.missingRoles(disk, os.platform(),
+                os.platform() == Platform.QUINCE && QuinceFamily.classic(os.familyRank()));
+    }
+
+    /** Whether the installed system goes without {@code role}, a file of it having been deleted. */
+    default boolean lacks(final SystemTree.Role role) {
+        return this.missingRoles().contains(role);
+    }
+
+    /**
+     * The slot of the disk the firmware boots, the one {@link #systemDisk()} answers with, or {@code -1} when no disk
+     * holds a system. What works on the running system works here, never on the first disk a new install would take.
+     */
+    default int systemDiskSlot() {
+        return OsDisks.systemDiskSlot(this.diskSlots(), this::diskInSlot, this.bootDiskSlot());
+    }
+
     /** The firmware's preferred boot disk slot, or {@code -1} for "the first disk with a system". */
     int bootDiskSlot();
 
@@ -192,6 +243,51 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     }
 
     /**
+     * Whether the machine is running the live desktop a medium started (Linux Mint's), off a disk in its memory and
+     * writing nothing to any disk of its own (computers/docs/design/operating-systems.md). A host that keeps none
+     * never is.
+     */
+    default boolean liveSession() {
+        return false;
+    }
+
+    /**
+     * Asks for the live desktop of that system's medium at the machine's next start; answers whether this host keeps
+     * live sessions at all, which only the computers a player sits at do.
+     */
+    default boolean startLiveSession(final ResourceLocation systemId) {
+        return startLiveSession(systemId, false);
+    }
+
+    /**
+     * The same, off the medium or, with {@code overNetwork}, brought from the Mirror through the firmware's network
+     * boot, which the live desktop's installer then copies from too.
+     */
+    default boolean startLiveSession(final ResourceLocation systemId, final boolean overNetwork) {
+        return false;
+    }
+
+    /** Whether the live desktop running came over the network rather than off a medium. */
+    default boolean liveOverNetwork() {
+        return false;
+    }
+
+    /**
+     * Settles the live session at the end of the self-test: the one asked for comes up, and one that was running is
+     * gone with the restart, as a live session is.
+     */
+    default void settleLiveSession() {
+    }
+
+    /**
+     * Opens on each disk the partition it starts, at the end of the self-test (computers/docs/design/
+     * storage-devices.md): the active one on a Master Boot Record, and otherwise the one with a system. Nothing on a
+     * machine whose disks have no partitions to choose between.
+     */
+    default void openBootPartitions() {
+    }
+
+    /**
      * Plays one of its system's own sounds out of its monitors, when its sound hardware plays recordings. A machine
      * with no sound of its own, such as a server in a rack, plays none.
      */
@@ -232,6 +328,37 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     }
 
     /**
+     * How the UPS that carries this machine stands, for the battery its system shows: none without one. Answered on
+     * both sides, as {@link #networkAttached()} is.
+     */
+    default UpsReading upsReading() {
+        return UpsReading.NONE;
+    }
+
+    /** The UPS that carries this machine by name, as its Device Manager tells it; empty without one. On the server. */
+    default Text upsName() {
+        return Text.EMPTY;
+    }
+
+    /** The power supply that feeds this machine, the stack that carries its wear; empty for none. On the server. */
+    default ItemStack psuStack() {
+        return ItemStack.EMPTY;
+    }
+
+    /**
+     * The share of its clock the machine's heat leaves it, from a quarter to all of it: what its programs' credits run
+     * at (computers/docs/design/temperature.md). All of it for a machine with no temperature.
+     */
+    default double heatClock() {
+        return 1.0;
+    }
+
+    /** How the machine's heat stands, for its firmware and its system's tools; none for one with no temperature. */
+    default ThermalState thermal() {
+        return ThermalState.NONE;
+    }
+
+    /**
      * Whether a monitor watching this machine's block is showing THIS machine right now.
      *
      * <p>Every machine in a rack shares the rack's position, and its monitor shows one of them at a time, so a
@@ -243,6 +370,14 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
 
     /** Tells the world this machine's state changed, so it is written with the block that holds it. */
     default void markChanged() {
+    }
+
+    /**
+     * What this machine's disks store changed behind the network's back (a Defrag gave corrupted items back): it is
+     * saved, and whatever lends that storage to the network has it read again.
+     */
+    default void storageChanged() {
+        setChanged();
     }
 
     /**
@@ -261,11 +396,58 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     }
 
     /**
+     * Whether the machine's board came out of the chain blank: switched on, it turns its fans and nothing more, and
+     * its monitor has no signal, until a Preinstaller writes the firmware (computers/docs/design/survival.md).
+     */
+    default boolean firmwareMissing() {
+        return false;
+    }
+
+    /** How the machine starts when its logic board is one of Quince's, whose firmware it carries; none otherwise. */
+    default QuinceStart quinceStart() {
+        final ComputerBuild build = currentBuild();
+        return build == null ? QuinceStart.NONE
+                : QuinceStart.of(build.motherboard().formFactor(), build.motherboard().era());
+    }
+
+    /**
+     * What is wrong with a machine switched on with parts that make no computer, a board and a supply with no
+     * processor or no memory, say: the first thing its board's self-test finds; null for a machine that runs, is off,
+     * or has no board and supply to test anything. Only Quince's put it on the glass, as the Sad Quince.
+     */
+    @Nullable
+    default Text hardwareFault() {
+        return null;
+    }
+
+    /**
      * The parts seated in this machine as items, which carry the names its system shows them by; nothing when it is
      * not built from parts.
      */
     default List<ItemStack> hardwareStacks() {
         return List.of();
+    }
+
+    /**
+     * Whether this machine's processor starts {@code os}: it runs what the system was built for. A machine with no
+     * processor to ask, or built from no parts at all, holds no system against it.
+     */
+    default boolean runsSystem(final OsDef os) {
+        // A system a player wrote runs as the machine's process 1, only on a machine that takes one.
+        if (PlayerSystems.os(os.id()) != null && !runsPlayerSystems()) {
+            return false;
+        }
+        final ComputerBuild build = currentBuild();
+        return os.runsOn(build == null ? null : build.isa());
+    }
+
+    /**
+     * The id of the instruction set of this machine's processor, which Quince's systems name their architecture after;
+     * empty for a machine that cannot say what it is built of.
+     */
+    default String processorIsa() {
+        final ComputerBuild build = this.currentBuild();
+        return build == null || build.cpus().isEmpty() ? "" : build.cpus().getFirst().isa().id();
     }
 
     /**
@@ -314,11 +496,11 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
 
     /** The hardware era of the installed motherboard, or null when no board is present. */
     @Nullable
-    HardwareEra installedEra();
+    Era installedEra();
 
     /** The hardware era the GUI should wear (a fixed-era chassis wins over the board). */
     @Nullable
-    HardwareEra displayEra();
+    Era displayEra();
 
     /**
      * The machine's recipe workbench: the drafts the Pattern Studio edits, kept with the machine so they survive
@@ -337,6 +519,42 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     @Nullable
     default MachinePrograms programs() {
         return null;
+    }
+
+    /**
+     * What the operating system a player wrote has said while it runs here (computers/docs/design/player-systems.md),
+     * or null on a host that runs none.
+     */
+    @Nullable
+    default SystemRun systemRun() {
+        return null;
+    }
+
+    /**
+     * Whether this host runs operating systems players wrote: a computer a player sits at does, and so does a server
+     * in a rack.
+     */
+    default boolean runsPlayerSystems() {
+        return false;
+    }
+
+    /** The block this machine is, or stands in: a server in a rack is its rack's; null for a host that is no block. */
+    @Nullable
+    default BlockEntity block() {
+        return this instanceof BlockEntity self ? self : null;
+    }
+
+    /**
+     * Does {@code body} as this machine: what it reads of the block answers for this machine alone, as a server in a
+     * rack has its rack answer for its own row while it runs.
+     */
+    default <T> T asItself(final Supplier<T> body) {
+        return body.get();
+    }
+
+    /** Whether the monitors of this machine's block show it now: a server in a rack only while its rack is on it. */
+    default boolean shownOnItsMonitors() {
+        return true;
     }
 
     /**
@@ -367,7 +585,7 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
          * a program and not for the disk it sits on. A service registered under a language's own name is that
          * language's runtime, so nothing has to be named here for this to hold for an addon's language too.
          */
-        if (JsCore.languages().get(service.id()) == null) {
+        if (JsComputersApi.languages().get(service.id()) == null) {
             return true;
         }
         final MachinePrograms running = programs();
@@ -411,6 +629,10 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     default void endService(final ResourceLocation service) {
     }
 
+    /** Starts that service again after it was ended in this run, as Server Admin's Start does. */
+    default void startService(final ResourceLocation service) {
+    }
+
     /**
      * Brings the running system down on its crash page for {@code cause}: everything it was running dies where it
      * stands, and whoever is watching is shown the page.
@@ -418,6 +640,16 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
      * @return whether it went down; a host whose system cannot crash, or one that is not up, stays as it is
      */
     default boolean crash(final CrashCause cause, final CrashPages.Moment moment) {
+        return false;
+    }
+
+    /**
+     * Brings an operating system a player wrote down on {@code page} (computers/docs/design/player-systems.md), even
+     * while it is still coming up, since a system that faults in its own start is down all the same.
+     *
+     * @return whether it went down; a host that runs no such system, or one that is not up, stays as it is
+     */
+    default boolean panic(final CrashPage page) {
         return false;
     }
 
@@ -439,6 +671,18 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     }
 
     /**
+     * Whether this machine's system has paused what it runs to ask the player what to force quit, as Quince's later
+     * systems do when the memory runs out.
+     */
+    default boolean askingForMemory() {
+        return false;
+    }
+
+    /** The player chose what to force quit from the system's question of its memory, by the tokens it gave them. */
+    default void forceQuit(final List<String> tokens) {
+    }
+
+    /**
      * Weighs what the system holds against what it has, and answers a system that holds more as it answers any program
      * it has no room for. The machine does it once a second, and again at once when a desktop hands it windows.
      */
@@ -453,6 +697,14 @@ public interface IOsHost extends IPeripheralOwner, IBootingMachine, IInstallingM
     /** This machine's memory ledger, see {@link MachineMemory#ledgerOf}. */
     default RamLedger ramLedger() {
         return MachineMemory.ledgerOf(this);
+    }
+
+    /**
+     * What the machine runs for the devices linked to it at the tick {@code now}, each a process holding its memory:
+     * a Lithography Station's exposure. None unless the machine says.
+     */
+    default List<RamLedger.Entry> hostedWork(final long now) {
+        return List.of();
     }
 
     /** Everything the session holds before the player opens a window: the system, its desktop, its services. */

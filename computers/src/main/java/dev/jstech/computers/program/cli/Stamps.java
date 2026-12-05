@@ -14,7 +14,8 @@ import java.util.Locale;
  *
  * <p>There is one clock in this world and every listing tells it the same way, whichever family's verb asked
  * for the listing. It lives on its own so that stays true: a stamp written by one shell and read at another
- * is the same stamp, not two spellings of one.
+ * is the same stamp, not two spellings of one. The clock is the world's day and hour, the one the panel's clock and
+ * the date command read, so a file written now says the day and the hour the panel shows.
  */
 public final class Stamps {
 
@@ -43,9 +44,9 @@ public final class Stamps {
         return String.format(Locale.ROOT, "Day %d  %s", day(ticks), clock(ticks));
     }
 
-    /** The world's day a moment falls on, counted from zero: the first morning is day zero. */
+    /** The world's day a moment falls on, counted from one as the panel's clock counts it: the first morning is 1. */
     public static long day(final long ticks) {
-        return ticks / DAY;
+        return ticks / DAY + 1L;
     }
 
     /** The hour and minute on the world's clock at a moment, as {@code 08:15}. */

@@ -10,6 +10,10 @@ package dev.jstech.computers.operation.payload.files;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.client.os.CodeFileReplies;
+import dev.jstech.computers.machine.DriveTable;
+import dev.jstech.computers.machine.FileService;
+import dev.jstech.computers.machine.MachineListing;
+import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
@@ -21,14 +25,17 @@ import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -61,6 +68,38 @@ public final class FileEditPayloads {
                 ComputerAccess.machine(RenameFilePayload::hostPos), FileEditPayloads::handleRenameFile);
         ComputerAccess.accept(registrar, MkdirPayload.TYPE, MkdirPayload.STREAM_CODEC,
                 ComputerAccess.machine(MkdirPayload::hostPos), FileEditPayloads::handleMkdir);
+        ComputerAccess.accept(registrar, SaveBuiltPayload.TYPE, SaveBuiltPayload.STREAM_CODEC,
+                ComputerAccess.machine(SaveBuiltPayload::hostPos), FileEditPayloads::handleSaveBuilt);
+    }
+
+    /*
+     * A studio's build, written as the machine's own build writes one: its folders made, the program written as a
+     * program's file, and the .config beside it.
+     */
+    private static void handleSaveBuilt(final SaveBuiltPayload payload, final ServerPlayer player,
+                                        final ServerLevel level) {
+        if (!(level.getBlockEntity(payload.hostPos()) instanceof IComputerTerminalHost host)) {
+            return;
+        }
+        final ServerCliComputer shell = new ServerCliComputer(host, level);
+        final boolean dos = shell.shellFamily() == ShellFamily.DOS;
+        final String separator = dos ? "\\" : "/";
+        final String[] parts = payload.path().replace('\\', '/').split("/");
+        final StringBuilder folder = new StringBuilder();
+        for (int i = 0; i < parts.length - 1; i++) {
+            if (!parts[i].isEmpty()) {
+                folder.append(separator).append(parts[i]);
+                shell.makeDir(folder.toString());
+            }
+        }
+        final String built = folder + separator + parts[parts.length - 1];
+        final ICliComputer.FsResult written = shell.writeMade(built, payload.listing());
+        if (written.ok()) {
+            shell.writeMade(built + ".config", MachineListing.config(shell.platform(), payload.builtFor(),
+                    Math.max(1, payload.heapMb())));
+        }
+        PacketDistributor.sendToPlayer(player, new FileSavedPayload(written.ok(),
+                written.ok() ? FileSavedPayload.SAVED.with(payload.path()) : written.message()));
     }
 
     private static void handleSaveFile(final SaveFilePayload payload, final ServerPlayer player,
@@ -101,7 +140,7 @@ public final class FileEditPayloads {
                 final long free = media ? mediaFreeWeight(vol) + oldWeight
                         : computer.systemDiskFreeWeight() + oldWeight;
                 final var result = DiskFilesystem.write(
-                        vol, real, type, payload.content(), free, kind, level.getGameTime());
+                        vol, real, type, payload.content(), free, kind, level.getDayTime());
                 switch (result) {
                     case OK -> {
                         if (media) {
@@ -113,7 +152,7 @@ public final class FileEditPayloads {
                             computer.setChanged();
                         }
                         ok = true;
-                        msg = FileSavedPayload.SAVED.with(path);
+                        msg = FileSavedPayload.SAVED.with(shownPath(level, computer, path, vol, real));
                     }
                     case INVALID_PATH -> msg = FileSavedPayload.INVALID_NAME.text();
                     case DISK_FULL -> msg = FileSavedPayload.NO_ROOM.text();
@@ -149,10 +188,16 @@ public final class FileEditPayloads {
             return;
         }
         final String real = media ? mediaSubPath(path) : path;
+        if (real.isEmpty()) {
+            // A volume's root, a whole medium among them, is not an entry that can be deleted.
+            return;
+        }
         final FilesystemKind kind = kindOf(computer, path);
         // Try removing a real file first; if the path is a folder, remove it recursively.
-        if (DiskFilesystem.delete(vol, real)
-                || DiskFilesystem.rmdir(vol, real, kind)) {
+        final boolean stored = DiskFilesystem.delete(vol, real) || DiskFilesystem.rmdir(vol, real, kind);
+        // A file the system or a program generates on the system disk goes too, after its warning on the client.
+        final boolean generated = !media && ProgramFilesProjection.remove(computer, vol, real);
+        if (stored || generated) {
             if (media) {
                 commitMedia(level, computer, path);
             } else {
@@ -220,5 +265,21 @@ public final class FileEditPayloads {
                 computer.setChanged();
             }
         }
+    }
+
+    /*
+     * A saved file's path the way the machine's system writes it: C:\Users\... on a Frames, and a removable drive's
+     * file at that drive's letter, E:\picture.pix, never at the drive's inner name.
+     */
+    private static String shownPath(final ServerLevel level, final IOsHost computer, final String path,
+                                    final ItemStack volume, final String real) {
+        if (path.startsWith("media:") && computer instanceof BlockEntity block) {
+            for (final DriveTable.Drive drive : DriveTable.of(block, level).all()) {
+                if (drive.disk() == volume) {
+                    return FileService.shown(computer, drive.drive() + ":/" + real);
+                }
+            }
+        }
+        return FileService.shown(computer, real);
     }
 }

@@ -10,8 +10,9 @@ package dev.jstech.computers.client;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.program.OperationPalette;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -137,23 +138,16 @@ abstract class AbstractTerminalTab implements ITerminalTab {
             case OperationRecord.TYPE_DROP -> "DROP";
             case OperationRecord.TYPE_CRAFT -> "CRAFT";
             case OperationRecord.TYPE_UPDATE -> "UPDATE";
+            case OperationRecord.TYPE_RUN -> "RUN";
+            case OperationRecord.TYPE_FETCH -> "FETCH";
+            case OperationRecord.TYPE_STORE -> "STORE";
             default -> "SELECT";
         };
     }
 
+    /* The network's own colour of each kind of Operation, as every other view of them draws it. */
     protected int opTypeColor(final byte type) {
-        return switch (type) {
-            case OperationRecord.TYPE_INSERT,
-                    OperationRecord.TYPE_CRAFT,
-                    OperationRecord.TYPE_UPDATE -> AMBER();
-            case OperationRecord.TYPE_DELETE,
-                    OperationRecord.TYPE_DROP -> RED();
-            case OperationRecord.TYPE_MOVE -> GREEN();
-            case OperationRecord.TYPE_ANALYZE,
-                    OperationRecord.TYPE_REINDEX,
-                    OperationRecord.TYPE_VACUUM -> DIM();
-            default -> ACCENT2();
-        };
+        return OperationPalette.colorFor(type);
     }
 
     protected int clampOpScroll(final int size) {

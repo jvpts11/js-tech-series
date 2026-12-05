@@ -107,7 +107,8 @@ final class UiMutator {
             case UiWidgets.TAB_VIEW -> this.tabs(self, member, arguments, line);
             case UiWidgets.TABLE -> this.table(self, member, arguments, line);
             case UiWidgets.TREE_VIEW -> this.tree(self, member, arguments, line);
-            case UiWidgets.MENU_BAR -> this.menuBar(self, member, arguments, line);
+            // A tool bar keeps its buttons as a menu bar keeps its entries: each picture where a menu's name would be.
+            case UiWidgets.MENU_BAR, UiWidgets.TOOL_BAR -> this.menuBar(self, member, arguments, line);
             case UiWidgets.CHART -> this.chart(self, member, arguments, line);
             case UiWidgets.OPEN_FILE_DIALOG, UiWidgets.SAVE_FILE_DIALOG -> this.dialog(self, member, arguments, line);
             case UiWidgets.OPERATION_VIEW -> this.operation(self, member, arguments, line);
@@ -360,6 +361,15 @@ final class UiMutator {
                 }
                 rows.items().add(this.heap.adopt(joined(arguments), line));
             }
+            case "AddItemRow" -> {
+                if (rows.items().size() >= UiWidgets.MOST_ROWS) {
+                    throw new Halt(Halt.Reason.OUT_OF_RANGE, line, LIST_FULL.with(UiWidgets.MOST_ROWS));
+                }
+                // The item's picture rides in a marked first cell the table draws before the row's own cells.
+                final String item = UiWidgets.text(arguments, 0, "");
+                rows.items().add(this.heap.adopt(UiWidgets.ITEM_CELL + cell(item) + "\t"
+                        + joined(arguments.subList(1, arguments.size())), line));
+            }
             case "Cell" -> {
                 return this.cellAt(rows, Numbers.toInt(arguments.get(0)), Numbers.toInt(arguments.get(1)), line);
             }
@@ -391,7 +401,8 @@ final class UiMutator {
     }
 
     private static String cell(final String said) {
-        return said.replace('\t', ' ');
+        // A tab would part the cell in two, and the item's mark is the table's own to write.
+        return said.replace('\t', ' ').replace(UiWidgets.ITEM_CELL, "");
     }
 
     /* A cell, counted from one as the table draws it; asking past the cells a row has is asking for nothing. */
@@ -399,7 +410,7 @@ final class UiMutator {
         if (row < 1 || row > rows.items().size() || column < 1 || column > UiWidgets.MOST_COLUMNS) {
             throw new Halt(Halt.Reason.OUT_OF_RANGE, line, NO_SUCH_CELL.with(row, column));
         }
-        final String[] cells = String.valueOf(rows.items().get(row - 1)).split("\t", -1);
+        final String[] cells = UiWidgets.cellsOf(String.valueOf(rows.items().get(row - 1)));
         return this.heap.text(column <= cells.length ? cells[column - 1] : "", line);
     }
 
@@ -675,7 +686,15 @@ final class UiMutator {
     private long data(final Values.Obj self, final Object value, final int line) {
         final ComponentValues.Copied copied = ComponentValues.copy(value, this.heap, line);
         final IComponentRule kind = ComponentRules.find(String.valueOf(self.get(UiWidgets.KIND)));
-        if (kind != null && !kind.takesData(ComponentValues.decode(ComponentValues.encode(copied.value())))) {
+        // Written as it travels to the screens, which read nothing longer than that.
+        final String written;
+        try {
+            written = ComponentValues.travelling(copied.value(), line);
+        } catch (final Halt tooLong) {
+            this.letGoAll(copied.value());
+            throw tooLong;
+        }
+        if (kind != null && !kind.takesData(ComponentValues.decode(written))) {
             this.letGoAll(copied.value());
             throw new Halt(Halt.Reason.REFUSED, line, KIND_REFUSES.with(kind.id()));
         }
@@ -743,7 +762,8 @@ final class UiMutator {
                 }
                 yield said;
             }
-            case UiWidgets.MENU_BAR + "/pick", UiWidgets.CONTEXT_MENU + "/pick" -> this.pick(widget, picked);
+            case UiWidgets.MENU_BAR + "/pick", UiWidgets.CONTEXT_MENU + "/pick", UiWidgets.TOOL_BAR + "/pick" ->
+                    this.pick(widget, picked);
             case UiWidgets.OPEN_FILE_DIALOG + "/file", UiWidgets.SAVE_FILE_DIALOG + "/file" -> {
                 final String path = first == null ? "" : String.valueOf(first);
                 if (path.isEmpty() || path.length() > UiWidgets.MOST_TEXT || !this.lowerDialog(widget)) {

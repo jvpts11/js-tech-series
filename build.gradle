@@ -48,11 +48,15 @@ subprojects {
                 includeGroup 'appeng'
             }
         }
-        // BlameJared: JEI, present in the dev client for recipe lookups while testing autocrafting.
+        // BlameJared: JEI, present in the dev client for recipe lookups while testing autocrafting, and CraftTweaker,
+        // whose scripts reach the Core when it is installed.
         maven {
             name = 'BlameJared'
             url = 'https://maven.blamejared.com'
-            content { includeGroup 'mezz.jei' }
+            content {
+                includeGroup 'mezz.jei'
+                includeGroup 'com.blamejared.crafttweaker'
+            }
         }
         // SquidDev: CC: Tweaked, whose API the Network Gateway compiles against; the whole mod joins the dev runs.
         maven {
@@ -60,7 +64,8 @@ subprojects {
             url = 'https://maven.squiddev.cc'
             content { includeGroup 'cc.tweaked' }
         }
-        // Create + its libraries (Flywheel, Ponder): dev-runtime only, heavy kinetic tick load for stress testing.
+        // Create + its libraries (Flywheel, Ponder): the Core's layer beside its contraptions compiles against it, and
+        // the dev runs that ask for it carry it.
         maven {
             name = 'CreateMod'
             url = 'https://maven.createmod.net/'
@@ -69,6 +74,20 @@ subprojects {
         maven {
             name = 'Tterrag'
             url = 'https://maven.tterrag.com/'
+        }
+        maven {
+            name = 'Devos'
+            url = 'https://mvn.devos.one/snapshots'
+            content { includeGroup 'com.tterrag.registrate' }
+        }
+        // Sable and its companion library: the moving sub-levels of Create Aeronautics, which the Core's layer meets.
+        maven {
+            name = 'RyanHCode'
+            url = 'https://maven.ryanhcode.dev/releases'
+            content {
+                includeGroup 'dev.ryanhcode.sable'
+                includeGroup 'dev.ryanhcode.sable-companion'
+            }
         }
         // FTB Teams and the libraries it stands on: the Core's teams come from it when it is installed.
         maven {
@@ -86,6 +105,12 @@ subprojects {
             name = 'TerraformersMC'
             url = 'https://maven.terraformersmc.com/releases'
             content { includeGroup 'dev.emi' }
+        }
+        // REI and Cloth Config: the third recipe viewer the Core's recipe pages are shown in, and what it needs.
+        maven {
+            name = 'Shedaniel'
+            url = 'https://maven.shedaniel.me/'
+            content { includeGroupByRegex 'me\\.shedaniel.*' }
         }
         // Curios and Accessories: the two equipment-slot mods the Core reads worn items from.
         maven {
@@ -110,11 +135,11 @@ subprojects {
             url = 'https://api.modrinth.com/maven'
             content { includeGroup 'maven.modrinth' }
         }
-        // GeckoLib: shipped dependency of the computing mod, for the large block models with bones and animation.
+        // Simple Voice Chat's API: the Core's voices go through the same walls, air and vacuum as its sounds.
         maven {
-            name = 'GeckoLib'
-            url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
-            content { includeGroupByRegex 'software\\.bernie.*' }
+            name = 'MaxHenkel'
+            url = 'https://maven.maxhenkel.de/repository/public'
+            content { includeGroup 'de.maxhenkel.voicechat' }
         }
     }
 
@@ -167,13 +192,21 @@ subprojects {
 
     publishing {
         publications {
-            register('mavenJava', MavenPublication) {
-                from components.java
+            // The Gradle plugin publishes itself, with the marker a build finds it by.
+            if (project.name != 'gradle-plugin') {
+                register('mavenJava', MavenPublication) {
+                    from components.java
+                }
             }
         }
         repositories {
             maven {
                 url = "file://${rootProject.projectDir}/repo"
+            }
+            // Where the Gradle plugin's tests find the Core and its test kit, as a mod's build finds them locally.
+            maven {
+                name = 'pluginTests'
+                url = rootProject.layout.buildDirectory.dir('plugin-test-repo')
             }
         }
     }

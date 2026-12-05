@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.content;
 
+import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.util.BlockEntityTickers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
@@ -36,6 +38,8 @@ public final class Device<E extends BlockEntity> {
     private final Supplier<? extends BlockEntityType<E>> type;
     private @Nullable BlockEntityTicker<E> serverTicker;
     private @Nullable IMenuFactory<E> menu;
+    private boolean fillsFromContainers;
+    private FacePorts ports = FacePorts.builder().build();
 
     private Device(final Supplier<? extends BlockEntityType<E>> type) {
         this.type = type;
@@ -58,6 +62,25 @@ public final class Device<E extends BlockEntity> {
         return this;
     }
 
+    /**
+     * Lets a bucket, or any other container of fluid, used on the block fill and empty what the block entity offers
+     * through the game's fluid capability on the face used, as a tank is filled by hand.
+     */
+    public Device<E> fillsFromContainers() {
+        this.fillsFromContainers = true;
+        return this;
+    }
+
+    /**
+     * Gives the block the ports a cable or a line joins it through: a data cable, so a machine that is a member of the
+     * data network joins the network of the cable at its side. None unless said.
+     */
+    @ApiStatus.Experimental
+    public Device<E> ports(final FacePorts taken) {
+        this.ports = taken;
+        return this;
+    }
+
     /** The block, made with these properties. */
     public DeviceBlock block(final BlockBehaviour.Properties properties) {
         return new DeviceBlock(properties, this);
@@ -74,6 +97,14 @@ public final class Device<E extends BlockEntity> {
 
     boolean opensMenu() {
         return menu != null;
+    }
+
+    boolean fillsFromContainersByHand() {
+        return fillsFromContainers;
+    }
+
+    FacePorts ports() {
+        return ports;
     }
 
     /** Opens the menu on the block entity at {@code pos}, telling the client where it is. */

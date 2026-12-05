@@ -38,6 +38,8 @@ public record DesktopWindowsPayload(BlockPos host, List<WireWindow> windows, int
 
     private static final int FLAG_MINIMIZED = 1;
     private static final int FLAG_MAXIMIZED = 2;
+    /* Where a window's place in the opening order starts among its flags. */
+    private static final int ORDER_SHIFT = 8;
 
     /**
      * One window on the wire. The two booleans travel as flags so the codec stays a plain composite,
@@ -66,14 +68,17 @@ public record DesktopWindowsPayload(BlockPos host, List<WireWindow> windows, int
                         buf.readVarInt()));
 
         public static WireWindow of(final OpenWindow window) {
+            // The place in the opening order rides above the two flags, one up so that nothing reads as unknown.
             return new WireWindow(window.key(), window.x(), window.y(), window.w(), window.h(),
-                    (window.minimized() ? FLAG_MINIMIZED : 0) | (window.maximized() ? FLAG_MAXIMIZED : 0),
+                    (window.minimized() ? FLAG_MINIMIZED : 0) | (window.maximized() ? FLAG_MAXIMIZED : 0)
+                            | (window.opened() + 1) << ORDER_SHIFT,
                     OpenWindow.clipState(window.state()), window.workspaces());
         }
 
         public OpenWindow toOpenWindow() {
             return new OpenWindow(key, x, y, w, h,
-                    (flags & FLAG_MINIMIZED) != 0, (flags & FLAG_MAXIMIZED) != 0, state, workspaces);
+                    (flags & FLAG_MINIMIZED) != 0, (flags & FLAG_MAXIMIZED) != 0, state, workspaces,
+                    (flags >>> ORDER_SHIFT) - 1);
         }
     }
 

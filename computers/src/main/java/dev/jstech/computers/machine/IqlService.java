@@ -8,9 +8,16 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.advancement.Acting;
+import dev.jstech.computers.backup.BackupJob;
+import dev.jstech.computers.backup.BackupService;
+import dev.jstech.computers.backup.BackupTexts;
+import dev.jstech.computers.backup.LossCause;
+import dev.jstech.computers.backup.NetworkLosses;
 import dev.jstech.computers.block.part.NamedBus;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.ServerServices;
+import dev.jstech.computers.engine.EngineRole;
 import dev.jstech.computers.engine.EngineVerb;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.operation.INetworkOperation;
@@ -38,7 +45,7 @@ import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.workshop.UpdateAction;
 import dev.jstech.computers.workshop.UpdateDoor;
 import dev.jstech.computers.workshop.UpdateRequest;
-import dev.jstech.core.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -50,7 +57,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -75,6 +84,9 @@ public final class IqlService {
 
     /** Safety cap on how many item types a single {@code *} statement expands to. */
     private static final int MAX_WILDCARD_TYPES = 256;
+
+    /* A number as a person writes one: digits, a sign before them and a point among them, nothing else. */
+    private static final Pattern PLAIN_NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
 
     private static final TextKey LIMIT_CAPPED =
             TextKey.of("jsc.service.iql.limit_capped", "%s item types were shown");
@@ -110,6 +122,13 @@ public final class IqlService {
     private static final TextKey ALREADY_STOPPED =
             TextKey.of("jsc.service.iql.already_stopped", "the Midsoft IQL Server is already stopped");
     private static final TextKey STATUS = TextKey.of("jsc.service.iql.status", "Midsoft IQL Server: %s");
+    private static final TextKey ROLE_NOT_MAINFRAME = TextKey.of("jsc.service.iql.role_not_mainframe",
+            "only a Mainframe's engine plays a role on the network");
+    private static final TextKey ROLE_IS = TextKey.of("jsc.service.iql.role_is", "this Mainframe's engine plays %s");
+    private static final TextKey ROLE_SET = TextKey.of("jsc.service.iql.role_set",
+            "this Mainframe's engine now plays %s");
+    private static final TextKey ROLE_ALREADY = TextKey.of("jsc.service.iql.role_already",
+            "this Mainframe's engine already plays %s");
     private static final TextKey STATE_NOT_INSTALLED =
             TextKey.of("jsc.service.iql.state.not_installed", "not installed");
     private static final TextKey STATE_RUNNING = TextKey.of("jsc.service.iql.state.running", "running");
@@ -226,18 +245,23 @@ public final class IqlService {
     }
 
     /**
-     * Orders two values of a field the way a person reads them: as numbers when both are numbers, else as words
-     * regardless of case. A field the row does not have sorts after every value it does have.
+     * Orders two values of a field the way a person reads them: numbers by their size, before every word, and words
+     * regardless of case. A field the row does not have sorts after every value it does have. One order for any mix
+     * of values, so a column of numbers and words sorts the same way every time.
      */
     public static int compareFields(@Nullable final String a, @Nullable final String b) {
         if (a == null || b == null) {
             return a == null ? (b == null ? 0 : 1) : -1;
         }
-        try {
+        final boolean aNumber = PLAIN_NUMBER.matcher(a).matches();
+        final boolean bNumber = PLAIN_NUMBER.matcher(b).matches();
+        if (aNumber && bNumber) {
             return Double.compare(Double.parseDouble(a), Double.parseDouble(b));
-        } catch (final NumberFormatException notNumbers) {
-            return a.compareToIgnoreCase(b);
         }
+        if (aNumber != bNumber) {
+            return aNumber ? -1 : 1;
+        }
+        return a.compareToIgnoreCase(b);
     }
 
     /**
@@ -326,6 +350,17 @@ public final class IqlService {
             return ICliComputer.OpResult.fail(OperationsService.NO_MAINFRAME);
         }
         IDataSink target = (k, amount, simulate) -> amount;
+        if ("DROP".equals(verb)) {
+            // What a DROP destroys stops existing, so the network writes it in its book of losses as it goes.
+            final NetworkUuid network = this.terminal.networkUuid();
+            final String by = this.terminal.hostname();
+            target = (k, amount, simulate) -> {
+                if (!simulate) {
+                    NetworkLosses.lost(this.level, network, Map.of(k, amount), LossCause.DROP, by, -1);
+                }
+                return amount;
+            };
+        }
         if ("DELETE".equals(verb) && op.to() != null && !op.to().isBlank()) {
             final NamedBus.Located bus = NamedBus.find(this.level, this.terminal.networkUuid(), op.to());
             if (bus == null) {
@@ -406,11 +441,38 @@ public final class IqlService {
         };
     }
 
-    /** Whether the network's Mainframe has the Midsoft IQL Server installed. */
+    /**
+     * Whether the network's Mainframe has the Midsoft IQL Server installed, or this machine's own when it is a
+     * Mainframe whose network runs on no other: a Subframe left without an orchestrator still reaches its own engine's
+     * role.
+     */
     public boolean installed() {
-        final MainframeBlockEntity mainframe = this.mainframe();
+        final MainframeBlockEntity network = this.mainframe();
+        final MainframeBlockEntity mainframe = network != null ? network
+                : this.terminal instanceof MainframeBlockEntity self ? self : null;
         return mainframe != null
                 && mainframe.installedEngines().containsKey(NetworkEngines.MIDSOFT_IQL_SERVER.program());
+    }
+
+    /**
+     * Gives this machine's network engine the part it plays, orchestrator or Subframe, or says which it plays when no
+     * part is named; only a Mainframe's engine plays one (computers/docs/design/computers.md).
+     */
+    public ICliComputer.OpResult role(final String word) {
+        if (!(this.terminal instanceof MainframeBlockEntity self)) {
+            return ICliComputer.OpResult.fail(ROLE_NOT_MAINFRAME);
+        }
+        if (word.isEmpty()) {
+            return ICliComputer.OpResult.ok(ROLE_IS.with(self.engineRole().word()));
+        }
+        final Optional<EngineRole> role = EngineRole.byWord(word);
+        if (role.isEmpty()) {
+            // The words are what is typed, so they are written as typed in every language.
+            return ICliComputer.OpResult.fail(CliTexts.USAGE.with(Text.literal("iqlengine role"),
+                    Text.literal("orchestrator|subframe")));
+        }
+        return self.setEngineRole(role.get()) ? ICliComputer.OpResult.ok(ROLE_SET.with(role.get().word()))
+                : ICliComputer.OpResult.fail(ROLE_ALREADY.with(role.get().word()));
     }
 
     /** How the Midsoft IQL Server stands on the network's Mainframe, in the words every view shows. */
@@ -607,7 +669,9 @@ public final class IqlService {
         return switch (op.verb()) {
             case SELECT -> this.select(op);
             case INSERT -> this.insert(op);
-            case CRAFT -> this.operations.craft(op.item(), op.quantity(), op.priority(), MoveLabels.IQL);
+            case CRAFT -> op.byPattern()
+                    ? this.operations.craftPattern(op.pattern(), op.quantity(), op.priority(), MoveLabels.IQL)
+                    : this.operations.craft(op.item(), op.quantity(), op.priority(), MoveLabels.IQL);
             case DELETE -> this.destroy(op, "DELETE");
             case DROP -> this.destroy(op, "DROP");
             case MOVE -> this.move(op);
@@ -615,8 +679,21 @@ public final class IqlService {
             case UNLOCK -> this.operations.unlock(op.item());
             case ANALYZE, VACUUM, REINDEX -> this.operations.maintenance(op.verb());
             case UPDATE -> this.update(op);
+            case BACKUP -> this.backup(op);
             case QUERY, COUNT -> ICliComputer.OpResult.fail(READ_IS_NO_OPERATION);
         };
+    }
+
+    /* Runs one of the Backup Service's jobs by its name now, as a timed backup's Automation Engine job does. */
+    private ICliComputer.OpResult backup(final IqlOperation op) {
+        final NetworkUuid net = this.terminal.networkUuid();
+        final ServerServices.Host host = BackupService.serviceOf(this.level, net);
+        if (net == null || host == null) {
+            return ICliComputer.OpResult.fail(BackupTexts.NO_SERVICE);
+        }
+        final BackupService.Outcome outcome = BackupService.run(this.level, net, host, op.item());
+        return outcome.result() == BackupJob.RunState.RUNNING || outcome.result() == BackupJob.RunState.DONE
+                ? ICliComputer.OpResult.ok(outcome.said()) : ICliComputer.OpResult.fail(outcome.said());
     }
 
     /**
@@ -767,6 +844,11 @@ public final class IqlService {
             public IqlTable queryTable(final String object, final IIqlCondition where, final String server,
                                        final int limit, final String orderBy, final boolean descending) {
                 return IqlService.this.network.queryTable(object, where, server, limit, orderBy, descending);
+            }
+
+            @Override
+            public Text tableProblem(final String object) {
+                return IqlService.this.network.tableProblem(object);
             }
 
             @Override

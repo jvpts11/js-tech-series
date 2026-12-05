@@ -8,6 +8,7 @@
 package dev.jstech.core.blockentity;
 
 import com.mojang.serialization.Codec;
+import dev.jstech.core.moving.BlockMove;
 import dev.jstech.core.persistence.SaveLayout;
 import dev.jstech.core.util.BlockDrops;
 import net.minecraft.core.BlockPos;
@@ -18,12 +19,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.neoforged.neoforge.capabilities.BlockCapability;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -35,6 +38,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
@@ -48,17 +52,28 @@ import java.util.function.Supplier;
  * <p>Every save carries the version of the block entity's layout, under {@value SaveLayout#VERSION_KEY}: the first,
  * unless the block entity declares a {@link #layout} of its own with steps from older ones. A save from before block
  * entities carried a version reads as version 0.
+ *
+ * <p>A block entity that has to extend another mod's base class, and so cannot be a {@link SyncedBlockEntity}, holds
+ * its fields with {@link #of} and hands them its life as {@link SyncedBlockEntity} does: {@link #attached} when it is
+ * in a loaded world, {@link #detached} when it goes, {@link #save} and {@link #load} with its own saving, and
+ * {@link #writeClient} and {@link #readClient} with the update the players who see it are sent.
  */
 public final class BlockEntityFields {
 
-    private final SyncedBlockEntity owner;
+    private final BlockEntity owner;
     private final List<IField> fields = new ArrayList<>();
     private final Set<String> keys = new HashSet<>();
     private final List<IField> polled = new ArrayList<>();
     private final List<StateMirror<?>> mirrors = new ArrayList<>();
     private final List<BiConsumer<ServerLevel, BlockPos>> brokenListeners = new ArrayList<>();
     private final List<BiConsumer<ServerLevel, Direction>> neighbourListeners = new ArrayList<>();
+    private final List<ItemStackHandler> spilled = new ArrayList<>();
+    private final List<Consumer<ServerLevel>> loadedListeners = new ArrayList<>();
+    private final List<BiConsumer<BlockPos, BlockMove>> movedListeners = new ArrayList<>();
+    private final FieldFlow flow = new FieldFlow();
     private boolean closed;
+    /* Set as the block is taken away whole, its contents going with it: then nothing spills. */
+    private boolean whole;
     private @Nullable SaveLayout layout;
     private @Nullable MenuData menuData;
     /* What the block offers to pipes and cables, found once when the declarations close: asked on every lookup. */
@@ -69,8 +84,41 @@ public final class BlockEntityFields {
     /** The first layout of each kind of block entity that declares none, made once a kind, named by its id. */
     private static final Map<BlockEntityType<?>, SaveLayout> FIRST_LAYOUTS = new ConcurrentHashMap<>();
 
-    BlockEntityFields(final SyncedBlockEntity owner) {
+    BlockEntityFields(final BlockEntity owner) {
         this.owner = owner;
+    }
+
+    /**
+     * The fields of {@code owner}, a block entity that extends another mod's base class and so cannot be a
+     * {@link SyncedBlockEntity}: it hands them its life itself, as the class Javadoc says.
+     */
+    public static BlockEntityFields of(final BlockEntity owner) {
+        return new BlockEntityFields(Objects.requireNonNull(owner, "owner"));
+    }
+
+    /**
+     * The block entity is in a loaded world, placed or its chunk loaded again: on the server its fields are watched for
+     * what the players see changing, and what was declared to happen when it is loaded happens.
+     */
+    public void attached(final @Nullable Level level) {
+        if (level instanceof ServerLevel server) {
+            if (polls()) {
+                ClientUpdates.watch(server, this);
+            }
+            loaded(server);
+        }
+    }
+
+    /** The block entity is gone from the world, broken or its chunk unloaded: nothing of it is checked or sent. */
+    public void detached(final @Nullable Level level) {
+        if (level instanceof ServerLevel server) {
+            ClientUpdates.forget(server, this);
+        }
+    }
+
+    /** What has crossed the block's faces through what it offers, since it was made. */
+    public FieldFlow flow() {
+        return this.flow;
     }
 
     /**
@@ -213,8 +261,64 @@ public final class BlockEntityFields {
     }
 
     /**
+     * Runs {@code listener} on the server each time the block entity is in a loaded world: placed, or its chunk loaded
+     * again; heat that must be looked at again, say.
+     */
+    public void whenLoaded(final Consumer<ServerLevel> listener) {
+        loadedListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** The block entity is in a loaded world on the server: what was declared to happen then happens. */
+    public void loaded(final ServerLevel level) {
+        for (final Consumer<ServerLevel> listener : loadedListeners) {
+            listener.accept(level);
+        }
+    }
+
+    /**
+     * Spills {@code items} on the ground when the block is broken, as an inventory declared {@code dropsWhenBroken()}
+     * does: one kept inside a part of the block entity, as a machine's fuse and battery are.
+     */
+    public void spills(final ItemStackHandler items) {
+        spilled.add(Objects.requireNonNull(items, "items"));
+    }
+
+    /**
+     * The block is about to be taken away whole, its contents and settings going with it, as a wrench takes a machine
+     * or a machine grows into the next in its place: when it is removed, nothing spills.
+     */
+    public void takenWhole() {
+        whole = true;
+    }
+
+    /**
+     * Runs {@code listener} when the block moves with others, as a moving structure is made, set down or sent on,
+     * with where it was: a link that keeps its places otherwise than in a field of a place follows them, and what it
+     * left behind where it stood is put away, since a block moved is never broken.
+     */
+    public void whenMoved(final BiConsumer<BlockPos, BlockMove> listener) {
+        movedListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /**
+     * The block moved with others from {@code was}, as a moving structure is made, set down or sent on: every place a
+     * field holds of a block that moved with it follows that block, so a link to a block of the same structure still
+     * holds, and what was declared to happen then happens.
+     */
+    public void moved(final BlockPos was, final BlockMove move) {
+        for (final IField field : fields) {
+            if (field instanceof ValueField<?> value) {
+                value.moved(move);
+            }
+        }
+        for (final BiConsumer<BlockPos, BlockMove> listener : movedListeners) {
+            listener.accept(was, move);
+        }
+    }
+
+    /**
      * The block at {@code pos} was broken or replaced: what was declared to happen then happens, and every inventory
-     * declared {@code dropsWhenBroken()} spills on the ground.
+     * declared {@code dropsWhenBroken()} spills on the ground, unless the block was taken away whole.
      */
     public void broken(final Level level, final BlockPos pos) {
         if (level instanceof ServerLevel server) {
@@ -222,21 +326,28 @@ public final class BlockEntityFields {
                 listener.accept(server, pos);
             }
         }
+        if (whole) {
+            return;
+        }
         for (final IField field : fields) {
             if (field instanceof FieldItemHandler items && items.dropsOnBreak()) {
                 BlockDrops.spill(level, pos, items);
             }
+        }
+        for (final ItemStackHandler items : spilled) {
+            BlockDrops.spill(level, pos, items);
         }
     }
 
     /** Sends the fields declared {@code toClient()} to the players who see the block, at the end of this tick. */
     public void syncToClients() {
         if (owner.getLevel() instanceof ServerLevel level) {
-            ClientUpdates.dirty(level, owner);
+            ClientUpdates.dirty(level, this);
         }
     }
 
-    void save(final CompoundTag tag, final HolderLookup.Provider registries) {
+    /** Writes every field declared {@code save()} into {@code tag}, with the layout's version. */
+    public void save(final CompoundTag tag, final HolderLookup.Provider registries) {
         close();
         for (final IField field : fields) {
             if (field.flags().saved()) {
@@ -246,7 +357,8 @@ public final class BlockEntityFields {
         layout().stamp(tag);
     }
 
-    void load(final CompoundTag saved, final HolderLookup.Provider registries) {
+    /** Reads every field declared {@code save()} back from {@code saved}, brought up to the layout first. */
+    public void load(final CompoundTag saved, final HolderLookup.Provider registries) {
         close();
         final CompoundTag tag = layout().read(saved);
         for (final IField field : fields) {
@@ -261,7 +373,8 @@ public final class BlockEntityFields {
         }
     }
 
-    CompoundTag writeClient(final HolderLookup.Provider registries) {
+    /** The fields declared {@code toClient()}, as the players who see the block are sent them. */
+    public CompoundTag writeClient(final HolderLookup.Provider registries) {
         close();
         final CompoundTag tag = new CompoundTag();
         for (final IField field : fields) {
@@ -272,7 +385,8 @@ public final class BlockEntityFields {
         return tag;
     }
 
-    void readClient(final CompoundTag tag, final HolderLookup.Provider registries) {
+    /** Reads on the client the fields declared {@code toClient()} from an update the server sent. */
+    public void readClient(final CompoundTag tag, final HolderLookup.Provider registries) {
         close();
         for (final IField field : fields) {
             if (!field.flags().client()) {
@@ -317,6 +431,10 @@ public final class BlockEntityFields {
 
     @Nullable Level level() {
         return owner.getLevel();
+    }
+
+    BlockEntity owner() {
+        return owner;
     }
 
     void changed(final FieldFlags flags) {

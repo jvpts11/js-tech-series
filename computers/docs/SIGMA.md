@@ -11,6 +11,15 @@ machine runs; the listing is text you can open and read a line at a time. `sigma
 runs it, and whatever follows the file name is the program's `Program.Args`. `sgpack` wraps a program
 up for the network's Mirror so other players can install it.
 
+A listing is built for one instruction set, and runs on processors of that set and of the newer ones of its line
+(an x86-64 machine runs an x86 listing). *Added 2026-11-09.* Quince's machines have lines of their own, the 68k, the
+PowerPC and the ARM64 ([Hardware](HARDWARE.md#quinces-computers)). `sigma build file.sgs --isa powerpc,x86-64`
+builds a program for the instruction sets named; with more than one, it writes a **universal build**, the listing
+for each one after another in one file, as big as all of them together, and each machine runs the listing for its
+own processor. With no `--isa`, it builds for the language's own default, as `sgsc` does. A system can also carry a
+translator that runs another set's listings more slowly (Champollion runs PowerPC listings on x86-64 at half their
+speed, Champollion 2 x86-64 listings on Quince's own chips at four fifths).
+
 A program is one of two shapes, and says which by how it is written:
 
 - A class with a `static void Main()` runs at the terminal that started it. It holds the prompt, prints
@@ -30,18 +39,78 @@ Every file starts with the namespaces it uses (`using System.IO.*;`) and its own
 
 ## Σ, the smaller language
 
-Σ is what the earliest machines are programmed in, and it is a true subset of Σ#: anything written in it is
-also Σ#, and compiles on a newer machine untouched. A source ends in `.sg`, `scc file.sg` compiles it, and
-what comes out is built for the 16-bit machines unless told otherwise, so it runs on every machine there is.
-`sgsc` does not build for those machines at all.
+Σ is what the earliest machines are programmed in, and it is written as C: functions at the top of the file,
+structs, enums, typedefs, pointers, and text kept in arrays of characters. A source ends in `.sg`,
+`scc file.sg` compiles it, and what comes out is built for the 16-bit machines unless told otherwise, so it runs
+on every machine there is. Each compiler builds its own language alone: `scc` refuses a `.sgs` file, `sgsc`
+refuses a `.sg` one, and `sgsc` does not build for the 16-bit machines at all. A `.sg` file written in the Σ of
+before, with namespaces and classes, is Σ# now: `scc` says so, and it builds once renamed to `.sgs`.
 
-It keeps classes with inheritance, `virtual` and `override`, structs, enums, arrays, the loops, `out`, `is`
-and `as`. It has no interfaces, records, delegates, events, properties, lambdas, `foreach`, `List`, `Map`,
-generics, `var`, `lock`, threads, windows, `abstract`, or strings with holes in them, and every refusal says
-what to write instead. Its whole library is one namespace, `Standard` (`using Standard.*;`), with
-`Console`, `File`, `Program`, `Math`, `Convert`, `Time`, `Computer` and `Script`, each a handful of members, and
-from version 2 (see Versions below) `Sound`, `Speaker`, `Bus`, `BusItem`, `Redstone` and `Random`, whose `Next` and
-`Seed` are the whole of it.
+```c
+use standard;
+
+struct stock {
+    char name[32];
+    int amount;
+};
+
+int count(struct stock *list, int n) {
+    int total = 0;
+    for (int i = 0; i < n; i++)
+        total += list[i].amount;
+    return total;
+}
+
+int main(void) {
+    struct stock list[64];
+    int n = bus_items(list, 64);
+    printf("%d items\n", count(list, n));
+    return 0;
+}
+```
+
+A program is the `.sg` files built together. A file brings libraries in with `use` (`standard`, `kernel` for
+the parts of a system of the player's own, `create`, `ae2`, `refined` and `cc` for the other mods' blocks,
+which are `External.*` in Σ#), and holds, in any order, structs, enums, typedefs, variables and functions. A
+function or a variable written `static` is its file's own; the others are seen by every file. A program starts
+at `main`, which gives back its exit code, or stays up with `on_init`, `on_tick` and `on_stop`, which the machine
+calls as it calls a script's `OnInit`, `OnTick` and `OnDestroy`. A struct is written `struct name` where it is
+used, a field of one is read with `.` and through a pointer with `->`, and a field may be an array of its own
+(`char name[32];`), which makes the struct one that lives only in memory: in an array of it, or in memory from
+`calloc`. An enum's names are whole numbers, and a typedef written `typedef int (*rule)(int value);` names the
+shape of a function, so a function is handed to another by its name.
+
+Σ has no classes, `new`, text of its own, `foreach`, lambdas, `using`, namespaces or exceptions, and every
+refusal says what to write instead. Text is an array of characters ended by a zero: a text written in quotes
+fits wherever one is wanted, is copied into an array declared with it (`char name[32] = "iron";`), and is
+read back up to its zero wherever the library wants text. An array is never given a text with `=`. A function
+that fails says so with what it gives back, `NULL`, 0 or -1, and `last_error()` gives why the last call of the
+library that answered no did so, as C's `strerror(errno)` does. `NULL`, or a 0 written where an address or a
+function is wanted, is none, and a pointer to one of the library's objects is that object, as C writes
+`FILE *f`. Its library is `Standard`, most of it as calls written with no type in front of them, and the
+types `Console`, `File`, `Program`, `Math`, `Convert`, `Time`, `Computer`, and from version 2 (see Versions
+below) `Sound`, `Speaker`, `Bus`, `BusItem`, `Redstone` and `Random`.
+
+| Σ's own | What it does |
+|---|---|
+| `strcpy(dest, src)`, `strncpy(dest, src, n)`, `strcat(dest, src)` | Copies or joins text into the characters at `dest`, with the zero after it |
+| `strlen(s)`, `strcmp(a, b)`, `strstr(s, part)` | How long, which comes first, and where `part` is inside `s` (`NULL` when it is not) |
+| `sprintf(dest, format, ...)` | Writes what `printf` would print into `dest`, and gives back how many characters |
+| `fgets(s, n, f)` | The next line of a file into `s`, cut to `n` with its zero, without its end; `NULL` at the end of the file |
+| `bus_items(list, most)` | What the network holds, written into an array of the program's own struct by its fields `char name[N]` and `int` or `long` `amount`; gives back how many rows |
+| `last_error()` | Why the last call of the library that answered no did so |
+
+A system can be written in Σ part by part (`boot`, `kernel`, `drivers`, `fs`, `init`, `shell`, `libstd`, `setup`,
+each a folder beside the system's `.osproj`), and `sigma build --os` builds it so. Its parts bring the kernel library
+in with `use kernel;`: the numbers of the interrupts, the ports, the system calls (`SYS_EXIT` to `SYS_YIELD`) and the
+errors, `struct context`, `irq_install`, `save_context` and `load_context`, and the machine's hardware: `inb` and
+`outb` on its ports (0x60 the keyboard's codes as a PC's keyboard sends them, 0x64 whether one waits, 0x40 the
+timer's ticks, 0xE9 the screen), `tty_push`, `task_count` and `task_pid`, `spawn` and `focus`, and `mem_kb`,
+`disk_mb`, `disk_label` and `net_name`. The machine runs the boot sector, then starts the kernel at `kmain`; at each
+slice's end it raises the timer's interrupt, and the task the kernel's scheduler loads with `load_context` runs next;
+each key raises the keyboard's; and a program's `sys(n, a, b, c)` is answered by the kernel's `syscall`. The build
+holds the kernel to `kmain`, `mm_init`, `schedule`, handlers for the timer's and the keyboard's interrupts and
+`syscall`, and warns of each system call its table leaves out.
 
 It prints the way the languages of those machines printed, with `printf`, a call written with no type in
 front of it: `printf("%s has %d items\n", name, count);`. The format has to be written out in quotes,
@@ -84,9 +153,9 @@ Spaces before a value are skipped, what follows it waits for the next read, and 
 a value and 0 when what was typed was not one, in which case that line is let go and the next read takes the next
 line typed.
 
-Version 2 brings the other names those languages used, each written with no type in front of it. Each stands
-for a call of the library, the compiler writes that call down, and the listing is the very one writing it the
-long way gives. The few calls the library gained for them in the same version, `Console.Print(char)`,
+Version 2 brings the other names those languages used, each written with no type in front of it. In Σ# each
+stands for a call of the library, the compiler writes that call down, and the listing is the very one writing it
+the long way gives; in Σ the ones on text are the ones above, which work on characters in memory. The few calls the library gained for them in the same version, `Console.Print(char)`,
 `Console.Read()`, `Console.Scan(out value)`, `string.Compare`, the `char`
 type's `ToUpper`, `ToLower`, `IsDigit`, `IsLetter` and `IsWhiteSpace`, `Convert.ToString(n, base)` and
 `Convert.ToInt(text, fallback)`, are there to be written the long way as well.
@@ -145,34 +214,44 @@ with `ref` to `strcat`, which reads it before joining onto it. `ref` is written 
 an argument starts with it, so a variable called `ref` is still a variable.
 
 A method or a variable of the program's own under one of these names is still the one called, so a program
-that already had its own `abs` goes on calling it. Σ# has all of them too.
+that already had its own `abs` goes on calling it.
 
 An old language is no reason to write it the hard way. On a machine that runs them, the editors treat a
 `.sg` file as they treat a `.sgs` one: coloured, checked as it is typed, and completed from what Σ really
 has, so nothing is offered that the compiler would then refuse. Virtual Studio's New Project lists every
 shape of project in both languages; a Σ project keeps itself in a `.sgproj` file, holds `.sg` sources, and
-starts out built for the oldest machines. A Σ# project may reference a Σ library, since Σ# reads it; a Σ
-project cannot reference a Σ# one.
+starts out built for the oldest machines. A project references libraries of its own language, since each
+compiler builds its own.
 
 ## Versions
 
-Σ and Σ# have versions, one number for both, since Σ N is the subset of Σ# N. Version 1 is the language as it
+Σ and Σ# have versions, one number for both, since each version came to both at once. Version 1 is the language as it
 first shipped under these names; version 2 brings `Sound` and `Speaker`, `Bus` and `BusItem`, `Redstone`,
 `CraftInterface` and `CraftRouter`, `Operations.Update`, the old names above with the calls
 they gained, the rest of `printf`'s holes, `int Main` and `Main(string[] args)`, `Random` in Σ's
 `Standard`, and the widgets of `System.UI` listed below as the second version's, `GenericComponent` and
-`ComponentAction` among them. A version only ever adds: whatever
+`ComponentAction` among them. Version 3 brings to both `const`, labels and `goto`, INTERCAL's `comefrom`,
+`abstainfrom`, `reinstate`, `ignore` and `remember`, the directives from `#if` to `#warning`, and pointers with
+raw memory, and to Σ# alone exceptions, tuples, extension methods, operators and indexers, `unsafe` and
+`stackalloc`, `sealed`, static classes, `params`, local functions, `nameof`, `Operations.OnSettled`,
+`Network.OnEvent`, the machine's own readings in `System.Machine` (`Power`, `Thermal`, `Wireless`,
+`DiskHealth`, `Settings`, `Sensors` and `Signals`), `System.Text`, `Path`, `Directory` and the file calls
+`File.Size`, `File.Changed` and `File.Watch`, `Queue<T>`, `Stack<T>` and `Set<T>`, `List.Find` and `List.Sort` with
+a function, `Calendar` and `Stopwatch`, `EventLog` and `Channel`, `System.Navigation` and `System.Teracoin`, and
+Create's blocks, `Rotation`, `Scanner`, `Train` and `Uplink`. A version only ever adds: whatever
 version 1 takes, version 2 takes too and compiles to the same listing, so a newer compiler never breaks an
 older program. The one exception came with version 2 itself, before it shipped: the words of access hold as
 C# holds them, and `try`, `catch`, `finally`, `throw`, `goto`, `const`, `comefrom`, `abstainfrom` and
-`reinstate` are kept for a later version. A
+`reinstate` were kept for version 3. A
 version 1 program that reached a member written with no word of access, or named something with one of those
-words, needs `public` on the member or another name.
+words, needs `public` on the member or another name. A listing that uses an instruction of version 3, such as
+`throw` or a read through a pointer, is written in version 4 of the listing format; one that uses none is
+written as it always was.
 
-The version a machine builds is its compiler's. The package `sgsc` 2.0 is Σ# 2 and `scc` 2.0 is Σ 2, and a
+The version a machine builds is its compiler's. The package `sgsc` 3.0 is Σ# 3 and `scc` 3.0 is Σ 3, and a
 machine whose compiler is older builds the older version until an upgrade brings it up: `pckmgr upgrade`, the
 upgrade verb of each Linux and BSD package manager, or on MC-DOS installing the compiler again from newer
-media. Both compilers say which they are before anything else (`Σ# Compiler 2.0`).
+media. Both compilers say which they are before anything else (`Σ# Compiler 3.0`).
 
 A build can be held to an older version, never a newer one: `sgsc --lang 1 file.sgs` (and the same on `scc`),
 or a `langversion: 1` line in the project file. Whatever came later is refused where it was written:
@@ -214,10 +293,10 @@ the cores of its processors times their megahertz, divided by eight, never fewer
 ceiling. A faster machine gets through more of a program in the same second, and a loop that never ends
 costs its machine the same tick as a program that does nothing.
 
-What protects the server is the clock, not a cap on the credits. Two limits live in
-`jstech-balance.toml`: how much real time one machine may spend on its programs in a tick
-(`program_machine_micros`, 1000 by default) and how much every machine together may
-(`program_server_micros`, 8000). A machine that finds the server's time already spent runs nothing that
+What protects the server is the clock, not a cap on the credits. Two limits live in J's Computers'
+`jscomputers-server.toml`: how much real time one machine may spend on its programs in a tick
+(`balance.program_machine_micros`, 1000 by default) and how much every machine together may
+(`balance.program_server_micros`, 8000). A machine that finds the server's time already spent runs nothing that
 tick and goes first the next, so a busy server slows every computer evenly and never stops one.
 
 Credits are dealt out in turns of at most 64 instructions, going round every program on the machine
@@ -231,17 +310,45 @@ back rows costs one more per row. The editors show the price of a line as you wr
 
 ## Errors
 
-There are no exceptions. A mistake (dividing by zero, reaching into nothing, using what was disposed,
-running out of memory, asking for what is not there, calls going more than 1,024 deep) halts the
-program where it stands, and the message is what the console shows. Calls that can fail for ordinary
+Σ has no exceptions, and Σ# has none before version 3. A mistake (dividing by zero, reaching into nothing,
+using what was disposed, running out of memory, asking for what is not there, calls going more than 1,024 deep)
+halts the program where it stands, and the message is what the console shows. Calls that can fail for ordinary
 reasons answer instead of halting: `File.Write` returns false on a full disk, `Convert.TryInt` says
 whether the text was a number. A whole number divided by zero halts too, while the smallest `int`
 divided by -1 comes round to itself rather than halting.
 
-`try`, `catch`, `finally`, `throw`, `goto` and `const`, and `comefrom`, `abstainfrom` and `reinstate`
-after INTERCAL, are kept for a later version of the language, which brings them. They are reserved
-already, so none of them can be a name, and a program that writes one is told what to write until then
-(S2014).
+From version 3, Σ# has `try`, `catch`, `finally` and `throw`, and thirteen exception types from `Exception` to
+`AccessViolationException`, each with its message, the file and line it was thrown at and the calls it went
+through. In a program that uses exceptions a halt of the language is thrown as its exception, so a `catch` can
+take it; running out of memory and calling too deep still halt. An exception that nothing catches stops the
+program, which writes its message and its trace to the console. `sigma stop`, the Task Manager and `kill` run a
+program's `finally` blocks before it stops; `kill -9` and a machine that loses power run nothing. A `throw`
+costs 50 instructions, and 5 more for each call it leaves.
+
+Before version 3 those words, with `goto`, `const`, `comefrom`, `abstainfrom` and `reinstate`, were reserved, so
+none of them could be a name. A build held to an older version still refuses each of them where it is written
+(S3057 or S2014).
+
+## Debugging
+
+`sgsc --debug file.sgs` (and the same on `scc`) writes the listing with the lines a debugger reads, the line and
+column of each statement and the names of the variables, and defines `DEBUG`, so code inside `#if DEBUG` is
+compiled in. `sgdb file.asm`, which comes with `sgsc`, debugs it at the terminal with gdb's commands: `break
+[file:]line`, `run`, `continue`, `next`, `step`, `finish`, `print name`, `backtrace`, `info locals`, `info args`,
+`info breakpoints`, `info credits`, `delete`, `kill` and `quit`. A breakpoint on a line without code stops at the
+next line that has some.
+
+Virtual Studio debugs a project built in its Debug configuration, the first of its two, and Virtual Studio Code
+the file open in it. F9 or a click in the margin sets a breakpoint, F5 starts debugging or goes on to the next
+breakpoint, F10 steps over a call, F11 steps into one, Shift+F11 steps out, Shift+F5 stops and Ctrl+F5 runs
+without the debugger. The stopped program's variables, watches and calls are shown beside the code, what it
+prints goes to the Output (the Debug Console in Virtual Studio Code), and a line it asks for is typed there.
+Virtual Studio's Diagnostic Tools show the credits spent, split between the calls the program made and the steps
+themselves, and the status bar of both turns orange while you debug.
+
+A step spends what running spends: the debugger adds nothing, and a stopped program spends nothing. A program
+started by a debugger belongs to it, so it ends when debugging stops and is not saved with the world. A player
+debugs one program in the studios at a time.
 
 ## Access and shifts
 
@@ -258,15 +365,25 @@ for an `int` and six for a `long`. `1 << 32` is 1 and `1 << 33` is 2.
 | Namespace | What is in it |
 |---|---|
 | `System` | `IScript`, the delegates `Action`, `Action<T>` and `Func<T, R>` |
-| `System.IO` | `Console` (print, read a line), `File` (the machine's disks and the network's shares) |
-| `System.Collections` | `List<T>`, `Map<K, V>` |
-| `System.Utils` | `Math`, `Convert`, `Random`, `Time` |
-| `System.Machine` | `Computer`: what the machine is made of and what it runs; `Redstone` (one of its Redstone Interfaces) |
-| `System.Network` | `Network`, `Mainframe`, `Operations`' rows, `RemoteComputer`, `Iql`, `Bus` and `BusItem` |
+| `System.IO` | `Console` (print, read a line), `File` (the machine's disks and the network's shares), `Path`, `Directory` |
+| `System.Text` | `StringBuilder`, `Regex`, `Json` and `JsonValue`, `Csv`, `Hash`, `Base64` |
+| `System.Collections` | `List<T>`, `Map<K, V>`, `Queue<T>`, `Stack<T>`, `Set<T>` |
+| `System.Utils` | `Math`, `Convert`, `Random`, `Time`, `Calendar`, `Stopwatch` |
+| `System.Machine` | `Computer`: what the machine is made of and what it runs; `Redstone` (one of its Redstone Interfaces); its own readings: `Power`, `Thermal`, `Wireless`, `DiskHealth`, `Settings`, `Sensors`, `Signals` |
+| `System.Network` | `Network`, `Mainframe`, `Operations`' rows, `RemoteComputer`, `Iql`, `Bus` and `BusItem`, `EventLog`, `Channel` |
+| `System.Navigation` | `Navigation`: the moving structure the computer stands on, its readings and its autopilot |
+| `System.Teracoin` | `Wallet`, `Chain`, `Miner`, `Pool` |
 | `System.Operations` | `Operations`: pull, push, craft, update, cancel, ask after an operation |
 | `System.Execution` | `Program`, `Process`, `ProcessMessage` |
 | `System.Threading` | `Thread`, and the `lock` statement |
 | `System.Sound` | `Sound` (beeps, tunes, songs), `Speaker` (one speaker by its name) |
+| `External.Create` | `Create.Present`, and Create's blocks: `Rotation`, `Scanner`, `Train`, `Uplink` |
+| `External.ComputerCraft` | `ComputerCraft.Present`, `Gateway`, `CcComputer`, `CcPeripheral`, `GatewayMessage` |
+| `External.AE2` | `MeNetwork`: an ME system reached through a Network Bridge; `MeStack`, `MeCpu`, `CraftJob` |
+| `External.RefinedStorage` | `RsNetwork`: a Refined Storage network reached through a Network Bridge; `RsStack`, `RsCraftJob` |
+
+The `External` namespaces are the other mods'. Each type there works only with its mod installed, and a call into one
+that is not stops the program, saying so; `Present` asks first.
 
 ## Programs starting programs: `System.Execution`
 
@@ -476,6 +593,160 @@ back and is marked on it with the program's name. A strength outside 0 to 15, or
 to the machine, halts the program. At the prompt or in a file of statements, `SET REDSTONE 'Gate' IN` and
 `SET REDSTONE 'Gate' OUT 15` do the same.
 
+## Create's blocks: `Rotation`, `Scanner`, `Train` and `Uplink`
+
+With [Create](CREATE.md#the-blocks-for-create) installed, a program reaches J's Computers' blocks for it, each by the
+name typed into its window, whatever the case of the letters. A Rotational Interface, a Rotational Scanner or a
+Station Monitor belongs to the computer it is linked to, as a Redstone Interface does; a Logistics Uplink belongs to
+the network.
+
+```
+rotation("North lift") -> Rotation            a Rotational Interface linked to the machine, or null
+lift.Drive(64, 2048) -> Rotation              it drives its shaft at 64 RPM, giving 2048 su
+lift.Read() -> Rotation                       it reads its shaft
+lift.Speed / lift.Stress / lift.Capacity      its shaft's RPM, its network's stress and capacity in su
+lift.Overstressed                             whether its network carries more than it can
+
+scanner("Mill") -> Scanner                    a Rotational Scanner linked to the machine, or null
+mill.Blocks                                   how many blocks its network has
+mill.Speed / mill.Stress / mill.Capacity      its shaft's RPM, its network's stress and capacity in su
+mill.Overstressed                             whether its network carries more than it can
+
+train("Ore Express") -> Train                 a train one of the machine's Station Monitors watches, or null
+ore.Hold() -> Train / ore.Release() -> Train  holds it at its platform, or lets it go
+ore.Send() -> bool                            sends it on from its platform now
+ore.Destination(2, "Smeltery") -> bool        points its schedule's second entry's journey at that station
+ore.AtPlatform / ore.Held                     whether it stands at its platform, and is held there
+ore.Eta / ore.Carriages                       seconds until it arrives (-1 when unknown), and its carriages
+
+uplink("Depot uplink") -> Uplink              a Logistics Uplink of the machine's network, or null
+depot.Order("copper_ingot", 64) -> bool       orders from Create, packed for its Packager's address
+depot.Keep(64) -> Uplink                      how many of each it keeps, never sent away
+depot.Stock("copper_ingot") -> long           how many Create's logistics network holds
+```
+
+A block that is no longer linked to the machine, or a speed outside -256 to 256 RPM, halts the program. These came
+with version 3, and live in `External.Create`: a file that uses them writes `using External.Create.*;`, and
+`Create.Present` says whether Create is installed.
+
+## Other mods' storage: `MeNetwork` and `RsNetwork`
+
+A Network Bridge joins our network to Applied Energistics 2's ME system or to a Refined Storage network
+([AE2_AND_REFINED_STORAGE.md](AE2_AND_REFINED_STORAGE.md)). A program on our network reaches the other one through
+the bridge nearest its machine, in `External.AE2` and `External.RefinedStorage`.
+
+```
+MeNetwork.Present / RsNetwork.Present -> bool    whether the mod is installed
+MeNetwork.Nearest() -> MeNetwork                 the ME system a bridge of this network joins, or null
+me.Count("iron_ingot") -> long                   how many it holds
+me.Items() -> List<MeStack>                      everything it holds: Item and Amount
+me.Craft("torch", 64) -> CraftJob                asks it to craft; what it makes comes to our network
+job.Done / job.Brought / job.Failure             whether it is over, how many came, why it stopped short
+me.Insert("cobblestone", 64) -> int              moves items from our network into it
+me.Extract("cobblestone", 64) -> int             moves items from it into our network
+me.Energy -> double                              its stored energy, in its own unit
+me.CraftingCpus() -> List<MeCpu>                 its crafting processors: Name, Busy, Bytes
+```
+
+`RsNetwork` has the same members with `RsStack` and `RsCraftJob`, but no `CraftingCpus`: Refined Storage keeps no
+processors apart. A network no bridge reaches halts the program.
+
+## The machine's own readings: `System.Machine`
+
+From version 3, a Σ# program reads what its machine knows of itself, each read a picture taken when it is asked
+for, at the prices of the rest of the library: a glance for a value, a gathering for a list, a read and a write for
+the settings' file.
+
+```
+Power.DrawWatts -> int                 what the machine takes from the line now; 0 while it is off
+Power.Supply -> SupplyInfo             { Name, RatingWatts, Units, UnitsFailed, Degraded, Failed }, or null
+Power.Ups -> UpsInfo                   { Name, OnBattery, Bypass, ChargePercent, MinutesLeft }, or null
+Thermal.Known / Celsius / AmbientCelsius / HeatWatts / BudgetWatts / ClockPercent / Throttled / LastTripCelsius
+Wireless.Joined / AccessPoint / Standard / Speed / Signal
+DiskHealth.Of("C") -> DiskHealth       { Drive, Dead, DamagePercent, BadSectorsPercent, CorruptedItems,
+                                         LastDefragTick }, or null for a drive with no disk
+DiskHealth.All() -> List<DiskHealth>
+Settings.Get(name, fallback) / Set(name, value) / Remove(name) / Names() / Path
+Sensors.Read("Boiler") -> List<SensorReading>   { Name, Value, Least, Most, Unit }
+Sensors.Names() -> List<string>
+Signals.Radio("Gate") -> RadioInfo     { Role, Band, Frequency, Value, Clash }, or null
+Signals.Send("Gate", 9) -> bool
+Signals.Heard() -> List<HeardSignal>   { Band, Frequency, Bars, Value, Clash, Relayed }
+```
+
+A server in a rack reads its own supply and the rack's UPS and heat. `Wireless.Signal` runs from 100 beside the
+access point to 0 at the edge of its reach and only tells where the machine stands: the link carries at its
+standard's speed anywhere in reach. `LastDefragTick` is the world's tick, as `Time.Tick` reads it, or -1.
+
+`Settings` keeps a program's settings under the name of the class it was started from, in the file its system
+keeps them in: Frames in its registry (`C:\Frames\System32\config\SOFTWARE`, under
+`HKEY_LOCAL_MACHINE\SOFTWARE\<program>`, written as `regedit` exports it), MC-DOS in an INI file at the top of `C:`,
+Linux, the BSDs and UNIX in `~/.config/<program>/settings`, or `/etc/<program>.conf` for a program that stays up as
+a service, Quince OS X in `~/Library/Preferences/<program>.plist`. A setting's name is a plain word and its value a
+line; anything else halts the program.
+
+A J's Core sensor or radio joins the machine through a Redstone Interface linked to it, standing in front of the
+interface's lens, and is found by the interface's name. `Signals.Send` sets that interface to emit the value, which
+the transmitter in front sends on its frequency; it answers false when the interface faces no transmitter or is not
+live. `Signals.Heard` lists every frequency heard where the machine stands, as a signal probe there would.
+
+## Tools for text, files and data
+
+From version 3, Σ# has these tools besides, each the program's own work at the price of its instructions unless
+said otherwise.
+
+```
+new StringBuilder()                    .Append(t) .AppendLine(t) .Clear() hand it back; .ToString(), .Length
+Regex.IsMatch(text, pattern)           also Match (the first match and its groups), Matches, Replace ($1), Split
+Json.Parse(text) -> JsonValue          doc["items"][0]["name"].AsString(); Get, At, Has, Keys, AsNumber, AsBool,
+                                       Kind, Count; read only, a text that is no JSON throws a FormatException
+Csv.Parse(text) / Csv.Write(rows)      rows of fields, quoted where a field needs it
+Hash.Sha256(text), Hash.Crc32(text)    Base64.Encode(text), Base64.Decode(text)
+Path.Combine(folder, name)             Path.FileName, Path.Extension, Path.Folder: by the separators written
+Directory.Exists / Make / Delete / Files / Folders
+File.Size(path) / File.Changed(path)   bytes, and the world's tick it last changed in; -1 when not there
+File.Watch(path, handler)              a Subscription; the handler gets a FileEvent { Path, Changed, Previous }
+Queue<T>  Enqueue, Dequeue, Peek       Stack<T>  Push, Pop, Peek       Set<T>  Add, Remove, Contains, Items
+list.Find(x => test)                   the first element the test takes, or the type's empty value
+list.Sort((a, b) => a - b)             by a comparison, keeping equal elements in order
+Calendar.Hour / Minute / Day / Week / DayOfWeek / Season / DayOfSeason / Year
+Stopwatch.Start() -> Stopwatch         .Ticks, .Credits since it started; .Restart()
+```
+
+A pattern is priced by the characters it reads, a credit for every 4096, and one that would read its text more than
+256 times over, as a pattern that backtracks without end does, halts the program. `Find` and `Sort` are written into
+the program as a loop around the function, the way a `foreach` is, and cost what those calls cost; a sort compares
+by insertion. `File.Size`, `File.Changed` and `File.Watch` read the machine's own drives, and a watch costs nothing
+to set: the machine looks each tick, as it does for `Network.Watch`, and a program watches at most 64 things at
+once. Taking from an empty queue or stack throws an `InvalidOperationException`.
+
+## Messages, flying and Teracoin
+
+From version 3, a Σ# program reaches past its machine in three more ways.
+
+```
+EventLog.Write(level, text)            info, warn or error; one line of up to 256 characters; heard by Network.OnEvent
+Channel.Listen(name, handler)          a ChannelMessage { Channel, From, Value, Tick } for each value sent on it
+Channel.Send(name, value)              a copy of the value, up to 32 KB, to the other machines hearing that channel
+Channel.Close(name)
+Navigation.Aboard, .Piloted            readings: X, Z, Altitude, Pressure, Speed, Climb, Pitch, Roll, Heading,
+                                       AboveGround, ClearAhead, as a flight sensor where the computer stands reads
+Navigation.GoTo(x, y, z, speed)        also HoldAltitude(y, speed), FollowRoute(points, speed, loop),
+                                       Dock(x, y, z, speed), Release(); each answers whether there is a structure
+Wallet.Balance(address)                Wallet.Address(path), Wallet.Send(path, to, amount, label)
+Chain.Height, .Difficulty, .Reward     Pool.Names(), Pool.Of(name) { Name, Host, FeePermille, Hashrate, Members, Found }
+Miner.Status, .Hashrate, .Pool, ...    SetAddress, UsePool, MineAlone, Start, Stop, as the miner command sets them
+```
+
+`EventLog` and `Channel` need the machine on a network and throw a `NetworkException` off one. A value sent on a
+channel reaches the programs hearing it on the other machines of the network, and of each network federated with it
+that lets it send there; it takes a tick to cross its network, one more from a computer on Wi-Fi, and one for each
+border crossed. The channels a program hears are kept when the world is saved. `Navigation` flies J's Core's moving
+structure the computer stands on through its autopilot, at a speed from 0.01 to 100000 metres a second; on the
+ground its readings are those of the place, still, and each command answers false. Teracoin amounts are whole
+hundred-millionths of a TRC, as the chain keeps them; a wallet is the file that holds it, so a program spends from
+one by naming its file, and a send the wallet cannot cover answers false.
+
 ## Windows of its own: `System.UI`
 
 A program is not only a stream of printed lines. It can open a window on the desktop of the machine it
@@ -567,8 +838,9 @@ program making one there stops, saying so.
 
 A `GenericComponent` is named by its kind, `new GenericComponent("somemod:dial")`, and holds any value of the
 language in `Data`: a number, a text, a list, a map, an object of the program's own. Not a handler, a file, a
-thread, a window or a widget, nothing that holds itself, and at most 32 KB, sixteen levels deep and 4096 parts;
-what it holds is a copy, made when it is handed over and charged by its size, and saved with the program. What
+thread, a window or a widget, nothing that holds itself, and at most 32 KB, sixteen levels deep and 4096 parts,
+written in at most 128K letters as it travels; what it holds is a copy, made when it is handed over and charged by
+its size, and saved with the program. What
 a player does to it comes back to the handler given to `OnAction` as a `ComponentAction`, with a `Name` and a
 `Value`. The mod that adds the kind draws it, and says what it takes; a game without that mod shows a
 placeholder naming the kind. A kind that reaches outside the game, such as one showing a web address, is off
@@ -610,7 +882,8 @@ system's volume and mute, and all of them stop when the machine goes off.
 ## The ComputerCraft side: `Gateway`
 
 A Network Gateway is a device of a computer, linked to it through a peripheral cable, whose other face
-is a ComputerCraft peripheral. Where there is one, a program reaches across it.
+is a ComputerCraft peripheral. Where there is one, a program reaches across it, with
+`using External.ComputerCraft.*;`.
 
 ```
 Gateway.Online -> bool                    Gateway.Names() -> List<string>
@@ -640,3 +913,30 @@ Network.WatchAbove(string item, long threshold, Action<StockEvent>) -> Subscript
 
 Being told beats asking. A threshold watch fires on the crossing, not for as long as the number stays
 crossed, and disposing the subscription stops it. Handlers run on the program's main thread, in turn.
+
+From version 3 a program can also hear the network's Operations and its event log:
+
+```
+Operations.OnSettled(Action<OperationInfo>)
+Operations.OnSettled(string id, Action<OperationInfo>)
+Network.OnEvent(Action<NetworkEvent>)
+```
+
+`Operations.OnSettled` is told of each Operation of the network that settles, done or not, and its `Status` says
+which. With an id it waits on that one Operation and is told once; `Pull`, `Push` and `Craft` answer with the id
+in `AskResult.Id`, so a program can ask for a craft and hear when it is done. `Network.OnEvent` is told of each
+entry written to the network's event log, a `NetworkEvent` with its `Level` (info, warn or error), its
+`Machine`, its `Text` and its `Tick`; a later call takes the place of the handler before. Listening costs
+nothing, and the handlers are kept when the world is saved.
+
+## Sending to a federated network
+
+```
+Network.SendTo(string network, string item, long amount) -> AskResult
+Network.SendAllTo(string network) -> AskResult
+```
+
+From version 3 a program can send what its network keeps to a network it is federated with, named as the Network
+Interactor's Federated tab names it: by the name its players gave it, or by its id. `SendTo` sends that many of one
+item, `SendAllTo` everything the network keeps. Each is the IQL statement `MOVE ... TO NETWORK` ([Network](NETWORK.md)),
+asked as the Operations calls ask, so a refusal is an `AskResult` whose `Ok` is false, never a stop.

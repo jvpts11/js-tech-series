@@ -1,0 +1,27 @@
+{
+  "type": "jsc:transition_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:lcd_screen"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_transition"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_quince_transition_monitor"
+    },
+    {
+      "count": 2,
+      "item": "jscore:aluminium_plate"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:quince_transition_monitor"
+    }
+  ]
+}

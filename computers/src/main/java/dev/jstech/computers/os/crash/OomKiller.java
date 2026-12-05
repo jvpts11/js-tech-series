@@ -41,7 +41,7 @@ public final class OomKiller {
 
     /** The plan for {@code needMb} more in {@code ledger}; zero asks only that what is held already fits. */
     public static Plan plan(final RamLedger ledger, final int needMb) {
-        long over = (long) ledger.usedMb() + Math.max(0, needMb) - ledger.totalMb();
+        long over = (long) ledger.usedMb() + Math.max(0, needMb) - ledger.promisableMb();
         final List<RamLedger.Entry> left = new ArrayList<>();
         for (final RamLedger.Entry entry : ledger.entries()) {
             if (killable(entry.kind())) {
@@ -69,8 +69,9 @@ public final class OomKiller {
      */
     public static boolean runsOn(final Platform platform) {
         return switch (platform) {
-            case LINUX, FREEBSD, UNIX -> true;
-            case FRAMES, MC_DOS, MC_NET -> false;
+            case LINUX, FREEBSD, OPENBSD, UNIX -> true;
+            // Quince's systems end nothing without the player: the classic ones refuse, the later ones ask.
+            case FRAMES, MC_DOS, MC_NET, QUINCE -> false;
         };
     }
 

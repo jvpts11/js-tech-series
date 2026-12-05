@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.install;
 
+import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.machine.PortsService;
 import dev.jstech.computers.menu.MonitorSessionMenu;
@@ -17,14 +18,18 @@ import dev.jstech.computers.operation.payload.OpenInstallDonePayload;
 import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.media.IMediaDrive;
+import dev.jstech.computers.os.media.InstallerStacks;
 import dev.jstech.computers.os.media.MachineMedia;
+import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -65,13 +70,18 @@ public final class OsInstallRunner {
             return;
         }
         final OsDef system = OsRegistry.getOs(ResourceLocation.tryParse(job.osId()));
-        if (mediumGone(machine, level, job)) {
+        final InstallerFlow flow = machine.installer();
+        if (flow != null && flow.page() == InstallerPage.INSERT) {
+            waitForDisk(machine, level, pos, job, flow);
+            return;
+        }
+        if (mediumGone(machine, level, job, flow)) {
             machine.setInstalling(null);
             machine.setInstaller(null);
             tell(level, machine, pos, job, system, MEDIUM_TAKEN_OUT.text());
             return;
         }
-        final InstallerFlow flow = machine.installer();
+        noteFound(machine, level, job);
         if (flow != null && !carry(machine, level, pos, job, flow)) {
             return;
         }
@@ -100,7 +110,12 @@ public final class OsInstallRunner {
      */
     private static boolean carry(final IOsHost machine, final ServerLevel level,
                                  final BlockPos pos, final OsInstallJob job, final InstallerFlow flow) {
-        if (job.ticksTotal() - job.ticksLeft() < flow.ticksUnlocked()) {
+        final int done = job.ticksTotal() - job.ticksLeft();
+        if (done < flow.ticksUnlocked()) {
+            // The table is written as the copy starts: a disk taken whole is erased then, and not a moment sooner.
+            if (done == 0) {
+                Installers.prepareDisk(machine, flow);
+            }
             job.tick();
             machine.markUnsaved();
         }
@@ -110,6 +125,21 @@ public final class OsInstallRunner {
             show(level, machine, pos, flow);
         }
         return over;
+    }
+
+    /*
+     * As the copy starts, whether it reads an installer found in an abandoned building: only its first disk is ever
+     * found, and the drive holds the last one by the end.
+     */
+    private static void noteFound(final IOsHost machine, final ServerLevel level, final OsInstallJob job) {
+        if (job.found() || !job.hasReader() || job.ticksLeft() != job.ticksTotal()) {
+            return;
+        }
+        final IMediaDrive drive = MachineMedia.of(machine, level).find(job.volume());
+        if (drive != null && InstallerStacks.isFound(drive.medium())) {
+            job.markFound();
+            machine.markUnsaved();
+        }
     }
 
     /** Writes the system, gives the machine the name it was asked for, and leaves the installer on its last page. */
@@ -124,6 +154,9 @@ public final class OsInstallRunner {
             tell(level, machine, pos, job, system, DISK_REFUSED.text());
             return;
         }
+        if (job.found()) {
+            JscEvents.awardHost(machine, JscEvents.FOUND_SYSTEM, "");
+        }
         /*
          * The files are on the disk, but the machine is still running the installer until it restarts:
          * remember that, so the monitor comes back to the reboot prompt rather than to the system.
@@ -136,6 +169,7 @@ public final class OsInstallRunner {
         name(machine, flow);
         desktop(machine, flow);
         services(machine, flow, slot, level);
+        openBsdAnswers(machine, flow, slot);
         flow.goTo(InstallerPage.DONE);
         machine.markChanged();
         show(level, machine, pos, flow);
@@ -191,14 +225,72 @@ public final class OsInstallRunner {
         }
     }
 
-    /** Whether what was being read has left the drive it was in. */
-    private static boolean mediumGone(final IOsHost machine, final ServerLevel level, final OsInstallJob job) {
+    /**
+     * OpenBSD's installer answers become the system's own state: sshd switched on or off, xenodm starting the desktop
+     * at boot or not, and the sets left out, which keep their room off the disk and take their commands with them.
+     */
+    private static void openBsdAnswers(final IOsHost machine, final InstallerFlow flow, final int slot) {
+        if (flow.style() != InstallerStyle.OPENBSD) {
+            return;
+        }
+        final int leftOut = flow.options() & OpenBsdInstall.SETS_LEFT_OUT;
+        if (machine.console() != null) {
+            machine.console().settings().setRemoteAllowed(flow.sshdEnabled());
+            machine.console().settings().setXenodmEnabled(flow.has(InstallerFlow.XENODM));
+            machine.console().settings().setSetsLeftOut(leftOut);
+            // A release written afresh is the release as it shipped, before any of its patches.
+            machine.console().settings().setPatchesInstalled(0);
+        }
+        final int target = slot >= 0 ? slot : machine.defaultInstallSlot();
+        final ItemStack disk = target >= 0 && target < machine.diskSlots()
+                ? machine.diskInSlot(target) : ItemStack.EMPTY;
+        final OsDef system = OsRegistry.getOs(ResourceLocation.tryParse(flow.systemId()));
+        if (!disk.isEmpty() && system != null) {
+            OsDisks.keepOff(disk, system.id(), OpenBsdInstall.savedMb(leftOut, system.footprintMb()));
+        }
+    }
+
+    /**
+     * Whether what was being read has left the drive it was in: taken out, or swapped for another of the system's
+     * disks than the one the copy is reading.
+     */
+    private static boolean mediumGone(final IOsHost machine, final ServerLevel level, final OsInstallJob job,
+                                      @Nullable final InstallerFlow flow) {
         if (!job.hasReader()) {
             return false;
         }
         final IMediaDrive drive = MachineMedia.of(machine, level).find(job.volume());
         return drive == null || !drive.installs(MediaKind.OS_INSTALL)
-                || !drive.payload().toString().equals(job.osId());
+                || !drive.payload().toString().equals(job.osId())
+                || flow != null && MediaItem.part(drive.medium()) != flow.disk();
+    }
+
+    /**
+     * A page asking for the next disk: the one already read is put out of the slot to whoever is at the machine, and
+     * the copy goes on once the disk asked for is in. With nobody there the disk waits in the drive for a hand.
+     */
+    private static void waitForDisk(final IOsHost machine, final ServerLevel level, final BlockPos pos,
+                                     final OsInstallJob job, final InstallerFlow flow) {
+        // A system the network brings has every disk at once: there is nothing to swap, so the copy goes on.
+        if (!job.hasReader()) {
+            flow.diskInserted();
+            machine.markUnsaved();
+            show(level, machine, pos, flow);
+            return;
+        }
+        final IMediaDrive drive = MachineMedia.of(machine, level).find(job.volume());
+        if (drive == null || !drive.installs(MediaKind.OS_INSTALL)
+                || !drive.payload().toString().equals(job.osId())) {
+            return;
+        }
+        final int part = MediaItem.part(drive.medium());
+        if (part == flow.disk()) {
+            flow.diskInserted();
+            machine.markUnsaved();
+            show(level, machine, pos, flow);
+        } else if (part < flow.disk()) {
+            ScreenSessions.firstWatcher(level, pos).ifPresent(player -> drive.eject(level, player));
+        }
     }
 
     /** Puts every player watching this machine on the installer's page, wherever it has got to. */
@@ -236,7 +328,7 @@ public final class OsInstallRunner {
         if (!machine.onScreen()) {
             return;
         }
-        final HardwareEra era = machine.displayEra();
+        final Era era = machine.displayEra();
         final int kind = FirmwareKind.forEra(era != null ? era : HardwareEra.STANDARD).id();
         final String name = system != null ? system.displayName() : job.osId();
         final Text target = targetLabel(job.targetSlot());

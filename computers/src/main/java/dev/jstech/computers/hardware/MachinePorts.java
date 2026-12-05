@@ -7,8 +7,9 @@
  */
 package dev.jstech.computers.hardware;
 
-import dev.jstech.core.peripheral.PortKind;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.peripheral.PortKind;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 
 /**
  * How many ports of each kind a machine's hardware gives it, as on a real computer: the board has its device ports
@@ -32,16 +33,26 @@ public final class MachinePorts {
             case DEVICE -> devicePorts(build.motherboard().era());
             case VIDEO -> videoOutputs(build);
             case AUDIO -> audioOutputs(build) * SPEAKERS_PER_AUDIO_OUTPUT;
+            case CONTROL -> controlPorts(build);
         };
     }
 
+    /** The machines a computer reads on the industrial control cable: as many as its field bus cards reach. */
+    public static int controlPorts(final ComputerBuild build) {
+        int ports = 0;
+        for (final IExpansionCardSpec card : build.pcieCards()) {
+            ports += card.controlPorts();
+        }
+        return ports;
+    }
+
     /** The device ports on a board of {@code era}. */
-    public static int devicePorts(final HardwareEra era) {
+    public static int devicePorts(final Era era) {
         return byEra(era, 2, 4, 6, 8, 10);
     }
 
     /** The video outputs on one graphics card of {@code era}. */
-    public static int videoOutputs(final HardwareEra era) {
+    public static int videoOutputs(final Era era) {
         return byEra(era, 1, 2, 2, 4, 4);
     }
 
@@ -76,14 +87,8 @@ public final class MachinePorts {
         return outputs;
     }
 
-    private static int byEra(final HardwareEra era, final int vintage, final int legacy, final int transition,
+    private static int byEra(final Era era, final int vintage, final int legacy, final int transition,
                              final int standard, final int advanced) {
-        return switch (era) {
-            case VINTAGE -> vintage;
-            case LEGACY -> legacy;
-            case TRANSITION -> transition;
-            case STANDARD -> standard;
-            case ADVANCED, EXA, SINGULARITY -> advanced;
-        };
+        return HardwareEra.pick(era, vintage, legacy, transition, standard, advanced);
     }
 }

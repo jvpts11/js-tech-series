@@ -8,8 +8,12 @@
 package dev.jstech.computers.operation;
 
 import dev.jstech.computers.operation.payload.OperationRecord;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.computers.storage.IDataSink;
+import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.uuid.NodeUuid;
 
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -40,6 +44,15 @@ public interface INetworkOperation {
     }
 
     /**
+     * Has what it makes handed to {@code to} as it is made, rather than put in its network's storage, where any other
+     * Operation could take it: what a craft made for a federated network's order is that order's. Answers whether it
+     * will; an Operation that makes nothing, or makes it no way it can hand on, answers false and stores it as ever.
+     */
+    default boolean deliverResultTo(final IDataSink to) {
+        return false;
+    }
+
+    /**
      * Settles the Operation early because the engine can no longer run it (a power-off, a lost network):
      * whatever it held goes back, and it reports how far it got.
      */
@@ -51,6 +64,40 @@ public interface INetworkOperation {
      */
     void cancel();
 
+    /**
+     * Pauses the Operation, or lets it go on from where it stopped: paused, nothing new starts (no step begins and
+     * no machine is fed), what its machines already hold is finished and counted, what it reserved stays reserved,
+     * and it never times out. Returns whether it can be paused; most Operations, which settle in a moment, cannot.
+     */
+    default boolean pause(final boolean paused) {
+        return false;
+    }
+
+    /** Whether it is paused ({@link #pause}). */
+    default boolean paused() {
+        return false;
+    }
+
+    /**
+     * Settles the Operation early because the machine running it went dark suddenly: what it was carrying (in the
+     * memory buffer, on its way to a disk or to an inventory) is lost rather than handed back, and the rest is let go
+     * of as {@link #abandon()} lets it go. What stays where it was, in storage or in a machine in the world, stays.
+     *
+     * @return what was lost, by kind; nothing for an Operation that carries nothing, or has settled already
+     */
+    default Map<StorageKey, Long> lose() {
+        abandon();
+        return Map.of();
+    }
+
+    /**
+     * Whether the Operation, still running, is moving items through the storage node {@code node}: when that node
+     * leaves the network, the network has split under it.
+     */
+    default boolean reaches(final NodeUuid node) {
+        return false;
+    }
+
     /** The level the Mainframe schedules this Operation at; {@link OperationPriority#DEFAULT} unless changed. */
     OperationPriority priority();
 
@@ -58,6 +105,11 @@ public interface INetworkOperation {
     void setPriority(OperationPriority priority);
 
     OperationRecord toRecord();
+
+    /** Who asked for it, the name the asker gave (a terminal's machine, a job), or empty where none did. */
+    default String askedBy() {
+        return "";
+    }
 
     OperationRecord liveRecord();
 }

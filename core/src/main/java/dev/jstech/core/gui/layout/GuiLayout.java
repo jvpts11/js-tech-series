@@ -16,9 +16,9 @@ import java.util.Map;
  * A pure, Minecraft-free model of a screen's layout, so the layout can be unit-tested. A screen builds
  * its element rectangles here and the validators catch the layout bugs that previously only surfaced
  * in-game: solid elements overlapping, anything spilling past the panel, and text running wider than the
- * space it sits in. It lives in {@code common} (not {@code client}) because both the Menu (which places
- * the real slots) and the Screen (which draws their frames) consume the same layout, so the slot
- * positions are validated too.
+ * space it sits in. It lives outside {@code client} because both the Menu (which places the real
+ * slots) and the Screen (which draws their frames) consume the same layout, so the slot positions are
+ * validated too.
  *
  * <p>Elements come in two kinds, because not every overlap is a bug:
  * <ul>
@@ -106,6 +106,15 @@ public final class GuiLayout {
     }
 
     /**
+     * Records a line of text already measured, {@code width} by {@code height}: as {@link #text}, apart from the
+     * overlap check and held to the panel, for a layout that knows the text's real size.
+     */
+    public GuiLayout textBox(final String name, final int x, final int y, final int width, final int height) {
+        boxes.add(new Box(name, x, y, width, height, false));
+        return this;
+    }
+
+    /**
      * Names of every pair of <em>solid</em> elements that overlap, formatted "a x b"; empty when no two
      * solids collide. Text lines are not considered here.
      */
@@ -168,6 +177,11 @@ public final class GuiLayout {
             throw new IllegalArgumentException("the layout has no slot '" + name + "'");
         }
         return at;
+    }
+
+    /** Whether the layout has a slot of that name: a screen whose case may seat a part or not asks before it seats. */
+    public boolean hasSlot(final String name) {
+        return slots.containsKey(name);
     }
 
     /**

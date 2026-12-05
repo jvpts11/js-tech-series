@@ -7,8 +7,11 @@
  */
 package dev.jstech.computers.engine.prophet;
 
+import com.google.common.base.Suppliers;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
+import dev.jstech.computers.crafting.NetworkRecipe;
 import dev.jstech.computers.crafting.PendingCraftOperation;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.EngineDef;
@@ -26,11 +29,16 @@ import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.ShortId;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
@@ -80,9 +88,10 @@ public final class ProphetEngine implements INetworkEngine {
         final ProphetStates states = mind.states();
         return switch (parsed) {
             case IProphetStatement.Keep keep -> {
-                final StorageKey key = StorageKey.byName(keep.item());
+                final ProphetNames.Found found = ProphetNames.find(keep.item(), preferred(core));
+                final StorageKey key = found.key();
                 if (key == null) {
-                    yield fail(ProphetTexts.UNKNOWN_ITEM.with(keep.item()));
+                    yield unknown(keep.item(), found);
                 }
                 states.keep(key.id(), keep.lower(), keep.upper());
                 save(core, mind);
@@ -91,9 +100,10 @@ public final class ProphetEngine implements INetworkEngine {
                         : ProphetTexts.KEPT_BAND.with(name, keep.lower(), keep.upper()));
             }
             case IProphetStatement.Watch watch -> {
-                final StorageKey key = StorageKey.byName(watch.item());
+                final ProphetNames.Found found = ProphetNames.find(watch.item(), preferred(core));
+                final StorageKey key = found.key();
                 if (key == null) {
-                    yield fail(ProphetTexts.UNKNOWN_ITEM.with(watch.item()));
+                    yield unknown(watch.item(), found);
                 }
                 final ProphetStates.WatchState set = states.watch(key.id(), watch.comparison(), watch.threshold(),
                         watch.action());
@@ -102,7 +112,7 @@ public final class ProphetEngine implements INetworkEngine {
             }
             case IProphetStatement.Forget forget -> {
                 // A name as a player writes it, or a key as the console holds it.
-                final StorageKey named = StorageKey.byName(forget.item());
+                final StorageKey named = ProphetNames.find(forget.item()).key();
                 final StorageKey key = named != null ? named : StorageKey.byId(forget.item());
                 final boolean gone = key != null && states.forget(key.id());
                 if (gone) {
@@ -137,8 +147,9 @@ public final class ProphetEngine implements INetworkEngine {
             return;
         }
         if (mind.retryDue(now, RETRY_TICKS)) {
-            mind.states().retry();
+            mind.states().retry(now);
         }
+        final boolean landed = landResumed(core, mind);
         final List<ProphetStates.Reaction> reactions = mind.states().evaluate(core.networkIndex().version(), now,
                 item -> held(core, mind, item));
         for (final ProphetStates.Reaction reaction : reactions) {
@@ -148,7 +159,7 @@ public final class ProphetEngine implements INetworkEngine {
                 fire(core, level, mind, reaction, now);
             }
         }
-        if (!reactions.isEmpty()) {
+        if (landed || !reactions.isEmpty()) {
             save(core, mind);
         }
     }
@@ -214,12 +225,15 @@ public final class ProphetEngine implements INetworkEngine {
         final StorageKey key = mind.key(item);
         final long amount = Math.min(lacking, mind.maxBatch());
         final AtomicReference<INetworkOperation> started = new AtomicReference<>();
+        // Settled, the craft leaves what the Mainframe saves too, or a reload would take it for one still on its way.
         final INetworkOperation operation = key == null || amount <= 0 ? null
-                : core.networkOperations().craft(CraftRequest.of(key, amount, true, ASKER,
-                        () -> settled(core, mind, item, amount, started.get())));
+                : core.networkOperations().craft(CraftRequest.of(key, amount, true, ASKER, () -> {
+                    settled(core, mind, item, amount, started.get());
+                    save(core, mind);
+                }));
         started.set(operation);
         if (operation == null) {
-            mind.states().cannotHold(item);
+            mind.states().cannotHold(item, now, RETRY_TICKS);
             mind.reacted(now, item, ProphetTexts.NOTHING_MAKES.with(key == null ? Text.literal(item)
                     : GameText.of(key.displayName())));
             return;
@@ -229,6 +243,8 @@ public final class ProphetEngine implements INetworkEngine {
         if (operation.isDone()) {
             // It settled before it could be noted, so the settle callback found nothing to close.
             mind.ended(item, operation);
+        } else {
+            mind.flying(operation.operationId(), item, amount);
         }
         mind.reacted(now, item, ProphetTexts.ASKED_FOR.with(amount, GameText.of(key.displayName()),
                 ShortId.of(operation.operationId().toString())));
@@ -241,16 +257,69 @@ public final class ProphetEngine implements INetworkEngine {
      */
     private static void settled(final MainframeBlockEntity core, final ProphetMind mind, final String item,
                                 final long amount, @Nullable final INetworkOperation operation) {
-        mind.states().settled(item, amount, core.networkIndex().version());
+        // Only what the work made is on its way into the network; an operation of no count made all it was asked.
+        final long made = operation instanceof PendingCraftOperation pending
+                ? pending.delivered() == null ? 0L : pending.delivered().delivered()
+                : operation instanceof NetworkCraftOperation craft ? craft.delivered() : amount;
+        mind.states().settled(item, amount, made, core.networkIndex().version());
         if (operation != null) {
             mind.ended(item, operation);
+            mind.landed(operation.operationId());
         }
-        final boolean madeNothing = operation instanceof PendingCraftOperation pending
-                ? pending.delivered() == null || pending.delivered().delivered() <= 0
-                : operation instanceof NetworkCraftOperation craft && craft.delivered() <= 0;
-        if (madeNothing) {
-            mind.states().cannotHold(item);
+        if (made <= 0) {
+            mind.states().cannotHold(item, core.getLevel() == null ? 0L : core.getLevel().getGameTime(),
+                    RETRY_TICKS);
         }
+    }
+
+    /*
+     * Settles the crafts read back from the save that are done or gone: a craft resumed after a reload no longer calls
+     * back. One gone was finished as it was resumed, or could not be, and what it made is in the count already.
+     * Whether it settled any.
+     */
+    private static boolean landResumed(final MainframeBlockEntity core, final ProphetMind mind) {
+        boolean landed = false;
+        for (final Map.Entry<UUID, ProphetMind.Flying> entry : mind.resumed().entrySet()) {
+            final INetworkOperation operation = core.findOperation(entry.getKey());
+            if (operation != null && !operation.isDone()
+                    || operation == null && stillCrafting(core, mind.key(entry.getValue().item()))) {
+                continue;
+            }
+            final long made = operation instanceof NetworkCraftOperation craft ? craft.delivered() : 0L;
+            mind.states().settled(entry.getValue().item(), entry.getValue().asked(), made,
+                    core.networkIndex().version());
+            mind.landed(entry.getKey());
+            landed = true;
+        }
+        return landed;
+    }
+
+    /*
+     * Whether a craft of {@code key} it asked for is under way: one resumed after a reload comes back under a new id.
+     */
+    private static boolean stillCrafting(final MainframeBlockEntity core, @Nullable final StorageKey key) {
+        if (key == null) {
+            return false;
+        }
+        for (final INetworkOperation operation : core.liveOperations()) {
+            if (operation instanceof NetworkCraftOperation craft && ASKER.equals(craft.requesterLabel())
+                    && !operation.isDone() && key.equals(operation.liveRecord().key())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /* How much of {@code key} the crafts it asked for and still running have yet to bring. */
+    private static long onItsWay(final MainframeBlockEntity core, final StorageKey key) {
+        long coming = 0L;
+        for (final INetworkOperation operation : core.liveOperations()) {
+            if (operation instanceof NetworkCraftOperation craft && ASKER.equals(craft.requesterLabel())
+                    && !operation.isDone() && key.equals(operation.liveRecord().key())) {
+                coming += Math.max(0L, operation.liveRecord().requested() - craft.delivered());
+            }
+        }
+        return coming;
     }
 
     /* Runs what a watch says: CRAFT item TO n makes up to that level; anything else is a statement. */
@@ -258,11 +327,15 @@ public final class ProphetEngine implements INetworkEngine {
                       final ProphetStates.Reaction reaction, final long now) {
         final String[] words = reaction.action().strip().split("\\s+");
         final int number = (int) reaction.amount();
-        if (words.length == 4 && words[0].equalsIgnoreCase("CRAFT") && words[2].equalsIgnoreCase("TO")) {
-            final StorageKey key = StorageKey.byName(words[1]);
-            final long target = digits(words[3]);
+        final int last = words.length - 1;
+        if (words.length >= 4 && words[0].equalsIgnoreCase("CRAFT") && words[last - 1].equalsIgnoreCase("TO")) {
+            // The item is every word between CRAFT and TO, named as a KEEP names it.
+            final StorageKey key = ProphetNames.find(String.join(" ", List.of(words).subList(1, last - 1)),
+                    preferred(core)).key();
+            final long target = digits(words[last]);
+            // What its own crafts still have on the way counts as there, or a watch fired again overshoots the level.
             final long lacking = key == null || target < 0 ? 0L
-                    : target - core.networkIndex().grossAvailable(key, null);
+                    : target - core.networkIndex().grossAvailable(key, null) - onItsWay(core, key);
             if (lacking <= 0) {
                 mind.reacted(now, "", ProphetTexts.NOTHING_TO_DO.with(number));
                 return;
@@ -352,6 +425,33 @@ public final class ProphetEngine implements INetworkEngine {
 
     private static IqlEngine.Outcome fail(final Text said) {
         return new IqlEngine.Outcome(false, said, List.of());
+    }
+
+    /*
+     * Which of several things that go by one name the network means: what it can make, the result of a pattern or a
+     * machine recipe it holds; then what it holds. Worked out only when a name is shared.
+     */
+    private static List<Predicate<StorageKey>> preferred(final MainframeBlockEntity core) {
+        final Supplier<Set<StorageKey>> makes = Suppliers.memoize(() -> {
+            final Set<StorageKey> out = new HashSet<>();
+            for (final CraftingPattern pattern : core.networkPatterns()) {
+                out.add(StorageKey.of(pattern.result()));
+            }
+            for (final NetworkRecipe recipe : core.networkMachineRecipes()) {
+                final StorageKey made = recipe.resultKey();
+                if (made != null) {
+                    out.add(made);
+                }
+            }
+            return out;
+        });
+        return List.of(key -> makes.get().contains(key), key -> core.networkIndex().grossAvailable(key, null) > 0);
+    }
+
+    /* A name that stands for nothing known, or for several things, which are named for the player to pick from. */
+    private static IqlEngine.Outcome unknown(final String name, final ProphetNames.Found found) {
+        return fail(found.could().isEmpty() ? ProphetTexts.UNKNOWN_ITEM.with(name)
+                : ProphetTexts.SEVERAL_ITEMS.with(name, String.join(", ", found.could())));
     }
 
     private ProphetMind mind(final MainframeBlockEntity core) {

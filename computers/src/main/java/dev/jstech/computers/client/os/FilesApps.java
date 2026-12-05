@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
+import dev.jstech.computers.operation.payload.ThisPcPayload;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,9 +53,18 @@ public final class FilesApps {
      */
     public static void accept(final DiskFilesPayload payload) {
         for (final FilesApp app : List.copyOf(OPEN)) {
-            if (app.currentDir().equals(payload.dir())) {
+            if (app.askedDir().equals(payload.dir())) {
                 app.accept(payload);
             }
+            app.acceptSplit(payload);
+            app.acceptOpened(payload);
+        }
+    }
+
+    /** Hands the machine's name and parts to every explorer open on it, for Frames 7's details pane. */
+    public static void acceptMachine(final ThisPcPayload payload) {
+        for (final FilesApp app : List.copyOf(OPEN)) {
+            app.acceptMachine(payload);
         }
     }
 

@@ -11,7 +11,9 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.HbwInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.operation.ComputingOperations;
+import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkIndex;
 import dev.jstech.computers.operation.NetworkSelectOperation;
 import dev.jstech.computers.operation.NetworkStorage;
@@ -19,11 +21,13 @@ import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.index.Allocation;
 import dev.jstech.computers.operation.index.ItemLocation;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.operation.OperationBalance;
-import dev.jstech.core.operation.OperationFailure;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.computers.wan.FederatedSupply;
+import dev.jstech.core.jstechseries.operation.OperationBalance;
+import dev.jstech.core.jstechseries.operation.OperationFailure;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.persistence.SavedValue;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -72,6 +76,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         tag.putLong("Requested", requested);
         tag.putString("Label", requesterLabel);
         tag.putByte(PRIORITY_KEY, (byte) priority.id());
+        tag.putBoolean(PAUSED_KEY, paused);
         if (embeddedPattern != null) {
             CraftingPattern.CODEC.encodeStart(ops, embeddedPattern).result().ifPresent(t -> tag.put("Embedded", t));
         }
@@ -106,6 +111,40 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             }
         }
         tag.put("Pool", pool);
+        return tag;
+    }
+
+    /**
+     * The state of a craft waiting to resume after a restart ({@link ResumingCraft}), as {@link #restore} reads a
+     * craft's: what is left of the order to plan again, with nothing gathered (it went back to storage as it was
+     * restored), and the machine steps it still waits for.
+     */
+    static CompoundTag savedWaiting(final UUID id, final StorageKey result, final long remaining, final String label,
+                                    @Nullable final CraftingPattern embedded, final OperationPriority priority,
+                                    final boolean paused, final List<UUID> steps,
+                                    final HolderLookup.Provider registries) {
+        final CompoundTag tag = new CompoundTag();
+        tag.putString(KIND_KEY, KIND);
+        tag.putUUID(ID_KEY, id);
+        final RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, registries);
+        StorageKey.CODEC.encodeStart(ops, result).result().ifPresent(t -> tag.put("Result", t));
+        tag.putLong("Requested", remaining);
+        tag.putString("Label", label);
+        tag.putByte(PRIORITY_KEY, (byte) priority.id());
+        tag.putBoolean(PAUSED_KEY, paused);
+        if (embedded != null) {
+            CraftingPattern.CODEC.encodeStart(ops, embedded).result().ifPresent(t -> tag.put("Embedded", t));
+        }
+        final ListTag machineSteps = new ListTag();
+        for (final UUID step : steps) {
+            final CompoundTag row = new CompoundTag();
+            row.putUUID("Id", step);
+            machineSteps.add(row);
+        }
+        if (!machineSteps.isEmpty()) {
+            tag.put(MACHINE_STEPS_KEY, machineSteps);
+        }
+        tag.put("Pool", new ListTag());
         return tag;
     }
 
@@ -192,21 +231,41 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 running.add(step);
             }
         }
-        if (running.isEmpty()) {
-            return new Restored(withPriority(
-                    mainframe.submitNetworkCraft(result, remaining, true, label, embedded), priority), false);
+        final boolean paused = tag.getBoolean(PAUSED_KEY);
+        /*
+         * A pipeline's bench stage is planned again at once, for its pipeline finds it by id as it is restored. Any
+         * other craft waits to resume as one with steps running does: planned on the spot, before the network's
+         * federated lines were up, an order that needed them found nothing to plan with and was lost without a word.
+         */
+        if (running.isEmpty() && embedded != null) {
+            final NetworkCraftOperation craft = withPriority(
+                    mainframe.submitNetworkCraft(result, remaining, true, label, embedded), priority);
+            if (craft != null && paused) {
+                craft.pause(true);
+            }
+            return new Restored(craft, false);
         }
-        // Re-plan a tick after the last in-flight step settles, once the storage index has seen what they made.
-        final int[] pending = {running.size()};
-        for (final NetworkProcessingOperation step : running) {
-            step.onSettle(() -> {
-                if (--pending[0] == 0) {
-                    mainframe.runNextTick(() -> withPriority(
-                            mainframe.submitNetworkCraft(result, remaining, true, label, embedded), priority));
-                }
-            });
+        /*
+         * It plans again once the last step it had running settles, if it had any, from what the network and its
+         * federated ones then hold; meanwhile it stands in the list as an order waiting to resume, which can be paused
+         * or cancelled, and is saved again.
+         */
+        final ResumingCraft resuming = new ResumingCraft(tag.hasUUID(ID_KEY) ? tag.getUUID(ID_KEY) : UUID.randomUUID(),
+                mainframe, result, tag.getLong("Requested"), delivered, label, embedded, priority, running);
+        if (paused) {
+            resuming.pause(true);
         }
+        mainframe.trackResuming(resuming);
         return new Restored(null, false);
+    }
+
+    /** Plans {@code remaining} of {@code result} again as a fresh craft, at {@code priority}; null if it cannot be. */
+    @Nullable
+    static NetworkCraftOperation replan(final MainframeBlockEntity mainframe, final StorageKey result,
+                                        final long remaining, final String label,
+                                        @Nullable final CraftingPattern embedded,
+                                        final OperationPriority priority) {
+        return withPriority(mainframe.submitNetworkCraft(result, remaining, true, label, embedded), priority);
     }
 
     /** The scheduling level a saved operation ran at; the default for saves that predate priorities. */
@@ -226,12 +285,26 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     }
 
     static final String PRIORITY_KEY = "Priority";
+    /* Whether a saved craft was paused, which it is again once restored. */
+    static final String PAUSED_KEY = "Paused";
 
     private static final String MACHINE_STEPS_KEY = "MachineSteps";
 
     /** Made as many as the ingredients in the network stretched to, which was fewer than asked for. */
     private static final TextKey NOT_ENOUGH_INGREDIENTS = TextKey.of("jsc.operation.failure.not_enough_ingredients",
             "the ingredients for the %s ran out");
+    /** A machine step's machine stopped taking what it was fed: the machine, the step's number of all, its recipe. */
+    private static final TextKey STEP_STOPPED = TextKey.of("jsc.operation.failure.step_stopped",
+            "%s stopped taking anything at step %s of %s, %s");
+    /** A machine step no Crafting Interface held: the step's number of all, its recipe. */
+    private static final TextKey STEP_UNHELD = TextKey.of("jsc.operation.failure.step_unheld",
+            "no Crafting Interface held step %s of %s, %s");
+    /** The network has no storage left to take the ingredients from: its servers went dark, or are gone. */
+    private static final TextKey NO_STORAGE = TextKey.of("jsc.operation.failure.no_storage",
+            "the network has no storage online for the %s: its servers are dark or gone");
+    /** A craft restored after the world loaded that nothing on the network, or a federated one, makes any more. */
+    static final TextKey CANNOT_RESUME = TextKey.of("jsc.operation.failure.cannot_resume",
+            "the %s could not be planned again once the world loaded: nothing makes it now");
 
     private static final int STALL_LIMIT = 100;
 
@@ -284,8 +357,31 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     private long deliveredResult;
     private boolean done;
     private boolean cancelled;
+    /* Paused by a player: nothing new starts and nothing times out, what it reserved stays reserved. */
+    private boolean paused;
     private byte status = OperationRecord.STATUS_FAILED;
     private OperationFailure cause = OperationFailure.NONE;
+    /* What it brings in from federated networks while it waits for its ingredients, or none. */
+    @Nullable
+    private FederatedSupply.Run supply;
+    /* Why what it brought in failed, which it fails for; none while nothing did. */
+    @Nullable
+    private OperationFailure supplyFailure;
+    /* Where what it makes goes rather than its network's storage: a federated network's order it was made for. */
+    @Nullable
+    private IDataSink resultTo;
+    /*
+     * The crafts it had its network make, into its pool, of raw things gone from stock since it was planned, and the
+     * things it asked for, each once.
+     */
+    private final List<INetworkOperation> makingUp = new ArrayList<>();
+    private final Set<StorageKey> madeUp = new HashSet<>();
+    /*
+     * The first machine step that settled short and the machine it ran on, empty when it had none: what the craft
+     * says it failed on, rather than that its ingredients ran out.
+     */
+    private int shortStep = -1;
+    private String shortMachine = "";
     private OperationPriority priority = OperationPriority.DEFAULT;
     private Runnable onSettle;
     /*
@@ -302,10 +398,11 @@ public final class NetworkCraftOperation implements IPersistentOperation {
      */
     private final List<MachineRun> machineRuns = new ArrayList<>();
     /*
-     * Each machine step is launched at most once (its own operation feeds all of its runs); a step that fell
-     * short because its machine broke or timed out is not retried.
+     * How many of each machine step's runs went to processing operations. A step goes out once, its runs shared
+     * among the machines that can run it, an operation each, so two kilns of one recipe each fire half the stone;
+     * a share that fell short because its machine broke or timed out is not retried.
      */
-    private final boolean[] launched;
+    private final long[] runsLaunched;
     /*
      * True while the claimed computer or cluster slots are let go during the machine steps (the machines, not
      * the computer, are working); the craft claims a computer again once every step clears and bench work remains.
@@ -322,13 +419,15 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     /* Who wants to know when this settles, beside the one who asked for it. */
     private final List<Consumer<NetworkCraftOperation>> observers = new ArrayList<>();
 
-    /** One running machine step: which plan step it is and the processing operation executing it. */
+    /** One running share of a machine step: which plan step, how many of its runs, and the operation running them. */
     private static final class MachineRun {
         final int step;
+        final long runs;
         final NetworkProcessingOperation op;
 
-        MachineRun(final int step, final NetworkProcessingOperation op) {
+        MachineRun(final int step, final long runs, final NetworkProcessingOperation op) {
             this.step = step;
+            this.runs = runs;
             this.op = op;
         }
     }
@@ -379,7 +478,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         this.requesterLabel = requesterLabel;
         this.embeddedPattern = embeddedPattern;
         this.runsDone = new long[plan.steps().size()];
-        this.launched = new boolean[plan.steps().size()];
+        this.runsLaunched = new long[plan.steps().size()];
         if (plan.steps().isEmpty()) {
             finish();
         }
@@ -390,19 +489,51 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         if (done) {
             return;
         }
+        // What it brings in from federated networks goes on; when some of it cannot come, the craft fails with it.
+        if (supply != null) {
+            supply.tick();
+            supplyFailure = supply.failure();
+            if (supplyFailure != null) {
+                finish();
+                return;
+            }
+        }
         /*
-         * Collect finished machine steps: their output was delivered to the network, so count what each made. A
-         * step that fell short (its machine broke or timed out) is not retried; it contributes what it managed.
+         * Collect the finished shares of machine steps: their output was delivered to the network, so count what each
+         * made. A share that fell short (its machine broke or timed out) is not retried; it adds what it managed.
          */
         machineRuns.removeIf(run -> {
             if (!run.op.isDone()) {
                 return false;
             }
             final CraftPlanner.Step step = plan.steps().get(run.step);
-            runsDone[run.step] = Math.min(step.runs(), run.op.produced() / Math.max(1L, step.perRun()));
-            stepFinished[run.step] = level.getGameTime();
+            final long made = step.runsMade(run.runs, run.op.produced(), run.op.requested());
+            runsDone[run.step] = Math.min(step.runs(), runsDone[run.step] + made);
+            // A step shared among machines ends when its last share does.
+            if (machineRuns.stream().noneMatch(other -> other != run && other.step == run.step
+                    && !other.op.isDone())) {
+                stepFinished[run.step] = level.getGameTime();
+            }
+            if (made < run.runs && shortStep < 0) {
+                shortStep = run.step;
+                shortMachine = run.op.machineName();
+            }
             return true;
         });
+
+        if (paused) {
+            /*
+             * Paused: no step begins and no bench work is done, and nothing times out; what the machines already held
+             * was finished and counted above. The computer is let go of while it waits, and claimed again on resume.
+             */
+            if (!waiting) {
+                parkExecutors();
+            }
+            if (allRunsDone() && machineRuns.isEmpty()) {
+                finish();
+            }
+            return;
+        }
 
         if (waiting) {
             /*
@@ -411,14 +542,30 @@ public final class NetworkCraftOperation implements IPersistentOperation {
              * gated by executor availability (a lone Crafting Computer serves one at a time; a Supercomputer
              * cluster unlocks parallel crafts), not by the Mainframe's operation queues, because crafting is a subnet.
              */
-            if (++waitTicks > OperationBalance.waitingTimeoutTicks()) {
+            /*
+             * What is still coming from a federated network is not waited on another's account: it does not count.
+             * Nor does a wait behind other crafts that are at work, for what they hold or the computer they run on:
+             * it times out only after a whole wait in which no craft of the network moved, as when the crafts
+             * holding what it needs wait on it in turn.
+             */
+            // What it brings in comes into its pool: it reserves the rest of what it needs once all of that is here.
+            if (supply != null && !supply.over() || stillMakingUp()) {
+                return;
+            }
+            waitTicks = othersAtWork() ? 0 : waitTicks + 1;
+            if (waitTicks > OperationBalance.waitingTimeoutTicks()) {
                 timedOut = true;
                 finish();
                 return;
             }
             if (!locked && !tryLockIngredients()) {
+                if (makeUpWhatIsGone()) {
+                    return;
+                }
+                noteStorage(storageGone());
                 return;
             }
+            noteStorage(false);
             if (!tryClaimExecutors()) {
                 return;
             }
@@ -453,10 +600,17 @@ public final class NetworkCraftOperation implements IPersistentOperation {
 
         if (!machineRuns.isEmpty()) {
             /*
-             * The machines are doing the work: let go of the computer and the cluster slots so other crafts can
-             * use them while this craft waits (it keeps a reference to the computer for the liveness check above),
-             * and claim again once every step clears and bench work remains.
+             * The machines are doing the work. Bench work left is done beside them, the computer claimed again for it:
+             * a machine step can wait on a bench step, as a lithography station on the tin nuggets of its next wafers,
+             * and with machines always at work that bench step was never done. Between bench runs the computer and the
+             * cluster slots are let go of, so other crafts can use them while this craft waits (it keeps a reference
+             * to the computer for the liveness check above). Waiting on its machines, the craft holds no Mainframe
+             * queue and is granted nothing, so this bench work goes at the computers' own rate, as the machine stages
+             * get their feed outside the queues.
              */
+            if (dearestBenchRun() > 0 && (!executorsParked || reclaimExecutors())) {
+                benchWork(aliveRate());
+            }
             parkExecutors();
             progressed = true;
         } else {
@@ -466,52 +620,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                 waitTicks = 0;
                 return; // re-claim a computer before the bench work resumes
             }
-            /*
-             * Bench work at the summed rate of the live computers (never above the Mainframe's grant). Denser
-             * recipes take longer; faster computers contribute proportionally more of each tick's work. What is
-             * left over is kept, up to the dearest run's cost, and saving up towards a run is progress.
-             */
-            final double rate = Math.min(throughputBudget, aliveRate());
-            final long dearest = dearestBenchRun();
-            this.benchCredit = Math.min(this.benchCredit + rate, Math.max(rate, dearest));
-            final long granted = (long) this.benchCredit;
-            if (rate > 0.0 && granted < dearest) {
-                progressed = true;
-            }
-            long budget = granted;
-            final NetworkStorage storage = NetworkStorage.of(level, network);
-            for (int i = 0; i < plan.steps().size() && budget > 0; i++) {
-                final CraftPlanner.Step step = plan.steps().get(i);
-                if (step.isMachine() || runsDone[i] >= step.runs()) {
-                    continue;
-                }
-                final long unitsPerRun = step.unitsPerRun();
-                final long runsAffordable = Math.max(budget >= unitsPerRun ? budget / unitsPerRun : 0, 0);
-                if (runsAffordable <= 0) {
-                    continue;
-                }
-                final long runsNow = Math.min(step.runs() - runsDone[i], runsAffordable);
-                /*
-                 * A bench step consumes its machine-made intermediates straight from the pool (a machine step
-                 * delivered them there) plus its locked raw stock; its result goes back into the pool.
-                 */
-                final long executable = consumeIngredients(storage, step.pattern(), runsNow);
-                if (executable <= 0) {
-                    continue; // ingredients not deliverable yet (an upstream step must fill the pool first)
-                }
-                pool.merge(StorageKey.of(step.pattern().result()),
-                        executable * step.pattern().result().getCount(), Long::sum);
-                if (stepStarted[i] < 0) {
-                    stepStarted[i] = level.getGameTime();
-                }
-                runsDone[i] += executable;
-                if (runsDone[i] >= step.runs()) {
-                    stepFinished[i] = level.getGameTime();
-                }
-                budget -= executable * unitsPerRun;
-                progressed = true;
-            }
-            this.benchCredit -= granted - budget;
+            progressed |= benchWork(throughputBudget);
         }
 
         if (allRunsDone()) {
@@ -526,14 +635,15 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     }
 
     /**
-     * Starts a processing operation for every machine step whose inputs are ready, up to this craft's stage
-     * ceiling. A step is ready when the pool holds at least one run of each of its intermediate inputs (raws stay
-     * locked and available); each step is launched at most once, feeds from and delivers to this craft's isolated
-     * pool through {@link #poolIo()}, so a chain pipelines through the pool without ever putting an intermediate
-     * into shared network storage (which would confuse another craft's planner) and independent steps run at once.
-     * The ceiling is the executing computers' summed crafting-thread count, not the Mainframe's operation queues:
-     * a craft orchestrates its own stages with its Crafting Computer's hardware, independent of how many distinct
-     * operations the Mainframe runs at once.
+     * Starts processing operations for every machine step whose inputs are ready, up to this craft's stage ceiling.
+     * A step is ready when the pool holds at least one run of each of its intermediate inputs (raws stay locked and
+     * available); its runs are shared among the machines that can run it, an operation each, as many as the ceiling
+     * leaves room for, so two kilns of one recipe each fire half the stone. Each operation feeds from and delivers
+     * to this craft's isolated pool through {@link #poolIo()}, so a chain pipelines through the pool without ever
+     * putting an intermediate into shared network storage (which would confuse another craft's planner) and
+     * independent steps run at once. The ceiling is the executing computers' summed crafting-thread count, not the
+     * Mainframe's operation queues: a craft orchestrates its own stages with its Crafting Computer's hardware,
+     * independent of how many distinct operations the Mainframe runs at once.
      */
     private boolean startReadyMachineSteps() {
         if (mainframe == null) {
@@ -542,20 +652,65 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         final int cap = routing.capped(Math.max(1, aliveThreads()));
         for (int i = 0; i < plan.steps().size() && machineRuns.size() < cap; i++) {
             final CraftPlanner.Step step = plan.steps().get(i);
-            if (!step.isMachine() || launched[i] || runsDone[i] >= step.runs() || !machineInputsReady(step)) {
+            if (!step.isMachine() || runsLaunched[i] >= step.runs() || runsDone[i] >= step.runs()
+                    || !machineInputsReady(step)) {
                 continue;
             }
-            final NetworkProcessingOperation op =
-                    mainframe.submitNetworkProcessing(step.machine(), step.produced(), requesterLabel, poolIo());
-            if (op == null) {
-                continue;
+            final long runs = step.runs() - runsLaunched[i];
+            final int machines = (int) Math.max(1L, Math.min(Math.min(runs, cap - machineRuns.size()),
+                    CraftingDispatch.machinesFor(level, mainframe.craftingComputerPositions(), step.machine())));
+            for (int share = 0; share < machines; share++) {
+                final long shareRuns = runs / machines + (share < runs % machines ? 1 : 0);
+                final NetworkProcessingOperation op = mainframe.submitNetworkProcessing(step.machine(),
+                        step.demandFor(shareRuns), requesterLabel, poolIo(), step.target());
+                if (op == null) {
+                    break;
+                }
+                op.setPriority(priority); // a stage of this craft reports the craft's level
+                final int index = i;
+                op.awaits(() -> earlierStepAtWork(index) || otherShareAtWork(index, op));
+                machineRuns.add(new MachineRun(i, shareRuns, op));
+                runsLaunched[i] += shareRuns;
+                if (stepStarted[i] < 0) {
+                    stepStarted[i] = level.getGameTime();
+                }
             }
-            op.setPriority(priority); // a stage of this craft reports the craft's level
-            machineRuns.add(new MachineRun(i, op));
-            launched[i] = true;
-            stepStarted[i] = level.getGameTime();
         }
         return !machineRuns.isEmpty();
+    }
+
+    /*
+     * Whether a machine step this craft runs before step {@code index} is still at work, so what that step waits for
+     * may still be coming. The plan lists every step after the steps that make its inputs; the first step at work
+     * waits on none before it, so it times out as any machine that stands still, and a chain of waiting steps ends.
+     */
+    private boolean earlierStepAtWork(final int index) {
+        if (done) {
+            return false;
+        }
+        for (final MachineRun run : machineRuns) {
+            if (run.step < index && !run.op.isDone()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /*
+     * Whether another share of step {@code index}, on another machine, is at work: the shares draw on the same pool,
+     * the first fed in a tick taking what it is owed, so a share left with nothing meanwhile waits its turn. It is at
+     * work by what its machine does, so two shares each waiting on the other are not, and time out.
+     */
+    private boolean otherShareAtWork(final int index, final NetworkProcessingOperation share) {
+        if (done) {
+            return false;
+        }
+        for (final MachineRun run : machineRuns) {
+            if (run.step == index && run.op != share && run.op.atWork()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -573,6 +728,25 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             }
         }
         return true;
+    }
+
+    /*
+     * Where what it brings in from federated networks comes: its pool, which its steps draw on first and which goes
+     * back to its network's storage when it ends; once it has ended, that storage itself.
+     */
+    private IDataSink intoPool() {
+        return (key, amount, simulate) -> {
+            if (amount <= 0L) {
+                return 0L;
+            }
+            if (done) {
+                return simulate ? amount : NetworkStorage.of(level, network).insert(key, amount);
+            }
+            if (!simulate) {
+                pool.merge(key, amount, Long::sum);
+            }
+            return amount;
+        };
     }
 
     /**
@@ -612,6 +786,21 @@ public final class NetworkCraftOperation implements IPersistentOperation {
                         moved += e.getValue();
                     }
                 }
+                /*
+                 * A lot fed again for a thing its machine gives by chance, which fell short: what the plan did not
+                 * set aside for it is reserved now, of what no other job holds, and taken at once.
+                 */
+                if (moved < amount) {
+                    final Allocation more = index.lock(operationId, key, amount - moved);
+                    if (more.allocated() > 0) {
+                        final Map<NodeUuid, Long> byServer = NetworkStorage.of(level, network)
+                                .selectBreakdown(key, more.allocated(), into, more.perServer().keySet());
+                        for (final Map.Entry<NodeUuid, Long> e : byServer.entrySet()) {
+                            index.release(operationId, key, e.getKey(), e.getValue());
+                            moved += e.getValue();
+                        }
+                    }
+                }
                 return moved;
             }
 
@@ -645,6 +834,72 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         return false;
     }
 
+    /**
+     * One tick of bench work at the summed rate of the live computers (never above the Mainframe's grant), and whether
+     * it went forward. Denser recipes take longer; faster computers contribute proportionally more of each tick's
+     * work. What is left over is kept, up to the dearest run's cost, and saving up towards a run is progress.
+     */
+    private boolean benchWork(final double throughputBudget) {
+        boolean progressed = false;
+        final double rate = Math.min(throughputBudget, aliveRate());
+        final long dearest = dearestBenchRun();
+        this.benchCredit = Math.min(this.benchCredit + rate, Math.max(rate, dearest));
+        final long granted = (long) this.benchCredit;
+        if (rate > 0.0 && granted < dearest) {
+            progressed = true;
+        }
+        long budget = granted;
+        final NetworkStorage storage = NetworkStorage.of(level, network);
+        for (int i = 0; i < plan.steps().size() && budget > 0; i++) {
+            final CraftPlanner.Step step = plan.steps().get(i);
+            if (step.isMachine() || runsDone[i] >= step.runs()) {
+                continue;
+            }
+            final long unitsPerRun = step.unitsPerRun();
+            final long runsAffordable = Math.max(budget >= unitsPerRun ? budget / unitsPerRun : 0, 0);
+            if (runsAffordable <= 0) {
+                continue;
+            }
+            final long runsNow = Math.min(step.runs() - runsDone[i], runsAffordable);
+            /*
+             * A bench step consumes its machine-made intermediates straight from the pool (a machine step
+             * delivered them there) plus its locked raw stock; its result goes back into the pool.
+             */
+            final long executable = consumeIngredients(storage, step.pattern(), runsNow);
+            if (executable <= 0) {
+                continue; // ingredients not deliverable yet (an upstream step must fill the pool first)
+            }
+            pool.merge(StorageKey.of(step.pattern().result()),
+                    executable * step.pattern().result().getCount(), Long::sum);
+            if (stepStarted[i] < 0) {
+                stepStarted[i] = level.getGameTime();
+            }
+            runsDone[i] += executable;
+            if (runsDone[i] >= step.runs()) {
+                stepFinished[i] = level.getGameTime();
+            }
+            budget -= executable * unitsPerRun;
+            progressed = true;
+        }
+        this.benchCredit -= granted - budget;
+        // The computers at the bench work at it all they can, which heats them and draws their power.
+        if (progressed && rate > 0.0) {
+            for (final CraftingComputerBlockEntity executor : executors) {
+                executor.reportLoad(1.0);
+            }
+        }
+        return progressed;
+    }
+
+    /* Claims the computer again, let go of while the machine steps work, for bench work beside them; whether it did. */
+    private boolean reclaimExecutors() {
+        if (!tryClaimExecutors()) {
+            return false;
+        }
+        executorsParked = false;
+        return true;
+    }
+
     /** Lets go of the exclusively claimed computer, or the cluster's craft slot, while the machine steps work. */
     private void parkExecutors() {
         if (executorsParked) {
@@ -663,14 +918,74 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         executorsParked = true;
     }
 
+    /* Whether a craft it had made of what was gone from stock is still at it. */
+    private boolean stillMakingUp() {
+        for (final INetworkOperation making : makingUp) {
+            if (!PendingCraftOperation.following(making).isDone()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /*
+     * Short of a raw thing it planned to take from stock that its network no longer holds at all, other orders planned
+     * at the same time having used it, it has the network make what it lacks, straight into its pool, once for each
+     * thing. What nothing here makes, a tool a machine has on loan, and what another Operation only holds reserved it
+     * waits for, as ever: they come back, or come from a federated network. Answers whether it now waits on what is
+     * being made. Before, every order planned at once on the same stock waited on what was gone, none could start,
+     * and all of them timed out together.
+     */
+    private boolean makeUpWhatIsGone() {
+        if (mainframe == null) {
+            return false;
+        }
+        boolean making = false;
+        for (final Map.Entry<StorageKey, Long> entry : plan.rawConsumption().entrySet()) {
+            final StorageKey key = entry.getKey();
+            final long lacking = entry.getValue() - pool.getOrDefault(key, 0L) - index.grossAvailable(key, null);
+            if (lacking <= 0L || lentToMachines(key) || !madeUp.add(key)) {
+                continue;
+            }
+            final INetworkOperation craft = mainframe.networkOperations().craft(CraftRequest.of(key, lacking, true,
+                    requesterLabel, null));
+            if (craft != null) {
+                craft.deliverResultTo(intoPool());
+                makingUp.add(craft);
+                making = true;
+            }
+        }
+        return making;
+    }
+
+    /* Whether {@code key} is a tool one of its machine steps lends its machine, which comes back when the step ends. */
+    private boolean lentToMachines(final StorageKey key) {
+        for (final CraftPlanner.Step step : plan.steps()) {
+            if (step.machine() == null) {
+                continue;
+            }
+            for (final ProcessingPattern.ProcessingInput in : step.machine().inputs()) {
+                if (in.kept() && in.key().equals(key)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private boolean tryLockIngredients() {
         lockedServers.clear();
         boolean covered = true;
         for (final Map.Entry<StorageKey, Long> entry : plan.rawConsumption().entrySet()) {
+            // What came in from a federated network is in its pool already, its own: only the rest is reserved.
+            final long need = entry.getValue() - pool.getOrDefault(entry.getKey(), 0L);
+            if (need <= 0L) {
+                continue;
+            }
             final Set<NodeUuid> servers = new HashSet<>();
-            final long held = lockRouted(entry.getKey(), entry.getValue(), servers);
+            final long held = lockRouted(entry.getKey(), need, servers);
             lockedServers.put(entry.getKey(), servers);
-            if (held < entry.getValue()) {
+            if (held < need) {
                 covered = false;
                 break;
             }
@@ -958,6 +1273,17 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
         done = true;
         waiting = false;
+        // Over for any reason, what was still coming from a federated network is stopped and goes back.
+        if (supply != null) {
+            supply.cancel();
+        }
+        // So is what it had made of what was gone from stock; what is made of it already goes to storage.
+        for (final INetworkOperation making : makingUp) {
+            final INetworkOperation now = PendingCraftOperation.following(making);
+            if (!now.isDone() && (mainframe == null || !mainframe.cancelOperation(now.operationId()))) {
+                now.cancel();
+            }
+        }
         index.unlock(operationId);
         if (orchestrator != null) {
             orchestrator.releaseCraftSlot(operationId);
@@ -978,7 +1304,11 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         deliveredResult = Math.min(pool.getOrDefault(resultKey, 0L), requested);
         if (deliveredResult > 0) {
             pool.merge(resultKey, -deliveredResult, Long::sum);
-            writeBack(resultKey, deliveredResult);
+            // Made for another network's order, it goes to that order; what it cannot take is stored here.
+            final long handed = resultTo == null ? 0L : resultTo.insert(resultKey, deliveredResult, false);
+            if (deliveredResult > handed) {
+                writeBack(resultKey, deliveredResult - handed);
+            }
         }
         for (final Map.Entry<StorageKey, Long> leftover : new LinkedHashMap<>(pool).entrySet()) {
             if (leftover.getValue() > 0) {
@@ -987,13 +1317,29 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
         pool.clear();
 
+        // With the network's storage gone, nothing held what it waited for: it failed, and says that.
+        noteStorage(false);
+        final boolean noStorage = storageGone();
         status = deliveredResult >= requested ? OperationRecord.STATUS_COMPLETED
                 : cancelled ? OperationRecord.STATUS_DISCARDED
-                : timedOut ? OperationRecord.STATUS_RESOURCE_LOCKED
+                : timedOut && !noStorage ? OperationRecord.STATUS_RESOURCE_LOCKED
                 : deliveredResult > 0 ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED;
-        if (timedOut) {
+        if (supplyFailure != null) {
+            // What it needed from a federated network did not come, and says why.
+            cause = supplyFailure;
+        } else if (noStorage && status != OperationRecord.STATUS_COMPLETED && !cancelled) {
+            cause = OperationFailure.of(NO_STORAGE, resultKey.displayName().getString());
+        } else if (timedOut) {
             // Waited as long as it was allowed to for ingredients another Operation was holding.
             cause = OperationFailure.of(NetworkSelectOperation.HELD_BY_ANOTHER, resultKey.displayName().getString());
+        } else if ((status == OperationRecord.STATUS_PARTIAL || status == OperationRecord.STATUS_FAILED)
+                && shortStep >= 0) {
+            // A machine step fell short: the craft names it, its machine and why, as its window shows them.
+            final String number = String.valueOf(shortStep + 1);
+            final String of = String.valueOf(plan.steps().size());
+            final String recipe = plan.steps().get(shortStep).name();
+            cause = shortMachine.isEmpty() ? OperationFailure.of(STEP_UNHELD, number, of, recipe)
+                    : OperationFailure.of(STEP_STOPPED, shortMachine, number, of, recipe);
         } else if (status == OperationRecord.STATUS_PARTIAL || status == OperationRecord.STATUS_FAILED) {
             cause = OperationFailure.of(NOT_ENOUGH_INGREDIENTS, resultKey.displayName().getString());
         }
@@ -1004,6 +1350,49 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         for (final Consumer<NetworkCraftOperation> observer : List.copyOf(observers)) {
             observer.accept(this);
         }
+    }
+
+    /* Whether any other craft work of its network is moving now, which may yet free what it waits for. */
+    private boolean othersAtWork() {
+        final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
+        return mainframe != null && mainframe.craftingAtWork(this);
+    }
+
+    /* Whether the network has no storage online at all: no server, computer or external store the index reads. */
+    private boolean storageGone() {
+        return index.indexedServerCount() == 0;
+    }
+
+    /* Says while it waits that the network has no storage to take its ingredients from, or stops saying it. */
+    private void noteStorage(final boolean gone) {
+        if (gone) {
+            cause = OperationFailure.of(NO_STORAGE, resultKey.displayName().getString());
+        } else if (cause.key().equals(NO_STORAGE.key())) {
+            cause = OperationFailure.NONE;
+        }
+    }
+
+    @Override
+    public boolean pause(final boolean pause) {
+        if (done) {
+            return false;
+        }
+        this.paused = pause;
+        // Its machine steps are its own stages: they stop being fed with it, and go on with it.
+        for (final MachineRun run : machineRuns) {
+            run.op.pause(pause);
+        }
+        return true;
+    }
+
+    @Override
+    public boolean paused() {
+        return paused && !done;
+    }
+
+    /** Whether it is at work: past its wait for its ingredients and a computer, neither paused nor done. */
+    public boolean atWork() {
+        return !done && !waiting && !paused;
     }
 
     @Override
@@ -1097,6 +1486,26 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         finish();
     }
 
+    /**
+     * The machine running it went dark suddenly: its pool, the ingredients it took and what it made of them, is lost
+     * with it. Its machine steps are Operations of their own and lose what they carry themselves.
+     */
+    @Override
+    public Map<StorageKey, Long> lose() {
+        if (done) {
+            return Map.of();
+        }
+        final Map<StorageKey, Long> carried = new LinkedHashMap<>();
+        pool.forEach((key, amount) -> {
+            if (amount > 0L) {
+                carried.put(key, amount);
+            }
+        });
+        pool.clear();
+        finish();
+        return carried;
+    }
+
     @Override
     public UUID operationId() {
         return operationId;
@@ -1181,6 +1590,11 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     }
 
     @Override
+    public String askedBy() {
+        return requesterLabel;
+    }
+
+    @Override
     public OperationRecord toRecord() {
         /*
          * Keep the sub-operations (each plan step) in the settled record too, so the operations log shows what a
@@ -1193,7 +1607,8 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     public OperationRecord liveRecord() {
         final byte liveStatus = done ? status
                 : waiting ? OperationRecord.STATUS_WAITING : OperationRecord.STATUS_PROCESSING;
-        return buildRecord(liveStatus, true);
+        return buildRecord(liveStatus, true).withHold(paused() ? OperationRecord.HOLD_PAUSED
+                : OperationRecord.HOLD_NONE);
     }
 
     private OperationRecord buildRecord(final byte recordStatus, final boolean includeSubs) {
@@ -1204,7 +1619,21 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         }
         final List<OperationRecord.SubRow> subs = includeSubs ? subRows() : List.of();
         return new OperationRecord(operationId, OperationRecord.TYPE_CRAFT, resultKey, requested, produced,
-                recordStatus, priority, List.copyOf(moves), subs).withCause(cause);
+                recordStatus, priority, List.copyOf(moves), subs).withCause(done ? cause : liveCause());
+    }
+
+    /* Why it is held up while it runs: its own reason, else that of a machine step of it that is waiting on one. */
+    private OperationFailure liveCause() {
+        if (!cause.key().isEmpty()) {
+            return cause;
+        }
+        for (final MachineRun run : machineRuns) {
+            final OperationFailure step = run.op.toRecord().cause();
+            if (!step.key().isEmpty()) {
+                return step;
+            }
+        }
+        return cause;
     }
 
     @Override
@@ -1219,6 +1648,25 @@ public final class NetworkCraftOperation implements IPersistentOperation {
         for (final MachineRun run : machineRuns) {
             run.op.setPriority(priority);
         }
+    }
+
+    /**
+     * Has it wait for its ingredients while {@code imports} come in from federated networks, through the network
+     * {@code home}'s Mainframe runs, what this network lacks: straight into its own pool, where no other Operation can
+     * take them, as other orders took them from its network's storage. It shows them as its first rows, reserves the
+     * rest of what it needs once all of them are here, and fails when some of them cannot come.
+     */
+    public void supplyFrom(final MainframeBlockEntity home, final List<FederatedSupply.Import> imports) {
+        this.supply = new FederatedSupply.Run(home, imports, intoPool());
+    }
+
+    @Override
+    public boolean deliverResultTo(final IDataSink to) {
+        if (done) {
+            return false;
+        }
+        this.resultTo = to;
+        return true;
     }
 
     /** Whether one of its machine steps made something: then the craft passed through a machine. */
@@ -1236,25 +1684,36 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             return 0;
         }
         final int last = plan.steps().size() - 1;
-        return runsDone[last] * plan.steps().get(last).perRun();
+        return plan.steps().get(last).madeBy(runsDone[last]);
     }
 
     private List<OperationRecord.SubRow> subRows() {
         final List<OperationRecord.SubRow> subs = new ArrayList<>(Math.min(plan.steps().size(),
                 OperationRecord.MAX_SUBS));
+        // What it brings in from federated networks first: it is what the steps after it wait for.
+        if (supply != null) {
+            for (final OperationRecord.SubRow row : supply.rows()) {
+                if (subs.size() < OperationRecord.MAX_SUBS) {
+                    subs.add(row);
+                }
+            }
+        }
         for (int i = 0; i < plan.steps().size() && subs.size() < OperationRecord.MAX_SUBS; i++) {
             final CraftPlanner.Step step = plan.steps().get(i);
             /*
              * A step is streaming when it is actually being worked now: a machine step with a running operation,
              * or a bench step that has started and is not currently yielding to the machine steps.
              */
+            // A step that settled short failed; one not reached yet waits its turn.
+            // A step running when its order was paused is paused with it.
             final byte state = runsDone[i] >= step.runs() ? OperationRecord.SubRow.SUB_COMPLETED
+                    : i == shortStep ? OperationRecord.SubRow.SUB_FAILED
                     : isRunningStep(i) || (!step.isMachine() && !waiting && machineRuns.isEmpty() && runsDone[i] > 0)
-                        ? OperationRecord.SubRow.SUB_STREAMING
-                    : OperationRecord.SubRow.SUB_READING;
-            subs.add(new OperationRecord.SubRow(
-                    step.resultName() + " x" + step.produced(),
-                    step.runs(), runsDone[i], state));
+                        ? paused() ? OperationRecord.SubRow.SUB_PAUSED : OperationRecord.SubRow.SUB_STREAMING
+                    : OperationRecord.SubRow.SUB_PENDING;
+            // Each step by its recipe's name, which tells apart two steps that make the same item.
+            subs.add(new OperationRecord.SubRow(step.name(), step.runs(), runsDone[i], state,
+                    OperationRecord.TYPE_CRAFT));
         }
         return subs;
     }

@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.operation.payload.files;
 
-import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelDef;
@@ -15,7 +14,6 @@ import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.StorageProjection;
-import dev.jstech.computers.item.DiskItem;
 import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.IMediaDrive;
@@ -79,6 +77,10 @@ public final class FileAccess {
     public static ItemStack mediaStackFor(final ServerLevel level,
             final IOsHost computer,
             final String mediaPath) {
+        // A volume on one of the computer's own disks is reached as a removable one is, by its key.
+        if (InternalVolumes.names(mediaPath)) {
+            return InternalVolumes.stack(level, computer, mediaPath);
+        }
         final IMediaDrive drive = driveOf(level, computer, mediaPath);
         return drive == null ? ItemStack.EMPTY : drive.medium();
     }
@@ -105,6 +107,10 @@ public final class FileAccess {
     public static void commitMedia(final ServerLevel level,
             final IOsHost computer,
             final String mediaPath) {
+        if (InternalVolumes.names(mediaPath)) {
+            InternalVolumes.commit(level, computer, mediaPath);
+            return;
+        }
         final IMediaDrive drive = driveOf(level, computer, mediaPath);
         if (drive != null) {
             drive.commit();
@@ -116,24 +122,12 @@ public final class FileAccess {
      * own disks count it.
      */
     static long mediaFreeWeight(final ItemStack media) {
-        if (media.getItem() instanceof DiskItem) {
-            return DriveTable.freeWeightOf(media);
-        }
-        final long cap = media.getItem()
-                instanceof FormattedMediaItem fm
-                ? fm.format().capacityItems() : 64L;
-        final long capWeight = cap * StorageKey.MB_EQ_PER_ITEM;
-        final long fsUsed = DiskFilesystem.filesWeight(media);
         /*
-         * A DATA medium can also hold a stored item/fluid snapshot (MEDIA_DATA); both consume the medium's
-         * capacity, so deduct both, mirroring IOsHost.systemDiskFreeWeight (stored items +
-         * FILESYSTEM). Ignoring MEDIA_DATA let the player write files past the medium's real capacity.
+         * A DATA medium can also hold a stored item/fluid snapshot (MEDIA_DATA); both consume the medium's capacity,
+         * and FormattedMediaItem.freeWeight deducts both. Ignoring MEDIA_DATA let the player write files past the
+         * medium's real capacity.
          */
-        final long dataUsed = media.getOrDefault(
-                        ComputingComponents.MEDIA_DATA.get(),
-                        ServerStorageContents.EMPTY)
-                .usedWeight();
-        return Math.max(0L, capWeight - fsUsed - dataUsed);
+        return DriveVolumes.isDisk(media) ? DriveTable.freeWeightOf(media) : FormattedMediaItem.freeWeight(media);
     }
 
     /** Resolves the filesystem kind of the computer's installed OS, or NONE when absent. */
@@ -143,8 +137,7 @@ public final class FileAccess {
         if (os == null) {
             return FilesystemKind.NONE;
         }
-        final KernelDef kernel =
-                OsRegistry.getKernel(os.kernelId());
+        final KernelDef kernel = OsRegistry.kernelOf(os);
         return kernel != null ? kernel.filesystem()
                 : FilesystemKind.NONE;
     }

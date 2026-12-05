@@ -8,17 +8,28 @@
 package dev.jstech.computers.machine;
 
 import com.mojang.logging.LogUtils;
+import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.IsaFit;
+import dev.jstech.computers.os.EraMemory;
+import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.player.SystemRun;
+import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliTexts;
+import dev.jstech.computers.sigma.SigmaVersions;
 import dev.jstech.computers.vm.program.IProgramParent;
+import dev.jstech.computers.vm.program.InputSent;
 import dev.jstech.computers.vm.program.ProgramEntry;
 import dev.jstech.computers.vm.program.ProgramImage;
 import dev.jstech.computers.vm.program.ProgramPriority;
 import dev.jstech.computers.vm.program.ProgramTable;
+import dev.jstech.computers.vm.program.SettledOperation;
 import dev.jstech.computers.vm.program.Values;
-import dev.jstech.core.JsCore;
-import dev.jstech.core.language.ExecutionBalance;
-import dev.jstech.core.language.ILanguageProcess;
-import dev.jstech.core.language.IProgrammingLanguage;
+import dev.jstech.computers.api.language.ExecutionBalance;
+import dev.jstech.computers.api.language.ILanguageProcess;
+import dev.jstech.computers.api.language.IProgrammingLanguage;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.text.LongText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -72,6 +83,13 @@ public final class MachinePrograms {
     private static final TextKey STARTED_AS = TextKey.of("jsc.service.programs.started_as", "%s started as %s");
     private static final TextKey NOT_BROUGHT_BACK = TextKey.of("jsc.service.programs.not_brought_back",
             "the programs that were running could not be brought back from the save");
+    private static final TextKey A_SYSTEM = TextKey.of("jsc.service.programs.a_system",
+            "%s is an operating system: install it, and the machine boots it");
+    private static final TextKey NOT_A_SYSTEM = TextKey.of("jsc.service.programs.not_a_system",
+            "%s holds no operating system this machine runs");
+
+    /** The process an operating system a player wrote runs as: the machine's process 1. */
+    public static final int SYSTEM_PID = 1;
 
     /** The most a program may ask for, because a script is not what a machine's memory is for. */
     public static final int MAX_HEAP_MB = 64;
@@ -122,6 +140,12 @@ public final class MachinePrograms {
     private final ObjIntConsumer<IProgramParent.Remote> remoteEnded;
     /** What the machine has to tell its terminal the next time it is used, such as programs a save left out. */
     private final List<String> notices = new ArrayList<>();
+    /**
+     * The prompt of the shell that started the program in front, in the folder it stood in, which is the one that comes
+     * back when the program returns; null when no shell said, and then the machine's own prompt comes back.
+     */
+    @Nullable
+    private CliLine heldPrompt;
 
     /** Programs with no machine around them, where nothing on another machine can be told anything. */
     public MachinePrograms() {
@@ -222,10 +246,26 @@ public final class MachinePrograms {
                 || (state == ILanguageProcess.State.FINISHED && process.isService());
     }
 
-    /** How a program's state reads to a person: a program stopped on a read is waiting for input. */
+    /**
+     * How a program's state reads to a person: a program stopped on a read is waiting for input, and a script between
+     * its turns is parked, since it is asked again next tick and is not over.
+     */
     public static String stateOf(final ILanguageProcess process) {
-        return process.waitingForInput() ? "input"
-                : process.state().name().toLowerCase(Locale.ROOT);
+        if (process.waitingForInput()) {
+            return "input";
+        }
+        final boolean betweenTurns = process.state() == ILanguageProcess.State.FINISHED && process.isService();
+        return (betweenTurns ? ILanguageProcess.State.PARKED : process.state()).name().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * What a running program holds of its machine's memory besides its heap: its code, its stack and the kernel's books
+     * on it, as a real process holds, by the machine's era; nothing on the earliest machines, whose systems ran a
+     * program in what memory there was. A program started over and over (a fork bomb) fills the memory with it, which a
+     * Frames machine goes down for and a Unix kernel ends processes for.
+     */
+    public static int processMb(@Nullable final Era era) {
+        return era != null && era.isAtLeast(HardwareEra.TRANSITION) ? EraMemory.scaled(1, era) : 0;
     }
 
     /**
@@ -233,14 +273,20 @@ public final class MachinePrograms {
      * of a language that only compiles, which the machine compiles on the way in.
      */
     public static boolean runs(final String extension) {
-        return MachineListing.claims(extension) || JsCore.languages().runnerOf(extension) != null
+        return MachineListing.claims(extension) || JsComputersApi.languages().runnerOf(extension) != null
                 || compilerOnly(extension) != null;
     }
 
     /** The language that only compiles and is written in files with that extension, or null. */
     @Nullable
+    /* The instruction set of the machine's processor, or nothing for a host that is not a computer with one. */
+    private static String isaOf(final BlockEntity machine) {
+        final ComputerBuild build = machine instanceof IOsHost host ? host.currentBuild() : null;
+        return build == null || build.isa() == null ? "" : build.isa().id();
+    }
+
     private static IProgrammingLanguage compilerOnly(final String extension) {
-        final IProgrammingLanguage language = JsCore.languages().sourceOf(extension);
+        final IProgrammingLanguage language = JsComputersApi.languages().sourceOf(extension);
         return language != null && language.binaryExtensions().isEmpty() ? language : null;
     }
 
@@ -263,6 +309,18 @@ public final class MachinePrograms {
     /** Lets the terminal go, clearing the program away if it had already finished. */
     public void release() {
         this.focus.release();
+        this.heldPrompt = null;
+    }
+
+    /** The shell that started the program in front gives the prompt that comes back when it returns. */
+    public void holdPrompt(final CliLine prompt) {
+        this.heldPrompt = prompt;
+    }
+
+    /** That prompt, or null when no shell gave one. */
+    @Nullable
+    public CliLine heldPrompt() {
+        return this.heldPrompt;
     }
 
     /** What the held program has printed since this was last asked, and never the same line twice. */
@@ -295,8 +353,10 @@ public final class MachinePrograms {
                          final ProgramPriority priority) {
         final int dot = name.lastIndexOf('.');
         final String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
-        final boolean listing = MachineListing.claims(extension);
-        final IProgrammingLanguage runner = listing ? null : JsCore.languages().runnerOf(extension);
+        // A built program (an .exe, an .app, or a Unix's bare name) is the listing under the name its system runs.
+        final boolean listing = MachineListing.claims(extension)
+                || MachineListing.mayBeBuilt(extension) && MachineListing.isListing(binary);
+        final IProgrammingLanguage runner = listing ? null : JsComputersApi.languages().runnerOf(extension);
         final IProgrammingLanguage compiler = listing || runner != null ? null : compilerOnly(extension);
         if (!listing && runner == null && compiler == null) {
             return Started.failed(NOTHING_RUNS.with(name, extension));
@@ -312,7 +372,13 @@ public final class MachinePrograms {
         if (writtenIn != null) {
             final List<IProgrammingLanguage.SourceText> sources = new ArrayList<>();
             sources.add(new IProgrammingLanguage.SourceText(name, binary));
-            final IProgrammingLanguage.CompileResult built = writtenIn.compile(sources);
+            // Built for the machine's own processor, so source written for it runs on a PowerPC or a 68k as well.
+            final String isa = isaOf(machine);
+            // The machine's era is a symbol the source's directives can ask about, as its processor is.
+            final Era era = machine instanceof IOsHost host ? host.installedEra() : null;
+            final IProgrammingLanguage.CompileResult built = writtenIn.compile(sources,
+                    new IProgrammingLanguage.CompileOptions(isa, IProgrammingLanguage.CompileOptions.NEWEST,
+                            era == null ? List.of() : List.of(SigmaVersions.symbolOf(era.id()))));
             if (!built.ok()) {
                 final List<IProgrammingLanguage.Complaint> complaints = built.complaints();
                 if (complaints.isEmpty()) {
@@ -328,6 +394,9 @@ public final class MachinePrograms {
         final long heapBytes = (long) room * 1024 * 1024;
         final List<String> given = args == null ? List.of() : args;
         final IMachineRuntime process;
+        if (runner == null && MachineListing.holdsSystem(runnable)) {
+            return Started.failed(A_SYSTEM.with(name));
+        }
         if (runner == null) {
             process = MachineListing.start(runnable, heapBytes, machine, given);
             if (process == null) {
@@ -352,6 +421,73 @@ public final class MachinePrograms {
     }
 
     /**
+     * Boots an operating system a player wrote from its listing (computers/docs/design/player-systems.md): it runs as
+     * the machine's process 1, holding up to {@code heapMb} of memory, and is told the machine is coming up. One that
+     * was running is stopped first.
+     */
+    public Started boot(final String name, final String listing, final int heapMb, final BlockEntity machine) {
+        final int room = Math.max(1, heapMb);
+        final SigmaProgram system = MachineListing.boot(listing, (long) room * 1024 * 1024, machine);
+        if (system == null) {
+            return Started.failed(NOT_A_SYSTEM.with(name));
+        }
+        this.stop(SYSTEM_PID);
+        system.identify(SYSTEM_PID);
+        final long now = machine.getLevel() == null ? ProgramEntry.STARTED_UNKNOWN : machine.getLevel().getGameTime();
+        this.table.add(new ProgramEntry<>(SYSTEM_PID, name, listing, room, system, IProgramParent.NONE, List.of(),
+                ProgramPriority.MEDIUM, now));
+        return new Started(SYSTEM_PID, STARTED_AS.with(name, SYSTEM_PID));
+    }
+
+    /** Gives the program of that number another priority; false when there is none of that number here. */
+    public boolean setPriority(final int id, final ProgramPriority priority) {
+        final ProgramEntry<IMachineRuntime> one = this.table.byId(id);
+        if (one == null) {
+            return false;
+        }
+        this.table.add(new ProgramEntry<>(one.id(), one.file(), one.binary(), one.heapMb(), one.process(),
+                one.parent(), one.args(), priority, one.startedAt()));
+        return true;
+    }
+
+    /** The operating system a player wrote running here as process 1, or null when none is. */
+    @Nullable
+    SigmaProgram system() {
+        final ProgramEntry<IMachineRuntime> one = this.byId(SYSTEM_PID);
+        return one != null && one.process() instanceof SigmaProgram system ? system : null;
+    }
+
+    /** Hands the system a player wrote what came from the monitor; false when none runs or it was not taken. */
+    public boolean deliverSystemInput(final InputSent sent) {
+        final SigmaProgram system = this.system();
+        return system != null && system.deliverInput(sent);
+    }
+
+    /**
+     * Hands a key from the monitor to a kernel the player wrote: its codes, down and up, put at its keyboard's port
+     * one after another, each followed by the kernel's {@code OnKey}. False when the system is no such kernel, so the
+     * key goes the way a system written with ISystem takes it.
+     */
+    public boolean deliverKernelKey(final SystemRun run, final InputSent sent) {
+        final SigmaProgram system = this.system();
+        if (system == null || !system.answers(KernelHooks.ON_KEY, 0)) {
+            return false;
+        }
+        for (final int code : KernelHooks.codesOf(sent)) {
+            if (run.pushKey(code)) {
+                system.deliverKey();
+            }
+        }
+        return true;
+    }
+
+    /** Whether the system running here is a kernel the player wrote in the new Σ. */
+    public boolean runsKernel() {
+        final SigmaProgram system = this.system();
+        return system != null && system.answers(KernelHooks.ON_SLICE, 1);
+    }
+
+    /**
      * Hands every program listening what a ComputerCraft computer said through a Gateway; how many heard
      * it. A machine where nobody is listening simply drops it, which is what a message nobody wants is.
      */
@@ -364,6 +500,38 @@ public final class MachinePrograms {
             }
         }
         return heard;
+    }
+
+    /** Whether any program here waits on the network: an Operation settling, or its event log. */
+    public boolean listensToNetwork() {
+        for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+            if (one.process().listensToNetwork()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Tells every program here that waits on it that an Operation of the network settled. */
+    public void deliverSettled(final SettledOperation operation) {
+        // Hearing it only queues a call, so the table cannot change under this walk.
+        for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+            one.process().deliverSettled(operation);
+        }
+    }
+
+    /** Tells every program here that waits on it that an entry was written to the network's event log. */
+    public void deliverNetworkEvent(final String level, final String machine, final String text, final long tick) {
+        for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+            one.process().deliverNetworkEvent(level, machine, text, tick);
+        }
+    }
+
+    /** Hands every program of the machine that hears {@code channel} the value sent on it. */
+    public void deliverChannel(final String channel, final String from, final String value, final long tick) {
+        for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+            one.process().deliverChannel(channel, from, value, tick);
+        }
     }
 
     /** The windows a program has open on the machine's desktop; empty for one that has none. */
@@ -437,11 +605,21 @@ public final class MachinePrograms {
      * stopped once that budget is spent is stopped without one.
      */
     public boolean stop(final int id) {
+        return this.stop(id, true);
+    }
+
+    /**
+     * Stops a program, with its farewell or at once: what kill -9 does gives none, as SIGKILL gives none, so neither
+     * its finally blocks nor its goodbye run.
+     */
+    public boolean stop(final int id, final boolean farewell) {
         final ProgramEntry<IMachineRuntime> one = this.byId(id);
         if (one == null) {
             return false;
         }
-        this.ticker.farewell(one.process());
+        if (farewell) {
+            this.ticker.farewell(one.process());
+        }
         this.ended(id);
         this.table.remove(id);
         this.focus.forget(id);
@@ -460,6 +638,16 @@ public final class MachinePrograms {
             }
             this.table.remove(one.id());
             this.focus.forget(one.id());
+        }
+    }
+
+    /**
+     * Paces each program by the part of it in swap (computers/docs/design/hardware.md): {@code percents} gives the
+     * share of its speed each runs at by its number, and one not named runs at its own.
+     */
+    public void slowBySwap(final Map<Integer, Integer> percents) {
+        for (final ProgramEntry<IMachineRuntime> entry : this.table.all()) {
+            entry.process().slowedTo(percents.getOrDefault(entry.id(), IsaFit.FULL_SPEED));
         }
     }
 
@@ -499,7 +687,17 @@ public final class MachinePrograms {
      */
     public void tick(final int credits, final long deadline, final ToLongFunction<String> stock,
                      final Predicate<IProgramParent.Remote> waiting) {
-        this.ticker.tick(credits, deadline, stock, waiting);
+        this.tick(credits, deadline, stock, waiting, SchedulePolicy.MOD);
+    }
+
+    /**
+     * The same, with the credits handed out as {@code policy} says: as the mod's systems do, or as the kernel of a
+     * player's system says (computers/docs/design/player-systems.md). Returns the instructions the tick spent, of
+     * {@code credits}: how hard the machine worked.
+     */
+    public int tick(final int credits, final long deadline, final ToLongFunction<String> stock,
+                    final Predicate<IProgramParent.Remote> waiting, final SchedulePolicy policy) {
+        return this.ticker.tick(credits, deadline, stock, waiting, policy);
     }
 
     // across a reload
@@ -543,6 +741,10 @@ public final class MachinePrograms {
         final ListTag written = new ListTag();
         final Map<String, String> listings = new LinkedHashMap<>();
         for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+            // A program a debugger holds is the debugger's, and is gone with it when the world is put away.
+            if (one.process().debugged()) {
+                continue;
+            }
             final CompoundTag each = new CompoundTag();
             each.putInt(ID, one.id());
             each.putString(NAME, one.file());
@@ -679,7 +881,7 @@ public final class MachinePrograms {
                                                  final int heapMb, final BlockEntity machine) {
         final String named = envelope.getString(LANGUAGE);
         final ResourceLocation id = ResourceLocation.tryParse(named);
-        final IProgrammingLanguage language = id == null ? null : JsCore.languages().get(id);
+        final IProgrammingLanguage language = id == null ? null : JsComputersApi.languages().get(id);
         if (language == null) {
             LOGGER.warn("The program '{}' on the machine at {} was left out: no language called {} is installed", name,
                     where(machine), named);

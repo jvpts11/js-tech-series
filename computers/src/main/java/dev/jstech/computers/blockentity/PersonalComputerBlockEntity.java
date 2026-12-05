@@ -9,20 +9,34 @@ package dev.jstech.computers.blockentity;
 
 import com.mojang.serialization.Codec;
 import dev.jstech.computers.ComputingModule;
-import dev.jstech.computers.block.PersonalComputerBlock;
+import dev.jstech.computers.block.CaseStyle;
+import dev.jstech.computers.block.IComputerCase;
+import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.client.monitor.MonitorPictureCache;
+import dev.jstech.computers.hardware.CaseGlass;
+import dev.jstech.computers.hardware.CaseParts;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.ComputerDef;
 import dev.jstech.computers.hardware.ExpansionCardKind;
-import dev.jstech.computers.hardware.FormFactor;
 import dev.jstech.computers.hardware.IExpansionCardSpec;
+import dev.jstech.computers.hardware.QuinceCase;
+import dev.jstech.computers.hardware.TowerBoards;
 import dev.jstech.computers.hardware.WorkshopCardSpec;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.monitor.IMonitorPicture;
+import dev.jstech.computers.monitor.IScreen;
+import dev.jstech.computers.monitor.MonitorPicturePayload;
+import dev.jstech.computers.monitor.MonitorPictures;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
+import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.storage.DiskCorruption;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.storage.StoreSink;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.workshop.IEnergyAccount;
 import dev.jstech.computers.workshop.UpdateDrawer;
 import dev.jstech.computers.workshop.Workshop;
 import dev.jstech.computers.workshop.WorkshopCard;
@@ -31,18 +45,22 @@ import dev.jstech.computers.workshop.WorkshopTexts;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.ValueField;
-import dev.jstech.core.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.live.LiveFeed;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.tier.HardwareEra;
 import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,10 +68,15 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The Personal Computer: the player's hands-on access point to the network, assembled on a consumer ATX board (one CPU, four RAM, four PCIe, one PSU, two disks).
+ * The Personal Computer: the player's hands-on access point to the network, assembled on a consumer ATX board (one CPU,
+ * four RAM, four PCIe, one PSU, two disks), or from the Transition on a workstation's EATX board, which may carry a
+ * second processor and four more modules.
+ *
+ * <p>One that is its own screen, as Quince's all-in-ones are, is a screen too ({@link IScreen}): its glass shows the
+ * machine, and a Remote Control session started at it, as a monitor does.
  */
 public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntity
-        implements IComputerTerminalHost, IAssemblyComputer {
+        implements IComputerTerminalHost, IAssemblyComputer, IEnergyAccount, IScreen {
 
     // Slot layout, kept public so the assembly Menu and Screen address slots by name.
     public static final int MOTHERBOARD_SLOT = 0;
@@ -68,14 +91,29 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
     /** The 5.25-inch bays, as many as the most any era's case has; the case says how many it really has. */
     public static final int BAY_SLOTS_START = 13;
     public static final int BAY_SLOTS = 2;
-    public static final int HARDWARE_SLOTS = 15;
+    /*
+     * A two-socket workstation board's second processor and the four modules beside it, after the bays, so a machine
+     * saved before them keeps every part where it was.
+     */
+    public static final int SECOND_CPU_SLOT = 15;
+    public static final int SECOND_RAM_SLOTS_START = 16;
+    /*
+     * A cooler over each processor's socket and the case's fan seats, as many as the case with the most has, after
+     * all of those for the same reason.
+     */
+    public static final int COOLER_SLOTS_START = 20;
+    public static final int FAN_SLOTS_START = 22;
+    public static final int HARDWARE_SLOTS = 28;
 
     public static final int STORAGE_SLOTS = 18;
-
-    private static final ComputerHardwareLayout LAYOUT = new ComputerHardwareLayout(
-            MOTHERBOARD_SLOT, CPU_SLOT, 1, RAM_SLOTS_START, RAM_SLOTS,
-            GPU_SLOTS_START, GPU_SLOTS, PSU_SLOT, DISK_SLOTS_START, DISK_SLOTS, BAY_SLOTS_START, BAY_SLOTS,
-            HARDWARE_SLOTS);
+    /**
+     * What a Personal Computer's case counts, whatever its era: a processor and its four modules, and a second of each
+     * on a two-socket workstation board. The slots above are where they sit.
+     */
+    public static final CaseParts PARTS =
+            new CaseParts(2, 2 * RAM_SLOTS, GPU_SLOTS, DISK_SLOTS, BAY_SLOTS, STORAGE_SLOTS, RAM_SLOTS);
+    /* How often an all-in-one's glass is described for the players near it: twice a second, as a monitor's. */
+    private static final int FACE_INTERVAL = 10;
 
     /*
      * Bumped on any change to the disk contents (insert/extract/disk swap) AND on a privacy-slider
@@ -93,15 +131,50 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
     private final ValueField<String> anvilName = fields().value("WorkshopAnvilName", Codec.STRING, "").save();
     /* Whether the Furnace Card is smelting, which the desktop's tray shows. */
     private final ValueField<Boolean> smelting = fields().value("WorkshopSmelting", Codec.BOOL, false).toClient();
-    private final Workshop workshop = new Workshop(workshopSlots, furnaceProgress, furnaceExperience, anvilName);
+    /* The cards' work is paid out of this computer's own energy. */
+    private final Workshop workshop = new Workshop(workshopSlots, furnaceProgress, furnaceExperience, anvilName,
+            this);
     /* Where an item the network sends to the cards waits while they work on it, out of every query. */
     private final FieldItemHandler updateSlots = fields().items("UpdateDrawer", UpdateDrawer.SLOTS).save();
     private final ValueField<Integer> updateProgress = fields().value("UpdateProgress", Codec.INT, 0).save();
     private final ValueField<Integer> updateCard = fields().value("UpdateCard", Codec.INT, -1).save();
     private final UpdateDrawer updateDrawer = new UpdateDrawer(updateSlots, updateProgress, updateCard);
+    /* What an all-in-one's glass shows, sent to whoever is near and only when it changes. */
+    private final LiveFeed<IMonitorPicture> face = new LiveFeed<>();
+    /*
+     * The machine an all-in-one's glass is showing on someone else's behalf, as a monitor's does: transient, a
+     * Remote Control session does not outlive the window it was opened in.
+     */
+    @Nullable
+    private BlockPos remoteSession;
 
     public PersonalComputerBlockEntity(final BlockPos pos, final BlockState state) {
-        super(ComputingModule.PERSONAL_COMPUTER_BE.get(), pos, state, LAYOUT);
+        this(ComputingModule.PERSONAL_COMPUTER_BE.get(), pos, state);
+    }
+
+    /** A Personal Computer of another block entity type: a small computer another mod brings. */
+    protected PersonalComputerBlockEntity(final BlockEntityType<?> type, final BlockPos pos, final BlockState state) {
+        super(type, pos, state);
+    }
+
+    /**
+     * What a Personal Computer of {@code era} is. Each era takes its own consumer form factor: Vintage on Baby-AT/AT,
+     * Legacy on ATX, and from the Transition on ATX or the workstation's EATX, as the tower cases of the time did. Its
+     * case's {@code style} decides how much it cools.
+     */
+    public static ComputerDef computer(final Era era, final CaseStyle style) {
+        return new ComputerDef(era, TowerBoards.personalComputer(era), HostScope.PERSONAL_COMPUTER, PARTS,
+                style.cooling(era));
+    }
+
+    /**
+     * What one of Quince's computers is: a Personal Computer that takes only its own logic board, with no bay for a
+     * drive, cooled by its case alone (computers/docs/design/quince.md).
+     */
+    public static ComputerDef quince(final QuinceCase machine) {
+        return new ComputerDef(machine.era(), Set.of(machine.board()), HostScope.PERSONAL_COMPUTER,
+                new CaseParts(PARTS.processors(), PARTS.memory(), PARTS.cards(), PARTS.disks(), 0, PARTS.storage(),
+                        PARTS.memoryPerProcessor()), machine.cooling());
     }
 
     /** What the personal-use cards hold and do on this computer. */
@@ -158,6 +231,31 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
         return storageModCount;
     }
 
+    /*
+     * Corruption reaches only what the network may read of a Personal Computer's disk: its private part is never
+     * affected (computers/docs/design/storage.md).
+     */
+    @Override
+    protected Map<StorageKey, Long> corruptible(final ItemStack disk) {
+        return LocalStore.publicViewOf(disk);
+    }
+
+    /**
+     * A network conflict corrupts {@code share} of what this computer lends its network, its disks' public parts, and
+     * nothing of its own files. Returns whether anything was corrupted.
+     */
+    public boolean corruptPublic(final double share, final RandomSource random) {
+        boolean hit = false;
+        for (int slot = 0; slot < diskSlots(); slot++) {
+            final ItemStack disk = diskInSlot(slot);
+            hit |= DiskCorruption.corrupt(disk, share, corruptible(disk), false, random);
+        }
+        if (hit) {
+            setChanged();
+        }
+        return hit;
+    }
+
     /**
      * Marks the PC's storage as changed so the network index re-reads it; used by the slider write, which
      * changes the public view without moving any item. Defers to {@link #setChanged()}, which advances the
@@ -177,43 +275,6 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
         super.setChanged();
     }
 
-    /**
-     * The era this PC belongs to, read from its block. Defaults to Standard for any block that is not a
-     * {@link PersonalComputerBlock} (which never happens in practice, but keeps the read total).
-     */
-    private HardwareEra blockEra() {
-        return getBlockState().getBlock() instanceof PersonalComputerBlock pc
-                ? pc.era()
-                : HardwareEra.STANDARD;
-    }
-
-    @Override
-    protected Set<FormFactor> acceptedFormFactors() {
-        /*
-         * Each era takes its own consumer form factor: Vintage on Baby-AT/AT, Legacy on ATX, and from the Transition
-         * on ATX or the workstation's EATX, as the tower cases of the time did.
-         */
-        return switch (blockEra()) {
-            case VINTAGE -> Set.of(FormFactor.BABY_AT, FormFactor.AT);
-            case LEGACY -> Set.of(FormFactor.ATX);
-            default -> Set.of(FormFactor.ATX, FormFactor.EATX);
-        };
-    }
-
-    @Override
-    protected HardwareEra requiredBoardEra() {
-        /*
-         * A PC accepts only a board of its own era, so a Legacy and a Standard ATX board are not
-         * interchangeable: each installs in its matching machine alone.
-         */
-        return blockEra();
-    }
-
-    @Override
-    protected boolean takesWorkshopCards() {
-        return true;
-    }
-
     // Network node, a passive Category-C node read from the adjacent cable
 
     public static void serverTick(final Level level, final BlockPos pos,
@@ -221,6 +282,56 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
         if (level instanceof ServerLevel serverLevel) {
             be.tickNode(serverLevel);
             be.tickWorkshop(serverLevel);
+            be.tickFace(serverLevel);
+        }
+    }
+
+    /** The glass it shows its own screen on, as an all-in-one does; null for a computer shown on a monitor. */
+    @Nullable
+    public CaseGlass glass() {
+        return getBlockState().getBlock() instanceof IComputerCase chassis ? chassis.glass() : null;
+    }
+
+    /** Whether its glass is lit: it runs, or, one of Quince's, it stands at a hardware fault and shows it. */
+    @Override
+    public boolean lit() {
+        return glass() != null && (isRunning() || MonitorBlock.standsAtFault(this));
+    }
+
+    @Override
+    @Nullable
+    public BlockPos shownMachine() {
+        if (glass() == null) {
+            return null;
+        }
+        return remoteSession != null ? remoteSession : worldPosition;
+    }
+
+    @Override
+    public boolean shows(final BlockPos machine) {
+        return glass() != null && (worldPosition.equals(machine) || machine.equals(remoteSession));
+    }
+
+    @Override
+    public void setRemoteSession(@Nullable final BlockPos machine) {
+        this.remoteSession = machine;
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && level.isClientSide) {
+            MonitorPictureCache.forget(worldPosition);
+        }
+    }
+
+    /* An all-in-one tells whoever is near what its glass shows, as a monitor does. */
+    private void tickFace(final ServerLevel level) {
+        if (glass() != null
+                && level.getGameTime() % FACE_INTERVAL == Math.floorMod(worldPosition.asLong(), FACE_INTERVAL)) {
+            face.tick(level, worldPosition, () -> MonitorPictures.describe(level, this),
+                    (player, picture) -> PacketDistributor.sendToPlayer(player,
+                            new MonitorPicturePayload(worldPosition, picture)));
         }
     }
 
@@ -304,7 +415,7 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
     @Override
     public int usableStorageSlots() {
         final long capacity = netStorageItems(); // already net of OS footprint
-        return capacity <= 0 ? 0 : (int) Math.min(STORAGE_SLOTS, (capacity + 63) / 64);
+        return capacity <= 0 ? 0 : (int) Math.min(computer().parts().storage(), (capacity + 63) / 64);
     }
 
     @Override
@@ -366,19 +477,18 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
         return true;
     }
 
-    /* Every disk the PC keeps items on has its slider: its own disk slots', then its hot-swap bays'. */
+    /*
+     * Every volume the PC keeps items on has its slider: its own disk slots', then its hot-swap bays', a partitioned
+     * disk giving one for each partition that holds data.
+     */
     @Override
     public int diskPrivacyDiskCount() {
-        return storeDisks().size();
+        return localStore().diskCount();
     }
 
     @Override
     public int diskPrivacyPermille(final int diskIndex) {
-        final List<ItemStack> disks = storeDisks();
-        if (diskIndex < 0 || diskIndex >= disks.size()) {
-            return 0;
-        }
-        return DiskItem.publicPermille(disks.get(diskIndex));
+        return localStore().diskPublicPermille(diskIndex);
     }
 
     @Override
@@ -395,16 +505,9 @@ public class PersonalComputerBlockEntity extends AbstractSmallComputerBlockEntit
      * Writes a clamped public-share permille onto the disk in {@code diskIndex} and marks storage changed so the network re-reads this PC's public view. A no-op for an out-of-range index or an empty slot.
      */
     public void setDiskPrivacy(final int diskIndex, final int permille) {
-        final List<ItemStack> disks = storeDisks();
-        if (diskIndex < 0 || diskIndex >= disks.size()) {
-            return;
+        if (localStore().setPublicPermille(diskIndex, permille)) {
+            bumpStorageModCount();
         }
-        final ItemStack disk = disks.get(diskIndex);
-        if (!(disk.getItem() instanceof DiskItem)) {
-            return;
-        }
-        DiskItem.setPublicPermille(disk, permille);
-        bumpStorageModCount();
     }
 
     /* Values the assembly menu shows: worked out on the server, received by the client while the menu is open. */

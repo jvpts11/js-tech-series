@@ -20,11 +20,11 @@ import dev.jstech.computers.operation.payload.CraftingInterfaceEditPayload;
 import dev.jstech.computers.operation.payload.InterfaceView;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Grounds;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -62,7 +62,8 @@ public class CraftingInterfaceScreen extends AbstractComputerScreen<CraftingInte
     private int softwareContent;
 
     private static final TextKey[] TAB_WORDS = {BusTexts.TAB_CONFIGURE, BusTexts.TAB_ACTIVITY, BusTexts.TAB_SOFTWARE};
-    private static final int MOST_JOBS = 64;
+    /* What a line of code broken in two goes in by on the next, as the bus's Software tab breaks them. */
+    private static final String CONTINUED = "  ";
 
     public CraftingInterfaceScreen(final CraftingInterfaceMenu menu, final Inventory inventory,
                                    final Component title) {
@@ -126,9 +127,10 @@ public class CraftingInterfaceScreen extends AbstractComputerScreen<CraftingInte
 
     @Override
     @Nullable
-    protected HardwareEra screenEra() {
+    protected Era screenEra() {
         final InterfaceView state = menu.state();
-        return state == null ? HardwareEra.STANDARD : state.skin();
+        // The skin the window opened with, until the state brings one; the first frame was the Standard's.
+        return state == null ? menu.openingSkin() : state.skin();
     }
 
     @Override
@@ -473,14 +475,12 @@ public class CraftingInterfaceScreen extends AbstractComputerScreen<CraftingInte
                     final int step = hasShiftDown() ? 8 : 1;
                     if (over(x, ry, CraftingInterfaceLayout.MINUS_X, 0, CraftingInterfaceLayout.STEP_W,
                             CraftingInterfaceLayout.CONTROL_H)) {
-                        send(CraftingInterfaceEditPayload.of(CraftingInterfaceEditPayload.JOBS,
-                                Math.max(0, s.maxJobs() - step)));
+                        send(CraftingInterfaceEditPayload.of(CraftingInterfaceEditPayload.JOBS, -step));
                         return true;
                     }
                     if (over(x, ry, CraftingInterfaceLayout.PLUS_X, 0, CraftingInterfaceLayout.STEP_W,
                             CraftingInterfaceLayout.CONTROL_H)) {
-                        send(CraftingInterfaceEditPayload.of(CraftingInterfaceEditPayload.JOBS,
-                                Math.min(MOST_JOBS, s.maxJobs() + step)));
+                        send(CraftingInterfaceEditPayload.of(CraftingInterfaceEditPayload.JOBS, step));
                         return true;
                     }
                 }
@@ -499,8 +499,7 @@ public class CraftingInterfaceScreen extends AbstractComputerScreen<CraftingInte
         if (pattern == null || input >= pattern.inputs().size() || s.routers().isEmpty()) {
             return false;
         }
-        final int current = pattern.inputs().get(input).router();
-        final int next = button == 1 ? -1 : (current + 1) % s.routers().size();
+        final int next = button == 1 ? -1 : CraftingInterfaceEditPayload.NEXT_ROUTER;
         send(new CraftingInterfaceEditPayload(CraftingInterfaceEditPayload.ROUTE, picked, input, next, ""));
         return true;
     }
@@ -634,7 +633,7 @@ public class CraftingInterfaceScreen extends AbstractComputerScreen<CraftingInte
                 BusDraw.code(g, left + CraftingInterfaceLayout.LABEL_X, y, CraftingInterfaceLayout.ROW_W, box);
             }
             for (int i = 0; i < section.lines().size(); i++) {
-                BusDraw.small(g, font, BusDraw.clip(font, section.lines().get(i), CraftingInterfaceLayout.ROW_W - 6),
+                BusDraw.small(g, font, section.lines().get(i),
                         left + CraftingInterfaceLayout.LABEL_X + 3, y + CraftingInterfaceLayout.BOX_PAD
                                 + i * CraftingInterfaceLayout.LINE, section.code() ? JsTechTheme.accent()
                                 : JsTechTheme.dim());
@@ -655,20 +654,42 @@ public class CraftingInterfaceScreen extends AbstractComputerScreen<CraftingInte
             return sections;
         }
         final String name = s.name();
-        sections.add(new Section(GameText.resolve(InterfaceTexts.ADDRESS), List.of("interface://" + name), true));
+        sections.add(new Section(GameText.resolve(InterfaceTexts.ADDRESS), wrapAll(List.of("interface://" + name)),
+                true));
         sections.add(new Section(GameText.resolve(InterfaceTexts.IQL),
-                InterfaceScript.iql(name, s.exclusive(), s.maxJobs(), s.paused()), true));
+                wrapAll(InterfaceScript.iql(name, s.exclusive(), s.maxJobs(), s.paused())), true));
         sections.add(new Section(GameText.resolve(InterfaceTexts.SIGMA),
-                InterfaceScript.sigma(name, s.exclusive(), s.maxJobs(), s.paused()), true));
+                wrapAll(InterfaceScript.sigma(name, s.exclusive(), s.maxJobs(), s.paused())), true));
         if (!s.marks().isEmpty()) {
             final List<String> marks = new ArrayList<>();
             s.marks().forEach((setting, program) -> marks.add(GameText.resolve(InterfaceTexts.SET_BY_LINE.with(
-                    setting, program))));
-            sections.add(new Section(GameText.resolve(InterfaceTexts.SET_BY_PROGRAMS), marks, false));
+                    GameText.resolve(settingWord(setting)), program))));
+            sections.add(new Section(GameText.resolve(InterfaceTexts.SET_BY_PROGRAMS), wrapAll(marks), false));
         }
         sections.add(new Section("", BusDraw.lines(font, GameText.resolve(InterfaceTexts.SOFTWARE_NOTE),
                 CraftingInterfaceLayout.ROW_W - 6), false));
         return sections;
+    }
+
+    /* Each line broken where it runs past its box, the rest going in a little on the next, never cut short. */
+    /* The word for a setting a program's mark is kept under, in the player's language. */
+    private static TextKey settingWord(final String setting) {
+        return switch (setting) {
+            case CraftingInterfacePart.MODE -> InterfaceTexts.SETTING_MODE;
+            case CraftingInterfacePart.STATE -> InterfaceTexts.SETTING_STATE;
+            default -> InterfaceTexts.SETTING_JOBS;
+        };
+    }
+
+    private List<String> wrapAll(final List<String> code) {
+        final List<String> lines = new ArrayList<>();
+        for (final String line : code) {
+            final List<String> parts = BusDraw.lines(font, line, CraftingInterfaceLayout.ROW_W - 6);
+            for (int i = 0; i < parts.size(); i++) {
+                lines.add(i == 0 ? parts.get(i) : CONTINUED + parts.get(i).stripLeading());
+            }
+        }
+        return lines;
     }
 
     private void drawTabs(final GuiGraphics g, final int x, final int y, final int mouseX, final int mouseY) {
@@ -773,15 +794,21 @@ public class CraftingInterfaceScreen extends AbstractComputerScreen<CraftingInte
         final List<Integer> warnings = new ArrayList<>();
         s.warnings().forEach(warning -> warnings.add(Math.max(1, warningLines(warning).size())));
         final int valueRoom = CraftingInterfaceLayout.RIGHT - CraftingInterfaceLayout.CONTROL_X;
+        /*
+         * The inputs and their routers are listed only for an interface that feeds through its own cable: one against
+         * its machine hands it every input itself, so it has no router to show, and its inputs read in red as having
+         * none.
+         */
+        final int inputs = pattern == null || s.mode() != InterfaceView.CABLE ? 0 : pattern.inputs().size();
         return new CraftingInterfaceLayout.Shape(s.capacity(), lines(GameText.resolve(InterfaceTexts.PATTERN_NOTE),
-                CraftingInterfaceLayout.ROW_W), pattern == null ? 0 : pattern.inputs().size(),
+                CraftingInterfaceLayout.ROW_W), inputs,
                 lines(GameText.resolve(s.exclusive() ? InterfaceTexts.EXCLUSIVE_NOTE : InterfaceTexts.SHARED_NOTE),
                         CraftingInterfaceLayout.ROW_W),
                 Math.min(2, lines(GameText.resolve(s.feeds()), valueRoom)), warnings,
                 Math.min(2, lines(GameText.resolve(s.now()), valueRoom)));
     }
 
-    private static int capacityOf(final HardwareEra era) {
+    private static int capacityOf(final Era era) {
         return CraftingEras.patternsPerInterface(era);
     }
 

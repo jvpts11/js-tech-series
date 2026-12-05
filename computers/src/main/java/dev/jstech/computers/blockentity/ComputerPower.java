@@ -8,6 +8,7 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.os.boot.BootPhases;
+import java.util.function.Consumer;
 import net.minecraft.nbt.CompoundTag;
 
 /**
@@ -17,23 +18,31 @@ import net.minecraft.nbt.CompoundTag;
  * and not every machine has this switch: a machine in a rack is switched on by its bay, and it still
  * tests itself, still stops at its boot manager and still takes time to come up.
  *
- * <p>Two things are handed in because they belong to the machine and not to its power: {@code changed}
- * marks the machine to be saved, and {@code endSession} is what a cold start or a power cut does to the
- * desktop and to an installer left waiting for a restart.
+ * <p>Three things are handed in because they belong to the machine and not to its power: {@code changed}
+ * marks the machine to be saved, {@code endSession} is what a cold start or a power cut does to the
+ * desktop and to an installer left waiting for a restart, and {@code switched} hears the switch go on or
+ * off, which the network's event log writes down.
  */
 final class ComputerPower {
 
     private final Runnable changed;
     private final Runnable endSession;
+    private final Consumer<Boolean> switched;
     /** Where the machine is on its way up: the self-test, the boot manager and the system coming up. */
     private final BootPhases phases = new BootPhases();
 
     private boolean manualOn;
     private boolean autoStart;
+    /*
+     * Whether the machine's last stop was sudden, its power lost rather than switched off, until it is on again: what
+     * its Operations were carrying is lost rather than handed back. Transient, as the moment it answers for is.
+     */
+    private boolean stoppedSuddenly;
 
-    ComputerPower(final Runnable changed, final Runnable endSession) {
+    ComputerPower(final Runnable changed, final Runnable endSession, final Consumer<Boolean> switched) {
         this.changed = changed;
         this.endSession = endSession;
+        this.switched = switched;
     }
 
     boolean on() {
@@ -167,7 +176,14 @@ final class ComputerPower {
     }
 
     void setPowered(final boolean on) {
+        final boolean was = this.manualOn;
         this.manualOn = on;
+        if (on) {
+            this.stoppedSuddenly = false;
+        }
+        if (was != on) {
+            this.switched.accept(on);
+        }
         this.phases.powered(on);
         // Power off or a cold start: neither leaves a desktop or an installer session behind.
         this.endSession.run();
@@ -176,6 +192,23 @@ final class ComputerPower {
 
     void toggle() {
         setPowered(!this.manualOn);
+    }
+
+    /**
+     * The power went: the machine goes dark at once, its session with it, as a computer whose plug is pulled does. No
+     * switch was touched, so nothing hears one go off; whoever lost it says why.
+     */
+    void lose() {
+        this.manualOn = false;
+        this.stoppedSuddenly = true;
+        this.phases.powered(false);
+        this.endSession.run();
+        this.changed.run();
+    }
+
+    /** Whether the machine's last stop was sudden, until it is on again. */
+    boolean stoppedSuddenly() {
+        return this.stoppedSuddenly;
     }
 
     void toggleAutoStart(final boolean buildValid) {
@@ -190,8 +223,10 @@ final class ComputerPower {
                  */
                 this.phases.setNeedsPost(true);
                 this.endSession.run();
+                this.switched.accept(true);
             }
             this.manualOn = true;
+            this.stoppedSuddenly = false;
         }
         this.changed.run();
     }
@@ -208,24 +243,34 @@ final class ComputerPower {
      * What a change to the hardware does to the power: a machine whose build no longer stands goes dark,
      * and one set to start by itself comes up the moment its build stands again.
      *
-     * <p>The session is deliberately left alone, since a machine that went dark this way never passed
-     * through a power cut; and the hardware marks the machine to be saved itself, so this does not.
+     * <p>Going dark leaves the session alone, since a machine that went dark this way never passed through a power
+     * cut; coming back up is a cold start, as auto-start's own switch makes it, with its self-test and a fresh
+     * session, so the old desktop never resurfaces. The hardware marks the machine to be saved itself, so this does
+     * not.
      */
     void hardwareChanged(final boolean buildValid) {
         if (!buildValid) {
             this.manualOn = false;
         } else if (this.autoStart) {
+            if (!this.manualOn) {
+                this.phases.setNeedsPost(true);
+                this.endSession.run();
+                this.switched.accept(true);
+            }
             this.manualOn = true;
+            this.stoppedSuddenly = false;
         }
     }
 
     void save(final CompoundTag tag) {
         tag.putBoolean("ManualOn", this.manualOn);
         tag.putBoolean("AutoStart", this.autoStart);
+        tag.putLong("UpSince", this.phases.upSince());
     }
 
     void load(final CompoundTag tag) {
         this.manualOn = tag.getBoolean("ManualOn");
         this.autoStart = tag.getBoolean("AutoStart");
+        this.phases.restoreUpSince(this.manualOn ? tag.getLong("UpSince") : 0L);
     }
 }

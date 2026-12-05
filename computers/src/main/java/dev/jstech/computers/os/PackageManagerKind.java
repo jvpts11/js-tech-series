@@ -35,10 +35,22 @@ public enum PackageManagerKind implements IStableName {
     PKG("pkg", "pkg", "install"),
 
     /**
+     * OpenBSD's {@code pkg_add}, which installs what it is named with no verb before it; {@code pkg_info} lists
+     * what is installed and {@code pkg_delete} takes a package off (computers/docs/design/operating-systems.md).
+     */
+    PKG_ADD("pkg_add", "pkg_add", ""),
+
+    /**
      * The Frames package manager: every edition ships with it, so a player who never touches a Linux
      * distribution still installs software from the network Mirror instead of hunting install discs.
      */
-    PCKMGR("pckmgr", "pckmgr", "install");
+    PCKMGR("pckmgr", "pckmgr", "install"),
+
+    /**
+     * Quince's {@code keg}, after Homebrew, from the Standard on: it brews what the Mirror serves into the machine,
+     * and takes from {@code mirror://mainframe} alone (computers/docs/design/quince.md).
+     */
+    KEG("keg", "keg", "install");
 
     private final String serializedName;
     private final String command;

@@ -1,0 +1,131 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Computers.
+ */
+package dev.jstech.computers.os.fs;
+
+import dev.jstech.computers.registry.ComputingComponents;
+import java.util.UUID;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The files on a disk, a medium or a volume: the one way to read and write them. They are kept in the world's save
+ * under the id the item carries ({@link DiskFileStore}), and the item carries only that id and a summary of them for
+ * its tooltip ({@link FilesSummary}). A disk keeps its files wherever it goes, as it did when they rode on it, without
+ * the thousands of them going into the chunk and to every player who opens the machine it is in.
+ *
+ * <p>Files are read and written on the server's thread, as everything that changes the world is. Off it (a client, a
+ * render pass) a disk reads as holding none, and the summary is what there is to show; a disk made there, as a
+ * creative tab makes one with a system on it, carries its files on the item until the server first reads them.
+ *
+ * <p>A copy of a disk's item is the same disk: both read the same files, as two items naming one id would. Copying a
+ * disk onto another, as a disc copier does, writes the files under the other's own id.
+ */
+public final class DiskFiles {
+
+    private DiskFiles() {
+    }
+
+    /**
+     * The files on {@code disk}; none on a disk nothing was written to. Off the server's thread, only those riding on
+     * the item, which a disk made there carries.
+     */
+    public static FilesystemContents of(final ItemStack disk) {
+        if (disk.isEmpty()) {
+            return FilesystemContents.EMPTY;
+        }
+        final DiskFileStore store = store();
+        if (store == null) {
+            return disk.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        }
+        moveFromTheItem(disk);
+        final UUID id = disk.get(ComputingComponents.FILES_ID.get());
+        return id == null ? FilesystemContents.EMPTY : store.files(id);
+    }
+
+    /**
+     * Writes {@code files} as the files on {@code disk}, and its summary onto the item. Off the server's thread, as a
+     * creative tab's disk with a system on it is made, they ride on the item, as a disk's files did, until the server
+     * first reads them and keeps them in the world's save; each copy taken from the tab is then a disk of its own.
+     */
+    public static void set(final ItemStack disk, final FilesystemContents files) {
+        final DiskFileStore store = store();
+        final boolean none = files.files().isEmpty() && files.directories().isEmpty();
+        if (store == null) {
+            carry(disk, files, none);
+            return;
+        }
+        disk.remove(ComputingComponents.FILESYSTEM.get());
+        UUID id = disk.get(ComputingComponents.FILES_ID.get());
+        if (none) {
+            if (id != null) {
+                store.put(id, FilesystemContents.EMPTY);
+            }
+            disk.remove(ComputingComponents.FILES_SUMMARY.get());
+            return;
+        }
+        if (id == null) {
+            id = UUID.randomUUID();
+            disk.set(ComputingComponents.FILES_ID.get(), id);
+        }
+        store.put(id, files);
+        disk.set(ComputingComponents.FILES_SUMMARY.get(),
+                FilesSummary.of(files, files.usedWeight(DiskFilesystem.eraOf(disk))));
+    }
+
+    /** Empties {@code disk} of its files, as formatting it does. */
+    public static void clear(final ItemStack disk) {
+        set(disk, FilesystemContents.EMPTY);
+    }
+
+    /** Whether {@code disk} holds any file: its files on the server's thread, its summary off it. */
+    public static boolean hasFiles(final ItemStack disk) {
+        return store() != null ? !of(disk).files().isEmpty() : !summary(disk).isEmpty();
+    }
+
+    /** What the files on {@code disk} weigh on it: worked out on the server's thread, as summed up off it. */
+    public static long weight(final ItemStack disk) {
+        return store() != null ? of(disk).usedWeight(DiskFilesystem.eraOf(disk)) : summary(disk).weight();
+    }
+
+    /** What {@code disk}'s tooltip shows of its files, on either side. */
+    public static FilesSummary summary(final ItemStack disk) {
+        return disk.getOrDefault(ComputingComponents.FILES_SUMMARY.get(), FilesSummary.EMPTY);
+    }
+
+    /* The files put on the item itself, with the summary its tooltip shows. */
+    private static void carry(final ItemStack disk, final FilesystemContents files, final boolean none) {
+        if (none) {
+            disk.remove(ComputingComponents.FILESYSTEM.get());
+            disk.remove(ComputingComponents.FILES_SUMMARY.get());
+            return;
+        }
+        disk.set(ComputingComponents.FILESYSTEM.get(), files);
+        disk.set(ComputingComponents.FILES_SUMMARY.get(),
+                FilesSummary.of(files, files.usedWeight(DiskFilesystem.eraOf(disk))));
+    }
+
+    /*
+     * A disk saved while its files rode on it hands them to the world's save the first time they are read, and the
+     * component comes off: from then on it is a small item like any other.
+     */
+    private static void moveFromTheItem(final ItemStack disk) {
+        final FilesystemContents carried = disk.get(ComputingComponents.FILESYSTEM.get());
+        if (carried != null) {
+            set(disk, carried);
+        }
+    }
+
+    /* The running server's store, or null off the server's thread. */
+    @Nullable
+    private static DiskFileStore store() {
+        final MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server != null && server.isSameThread() ? DiskFileStore.get(server) : null;
+    }
+}

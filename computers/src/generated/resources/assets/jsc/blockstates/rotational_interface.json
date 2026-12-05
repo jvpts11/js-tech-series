@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "jsc:block/rotational_interface_down"
+    },
+    "facing=east": {
+      "model": "jsc:block/rotational_interface_east"
+    },
+    "facing=north": {
+      "model": "jsc:block/rotational_interface_north"
+    },
+    "facing=south": {
+      "model": "jsc:block/rotational_interface_south"
+    },
+    "facing=up": {
+      "model": "jsc:block/rotational_interface_up"
+    },
+    "facing=west": {
+      "model": "jsc:block/rotational_interface_west"
+    }
+  }
+}

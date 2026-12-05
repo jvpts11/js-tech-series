@@ -9,31 +9,39 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.crafting.PatternWorkbench;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
+import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.boot.BootSequence;
+import dev.jstech.computers.os.boot.DiskCheck;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPage;
 import dev.jstech.computers.os.crash.CrashPages;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.OsInstallJob;
+import dev.jstech.computers.os.player.SystemRun;
+import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.program.ComputerConsoleState;
-import dev.jstech.core.peripheral.PeripheralCableType;
-import dev.jstech.core.peripheral.PortKind;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
+import dev.jstech.core.jstechseries.peripheral.PortKind;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * One machine in a rack, addressed as a host of its own. A rack answers machine questions for the
@@ -47,6 +55,16 @@ public record RackUnitHost(ServerRackBlockEntity rack, int row) implements IOsHo
     @Override
     public boolean isRunning() {
         return rack.asUnit(row, rack::isRunning);
+    }
+
+    @Override
+    public boolean firmwareMissing() {
+        return rack.asUnit(row, rack::firmwareMissing);
+    }
+
+    @Override
+    public HostScope machine() {
+        return rack.asUnit(row, rack::machine);
     }
 
     @Override
@@ -204,6 +222,11 @@ public record RackUnitHost(ServerRackBlockEntity rack, int row) implements IOsHo
     }
 
     @Override
+    public DiskCheck diskCheck() {
+        return rack.asUnit(row, rack::diskCheck);
+    }
+
+    @Override
     public boolean goingDown() {
         return rack.asUnit(row, rack::goingDown);
     }
@@ -271,6 +294,19 @@ public record RackUnitHost(ServerRackBlockEntity rack, int row) implements IOsHo
     }
 
     @Override
+    public boolean askingForMemory() {
+        return rack.asUnit(row, rack::askingForMemory);
+    }
+
+    @Override
+    public void forceQuit(final List<String> tokens) {
+        rack.asUnit(row, () -> {
+            rack.forceQuit(tokens);
+            return null;
+        });
+    }
+
+    @Override
     public void weighMemory() {
         rack.asUnit(row, () -> {
             rack.weighMemory();
@@ -296,6 +332,32 @@ public record RackUnitHost(ServerRackBlockEntity rack, int row) implements IOsHo
     }
 
     @Override
+    @Nullable
+    public SystemRun systemRun() {
+        return rack.asUnit(row, rack::systemRun);
+    }
+
+    @Override
+    public boolean runsPlayerSystems() {
+        return true;
+    }
+
+    @Override
+    public BlockEntity block() {
+        return rack;
+    }
+
+    @Override
+    public <T> T asItself(final Supplier<T> body) {
+        return rack.asUnit(row, body);
+    }
+
+    @Override
+    public boolean shownOnItsMonitors() {
+        return rack.shownRow() == row;
+    }
+
+    @Override
     public boolean serviceEnded(final ResourceLocation service) {
         return rack.asUnit(row, () -> rack.serviceEnded(service));
     }
@@ -304,6 +366,14 @@ public record RackUnitHost(ServerRackBlockEntity rack, int row) implements IOsHo
     public void endService(final ResourceLocation service) {
         rack.asUnit(row, () -> {
             rack.endService(service);
+            return null;
+        });
+    }
+
+    @Override
+    public void startService(final ResourceLocation service) {
+        rack.asUnit(row, () -> {
+            rack.startService(service);
             return null;
         });
     }
@@ -500,6 +570,33 @@ public record RackUnitHost(ServerRackBlockEntity rack, int row) implements IOsHo
         return rack.asUnit(row, rack::networkAttached);
     }
 
+    /** The rack's UPS, which carries every machine in it. */
+    @Override
+    public UpsReading upsReading() {
+        return rack.upsReading();
+    }
+
+    @Override
+    public Text upsName() {
+        return rack.upsName();
+    }
+
+    @Override
+    public ItemStack psuStack() {
+        return rack.asUnit(row, rack::psuStack);
+    }
+
+    /** The cabinet's heat, which every machine in it shares: a server has no cooling of its own. */
+    @Override
+    public double heatClock() {
+        return rack.heatClock();
+    }
+
+    @Override
+    public ThermalState thermal() {
+        return rack.thermal();
+    }
+
     @Override
     public String customName() {
         return rack.asUnit(row, rack::customName);
@@ -538,15 +635,22 @@ public record RackUnitHost(ServerRackBlockEntity rack, int row) implements IOsHo
         rack.setChanged();
     }
 
+    /* What the server in this bay stores changed: the network's index reads the bay again. */
+    @Override
+    public void storageChanged() {
+        rack.markStorageChanged(row);
+        rack.setChanged();
+    }
+
     @Override
     @Nullable
-    public HardwareEra installedEra() {
+    public Era installedEra() {
         return rack.asUnit(row, rack::installedEra);
     }
 
     @Override
     @Nullable
-    public HardwareEra displayEra() {
+    public Era displayEra() {
         return rack.asUnit(row, rack::displayEra);
     }
 

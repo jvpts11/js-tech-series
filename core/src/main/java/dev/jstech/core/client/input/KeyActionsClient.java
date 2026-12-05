@@ -8,22 +8,25 @@
 package dev.jstech.core.client.input;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import dev.jstech.core.JsCore;
 import dev.jstech.core.input.KeyAction;
 import dev.jstech.core.input.KeyActionPayload;
 import dev.jstech.core.input.KeyActions;
+import dev.jstech.core.moving.StructureSeatEntity;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.client.player.LocalPlayer;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -36,14 +39,25 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * KeyActionsClient.sendsWhen(CoreKeys.CHANGE_ITEM_MODE, () -> holdsItemWithModes());
  * }</pre>
  */
-@EventBusSubscriber(modid = JsCore.MODID, value = Dist.CLIENT)
 public final class KeyActionsClient {
 
     private static final Map<KeyAction, KeyMapping> MAPPINGS = new LinkedHashMap<>();
     private static final Map<KeyAction, Runnable> PRESSES = new ConcurrentHashMap<>();
     private static final Map<KeyAction, BooleanSupplier> SENDS_WHEN = new ConcurrentHashMap<>();
+    private static final Map<KeyAction, Hold> HOLDS = new ConcurrentHashMap<>();
 
     private KeyActionsClient() {
+    }
+
+    /**
+     * What holding {@code action}'s key for {@code ticks} or more does instead of a press: let go sooner, it is a press
+     * as any other; held that long, {@code held} runs once and the press never comes.
+     */
+    public static void onHold(final KeyAction action, final int ticks, final Runnable held) {
+        if (ticks < 1) {
+            throw new IllegalArgumentException("a key is held one tick or more, not " + ticks);
+        }
+        HOLDS.put(Objects.requireNonNull(action, "action"), new Hold(ticks, Objects.requireNonNull(held, "held")));
     }
 
     /** What a press of {@code action} does on the player's own game. */
@@ -76,12 +90,28 @@ public final class KeyActionsClient {
             here.run();
         }
         final BooleanSupplier worth = SENDS_WHEN.get(action);
-        if (action.reachesServer() && (worth == null || worth.getAsBoolean())) {
-            PacketDistributor.sendToServer(new KeyActionPayload(action.id(), Screen.hasShiftDown()));
+        if (worth == null || worth.getAsBoolean()) {
+            send(action, Screen.hasShiftDown());
         }
     }
 
-    @SubscribeEvent
+    /**
+     * Sends a press of {@code action} to the server as though shift were held or not, as {@code shift} says, for
+     * input that is not the action's key: the mouse wheel turning an item's mode one way or the other. Nothing for an
+     * action the server has no part in.
+     */
+    public static void send(final KeyAction action, final boolean shift) {
+        if (action.reachesServer()) {
+            PacketDistributor.sendToServer(new KeyActionPayload(action.id(), shift));
+        }
+    }
+
+    /** Hands the mod's bus and the game's what this answers, once, from the mod's constructor on a player's game. */
+    public static void listen(final IEventBus modBus) {
+        modBus.addListener(RegisterKeyMappingsEvent.class, KeyActionsClient::onRegisterKeys);
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, KeyActionsClient::onClientTick);
+    }
+
     public static void onRegisterKeys(final RegisterKeyMappingsEvent event) {
         KeyActions.freeze();
         for (final KeyAction action : KeyActions.all()) {
@@ -93,12 +123,97 @@ public final class KeyActionsClient {
         }
     }
 
-    @SubscribeEvent
     public static void onClientTick(final ClientTickEvent.Post event) {
+        final Set<InputConstants.Key> helm = helmKeys();
         for (final Map.Entry<KeyAction, KeyMapping> entry : MAPPINGS.entrySet()) {
+            if (!entry.getKey().atTheHelm() && helm.contains(entry.getValue().getKey())) {
+                // At a helm its key steers: a press of it here does nothing, nor does a hold begun here once the
+                // player stands up.
+                drop(entry.getValue());
+                final Hold held = HOLDS.get(entry.getKey());
+                if (held != null) {
+                    held.swallow();
+                }
+                continue;
+            }
+            final Hold hold = HOLDS.get(entry.getKey());
+            if (hold == null) {
+                while (entry.getValue().consumeClick()) {
+                    press(entry.getKey());
+                }
+                continue;
+            }
+            int clicks = 0;
             while (entry.getValue().consumeClick()) {
+                clicks++;
+            }
+            if (hold.tick(entry.getValue().isDown(), clicks)) {
                 press(entry.getKey());
             }
+        }
+    }
+
+    /* While the player sits at a helm, the keys of the actions used there, which win over any other action's. */
+    private static Set<InputConstants.Key> helmKeys() {
+        final LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !(player.getVehicle() instanceof StructureSeatEntity seat) || !seat.helm()) {
+            return Set.of();
+        }
+        final Set<InputConstants.Key> keys = new HashSet<>();
+        MAPPINGS.forEach((action, mapping) -> {
+            if (action.atTheHelm() && !mapping.isUnbound()) {
+                keys.add(mapping.getKey());
+            }
+        });
+        return keys;
+    }
+
+    /* Lets go of every press of {@code mapping} since the last tick, doing nothing with them; how many there were. */
+    private static int drop(final KeyMapping mapping) {
+        int dropped = 0;
+        while (mapping.consumeClick()) {
+            dropped++;
+        }
+        return dropped;
+    }
+
+    /* How long a key with something to do when held has been down, and whether that has been done. */
+    private static final class Hold {
+
+        private final int ticks;
+        private final Runnable held;
+        private int down;
+        private boolean done;
+
+        private Hold(final int ticks, final Runnable held) {
+            this.ticks = ticks;
+            this.held = held;
+        }
+
+        /*
+         * A tick of the key, down or not, pressed {@code clicks} times since the last: runs what holding does once it
+         * has been down long enough, and says whether a press came instead (let go sooner, or pressed and let go
+         * between two ticks).
+         */
+        boolean tick(final boolean isDown, final int clicks) {
+            if (isDown) {
+                this.down++;
+                if (!this.done && this.down >= this.ticks) {
+                    this.done = true;
+                    this.held.run();
+                }
+                return false;
+            }
+            final boolean pressed = !this.done && (this.down > 0 || clicks > 0);
+            this.down = 0;
+            this.done = false;
+            return pressed;
+        }
+
+        /* The key is another's for now: what it does until it is next let go is nothing, a press or a hold. */
+        void swallow() {
+            this.down = 0;
+            this.done = true;
         }
     }
 }

@@ -7,9 +7,9 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.os.fs.FileType;
-import dev.jstech.core.JsCore;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -29,7 +29,7 @@ public final class FileIcons {
 
     /** What an icon stands for. Its name, in lower case, is the folder its pictures are in. */
     public enum Kind { UP, FOLDER, HOME, IQL, DOC, DAT, EXE, PKG, INF, BIN, CFG, LOG, CRAFT, SOURCE, PROGRAM,
-        BUNDLE, IMAGE, AUDIO }
+        BUNDLE, IMAGE, AUDIO, BOOK, ENCH, MAP }
 
     private FileIcons() {
     }
@@ -43,7 +43,7 @@ public final class FileIcons {
         if (MachineListing.claims(lower)) {
             return Kind.PROGRAM;
         }
-        final var language = JsCore.languages().byExtension(lower);
+        final var language = JsComputersApi.languages().byExtension(lower);
         if (language != null) {
             return language.sourceExtensions().contains(lower) ? Kind.SOURCE : Kind.PROGRAM;
         }
@@ -54,14 +54,17 @@ public final class FileIcons {
             case EXE, SH -> Kind.EXE;
             case PKG -> Kind.PKG;
             case INF, INI -> Kind.INF;
-            case BIN, SYS, FON -> Kind.BIN;
+            case BIN, SYS, FON, DLL -> Kind.BIN;
             case CFG -> Kind.CFG;
             case LOG -> Kind.LOG;
             case CRAFT -> Kind.CRAFT;
-            // An archive is a thing with other things inside it, which is what the parcel already stands for.
-            case CPK, SLN, SGSPROJ, SGPROJ, ARK -> Kind.BUNDLE;
-            case PIX -> Kind.IMAGE;
+            // An archive, or a backup, is a thing with other things inside it, which is what the parcel stands for.
+            case CPK, SLN, SGSPROJ, SGPROJ, ARK, BAK -> Kind.BUNDLE;
+            case PIX, PNG -> Kind.IMAGE;
             case OGG, WAV -> Kind.AUDIO;
+            case BOOK -> Kind.BOOK;
+            case ENCH -> Kind.ENCH;
+            case MAP -> Kind.MAP;
             case TXT, CSV, CMD, SGS, SG, ASM, OTHER -> Kind.DOC;
         };
     }

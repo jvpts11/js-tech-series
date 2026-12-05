@@ -11,6 +11,7 @@ import com.mojang.serialization.Codec;
 import dev.jstech.computers.advancement.Acting;
 import dev.jstech.computers.advancement.HardwareMilestones;
 import dev.jstech.computers.advancement.JscEvents;
+import dev.jstech.computers.advancement.MachineOperators;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.audio.MachineVoices;
 import dev.jstech.computers.audio.MusicDownloads;
@@ -18,37 +19,58 @@ import dev.jstech.computers.audio.MusicPlayer;
 import dev.jstech.computers.audio.ProgramCue;
 import dev.jstech.computers.audio.ProgramSounds;
 import dev.jstech.computers.audio.SystemSound;
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.block.IEraChassisBlock;
 import dev.jstech.computers.client.audio.MachineSoundSources;
 import dev.jstech.computers.crafting.PatternWorkbench;
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.eventlog.NetworkEvents;
+import dev.jstech.computers.hardware.CaseCooling;
+import dev.jstech.computers.hardware.CaseFanSpec;
 import dev.jstech.computers.hardware.ComputerBuild;
+import dev.jstech.computers.hardware.MachineReadings;
+import dev.jstech.computers.hardware.MachineReadingsNbt;
+import dev.jstech.computers.hardware.ComputerDef;
+import dev.jstech.computers.hardware.CoolerSpec;
+import dev.jstech.computers.hardware.CoolingFit;
 import dev.jstech.computers.hardware.CpuSpec;
-import dev.jstech.computers.hardware.FormFactor;
+import dev.jstech.computers.hardware.ThermalModel;
+import dev.jstech.computers.hardware.ThermalState;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.ExpansionCardKind;
+import dev.jstech.computers.hardware.IExpansionCardSpec;
+import dev.jstech.computers.hardware.WifiCardSpec;
 import dev.jstech.computers.hardware.MachinePorts;
+import dev.jstech.computers.hardware.MotherboardSpec;
+import dev.jstech.computers.hardware.PartFitting;
 import dev.jstech.computers.hardware.PhiCoprocessorSpec;
+import dev.jstech.computers.hardware.PsuTexts;
+import dev.jstech.computers.hardware.RamSpec;
 import dev.jstech.computers.hardware.SoundCardSpec;
 import dev.jstech.computers.hardware.WorkshopCardSpec;
 import dev.jstech.computers.item.BayDriveItem;
-import dev.jstech.computers.item.CpuItem;
-import dev.jstech.computers.item.DiskItem;
-import dev.jstech.computers.item.IExpansionCardItem;
-import dev.jstech.computers.item.MotherboardItem;
-import dev.jstech.computers.item.PsuItem;
-import dev.jstech.computers.item.RamItem;
-import dev.jstech.computers.menu.MonitorSessionMenu;
+import dev.jstech.computers.machine.FileCopyJobs;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.NetworkReadService;
+import dev.jstech.computers.machine.RemoteComputerService;
+import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.monitor.VideoMemory;
+import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
+import dev.jstech.computers.operation.payload.MachineReadingsPayload;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
+import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
+import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.os.boot.BootIdentity;
 import dev.jstech.computers.os.boot.BootLines;
@@ -56,6 +78,8 @@ import dev.jstech.computers.os.boot.BootRunner;
 import dev.jstech.computers.os.boot.BootSequence;
 import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.boot.BootTiming;
+import dev.jstech.computers.os.boot.DiskCheck;
+import dev.jstech.computers.os.boot.DiskChecks;
 import dev.jstech.computers.os.boot.SystemWelcome;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPage;
@@ -64,51 +88,79 @@ import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.OsInstallRunner;
+import dev.jstech.computers.os.defrag.DefragRunner;
+import dev.jstech.computers.teracoin.MinerRunner;
+import dev.jstech.computers.teracoin.WalletPrinting;
 import dev.jstech.computers.os.install.SetupRunner;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.gui.term.TermBuffer;
+import dev.jstech.computers.portable.AlertKind;
+import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.job.MachineJobs;
+import dev.jstech.computers.registry.ComputerRegistry;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.storage.Corruption;
+import dev.jstech.computers.storage.DiskCorruption;
+import dev.jstech.computers.storage.DriveVolumes;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.wireless.KnownWifi;
+import dev.jstech.computers.wireless.WifiInReach;
+import dev.jstech.computers.wireless.WifiJoin;
+import dev.jstech.computers.wireless.WirelessLink;
 import dev.jstech.core.audio.IAudioHost;
 import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.audio.StereoSide;
+import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.IFieldPart;
+import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.LongField;
+import dev.jstech.core.energy.IEnergyPort;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
+import dev.jstech.core.cable.Wire;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.network.DataLink;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.peripheral.IPeripheralOwnerSupport;
-import dev.jstech.core.peripheral.PeripheralPorts;
-import dev.jstech.core.peripheral.PeripheralReconciler;
-import dev.jstech.core.peripheral.PortKind;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.peripheral.ControlLinks;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralOwnerSupport;
+import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
+import dev.jstech.core.jstechseries.peripheral.PeripheralPorts;
+import dev.jstech.core.jstechseries.peripheral.PeripheralReconciler;
+import dev.jstech.core.jstechseries.peripheral.PortKind;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -128,10 +180,40 @@ import java.util.Set;
 public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         implements IPeripheralOwnerSupport, IOsHost, IKernelHost, IWatchedConsole {
 
+    /** What this computer is, read from the computers registry by its block, which never changes under it. */
+    private final ComputerDef computer;
     /** The parts installed and what they add up to; it is built with the layout, so the constructor sets it. */
     private final ComputerHardware hardware;
     /** Whether it is on, whether it comes up by itself, and whether the next look at it shows the self-test. */
-    private final ComputerPower power = new ComputerPower(this::setChanged, this::endSession);
+    private final ComputerPower power = new ComputerPower(this::setChanged, this::endSession, this::switched);
+    /* What it drew, took from the line and read hot over the last hour, day and week, for its system monitors. */
+    private final MachineReadings readings = new MachineReadings();
+    /* Ticks since its last reading, one a second. */
+    private int sinceReading;
+    /*
+     * What it draws from the grid through its power supply, and the store the grid fills. The store changes every
+     * tick, so it only marks the block for saving: a full setChanged would write the console back to its disk and
+     * make the network read the computer's storage again, each tick, for nothing.
+     */
+    private final ComputerEnergy energy = new ComputerEnergy(this::markDirtyOnly);
+    /** When the power supply is next due to wear while the machine runs. */
+    private final PsuWearing.Clock psuClock = new PsuWearing.Clock();
+    /** How hot it is against what its case, coolers and fans take away; nothing for a machine cooled from outside. */
+    private final ComputerHeat heat = new ComputerHeat();
+    /** The chunks round it its Network Anchor Card keeps loaded while it runs. */
+    private final ChunkAnchor anchor = new ChunkAnchor();
+    /**
+     * The item in each hardware slot, air where there is none, told to the players who see the machine so they see
+     * each part inside it. It is the hardware's own record, worked out again whenever the hardware changes or is read.
+     */
+    private final ValueField<List<ResourceLocation>> installed =
+            fields().value("Installed", ResourceLocation.CODEC.listOf(), List.of()).toClient();
+    /*
+     * The network the machine last ran on: its supply's wear is worked out once more as it stops, by when it may have
+     * left the network, and what that wear comes to is still told to the network it ran on.
+     */
+    @Nullable
+    private NetworkUuid ranOn;
     /** What its system does when it runs short: the page it goes down on, and what its kernel ends for memory. */
     private final MachineKernel kernel = new MachineKernel(power.phases());
     /** Where this computer stands on the data network: its node, its network, and the cable it reads. */
@@ -144,6 +226,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private final DiskConsole diskConsole = new DiskConsole(this);
     /** The programs it is running and what they reach through it. */
     private final ProgramHost host = new ProgramHost(this);
+    /** What an operating system a player wrote has said while it runs here, when the machine runs one. */
+    private final SystemRun systemRun = new SystemRun();
     /** The program tick, made once rather than on every tick it is run inside its operator's scope. */
     private final Runnable sigmaTick = this::tickSigma;
     /** The players with this computer's console on screen. */
@@ -165,6 +249,15 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private final MusicDownloads musicDownloads = new MusicDownloads(this);
     /** What the programs running on it play: their tunes, their beeps and their recordings. */
     private final ProgramSounds programSounds = new ProgramSounds(this);
+    /** Ticks left before it walks its industrial control cables again, while it has machines to read. */
+    private int controlKeepIn;
+    /** Whether it owned links on the industrial control cable at its last look, so a change is told to its cables. */
+    private boolean wasController;
+    /*
+     * Whether a power-on while sneaking asked for its firmware's start-up choices, which its self-test waits at until
+     * one is made. Transient: a machine saved there starts again past them.
+     */
+    private boolean startupChoices;
 
     /**
      * The name a player gave this computer: the machine's own, and no part's; the players who see it are sent it.
@@ -187,34 +280,78 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private final LongField vramTotalKb = fields().longInteger("VramTotalKb", 0L).toClient();
     private final LongField vramMonitorsKb = fields().longInteger("VramMonitorsKb", 0L).toClient();
     /*
+     * The memory the machine's ledger says is in use, sent to the players who see it so every desktop and monitor
+     * showing the machine draws its tray meter from the one figure, and not from the windows each view holds itself.
+     */
+    private final IntField ramUsedMb = fields().integer("RamUsedMb", 0).toClient();
+    /*
      * The id of the system the machine boots, sent to the players who see it: the disks it is read from stay on the
      * server, so without it the player's side never knows the system and a help program cannot open its book.
      */
     private final ValueField<String> clientOs = fields().value("ClientOs", Codec.STRING, "").toClient();
+    /*
+     * What it runs for the devices linked to it (a Lithography Station's exposure), by the process's name and the
+     * device's position: the megabytes it holds and the tick it holds them until, unless the device asks again before.
+     */
+    private final Map<Hosted, long[]> hosted = new HashMap<>();
+    /* What its power draws, shown on its assembly screen while that is open: its parts, its supply, the line. */
+    private final DerivedInt partsWattsShown = fields().derived("PartsWatts", this::partsWatts).toMenu();
+    private final DerivedInt psuWattsShown = fields().derived("PsuWatts", this::psuWatts).toMenu();
+    private final DerivedInt lineWattsShown = fields().derived("LineWatts", this::lineWatts).toMenu();
+    private final DerivedInt energizedShown = fields().derived("Energized", this::energized).toMenu();
+    /* How its heat stands, shown on its assembly screen while that is open. */
+    private final DerivedInt tempShown = fields().derived("TempShown", () -> thermal().celsius()).toMenu();
+    /* Its Network Anchor Card's quota while the card is refused chunks, which its case's panel shows. */
+    private final DerivedInt anchorUsedShown = fields().derived("AnchorUsed", () -> anchor.shortUsed()).toMenu();
+    private final DerivedInt anchorLimitShown = fields().derived("AnchorLimit", () -> anchor.shortLimit()).toMenu();
+    private final DerivedInt clockShown = fields().derived("ClockShown", () -> thermal().clockPercent()).toMenu();
+    private final DerivedInt budgetShown = fields().derived("BudgetShown", () -> thermal().budgetWatts()).toMenu();
+    private final DerivedInt ambientShown = fields().derived("AmbientShown", () -> thermal().ambient()).toMenu();
+    private final DerivedInt fansShown = fields().derived("FansShown", () -> thermal().fans()).toMenu();
+    private final DerivedInt seatsShown = fields().derived("FanSeatsShown", () -> thermal().fanSeats()).toMenu();
+    private final DerivedInt bareShown = fields().derived("BareShown", () -> thermal().bareProcessors()).toMenu();
+    private final DerivedInt tripShown = fields().derived("TripShown", () -> thermal().lastTrip()).toMenu();
+    private final DerivedInt heatFlagsShown = fields().derived("HeatFlagsShown", this::heatFlags).toMenu();
+    /** How the UPS it stands against stands, as that UPS last told it, for the battery its system shows. */
+    private final UpsFeed upsFeed = new UpsFeed(fields());
 
     /** How often the system it boots is looked at again for the players who see it: once a second. */
     private static final int OS_CHECK_TICKS = 20;
+    /** How often the memory in use is told to the players who see the machine: twice a second. */
+    private static final int RAM_PUBLISH_TICKS = 10;
+    /* The bits of its heat's flags as its screen is told them. */
+    private static final int HEAT_KNOWN = 1;
+    private static final int HEAT_THROTTLED = 2;
+    private static final int HEAT_COOLING = 4;
 
     /*
      * Each part is saved in turn, in the order declared here: the hardware first, because the console rides on the
-     * system disk and has to be pushed onto it before the disk stacks are written.
+     * system disk and has to be pushed onto it before the disk stacks are written. Where each part sits follows from
+     * the parts the computer's case counts.
      */
     protected AbstractComputerBlockEntity(final BlockEntityType<?> type, final BlockPos pos,
-                                          final BlockState state, final ComputerHardwareLayout layout) {
+                                          final BlockState state) {
         super(type, pos, state);
-        this.hardware = new ComputerHardware(this, layout);
+        this.computer = ComputerRegistry.require(state.getBlock());
+        this.hardware = new ComputerHardware(this, ComputerHardwareLayout.of(computer.parts(), computer.cooling()));
         fields().part("Hardware", IFieldPart.of((tag, registries) -> {
             diskConsole.flush();
             hardware.save(tag, registries, hardwareNbtKey());
         }, (tag, registries) -> {
             hardware.load(tag, registries, hardwareNbtKey());
             hardware.markDirty();
-            partsChanged();
+            recordParts();
         })).save();
         fields().part("Power", IFieldPart.of((tag, registries) -> power.save(tag),
                 (tag, registries) -> power.load(tag))).save();
-        fields().part("Session", IFieldPart.of((tag, registries) -> session.save(tag),
-                (tag, registries) -> session.load(tag))).save();
+        fields().part("Readings", IFieldPart.of((tag, registries) -> MachineReadingsNbt.save(readings, tag),
+                (tag, registries) -> MachineReadingsNbt.load(readings, tag))).save();
+        fields().part("Energy", energy.store()).save();
+        fields().part("EnergyOwed", IFieldPart.of((tag, registries) -> energy.saveDebt(tag),
+                (tag, registries) -> energy.loadDebt(tag))).save();
+        fields().part("Heat", IFieldPart.of((tag, registries) -> heat.save(tag),
+                (tag, registries) -> heat.load(tag))).save();
+        fields().part("Session", IFieldPart.of(session::save, session::load)).save();
         fields().part("OutOfMemory", IFieldPart.of((tag, registries) -> kernel.save(tag),
                 (tag, registries) -> kernel.load(tag))).save();
         this.computerName = fields().value("ComputerName", Codec.STRING, "").save().toClient();
@@ -224,6 +361,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         fields().part("Studio", IFieldPart.of(this::saveStudio, this::loadStudio)).save();
         fields().part("Programs", IFieldPart.of((tag, registries) -> host.save(tag),
                 (tag, registries) -> host.load(tag))).save();
+        fields().part("PlayerSystem", IFieldPart.of((tag, registries) -> systemRun.save(tag),
+                (tag, registries) -> systemRun.load(tag))).save();
         // The console now rides on the disk; a machine saved before that still carries its own, read once here.
         fields().part("LegacyConsole", IFieldPart.of((tag, registries) -> { },
                 (tag, registries) -> diskConsole.loadLegacy(tag))).save();
@@ -232,14 +371,56 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     /* The parts installed have changed: the build is worked out again and the power reconsidered. */
     void hardwareChanged() {
-        power.hardwareChanged(buildValid());
+        if (level != null) {
+            psuClock.restart(level.getGameTime());
+        }
+        // A machine set to start by itself waits, as the button does, while it is still too hot from a trip.
+        power.hardwareChanged(buildValid() && heat.mayStart());
         setChanged();
         HardwareMilestones.report(this);
-        partsChanged();
+        reportCooling();
+        recordParts();
     }
 
-    /** The parts in the machine have changed or been read from the save: a machine that shows them updates its look. */
-    protected void partsChanged() {
+    /** The id of the item in hardware slot {@code slot}, as the players who see the machine know it, or null. */
+    public @Nullable ResourceLocation installedPart(final int slot) {
+        final List<ResourceLocation> parts = installed.get();
+        if (slot < 0 || slot >= parts.size()) {
+            return null;
+        }
+        final ResourceLocation part = parts.get(slot);
+        return part.equals(BuiltInRegistries.ITEM.getKey(Items.AIR)) ? null : part;
+    }
+
+    /** The item in every hardware slot as the players who see the machine know them, air where there is none. */
+    protected List<ResourceLocation> installedParts() {
+        return installed.get();
+    }
+
+    /**
+     * The parts in the machine have changed or been read from the save, {@code before} what they were: a machine that
+     * shows them updates its look.
+     */
+    protected void partsChanged(final List<ResourceLocation> before) {
+    }
+
+    /* The record of the parts written again from the hardware, and whatever shows them told. */
+    private void recordParts() {
+        /*
+         * The record is the server's to tell. A client's copy of the hardware holds only what an open screen's slots
+         * carry, so a rig's cards, seated in the world and in none of its slots, would drop out of it there.
+         */
+        if (level != null && level.isClientSide()) {
+            return;
+        }
+        final ItemStackHandler slots = getHardware();
+        final List<ResourceLocation> parts = new ArrayList<>(slots.getSlots());
+        for (int slot = 0; slot < slots.getSlots(); slot++) {
+            parts.add(BuiltInRegistries.ITEM.getKey(slots.getStackInSlot(slot).getItem()));
+        }
+        final List<ResourceLocation> before = installed.get();
+        installed.set(List.copyOf(parts));
+        partsChanged(before);
     }
 
     /**
@@ -270,94 +451,63 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     // Hardware assembly
 
-    protected abstract Set<FormFactor> acceptedFormFactors();
+    /** What this computer is, as its entry in the computers registry says: its case's era, boards, machine, parts. */
+    public ComputerDef computer() {
+        return computer;
+    }
 
-    /**
-     * The hardware era a board must belong to for this computer to accept it, or {@code null} when the
-     * computer takes a board of any era (the default). A non-null value gates both slot insertion and the
-     * computed build: a board whose era differs is neither installable nor counted. Used by the era-specific
-     * Personal Computers to keep, for example, a Legacy board out of a Standard machine even though both are
-     * ATX.
-     */
-    @Nullable
-    protected HardwareEra requiredBoardEra() {
-        return null;
+    @Override
+    public HostScope machine() {
+        return computer.machine();
     }
 
     /**
-     * Whether {@code stack} is a motherboard this computer accepts: it must match an accepted form factor
-     * and, when {@link #requiredBoardEra()} is set, also match that era.
+     * Whether {@code stack} is a motherboard this computer accepts: of a form factor its case takes, and of the case's
+     * own era, so a Legacy and a Standard ATX board are not interchangeable. It gates both slot insertion and the
+     * computed build: a board of another era is neither installable nor counted.
      */
     protected boolean isAcceptedBoard(final ItemStack stack) {
-        if (!MotherboardItem.fits(stack, acceptedFormFactors())) {
-            return false;
-        }
-        final HardwareEra required = requiredBoardEra();
-        return required == null
-                || (stack.getItem() instanceof MotherboardItem board && board.spec().era() == required);
+        final MotherboardSpec board = HardwareRegistry.board(stack);
+        return board != null && computer.takesBoard(board);
     }
 
-    /**
-     * Whether {@code stack} is a processor this machine's board can seat: the socket has to match, and
-     * so does the hardware generation. A chip that physically cannot go in the socket should not go in
-     * the slot either, since letting it in only to refuse to boot tells the player nothing about why.
-     */
+    /** Whether {@code stack} is a processor this machine's board can seat ({@link PartFitting#cpuFits}). */
     protected boolean isValidCpu(final ItemStack stack) {
-        if (!(stack.getItem() instanceof CpuItem cpu)) {
-            return false;
-        }
-        final ItemStack boardStack = getHardware().getStackInSlot(layout().motherboardSlot());
-        if (!(boardStack.getItem() instanceof MotherboardItem board)) {
-            return true; // no board yet: allow pre-staging, as the expansion slots do
-        }
-        return cpu.spec().socket().equals(board.spec().socket())
-                && cpu.spec().era() == board.spec().era();
+        final CpuSpec cpu = HardwareRegistry.cpu(stack);
+        return cpu != null && PartFitting.cpuFits(cpu, seatedBoard());
     }
 
-    /**
-     * Whether {@code stack} is memory this machine's board takes: the board lists the RAM generations
-     * its slots are keyed for, and the module must belong to the same hardware generation.
-     */
+    /** Whether {@code stack} is memory this machine's board takes ({@link PartFitting#ramFits}). */
     protected boolean isValidRam(final ItemStack stack) {
-        if (!(stack.getItem() instanceof RamItem ram)) {
-            return false;
-        }
-        final ItemStack boardStack = getHardware().getStackInSlot(layout().motherboardSlot());
-        if (!(boardStack.getItem() instanceof MotherboardItem board)) {
-            return true; // no board yet: allow pre-staging
-        }
-        return board.spec().acceptedRam().contains(ram.spec().generation())
-                && ram.spec().era() == board.spec().era();
+        final RamSpec ram = HardwareRegistry.ram(stack);
+        return ram != null && PartFitting.ramFits(ram, seatedBoard());
     }
 
     protected boolean isValidPcieCard(final ItemStack stack) {
-        if (!(stack.getItem() instanceof IExpansionCardItem card)) {
+        final IExpansionCardSpec card = HardwareRegistry.card(stack);
+        if (card == null || card instanceof WorkshopCardSpec && !takesWorkshopCards()) {
             return false;
         }
-        if (card.cardSpec() instanceof WorkshopCardSpec && !takesWorkshopCards()) {
-            return false;
-        }
-        if (card.cardSpec() instanceof PhiCoprocessorSpec) {
+        if (card instanceof PhiCoprocessorSpec) {
             // A co-processor adds crafts to a supercomputer's nodes alone, so only a node's server seats one.
             return false;
         }
-        final ItemStack boardStack = getHardware().getStackInSlot(layout().motherboardSlot());
-        if (!(boardStack.getItem() instanceof MotherboardItem motherboard)) {
-            /*
-             * No board yet, so accept the card so it can be pre-staged; the slot stays inoperative
-             * until a board arrives.
-             */
-            return true;
-        }
-        if (card.cardSpec() instanceof SoundCardSpec sound && sound.era() != motherboard.spec().era()) {
-            // A sound card sits only on a board of its own age; no Standard card exists, the boards have it built in.
-            return false;
-        }
-        return motherboard.spec().takes(card.cardSpec());
+        return PartFitting.cardFits(card, seatedBoard(), computer.machine());
+    }
+
+    /* The board in the board slot, or null when there is none yet. */
+    @Nullable
+    private MotherboardSpec seatedBoard() {
+        return HardwareRegistry.board(getHardware().getStackInSlot(layout().motherboardSlot()));
     }
 
     /** Whether this computer seats the personal-use cards, which only a Personal Computer has a program for. */
     protected boolean takesWorkshopCards() {
+        return computer.machine() == HostScope.PERSONAL_COMPUTER;
+    }
+
+    /** Whether its graphics cards sit on risers, where mining ignores the slot's cut: a Mining Computer's do. */
+    public boolean cardsOnRisers() {
         return false;
     }
 
@@ -366,10 +516,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             return isAcceptedBoard(stack);
         }
         if (slot == layout().psuSlot()) {
-            return stack.getItem() instanceof PsuItem;
+            return HardwareRegistry.psu(stack) != null;
         }
         if (layout().isCpu(slot)) {
-            return isValidCpu(stack);
+            return isValidCpu(stack) && !sinkMeetsCooler(layout().cpuIndex(slot), stack);
         }
         if (layout().isRam(slot)) {
             return isValidRam(stack);
@@ -384,6 +534,12 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             // Any internal drive or the hot-swap bay, in a bay the case really has.
             return stack.getItem() instanceof BayDriveItem && slot - layout().bayStart() < caseBays();
         }
+        if (layout().isCooler(slot)) {
+            return coolerRefusal(slot - layout().coolerStart(), stack) == null;
+        }
+        if (layout().isFan(slot)) {
+            return fanRefusal(slot - layout().fanStart(), stack) == null;
+        }
         return false;
     }
 
@@ -396,40 +552,137 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         if (stack.isEmpty() || isValidForSlot(slot, stack)) {
             return null;
         }
-        final Item item = stack.getItem();
         if (slot == layout().motherboardSlot()) {
-            return item instanceof MotherboardItem ? PartRefusals.BOARD : PartRefusals.NOT_THIS_SLOT;
+            return HardwareRegistry.board(stack) != null ? PartRefusals.BOARD : PartRefusals.NOT_THIS_SLOT;
         }
         if (layout().isCpu(slot)) {
-            return item instanceof CpuItem ? PartRefusals.CPU : PartRefusals.NOT_THIS_SLOT;
+            if (HardwareRegistry.cpu(stack) == null) {
+                return PartRefusals.NOT_THIS_SLOT;
+            }
+            return isValidCpu(stack) ? PartRefusals.COOLER_IN_ITS_PLACE : PartRefusals.CPU;
         }
         if (layout().isRam(slot)) {
-            return item instanceof RamItem ? PartRefusals.RAM : PartRefusals.NOT_THIS_SLOT;
+            return HardwareRegistry.ram(stack) != null ? PartRefusals.RAM : PartRefusals.NOT_THIS_SLOT;
         }
         if (layout().isPcie(slot)) {
             return cardRefusal(stack, slot);
         }
         if (layout().isDisk(slot)) {
-            return item instanceof DiskItem ? PartRefusals.DISK_TOO_NEW : PartRefusals.NOT_THIS_SLOT;
+            return HardwareRegistry.disk(stack) != null ? PartRefusals.DISK_TOO_NEW : PartRefusals.NOT_THIS_SLOT;
         }
         if (layout().isBay(slot)) {
-            return item instanceof BayDriveItem ? PartRefusals.NO_BAY : PartRefusals.NOT_THIS_SLOT;
+            return stack.getItem() instanceof BayDriveItem ? PartRefusals.NO_BAY : PartRefusals.NOT_THIS_SLOT;
+        }
+        if (layout().isCooler(slot)) {
+            return coolerRefusal(slot - layout().coolerStart(), stack);
+        }
+        if (layout().isFan(slot)) {
+            return fanRefusal(slot - layout().fanStart(), stack);
         }
         return PartRefusals.NOT_THIS_SLOT;
     }
 
+    /*
+     * What the advancements are told of how the machine is cooled: a cooler made with thermal paste, one of the Legacy
+     * or later, over a processor; and every fan seat of the case holding an Advanced case fan.
+     */
+    private void reportCooling() {
+        if (level == null || level.isClientSide()) {
+            return;
+        }
+        for (int i = 0; i < Math.min(layout().coolerCount(), layout().cpuCount()); i++) {
+            final CoolerSpec cooler = hardware.cooler(i);
+            if (cooler != null && !cooler.era().isAtMost(HardwareEra.VINTAGE)
+                    && !getHardware().getStackInSlot(layout().cpuSlot(i)).isEmpty()) {
+                JscEvents.awardOperator(this, JscEvents.PASTE_FITTED);
+                break;
+            }
+        }
+        boolean advanced = layout().fanCount() > 0;
+        for (int seat = 0; seat < layout().fanCount() && advanced; seat++) {
+            final CaseFanSpec fan = HardwareRegistry.caseFan(getHardware().getStackInSlot(layout().fanStart() + seat));
+            advanced = fan != null && fan.era() == HardwareEra.ADVANCED;
+        }
+        if (advanced) {
+            JscEvents.awardOperator(this, JscEvents.ADVANCED_FANS);
+        }
+    }
+
+    /*
+     * Whether {@code stack} is a processor carrying its own heat sink, for processor {@code index}'s place, while a
+     * cooler sits on that processor's seat, where the sink would go.
+     */
+    private boolean sinkMeetsCooler(final int index, final ItemStack stack) {
+        final CpuSpec cpu = HardwareRegistry.cpu(stack);
+        return cpu != null && cpu.design().heatSinkWatts() > 0 && index >= 0 && index < layout().coolerCount()
+                && !getHardware().getStackInSlot(layout().coolerStart() + index).isEmpty();
+    }
+
+    /*
+     * Why {@code stack} stays off processor {@code index}'s cooler seat, or null when it goes on: a cooler of the
+     * case's era or an older one, and a water cooler only where its radiator finds a pair of free fan seats, with the
+     * water coolers before it taking theirs first.
+     */
+    @Nullable
+    private TextKey coolerRefusal(final int index, final ItemStack stack) {
+        final CoolerSpec cooler = HardwareRegistry.cooler(stack);
+        if (cooler == null) {
+            return PartRefusals.NOT_THIS_SLOT;
+        }
+        if (!PartFitting.coolerFits(cooler, computer.era())) {
+            return PartRefusals.COOLER_TOO_NEW;
+        }
+        final CpuSpec under = index < layout().cpuCount()
+                ? HardwareRegistry.cpu(getHardware().getStackInSlot(layout().cpuSlot(index))) : null;
+        if (under != null && under.design().heatSinkWatts() > 0) {
+            return PartRefusals.OWN_HEAT_SINK;
+        }
+        if (cooler.radiatorFans() == 0) {
+            return null;
+        }
+        final CaseCooling cooling = computer.cooling();
+        final List<CoolerSpec> coolers = new ArrayList<>(layout().coolerCount());
+        int water = 0;
+        for (int i = 0; i < layout().coolerCount(); i++) {
+            final CoolerSpec seated = i == index ? cooler : hardware.cooler(i);
+            coolers.add(seated);
+            water += seated != null && seated.radiatorFans() > 0 ? 1 : 0;
+        }
+        if (water > cooling.radiatorPairs().size()) {
+            return PartRefusals.NO_RADIATOR_ROOM;
+        }
+        for (final int seat : cooling.radiatorSeats(coolers)) {
+            if (seat < layout().fanCount() && !getHardware().getStackInSlot(layout().fanStart() + seat).isEmpty()) {
+                return PartRefusals.NO_RADIATOR_ROOM;
+            }
+        }
+        return null;
+    }
+
+    /* Why {@code stack} stays out of fan seat {@code seat}, or null when it goes in. */
+    @Nullable
+    private TextKey fanRefusal(final int seat, final ItemStack stack) {
+        final CaseFanSpec fan = HardwareRegistry.caseFan(stack);
+        if (fan == null) {
+            return PartRefusals.NOT_THIS_SLOT;
+        }
+        if (seat >= computer.cooling().fans()) {
+            return PartRefusals.NO_FAN_SEAT;
+        }
+        if (!PartFitting.caseFanFits(fan, computer.era())) {
+            return PartRefusals.FAN_TOO_NEW;
+        }
+        return hardware.radiatorSeats(computer.cooling()).contains(seat) ? PartRefusals.UNDER_RADIATOR : null;
+    }
+
     /**
      * Whether a disk fits this computer, in one of its disk slots or in a hot-swap bay on its front: a disk of the
-     * computer's era or of an older one. A disk made for a later machine has no way into an earlier one (an NVMe made
-     * for the Standard age has nothing to plug into in an AT tower), while an old disk still goes into a newer machine,
-     * as old disks did. A disk put in before this rule stays where it is.
+     * computer's era or of an older one ({@link PartFitting#diskFits}). A disk put in before this rule stays where it
+     * is.
      */
     public boolean acceptsDisk(final ItemStack stack) {
-        if (!(stack.getItem() instanceof DiskItem disk)) {
-            return false;
-        }
-        final HardwareEra era = displayEra();
-        return era == null || disk.spec().era().isAtMost(era);
+        final DiskSpec disk = HardwareRegistry.disk(stack);
+        return disk != null && PartFitting.diskFits(disk, displayEra());
     }
 
     public ItemStackHandler getHardware() {
@@ -449,7 +702,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     static boolean isSoundCard(final ItemStack stack) {
-        return stack.getItem() instanceof IExpansionCardItem card && card.cardSpec() instanceof SoundCardSpec;
+        return HardwareRegistry.card(stack) instanceof SoundCardSpec;
     }
 
     /* A machine plays its sound through one card: a second one would take a slot and power and play nothing. */
@@ -465,18 +718,21 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     /* Which rule keeps a card out of an expansion slot, read in the order isValidPcieCard and the sound rule read. */
     private TextKey cardRefusal(final ItemStack stack, final int slot) {
-        if (!(stack.getItem() instanceof IExpansionCardItem card)) {
+        final IExpansionCardSpec card = HardwareRegistry.card(stack);
+        if (card == null) {
             return PartRefusals.NOT_THIS_SLOT;
         }
-        if (card.cardSpec() instanceof WorkshopCardSpec && !takesWorkshopCards()) {
+        if (card instanceof WorkshopCardSpec && !takesWorkshopCards()) {
             return PartRefusals.WORKSHOP_CARD;
         }
-        if (card.cardSpec() instanceof PhiCoprocessorSpec) {
+        if (card instanceof PhiCoprocessorSpec) {
             return PartRefusals.PHI;
         }
-        final ItemStack boardStack = getHardware().getStackInSlot(layout().motherboardSlot());
-        if (card.cardSpec() instanceof SoundCardSpec sound && boardStack.getItem() instanceof MotherboardItem board
-                && sound.era() != board.spec().era()) {
+        if (!card.kind().fitsIn(computer.machine())) {
+            // A card made for another machine says which one, as its kind declares.
+            return Objects.requireNonNull(card.kind().refusal());
+        }
+        if (PartFitting.soundCardOfAnotherAge(card, seatedBoard())) {
             return PartRefusals.SOUND_ERA;
         }
         if (isValidPcieCard(stack) && isSoundCard(stack) && anotherSoundCardSeated(slot)) {
@@ -518,10 +774,29 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return hardware.valid();
     }
 
+    /* Switched on with parts that make a computer and a board whose firmware brings it up. */
     public boolean isRunning() {
+        return poweredUp() && !firmwareMissing();
+    }
+
+    @Override
+    public long upTicks(final long now) {
+        return isRunning() ? power.upFor(now) : 0L;
+    }
+
+    /**
+     * Whether it is switched on with parts that make a computer: its fans turn and its power lamp is lit, though a
+     * board with no firmware brings nothing more up (computers/docs/design/survival.md).
+     */
+    public boolean poweredUp() {
         return buildValid() && power.on();
     }
 
+    /** Whether the board in it came out of the chain blank, so switched on it turns its fans and nothing more. */
+    @Override
+    public boolean firmwareMissing() {
+        return hardware.firmwareMissing();
+    }
     public boolean isManualOn() {
         return power.on();
     }
@@ -535,6 +810,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         if (level instanceof ServerLevel server) {
             sounds.pressed(server);
         }
+        // A computer with no energy to run on, or still too hot from a trip, does not start: nothing comes up.
+        if (!power.on() && buildValid() && (!energized() || !heat.mayStart())) {
+            return;
+        }
         power.toggle();
         if (wasOn && !isRunning()) {
             showShutdown(false);
@@ -544,6 +823,9 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     @Override
     public void setPowered(final boolean on) {
+        if (on && !power.on() && buildValid() && (!energized() || !heat.mayStart())) {
+            return;
+        }
         final boolean wasOn = isRunning();
         final boolean wasSwitchedOn = power.on();
         power.setPowered(on);
@@ -553,6 +835,15 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         if (!wasSwitchedOn) {
             testedInvalidBuild();
         }
+    }
+
+    /**
+     * Whether a moving contraption must leave the machine where it is now (computers/docs/design/implementation.md,
+     * "Create"): it is doing what it cannot lose, a copy under way or a system being installed, which its own screens
+     * show while it goes on.
+     */
+    public boolean heldInPlace(final ServerLevel level) {
+        return FileCopyJobs.runningOn(level, worldPosition) > 0 || installing() != null;
     }
 
     /** The machine used its disk: a turning hard drive is heard seeking for a moment. */
@@ -586,6 +877,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     public void restart() {
         if (!(level instanceof ServerLevel server) || !isRunning()) {
             setNeedsPost(true);
+            return;
+        }
+        // A system that went down waits on its page: restarting is what lets the page go and starts the self-test.
+        if (kernel.letGo(server.getGameTime())) {
             return;
         }
         final int ticks = showShutdown(true);
@@ -651,8 +946,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             PacketDistributor.sendToPlayer(player,
                     new OpenSystemBootPayload(
                             worldPosition, monitor, ticks, ticks, sequence, !restarting,
-                            installedOs() == null ? BootSplash.PLAIN
-                                    : BootSplash.of(installedOs().platform(), installedOs().familyRank()),
+                            installedOs() == null ? BootSplash.PLAIN : installedOs().bootSplash(),
                             /* A machine on its way down shows no desktop coming up, so it names none. */
                             new BootIdentity("", installedOs() == null ? "" : installedOs().displayName(),
                                     Installers.hostName(this), "")));
@@ -664,13 +958,22 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     public void toggleAutoStart() {
-        power.toggleAutoStart(buildValid());
+        power.toggleAutoStart(buildValid() && heat.mayStart());
     }
 
     /* Switched on with parts that do not make a computer: the board tests itself all the same and beeps its failure. */
     private void testedInvalidBuild() {
         if (power.on() && !buildValid() && level instanceof ServerLevel server) {
             sounds.postFailed(server);
+        }
+    }
+
+    /* Its switch went on or off: the network it is on writes that down in its event log. */
+    private void switched(final boolean on) {
+        final NodeUuid node = nodeUuid();
+        if (level instanceof ServerLevel server && node != null) {
+            NetworkEvents.switched(server, networkUuid(), node,
+                    NetworkEvents.machineName(customName(), machine(), node), on);
         }
     }
 
@@ -706,6 +1009,35 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     @Override
     public void resumeFromHalt() {
         power.resume();
+    }
+
+    /**
+     * Its power button was pressed: switched on while sneaking, a machine whose firmware has start-up choices opens
+     * them (computers/docs/design/quince.md); any other press asks for none.
+     */
+    public void askStartupChoices(final boolean sneakingOn) {
+        startupChoices = sneakingOn && quinceStart().hasChoices();
+    }
+
+    @Override
+    public boolean atStartupChoices() {
+        return startupChoices && isRunning() && needsPost();
+    }
+
+    @Override
+    public void leaveStartupChoices() {
+        startupChoices = false;
+    }
+
+    @Override
+    @Nullable
+    public Text hardwareFault() {
+        final ComputerBuild build = currentBuild();
+        if (!power.on() || buildValid() || build == null) {
+            return null;
+        }
+        final List<Text> problems = build.validate().problems();
+        return problems.isEmpty() ? null : problems.getFirst();
     }
 
     /** The ticks the self-test still has to run, for a monitor opened while it is under way. */
@@ -775,6 +1107,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         session.setBootOnce(slot, osId);
     }
 
+    /** Boots that system on that partition of that disk for this boot only; 0 for whatever the disk has open. */
+    public void setBootOnce(final int slot, final int partition, @Nullable final ResourceLocation osId) {
+        session.setBootOnce(slot, partition, osId);
+    }
+
     /**
      * Carries this machine up: the self-test, the wait at a boot manager, and the system coming up.
      *
@@ -816,9 +1153,23 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         power.holdMenu();
     }
 
-    /** Leaves the menu and brings the chosen system up. */
+    /** F12 opened the one-time boot menu over the self-test: it waits at its end for the choice. */
+    public void holdPost() {
+        power.phases().holdPost();
+    }
+
+    /** The one-time boot menu was put away: the self-test ends as it would have. */
+    public void releasePost() {
+        power.phases().releasePost();
+    }
+
+    /** Leaves the menu and brings the chosen system up, or stands at the menu the choice hands over to. */
     @Override
     public void leaveBootMenu() {
+        if (level instanceof ServerLevel server) {
+            BootRunner.chosen(this, power.phases(), server, worldPosition);
+            return;
+        }
         power.endMenu();
         power.beginBoot();
     }
@@ -845,6 +1196,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     @Override
     public int bootTotal() {
         return power.bootTotal();
+    }
+
+    @Override
+    public DiskCheck diskCheck() {
+        return power.phases().diskCheck();
     }
 
     /** Whether the machine is closing its system down on its way to starting over. */
@@ -876,6 +1232,11 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public boolean panic(final CrashPage page) {
+        return level instanceof ServerLevel server && kernel.panic(this, server, page);
+    }
+
+    @Override
     public boolean memoryShort(final String program, final int needMb) {
         return level instanceof ServerLevel server && kernel.memoryShort(this, server, program, needMb);
     }
@@ -902,8 +1263,39 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public void startService(final ResourceLocation service) {
+        kernel.startService(service);
+        setChanged();
+    }
+
+    /**
+     * Runs {@code process} for the device linked to it at {@code device}, holding {@code mb} megabytes, until the
+     * tick {@code until} unless the device asks again before.
+     */
+    public void host(final String process, final long device, final int mb, final long until) {
+        hosted.put(new Hosted(process, device), new long[] {mb, until});
+    }
+
+    /** The megabytes it holds for {@code process} for the device at {@code device} at the tick {@code now}, or 0. */
+    public int hostedMb(final String process, final long device, final long now) {
+        final long[] held = hosted.get(new Hosted(process, device));
+        return held == null || held[1] < now ? 0 : (int) held[0];
+    }
+
+    @Override
+    public List<RamLedger.Entry> hostedWork(final long now) {
+        hosted.values().removeIf(held -> held[1] < now);
+        final List<RamLedger.Entry> out = new ArrayList<>();
+        hosted.forEach((key, held) -> out.add(new RamLedger.Entry(key.process(), (int) held[0],
+                RamLedger.Kind.PROCESS)));
+        return out;
+    }
+
+    @Override
     public void systemCameUp() {
         kernel.cameUp(this);
+        // The self-test on the way up warned of the trip that last shut it down; once up, that is said.
+        heat.warned();
     }
 
     /**
@@ -919,6 +1311,23 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
             programFeed.frontKilled(level);
         }
         ClientReplication.windowsEnded(consoleViewers(level), worldPosition, windows);
+    }
+
+    @Override
+    public void memoryAsked(final ServerLevel level, final List<MemoryAskPayload.Asked> programs) {
+        ClientReplication.memoryAsked(consoleViewers(level), worldPosition, programs);
+    }
+
+    @Override
+    public boolean askingForMemory() {
+        return kernel.asking();
+    }
+
+    @Override
+    public void forceQuit(final List<String> tokens) {
+        if (level instanceof ServerLevel server) {
+            kernel.forceQuit(this, server, tokens);
+        }
     }
 
     /**
@@ -1026,8 +1435,65 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         session.setDesktopWorkspace(workspace);
     }
 
+    /** What its parts can orchestrate, in items a tick, under the clock its heat leaves it. */
     public long capacity() {
-        return hardware.capacity();
+        return (long) (hardware.capacity() * heatClock());
+    }
+
+    /**
+     * The share of its clock its heat leaves it, from a quarter to all of it (computers/docs/design/temperature.md):
+     * what its capacity and its programs' credits run at. All of it for a machine cooled from outside, or switched off.
+     */
+    @Override
+    public double heatClock() {
+        return computer.cooled() && isRunning() ? heat.reading().clock() : 1.0;
+    }
+
+    /** How its heat stands: what it reads, what it makes and takes away, its fans; nothing for one cooled outside. */
+    @Override
+    public ThermalState thermal() {
+        if (!computer.cooled()) {
+            return ThermalState.NONE;
+        }
+        final ThermalModel.Reading reading = heat.reading();
+        final CoolingFit cooling = hardware.cooling();
+        return new ThermalState(ThermalModel.shown(reading.celsius(), ThermalState.MOST_SHOWN),
+                isRunning() ? reading.clockPercent() : 100, isRunning() && reading.throttled(), partsWatts(),
+                cooling.budgetWatts(), (int) Math.round(heat.ambient()), cooling.fans(), cooling.fanSeats(),
+                cooling.bareProcessors(), !heat.mayStart(), heat.lastTrip());
+    }
+
+    /** Jumps its temperature to where its load leaves it, as if it had run long enough: for a test or a command. */
+    public void settleHeat() {
+        if (level != null) {
+            heat.settle(level.getGameTime());
+        }
+    }
+
+    /** How its heat stands as its open assembly screen was last told; none for a machine cooled from outside. */
+    public ThermalState thermalShown() {
+        final int flags = heatFlagsShown.getAsInt();
+        if ((flags & HEAT_KNOWN) == 0) {
+            return ThermalState.NONE;
+        }
+        return new ThermalState(tempShown.getAsInt(), clockShown.getAsInt(), (flags & HEAT_THROTTLED) != 0,
+                partsWattsShown.getAsInt(), budgetShown.getAsInt(), ambientShown.getAsInt(), fansShown.getAsInt(),
+                seatsShown.getAsInt(), bareShown.getAsInt(), (flags & HEAT_COOLING) != 0, tripShown.getAsInt());
+    }
+
+    /**
+     * Whether fan seat {@code seat} of its case takes a fan: one its case has, and no water cooler's radiator sits in.
+     * Read on either side, from the parts seated.
+     */
+    public boolean fanSeatOpen(final int seat) {
+        return seat < computer.cooling().fans() && !hardware.radiatorSeats(computer.cooling()).contains(seat);
+    }
+
+    /* Whether it has a temperature, throttles and is cooling from a trip, a bit each, for its screen. */
+    private int heatFlags() {
+        final ThermalState thermal = thermal();
+        return (thermal.known() ? HEAT_KNOWN : 0) | (thermal.throttled() ? HEAT_THROTTLED : 0)
+                | (thermal.cooling() ? HEAT_COOLING : 0);
     }
 
     public long ramBuffer() {
@@ -1061,7 +1527,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     /** The hardware era of the installed motherboard, or {@code null} when no board is present. */
     @Nullable
-    public HardwareEra installedEra() {
+    public Era installedEra() {
         return hardware.installedEra();
     }
 
@@ -1071,7 +1537,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      * computer takes its look from the installed board, falling back to {@code null} (the STANDARD skin) when bare.
      */
     @Nullable
-    public HardwareEra displayEra() {
+    public Era displayEra() {
         return getBlockState().getBlock() instanceof IEraChassisBlock chassis
                 ? chassis.chassisEra()
                 : installedEra();
@@ -1197,10 +1663,122 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return attachment;
     }
 
-    /** The data cables this computer is wired to the network by: for most, the one cable at its side. */
+    /** The blocks this computer's body fills, whose faces a cable meets it on: its own block, for most. */
+    public List<BlockPos> bodyBlocks() {
+        return List.of(worldPosition);
+    }
+
+    /** Whether this computer reads its network off {@code wire}: any line of the network's, for most. */
+    protected boolean readsNetworkOff(final Wire wire) {
+        return DataWires.isNetwork(wire);
+    }
+
+    /**
+     * The data cables this computer is wired to the network by: for most, the one cable at its side; for one on Wi-Fi,
+     * its access point's, which is as far along the network as it reaches.
+     */
     public Set<Long> networkCables(final ServerLevel level) {
         final long cable = attachment.cable(level);
-        return cable == NetworkAttachment.NO_CABLE ? Set.of() : Set.of(cable);
+        if (cable != NetworkAttachment.NO_CABLE) {
+            return Set.of(cable);
+        }
+        final BlockPos through = attachment.joinedThrough();
+        return through != null && Loaded.blockEntity(level, through) instanceof AccessPointBlockEntity point
+                ? Set.copyOf(point.cables(level)) : Set.of();
+    }
+
+    /**
+     * Its Wi-Fi, or null: the Wi-Fi card in it, or else the Wi-Fi its board carries, as an all-in-one's does. A small
+     * computer with either joins the network through an access point.
+     */
+    @Nullable
+    public WifiCardSpec wifiCard() {
+        final ComputerBuild build = currentBuild();
+        if (build == null) {
+            return null;
+        }
+        for (final IExpansionCardSpec card : build.cardsOfKind(ExpansionCardKind.WIFI)) {
+            if (card instanceof WifiCardSpec wifi) {
+                return wifi;
+            }
+        }
+        final MotherboardSpec board = build.motherboard();
+        return board.hasBuiltInWifi() ? new WifiCardSpec(board.era(), board.pcieGeneration()) : null;
+    }
+
+    /**
+     * Every Wi-Fi network in reach of its Wi-Fi card, the strongest first, the one it is on marked, as its system's
+     * Wi-Fi picker lists them (computers/docs/design/wireless.md); none without a card.
+     */
+    public List<WifiInReach> wifiInReach(final ServerLevel level) {
+        return wifiCard() == null ? List.of() : attachment.wifiInReach(level);
+    }
+
+    /**
+     * Joins its Wi-Fi card to the Wi-Fi of {@code network} with {@code password}, as its system's picker or a command
+     * does. When {@code remember} it joins that network by itself from then on whenever it is in reach; otherwise for
+     * as long as it stays loaded.
+     */
+    public WifiJoin joinWifi(final ServerLevel level, final NetworkUuid network, final String password,
+                             final boolean remember) {
+        return attachment.joinWifi(level, network, password, remember);
+    }
+
+    /** The Wi-Fi networks its system was joined to and remembers, the one picked last first. */
+    public List<KnownWifi> knownWifi() {
+        return attachment.knownWifi();
+    }
+
+    /** The Wi-Fi network it is on, by its id, or null when it is on none or on a cable. */
+    @Nullable
+    public NetworkUuid wifiNetwork() {
+        return attachment.wifiNetwork();
+    }
+
+    /** Whether its Wi-Fi radio is on, which its system's picker or a command switches. */
+    public boolean wifiRadio() {
+        return attachment.wifiRadio();
+    }
+
+    /** Switches its Wi-Fi radio on or off; off, it leaves its Wi-Fi at once and joins none. */
+    public void setWifiRadio(final boolean on) {
+        attachment.setWifiRadio(on);
+    }
+
+    /** On the client: whether its Wi-Fi radio is on. */
+    public boolean clientWifiRadio() {
+        return attachment.clientWifiRadio();
+    }
+
+    /** On the client: how strong its Wi-Fi is, in whole percent, which its network icon shows; -1 off Wi-Fi. */
+    public int clientWifiSignal() {
+        return attachment.clientWifiSignal();
+    }
+
+    /** On the client: whether it has a Wi-Fi card, whose icon its network icon becomes off a cable. */
+    public boolean clientWifiCard() {
+        return attachment.clientWifiCard();
+    }
+
+    /** How it is on its network by Wi-Fi, or null when it is on a cable or on none. */
+    @Nullable
+    public WirelessLink wirelessLink(final ServerLevel level) {
+        final BlockPos through = attachment.joinedThrough();
+        final WifiCardSpec card = wifiCard();
+        if (through == null || card == null
+                || !(Loaded.blockEntity(level, through) instanceof AccessPointBlockEntity point)) {
+            return null;
+        }
+        return new WirelessLink(through, point.nodeUuid(), card.standard(), point.standard());
+    }
+
+    /**
+     * The most items a tick its own link carries: its Wi-Fi's, which no cable on the way makes faster; no bound of its
+     * own on a cable, where the cables decide.
+     */
+    public int ownLinkItemsPerTick(final ServerLevel level) {
+        final WirelessLink link = wirelessLink(level);
+        return link == null ? Integer.MAX_VALUE : link.itemsPerTick();
     }
 
     /**
@@ -1239,10 +1817,42 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      * registered OS, or {@link ItemStack#EMPTY} when no bootable disk is present.
      *
      * <p>The system disk is defined as the first disk slot (lowest index) holding a
-     * {@link DiskItem} with a {@code SYSTEM_OS} component that maps to a known {@link OsDef}.
+     * disk with a {@code SYSTEM_OS} component that maps to a known {@link OsDef}.
      */
     public ItemStack systemDisk() {
         return session.systemDisk();
+    }
+
+    /** The slot of the disk the machine booted, a one-time boot's included, or -1 when it runs off its memory. */
+    @Override
+    public int systemDiskSlot() {
+        return session.systemDiskSlot();
+    }
+
+    @Override
+    public boolean liveSession() {
+        return session.liveSession();
+    }
+
+    @Override
+    public boolean startLiveSession(final ResourceLocation systemId, final boolean overNetwork) {
+        session.requestLive(systemId, overNetwork);
+        return true;
+    }
+
+    @Override
+    public boolean liveOverNetwork() {
+        return session.liveOverNetwork();
+    }
+
+    @Override
+    public void settleLiveSession() {
+        session.settleLive();
+    }
+
+    @Override
+    public void openBootPartitions() {
+        session.openBootPartitions();
     }
 
     /** The disk slot index the firmware boots first, or {@code -1} for "the first disk with a system". */
@@ -1333,7 +1943,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     /**
      * Installs the OS identified by {@code osId} onto a disk in this computer's hardware inventory.
      *
-     * <p>The method scans disk slots in order and picks the first {@link DiskItem} slot (preferring
+     * <p>The method scans disk slots in order and picks the first slot holding a disk (preferring
      * one that already carries a {@code SYSTEM_OS} over a plain data disk, so re-installing the
      * same OS is idempotent). The OS footprint in mB-equivalents must fit within the chosen disk's
      * free weight ({@code capacity − stored items' weight − FILESYSTEM.usedWeight}).
@@ -1467,7 +2077,20 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         setChanged();
     }
 
-    /** Its board's device ports, its graphics cards' video outputs and its audio output; none without a build. */
+    /**
+     * Its screens and devices on the peripheral cable, and, while its cards read machines or it still holds some, its
+     * machines on the industrial control cable.
+     */
+    @Override
+    public boolean linksOver(final PeripheralCableType type) {
+        return type == cableType() || type == PeripheralCableType.INDUSTRIAL_CONTROL
+                && (ports(PortKind.CONTROL) > 0 || portsInUse(PortKind.CONTROL) > 0);
+    }
+
+    /**
+     * Its board's device ports, its graphics cards' video outputs, its audio output and its field bus cards' machines;
+     * none without a build.
+     */
     @Override
     public int ports(final PortKind kind) {
         final ComputerBuild build = currentBuild();
@@ -1483,7 +2106,321 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     protected abstract void unregisterNode(NetworkSystem system, NetworkUuid network);
 
+    /** Its energy port, which the grid's cables fill: J's Energy in the low voltage class. */
+    public IEnergyPort energyPort() {
+        return energy.store();
+    }
+
+    /** What the game's FE capability sees of it: its store, while the series takes FE; nothing otherwise. */
+    @Nullable
+    public IEnergyStorage feEnergy() {
+        return energy.fe();
+    }
+
+    /** Whether it has a build and the energy to run a tick of it, or the server lets computers run free. */
+    public boolean energized() {
+        final ComputerBuild build = currentBuild();
+        return build != null && energy.canRun(ComputerEnergy.lineWatts(build.powerDraw(), build.psu()));
+    }
+
+    /**
+     * What its parts take at full load, in watts, through a supply rated at {@link #psuWatts}; nothing without a build.
+     * What they take now is {@link #drawnWatts}.
+     */
+    public int partsWatts() {
+        final ComputerBuild build = currentBuild();
+        return build == null ? 0 : build.powerDraw();
+    }
+
+    /** Its supply's rating in watts, or nothing without a build. */
+    public int psuWatts() {
+        final ComputerBuild build = currentBuild();
+        return build == null ? 0 : build.psu().wattage();
+    }
+
+    /**
+     * What its parts take from the line now, in watts: what they draw by how hard it worked its last tick, over its
+     * supply's efficiency.
+     */
+    public int lineWatts() {
+        final ComputerBuild build = currentBuild();
+        return build == null ? 0 : (int) Math.ceil(ComputerEnergy.lineWatts(
+                ComputerLoad.drawn(build.powerDraw(), host.load().now()), build.psu()));
+    }
+
+    /** Whether it still owes energy for work its cards did, which their new work waits behind. */
+    public boolean owesEnergy() {
+        return energy.owing();
+    }
+
+    /**
+     * Owes {@code joules} for work its cards did, paid out of its store over the next ticks as the grid fills it, a
+     * tick's draw always kept back; nothing while the server lets computers run free.
+     */
+    public void oweEnergy(final long joules) {
+        energy.owe(joules);
+    }
+
+    /** What it still owes for work its cards did, in joules. */
+    public long energyOwed() {
+        return energy.debt();
+    }
+
+    /**
+     * Says it worked {@code share} of what it can this tick, from nothing to all
+     * (computers/docs/design/temperature.md): the most said in a tick is how hard it worked, which its parts draw and
+     * heat it by from the next.
+     */
+    public void reportLoad(final double share) {
+        host.load().report(share);
+    }
+
+    /** How hard it worked its last tick, in whole percent. */
+    public int loadPercent() {
+        return host.load().percent();
+    }
+
+    /** What its parts draw now, in watts, by how hard it worked its last tick; nothing while it is off. */
+    public double drawnWatts() {
+        return isRunning() ? ComputerLoad.drawn(partsWatts(), host.load().now()) : 0.0;
+    }
+
+    /** Its readings over the last {@code hours} (1, 24 or 168) and now, as its system monitors draw them. */
+    public MachineReadingsPayload readingsOver(final int hours) {
+        final long now = level == null ? 0L : level.getGameTime();
+        final ComputerBuild build = currentBuild();
+        final boolean running = isRunning() && build != null;
+        final double parts = running ? ComputerLoad.drawn(build.powerDraw(), host.load().now()) : 0.0;
+        return new MachineReadingsPayload(worldPosition, hours,
+                readings.series(now, MachineReadings.DRAW, hours), readings.series(now, MachineReadings.LINE, hours),
+                readings.series(now, MachineReadings.TEMPERATURE, hours),
+                (int) Math.round(parts), build == null ? 0 : build.psu().wattage(),
+                running ? (int) Math.round(ComputerEnergy.lineWatts(parts, build.psu())) : 0,
+                ThermalModel.shown(heat.reading().celsius(), ThermalState.MOST_SHOWN),
+                (int) Math.round(heat.ambient()), computer.cooled(), readings.joulesToday(now),
+                running ? host.load().percent() : 0);
+    }
+
+    /** What its power draws as its open assembly screen was last told: its parts, its supply, the line, in watts. */
+    public PowerShown powerShown() {
+        return new PowerShown(partsWattsShown.getAsInt(), psuWattsShown.getAsInt(), lineWattsShown.getAsInt(),
+                energizedShown.getAsInt() != 0);
+    }
+
+    /**
+     * A tick of what the machine draws through its power supply: its store sized to the supply in it, and a machine
+     * that runs without the energy for the tick goes dark, as a computer whose plug is pulled does; what is left over
+     * pays what its cards' work owes. Then the supply wears for the time the machine has been on. Every kind of
+     * computer calls it first in its tick.
+     */
+    protected void drawEnergy(final ServerLevel level) {
+        upsFeed.tick(level.getGameTime());
+        final ComputerBuild build = currentBuild();
+        energy.sizeFor(build == null ? 0.0 : ComputerEnergy.lineWatts(build.psu().wattage(), build.psu()));
+        // Its parts draw by how hard it worked the last tick: a share of their watts at rest, all of them at full load.
+        final double load = host.load().turn();
+        final double parts = build == null ? 0.0 : ComputerLoad.drawn(build.powerDraw(), load);
+        final double watts = build == null ? 0.0 : ComputerEnergy.lineWatts(parts, build.psu());
+        if (isRunning() && !energy.draw(watts)) {
+            powerLost(level, energy.wavering());
+        }
+        energy.payDebt(watts);
+        wearPsu(level, build);
+        tickHeat(level, parts);
+        // A reading a second for the system monitors' graphs: what the parts draw, what the line gives, how hot.
+        if (++sinceReading >= MachineReadings.SAMPLE_TICKS) {
+            sinceReading = 0;
+            final boolean running = isRunning() && build != null;
+            readings.read(level.getGameTime(), running ? (int) Math.round(parts) : 0,
+                    running ? (int) Math.round(watts) : 0,
+                    computer.cooled() ? ThermalModel.shown(heat.reading().celsius(), ThermalState.MOST_SHOWN)
+                            : MachineReadings.NONE);
+        }
+    }
+
+    /*
+     * Its heat for the tick: where what its parts draw, {@code parts} watts, leaves it against its cooling, and the
+     * trip when not even a quarter of its clock holds the heat, which brings the system down on its red page and the
+     * machine dark at once.
+     */
+    private void tickHeat(final ServerLevel level, final double parts) {
+        if (!computer.cooled()) {
+            return;
+        }
+        final boolean running = isRunning();
+        // A processor under no cooler heats by itself, whatever the case takes away.
+        if (heat.tick(level, worldPosition, level.getGameTime(), running, running ? parts : 0,
+                hardware.cooling().budgetWatts(), hardware.cooling().bareProcessors())) {
+            stopSuddenly(CrashCause.THERMAL_TRIP, CrashPages.Moment.none());
+            JscEvents.awardOperator(this, JscEvents.THERMAL_TRIP);
+            logEvent(level, EventLevel.ERROR, NetworkEvents.THERMAL_TRIP.with(heat.lastTrip(),
+                    heat.restartBelow()));
+            tripCorrupts(level);
+        }
+    }
+
+    /*
+     * A thermal trip may corrupt the disks the machine had in use (computers/docs/design/temperature.md): each one by
+     * chance, a share of what corruption can reach on it and of its system files.
+     */
+    private void tripCorrupts(final ServerLevel level) {
+        int hit = 0;
+        for (int slot = 0; slot < diskSlots(); slot++) {
+            final ItemStack disk = diskInSlot(slot);
+            if (DriveVolumes.isDisk(disk) && level.random.nextDouble() < Corruption.TRIP_CHANCE
+                    && DiskCorruption.corrupt(disk, Corruption.TRIP_SHARE, corruptible(disk), true, level.random)) {
+                hit++;
+            }
+        }
+        if (hit > 0) {
+            setChanged();
+            logEvent(level, EventLevel.ERROR, NetworkEvents.DISKS_CORRUPTED.with(hit));
+        }
+    }
+
+    /**
+     * What corruption can reach of {@code disk}'s items: all of them here, null; a Personal Computer keeps its private
+     * part out of reach.
+     */
+    @Nullable
+    protected Map<StorageKey, Long> corruptible(final ItemStack disk) {
+        return null;
+    }
+
+    @Override
+    public UpsReading upsReading() {
+        return upsFeed.reading();
+    }
+
+    /** The UPS it stands against, {@code name}, tells it, in tick {@code gameTime}, how it stands. */
+    void upsTold(final UpsReading reading, final Text name, final long gameTime) {
+        upsFeed.told(reading, name, gameTime);
+    }
+
+    @Override
+    public Text upsName() {
+        return upsFeed.name();
+    }
+
+    /** The power supply in its slot, the stack that carries its wear; empty for none. */
+    @Override
+    public ItemStack psuStack() {
+        return hardware.psu();
+    }
+
+    /** Whether the machine's last stop was sudden, a power loss or a failing supply, until it is switched on again. */
+    public boolean stoppedSuddenly() {
+        return power.stoppedSuddenly();
+    }
+
+    /** Its id, which tells it apart from machines of the same name ({@code CC-4a91e2}); empty before it has one. */
+    public String machineId() {
+        final NodeUuid node = nodeUuid();
+        return node == null ? "" : NetworkEvents.machineId(machine(), node);
+    }
+
+    /**
+     * The machine goes dark suddenly: when {@code cause} has a page, the system goes down on it first and the page
+     * stands its time over the dark machine; the disks its system had in use are left to be checked at the next start,
+     * and what the Operations it ran were carrying is lost rather than handed back. The heat, a failing supply and
+     * unstable power come this way; a power loss with no page passes nothing.
+     */
+    public void stopSuddenly(@Nullable final CrashCause cause, final CrashPages.Moment moment) {
+        // Asked before the page, which takes the system down and with it the sign that it was up.
+        final boolean mounted = power.phases().systemMounted();
+        if (cause != null) {
+            crash(cause, moment);
+        }
+        if (mounted) {
+            DiskChecks.markUnclean(this);
+        }
+        power.lose();
+    }
+
+    /*
+     * The power went: a line that still brought something, only too little, brings the system down on its red page
+     * first; either way the machine goes dark at once, with no goodbye, and the network's log says why.
+     */
+    private void powerLost(final ServerLevel level, final boolean wavering) {
+        stopSuddenly(wavering ? CrashCause.UNSTABLE_POWER : null, CrashPages.Moment.none());
+        logEvent(level, EventLevel.ERROR, (wavering ? NetworkEvents.UNSTABLE_POWER : NetworkEvents.POWER_LOST).text());
+    }
+
+    /*
+     * The supply wears for the time the machine has been on, once a minute and when it stops. Degraded or short of a
+     * unit, the network's log warns; failed, the system goes down on its red page, the machine goes dark at once and
+     * stays so until the supply is replaced.
+     */
+    private void wearPsu(final ServerLevel level, @Nullable final ComputerBuild build) {
+        if (isRunning() && networkUuid() != null) {
+            ranOn = networkUuid();
+        }
+        final long ticks = psuClock.due(level.getGameTime(), isRunning());
+        // A machine its heat slows wears its supply twice as fast.
+        final boolean hot = computer.cooled() && heat.reading().slowed();
+        final PsuWearing.Outcome worn = ticks <= 0L || build == null ? null
+                : PsuWearing.wear(hardware.psu(), build.powerDraw(), ticks, hot, level.random);
+        if (worn == null) {
+            return;
+        }
+        markDirtyOnly();
+        final String supply = hardware.psu().getHoverName().getString();
+        if (worn.failedNow()) {
+            stopSuddenly(CrashCause.POWER_SUPPLY, CrashPages.Moment.hardware(supply));
+            hardware.markDirty();
+            hardwareChanged();
+            logAlert(level, EventLevel.ERROR, AlertKind.POWER, PsuTexts.LOG_FAILED.with(supply));
+            JscEvents.awardOperator(this, JscEvents.PSU_FAILED);
+        } else if (worn.unitLost()) {
+            JscEvents.awardOperator(this, JscEvents.PSU_UNIT_LOST);
+            logAlert(level, EventLevel.WARN, AlertKind.POWER, PsuTexts.LOG_UNIT_FAILED.with(
+                    worn.after().failedUnits(worn.spec()), worn.spec().units(), supply));
+        } else if (worn.degradedNow()) {
+            logAlert(level, EventLevel.WARN, AlertKind.POWER, PsuTexts.LOG_DEGRADED.with(supply,
+                    PsuTexts.percent(worn.after().worst(worn.spec()))));
+        }
+    }
+
+    /**
+     * Writes {@code message} into the log of the network the machine is on, or of the one it last ran on when it has
+     * just left it, under this machine's name.
+     */
+    protected void logEvent(final ServerLevel level, final EventLevel what, final Text message) {
+        final NodeUuid node = nodeUuid();
+        if (node != null) {
+            NetworkEvents.record(level, networkUuid() != null ? networkUuid() : ranOn, what, node,
+                    NetworkEvents.machineName(customName(), machine(), node), message);
+        }
+    }
+
+    /**
+     * Writes {@code message} into the same log as {@link #logEvent} does, and tells the network's portables that take
+     * alerts of {@code kind} (computers/docs/design/wireless.md).
+     */
+    void logAlert(final ServerLevel level, final EventLevel what, final AlertKind kind, final Text message) {
+        final NodeUuid node = nodeUuid();
+        if (node != null) {
+            NetworkEvents.alert(level, networkUuid() != null ? networkUuid() : ranOn, what, kind, node,
+                    NetworkEvents.machineName(customName(), machine(), node), message);
+        }
+    }
+
+    /** Writes into the same log what the Operations it ran were carrying when it went dark, {@code lost} by kind. */
+    protected void logItemsLost(final ServerLevel level, final Map<StorageKey, Long> lost) {
+        logItemsLost(level, lost, NetworkEvents.ITEMS_LOST);
+    }
+
+    /** The same, in the words of how they were lost: in a network conflict, or when the network split. */
+    protected void logItemsLost(final ServerLevel level, final Map<StorageKey, Long> lost, final TextKey wording) {
+        final NodeUuid node = nodeUuid();
+        if (node != null) {
+            NetworkEvents.itemsLost(level, networkUuid() != null ? networkUuid() : ranOn, node,
+                    NetworkEvents.machineName(customName(), machine(), node), lost, wording);
+        }
+    }
+
     protected void tickNode(final ServerLevel level) {
+        drawEnergy(level);
         tickTerminal(level);
         tickBootPhases(level);
         tickSounds(level);
@@ -1491,10 +2428,83 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         // What the machine's programs and jobs ask the network for is the doing of whoever works it.
         Acting.asOperatorOf(this, sigmaTick);
         SetupRunner.tick(this, level, worldPosition);
+        DefragRunner.tick(this, level);
+        MinerRunner.tick(this, level, worldPosition, cardsOnRisers());
+        WalletPrinting.tickAuto(this, level, worldPosition);
+        keepAnchored(level);
         attachment.tick(level);
+        // A computer whose cards read machines keeps its links on the industrial control cable, once a second.
+        if (--controlKeepIn <= 0) {
+            controlKeepIn = ControlLinks.KEEP_EVERY;
+            final boolean controller = linksOver(PeripheralCableType.INDUSTRIAL_CONTROL);
+            if (controller != wasController) {
+                // A card put in or taken out makes it a controller or not: the control cables beside it look again.
+                wasController = controller;
+                level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+            }
+            if (controller) {
+                ControlLinks.keep(level, worldPosition, this);
+            }
+        }
+        publishVideoMemory(level);
+    }
+
+    /**
+     * Tells the client the machine's video memory and what its monitors take of it, which its desktop asks before it
+     * opens a window that draws. Every computer's own tick calls this, a Mainframe's included, whose tick is its own.
+     */
+    protected void publishVideoMemory(final ServerLevel level) {
         final VramLedger video = VideoMemory.of(level, this).ledger();
         vramTotalKb.set(video.totalKb());
         vramMonitorsKb.set(video.usedKb(VramLedger.Kind.MONITOR));
+        // The ledger reads every program the machine has, so twice a second is often enough for a meter.
+        if (level.getGameTime() % RAM_PUBLISH_TICKS == 0L) {
+            ramUsedMb.set(ramLedger().usedMb());
+        }
+    }
+
+    /** The memory the machine's ledger last said was in use, as its tray meter shows it; 0 before it was told. */
+    public int ramUsedMb() {
+        return ramUsedMb.get();
+    }
+
+    /*
+     * While it runs, its Network Anchor Card keeps the chunks round it loaded under its operator's name; the network's
+     * log says so once when their quota or the server's budget leaves some of them out.
+     */
+    private void keepAnchored(final ServerLevel level) {
+        final int reach = isRunning() ? ChunkAnchor.reachOf(currentBuild()) : -1;
+        final ChunkAnchor.Refusal refused =
+                anchor.tick(level, worldPosition, MachineOperators.idOf(this).orElse(null), reach);
+        if (refused == null) {
+            return;
+        }
+        /*
+         * A machine on no network yet has no log to say it in: it is told again once it joins one, and its case's
+         * panel shows the quota meanwhile.
+         */
+        if (networkUuid() == null || nodeUuid() == null) {
+            return;
+        }
+        logEvent(level, EventLevel.WARN, NetworkEvents.ANCHOR_SHORT.with(refused.kept(), refused.wanted()));
+        // Its desktop says so too, to whoever is at it.
+        final DesktopBalloonPayload balloon = new DesktopBalloonPayload(worldPosition, ChunkAnchor.CARD.text(),
+                (refused.server() ? ChunkAnchor.SERVER_FULL : ChunkAnchor.QUOTA_FULL).with(refused.used(),
+                        refused.limit(), RemoteComputerService.typeOf(this)), "");
+        for (final ServerPlayer viewer : consoleViewers(level)) {
+            PacketDistributor.sendToPlayer(viewer, balloon);
+        }
+        anchor.told();
+    }
+
+    /** The chunks its card's owner has loaded while the card is refused more, or 0, as its case's panel shows. */
+    public int anchorShortUsed() {
+        return anchorUsedShown.getAsInt();
+    }
+
+    /** The most its card's owner may load while the card is refused more, or 0, as its case's panel shows. */
+    public int anchorShortLimit() {
+        return anchorLimitShown.getAsInt();
     }
 
     /** The video memory this machine has, in kilobytes, as its players were last told. */
@@ -1509,6 +2519,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     public void onBroken(final ServerLevel level) {
         attachment.leave(level);
+        ControlLinks.release(level, worldPosition, this);
     }
 
     /**
@@ -1551,14 +2562,22 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return audio;
     }
 
+    /*
+     * Its system's own sounds, unless their files were deleted; nothing at all without its sound driver
+     * (computers/docs/design/operating-systems.md).
+     */
     @Override
     public void systemSound(final ServerLevel level, final SystemSound sound) {
-        audio.play(level, sound);
+        if (!lacks(SystemTree.Role.AUDIO) && !lacks(SystemTree.Role.SOUND)) {
+            audio.play(level, sound);
+        }
     }
 
     @Override
     public void programSound(final ServerLevel level, final ProgramCue sound) {
-        audio.play(level, sound);
+        if (!lacks(SystemTree.Role.AUDIO)) {
+            audio.play(level, sound);
+        }
     }
 
     @Override
@@ -1635,6 +2654,18 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     @Override
     public MachinePrograms programs() {
         return host.programs();
+    }
+
+    /** What the system a player wrote has said while it runs here (computers/docs/design/player-systems.md). */
+    @Override
+    public SystemRun systemRun() {
+        return systemRun;
+    }
+
+    /** A computer a player sits at runs a system a player wrote. */
+    @Override
+    public boolean runsPlayerSystems() {
+        return true;
     }
 
     /** What the Σ# programs on this machine reach through it. */
@@ -1793,6 +2824,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         if (tag.contains("Studio")) {
             studio.load(tag.getCompound("Studio"), registries);
         }
+    }
+
+    /* A process run for one linked device: two devices of a kind each hold their own memory. */
+    private record Hosted(String process, long device) {
     }
 
     /** Where the machine stands on the network: saved whole, and whether it is on one sent to the players. */

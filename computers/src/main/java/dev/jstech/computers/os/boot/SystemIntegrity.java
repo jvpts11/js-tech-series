@@ -11,8 +11,11 @@ import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.QuinceFamily;
 import dev.jstech.computers.os.fs.DiskFilesystem;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.fs.SystemLayout;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -40,10 +43,17 @@ public final class SystemIntegrity {
     private static final TextKey FILE_MISSING = TextKey.of("jsc.boot.system_integrity.file_missing", "%s is missing");
     private static final TextKey NO_INTERPRETER =
             TextKey.of("jsc.boot.system_integrity.no_interpreter", "Bad or missing command interpreter");
+    private static final TextKey NON_SYSTEM = TextKey.of("jsc.boot.system_integrity.non_system",
+            "Non-System disk or disk error. Replace and press any key when ready");
     private static final TextKey REPAIR_FROM_SETUP = TextKey.of("jsc.boot.system_integrity.repair_from_setup",
             "Put in an installation medium and press F10 to install over it.");
     private static final TextKey REPAIR_BY_BOOTING = TextKey.of("jsc.boot.system_integrity.repair_by_booting",
             "Boot an installation medium and install over it to repair.");
+
+    /* Quince's classic systems keep their System file in the System Folder; the later ones start from their loader. */
+    private static final String CLASSIC_SYSTEM_FOLDER = "System Folder";
+    private static final String CLASSIC_SYSTEM_FILE = "System";
+    private static final String QUINCE_LOADER = "boot.efi";
 
     private SystemIntegrity() {
     }
@@ -80,6 +90,13 @@ public final class SystemIntegrity {
         if (os == null || disk == null || disk.isEmpty()) {
             return FINE;
         }
+        /*
+         * A system built for another processor is no system this machine can find, whole as it is: a disk carried
+         * from one maker's machine to another's shows the firmware nothing to start, as a real one did.
+         */
+        if (!machine.runsSystem(os)) {
+            return new Result(State.NO_SYSTEM, Text.EMPTY, "");
+        }
         final String folder = folderOf(os);
         final String loader = loaderOf(os);
         if (folder.isEmpty() && loader.isEmpty()) {
@@ -96,10 +113,43 @@ public final class SystemIntegrity {
                 && !DiskFilesystem.exists(disk, loader)) {
             return new Result(State.NO_SYSTEM, Text.EMPTY, folder);
         }
-        if (!loader.isEmpty() && !DiskFilesystem.exists(disk, loader)) {
+        /*
+         * The files the start reads, in the order it reads them: the first a player deleted is the one it names, in
+         * the family's own words. A system with no tree of its own (MC-NET's flat disk) has its loader alone.
+         */
+        final SystemTree.SystemFile gone = RemovedFiles.firstEssentialGone(disk, os.platform(), classicQuince(os));
+        if (gone != null) {
+            return new Result(State.NO_LOADER, complaintOf(os, gone), gone.path());
+        }
+        if (SystemTree.essential(os.platform(), classicQuince(os)).isEmpty() && !loader.isEmpty()
+                && !DiskFilesystem.exists(disk, loader)) {
             return new Result(State.NO_LOADER, complaintOf(os), loader);
         }
         return FINE;
+    }
+
+    /**
+     * What the machine says when {@code gone}, a file its start needs, is missing: in the words that family said it,
+     * the loader's and the kernel's own (computers/docs/design/operating-systems.md).
+     */
+    public static Text complaintOf(final OsDef os, final SystemTree.SystemFile gone) {
+        final String path = "/" + gone.path();
+        return switch (os.platform()) {
+            // Its boot manager is named bare, as the real one's "BOOTMGR is missing" names it; any other file whole.
+            case FRAMES -> gone.path().equalsIgnoreCase(loaderOf(os)) ? complaintOf(os)
+                    : FILE_MISSING.with(gone.name());
+            case MC_DOS -> NON_SYSTEM.text();
+            // GRUB finds its own files and the kernel's; anything after that is the kernel's to miss.
+            case LINUX -> gone.path().startsWith("boot/")
+                    ? Text.literal("error: file '" + path + "' not found. Entering rescue mode... grub rescue>")
+                    : Text.literal("Kernel panic - not syncing: No working init found.");
+            case FREEBSD, UNIX -> gone.path().startsWith("boot/") ? Text.literal("can't load 'kernel'")
+                    : Text.literal("panic: no init");
+            case OPENBSD -> "bsd".equals(gone.path())
+                    ? Text.literal("cannot open hd0a:/bsd: No such file or directory")
+                    : Text.literal("panic: no init");
+            case QUINCE, MC_NET -> FILE_MISSING.with(gone.name());
+        };
     }
 
     /**
@@ -112,7 +162,9 @@ public final class SystemIntegrity {
             case FRAMES -> SystemLayout.SYSTEM_DIR;
             case MC_DOS -> "DOS";
             case LINUX, UNIX, FREEBSD -> "boot";
-            case MC_NET -> "";
+            // OpenBSD keeps its kernel at the root, with no folder of its own to lose.
+            case MC_NET, OPENBSD -> "";
+            case QUINCE -> classicQuince(os) ? CLASSIC_SYSTEM_FOLDER : "System";
         };
     }
 
@@ -127,7 +179,10 @@ public final class SystemIntegrity {
             case MC_DOS -> "COMMAND.COM";
             case LINUX -> "boot/vmlinuz";
             case UNIX, FREEBSD -> "boot/kernel";
+            case OPENBSD -> "bsd";
             case MC_NET -> "netstart.sys";
+            case QUINCE -> classicQuince(os) ? CLASSIC_SYSTEM_FOLDER + "/" + CLASSIC_SYSTEM_FILE
+                    : "System/Library/CoreServices/" + QUINCE_LOADER;
         };
     }
 
@@ -137,7 +192,10 @@ public final class SystemIntegrity {
             case FRAMES -> FILE_MISSING.with("kickmgr");
             case MC_DOS -> NO_INTERPRETER.text();
             case LINUX, UNIX, FREEBSD -> Text.literal("kernel panic - not syncing: no init found");
+            // Its boot loader's own words for a kernel it cannot find, which are a log in every language.
+            case OPENBSD -> Text.literal("cannot open hd0a:/bsd: No such file or directory");
             case MC_NET -> FILE_MISSING.with("netstart.sys");
+            case QUINCE -> FILE_MISSING.with(classicQuince(os) ? CLASSIC_SYSTEM_FILE : QUINCE_LOADER);
         };
     }
 
@@ -145,5 +203,10 @@ public final class SystemIntegrity {
     public static Text repairLine(final Platform platform) {
         return (platform == Platform.MC_DOS || platform == Platform.FRAMES
                 ? REPAIR_FROM_SETUP : REPAIR_BY_BOOTING).text();
+    }
+
+    /* Whether it is one of Quince's classic systems, the Quince System or Quince OS 9, which start from a System Folder. */
+    private static boolean classicQuince(final OsDef os) {
+        return QuinceFamily.classic(os.familyRank());
     }
 }

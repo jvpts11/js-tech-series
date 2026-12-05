@@ -85,7 +85,32 @@ public enum InstallerStyle implements IStableName {
     BSD_INSTALL("bsd_install"),
 
     /** UNIX System V's: one banner in reverse video and a settings page that asks the disk and the name together. */
-    SYSTEM_V("system_v");
+    SYSTEM_V("system_v"),
+
+    /**
+     * The Quince System's: an Easy Install dialog on the desktop, and the system on three floppy disks, the installer
+     * putting each out of the slot when it has read it and asking for the next (computers/docs/design/quince.md).
+     */
+    QUINCE_SYSTEM("quince_system"),
+
+    /** Quince OS 9's, from its CD: an assistant of five steps listed down its left side, in Platinum. */
+    QUINCE_OS_9("quince_os_9"),
+
+    /** Quince OS X's, and that of every Quince system after it: an assistant of seven steps, a dot beside each. */
+    QUINCE_OS_X("quince_os_x"),
+
+    /**
+     * OpenBSD's: questions and answers at the terminal, in the real one's order (computers/docs/design/
+     * operating-systems.md): the machine's name, its services, the root disk, where the sets come from and which
+     * of them go, then the sets one by one with their bars, and the way out.
+     */
+    OPENBSD("openbsd"),
+
+    /**
+     * Linux Mint's: a window on the live desktop its medium started, in five screens, the installation type, the
+     * divider beside another system, who you are while the files are copied, the copy and the end.
+     */
+    MINT("mint");
 
     private static final TextKey TITLE_INSTALLER = TextKey.of("jsc.install.installer_style.title_installer",
             "%s installer");
@@ -105,7 +130,7 @@ public enum InstallerStyle implements IStableName {
     private static final TextKey DOS_DONE = TextKey.of("jsc.install.installer_style.dos_done",
             "%s Setup is complete.");
     private static final TextKey NET_WELCOME = TextKey.of("jsc.install.installer_style.net_welcome",
-            "This will make this machine a %s server.");
+            "This will make this machine the network's %s server.");
     private static final TextKey NET_COPY = TextKey.of("jsc.install.installer_style.net_copy",
             "Setting up this server.");
     private static final TextKey NET_DONE = TextKey.of("jsc.install.installer_style.net_done",
@@ -121,7 +146,9 @@ public enum InstallerStyle implements IStableName {
     private static final TextKey SETUP_FINISHED = TextKey.of("jsc.install.installer_style.setup_finished",
             "Setup is finished.");
     private static final TextKey FRAMES_XP_DISK = TextKey.of("jsc.install.installer_style.frames_xp_disk",
-            "The following list shows the disks on this computer.");
+            "The following list shows the existing partitions and unpartitioned space on this computer.");
+    private static final TextKey FRAMES_XP_FORMAT = TextKey.of("jsc.install.installer_style.frames_xp_format",
+            "Setup will install %s on partition");
     private static final TextKey FRAMES_XP_COPY = TextKey.of("jsc.install.installer_style.frames_xp_copy",
             "Please wait while Setup copies files to the disk.");
     private static final TextKey FRAMES_11_DISK = TextKey.of("jsc.install.installer_style.frames_11_disk",
@@ -134,8 +161,9 @@ public enum InstallerStyle implements IStableName {
             "Installing %s...");
     private static final TextKey FRAMES_7_NAME = TextKey.of("jsc.install.installer_style.frames_7_name",
             "Choose a name for your computer to distinguish it on the network.");
+    // The page asks the machine's own name, which is what it is called on the network; a person's name is not asked.
     private static final TextKey FRAMES_10_NAME = TextKey.of("jsc.install.installer_style.frames_10_name",
-            "Who's going to use this PC?");
+            "Name your PC");
     private static final TextKey STEP_COPYING_SYSTEM_FILES =
             TextKey.of("jsc.install.installer_style.step_copying_system_files", "Copying %s files");
     private static final TextKey STEP_EXPANDING_SYSTEM_FILES =
@@ -174,6 +202,7 @@ public enum InstallerStyle implements IStableName {
     private static final TextKey BSD_COMPONENTS =
             TextKey.of("jsc.install.installer_style.bsd_components", "Distribution Select");
     private static final TextKey BSD_DISK = TextKey.of("jsc.install.installer_style.bsd_disk", "Partitioning");
+    private static final TextKey BSD_POOL = TextKey.of("jsc.install.installer_style.bsd_pool", "ZFS Configuration");
     private static final TextKey BSD_MIRROR = TextKey.of("jsc.install.installer_style.bsd_mirror",
             "Mirror Selection");
     private static final TextKey BSD_COPY = TextKey.of("jsc.install.installer_style.bsd_copy", "Archive Extraction");
@@ -217,7 +246,9 @@ public enum InstallerStyle implements IStableName {
     private static final TextKey HINT_RESTART = TextKey.of("jsc.install.installer_style.hint_restart",
             "ENTER=Restart");
     private static final TextKey HINT_XP_DISK = TextKey.of("jsc.install.installer_style.hint_xp_disk",
-            "ENTER=Install  E=Erase disk  F3=Quit");
+            "ENTER=Install  D=Delete Partition  F3=Quit");
+    private static final TextKey HINT_XP_FORMAT = TextKey.of("jsc.install.installer_style.hint_xp_format",
+            "ENTER=Continue  ESC=Cancel");
     private static final TextKey HINT_UBUNTU_REBOOT = TextKey.of("jsc.install.installer_style.hint_ubuntu_reboot",
             "[ Reboot Now ]");
     private static final TextKey HINT_UBUNTU_DONE_BACK =
@@ -273,6 +304,96 @@ public enum InstallerStyle implements IStableName {
             TextKey.of("jsc.install.installer_style.step_installation_environment",
                     "Setting up the installation environment");
 
+    private static final TextKey TITLE_QUINCE_SYSTEM =
+            TextKey.of("jsc.install.installer_style.title_quince_system", "Installer");
+    private static final TextKey QUINCE_EASY_INSTALL =
+            TextKey.of("jsc.install.installer_style.quince_easy_install", "Easy Install");
+    private static final TextKey QUINCE_INSERT =
+            TextKey.of("jsc.install.installer_style.quince_insert", "Please insert the disk:");
+    private static final TextKey QUINCE_SUCCESS =
+            TextKey.of("jsc.install.installer_style.quince_success", "Installation was successful.");
+    private static final TextKey QUINCE_WELCOME = TextKey.of("jsc.install.installer_style.quince_welcome", "Welcome");
+    private static final TextKey QUINCE_INFO =
+            TextKey.of("jsc.install.installer_style.quince_info", "Important Information");
+    private static final TextKey QUINCE_LICENSE =
+            TextKey.of("jsc.install.installer_style.quince_license", "Software License Agreement");
+    private static final TextKey QUINCE_DESTINATION =
+            TextKey.of("jsc.install.installer_style.quince_destination", "Select Destination");
+    private static final TextKey QUINCE_A_DESTINATION =
+            TextKey.of("jsc.install.installer_style.quince_a_destination", "Select a Destination");
+    private static final TextKey QUINCE_INSTALL_SOFTWARE =
+            TextKey.of("jsc.install.installer_style.quince_install_software", "Install Software");
+    private static final TextKey QUINCE_X_WELCOME =
+            TextKey.of("jsc.install.installer_style.quince_x_welcome", "Welcome to the %s Installer");
+    private static final TextKey QUINCE_TYPE =
+            TextKey.of("jsc.install.installer_style.quince_type", "Standard Install");
+    private static final TextKey QUINCE_X_DONE =
+            TextKey.of("jsc.install.installer_style.quince_x_done", "The software was successfully installed");
+    /* The steps an assistant lists down its left side, in its own words. */
+    private static final TextKey SIDE_INFO = TextKey.of("jsc.install.installer_style.side_info", "Important Info...");
+    private static final TextKey SIDE_LICENSE =
+            TextKey.of("jsc.install.installer_style.side_license", "Software License");
+    private static final TextKey SIDE_INTRODUCTION =
+            TextKey.of("jsc.install.installer_style.side_introduction", "Introduction");
+    private static final TextKey SIDE_READ_ME = TextKey.of("jsc.install.installer_style.side_read_me", "Read Me");
+    private static final TextKey SIDE_LICENSE_X = TextKey.of("jsc.install.installer_style.side_license_x", "License");
+    private static final TextKey SIDE_TYPE =
+            TextKey.of("jsc.install.installer_style.side_type", "Installation Type");
+    private static final TextKey SIDE_INSTALL = TextKey.of("jsc.install.installer_style.side_install", "Install");
+    private static final TextKey SIDE_FINISH = TextKey.of("jsc.install.installer_style.side_finish", "Finish Up");
+    /* The Quince System's three disks, by the names on their labels, and what its copy writes off each. */
+    private static final TextKey DISK_INSTALL_1 = TextKey.of("jsc.install.installer_style.disk_install_1",
+            "Install 1");
+    private static final TextKey DISK_SYSTEM_TOOLS =
+            TextKey.of("jsc.install.installer_style.disk_system_tools", "System Tools");
+    private static final TextKey DISK_UTILITIES = TextKey.of("jsc.install.installer_style.disk_utilities",
+            "Utilities");
+    private static final TextKey STEP_WRITING = TextKey.of("jsc.install.installer_style.step_writing",
+            "Writing \"%s\"...");
+    private static final TextKey STEP_QUINCE_UPDATING =
+            TextKey.of("jsc.install.installer_style.step_quince_updating", "Updating the disk");
+    private static final TextKey STEP_QUINCE_PREPARING =
+            TextKey.of("jsc.install.installer_style.step_quince_preparing", "Preparing to install");
+    private static final TextKey STEP_QUINCE_SYSTEM_FOLDER =
+            TextKey.of("jsc.install.installer_style.step_quince_system_folder", "Installing the System Folder");
+    private static final TextKey STEP_QUINCE_APPLICATIONS =
+            TextKey.of("jsc.install.installer_style.step_quince_applications", "Installing the applications");
+    private static final TextKey STEP_QUINCE_OPTIMIZING =
+            TextKey.of("jsc.install.installer_style.step_quince_optimizing", "Optimizing system performance");
+
+    /*
+     * OpenBSD's sets, by the names its installer gives them, which are file names in every language; the three a
+     * player may leave out are package-visible, so the flow can drop a set left out from the copy.
+     */
+    private static final Text SET_BSD = Text.literal("bsd");
+    static final Text SET_BSD_RD = Text.literal("bsd.rd");
+    private static final Text SET_BASE = Text.literal("base75.tgz");
+    static final Text SET_COMP = Text.literal("comp75.tgz");
+    static final Text SET_MAN = Text.literal("man75.tgz");
+    private static final TextKey STEP_RELINKING = TextKey.of("jsc.install.installer_style.step_relinking",
+            "Relinking to create unique kernel");
+    private static final TextKey TITLE_OPENBSD = TextKey.of("jsc.install.installer_style.title_openbsd",
+            "%s installation program");
+
+    private static final TextKey MINT_TITLE = TextKey.of("jsc.install.installer_style.mint_title", "Install");
+    private static final TextKey MINT_TYPE = TextKey.of("jsc.install.installer_style.mint_type",
+            "Installation type");
+    private static final TextKey MINT_ALONGSIDE = TextKey.of("jsc.install.installer_style.mint_alongside",
+            "Install %s alongside %s");
+    private static final TextKey MINT_WHO = TextKey.of("jsc.install.installer_style.mint_who", "Who are you?");
+    private static final TextKey MINT_WELCOME = TextKey.of("jsc.install.installer_style.mint_welcome",
+            "Welcome to %s");
+    private static final TextKey MINT_COMPLETE = TextKey.of("jsc.install.installer_style.mint_complete",
+            "Installation Complete");
+    private static final TextKey STEP_MINT_COPYING = TextKey.of("jsc.install.installer_style.step_mint_copying",
+            "Copying files...");
+    private static final TextKey STEP_MINT_SYSTEM = TextKey.of("jsc.install.installer_style.step_mint_system",
+            "Installing system");
+    private static final TextKey STEP_MINT_HARDWARE = TextKey.of("jsc.install.installer_style.step_mint_hardware",
+            "Configuring hardware...");
+    private static final TextKey STEP_MINT_BOOT_LOADER =
+            TextKey.of("jsc.install.installer_style.step_mint_boot_loader", "Installing the boot loader...");
+
     private final String serializedName;
 
     InstallerStyle(final String serializedName) {
@@ -324,6 +445,7 @@ public enum InstallerStyle implements IStableName {
              */
             case FRAMES_XP -> List.of(
                     new Stage(InstallerPage.DISK, InstallerChrome.FULL_TEXT, List.of()),
+                    new Stage(InstallerPage.FORMAT, InstallerChrome.FULL_TEXT, List.of()),
                     new Stage(InstallerPage.COPY, InstallerChrome.FULL_TEXT, steps(STEP_COPYING_FILES)),
                     new Stage(InstallerPage.NAME, InstallerChrome.SIDE_PANEL, steps(STEP_COLLECTING)),
                     // The family's name is its brand, which no language translates.
@@ -402,6 +524,7 @@ public enum InstallerStyle implements IStableName {
                     new Stage(InstallerPage.NAME, InstallerChrome.DIALOG_BOX, List.of()),
                     new Stage(InstallerPage.COMPONENTS, InstallerChrome.DIALOG_BOX, List.of()),
                     new Stage(InstallerPage.DISK, InstallerChrome.DIALOG_BOX, List.of()),
+                    new Stage(InstallerPage.POOL, InstallerChrome.DIALOG_BOX, List.of()),
                     new Stage(InstallerPage.MIRROR, InstallerChrome.DIALOG_BOX, List.of()),
                     new Stage(InstallerPage.COPY, InstallerChrome.DIALOG_BOX,
                             steps(STEP_BSD_BASE, STEP_BSD_KERNEL, STEP_BSD_PORTS)),
@@ -416,7 +539,106 @@ public enum InstallerStyle implements IStableName {
                     new Stage(InstallerPage.COPY, InstallerChrome.FULL_TEXT,
                             steps(STEP_SYSV_BASE, STEP_SYSV_UTILITIES, STEP_SYSV_HELP, STEP_SYSV_MANUAL)),
                     new Stage(InstallerPage.DONE, InstallerChrome.FULL_TEXT, List.of()));
+            /*
+             * Easy Install, then a copy off each of the three disks in turn, the installer asking for the next one
+             * between them; what each copy writes is named as the real one named it, file by file.
+             */
+            case QUINCE_SYSTEM -> List.of(
+                    new Stage(InstallerPage.WELCOME, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.QUINCE_DESKTOP, List.of(
+                            STEP_WRITING.with("System"), STEP_WRITING.with("Seeker"))),
+                    new Stage(InstallerPage.INSERT, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.QUINCE_DESKTOP, List.of(
+                            STEP_WRITING.with("Control Panels"), STEP_WRITING.with("TextPad"))),
+                    new Stage(InstallerPage.INSERT, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.QUINCE_DESKTOP, List.of(
+                            STEP_WRITING.with("Calculator"), STEP_QUINCE_UPDATING.text())),
+                    new Stage(InstallerPage.DONE, InstallerChrome.QUINCE_DESKTOP, List.of()));
+            case QUINCE_OS_9 -> List.of(
+                    new Stage(InstallerPage.WELCOME, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.READ_ME, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.LICENSE, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.DISK, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.QUINCE_DESKTOP, steps(
+                            STEP_QUINCE_PREPARING, STEP_QUINCE_SYSTEM_FOLDER, STEP_QUINCE_APPLICATIONS,
+                            STEP_QUINCE_UPDATING)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.QUINCE_DESKTOP, List.of()));
+            case QUINCE_OS_X -> List.of(
+                    new Stage(InstallerPage.WELCOME, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.READ_ME, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.LICENSE, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.DISK, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.COMPONENTS, InstallerChrome.QUINCE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.QUINCE_DESKTOP, steps(
+                            STEP_QUINCE_PREPARING, STEP_QUINCE_SYSTEM_FOLDER, STEP_QUINCE_APPLICATIONS,
+                            STEP_QUINCE_OPTIMIZING)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.QUINCE_DESKTOP, List.of()));
+            /*
+             * The real order of questions; each set is a step of its own with its own bar, and the kernel is relinked
+             * once they are all in.
+             */
+            case OPENBSD -> List.of(
+                    new Stage(InstallerPage.WELCOME, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.NAME, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.SERVICES, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.DISK, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.MIRROR, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.COMPONENTS, InstallerChrome.TERMINAL, List.of()),
+                    new Stage(InstallerPage.COPY, InstallerChrome.TERMINAL,
+                            steps(SET_BSD, SET_BSD_RD, SET_BASE, SET_COMP, SET_MAN, STEP_RELINKING)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.TERMINAL, List.of()));
+            /*
+             * The copy starts as soon as the changes are written and runs under "Who are you?", as the real one
+             * does, so its first step belongs to that page.
+             */
+            case MINT -> List.of(
+                    new Stage(InstallerPage.DISK, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.ALONGSIDE, InstallerChrome.LIVE_DESKTOP, List.of()),
+                    new Stage(InstallerPage.NAME, InstallerChrome.LIVE_DESKTOP, steps(STEP_MINT_COPYING)),
+                    new Stage(InstallerPage.COPY, InstallerChrome.LIVE_DESKTOP,
+                            steps(STEP_MINT_SYSTEM, STEP_MINT_HARDWARE, STEP_MINT_BOOT_LOADER)),
+                    new Stage(InstallerPage.DONE, InstallerChrome.LIVE_DESKTOP, List.of()));
         };
+    }
+
+    /**
+     * The names on the labels of the disks this system comes on, in the order the installer reads them: one name for
+     * each disk of a system on several, and none for one that comes on a single medium.
+     */
+    public List<Text> disks() {
+        return this == QUINCE_SYSTEM
+                ? List.of(DISK_INSTALL_1.text(), DISK_SYSTEM_TOOLS.text(), DISK_UTILITIES.text())
+                : List.of();
+    }
+
+    /**
+     * What an assistant's list down its left side calls that page, or nothing for a page it does not list (the
+     * Quince System's installer is a dialog and lists nothing).
+     */
+    public Text sideLabel(final InstallerPage page) {
+        if (this == QUINCE_OS_9) {
+            return switch (page) {
+                case WELCOME -> QUINCE_WELCOME.text();
+                case READ_ME -> SIDE_INFO.text();
+                case LICENSE -> SIDE_LICENSE.text();
+                case DISK -> QUINCE_DESTINATION.text();
+                case COPY, DONE -> QUINCE_INSTALL_SOFTWARE.text();
+                default -> Text.EMPTY;
+            };
+        }
+        if (this == QUINCE_OS_X) {
+            return switch (page) {
+                case WELCOME -> SIDE_INTRODUCTION.text();
+                case READ_ME -> SIDE_READ_ME.text();
+                case LICENSE -> SIDE_LICENSE_X.text();
+                case DISK -> QUINCE_DESTINATION.text();
+                case COMPONENTS -> SIDE_TYPE.text();
+                case COPY -> SIDE_INSTALL.text();
+                case DONE -> SIDE_FINISH.text();
+                default -> Text.EMPTY;
+            };
+        }
+        return Text.EMPTY;
     }
 
     /**
@@ -427,6 +649,43 @@ public enum InstallerStyle implements IStableName {
      */
     public boolean gathersQuestions() {
         return this == FEDORA;
+    }
+
+    /**
+     * Whether this installer has anything to ask of a Mirror: a desktop to offer with the system, or the sets of
+     * the system itself to fetch from it (OpenBSD's).
+     */
+    public boolean asksMirror() {
+        for (final Stage stage : this.stages()) {
+            if (stage.page() == InstallerPage.MIRROR || stage.page() == InstallerPage.DESKTOP) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether its medium starts a live desktop the installer runs on as a window, rather than starting the
+     * installer itself (Linux Mint's).
+     */
+    public boolean bootsLive() {
+        return this == MINT;
+    }
+
+    /**
+     * Whether, left to itself on a disk another system fills, it shrinks that system's partition and goes in the room
+     * freed, as Ubuntu and Linux Mint install alongside another system.
+     */
+    public boolean shrinksBeside() {
+        return this == UBUNTU || this == MINT;
+    }
+
+    /**
+     * Whether its disk step lists every partition and free space to choose from rather than whole disks: Frames XP's
+     * text phase and the table of Frames 7 to 11.
+     */
+    public boolean listsPartitions() {
+        return this == FRAMES_XP || this == FRAMES_7 || this == FRAMES_10 || this == FRAMES_11;
     }
 
     /** Whether this installer offers a desktop with the system when a Mirror answers. */
@@ -448,6 +707,10 @@ public enum InstallerStyle implements IStableName {
             // The family's name, not the edition's: that is what the window across the top said.
             case FRAMES_7 -> TITLE_INSTALL.with("Frames");
             case FRAMES_10 -> TITLE_SETUP.with("Frames");
+            case QUINCE_SYSTEM -> TITLE_QUINCE_SYSTEM.text();
+            case QUINCE_OS_9, QUINCE_OS_X -> TITLE_INSTALL.with(systemName);
+            case OPENBSD -> TITLE_OPENBSD.with(systemName);
+            case MINT -> MINT_TITLE.text();
             default -> TITLE_SETUP.with(systemName);
         };
     }
@@ -484,11 +747,13 @@ public enum InstallerStyle implements IStableName {
             };
             case FRAMES_XP -> switch (page) {
                 case DISK -> FRAMES_XP_DISK.text();
+                case FORMAT -> FRAMES_XP_FORMAT.with(systemName);
                 case NAME -> COMPUTER_NAME.text();
                 case COPY -> FRAMES_XP_COPY.text();
                 default -> SETUP_FINISHED.text();
             };
             case FRAMES_11 -> switch (page) {
+                case WELCOME -> TITLE_INSTALL.with(systemName);
                 case DISK -> FRAMES_11_DISK.with(systemName);
                 case NAME -> FRAMES_11_NAME.text();
                 case COPY -> INSTALLING_SYSTEM.with(systemName);
@@ -535,6 +800,7 @@ public enum InstallerStyle implements IStableName {
                 case NAME -> BSD_NAME.text();
                 case COMPONENTS -> BSD_COMPONENTS.text();
                 case DISK -> BSD_DISK.text();
+                case POOL -> BSD_POOL.text();
                 case MIRROR -> BSD_MIRROR.text();
                 case COPY -> BSD_COPY.text();
                 case SERVICES -> BSD_SERVICES.text();
@@ -543,7 +809,45 @@ public enum InstallerStyle implements IStableName {
             };
             /* One banner in reverse video the whole way through: the page says what it is by its own content. */
             case SYSTEM_V -> Text.EMPTY;
+            case QUINCE_SYSTEM -> switch (page) {
+                case WELCOME -> QUINCE_EASY_INSTALL.text();
+                case INSERT -> QUINCE_INSERT.text();
+                case COPY -> INSTALLING_SYSTEM.with(systemName);
+                default -> QUINCE_SUCCESS.text();
+            };
+            case QUINCE_OS_9 -> switch (page) {
+                case WELCOME -> QUINCE_WELCOME.text();
+                case READ_ME -> QUINCE_INFO.text();
+                case LICENSE -> QUINCE_LICENSE.text();
+                case DISK -> QUINCE_DESTINATION.text();
+                case COPY -> INSTALLING_SYSTEM.with(systemName);
+                default -> QUINCE_SUCCESS.text();
+            };
+            case QUINCE_OS_X -> switch (page) {
+                case WELCOME -> QUINCE_X_WELCOME.with(systemName);
+                case READ_ME -> QUINCE_INFO.text();
+                case LICENSE -> QUINCE_LICENSE.text();
+                case DISK -> QUINCE_A_DESTINATION.text();
+                case COMPONENTS -> QUINCE_TYPE.text();
+                case COPY -> INSTALLING_SYSTEM.with(systemName);
+                default -> QUINCE_X_DONE.text();
+            };
+            /* A terminal has no headings: each question says what it is about. */
+            case OPENBSD -> Text.EMPTY;
+            /* The page beside another system names that system, which the screen knows and puts in. */
+            case MINT -> switch (page) {
+                case DISK -> MINT_TYPE.text();
+                case NAME -> MINT_WHO.text();
+                case COPY -> MINT_WELCOME.with(systemName);
+                case DONE -> MINT_COMPLETE.text();
+                default -> Text.EMPTY;
+            };
         };
+    }
+
+    /** The heading of Linux Mint's page beside another system, which names both. */
+    public Text alongside(final String systemName, final String other) {
+        return MINT_ALONGSIDE.with(systemName, other);
     }
 
     /** The line of keys along the foot of the page, empty where the installer draws buttons instead. */
@@ -557,6 +861,7 @@ public enum InstallerStyle implements IStableName {
             case FRAMES_95 -> page == InstallerPage.WELCOME ? HINT_CONTINUE_EXIT.text() : Text.EMPTY;
             case FRAMES_XP -> switch (page) {
                 case DISK -> HINT_XP_DISK.text();
+                case FORMAT -> HINT_XP_FORMAT.text();
                 case DONE -> HINT_RESTART.text();
                 default -> Text.EMPTY;
             };

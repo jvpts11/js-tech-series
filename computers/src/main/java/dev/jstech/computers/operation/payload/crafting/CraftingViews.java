@@ -27,18 +27,27 @@ import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Cables;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.machine.MachineBlockEntity;
+import dev.jstech.core.material.Material;
+import dev.jstech.core.material.MaterialProperties;
+import dev.jstech.core.material.Materials;
+import dev.jstech.core.multiblock.MultiblockPartBlockEntity;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.text.TextLists;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -58,6 +67,11 @@ public final class CraftingViews {
     private static final TextKey MACHINE_FACE = TextKey.of("jsc.crafting.view.machine_face", "%s, %s face");
     private static final TextKey ACCEPTS = TextKey.of("jsc.crafting.view.accepts", "accepts here");
     private static final TextKey REFUSES = TextKey.of("jsc.crafting.view.refuses", "takes nothing here");
+    /* A port bound to its products: what it takes, and what a router whose filter is another sends. */
+    private static final TextKey TAKES_HERE = TextKey.of("jsc.crafting.view.takes_here", "takes %s here");
+    private static final TextKey TAKES_ONLY = TextKey.of("jsc.crafting.view.takes_only",
+            "takes only %s; this router sends %s");
+    private static final TextKey PRODUCT_FORMULA = TextKey.of("jsc.crafting.view.product_formula", "%s (%s)");
     private static final TextKey NOTHING_THERE = TextKey.of("jsc.crafting.view.nothing_there",
             "no machine on that face");
     private static final TextKey ROUTES = TextKey.of("jsc.crafting.view.routes", "ROUTES");
@@ -179,7 +193,7 @@ public final class CraftingViews {
             tone = InterfaceView.DIM;
         }
         return new InterfaceView(part.name(), shortId(part.id()), skinOf(level, cable), floor.drivenBy(site) != null,
-                part.capacity(), patterns, routers, mode, CraftingDispatch.exclusive(part, reach),
+                part.capacity(), patterns, routers, mode, CraftingDispatch.exclusive(level, part, reach),
                 feedsText(level, reach, routers), receivingText(level, floor, site), part.paused(), part.maxJobs(),
                 warnings, now, tone, part.log().entries(), part.marks());
     }
@@ -280,8 +294,10 @@ public final class CraftingViews {
         final List<CraftingView.Line> lines = new ArrayList<>();
         final CraftingFloor.Site self = new CraftingFloor.Site(cable, face);
         final OwnCable own = ownCable(level, self);
-        lines.add(line(CABLE_OF, own == null ? Text.literal(NONE)
-                : CraftManagerPayloads.interfaceTitle(own.part(), own.site()), CABLE_OF_NOTE.text()));
+        // The interface whose cable it is, named among the interfaces on its own crafting cable.
+        final Text ownName = own == null ? Text.literal(NONE) : InterfaceNames.of(level,
+                CraftingFloor.through(level, own.site().cable())).title(own.part(), own.site());
+        lines.add(line(CABLE_OF, ownName, CABLE_OF_NOTE.text()));
         lines.add(feeds(level, self, router));
         if (own == null) {
             lines.add(box(CraftingView.BAD, OFF_CABLE.text()));
@@ -309,7 +325,7 @@ public final class CraftingViews {
                     final Text other = otherTaker(level, own.reach(), self, in.key());
                     if (other != null) {
                         warnings.add(box(CraftingView.INFO, ALSO_TAKEN.with(GameText.of(in.key().displayName()),
-                                other, CraftManagerPayloads.interfaceTitle(own.part(), own.site()))));
+                                other, ownName)));
                     }
                 }
             }
@@ -334,11 +350,12 @@ public final class CraftingViews {
             lines.add(line(TIED_TO, Text.literal(NONE), Text.EMPTY));
             lines.add(box(CraftingView.BAD, NOT_TIED.text()));
         } else {
+            final InterfaceNames called = InterfaceNames.of(level, floor);
             final List<Text> names = new ArrayList<>();
             for (final CraftingFloor.Site site : tied) {
                 final CraftingInterfacePart part = site.part(level, CraftingInterfacePart.class);
                 if (part != null) {
-                    names.add(CraftManagerPayloads.interfaceTitle(part, site));
+                    names.add(called.title(part, site));
                 }
             }
             final boolean byHand = !bus.tiedByHand().isEmpty();
@@ -381,7 +398,7 @@ public final class CraftingViews {
      * The era whose skin a crafting part's window wears: the Crafting Computer's that commands its network, the
      * Standard's when it reaches none.
      */
-    public static HardwareEra skinOf(final ServerLevel level, final BlockPos cable) {
+    public static Era skinOf(final ServerLevel level, final BlockPos cable) {
         for (final BlockPos pos : CraftingFloor.through(level, cable).computers()) {
             if (level.getBlockState(pos).getBlock() instanceof CraftingComputerBlock computer) {
                 return computer.era();
@@ -438,10 +455,11 @@ public final class CraftingViews {
     private static List<CraftingView.Pick> picks(final ServerLevel level, final CraftingFloor floor,
                                                  final ReceivingBusPart bus) {
         final List<CraftingView.Pick> picks = new ArrayList<>();
+        final InterfaceNames names = InterfaceNames.of(level, floor);
         for (final CraftingFloor.Site site : floor.interfaces()) {
             final CraftingInterfacePart part = site.part(level, CraftingInterfacePart.class);
             if (part != null) {
-                picks.add(new CraftingView.Pick(CraftManagerPayloads.interfaceTitle(part, site), shortId(part.id()),
+                picks.add(new CraftingView.Pick(names.title(part, site), shortId(part.id()),
                         bus.tiedByHand().contains(part.id())));
             }
         }
@@ -480,8 +498,47 @@ public final class CraftingViews {
         for (final StorageKey key : router.filterKeys()) {
             accepts |= port.insert(key, 1L, true) > 0L;
         }
+        /*
+         * A port bound to its products says which, by name and formula, and what this router sends when that is not
+         * one of them: "takes nothing here" left the player to guess why a Siemens Reactor's inlet refused hydrogen.
+         */
+        final Set<ResourceLocation> products = boundProducts(level, machine);
+        if (!products.isEmpty()) {
+            final Text takes = productsText(products);
+            if (accepts) {
+                return new CraftingView.Line(CraftingView.GOOD, FEEDS.text(), where, TAKES_HERE.with(takes));
+            }
+            final List<Text> sends = new ArrayList<>();
+            router.filterKeys().forEach(key -> sends.add(GameText.of(key.displayName())));
+            return new CraftingView.Line(CraftingView.PLAIN, FEEDS.text(), where,
+                    TAKES_ONLY.with(takes, TextLists.join(", ", sends)));
+        }
         return new CraftingView.Line(accepts ? CraftingView.GOOD : CraftingView.PLAIN, FEEDS.text(), where,
                 (accepts ? ACCEPTS : REFUSES).text());
+    }
+
+    /* The products the machine port at {@code at} is bound to, by id; none for a port that takes anything. */
+    private static Set<ResourceLocation> boundProducts(final ServerLevel level, final BlockPos at) {
+        return level.getBlockEntity(at) instanceof MultiblockPartBlockEntity part
+                && level.getBlockEntity(part.terminalPos()) instanceof MachineBlockEntity terminal
+                ? terminal.portProducts(at) : Set.of();
+    }
+
+    /* Bound products by name, each with its formula where its material has one: "Hydrogen Chloride (HCl)". */
+    private static Text productsText(final Set<ResourceLocation> products) {
+        final List<Text> names = new ArrayList<>();
+        for (final ResourceLocation id : products) {
+            final Optional<Material> material = Materials.byId(id);
+            if (material.isEmpty()) {
+                names.add(Text.literal(id.toString()));
+                continue;
+            }
+            final Optional<String> formula = material.get().value(MaterialProperties.FORMULA)
+                    .or(() -> material.get().value(MaterialProperties.SYMBOL));
+            names.add(formula.isPresent() ? PRODUCT_FORMULA.with(material.get().name(), Text.literal(formula.get()))
+                    : material.get().name());
+        }
+        return TextLists.join(" or ", names);
     }
 
     /* Another router of the cable whose filter takes {@code key} too, by its name, or null. */

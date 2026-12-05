@@ -131,8 +131,10 @@ public final class NextgrePlanner {
             final Reckoning reckoning = reckon(draft.planned().plan(), shape, draft.routing(), in);
             Text setAside = setAsideByHints(draft, machine != null, in);
             if (setAside == null && !draft.planned().plan().feasible()) {
-                final Map.Entry<StorageKey, Long> lacking = draft.planned().plan().missing().entrySet().iterator()
-                        .next();
+                // Named by the raw thing nothing makes, where the shortage comes down to one, not by a made thing.
+                final CraftPlanner.Plan drafted = draft.planned().plan();
+                final Map.Entry<StorageKey, Long> lacking = (drafted.unmakeable().isEmpty() ? drafted.missing()
+                        : drafted.unmakeable()).entrySet().iterator().next();
                 setAside = NextgreTexts.CANNOT_BE_MADE.with(lacking.getValue(), name(lacking.getKey()));
             }
             final PlanCandidate view = new PlanCandidate(in.key().registryId(), draft.planned().target(),
@@ -622,7 +624,8 @@ public final class NextgrePlanner {
                 final List<Integer> under = new ArrayList<>();
                 final List<Pull> drawn = new ArrayList<>();
                 for (final Map.Entry<StorageKey, Long> ingredient : new LinkedHashMap<>(ingredients).entrySet()) {
-                    final long need = ingredient.getValue() * step.runs();
+                    final long need = step.isMachine() ? step.machine().need(ingredient.getKey(), step.runs())
+                            : ingredient.getValue() * step.runs();
                     // What the network holds goes first, as the planner takes it; the rest was made by a step before.
                     final long held = Math.min(need, rawLeft.getOrDefault(ingredient.getKey(), 0L));
                     if (held > 0L) {
@@ -631,7 +634,7 @@ public final class NextgrePlanner {
                     }
                     if (need > held) {
                         for (int j = i - 1; j >= 0; j--) {
-                            if (ingredient.getKey().equals(steps.get(j).resultKey())) {
+                            if (steps.get(j).makes(ingredient.getKey())) {
                                 if (!under.contains(j)) {
                                     under.add(j);
                                 }

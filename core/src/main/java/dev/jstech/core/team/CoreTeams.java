@@ -8,13 +8,23 @@
 package dev.jstech.core.team;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import dev.jstech.core.JsCore;
+import dev.jstech.core.log.CoreLogs;
+import dev.jstech.core.state.CoreState;
+import dev.jstech.core.state.CoreStates;
+import dev.jstech.core.state.PlayerState;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.GameProfileCache;
-import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import org.jetbrains.annotations.ApiStatus;
 import org.slf4j.Logger;
 
 /**
@@ -25,13 +35,30 @@ import org.slf4j.Logger;
  */
 public final class CoreTeams {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = CoreLogs.TEAMS.logger();
     /** What the id of a player's team of their own starts with. */
     private static final String SOLO = "player:";
+    /*
+     * The name each player was last known by as they joined, kept with the world: the game's own cache of names lets
+     * the oldest go once it is full, and a team found by name would be lost with it while its player is away.
+     */
+    private static final PlayerState<String> KNOWN_NAMES = CoreState.builder(
+            ResourceLocation.fromNamespaceAndPath(JsCore.MODID, "known_names"), Codec.STRING, "").player();
 
     private static volatile ITeamSource source = ScoreboardTeams.INSTANCE;
 
     private CoreTeams() {
+    }
+
+    /** Keeps the names of the players who join, once, from the Core's constructor. */
+    @ApiStatus.Internal
+    public static void listen() {
+        CoreStates.register(KNOWN_NAMES);
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                KNOWN_NAMES.set(player.server, player.getUUID(), player.getScoreboardName());
+            }
+        });
     }
 
     /** The source in use. */
@@ -59,13 +86,44 @@ public final class CoreTeams {
         return SOLO + player;
     }
 
-    /** The name the server last knew {@code player} by, online or not; null when it never knew one. */
-    static @Nullable String lastKnownName(final MinecraftServer server, final UUID player) {
+    /** The player a team of their own is, from its id; none for any other team. */
+    public static Optional<UUID> soloPlayer(final String team) {
+        if (!team.startsWith(SOLO)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(UUID.fromString(team.substring(SOLO.length())));
+        } catch (final IllegalArgumentException notAnId) {
+            return Optional.empty();
+        }
+    }
+
+    /** The players on {@code team}, as far as the source in use can say. */
+    public static List<UUID> membersOf(final MinecraftServer server, final String team) {
+        return source.membersOf(server, team);
+    }
+
+    /**
+     * The name {@code team} is shown by to players, as the source in use names it; none for a player's team of their
+     * own, whose name is the player's, or when the source cannot say.
+     */
+    public static Optional<String> teamName(final MinecraftServer server, final String team) {
+        return soloPlayer(team).isPresent() ? Optional.empty() : source.teamName(server, team);
+    }
+
+    /** The name the server last knew {@code player} by, online or not; none when it never knew one. */
+    public static Optional<String> nameOf(final MinecraftServer server, final UUID player) {
         final ServerPlayer online = server.getPlayerList().getPlayer(player);
         if (online != null) {
-            return online.getScoreboardName();
+            return Optional.of(online.getScoreboardName());
         }
         final GameProfileCache profiles = server.getProfileCache();
-        return profiles == null ? null : profiles.get(player).map(GameProfile::getName).orElse(null);
+        final Optional<String> cached = profiles == null ? Optional.empty() : profiles.get(player)
+                .map(GameProfile::getName);
+        if (cached.isPresent()) {
+            return cached;
+        }
+        final String known = KNOWN_NAMES.get(server, player);
+        return known.isEmpty() ? Optional.empty() : Optional.of(known);
     }
 }

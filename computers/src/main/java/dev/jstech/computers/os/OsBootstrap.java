@@ -7,23 +7,28 @@
  */
 package dev.jstech.computers.os;
 
+import dev.jstech.computers.hardware.IsaTranslators;
+import dev.jstech.computers.hardware.Isas;
+import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.install.InstallerStyle;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.computers.os.player.PlayerSystem;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.IEventBus;
 
-import static dev.jstech.core.tier.HardwareEra.LEGACY;
-import static dev.jstech.core.tier.HardwareEra.STANDARD;
-import static dev.jstech.core.tier.HardwareEra.VINTAGE;
+import static dev.jstech.core.jstechseries.tier.HardwareEra.LEGACY;
+import static dev.jstech.core.jstechseries.tier.HardwareEra.STANDARD;
+import static dev.jstech.core.jstechseries.tier.HardwareEra.TRANSITION;
+import static dev.jstech.core.jstechseries.tier.HardwareEra.VINTAGE;
 import dev.jstech.computers.api.ComputersRegisterEvent;
 import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.engine.nextgre.NextgreEngine;
 import dev.jstech.computers.engine.prophet.ProphetEngine;
-import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.Optional;
 
@@ -33,12 +38,15 @@ import java.util.Optional;
  * <p>Every one of them is added the way an addon adds one, by listening for the same event, so the way in
  * is the one that is tried every time the game starts rather than a path only addons take.
  */
-@EventBusSubscriber(modid = "jsc", bus = EventBusSubscriber.Bus.MOD)
 public final class OsBootstrap {
 
     private OsBootstrap() {}
 
-    @SubscribeEvent
+    /** Hands the mod's bus what this adds, once, from the mod's constructor. */
+    public static void listen(final IEventBus modBus) {
+        modBus.addListener(ComputersRegisterEvent.class, OsBootstrap::onRegister);
+    }
+
     public static void onRegister(final ComputersRegisterEvent event) {
         registerBuiltins();
     }
@@ -85,11 +93,29 @@ public final class OsBootstrap {
              * the whole of what they share: nothing built for one runs on the other.
              */
             new KernelDef(rl("freebsd"), SchedulerKind.PREEMPTIVE, FilesystemKind.HIERARCHICAL, ShellFamily.POSIX),
+            // OpenBSD's own, as FreeBSD's is: alike at a prompt, and nothing built for another runs on it.
+            new KernelDef(rl("openbsd"), SchedulerKind.PREEMPTIVE, FilesystemKind.HIERARCHICAL, ShellFamily.POSIX),
             /*
              * System V's kernel: the one here that ran several programs at once on a machine of the first age,
              * and the oldest thing in this list that a Unix prompt is met on.
              */
-            new KernelDef(rl("unix"), SchedulerKind.PREEMPTIVE, FilesystemKind.HIERARCHICAL, ShellFamily.POSIX));
+            new KernelDef(rl("unix"), SchedulerKind.PREEMPTIVE, FilesystemKind.HIERARCHICAL, ShellFamily.POSIX),
+            /*
+             * Quince's classic kernel: each program hands the machine to the next when it is done with it, and there
+             * is no command line at all, so it always comes up at its desktop. Its folders hang from one root, which
+             * is all its shell family says, since nothing is ever typed at it.
+             */
+            new KernelDef(rl("quince_classic"), SchedulerKind.COOPERATIVE, FilesystemKind.HIERARCHICAL,
+                    ShellFamily.POSIX),
+            // Wallace, Quince's kernel from Quince OS X on: preemptive, and POSIX under the desktop, with zsh.
+            new KernelDef(rl("wallace"), SchedulerKind.PREEMPTIVE, FilesystemKind.HIERARCHICAL, ShellFamily.POSIX),
+            /*
+             * What a player's system with a kernel of its own stands on (computers/docs/design/player-systems.md):
+             * its scheduler, its file system and its shell are the system's own choices, read from what it declared,
+             * so this kernel only says what such a system is to everything that asks the registry.
+             */
+            new KernelDef(PlayerSystem.OWN_KERNEL, SchedulerKind.PREEMPTIVE, FilesystemKind.HIERARCHICAL,
+                    ShellFamily.POSIX));
 
     /**
      * The built-in operating systems, in install order. A static list (built eagerly) so datagen (lang and the
@@ -158,6 +184,16 @@ public final class OsBootstrap {
             OsDef.linuxDistro(rl("gentoo"), 4_096, "Gentoo", ShellKind.BASH, PackageManagerKind.EMERGE,
                     InstallMode.SOURCE, SoftwareHouse.GENTOO_FOUNDRY).withRam(12),
             /*
+             * Linux Mint (computers/docs/design/operating-systems.md): the one distribution that comes up at its
+             * desktop, from the Standard (the era of Cinnamon) on, because its installer lays Cinnamon down with
+             * it, and its own Software Manager and Update Manager. Its medium starts a live desktop, and its
+             * installer is a window on that desktop.
+             */
+            OsDef.terminalSystem(rl("linux_mint"), rl("linux"), Platform.LINUX, STANDARD, 12_288, "Linux Mint",
+                    ShellKind.BASH, PackageManagerKind.APT, InstallMode.GUIDED, SoftwareHouse.SPEARMINT)
+                    .withRam(64).withInstaller(InstallerStyle.MINT).withSplash(BootSplash.MINT)
+                    .withPackages(rl("cinnamon"), rl("software_manager"), rl("update_manager")),
+            /*
              * FreeBSD: the solid server and the lean daily driver. It asks for a machine of the Legacy age at
              * least and runs on every one after, it takes less memory than any distribution so the same
              * machine keeps more for its programs, and it comes up at a terminal until a desktop is installed.
@@ -167,6 +203,15 @@ public final class OsBootstrap {
                     SoftwareHouse.DAEMON_FOUNDATION)
                     .withRam(16).withInstaller(InstallerStyle.BSD_INSTALL),
             /*
+             * OpenBSD (computers/docs/design/operating-systems.md): the proactively secure Unix, at 7.5 and no
+             * other, from the Legacy. The smallest of the Unixes that take packages, at its terminal until a
+             * desktop is installed and switched on, installed by questions and answers at the terminal.
+             */
+            OsDef.terminalSystem(rl("openbsd"), rl("openbsd"), Platform.OPENBSD, HardwareEra.LEGACY, 1_024,
+                    "OpenBSD", ShellKind.KSH, PackageManagerKind.PKG_ADD, InstallMode.GUIDED,
+                    SoftwareHouse.BLOWFISH_PROJECT)
+                    .withRam(12).withInstaller(InstallerStyle.OPENBSD),
+            /*
              * UNIX System V: the one system of the first age that runs several programs at once, in ten
              * megabytes of disk and two of memory. It has no Mirror to install from, only media, which is the
              * price of what it can do on a machine that small.
@@ -174,7 +219,34 @@ public final class OsBootstrap {
             OsDef.terminalSystem(rl("unix"), rl("unix"), Platform.UNIX, HardwareEra.VINTAGE, 10,
                     "UNIX System V", ShellKind.SH, PackageManagerKind.NONE, InstallMode.GUIDED,
                     SoftwareHouse.BELLWETHER_LABS)
-                    .withRam(2).withInstaller(InstallerStyle.SYSTEM_V)
+                    .withRam(2).withInstaller(InstallerStyle.SYSTEM_V),
+            /*
+             * Quince's systems (computers/docs/design/quince.md), each bundling its own desktop under its own id and
+             * built for the processors of its machines alone. They are one family with an order, so a program can ask
+             * for one no older than another. The classic two take their programs from media only; Quince OS X and
+             * what came after it brew them from the Mirror with keg from the Standard on, and carry Champollion
+             * across the switch of processors. The shell of the classic two is never met: they have no prompt.
+             */
+            OsDef.desktopSystem(rl("quince_system"), rl("quince_classic"), Platform.QUINCE, HardwareEra.VINTAGE, 1,
+                            "Quince System", ShellKind.SH, PackageManagerKind.NONE, SoftwareHouse.QUINCE)
+                    .withRam(1).withInstaller(InstallerStyle.QUINCE_SYSTEM).withRank(QuinceFamily.QUINCE_SYSTEM)
+                    .withIsas(Isas.M68K),
+            OsDef.desktopSystem(rl("quince_os_9"), rl("quince_classic"), Platform.QUINCE, HardwareEra.LEGACY, 400,
+                            "Quince OS 9", ShellKind.SH, PackageManagerKind.NONE, SoftwareHouse.QUINCE)
+                    .withRam(32).withInstaller(InstallerStyle.QUINCE_OS_9).withRank(QuinceFamily.OS_9)
+                    .withIsas(Isas.POWERPC),
+            OsDef.desktopSystem(rl("quince_os_x"), rl("wallace"), Platform.QUINCE, HardwareEra.LEGACY, 2_048,
+                            "Quince OS X", ShellKind.ZSH, PackageManagerKind.KEG, SoftwareHouse.QUINCE)
+                    .withRam(128).withInstaller(InstallerStyle.QUINCE_OS_X).withRank(QuinceFamily.OS_X)
+                    .withIsas(Isas.POWERPC, Isas.X86_64).withTranslators(IsaTranslators.CHAMPOLLION),
+            OsDef.desktopSystem(rl("quince_os_x_server"), rl("wallace"), Platform.QUINCE, HardwareEra.TRANSITION,
+                            4_096, "Quince OS X Server", ShellKind.ZSH, PackageManagerKind.KEG, SoftwareHouse.QUINCE)
+                    .withRam(256).withInstaller(InstallerStyle.QUINCE_OS_X).withRank(QuinceFamily.OS_X)
+                    .withIsas(Isas.X86_64, Isas.ARM64).withTranslators(IsaTranslators.CHAMPOLLION_2),
+            OsDef.desktopSystem(rl("quinceos"), rl("wallace"), Platform.QUINCE, HardwareEra.ADVANCED, 16_384,
+                            "quinceOS", ShellKind.ZSH, PackageManagerKind.KEG, SoftwareHouse.QUINCE)
+                    .withRam(4_096).withInstaller(InstallerStyle.QUINCE_OS_X).withRank(QuinceFamily.QUINCE_OS)
+                    .withIsas(Isas.ARM64).withTranslators(IsaTranslators.CHAMPOLLION_2)
             /*
              * OS case (c): PDA/Tablet/Smartphone portables ship with a factory mobile OS. Those item/block
              * types do not exist yet; register the mobile OS here once they do.
@@ -207,49 +279,130 @@ public final class OsBootstrap {
      * Desktop apps that run under any desktop environment: the Frames editions and a Linux desktop alike. On
      * Frames they arrive on install media; on Linux the same programs are packages the Mirror serves.
      */
-    private static final Set<Platform> DESKTOPS =
-            Set.of(Platform.FRAMES, Platform.LINUX, Platform.FREEBSD, Platform.UNIX);
+    private static final Set<Platform> DESKTOPS = Set.of(Platform.FRAMES, Platform.LINUX, Platform.FREEBSD,
+            Platform.OPENBSD, Platform.UNIX, Platform.QUINCE);
     /**
      * The same without UNIX, for the few desktop programs written for machines later than any UNIX desktop
      * reaches: the automation front-end, which asks for the newest Frames, and the two later code editors.
      */
-    private static final Set<Platform> LATER_DESKTOPS = Set.of(Platform.FRAMES, Platform.LINUX, Platform.FREEBSD);
+    private static final Set<Platform> LATER_DESKTOPS =
+            Set.of(Platform.FRAMES, Platform.LINUX, Platform.FREEBSD, Platform.OPENBSD, Platform.QUINCE);
     private static final Set<Platform> LINUX_ONLY = Set.of(Platform.LINUX);
     /**
-     * Where CDE runs: on UNIX, which has no other desktop, and on FreeBSD and the Linux distributions beside the
+     * Where CDE runs: on UNIX, which has no other desktop, and on the BSDs and the Linux distributions beside the
      * ones they already take. It was written for the Unix workstations and has been built for the others since.
      */
-    private static final Set<Platform> CDE_SYSTEMS = Set.of(Platform.UNIX, Platform.FREEBSD, Platform.LINUX);
+    private static final Set<Platform> CDE_SYSTEMS =
+            Set.of(Platform.UNIX, Platform.FREEBSD, Platform.OPENBSD, Platform.LINUX);
     /**
      * What is made for the systems met at a Unix prompt, whichever of them it is: the desktop environments and
-     * the small tools the Mirror serves. FreeBSD takes all of it from its own packages and ports.
+     * the small tools the Mirror serves. The BSDs take all of it from their own packages and ports.
      */
-    private static final Set<Platform> LINUX_AND_FREEBSD = Set.of(Platform.LINUX, Platform.FREEBSD);
+    private static final Set<Platform> LINUX_AND_BSDS = Set.of(Platform.LINUX, Platform.FREEBSD, Platform.OPENBSD);
     private static final Set<Platform> FRAMES_ONLY = Set.of(Platform.FRAMES);
     /** Where screenfetch installs: the systems at a Unix prompt that take packages, and Frames. */
-    private static final Set<Platform> SCREENFETCH_SYSTEMS = Set.of(Platform.LINUX, Platform.FREEBSD, Platform.FRAMES);
+    private static final Set<Platform> SCREENFETCH_SYSTEMS =
+            Set.of(Platform.LINUX, Platform.FREEBSD, Platform.OPENBSD, Platform.FRAMES);
     /**
-     * Where "This PC" runs: the Frames editions, and FreeBSD and a Linux distribution once one of KDE Plasma,
+     * Where "This PC" runs: the Frames editions, and the BSDs and a Linux distribution once one of KDE Plasma,
      * GNOME or Cinnamon is on it (the desktop that bundles it). Not UNIX, whose only desktop is CDE and whose
      * own answer to the question is Workstation Info.
      */
-    private static final Set<Platform> THIS_PC_SYSTEMS = Set.of(Platform.FRAMES, Platform.LINUX, Platform.FREEBSD);
+    private static final Set<Platform> THIS_PC_SYSTEMS =
+            Set.of(Platform.FRAMES, Platform.LINUX, Platform.FREEBSD, Platform.OPENBSD, Platform.QUINCE);
+    /** Where the disk tool that repairs runs: the Frames' Defrag, and Quince's Disk First Aid and Disk Utility. */
+    private static final Set<Platform> FRAMES_AND_QUINCE = Set.of(Platform.FRAMES, Platform.QUINCE);
+    /** What only Quince's own systems run: its viewer, its music, its browser, its store and its server tool. */
+    private static final Set<Platform> QUINCE_ONLY = Set.of(Platform.QUINCE);
 
-    /** The ten built-in desktop apps every desktop environment can bundle, in rail order. */
+    /**
+     * The ten built-in desktop apps the Linux desktops bundle, in rail order, then the Media Player and the disk tool
+     * each of them ships (KDE's Partition Manager, GNOME's Disks).
+     */
     private static final List<ResourceLocation> BUILTIN_APPS = List.of(
             rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
-            rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("help_viewer"));
+            rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("help_viewer"), rl("media_player"),
+            rl("disks"));
 
-    /** What the Frames editions bundle: the same, and their Device Manager. */
+    /** What the Frames editions bundle: the same, their Device Manager, their Defrag and their Media Player. */
     private static final List<ResourceLocation> FRAMES_APPS = List.of(
             rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
-            rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("device_manager"), rl("help_viewer"));
+            rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("device_manager"), rl("help_viewer"),
+            rl("defrag"), rl("disk_management"), rl("media_player"));
 
-    /** What CDE bundles: the same, and its Workstation Info, which no other desktop has. */
+    /**
+     * The Frames' system tools and their Media Player, kept under the Start menu with no icon on the wallpaper, as the
+     * real ones are.
+     */
+    private static final Set<ResourceLocation> FRAMES_TOOLS = Set.of(rl("defrag"), rl("disk_management"),
+            rl("media_player"));
+
+    /**
+     * The Media Player, and the disk tool where a desktop ships one, which every desktop lists in its menu and puts no
+     * icon of on the wallpaper.
+     */
+    private static final Set<ResourceLocation> MEDIA_IN_MENU = Set.of(rl("media_player"), rl("disks"));
+
+    /**
+     * Linux Mint's two programs, which Cinnamon lists in its menu and puts no icon of on the wallpaper, as the real
+     * one does; only Mint ships them, so on any other system they are not there to list. Celluloid, its Media
+     * Player, and its Disks are kept in the menu with them.
+     */
+    private static final Set<ResourceLocation> MINT_TOOLS = Set.of(rl("software_manager"), rl("update_manager"),
+            rl("media_player"), rl("disks"));
+
+    /** What CDE bundles: the same, its Workstation Info, which no other desktop has, and its Audio. */
     private static final List<ResourceLocation> CDE_APPS = List.of(
             rl("network"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
             rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("workstation_info"),
-            rl("help_viewer"));
+            rl("help_viewer"), rl("media_player"));
+
+    /**
+     * What the Quince System bundles: the Seeker, TextPad, the Calculator, its Control Panels, its About box and the
+     * Help Center every desktop reads the manuals in.
+     */
+    private static final List<ResourceLocation> QUINCE_SYSTEM_APPS = List.of(
+            rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("calculator"),
+            rl("help_viewer"), rl("media_player"));
+
+    /** What Quince OS 9 bundles: the same, qTunes, Expedition and Disk First Aid. */
+    private static final List<ResourceLocation> QUINCE_OS_9_APPS = List.of(
+            rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("calculator"),
+            rl("qtunes"), rl("expedition"), rl("help_viewer"), rl("defrag"), rl("media_player"));
+
+    /**
+     * What Quince OS X and quinceOS bundle: the same with the Terminal, Activity Monitor, Preview, the Quince Store
+     * (from the Standard on, which the store itself says) and the Mainframe's Network Manager.
+     */
+    private static final List<ResourceLocation> QUINCE_X_APPS = List.of(
+            rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
+            rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("preview"), rl("qtunes"),
+            rl("expedition"), rl("quince_store"), rl("help_viewer"), rl("defrag"), rl("media_player"));
+
+    /** What Quince OS X Server bundles: Quince OS X's, and Server Admin for the services it runs. */
+    private static final List<ResourceLocation> QUINCE_SERVER_APPS = List.of(
+            rl("network"), rl("this_pc"), rl("settings"), rl("files"), rl("editor"), rl("command_prompt"),
+            rl("system_monitor"), rl("calculator"), rl("network_manager"), rl("preview"), rl("qtunes"),
+            rl("expedition"), rl("quince_store"), rl("help_viewer"), rl("defrag"), rl("server_admin"),
+            rl("media_player"));
+
+    private static final Map<ResourceLocation, TextKey> QUINCE_CLASSIC_NAMES = Map.of(
+            rl("files"), DesktopNames.QUINCE_FILES, rl("editor"), DesktopNames.QUINCE_EDITOR,
+            rl("settings"), DesktopNames.QUINCE_CONTROL_PANELS, rl("this_pc"), DesktopNames.QUINCE_ABOUT,
+            rl("help_viewer"), DesktopNames.QUINCE_HELP_CENTER, rl("media_player"), DesktopNames.QUINCE_MEDIA_PLAYER);
+
+    private static final Map<ResourceLocation, TextKey> QUINCE_OS_9_NAMES = Map.of(
+            rl("files"), DesktopNames.QUINCE_FILES, rl("editor"), DesktopNames.QUINCE_EDITOR,
+            rl("settings"), DesktopNames.QUINCE_CONTROL_PANELS, rl("this_pc"), DesktopNames.QUINCE_ABOUT,
+            rl("help_viewer"), DesktopNames.QUINCE_HELP_CENTER, rl("defrag"), DesktopNames.QUINCE_DISK_FIRST_AID,
+            rl("media_player"), DesktopNames.QUINCE_MEDIA_PLAYER);
+
+    private static final Map<ResourceLocation, TextKey> QUINCE_X_NAMES = Map.of(
+            rl("files"), DesktopNames.QUINCE_FILES, rl("editor"), DesktopNames.QUINCE_EDITOR,
+            rl("settings"), DesktopNames.QUINCE_PREFERENCES, rl("command_prompt"), DesktopNames.QUINCE_TERMINAL,
+            rl("this_pc"), DesktopNames.QUINCE_ABOUT, rl("system_monitor"), DesktopNames.QUINCE_MONITOR,
+            rl("task_manager"), DesktopNames.QUINCE_FORCE_QUIT, rl("help_viewer"), DesktopNames.QUINCE_HELP_VIEWER,
+            rl("defrag"), DesktopNames.QUINCE_DISK_UTILITY, rl("media_player"), DesktopNames.QUINCE_MEDIA_PLAYER);
 
     /**
      * The built-in desktop environments. The Frames editions bundle their own (the id equals the OS id, so the
@@ -261,40 +414,52 @@ public final class OsBootstrap {
              * Frames 95 keeps its Device Manager in System Properties, which its Control Panel calls System, and
              * its help is plain Help on the Start menu.
              */
+            // Frames 95 and XP call the machine My Computer.
             new DesktopEnvironmentDef(rl("frames_95"), "Frames 95", PanelStyle.FRAMES_95, FRAMES_APPS,
                     Map.of(rl("device_manager"), DesktopNames.FRAMES_95_SYSTEM, rl("help_viewer"),
-                            DesktopNames.FRAMES_95_HELP), SoftwareHouse.MIDSOFT),
+                            DesktopNames.FRAMES_95_HELP, rl("this_pc"), DesktopNames.MY_COMPUTER),
+                    SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
             new DesktopEnvironmentDef(rl("frames_xp"), "Frames XP", PanelStyle.FRAMES_XP, FRAMES_APPS, Map.of(
-                    rl("help_viewer"), DesktopNames.FRAMES_XP_HELP), SoftwareHouse.MIDSOFT),
+                    rl("help_viewer"), DesktopNames.FRAMES_XP_HELP, rl("media_player"),
+                    DesktopNames.FRAMES_MEDIA_PLAYER, rl("this_pc"), DesktopNames.MY_COMPUTER),
+                    SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
             // Frames 7 calls the machine Computer, and keeps its settings in a Control Panel of categories.
             new DesktopEnvironmentDef(rl("frames_7"), "Frames 7", PanelStyle.FRAMES_7, FRAMES_APPS, Map.of(
                     rl("this_pc"), DesktopNames.FRAMES_7_COMPUTER, rl("settings"), DesktopNames.FRAMES_7_CONTROL_PANEL,
-                    rl("help_viewer"), DesktopNames.FRAMES_7_HELP), SoftwareHouse.MIDSOFT),
-            // Frames 10 named its file manager after what it explores, and the machine This PC, as 11 still does.
+                    rl("help_viewer"), DesktopNames.FRAMES_7_HELP, rl("media_player"),
+                    DesktopNames.FRAMES_MEDIA_PLAYER), SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
+            /*
+             * Frames 10 named its file manager after what it explores, and the machine This PC, as 11 still does; both
+             * call their Defrag Optimize Drives.
+             */
             new DesktopEnvironmentDef(rl("frames_10"), "Frames 10", PanelStyle.FRAMES_10, FRAMES_APPS, Map.of(
-                    rl("files"), DesktopNames.FILE_EXPLORER, rl("help_viewer"), DesktopNames.GET_HELP),
-                    SoftwareHouse.MIDSOFT),
+                    rl("files"), DesktopNames.FILE_EXPLORER, rl("help_viewer"), DesktopNames.GET_HELP,
+                    rl("defrag"), DesktopNames.OPTIMIZE_DRIVES, rl("media_player"), DesktopNames.FRAMES_MEDIA_PLAYER),
+                    SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
             new DesktopEnvironmentDef(rl("frames_11"), "Frames 11", PanelStyle.FRAMES_11, FRAMES_APPS, Map.of(
-                    rl("files"), DesktopNames.FILE_EXPLORER, rl("help_viewer"), DesktopNames.GET_HELP),
-                    SoftwareHouse.MIDSOFT),
+                    rl("files"), DesktopNames.FILE_EXPLORER, rl("help_viewer"), DesktopNames.GET_HELP,
+                    rl("defrag"), DesktopNames.OPTIMIZE_DRIVES), SoftwareHouse.MIDSOFT, FRAMES_TOOLS),
             new DesktopEnvironmentDef(rl("kde_plasma"), "KDE Plasma", PanelStyle.KDE, BUILTIN_APPS, Map.of(
                     rl("files"), DesktopNames.KDE_FILES, rl("editor"), DesktopNames.KDE_EDITOR,
                     rl("command_prompt"), DesktopNames.KDE_TERMINAL, rl("calculator"), DesktopNames.KDE_CALCULATOR,
                     rl("system_monitor"), DesktopNames.KDE_MONITOR, rl("settings"), DesktopNames.KDE_SETTINGS,
-                    rl("this_pc"), DesktopNames.KDE_THIS_PC, rl("help_viewer"), DesktopNames.KDE_HELP),
-                    SoftwareHouse.KDE_GUILD),
+                    rl("this_pc"), DesktopNames.KDE_THIS_PC, rl("help_viewer"), DesktopNames.KDE_HELP,
+                    rl("media_player"), DesktopNames.KDE_MEDIA_PLAYER, rl("disks"), DesktopNames.KDE_DISKS),
+                    SoftwareHouse.KDE_GUILD, MEDIA_IN_MENU),
             new DesktopEnvironmentDef(rl("gnome"), "GNOME", PanelStyle.GNOME, BUILTIN_APPS, Map.of(
                     rl("files"), DesktopNames.GNOME_FILES, rl("editor"), DesktopNames.GNOME_EDITOR,
                     rl("command_prompt"), DesktopNames.GNOME_TERMINAL, rl("calculator"), DesktopNames.GNOME_CALCULATOR,
                     rl("system_monitor"), DesktopNames.GNOME_MONITOR, rl("settings"), DesktopNames.GNOME_SETTINGS,
-                    rl("this_pc"), DesktopNames.GNOME_THIS_PC), SoftwareHouse.GNOME_TRUST),
+                    rl("this_pc"), DesktopNames.GNOME_THIS_PC, rl("media_player"), DesktopNames.GNOME_MEDIA_PLAYER),
+                    SoftwareHouse.GNOME_TRUST, MEDIA_IN_MENU),
             new DesktopEnvironmentDef(rl("cinnamon"), "Cinnamon", PanelStyle.CINNAMON, BUILTIN_APPS, Map.of(
                     rl("files"), DesktopNames.CINNAMON_FILES, rl("editor"), DesktopNames.CINNAMON_EDITOR,
                     rl("command_prompt"), DesktopNames.CINNAMON_TERMINAL,
                     rl("calculator"), DesktopNames.CINNAMON_CALCULATOR,
                     rl("system_monitor"), DesktopNames.CINNAMON_MONITOR,
-                    rl("settings"), DesktopNames.CINNAMON_SETTINGS, rl("this_pc"), DesktopNames.CINNAMON_THIS_PC),
-                    SoftwareHouse.SPEARMINT),
+                    rl("settings"), DesktopNames.CINNAMON_SETTINGS, rl("this_pc"), DesktopNames.CINNAMON_THIS_PC,
+                    rl("media_player"), DesktopNames.CINNAMON_MEDIA_PLAYER),
+                    SoftwareHouse.SPEARMINT, MINT_TOOLS),
             /*
              * CDE keeps its own names for what it bundles, which are plainer than anybody else's: it called a
              * file manager the File Manager. Its settings are the Style Manager, as they were, and its help the
@@ -304,12 +469,33 @@ public final class OsBootstrap {
                     rl("files"), DesktopNames.CDE_FILES, rl("editor"), DesktopNames.CDE_EDITOR,
                     rl("command_prompt"), DesktopNames.CDE_TERMINAL, rl("calculator"), DesktopNames.CDE_CALCULATOR,
                     rl("system_monitor"), DesktopNames.CDE_MONITOR, rl("settings"), DesktopNames.CDE_SETTINGS,
-                    rl("help_viewer"), DesktopNames.CDE_HELP), SoftwareHouse.OPEN_DESK_CONSORTIUM)
+                    rl("help_viewer"), DesktopNames.CDE_HELP, rl("media_player"), DesktopNames.CDE_MEDIA_PLAYER),
+                    SoftwareHouse.OPEN_DESK_CONSORTIUM, MEDIA_IN_MENU),
+            /*
+             * Quince's desktops, one per system under the system's id. Nothing of theirs lies on the desktop but the
+             * disks and the Trash: their programs are opened from the Seeker, the fruit's menu and, from Quince OS X,
+             * the Dock.
+             */
+            quinceDesktop("quince_system", "Quince System", PanelStyle.QUINCE_CLASSIC, QUINCE_SYSTEM_APPS,
+                    QUINCE_CLASSIC_NAMES),
+            quinceDesktop("quince_os_9", "Quince OS 9", PanelStyle.QUINCE_CLASSIC, QUINCE_OS_9_APPS,
+                    QUINCE_OS_9_NAMES),
+            quinceDesktop("quince_os_x", "Quince OS X", PanelStyle.QUINCE_X, QUINCE_X_APPS, QUINCE_X_NAMES),
+            quinceDesktop("quince_os_x_server", "Quince OS X Server", PanelStyle.QUINCE_X, QUINCE_SERVER_APPS,
+                    QUINCE_X_NAMES),
+            quinceDesktop("quinceos", "quinceOS", PanelStyle.QUINCE_X, QUINCE_X_APPS, QUINCE_X_NAMES)
     );
 
     /** The built-in desktop environments, so tooling reads them from one source. */
     public static List<DesktopEnvironmentDef> builtinDesktops() {
         return BUILTIN_DESKTOPS;
+    }
+
+    /** One of Quince's desktops: its own house's, with none of what it bundles lying on the desktop. */
+    private static DesktopEnvironmentDef quinceDesktop(final String id, final String name, final PanelStyle style,
+                                                       final List<ResourceLocation> apps,
+                                                       final Map<ResourceLocation, TextKey> names) {
+        return new DesktopEnvironmentDef(rl(id), name, style, apps, names, SoftwareHouse.QUINCE, Set.copyOf(apps));
     }
 
     private static void registerDesktops() {
@@ -319,13 +505,15 @@ public final class OsBootstrap {
     }
 
     /**
-     * The built-in operating spaces: the one MC-NET ships with, and the only one the mod has.
+     * The built-in operating spaces: the one MC-NET ships with, and BorderLink's on a WAN Gateway Computer.
      *
-     * <p>Its name is the Network Interactor's, because it is the same thing that runs as a window on a desktop
-     * and at the prompt: one way of working a network, drawn wherever the machine can draw it.
+     * <p>The first's name is the Network Interactor's, because it is the same thing that runs as a window on a
+     * desktop and at the prompt: one way of working a network, drawn wherever the machine can draw it.
      */
     private static final List<OperatingSpaceDef> BUILTIN_SPACES = List.of(
-            new OperatingSpaceDef(rl("interactor"), "Interactor", SoftwareHouse.NOUVELL)
+            new OperatingSpaceDef(rl("interactor"), "Interactor", SoftwareHouse.NOUVELL),
+            // BorderLink's panel on a gateway that runs MC-NET, which has no desktop to put a window on.
+            new OperatingSpaceDef(rl("borderlink"), "BorderLink", SoftwareHouse.NOUVELL)
     );
 
     /** The built-in operating spaces, so tooling reads them from one source. */
@@ -344,14 +532,14 @@ public final class OsBootstrap {
 
     /* What runs on every system, at a terminal as well as on a desktop. */
     private static final Set<Platform> ALL_PLATFORMS = Set.of(Platform.MC_DOS, Platform.MC_NET, Platform.FRAMES,
-            Platform.LINUX, Platform.FREEBSD, Platform.UNIX);
+            Platform.LINUX, Platform.FREEBSD, Platform.OPENBSD, Platform.UNIX, Platform.QUINCE);
 
     /** Every system whose prompt is a thing that can be opened, which is every one but the network's. */
     private static final Set<Platform> PROMPT_PLATFORMS = Set.of(Platform.MC_DOS, Platform.FRAMES,
-            Platform.LINUX, Platform.FREEBSD, Platform.UNIX);
+            Platform.LINUX, Platform.FREEBSD, Platform.OPENBSD, Platform.UNIX, Platform.QUINCE);
 
-    /** Where {@code vi} comes bundled: the two systems that have their own, and nowhere else. */
-    private static final Set<Platform> FREEBSD_AND_UNIX = Set.of(Platform.FREEBSD, Platform.UNIX);
+    /** Where {@code vi} comes bundled: the systems that have their own, the two BSDs and UNIX, and nowhere else. */
+    private static final Set<Platform> BSDS_AND_UNIX = Set.of(Platform.FREEBSD, Platform.OPENBSD, Platform.UNIX);
 
     /** Where {@code ee} comes bundled: FreeBSD alone. */
     private static final Set<Platform> FREEBSD_ONLY = Set.of(Platform.FREEBSD);
@@ -381,8 +569,18 @@ public final class OsBootstrap {
              */
             ProgramSpec.of(rl("this_pc"), "thispc", true, THIS_PC_SYSTEMS, 0, ProgramKind.APP, 0, HostScope.ANY)
                     .named("This PC").described("The machine itself: its hardware, its disks and what fills them."),
+            /*
+             * The Linux desktops' disk tool (computers/docs/design/storage-devices.md): GNOME's Disks, which Cinnamon
+             * ships too, and the KDE Partition Manager on KDE Plasma; each lists the disks' partitions and makes,
+             * formats, resizes and deletes them.
+             */
             ProgramSpec.of(rl("disks"), "disks", true, LINUX_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
-                    .named("Disks").described("The volumes attached to this machine, and what occupies each one."),
+                    .named("Disks").described("The disks and their partitions: make, format, resize and delete"
+                            + " them, or give a disk a new table."),
+            // Frames' Disk Management, from XP on, which Computer Management opens: the volumes and the disks' map.
+            ProgramSpec.of(rl("disk_management"), "diskmgmt", true, FRAMES_ONLY, 0, ProgramKind.APP, 2, HostScope.ANY)
+                    .named("Disk Management").described("The disks and their volumes: format, shrink, extend,"
+                            + " delete or make one, and turn an empty disk from MBR to GPT or back."),
             /*
              * CDE's own answer to "what is this machine": who is at it, the system and the hardware. Only CDE
              * bundles it, on every system CDE stands on; the command is named the way CDE named its tools.
@@ -435,6 +633,63 @@ public final class OsBootstrap {
                     .named("Device Manager")
                     .described("The machine's hardware and every port it has: what is plugged into each, what is"
                             + " free, and a device disabled or enabled again."),
+            /*
+             * The Frames editions' Defrag: the Disk Defragmenter, Optimize Drives on 10 and 11. It repairs the
+             * corrupted items on a disk and mends its bad sectors; MC-DOS has its DEFRAG and the Unix systems fsck at
+             * the prompt.
+             */
+            ProgramSpec.of(rl("defrag"), "dfrgui", true, FRAMES_AND_QUINCE, 0, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Disk Defragmenter")
+                    .described("Repairs the corrupted items on a disk, gives back what it can and mends a quarter of"
+                            + " its bad sectors on every pass."),
+            /*
+             * The Media Player comes with every desktop, under each one's own name, and plays the machine's songs and
+             * its image sequences, the mod's video: a folder of pictures shown in the order of their names
+             * (computers/docs/design/programs.md).
+             */
+            ProgramSpec.of(rl("media_player"), "media", true, DESKTOPS, 0, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Media Player")
+                    .described("Plays the songs on this computer, and a folder of pictures as a film.")
+                    .withRam(8),
+            /*
+             * Quince's own programs, which come with its systems and run on nothing else (computers/docs/design/
+             * quince.md): Preview shows a picture, qTunes plays the machine's songs, Expedition is the browser
+             * waiting for a web, the Quince Store serves the Mirror's programs from the Standard on, and Server Admin
+             * runs the Mainframe's services on Quince OS X Server.
+             */
+            ProgramSpec.of(rl("preview"), "preview", true, QUINCE_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Preview").described("Look at a picture on this computer.")
+                    .withHouse(SoftwareHouse.QUINCE),
+            ProgramSpec.of(rl("qtunes"), "qtunes", true, QUINCE_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("qTunes").described("Play the songs on this computer, and keep them in lists.")
+                    .withHouse(SoftwareHouse.QUINCE),
+            ProgramSpec.of(rl("expedition"), "expedition", true, QUINCE_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Expedition").described("Browse the web, which the world has yet to build.")
+                    .withHouse(SoftwareHouse.QUINCE),
+            ProgramSpec.of(rl("quince_store"), "store", true, QUINCE_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Quince Store").described("Get the programs the network's Mirror serves, all for free.")
+                    .withMinEra(STANDARD).withHouse(SoftwareHouse.QUINCE),
+            ProgramSpec.of(rl("server_admin"), "serveradmin", true, QUINCE_ONLY, 0, ProgramKind.APP, 0,
+                            HostScope.MAINFRAME)
+                    .named("Server Admin").described("Start and stop the services this Mainframe runs.")
+                    .withHouse(SoftwareHouse.QUINCE),
+            /*
+             * Linux Mint's own two (computers/docs/design/operating-systems.md), which its installer lays down and no
+             * other distribution has: the Software Manager, Mint's store over the Mirror's catalogue, and the Update
+             * Manager. And the live medium's Install Linux Mint, which only its live desktop shows.
+             */
+            ProgramSpec.of(rl("software_manager"), "mintinstall", true, LINUX_ONLY, 0, ProgramKind.APP, 0,
+                            HostScope.ANY)
+                    .named("Software Manager").described("Find and install the programs the network's Mirror serves.")
+                    .withMinEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT).withRam(64),
+            ProgramSpec.of(rl("update_manager"), "mintupdate", true, LINUX_ONLY, 0, ProgramKind.APP, 0,
+                            HostScope.ANY)
+                    .named("Update Manager")
+                    .described("Bring the programs and the desktop up to the Mirror's versions.")
+                    .withMinEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT).withRam(32),
+            ProgramSpec.of(rl("live_installer"), "ubiquity", true, LINUX_ONLY, 0, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Install Linux Mint").described("Install the system on this computer's disk.")
+                    .withMinEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT),
 
             /*
              * Installables. The OS rank only gates the Frames editions (a Linux distribution ranks 0, so any
@@ -534,6 +789,24 @@ public final class OsBootstrap {
                     .described("Manage the Network Gateways on this computer's ports, and what ComputerCraft may"
                             + " do through them.")
                     .withEra(LEGACY).withHouse(SoftwareHouse.JSC).withRam(32),
+            /*
+             * Nouvell BorderLink, what a WAN Gateway Computer carries its long-distance lines with: a service on the
+             * gateway alone, its panel a window where the system has a desktop and the gateway's operating space on
+             * MC-NET, one version for each era (computers/docs/design/network.md). Size and memory are estimates.
+             */
+            ProgramSpec.of(rl("borderlink"), "borderlink", false, ALL_PLATFORMS, 24, ProgramKind.HYBRID, 0,
+                            HostScope.WAN_GATEWAY_COMPUTER)
+                    .named("Nouvell BorderLink")
+                    .described("Carries this gateway's long-distance lines: extends the network over a place with no"
+                            + " Mainframe, or federates it with a network that has one, and says what each may do.")
+                    .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.NOUVELL).withRam(4),
+            // Lithography: the program of a computer linked to a Lithography Station from the Legacy on, which writes
+            // its masks; a Vintage computer runs a Legacy station, so it comes from MC-DOS on.
+            ProgramSpec.of(rl("lithography"), "litho", false, ALL_PLATFORMS, 2, ProgramKind.HYBRID, 0, HostScope.ANY)
+                    .named("Midsoft Lithography")
+                    .described("Shows the Lithography Stations linked to this computer and writes the mask each"
+                            + " exposes through, on the Mask Blank in its slot.")
+                    .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.MIDSOFT).withRam(1),
             // Minesweeper: a small game available on any desktop (rank 0 = Frames 95 and newer).
             ProgramSpec.of(rl("minesweeper"), "mines", false, DESKTOPS, 16, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Minesweeper").described("Minesweeper.")
@@ -580,6 +853,26 @@ public final class OsBootstrap {
             ProgramSpec.of(rl("messenger"), "messenger", false, DESKTOPS, 48, ProgramKind.APP, 2, HostScope.ANY)
                     .named("Midsoft Messenger").described("Talk to whoever else is on this network.")
                     .withEra(STANDARD).withHouse(SoftwareHouse.MIDSOFT).withRam(32),
+            // Teracoin's software, by Blockwright: the wallet, the panel of the pools, the miner and the pool.
+            ProgramSpec.of(rl("crypto_wallet"), "wallet", false, DESKTOPS, 32, ProgramKind.APP, 2, HostScope.ANY)
+                    .named("Crypto Wallet")
+                    .described("Makes Teracoin wallets, sends from them, shows what they hold and prints with them.")
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.BLOCKWRIGHT).withRam(64),
+            ProgramSpec.of(rl("mining_panel"), "miningpanel", false, DESKTOPS, 48, ProgramKind.APP, 2,
+                            HostScope.ANY)
+                    .named("Mining Panel")
+                    .described("Watches this network's Mining Pools: their hashrate, their blocks and their miners.")
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.BLOCKWRIGHT).withRam(48),
+            ProgramSpec.of(rl("miner"), "miner", false, ALL_PLATFORMS, 16, ProgramKind.APP, 2, HostScope.ANY)
+                    .named("Blockwright miner")
+                    .described("Spends this computer's processors and graphics cards on Teracoin, at the prompt.")
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.BLOCKWRIGHT).withRam(8),
+            ProgramSpec.of(rl("mining_pool"), "miningpool", false, ALL_PLATFORMS, 32, ProgramKind.SERVICE, 2,
+                            HostScope.SERVER)
+                    .named("Mining Pool")
+                    .described("Mines with this network's miners together and shares each block it finds by the"
+                            + " work each gave.")
+                    .withMinEra(TRANSITION).withEra(TRANSITION).withHouse(SoftwareHouse.BLOCKWRIGHT).withRam(32),
             // KnotHub keeps the source a network is still arguing over; Knot is what a computer reads it with.
             ProgramSpec.of(rl("knothub"), "knothub", false, ALL_PLATFORMS, 64, ProgramKind.SERVICE, 2, HostScope.SERVER)
                     .named("KnotHub")
@@ -651,6 +944,41 @@ public final class OsBootstrap {
                     .named("Integrity Monitor")
                     .described("Re-reads this bay after a hot swap, so the network index never has to doubt it.")
                     .withEra(STANDARD).withHouse(SoftwareHouse.VAULTIS).withRam(32),
+            /*
+             * Data Compressor packs a bay's items tighter, for more room at a slower read: a trade the player weighs
+             * against the drives, worth it on a hard disk and poor on NVMe (computers/docs/design/programs.md).
+             */
+            ProgramSpec.of(rl("data_compressor"), "datacomp", false, ALL_PLATFORMS, 32, ProgramKind.SERVICE, 0,
+                            HostScope.SERVER)
+                    .named("Data Compressor")
+                    .described("Packs this bay's items tighter: its drives hold a fifth more, and every read waits"
+                            + " two ticks longer. Worth it on a hard disk, a poor trade on NVMe.")
+                    .withEra(STANDARD).withHouse(SoftwareHouse.VAULTIS).withRam(64),
+            /*
+             * The Backup Service backs the network up to a Tape Library or another server's drive and puts it back:
+             * its items through the network's book of losses, so a restore never makes an item twice. The Backup
+             * Console is its window, the same pair as the Messenger and its service
+             * (computers/docs/design/programs.md).
+             */
+            ProgramSpec.of(rl("backup_service"), "backupsvc", false, ALL_PLATFORMS, 48, ProgramKind.SERVICE, 0,
+                            HostScope.SERVER)
+                    .named("Backup Service")
+                    .described("Backs this network up to a Tape Library or another server's drive, by hand or on a"
+                            + " schedule, and puts it back without making an item twice.")
+                    .withEra(LEGACY).withHouse(SoftwareHouse.VAULTIS).withRam(32),
+            ProgramSpec.of(rl("backup_console"), "backup", false, DESKTOPS, 48, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Backup Console")
+                    .described("Set the network's backups, watch them run and restore them.")
+                    .withEra(LEGACY).withHouse(SoftwareHouse.VAULTIS).withRam(32),
+            /*
+             * Easy Disc Creator copies a medium onto a blank one of the same format or a larger one, and a music disc
+             * through the Vinyl RW Drive; never the network's storage (computers/docs/design/peripherals.md). On a
+             * CD, from Frames 95 on.
+             */
+            ProgramSpec.of(rl("easy_disc_creator"), "edc", false, FRAMES_ONLY, 32, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Easy Disc Creator")
+                    .described("Copy a floppy disk, a disc, a USB stick or a vinyl onto a blank one.")
+                    .withEra(LEGACY).withHouse(SoftwareHouse.ROXA).withRam(16),
             /*
              * Remote Control: the graphical way into the network's other machines (a headless rack server
              * above all). Any desktop, Frames XP or newer, the point-and-click twin of ssh.
@@ -757,7 +1085,7 @@ public final class OsBootstrap {
              * vi comes bundled with both systems that have their own, so it is never installed and never
              * takes a drive: FreeBSD's is nvi, UNIX System V's is the original, one engine behind both.
              */
-            ProgramSpec.of(rl("vi"), "vi", true, FREEBSD_AND_UNIX, 2, ProgramKind.APP, 0, HostScope.ANY)
+            ProgramSpec.of(rl("vi"), "vi", true, BSDS_AND_UNIX, 2, ProgramKind.APP, 0, HostScope.ANY)
                     .named("vi")
                     .described("The text editor that comes with the system: no colour, no ruler, just the file.")
                     .withMinEra(VINTAGE).withEra(VINTAGE).withHouse(SoftwareHouse.BUNDLED).withRam(2),
@@ -779,15 +1107,15 @@ public final class OsBootstrap {
              * run on Legacy machines; Cinnamon is a much later desktop and needs Standard hardware. A
              * Vintage computer therefore has no graphical desktop at all and lives at the TTY.
              */
-            ProgramSpec.of(rl("kde_plasma"), "kde-plasma", false, LINUX_AND_FREEBSD, 256,
+            ProgramSpec.of(rl("kde_plasma"), "kde-plasma", false, LINUX_AND_BSDS, 256,
                             ProgramKind.DESKTOP_ENVIRONMENT, 0, HostScope.ANY)
                     .named("KDE Plasma").described("The KDE Plasma desktop environment.")
                     .withMinEra(LEGACY).withEra(LEGACY).withHouse(SoftwareHouse.KDE_GUILD).withRam(80),
-            ProgramSpec.of(rl("gnome"), "gnome", false, LINUX_AND_FREEBSD, 192, ProgramKind.DESKTOP_ENVIRONMENT, 0,
+            ProgramSpec.of(rl("gnome"), "gnome", false, LINUX_AND_BSDS, 192, ProgramKind.DESKTOP_ENVIRONMENT, 0,
                             HostScope.ANY)
                     .named("GNOME").described("The GNOME desktop environment.")
                     .withMinEra(LEGACY).withEra(LEGACY).withHouse(SoftwareHouse.GNOME_TRUST).withRam(72),
-            ProgramSpec.of(rl("cinnamon"), "cinnamon", false, LINUX_AND_FREEBSD, 160, ProgramKind.DESKTOP_ENVIRONMENT,
+            ProgramSpec.of(rl("cinnamon"), "cinnamon", false, LINUX_AND_BSDS, 160, ProgramKind.DESKTOP_ENVIRONMENT,
                             0, HostScope.ANY)
                     .named("Cinnamon").described("The Cinnamon desktop environment.")
                     .withMinEra(STANDARD).withEra(STANDARD).withHouse(SoftwareHouse.SPEARMINT).withRam(56),

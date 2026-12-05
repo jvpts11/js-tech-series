@@ -1,0 +1,7 @@
+{
+  "model": "jsspace:jsmodels/rocket/instrument_ring_5_adapter.gltf",
+  "textures": [
+    "jsspace:textures/models/rocket/instrument_ring_5_adapter.png"
+  ],
+  "triangles": 28000
+}

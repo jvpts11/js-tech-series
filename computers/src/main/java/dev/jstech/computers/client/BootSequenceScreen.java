@@ -32,17 +32,24 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.BootSequenceLayout;
+import dev.jstech.computers.gui.layout.QuinceStartLayout;
 import dev.jstech.computers.operation.payload.FirmwareActionPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
+import dev.jstech.computers.operation.payload.MachinePowerPayload;
+import dev.jstech.computers.client.os.QuinceRecovery;
 import dev.jstech.computers.operation.payload.PostCompletePayload;
+import dev.jstech.computers.operation.payload.firmware.RecoveryPayload;
 import dev.jstech.computers.operation.payload.RequestFirmwareStatePayload;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.os.FirmwareKind;
+import dev.jstech.computers.os.QuincePost;
+import dev.jstech.computers.os.QuinceStart;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.Text;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -72,6 +79,13 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
 
     /** How long a self-test is drawn for when the machine did not say, which only a stale packet leaves. */
     private static final int FALLBACK_TICKS = 70;
+    /* Open Firmware's prompt: the words it runs, the most a line takes, and where printable letters end. */
+    private static final String QUINCE_BOOT = "quince-boot";
+    private static final String SHUT_DOWN = "shut-down";
+    private static final String PROMPT = "0 > ";
+    private static final int MOST_TYPED = 40;
+    private static final char DEL_CHAR = 127;
+    private static final int BLINK_TICKS = 10;
 
     /*
      * The self-test in each firmware's look: {@code jsc:firmware/post_cli} (written in greys the Vintage tube's
@@ -109,6 +123,11 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
 
     /** Whether the machine is standing at the end of a self-test that refused to go on. */
     private final boolean halted;
+    /** What a machine of Quince's puts on the glass instead: its start, its start-up choices, its Sad Quince. */
+    private final QuincePost quince;
+    /* Open Firmware's page as the player has typed it: what came back from each word, and the word being typed. */
+    private final List<String> openFirmwareLog = new ArrayList<>();
+    private final StringBuilder openFirmwareInput = new StringBuilder();
 
     private static BootSequenceScreen active;
 
@@ -120,6 +139,12 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
     private boolean bootMenu;
     /** Which entry the menu is on. */
     private int menuAt;
+    /** Whether quinceOS's recovery is up, which the Quince chip's start-up options open. */
+    private boolean recovery;
+    /** The choice picked in the recovery. */
+    private int recoveryAt;
+    /** Whether First Aid was asked for from the recovery, which leaves a line saying so. */
+    private boolean recoveryChecking;
 
     public BootSequenceScreen(final MonitorSessionMenu session, final Inventory inventory,
                               final Component title) {
@@ -131,7 +156,8 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         this.computerPos = session.hostPos();
         this.monitorPos = session.monitorPos();
         final Testing testing = forFace != null ? forFace : pending != null ? pending
-                : new Testing(FirmwareKind.forEra(HardwareEra.STANDARD), "", FALLBACK_TICKS, false, "");
+                : new Testing(FirmwareKind.forEra(HardwareEra.STANDARD), "", FALLBACK_TICKS, false, "",
+                        QuincePost.NONE);
         // A face is handed the parts the machine reads, since it asks the machine nothing itself.
         this.state = forFace != null ? forFaceState : null;
         forFace = null;
@@ -140,6 +166,7 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         this.machineName = testing.machineName();
         this.complaint = testing.complaint();
         this.halted = testing.halted();
+        this.quince = testing.quince();
         this.postTicks = testing.remainingTicks() > 0 ? testing.remainingTicks() : FALLBACK_TICKS;
         /*
          * A machine standing at a self-test that found nothing to boot opens at the end of that test rather
@@ -153,36 +180,36 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
 
     /** The self-test the machine is in, said before the session that shows it is opened. */
     public static void expect(final FirmwareKind kind, final String machineName, final int remainingTicks,
-                              final boolean halted, final String complaint) {
-        pending = new Testing(kind, machineName, remainingTicks, halted, complaint);
+                              final boolean halted, final String complaint, final QuincePost quince) {
+        pending = new Testing(kind, machineName, remainingTicks, halted, complaint, quince);
     }
 
     /** The same, for the next screen built to draw a monitor's face, with the parts the machine reads. */
     public static void faceWith(final FirmwareKind kind, final String machineName, final int remainingTicks,
-                                final boolean halted, final String complaint,
+                                final boolean halted, final String complaint, final QuincePost quince,
                                 @Nullable final FirmwareStatePayload state) {
-        forFace = new Testing(kind, machineName, remainingTicks, halted, complaint);
+        forFace = new Testing(kind, machineName, remainingTicks, halted, complaint, quince);
         forFaceState = state;
     }
 
     /**
-     * One machine testing itself: which firmware it wears, what it is called, where it has got to, and what
-     * it found wrong with the system on its disk, if the disk had one at all.
+     * One machine testing itself: which firmware it wears, what it is called, where it has got to, what it found
+     * wrong with the system on its disk, if the disk had one at all, and what a machine of Quince's shows instead.
      */
     private record Testing(FirmwareKind kind, String machineName, int remainingTicks, boolean halted,
-                           String complaint) {
+                           String complaint, QuincePost quince) {
     }
 
     /** The machine's own generation, so the bezel is the monitor that machine would really have. */
     @Override
     @Nullable
-    protected HardwareEra screenEra() {
+    protected Era screenEra() {
         return this.getMenu().hardwareEra();
     }
 
     /** The same, never null, for the wording a firmware of that age would really have put up. */
-    private HardwareEra bezelEra() {
-        final HardwareEra era = this.screenEra();
+    private Era bezelEra() {
+        final Era era = this.screenEra();
         return era == null ? HardwareEra.STANDARD : era;
     }
 
@@ -233,12 +260,34 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
 
     @Override
     public boolean keyPressed(final int keyCode, final int scanCode, final int modifiers) {
+        /*
+         * A machine of Quince's at its Sad Quince waits for its power, and at its start-up choices for a choice: every
+         * key but Escape belongs to the glass, so a letter typed at Open Firmware is never the key that shuts a window.
+         */
+        if (quince.fault() || choosing()) {
+            if (keyCode == InputConstants.KEY_ESCAPE) {
+                return super.keyPressed(keyCode, scanCode, modifiers);
+            }
+            if (choosing()) {
+                if (recovery) {
+                    recoveryKey(keyCode);
+                } else if (quince.start() == QuinceStart.OPEN_FIRMWARE) {
+                    openFirmwareKey(keyCode);
+                } else {
+                    chooserKey(keyCode);
+                }
+            }
+            return true;
+        }
         if (bootMenu) {
             return bootMenuKey(keyCode);
         }
-        if (keyCode == InputConstants.KEY_F12 && !setupRequested && !bootable().isEmpty()) {
+        if (keyCode == InputConstants.KEY_F12 && !setupRequested && !bootable().isEmpty()
+                && (!quince.quince() || quince.start().hasChoices())) {
             bootMenu = true;
             menuAt = 0;
+            // The machine is told, so its self-test waits at its end for the choice instead of booting past it.
+            send(FirmwareActionPayload.of(computerPos, monitorPos, FirmwareActionPayload.ACTION_HOLD_POST, 0L, -1));
             return true;
         }
         /*
@@ -258,6 +307,18 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /* Open Firmware takes the words typed at its prompt. */
+    @Override
+    public boolean charTyped(final char typed, final int modifiers) {
+        if (choosing() && quince.start() == QuinceStart.OPEN_FIRMWARE) {
+            if (typed >= ' ' && typed < DEL_CHAR && openFirmwareInput.length() < MOST_TYPED) {
+                openFirmwareInput.append(typed);
+            }
+            return true;
+        }
+        return super.charTyped(typed, modifiers);
+    }
+
     @Override
     public boolean isPauseScreen() {
         return false;
@@ -269,7 +330,11 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
     protected void renderBg(final GuiGraphics g, final float partialTick, final int mouseX, final int mouseY) {
         final int x = this.leftPos;
         final int y = this.topPos;
-        MonitorFrame.renderBody(g, x, y, W, H, screenEra(), font);
+        MonitorFrame.renderBody(g, x, y, W, H, screenEra(), font, screenPos());
+        if (quince.quince()) {
+            renderQuince(g, x, y);
+            return;
+        }
 
         /*
          * A Legacy machine posts on black with the maker's badge, the way the boards of that time did; the
@@ -325,7 +390,7 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
     private boolean bootMenuKey(final int keyCode) {
         final List<FirmwareBootMenus.Choice> choices = bootable();
         if (choices.isEmpty()) {
-            bootMenu = false;
+            putMenuAway();
             return true;
         }
         switch (keyCode) {
@@ -335,20 +400,202 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
                 final FirmwareBootMenus.Choice chosen = choices.get(Math.min(menuAt, choices.size() - 1));
                 bootMenu = false;
                 setupRequested = true;
-                /*
-                 * A disk boots this once and the saved order stays where it is; a medium boots the way it does
-                 * from the setup, since booting one is already a thing that happens once.
-                 */
-                send(chosen.slot() >= 0
-                        ? new FirmwareActionPayload(computerPos, monitorPos,
-                                FirmwareActionPayload.ACTION_BOOT_ONCE, chosen.slot(), -1,
-                                chosen.entry().osId())
-                        : FirmwareActionPayload.onMedium(computerPos, monitorPos,
-                                FirmwareActionPayload.ACTION_BOOT_MEDIA, chosen.entry(), -1));
+                bootOnce(chosen);
             }
-            default -> bootMenu = false;
+            default -> putMenuAway();
         }
         return true;
+    }
+
+    /* The one-time menu put away with no choice: the self-test it held ends into the saved order, as it would have. */
+    private void putMenuAway() {
+        bootMenu = false;
+        send(FirmwareActionPayload.of(computerPos, monitorPos, FirmwareActionPayload.ACTION_RELEASE_POST, 0L, -1));
+    }
+
+    /*
+     * Boots what was chosen once: a disk this time with the saved order left where it is, a medium the way it boots
+     * from the setup, since booting one is already a thing that happens once.
+     */
+    private void bootOnce(final FirmwareBootMenus.Choice chosen) {
+        send(chosen.slot() >= 0
+                ? new FirmwareActionPayload(computerPos, monitorPos, FirmwareActionPayload.ACTION_BOOT_ONCE,
+                        chosen.slot(), chosen.entry().partition(), chosen.entry().osId())
+                : FirmwareActionPayload.onMedium(computerPos, monitorPos, FirmwareActionPayload.ACTION_BOOT_MEDIA,
+                        chosen.entry(), -1));
+    }
+
+    /*
+     * Whether a machine of Quince's has its start-up choices on the glass: a power-on while sneaking opened them, or
+     * F12 did, until one of them is made.
+     */
+    private boolean choosing() {
+        return quince.quince() && quince.start().hasChoices() && !quince.fault() && !setupRequested
+                && (quince.choices() || bootMenu);
+    }
+
+    /* The volumes a start-up chooser offers: what the machine could boot, as many as its row holds with the gear. */
+    private List<FirmwareBootMenus.Choice> chooserVolumes() {
+        final List<FirmwareBootMenus.Choice> all = bootable();
+        final int room = QuinceStartLayout.MOST_VOLUMES - (quince.start() == QuinceStart.CHIP ? 1 : 0);
+        return all.subList(0, Math.min(all.size(), room));
+    }
+
+    /* Left and right walk the chooser, Enter starts the volume picked; the Startup Options' gear opens the setup. */
+    private void chooserKey(final int keyCode) {
+        final List<FirmwareBootMenus.Choice> volumes = chooserVolumes();
+        final int count = volumes.size() + (quince.start() == QuinceStart.CHIP ? 1 : 0);
+        if (count == 0) {
+            return;
+        }
+        // A volume taken out while the chooser is open shortens its row, so the pick is kept on it.
+        menuAt = Math.min(menuAt, count - 1);
+        switch (keyCode) {
+            case InputConstants.KEY_LEFT, InputConstants.KEY_UP -> menuAt = Math.floorMod(menuAt - 1, count);
+            case InputConstants.KEY_RIGHT, InputConstants.KEY_DOWN -> menuAt = Math.floorMod(menuAt + 1, count);
+            case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
+                if (menuAt >= volumes.size()) {
+                    // The Quince chip's Options gear opens quinceOS's recovery, from which the setup is one choice.
+                    recovery = true;
+                    recoveryAt = 0;
+                    return;
+                }
+                setupRequested = true;
+                bootMenu = false;
+                bootOnce(volumes.get(menuAt));
+            }
+            default -> {
+            }
+        }
+    }
+
+    /* quinceOS's recovery: up and down pick, Return goes on with the choice picked, Escape is the screen's. */
+    private void recoveryKey(final int keyCode) {
+        switch (keyCode) {
+            case InputConstants.KEY_UP -> recoveryAt = Math.floorMod(recoveryAt - 1, 3);
+            case InputConstants.KEY_DOWN -> recoveryAt = Math.floorMod(recoveryAt + 1, 3);
+            case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> recoveryGo();
+            default -> {
+            }
+        }
+    }
+
+    /*
+     * Goes on with the choice picked: Startup Disk is the firmware's setup, where the disk the machine starts from is
+     * chosen; Reinstall puts a fresh copy of quinceOS on its disk from the network; Disk Utility runs First Aid on it.
+     */
+    private void recoveryGo() {
+        switch (recoveryAt) {
+            case QuinceRecovery.STARTUP_DISK -> {
+                setupRequested = true;
+                recovery = false;
+                send(new PostCompletePayload(computerPos, monitorPos, true));
+            }
+            case QuinceRecovery.REINSTALL -> send(new RecoveryPayload(computerPos, monitorPos,
+                    RecoveryPayload.REINSTALL));
+            default -> {
+                recoveryChecking = true;
+                send(new RecoveryPayload(computerPos, monitorPos, RecoveryPayload.FIRST_AID));
+            }
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        if (recovery && choosing()) {
+            final double gx = mouseX - leftPos;
+            final double gy = mouseY - topPos;
+            final int at = QuinceRecovery.choiceAt(gx, gy);
+            if (at >= 0) {
+                recoveryAt = at;
+                return true;
+            }
+            final int[] go = QuinceRecovery.continueButton(font);
+            if (gx >= go[0] && gx < go[0] + go[2] && gy >= go[1] && gy < go[1] + go[3]) {
+                recoveryGo();
+            }
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /* Open Firmware's prompt: Backspace takes a letter back, Return runs the word. */
+    private void openFirmwareKey(final int keyCode) {
+        if (keyCode == InputConstants.KEY_BACKSPACE && !openFirmwareInput.isEmpty()) {
+            openFirmwareInput.setLength(openFirmwareInput.length() - 1);
+        } else if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
+            runOpenFirmware();
+        }
+    }
+
+    /*
+     * Runs the word at Open Firmware's prompt: "quince-boot" goes on booting and "shut-down" switches the machine off,
+     * as its banner says; any other word it does not know, and says so.
+     */
+    private void runOpenFirmware() {
+        final String word = openFirmwareInput.toString().trim();
+        openFirmwareLog.add(PROMPT + openFirmwareInput);
+        openFirmwareInput.setLength(0);
+        switch (word) {
+            case "" -> {
+            }
+            case QUINCE_BOOT -> {
+                setupRequested = true;
+                send(new PostCompletePayload(computerPos, monitorPos, false));
+            }
+            case SHUT_DOWN -> {
+                setupRequested = true;
+                send(new MachinePowerPayload(computerPos, monitorPos, MachinePowerPayload.ACTION_SHUTDOWN));
+            }
+            default -> openFirmwareLog.add(of(QuinceFirmwareTexts.OF_UNKNOWN.with(word)));
+        }
+    }
+
+    /* Open Firmware's page: its banner, what the player typed and what came back, and the prompt with its cursor. */
+    private List<String> openFirmwarePage() {
+        final List<String> page = new ArrayList<>(List.of(
+                of(QuinceFirmwareTexts.OF_ROM.with(machineName)),
+                QuinceFirmwareTexts.of(QuinceFirmwareTexts.OF_COPYRIGHT),
+                QuinceFirmwareTexts.of(QuinceFirmwareTexts.OF_RIGHTS), "",
+                QuinceFirmwareTexts.of(QuinceFirmwareTexts.OF_WELCOME), "",
+                QuinceFirmwareTexts.of(QuinceFirmwareTexts.OF_TO_BOOT),
+                QuinceFirmwareTexts.of(QuinceFirmwareTexts.OF_TO_SHUT_DOWN),
+                QuinceFirmwareTexts.of(QuinceFirmwareTexts.OF_OK)));
+        page.addAll(openFirmwareLog);
+        page.add(PROMPT + openFirmwareInput + ((ticks / BLINK_TICKS) % 2 == 0 ? "_" : ""));
+        return page;
+    }
+
+    /*
+     * A machine of Quince's draws its firmware's own pictures: the Sad Quince at a fault, its start-up choices while
+     * they are open, the words under its start picture when it has nothing to boot, and else its start picture.
+     */
+    private void renderQuince(final GuiGraphics g, final int x, final int y) {
+        final QuinceStart start = quince.start();
+        if (quince.fault()) {
+            QuinceFirmwarePages.sad(g, font, x, y, start, bezelEra(), complaint);
+        } else if (choosing() && recovery) {
+            g.pose().pushPose();
+            g.pose().translate(x, y, 0.0F);
+            QuinceRecovery.draw(g, font, W, H, recoveryAt, recoveryChecking);
+            g.pose().popPose();
+        } else if (choosing() && start == QuinceStart.OPEN_FIRMWARE) {
+            QuinceFirmwarePages.openFirmware(g, font, x, y, openFirmwarePage());
+        } else if (choosing()) {
+            final List<String> names = new ArrayList<>();
+            for (final FirmwareBootMenus.Choice volume : chooserVolumes()) {
+                names.add(of(volume.entry().label()));
+            }
+            if (start == QuinceStart.CHIP) {
+                names.add(QuinceFirmwareTexts.of(QuinceFirmwareTexts.OPTIONS));
+            }
+            QuinceFirmwarePages.chooser(g, font, x, y, start, bezelEra(), names, start == QuinceStart.CHIP,
+                    Math.min(menuAt, Math.max(0, names.size() - 1)));
+        } else if (completed && bootingFrom().isEmpty()) {
+            QuinceFirmwarePages.noBoot(g, font, x, y, start, bezelEra(), noBootLines());
+        } else {
+            QuinceFirmwarePages.start(g, x, y, start, bezelEra(), ticks, postTicks);
+        }
     }
 
     /**
@@ -455,8 +702,13 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         final int bx = x + BootSequenceLayout.barX();
         final int by = y + BootSequenceLayout.barY();
         g.fill(bx, by, bx + barW, by + BootSequenceLayout.BAR_H, post().track());
-        final int fill = Math.min(barW, barW * ticks / postTicks);
+        // In a long, as a screen left open for days counts past what an int times the bar holds.
+        final int fill = (int) Math.min(barW, (long) barW * ticks / postTicks);
         g.fill(bx, by, bx + fill, by + BootSequenceLayout.BAR_H, accent);
+        final List<PostWarnings.Warning> warnings = state == null ? List.of() : PostWarnings.of(state);
+        if (!warnings.isEmpty()) {
+            renderUefiWarning(g, x, y, warnings.getFirst(), text, dim);
+        }
         /*
          * Along the foot: what the machine is made of where a board of this age prints it, and the two keys
          * at the other end, blinking as they do until one of them is pressed.
@@ -486,7 +738,9 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
         final List<FirmwareStatePayload.Entry> entries = state == null ? List.of() : state.entries();
         final int listed = Math.min(entries.size(), PostWall.MOST_DRIVES);
         final int boxW = BootSequenceLayout.NO_BOOT_BOX_W;
-        final int boxH = BootSequenceLayout.noBootBoxH(listed);
+        // What to do now, broken to the box's width: on one row it ran out past the box's edge.
+        final List<String> media = wallWrap(of(INSERT_MEDIA), boxW - 2 * BootSequenceLayout.NO_BOOT_LIST_X);
+        final int boxH = BootSequenceLayout.noBootBoxH(listed, media.size());
         final int bx = x + BootSequenceLayout.noBootBoxX();
         final int by = y + BootSequenceLayout.noBootBoxY(boxH);
         final Post look = post();
@@ -515,8 +769,33 @@ public final class BootSequenceScreen extends AbstractComputerScreen<MonitorSess
                     bx + BootSequenceLayout.NO_BOOT_LIST_X, ly, text);
             ly += BootSequenceLayout.NO_BOOT_LIST_STEP;
         }
-        wall(g, of(INSERT_MEDIA), bx + BootSequenceLayout.NO_BOOT_LIST_X,
-                ly + BootSequenceLayout.NO_BOOT_INSERT_MEDIA_GAP, dim);
+        for (int i = 0; i < media.size(); i++) {
+            wall(g, media.get(i), bx + BootSequenceLayout.NO_BOOT_LIST_X,
+                    ly + BootSequenceLayout.NO_BOOT_INSERT_MEDIA_GAP + i * BootSequenceLayout.NO_BOOT_LIST_STEP, dim);
+        }
+    }
+
+    /*
+     * A modern machine that still boots warns in a box under its bar, in the no-boot dialog's own form with the alarm
+     * colour along its head: the title, what is wrong, and what to do or where it is booting from.
+     */
+    private void renderUefiWarning(final GuiGraphics g, final int x, final int y, final PostWarnings.Warning warning,
+                                   final int text, final int dim) {
+        final Post look = post();
+        final int boxW = BootSequenceLayout.NO_BOOT_BOX_W;
+        final int bx = x + BootSequenceLayout.noBootBoxX();
+        final int by = y + BootSequenceLayout.warningBoxY();
+        g.fill(bx, by, bx + boxW, by + BootSequenceLayout.warningBoxH(), look.box());
+        g.fill(bx, by, bx + boxW, by + BootSequenceLayout.NO_BOOT_HEADER_STRIP_H, look.boxHead());
+        g.fill(bx, by, bx + 2, by + BootSequenceLayout.NO_BOOT_HEADER_STRIP_H, look.alarm());
+        final int width = boxW - 2 * BootSequenceLayout.NO_BOOT_LIST_X;
+        wall(g, wallClip(of(warning.uefiTitle()), width), bx + BootSequenceLayout.NO_BOOT_COMPLAINT_X,
+                by + BootSequenceLayout.NO_BOOT_COMPLAINT_DY, look.alarm());
+        final int ly = by + BootSequenceLayout.NO_BOOT_LIST_TOP;
+        wall(g, wallClip(of(warning.uefiLine()), width), bx + BootSequenceLayout.NO_BOOT_LIST_X, ly, text);
+        final String next = warning.uefiAdvice().isEmpty() ? bootingFrom() : of(warning.uefiAdvice());
+        wall(g, wallClip(next, width), bx + BootSequenceLayout.NO_BOOT_LIST_X,
+                ly + BootSequenceLayout.NO_BOOT_LIST_STEP, dim);
     }
 
     /* This machine's self-test colours, by the firmware it posts with. */

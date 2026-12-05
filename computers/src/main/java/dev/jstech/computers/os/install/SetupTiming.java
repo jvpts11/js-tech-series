@@ -8,7 +8,9 @@
 package dev.jstech.computers.os.install;
 
 import dev.jstech.computers.os.media.MediaFormat;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraTable;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 
 /**
  * How long installing a program takes.
@@ -51,6 +53,14 @@ public final class SetupTiming {
      */
     public static final double CPU_MIN_FACTOR = 0.5;
 
+    private static final EraTable<Integer> ERA_FACTORS = EraTable.of(1)
+            .from(HardwareEra.LEGACY, 2)
+            .from(HardwareEra.TRANSITION, 3)
+            .from(HardwareEra.STANDARD, 4)
+            .from(HardwareEra.ADVANCED, 8)
+            .from(HardwareEra.EXA, 16)
+            .from(HardwareEra.SINGULARITY, 32);
+
     private SetupTiming() {
     }
 
@@ -72,6 +82,14 @@ public final class SetupTiming {
     public static double installRate(final MediaFormat format, final int diskSpeedMultiplier,
                                      final int cores, final int mhz) {
         return rateOf(format) * Math.max(1, diskSpeedMultiplier) * cpuFactor(cores, mhz);
+    }
+
+    /**
+     * What a system brought over the network from the Mirror installs at, with the disk left out: the network's own
+     * rate, unpacked by the machine's processor as a medium's would be.
+     */
+    public static double networkInstallRate(final int cores, final int mhz) {
+        return NETWORK_MB_PER_SECOND * cpuFactor(cores, mhz);
     }
 
     /** How much faster than the reference processor this one is, never counting for less than the floor. */
@@ -135,21 +153,10 @@ public final class SetupTiming {
      * generation does that twice as fast as the one before: Vintage 1, Legacy 2, Standard 4, and so on. The
      * Transition, a short generation between Legacy and Standard, sits between them at 3. Written out per era
      * rather than worked out from the era's level, so an era placed between two others never moves the ones
-     * around it. A machine with no generation to speak of counts as Vintage.
+     * around it, and works as fast as the era before it. A machine with no generation to speak of counts as Vintage.
      */
-    public static int eraFactor(final HardwareEra era) {
-        if (era == null) {
-            return 1;
-        }
-        return switch (era) {
-            case VINTAGE -> 1;
-            case LEGACY -> 2;
-            case TRANSITION -> 3;
-            case STANDARD -> 4;
-            case ADVANCED -> 8;
-            case EXA -> 16;
-            case SINGULARITY -> 32;
-        };
+    public static int eraFactor(final Era era) {
+        return era == null ? 1 : ERA_FACTORS.get(era);
     }
 
     /** A disc's time on a machine that works {@code factor} times as fast as a Vintage one. */

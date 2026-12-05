@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
 import dev.jstech.computers.os.CdeAppGroup;
@@ -18,7 +19,6 @@ import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.fs.FileOpeners;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.program.Programs;
-import dev.jstech.core.JsCore;
 import dev.jstech.core.text.GameText;
 import java.util.HashMap;
 import java.util.List;
@@ -110,6 +110,9 @@ final class ProgramOpener {
                 final IDesktopApp app = AddonDesktopApp.byHand(() -> factoryFor(key));
                 if (app != null && desktop.memory().allowOpen(key)) {
                     desktop.wm().open(key, app);
+                } else if (app != null) {
+                    // Made and refused: closed at once, so what it said it was waiting for forgets it.
+                    app.onClosed();
                 }
             }
         }
@@ -145,8 +148,18 @@ final class ProgramOpener {
             DesktopRequests.open(new OpenRequest.RunAtTerminal(launcher.runs()));
             return;
         }
+        // Its executable deleted, a program no longer opens: its icon says it cannot find the file, as a system did.
+        if (launcher.programId() != null && desktop.programGone(launcher.programId())) {
+            desktop.notices().showError(launcher.label(), GameText.resolve(DesktopTexts.CANNOT_FIND.with(
+                    launcher.label())));
+            return;
+        }
         if (desktop.memory().allowOpen(launcher.key())) {
-            desktop.wm().open(launcher.key(), launcher.factory().get());
+            // A program with no window of its own (the live medium's installer, which hands the machine over) is none.
+            final IDesktopApp app = launcher.factory().get();
+            if (app != null) {
+                desktop.wm().open(launcher.key(), app);
+            }
         }
     }
 
@@ -221,6 +234,9 @@ final class ProgramOpener {
         if (app != null && desktop.memory().allowOpen(key)) {
             app.applySkin(desktop.prefs().skin());
             desktop.wm().open(key, app);
+        } else if (app != null) {
+            // Made and refused: closed at once, so what it said it was waiting for forgets it.
+            app.onClosed();
         }
     }
 
@@ -325,6 +341,18 @@ final class ProgramOpener {
             cannotOpen(path);
             return;
         }
+        /*
+         * The Media Player keeps one playlist and one song for the machine, so a file opened while it is up goes to the
+         * window already open. A second window showed the same song with none of what was asked, and the pictures
+         * went to the window behind it.
+         */
+        final DesktopWindow playing = spec.id().equals(Programs.MEDIA_PLAYER) ? desktop.windowFor(launcher.key())
+                : null;
+        if (playing != null) {
+            desktop.wm().focus(playing);
+            playing.app().openFile(path);
+            return;
+        }
         run(launcher);
         /*
          * The window exists once the launcher has run, so the file goes to it straight away. A program that opens no
@@ -345,7 +373,7 @@ final class ProgramOpener {
     /** Whether a language on this computer runs files like this one, so opening it means running it. */
     private static boolean runsAsProgram(final String path) {
         final String extension = FileOpeners.extensionOf(path);
-        return !extension.isEmpty() && JsCore.languages().runnerOf(extension) != null;
+        return !extension.isEmpty() && JsComputersApi.languages().runnerOf(extension) != null;
     }
 
     /** The notice for a file that no program on this machine opens. */
@@ -391,6 +419,10 @@ final class ProgramOpener {
         if (made instanceof ShellApp shell && desktop.memory().allowOpen(key)) {
             desktop.wm().open(key, shell);
             return shell;
+        }
+        if (made != null) {
+            // Made and refused: closed at once, so what it said it was waiting for forgets it.
+            made.onClosed();
         }
         return null;
     }

@@ -11,8 +11,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.os.fs.CraftFile;
+import dev.jstech.computers.storage.DataContainers;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.chemical.ChemicalBridges;
 import dev.jstech.core.id.IStableId;
 import dev.jstech.core.persistence.SavedValue;
 import dev.jstech.core.util.Utf8Text;
@@ -31,7 +31,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.fluids.FluidUtil;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -93,22 +92,18 @@ public final class PatternWorkbench {
         }
 
         /**
-         * The cell a carried stack places: a fluid container names its fluid and a chemical-carrying item its
-         * chemical (a bucket's worth each), any other stack is an item cell with the stack's count as the amount.
+         * The cell a carried stack places: a container names what it holds, a bucket its fluid, a Gas Cylinder its
+         * gas, a chemical-carrying item its chemical (a bucket's worth each); any other stack is an item cell with the
+         * stack's count as the amount.
          */
         @Nullable
         public static DataCell fromStack(final ItemStack carried) {
             if (carried.isEmpty()) {
                 return null;
             }
-            final Optional<StorageKey> fluid = FluidUtil.getFluidContained(carried)
-                    .filter(f -> !f.isEmpty()).map(StorageKey::of);
-            if (fluid.isPresent()) {
-                return new DataCell(fluid.get(), CONTINUOUS_DEFAULT_AMOUNT, false);
-            }
-            final Optional<StorageKey> chemical = ChemicalBridges.chemicalOf(carried).map(StorageKey::chemical);
-            if (chemical.isPresent()) {
-                return new DataCell(chemical.get(), CONTINUOUS_DEFAULT_AMOUNT, false);
+            final Optional<StorageKey> named = DataContainers.named(carried);
+            if (named.isPresent()) {
+                return new DataCell(named.get(), CONTINUOUS_DEFAULT_AMOUNT, false);
             }
             return new DataCell(StorageKey.of(carried), carried.getCount(), false);
         }
@@ -156,6 +151,8 @@ public final class PatternWorkbench {
     private final DataCell[] procInputs = new DataCell[PROC_GRID];
     private final DataCell[] procOutputs = new DataCell[PROC_GRID];
     private final int[] outputChances = new int[PROC_GRID];
+    /* How many runs one of each input lasts: 1 for an input fed every run, more for one kept in the machine. */
+    private final int[] inputLasts = new int[PROC_GRID];
     private int procTimeout = ProcessingPattern.DEFAULT_TIMEOUT_TICKS;
     private String procName = "";
     private String procNote = "";
@@ -175,6 +172,7 @@ public final class PatternWorkbench {
             anyTags.add("");
         }
         Arrays.fill(outputChances, ProcessingPattern.FULL_CHANCE);
+        Arrays.fill(inputLasts, 1);
     }
 
     //  Bench draft
@@ -304,6 +302,11 @@ public final class PatternWorkbench {
         return cell >= 0 && cell < PROC_GRID ? outputChances[cell] : ProcessingPattern.FULL_CHANCE;
     }
 
+    /** How many runs one of input {@code cell} lasts: 1 for an input fed every run. */
+    public int inputLasts(final int cell) {
+        return cell >= 0 && cell < PROC_GRID ? inputLasts[cell] : 1;
+    }
+
     public int procTimeout() {
         return procTimeout;
     }
@@ -325,6 +328,9 @@ public final class PatternWorkbench {
         if (output && value == null) {
             outputChances[cell] = ProcessingPattern.FULL_CHANCE;
         }
+        if (!output && value == null) {
+            inputLasts[cell] = 1;
+        }
     }
 
     /** Sets a cell's amount per run; a confirmed amount is no longer an estimate. Clears the cell at 0. */
@@ -342,6 +348,13 @@ public final class PatternWorkbench {
         }
     }
 
+    /** Sets how many runs one of input {@code cell} lasts; over 1 it is kept in the machine. */
+    public void setInputLasts(final int cell, final int runs) {
+        if (cell >= 0 && cell < PROC_GRID && procInputs[cell] != null) {
+            inputLasts[cell] = Math.max(1, Math.min(ProcessingPattern.ProcessingInput.MOST_LASTS, runs));
+        }
+    }
+
     public void setProcTimeout(final int ticks) {
         procTimeout = Math.max(1, ticks);
     }
@@ -353,10 +366,37 @@ public final class PatternWorkbench {
 
     /** Replaces the whole machine draft with the given cells (a recipe transfer). Chances reset to guaranteed. */
     public void applyProcessingCells(final List<DataCell> inputs, final List<DataCell> outputs) {
+        applyProcessingCells(inputs, outputs, List.of());
+    }
+
+    /**
+     * The same, the inputs at {@code tools} being tools the machine never uses up, a mask or a mould: kept in the
+     * machine for as many runs as an input lasts, which a job lends it and takes back when it ends.
+     */
+    public void applyProcessingCells(final List<DataCell> inputs, final List<DataCell> outputs,
+                                     final List<Integer> tools) {
+        applyProcessingCells(inputs, outputs, List.of(), tools);
+    }
+
+    /**
+     * The same, each output coming by the chance in percent at its place in {@code chances}, as a recipe's byproduct
+     * comes in some runs only; an output with none there comes every run.
+     */
+    public void applyProcessingCells(final List<DataCell> inputs, final List<DataCell> outputs,
+                                     final List<Integer> chances, final List<Integer> tools) {
         for (int i = 0; i < PROC_GRID; i++) {
             procInputs[i] = i < inputs.size() ? counted(inputs.get(i)) : null;
             procOutputs[i] = i < outputs.size() ? counted(outputs.get(i)) : null;
             outputChances[i] = ProcessingPattern.FULL_CHANCE;
+            if (i < chances.size()) {
+                setOutputChance(i, chances.get(i));
+            }
+            inputLasts[i] = 1;
+        }
+        for (final int tool : tools) {
+            if (tool >= 0 && tool < PROC_GRID && procInputs[tool] != null) {
+                inputLasts[tool] = ProcessingPattern.ProcessingInput.MOST_LASTS;
+            }
         }
     }
 
@@ -383,6 +423,7 @@ public final class PatternWorkbench {
         Arrays.fill(procInputs, null);
         Arrays.fill(procOutputs, null);
         Arrays.fill(outputChances, ProcessingPattern.FULL_CHANCE);
+        Arrays.fill(inputLasts, 1);
         procTimeout = ProcessingPattern.DEFAULT_TIMEOUT_TICKS;
         procName = "";
         procNote = "";
@@ -396,7 +437,7 @@ public final class PatternWorkbench {
         for (int i = 0; i < PROC_GRID; i++) {
             final DataCell in = procInputs[i];
             if (in != null) {
-                ins.add(new ProcessingPattern.ProcessingInput(in.key(), in.amount(), in.estimated()));
+                ins.add(new ProcessingPattern.ProcessingInput(in.key(), in.amount(), in.estimated(), inputLasts[i]));
             }
             final DataCell out = procOutputs[i];
             if (out != null) {
@@ -417,9 +458,11 @@ public final class PatternWorkbench {
         Arrays.fill(procInputs, null);
         Arrays.fill(procOutputs, null);
         Arrays.fill(outputChances, ProcessingPattern.FULL_CHANCE);
+        Arrays.fill(inputLasts, 1);
         int i = 0;
         for (final ProcessingPattern.ProcessingInput in : pattern.inputs()) {
             if (i < PROC_GRID) {
+                inputLasts[i] = in.lasts();
                 procInputs[i++] = new DataCell(in.key(), in.amount(), in.estimated());
             }
         }
@@ -484,6 +527,7 @@ public final class PatternWorkbench {
         Arrays.fill(procInputs, null);
         Arrays.fill(procOutputs, null);
         Arrays.fill(outputChances, ProcessingPattern.FULL_CHANCE);
+        Arrays.fill(inputLasts, 1);
         return true;
     }
 
@@ -597,6 +641,7 @@ public final class PatternWorkbench {
         tag.put("ProcInputs", saveCells(procInputs, ops));
         tag.put("ProcOutputs", saveCells(procOutputs, ops));
         tag.putIntArray("OutputChances", outputChances.clone());
+        tag.putIntArray("InputLasts", inputLasts.clone());
         tag.putInt("ProcTimeout", procTimeout);
         tag.putString("ProcName", procName);
         tag.putString("ProcNote", procNote);
@@ -626,6 +671,12 @@ public final class PatternWorkbench {
         for (int i = 0; i < PROC_GRID; i++) {
             outputChances[i] = i < chances.length && chances[i] >= 1 && chances[i] <= ProcessingPattern.FULL_CHANCE
                     ? chances[i] : ProcessingPattern.FULL_CHANCE;
+        }
+        // A draft saved before inputs could last several runs has none, and every input lasts one.
+        final int[] lasts = tag.getIntArray("InputLasts");
+        for (int i = 0; i < PROC_GRID; i++) {
+            inputLasts[i] = i < lasts.length
+                    ? Math.max(1, Math.min(ProcessingPattern.ProcessingInput.MOST_LASTS, lasts[i])) : 1;
         }
         procTimeout = tag.contains("ProcTimeout") ? Math.max(1, tag.getInt("ProcTimeout"))
                 : ProcessingPattern.DEFAULT_TIMEOUT_TICKS;

@@ -20,6 +20,12 @@ public interface IAssemblyComputer {
     /** Whether the menu should show a valid build. */
     boolean assemblyBuildValid();
 
+    /** Whether the menu should show the machine switched on with its fans turning, a blank board's too. */
+    boolean assemblyPoweredUp();
+
+    /** Whether the menu should show a board with no firmware on it. */
+    boolean assemblyFirmwareMissing();
+
     long assemblyCapacity();
 
     long assemblyRamBuffer();
@@ -27,4 +33,14 @@ public interface IAssemblyComputer {
     boolean assemblyAutoStart();
 
     boolean assemblyOnNetwork();
+
+    /** The chunks its anchor card's owner has loaded while the card is refused more, or 0 while it is not. */
+    default int anchorShortUsed() {
+        return 0;
+    }
+
+    /** The most chunks its anchor card's owner may load while the card is refused more, or 0 while it is not. */
+    default int anchorShortLimit() {
+        return 0;
+    }
 }

@@ -15,12 +15,13 @@ import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.menu.ServerAssemblyMenu;
 import dev.jstech.computers.operation.payload.RenameServerPayload;
 import dev.jstech.computers.rack.RackChassis;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.format.Unit;
 import dev.jstech.core.format.UnitFormatter;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -61,8 +62,8 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
     }
 
     @Override
-    protected HardwareEra caseEra() {
-        final HardwareEra era = menu.hardwareEra();
+    protected Era caseEra() {
+        final Era era = menu.hardwareEra();
         return era == null ? HardwareEra.STANDARD : era;
     }
 
@@ -90,20 +91,18 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
     protected String stateWord() {
         return GameText.resolve(frameBuild == null ? AssemblyTexts.UNASSEMBLED
                 : !frameChecks.valid() ? AssemblyTexts.ERROR
-                : frameBuild.rams().isEmpty() ? AssemblyTexts.WARN : AssemblyTexts.READY);
+                : frameBuild.ramBuffer() == 0 ? AssemblyTexts.WARN : AssemblyTexts.READY);
     }
 
     @Override
     protected int stateColour() {
         return frameBuild == null ? JsTechTheme.dim() : !frameChecks.valid() ? JsTechTheme.red()
-                : frameBuild.rams().isEmpty() ? JsTechTheme.amber() : JsTechTheme.green();
+                : frameBuild.ramBuffer() == 0 ? JsTechTheme.amber() : JsTechTheme.green();
     }
 
     @Override
     protected List<Readout> readouts() {
         final ComputerBuild build = frameBuild;
-        final int draw = build == null ? 0 : build.powerDraw();
-        final int watt = build == null ? 0 : build.psu().wattage();
         final Readout storage = build != null && build.serverGpuBonus() > 0
                 // A server's graphics cards add to what it sends out: what they add, against its processor's capacity.
                 ? new Readout(GameText.resolve(AssemblyTexts.GPU_BONUS),
@@ -120,9 +119,7 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
                 new Readout(GameText.resolve(AssemblyTexts.RAM_BUFFER),
                         build == null ? "0" : JsTechTheme.fmt(build.ramBuffer()) + " "
                                 + GameText.resolve(AssemblyTexts.ITEMS), JsTechTheme.text()),
-                new Readout(GameText.resolve(AssemblyTexts.DRAW), GameText.resolve(build == null
-                        ? AssemblyTexts.NO_WATTS.text() : AssemblyTexts.DRAW_OF.with(draw, watt)),
-                        draw > watt ? JsTechTheme.red() : JsTechTheme.text()),
+                drawReadout(menu.powerShown(), menu.psu()),
                 storage);
     }
 
@@ -153,7 +150,7 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
     }
 
     @Override
-    protected Component refusal(final Slot slot, final ItemStack carried) {
+    protected List<Component> refusal(final Slot slot, final ItemStack carried) {
         return menu.refusal(slot, carried);
     }
 
@@ -161,6 +158,10 @@ public class ServerAssemblyScreen extends AbstractMachineAssemblyScreen<ServerAs
     protected List<Component> powerTooltip() {
         if (frameBuild == null) {
             return List.of(GameText.component(AssemblyTexts.INSERT_TO_BEGIN).withStyle(ChatFormatting.GRAY));
+        }
+        final List<Component> failure = psuFailure(menu.psu());
+        if (!failure.isEmpty()) {
+            return failure;
         }
         final List<Text> problems = frameChecks.problems();
         if (problems.isEmpty()) {

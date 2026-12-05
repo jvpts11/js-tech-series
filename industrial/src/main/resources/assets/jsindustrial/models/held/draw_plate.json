@@ -1,0 +1,101 @@
+{
+  "textures": {
+    "particle": "jsindustrial:item/draw_plate",
+    "holes": "jsindustrial:item/held/holes",
+    "iron": "jsindustrial:item/held/iron"
+  },
+  "elements": [
+    {
+      "from": [
+        2.0,
+        0.0,
+        7.25
+      ],
+      "to": [
+        14.0,
+        6.0,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            12,
+            6
+          ],
+          "texture": "#holes"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            12,
+            6
+          ],
+          "texture": "#holes"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            6
+          ],
+          "texture": "#iron"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            1.5,
+            6
+          ],
+          "texture": "#iron"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            12,
+            1.5
+          ],
+          "texture": "#iron"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            12,
+            1.5
+          ],
+          "texture": "#iron"
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 55],
+      "translation": [0, 0.655, -2.578],
+      "scale": [0.722, 0.722, 0.722],
+      "right_rotation": [0, 0, 45]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -90, 25],
+      "translation": [1.13, 2.114, -2.341],
+      "scale": [0.578, 0.578, 0.578],
+      "right_rotation": [0, 0, 45]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "head": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 13, 7],
+      "scale": [0.75, 0.75, 0.75]
+    }
+  }
+}

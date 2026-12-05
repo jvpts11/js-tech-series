@@ -10,15 +10,22 @@ package dev.jstech.computers.crafting;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.part.CraftingInterfacePart;
 import dev.jstech.computers.block.part.CraftingRouterPart;
+import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.IPersistentOperation;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.crafting.InterfaceNames;
+import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.IDataPort;
+import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.storage.WatchedDataPort;
-import dev.jstech.core.operation.OperationFailure;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.core.jstechseries.operation.OperationFailure;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.machine.MachineBlockEntity;
+import dev.jstech.core.machine.MachineStatus;
+import dev.jstech.core.machine.ProcessingMachineBlockEntity;
 import dev.jstech.core.persistence.SavedValue;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -26,8 +33,11 @@ import dev.jstech.core.util.Sizes;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -91,26 +101,49 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     private boolean blocked;
     private boolean placed;
     private int idleTicks;
+    private int settleTicks;
     private int feedCooldown;
+    /* Paused with the order it is a step of: it feeds its machine nothing new, and never times out. */
+    private boolean paused;
     private byte status = OperationRecord.STATUS_FAILED;
     private OperationFailure cause = OperationFailure.NONE;
     private OperationPriority priority = OperationPriority.DEFAULT;
     @Nullable
     private Runnable onSettle;
+    /* Whether what this step still owes its machine may yet be made by an earlier step of its craft; see awaits(). */
+    private BooleanSupplier stillComing = () -> false;
+    /* The tick its machine was last fed, which tells the steps sharing its craft's pool that it is at work. */
+    private long fedAt = Long.MIN_VALUE;
+    /* Where its result goes rather than {@code io}, for a federated network's order, and the io that sends it there. */
+    @Nullable
+    private IDataSink resultTo;
+    @Nullable
+    private ICraftIo handingOn;
 
     public static final String KIND = "processing";
 
     /** The machine stopped taking what it was being fed, so the run was given up on where it stood. */
     private static final TextKey MACHINE_STOPPED = TextKey.of("jsc.operation.failure.machine_stopped",
             "the machine making the %s stopped taking anything");
+    /** The machine stopped for a fault of its own, which its lamp shows: no energy, a blown fuse, overheating. */
+    private static final TextKey MACHINE_FAULT = TextKey.of("jsc.operation.failure.machine_fault",
+            "the machine making the %s stopped: %s");
+    /** The machine had room for an input that never came: the network or the craft had no more of it. */
+    private static final TextKey MACHINE_STARVED = TextKey.of("jsc.operation.failure.machine_starved",
+            "the machine making the %s got no more %s");
     /** No Crafting Interface on the network holds the recipe, so there was no machine to run it on. */
     private static final TextKey NO_INTERFACE = TextKey.of("jsc.operation.failure.no_interface",
             "no Crafting Interface holds the recipe for the %s");
+    /** The Crafting Interfaces that hold the recipe feed no machine: none stands against one, nor reaches one. */
+    private static final TextKey FEEDS_NO_MACHINE = TextKey.of("jsc.operation.failure.feeds_no_machine",
+            "the Crafting Interface holding the recipe for the %s feeds no machine");
     private static final int FEED_INTERVAL = 4;
     /** How long a machine that has run dry of a gas or a fluid sits still before it is given another lot of it. */
     private static final int STARVED_TICKS = 2 * FEED_INTERVAL;
     /** The most lots that go in on one feed, as far as the machine takes them. */
     private static final int MOST_LOTS = 64;
+    /** The longest a job that lent its machine a tool waits, done, for the machine to stop and give the tool back. */
+    private static final int SETTLE_TICKS = 40;
 
     public NetworkProcessingOperation(final ServerLevel level, final NetworkUuid network,
                                       final ProcessingPattern pattern, final long requested,
@@ -123,6 +156,18 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
                                       final ProcessingPattern pattern, final long requested,
                                       final List<BlockPos> candidateComputers, final UUID operationId,
                                       final String requesterLabel, @Nullable final ICraftIo io) {
+        this(level, network, pattern, requested, candidateComputers, operationId, requesterLabel, io, null);
+    }
+
+    /**
+     * A job asked for {@code requested} of its pattern's output {@code counted}, one it may give only by chance; of
+     * its primary output where that is null, or names none of the pattern's outputs.
+     */
+    public NetworkProcessingOperation(final ServerLevel level, final NetworkUuid network,
+                                      final ProcessingPattern pattern, final long requested,
+                                      final List<BlockPos> candidateComputers, final UUID operationId,
+                                      final String requesterLabel, @Nullable final ICraftIo io,
+                                      @Nullable final StorageKey counted) {
         this.level = level;
         this.network = network;
         this.pattern = pattern;
@@ -133,7 +178,8 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         this.io = io != null ? io : ICraftIo.network(level, network);
         this.nested = io != null;
         final ProcessingPattern.ProcessingOutput primary = pattern.primaryOutput();
-        this.resultKey = primary == null ? null : primary.key();
+        this.resultKey = counted != null && outputOf(pattern, counted) != null ? counted
+                : primary == null ? null : primary.key();
         this.delivered = new long[pattern.inputs().size()];
         this.credited = new long[pattern.outputs().size()];
         if (this.resultKey == null || pattern.inputs().isEmpty() || requested <= 0) {
@@ -147,8 +193,19 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
             return;
         }
         if (produced >= requested) {
+            // Its machine still says it works for a tick or two after the step it was credited ends: a job that lent
+            // it a tool waits for it to stop, so the tool can be taken back.
+            if (settleTicks < SETTLE_TICKS && lentATool() && machineWorking()) {
+                settleTicks++;
+                return;
+            }
             status = OperationRecord.STATUS_COMPLETED;
             finish();
+            return;
+        }
+        if (paused) {
+            // What its machine already holds is still made and credited; nothing new goes in, and nothing times out.
+            idleTicks = 0;
             return;
         }
         final CraftingInterfacePart part = site == null ? null : site.part(level, CraftingInterfacePart.class);
@@ -204,13 +261,19 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         }
         /*
          * The machine is shared by every job on the interface: while any of them is fed or credited the machine is
-         * moving, and a job queued behind another's inputs is not timed out for waiting its turn.
+         * moving, and a job queued behind another's inputs is not timed out for waiting its turn. A machine that says
+         * it is working is moving too, however long one step of its recipe takes. Nor is a step of a craft that has
+         * not fed its machine everything yet while an earlier step is still making the rest.
          */
-        if (progressed || part.workedAt() >= now - 1) {
+        if (progressed) {
+            fedAt = now;
+        }
+        if (progressed || part.workedAt() >= now - 1 || machineWorking()
+                || !fullyDelivered() && stillComing.getAsBoolean()) {
             idleTicks = 0;
         } else if (++idleTicks > pattern.timeoutTicks()) {
             status = produced > 0 ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED;
-            cause = OperationFailure.of(MACHINE_STOPPED, resultName());
+            cause = stopCause(part, now);
             finish();
         }
     }
@@ -230,6 +293,15 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     @Nullable
     public CraftingFloor.Site site() {
         return site;
+    }
+
+    /**
+     * The machine it is fed through its interface, as every window names it (a formed machine by its own name), or
+     * empty while it has no interface: what a craft says when this, one of its steps, falls short.
+     */
+    public String machineName() {
+        final CraftingInterfacePart part = site == null ? null : site.part(level, CraftingInterfacePart.class);
+        return part == null || floor == null ? "" : InterfaceNames.of(level, floor).title(part, site).english();
     }
 
     /** The order this job was first fed in, against the other jobs and what settled ones are still owed. */
@@ -252,18 +324,27 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         executor = by;
         blocked = false;
         placed = true;
+        if (cause.key().equals(FEEDS_NO_MACHINE.key())) {
+            cause = OperationFailure.NONE;
+        }
     }
 
     /**
      * The dispatcher found no interface this job may use now. {@code anyHolds} is whether some interface holds its
-     * recipe (busy, paused or full), in which case it waits without a timeout.
+     * recipe (busy, paused or full), in which case it waits without a timeout; {@code feedsNothing}, whether the only
+     * ones that hold it feed no machine, which the job says while it waits, as it would wait for good otherwise.
      */
-    public void unplace(final boolean anyHolds) {
+    public void unplace(final boolean anyHolds, final boolean feedsNothing) {
         site = null;
         floor = null;
         executor = null;
         placed = anyHolds;
         blocked = anyHolds;
+        if (feedsNothing) {
+            cause = OperationFailure.of(FEEDS_NO_MACHINE, resultName());
+        } else if (cause.key().equals(FEEDS_NO_MACHINE.key())) {
+            cause = OperationFailure.NONE;
+        }
     }
 
     /** The Crafting Computer driving this job's interface, whose card sets its feed rate; null without one. */
@@ -292,7 +373,30 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
 
     /** Where this job's inputs come from and its outputs go: the network, or the craft it is a step of. */
     public ICraftIo io() {
-        return io;
+        return resultTo == null ? io : handingOn;
+    }
+
+    @Override
+    public boolean deliverResultTo(final IDataSink to) {
+        if (done || resultKey == null) {
+            return false;
+        }
+        this.resultTo = to;
+        final ICraftIo stored = io;
+        // Its result goes where it was made for; what that cannot take, and all else it makes, goes where it did.
+        this.handingOn = new ICraftIo() {
+            @Override
+            public long select(final StorageKey key, final long amount, final IDataSink into) {
+                return stored.select(key, amount, into);
+            }
+
+            @Override
+            public long insert(final StorageKey key, final long amount) {
+                final long handed = key.equals(resultKey) ? to.insert(key, amount, false) : 0L;
+                return handed + (amount > handed ? stored.insert(key, amount - handed) : 0L);
+            }
+        };
+        return true;
     }
 
     /** Whether it has fed its machine anything. */
@@ -331,6 +435,27 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         return this;
     }
 
+    /**
+     * Tells this step of a craft when what it still owes its machine may yet come: while {@code coming} says so, an
+     * earlier step is still making it, and the machine standing with nothing to be fed is waiting for that, not
+     * stopped, so the step is not timed out for it. A craft's last step starts with its first inputs and can wait for
+     * the rest far longer than its machine is allowed to stand still.
+     */
+    public void awaits(final BooleanSupplier coming) {
+        this.stillComing = Objects.requireNonNull(coming, "coming");
+    }
+
+    /**
+     * Whether its machine is at work on it now, by what it does rather than by what it waits for: working a step of
+     * the recipe, or fed within the last couple of feeds. Two steps each waiting on the other are not at work.
+     */
+    public boolean atWork() {
+        if (done || waiting || floor == null || site == null) {
+            return false;
+        }
+        return fedAt >= level.getGameTime() - 2L * FEED_INTERVAL || machineWorking();
+    }
+
     public long produced() {
         return produced;
     }
@@ -354,6 +479,20 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     }
 
     @Override
+    public boolean pause(final boolean pause) {
+        if (done) {
+            return false;
+        }
+        this.paused = pause;
+        return true;
+    }
+
+    @Override
+    public boolean paused() {
+        return paused && !done;
+    }
+
+    @Override
     public UUID operationId() {
         return operationId;
     }
@@ -370,6 +509,9 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         tag.putUUID(ID_KEY, operationId);
         final RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, registries);
         ProcessingPattern.CODEC.encodeStart(ops, pattern).result().ifPresent(t -> tag.put("Pattern", t));
+        if (resultKey != null) {
+            StorageKey.CODEC.encodeStart(ops, resultKey).result().ifPresent(t -> tag.put("Counted", t));
+        }
         tag.putLong("Requested", requested);
         tag.putLong("Produced", produced);
         tag.putLong("LotsFed", lotsFed);
@@ -380,6 +522,7 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         tag.putByte(NetworkCraftOperation.PRIORITY_KEY, (byte) priority.id());
         tag.putLong("Seq", seq);
         tag.putBoolean("Nested", nested);
+        tag.putBoolean("Paused", paused);
         if (interfaceId != null) {
             tag.putUUID("Interface", interfaceId);
         }
@@ -404,10 +547,13 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         if (pattern == null) {
             return null;
         }
+        // What it counted, the output by chance a craft ran it for; its primary one when the save names none.
+        final StorageKey counted = tag.contains("Counted")
+                ? StorageKey.CODEC.parse(ops, tag.get("Counted")).result().orElse(null) : null;
         final NetworkProcessingOperation op = new NetworkProcessingOperation(level, network, pattern,
                 tag.getLong("Requested"), candidateComputers,
                 tag.hasUUID(ID_KEY) ? tag.getUUID(ID_KEY) : UUID.randomUUID(), tag.getString("Label"),
-                tag.getBoolean("Nested") ? new HeldIo(level, network) : null);
+                tag.getBoolean("Nested") ? new HeldIo(level, network) : null, counted);
         op.produced = tag.getLong("Produced");
         op.lotsFed = tag.getLong("LotsFed");
         final long[] savedDelivered = tag.getLongArray("Delivered");
@@ -421,6 +567,7 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         op.idleTicks = tag.getInt("IdleTicks");
         op.priority = NetworkCraftOperation.savedPriority(tag);
         op.seq = tag.getLong("Seq");
+        op.paused = tag.getBoolean("Paused");
         op.interfaceId = tag.hasUUID("Interface") ? tag.getUUID("Interface") : null;
         return op;
     }
@@ -450,6 +597,20 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         finish();
     }
 
+    /**
+     * The machine running it went dark suddenly: what a step of a craft held between its stages is lost with it. What
+     * is in the machine in the world stays there, as an abandoned step leaves it.
+     */
+    @Override
+    public Map<StorageKey, Long> lose() {
+        if (done) {
+            return Map.of();
+        }
+        final Map<StorageKey, Long> carried = io instanceof HeldIo held ? held.drop() : Map.of();
+        abandon();
+        return carried;
+    }
+
     @Override
     public void cancel() {
         if (done) {
@@ -463,6 +624,11 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     }
 
     @Override
+    public String askedBy() {
+        return requesterLabel;
+    }
+
+    @Override
     public OperationRecord toRecord() {
         return buildRecord(status);
     }
@@ -471,7 +637,93 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     public OperationRecord liveRecord() {
         final byte live = done ? status
                 : waiting ? OperationRecord.STATUS_WAITING : OperationRecord.STATUS_PROCESSING;
-        return buildRecord(live);
+        return buildRecord(live).withHold(paused() ? OperationRecord.HOLD_PAUSED : OperationRecord.HOLD_NONE);
+    }
+
+    /*
+     * Whether the machine this job feeds is working a recipe now, by its own status: the machine the interface faces,
+     * or the one a formed structure's port belongs to. A machine of another mod says nothing, and only what moves
+     * counts for it.
+     */
+    private boolean machineWorking() {
+        return CraftingDispatch.machineAt(level, floor.reach(site).machine())
+                .map(machine -> machine.status() == MachineStatus.WORKING).orElse(false);
+    }
+
+    /*
+     * Why the machine stood still so long it was given up on: a fault its lamp shows; else an input it had room for
+     * that never came; else it took nothing at all.
+     */
+    private OperationFailure stopCause(final CraftingInterfacePart part, final long now) {
+        final Optional<MachineStatus> fault = machineFault();
+        if (fault.isPresent()) {
+            return OperationFailure.of(MACHINE_FAULT, resultName(), fault.get().text().english());
+        }
+        final IDataPort[] ports = inputPorts(part, now);
+        final List<ProcessingPattern.ProcessingInput> inputs = pattern.inputs();
+        for (int i = 0; ports != null && i < inputs.size(); i++) {
+            final ProcessingPattern.ProcessingInput in = inputs.get(i);
+            if (!in.kept() && delivered[i] < lotsFed * in.amount() && ports[i].insert(in.key(), 1L, true) > 0) {
+                return OperationFailure.of(MACHINE_STARVED, resultName(), in.key().displayName().getString());
+            }
+        }
+        return OperationFailure.of(MACHINE_STOPPED, resultName());
+    }
+
+    /* The fault the machine this job feeds shows on its lamp (no energy, a blown fuse), if any. */
+    private Optional<MachineStatus> machineFault() {
+        if (floor == null || site == null) {
+            return Optional.empty();
+        }
+        return CraftingDispatch.machineAt(level, floor.reach(site).machine()).map(MachineBlockEntity::status)
+                .filter(found -> found.lamp() == MachineStatus.Lamp.FAULT);
+    }
+
+    /* Whether its recipe lends its machine a tool, a kept input the machine never uses up. */
+    private boolean lentATool() {
+        if (floor == null || site == null || !(CraftingDispatch.machineAt(level, floor.reach(site).machine())
+                .orElse(null) instanceof ProcessingMachineBlockEntity machine)) {
+            return false;
+        }
+        for (final ProcessingPattern.ProcessingInput in : pattern.inputs()) {
+            if (in.kept() && in.key().isItem() && machine.usesAsTool(in.key().prototype())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /*
+     * Takes back out of its machine what a job that ends leaves there. Its tools first, a mask or a mould the machine
+     * never uses up: the job lent them, so one machine serves every recipe, the next job bringing its own. And a job
+     * that gave up ({@code leftovers}) takes back what it fed and no recipe used, so the next job finds the machine as
+     * it would have found it, and an exact recipe is never stuck behind a lot left half fed. Not while the machine
+     * works a step, whose inputs are that step's; not while another job runs on the same interface, which on a machine
+     * of the series is a job of the same recipe, needing the same tools; and an input that lasts many runs and is used
+     * up, a dopant dust, stays for the runs it still has.
+     */
+    private void takeBack(final boolean leftovers) {
+        if (floor == null || site == null || interfaceId == null || machineWorking()
+                || !(CraftingDispatch.machineAt(level, floor.reach(site).machine()).orElse(null)
+                        instanceof ProcessingMachineBlockEntity machine)) {
+            return;
+        }
+        final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
+        if (mainframe != null && mainframe.craftJobsOn(interfaceId).stream().anyMatch(other -> other != this)) {
+            return;
+        }
+        final List<ProcessingPattern.ProcessingInput> inputs = pattern.inputs();
+        for (int i = 0; i < inputs.size(); i++) {
+            final ProcessingPattern.ProcessingInput in = inputs.get(i);
+            if (in.kept()) {
+                // A tool may have come with an earlier job of the same recipe: whichever job ends last takes it.
+                if (in.key().isItem() && machine.usesAsTool(in.key().prototype())) {
+                    MachineLeftovers.takeBack(machine, in.key(), in.amount(), io);
+                }
+            } else if (leftovers && delivered[i] > 0) {
+                delivered[i] -= MachineLeftovers.takeBack(machine, in.key(), delivered[i], io);
+            }
+        }
     }
 
     /*
@@ -514,11 +766,14 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         return ports;
     }
 
-    /** Whether every input of the lots committed so far has reached the machine in full. */
+    /**
+     * Whether every input of the lots committed so far has reached the machine in full. An input kept in the machine
+     * is not counted lot by lot: it is topped up apart, and a lot never waits for it.
+     */
     private boolean fullyDelivered() {
         final List<ProcessingPattern.ProcessingInput> inputs = pattern.inputs();
         for (int i = 0; i < inputs.size(); i++) {
-            if (delivered[i] < lotsFed * inputs.get(i).amount()) {
+            if (!inputs.get(i).kept() && delivered[i] < lotsFed * inputs.get(i).amount()) {
                 return false;
             }
         }
@@ -535,6 +790,10 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
      * only averages it, so the whole request's worth can run out before the last lot is done. A machine that has run
      * dry of one and made no progress for a couple of feed cycles while the request is still short gets another lot's
      * worth of it, so it never stalls on its last lot.
+     *
+     * <p>An input kept in the machine, one that lasts several runs, is owed whatever the machine holds less than its
+     * amount, whatever was fed before: the machine is read, not counted, so a dust put in by hand or used by another
+     * job is seen as it is.
      */
     private long deliverOwed(final IDataPort[] ports, final long budgetWeight) {
         final List<ProcessingPattern.ProcessingInput> inputs = pattern.inputs();
@@ -542,9 +801,9 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         for (int i = 0; i < inputs.size() && movedWeight < budgetWeight; i++) {
             final ProcessingPattern.ProcessingInput in = inputs.get(i);
             final long lots = in.key().isItem() ? lotsFed : Math.max(lotsFed, lotsNeeded());
-            long owed = lots * in.amount() - delivered[i];
-            if (owed <= 0 && !in.key().isItem() && produced < requested && idleTicks >= STARVED_TICKS
-                    && ports[i].count(in.key()) <= 0) {
+            long owed = in.kept() ? in.amount() - ports[i].count(in.key()) : lots * in.amount() - delivered[i];
+            if (owed <= 0 && !in.kept() && !in.key().isItem() && produced < requested
+                    && idleTicks >= STARVED_TICKS && ports[i].count(in.key()) <= 0) {
                 owed = in.amount();
             }
             if (owed <= 0) {
@@ -569,12 +828,25 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
      * replaced) and the request-complete check in {@link #tick} stops the job the moment real production catches up.
      */
     private long lotsNeeded() {
-        final ProcessingPattern.ProcessingOutput primary = pattern.primaryOutput();
-        final long perLot = Math.max(1L, primary.amount());
-        if (!primary.probabilistic()) {
+        // The output the job counts: its primary one, or the one by chance a craft runs it for.
+        final ProcessingPattern.ProcessingOutput counted = outputOf(pattern, resultKey);
+        final long perLot = Math.max(1L, counted.amount());
+        if (!counted.probabilistic()) {
             return Sizes.ceilDiv(requested, perLot);
         }
         return produced >= requested ? lotsFed : lotsFed + 1;
+    }
+
+    /* The output of {@code pattern} that gives {@code key}, the first; null for none. */
+    @Nullable
+    private static ProcessingPattern.ProcessingOutput outputOf(final ProcessingPattern pattern,
+                                                              @Nullable final StorageKey key) {
+        for (final ProcessingPattern.ProcessingOutput out : pattern.outputs()) {
+            if (out.key().equals(key)) {
+                return out;
+            }
+        }
+        return null;
     }
 
     private String resultName() {
@@ -591,6 +863,9 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         }
         done = true;
         waiting = false;
+        if (fedAny()) {
+            takeBack(status != OperationRecord.STATUS_COMPLETED);
+        }
         final CraftingInterfacePart part = site == null ? null : site.part(level, CraftingInterfacePart.class);
         if (part != null) {
             final byte kind = switch (status) {

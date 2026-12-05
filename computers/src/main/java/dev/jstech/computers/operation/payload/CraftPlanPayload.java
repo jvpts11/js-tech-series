@@ -8,11 +8,13 @@
 package dev.jstech.computers.operation.payload;
 
 import dev.jstech.computers.crafting.RecipeChoice;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -29,7 +31,7 @@ import java.util.List;
  * lists them all and {@code recipe} says which one the rows were planned with; {@code cover} says, per row
  * that is short, what the network would craft to cover it (or that nothing can).
  */
-public record CraftPlanPayload(ItemStack result, long quantity, List<Row> rows,
+public record CraftPlanPayload(StorageKey result, long quantity, List<Row> rows,
                                boolean feasible, long maxFeasible, int estimateTicks,
                                int recipe, List<RecipeChoice> options, List<Text> cover, int stages)
         implements CustomPacketPayload {
@@ -47,19 +49,33 @@ public record CraftPlanPayload(ItemStack result, long quantity, List<Row> rows,
             TextCodecs.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_COVER));
 
     /** A plan with no choice of recipe: what a result with a single recipe gets. */
-    public CraftPlanPayload(final ItemStack result, final long quantity, final List<Row> rows,
+    public CraftPlanPayload(final StorageKey result, final long quantity, final List<Row> rows,
                             final boolean feasible, final long maxFeasible, final int estimateTicks) {
         this(result, quantity, rows, feasible, maxFeasible, estimateTicks, 0, List.of(), List.of(), 1);
     }
 
-    public record Row(ItemStack item, long need, long have) {
+    /**
+     * One thing a plan needs, by its key, so a fluid, a chemical or matter a machine takes is named and counted as
+     * what it is: an item stack would read it as nothing.
+     */
+    public record Row(StorageKey key, long need, long have) {
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Row> STREAM_CODEC =
                 StreamCodec.composite(
-                        ItemStack.STREAM_CODEC, Row::item,
+                        StorageKey.STREAM_CODEC, Row::key,
                         ByteBufCodecs.VAR_LONG, Row::need,
                         ByteBufCodecs.VAR_LONG, Row::have,
                         Row::new);
+
+        /** Its icon: an item's own, nothing for a fluid, a chemical or matter. */
+        public ItemStack item() {
+            return key.stack(1);
+        }
+
+        /** Its name, whatever it is. */
+        public Component name() {
+            return key.displayName();
+        }
 
         public boolean satisfied() {
             return have >= need;
@@ -118,7 +134,7 @@ public record CraftPlanPayload(ItemStack result, long quantity, List<Row> rows,
             StreamCodec.of(CraftPlanPayload::encode, CraftPlanPayload::decode);
 
     private static void encode(final RegistryFriendlyByteBuf buf, final CraftPlanPayload p) {
-        ItemStack.STREAM_CODEC.encode(buf, p.result);
+        StorageKey.STREAM_CODEC.encode(buf, p.result);
         buf.writeVarLong(p.quantity);
         Row.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ROWS)).encode(buf, first(p.rows, MAX_ROWS));
         buf.writeBoolean(p.feasible);
@@ -131,7 +147,7 @@ public record CraftPlanPayload(ItemStack result, long quantity, List<Row> rows,
     }
 
     private static CraftPlanPayload decode(final RegistryFriendlyByteBuf buf) {
-        final ItemStack result = ItemStack.STREAM_CODEC.decode(buf);
+        final StorageKey result = StorageKey.STREAM_CODEC.decode(buf);
         final long quantity = buf.readVarLong();
         final List<Row> rows = Row.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_ROWS)).decode(buf);
         final boolean feasible = buf.readBoolean();

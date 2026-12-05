@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:ion_implanter",
+  "energy_per_tick": 400,
+  "inputs": [
+    {
+      "type": "neoforge:compound",
+      "children": [
+        {
+          "item": "jscore:phosphorus_dust"
+        },
+        {
+          "item": "jscore:boron_dust"
+        }
+      ],
+      "count": 1
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_wafer_graphics_vintage_nv3"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:doped_wafer_graphics_vintage_nv3"
+    }
+  ]
+}

@@ -11,8 +11,8 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
 /**
- * What the recipe viewer's transfer buttons tell a player. Kept apart from the handlers and free of the viewer's
- * types, so the language generator can read it whether or not the viewer is installed.
+ * What the recipe viewer's transfer buttons tell a player. Kept apart from the handlers and free of the viewer's types,
+ * so the language generator can read it whether or not the viewer is installed.
  */
 @TextHolder
 final class JeiTexts {

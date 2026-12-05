@@ -1,6 +1,10 @@
 {
   "added": "#FFDCF5DE",
   "addedInk": "#FF16621F",
+  "addedMark": "#FF2E7D32",
+  "deletedMark": "#FFB4231F",
+  "markInk": "#FFFFFFFF",
+  "modifiedMark": "#FFB8860B",
   "offline": "#FFB4231F",
   "removed": "#FFFBDDDB",
   "removedInk": "#FF8A1F18"

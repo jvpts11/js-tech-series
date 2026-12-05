@@ -15,6 +15,7 @@ import dev.jstech.computers.audio.SoundHardwareTexts;
 import dev.jstech.computers.audio.SoundOutput;
 import dev.jstech.computers.audio.SpeakerSides;
 import dev.jstech.computers.audio.SystemSound;
+import dev.jstech.computers.block.IComputerCase;
 import dev.jstech.computers.block.MonitorBlock;
 import dev.jstech.computers.block.SubwooferBlock;
 import dev.jstech.computers.hardware.ComputerBuild;
@@ -28,9 +29,10 @@ import dev.jstech.core.audio.AudioOutput;
 import dev.jstech.core.audio.IAudioHost;
 import dev.jstech.core.audio.SoundContext;
 import dev.jstech.core.audio.StereoSide;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.util.Loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -120,9 +122,10 @@ final class ComputerAudioHost implements IAudioHost {
     @Override
     public SoundContext soundContext() {
         SoundContext context = SoundContext.EMPTY;
-        final HardwareEra era = machine.installedEra();
+        final Era era = machine.installedEra();
         if (era != null) {
-            context = context.with(SoundContext.ERA, era.serializedName());
+            // The sounds are the five eras with parts'; a later era sounds as the one it is drawn as.
+            context = context.with(SoundContext.ERA, HardwareEra.withParts(era).path());
         }
         final ResourceLocation system = machine.installedOsId();
         if (system != null) {
@@ -255,6 +258,10 @@ final class ComputerAudioHost implements IAudioHost {
             if (Loaded.blockEntity(level, pos) instanceof MonitorBlockEntity) {
                 found.add(pos);
             }
+        }
+        // A computer that is its own screen carries a monitor's speakers in its own case.
+        if (machine.getBlockState().getBlock() instanceof IComputerCase chassis && chassis.glass() != null) {
+            found.add(machine.getBlockPos());
         }
         found.sort(Comparator.naturalOrder());
         return found;

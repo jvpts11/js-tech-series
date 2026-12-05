@@ -1,0 +1,6 @@
+{
+  "parent": "jsc:block/monitor/quince_legacy",
+  "textures": {
+    "button": "jsc:block/monitor/legacy_button_on"
+  }
+}

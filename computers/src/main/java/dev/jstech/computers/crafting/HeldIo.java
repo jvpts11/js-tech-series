@@ -53,7 +53,8 @@ public final class HeldIo implements ICraftIo {
             }
         }
         if (moved < amount) {
-            moved += NetworkStorage.of(level, network).select(key, amount - moved, into);
+            // From the network as a job of its own takes from it: what no running operation holds reserved.
+            moved += ICraftIo.network(level, network).select(key, amount - moved, into);
         }
         return moved;
     }
@@ -71,6 +72,18 @@ public final class HeldIo implements ICraftIo {
         final NetworkStorage storage = NetworkStorage.of(level, network);
         held.replaceAll((key, amount) -> amount <= 0L ? 0L : amount - storage.insert(key, amount));
         held.values().removeIf(amount -> amount <= 0L);
+    }
+
+    /** Drops everything it holds, for a machine that went dark with it, and answers what that was. */
+    public Map<StorageKey, Long> drop() {
+        final Map<StorageKey, Long> dropped = new LinkedHashMap<>();
+        held.forEach((key, amount) -> {
+            if (amount > 0L) {
+                dropped.put(key, amount);
+            }
+        });
+        held.clear();
+        return dropped;
     }
 
     /** Whether it holds nothing. */

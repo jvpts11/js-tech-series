@@ -10,9 +10,9 @@ package dev.jstech.computers.gui.layout;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import dev.jstech.computers.gui.layout.SoundfoundryLayout.Rect;
-import dev.jstech.core.network.DataLine;
-import dev.jstech.core.network.DataLink;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +39,8 @@ class SoundfoundryShareLayoutTest {
                 "the fastest cable lights them all");
         assertEquals(1, SoundfoundryShareLayout.signalOf(new DataLink(DataLine.ACCESS, HardwareEra.VINTAGE)),
                 "a cable far slower than the Ethernet lights one");
+        assertEquals(2, SoundfoundryShareLayout.signalOf(new DataLink(DataLine.HPC, HardwareEra.VINTAGE)),
+                "a cable with no speed of its own goes at the Ethernet's");
     }
 
     @Test

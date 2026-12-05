@@ -1,0 +1,21 @@
+{
+  "base": {
+    "parent": "jsindustrial:held/forge_hammer"
+  },
+  "gui_light": "front",
+  "loader": "neoforge:separate_transforms",
+  "perspectives": {
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "jsindustrial:item/forge_hammer"
+      }
+    },
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "jsindustrial:item/forge_hammer"
+      }
+    }
+  }
+}

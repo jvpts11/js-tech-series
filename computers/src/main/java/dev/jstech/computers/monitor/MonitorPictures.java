@@ -8,13 +8,13 @@
 package dev.jstech.computers.monitor;
 
 import dev.jstech.computers.block.MonitorBlock;
-import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.operation.payload.OpenBootMenuPayload;
 import dev.jstech.computers.operation.payload.OpenPostPayload;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
 import dev.jstech.computers.operation.payload.OsInstallProgressPayload;
+import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.operation.payload.crash.OpenCrashPayload;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
 import dev.jstech.computers.os.IOsHost;
@@ -22,9 +22,11 @@ import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.boot.BootController;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.SshTerminal;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,28 +51,34 @@ public final class MonitorPictures {
     private MonitorPictures() {
     }
 
-    /** What the face of {@code monitor} shows right now. */
-    public static IMonitorPicture describe(final ServerLevel level, final MonitorBlockEntity monitor) {
-        final BlockPos owner = monitor.remoteSession() != null ? monitor.remoteSession() : monitor.ownerPos();
+    /** What the face of {@code monitor}, a monitor or a computer's own glass, shows right now. */
+    public static IMonitorPicture describe(final ServerLevel level, final IScreen monitor) {
+        final BlockPos owner = monitor.shownMachine();
         if (!monitor.lit() || owner == null) {
             return IMonitorPicture.DARK;
         }
         final BlockEntity be = Loaded.blockEntity(level, owner);
-        // A system that crashed off its own parts has no power left, and its page still stands its time.
-        if (!(be instanceof IOsHost host) || !host.isRunning() && host.crashPage() == null) {
+        /*
+         * A system that crashed off its own parts has no power left, and its page still stands its time; a machine of
+         * Quince's whose parts make no computer has none either, and its Sad Quince stands while it is switched on.
+         */
+        if (!(be instanceof IOsHost host)
+                || !host.isRunning() && host.crashPage() == null && !MonitorBlock.standsAtFault(host)) {
             return IMonitorPicture.DARK;
         }
         final BlockPos at = monitor.getBlockPos();
         final long now = level.getGameTime();
-        final HardwareEra era = host.displayEra();
+        final Era era = host.displayEra();
         return switch (MonitorBlock.entryFor(host, false)) {
             case NO_POWER -> IMonitorPicture.DARK;
             case POST -> {
                 final OpenPostPayload post = SessionOpenings.post(level, at, owner, host);
-                // A machine standing at a failed self-test shows the end of it, which no clock runs out.
+                // A machine standing at a failed self-test shows the end of it, which no clock runs out. The self-test
+                // shows no temperature, so its picture holds still while the machine warms.
                 yield new IMonitorPicture.Session(era, new OpenPostPayload(post.host(), post.monitorPos(),
-                        post.firmwareKind(), post.name(), 0, post.halted(), post.complaint()),
-                        state(level, host, owner), post.halted() ? 0L : now + post.remainingTicks());
+                        post.firmwareKind(), post.name(), 0, post.halted(), post.complaint(), post.quince()),
+                        state(level, host, owner).withoutTemperature(),
+                        post.halted() ? 0L : now + post.remainingTicks());
             }
             case GOING_DOWN -> booting(era, SessionOpenings.systemDown(at, owner, host), now);
             case CRASHED -> crashed(era, SessionOpenings.crash(at, owner, host), now);
@@ -87,20 +95,21 @@ public final class MonitorPictures {
                         state(level, host, owner), 0L);
                 case FULL_DESKTOP -> desktop(owner, host);
                 case TERMINAL_ONLY, NETWORK_GUI -> console(level, host, be);
+                case SYSTEM_SCREEN -> playerScreen(host);
             };
         };
     }
 
     /* A system coming up or going down, its clock stopped at nought and the time it ends beside it. */
-    private static IMonitorPicture booting(@Nullable final HardwareEra era, final OpenSystemBootPayload boot,
+    private static IMonitorPicture booting(@Nullable final Era era, final OpenSystemBootPayload boot,
                                            final long now) {
         return new IMonitorPicture.Session(era,new OpenSystemBootPayload(boot.hostPos(), boot.monitorPos(), 0,
-                boot.totalTicks(), boot.sequence(), boot.endsDark(), boot.splash(), boot.who()), null,
+                boot.totalTicks(), boot.sequence(), boot.endsDark(), boot.splash(), boot.who(), boot.check()), null,
                 now + boot.remainingTicks());
     }
 
     /* A crashed system's page, its clock stopped at nought and the time it ends beside it; dark when it stands none. */
-    private static IMonitorPicture crashed(@Nullable final HardwareEra era, @Nullable final OpenCrashPayload crash,
+    private static IMonitorPicture crashed(@Nullable final Era era, @Nullable final OpenCrashPayload crash,
                                            final long now) {
         if (crash == null) {
             return IMonitorPicture.DARK;
@@ -112,15 +121,16 @@ public final class MonitorPictures {
     /* An install: an installer's page, as it is and with the parts it reads, or a copy with its clock stopped. */
     private static IMonitorPicture installing(final ServerLevel level, final IOsHost host, final BlockPos owner,
                                               final BlockPos at, final long now) {
-        final HardwareEra era = host.displayEra();
+        final Era era = host.displayEra();
         final CustomPacketPayload opening = SessionOpenings.installProgress(at, owner, host);
         if (opening instanceof OsInstallProgressPayload copy) {
             return new IMonitorPicture.Session(era,new OsInstallProgressPayload(copy.hostPos(), copy.monitorPos(),
                     copy.firmwareKind(), copy.osName(), copy.targetLabel(), 0, copy.ticksTotal()), null,
                     now + copy.ticksLeft());
         }
+        // The installer shows no temperature either.
         return opening == null ? IMonitorPicture.DARK
-                : new IMonitorPicture.Session(era,opening, state(level, host, owner), 0L);
+                : new IMonitorPicture.Session(era,opening, state(level, host, owner).withoutTemperature(), 0L);
     }
 
     /* What the machine's firmware reads of its parts, which the self-test, the setup and the installer list. */
@@ -142,11 +152,27 @@ public final class MonitorPictures {
                 host.desktopWorkspace());
     }
 
+    /*
+     * A player's system's own screen, as its rows of text, on the monitor's face: a console with no prompt, since what
+     * stands on the glass is the system's own writing (computers/docs/design/player-systems.md).
+     */
+    private static IMonitorPicture playerScreen(final IOsHost host) {
+        if (host.systemRun() == null) {
+            return IMonitorPicture.DARK;
+        }
+        final Era era = host.displayEra() == null ? HardwareEra.STANDARD : host.displayEra();
+        final List<WireLine> lines = new ArrayList<>();
+        for (final String row : host.systemRun().screen().rows()) {
+            lines.add(WireLine.of(CliLine.plain(row.stripTrailing())));
+        }
+        return new IMonitorPicture.Console(era, lines, "", null, 100);
+    }
+
     private static IMonitorPicture console(final ServerLevel level, final IOsHost host, final BlockEntity be) {
         if (!(be instanceof IComputerTerminalHost terminal) || terminal.console() == null) {
             return IMonitorPicture.DARK;
         }
-        final HardwareEra era = host.displayEra() == null ? HardwareEra.STANDARD : host.displayEra();
+        final Era era = host.displayEra() == null ? HardwareEra.STANDARD : host.displayEra();
         final ServerCliComputer here = new ServerCliComputer(terminal, level);
         // A booted live medium is a Linux console, whatever is or is not installed under it.
         final Platform platform = terminal.console().liveInstall() != null ? Platform.LINUX

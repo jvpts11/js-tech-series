@@ -10,12 +10,14 @@ package dev.jstech.computers.program.iql;
 import dev.jstech.computers.program.iql.IqlLexer.Token;
 import dev.jstech.computers.program.iql.IqlLexer.Type;
 import dev.jstech.computers.workshop.UpdateAction;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Parses IQL text into an {@link IqlOperation} intent. Pure logic (no Minecraft), so it is unit-tested
@@ -87,6 +89,46 @@ public final class IqlParser {
                 return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
             }
         }
+        // And a request of another mod's kind of Operation: RUN mod:kind ON 'machine' WITH field = value.
+        if (IqlRunStatement.isRun(input)) {
+            try {
+                return IqlParseResult.okRun(IqlRunStatement.parse(input));
+            } catch (final IllegalArgumentException e) {
+                return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
+            }
+        }
+        // The power of the racks' bays, a table's column rather than an item: UPDATE power SET on = no WHERE ...
+        if (IqlPowerStatement.isPowerUpdate(input)) {
+            try {
+                return IqlParseResult.okPower(IqlPowerStatement.parse(input));
+            } catch (final IllegalArgumentException e) {
+                return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
+            }
+        }
+        // The blocks for other mods: a Rotational Interface, the trains and schedules, an uplink, an order from Create.
+        if (IqlDeviceStatement.isDevice(input)) {
+            try {
+                return IqlParseResult.okDevice(IqlDeviceStatement.parse(input));
+            } catch (final IllegalArgumentException e) {
+                return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
+            }
+        }
+        // What this network keeps, sent to a network it is federated with: MOVE ALL TO NETWORK 'name'.
+        if (IqlFederatedMove.isFederatedMove(input)) {
+            try {
+                return IqlParseResult.okFederated(IqlFederatedMove.parse(input));
+            } catch (final IllegalArgumentException e) {
+                return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
+            }
+        }
+        // The speed a Create Rotation Speed Controller aims at: UPDATE create_kinetics SET target_speed = 64 WHERE ...
+        if (IqlKineticsStatement.isKineticsUpdate(input)) {
+            try {
+                return IqlParseResult.okKinetics(IqlKineticsStatement.parse(input));
+            } catch (final IllegalArgumentException e) {
+                return IqlParseResult.error(reason(e), IqlParseResult.NO_POSITION);
+            }
+        }
         /*
          * Layer 2 first: CREATE/DROP/EXEC of a saved object. tryParse returns null (and we fall through)
          * for an ordinary action; it throws only when the text *is* a malformed definition.
@@ -128,18 +170,27 @@ public final class IqlParser {
             case QUERY -> parseQuery(verb);
             case ANALYZE, VACUUM, REINDEX -> parseMaintenance(verb);
             case UPDATE -> parseUpdate(verb);
+            case BACKUP -> parseBackup(verb);
             default -> parseAction(verb);
         };
     }
 
     private IqlOperation parseAction(final IqlVerb verb) {
         final long quantity = parseOptionalQuantity();
-        final String item = expect(Type.WORD, IqlError.AN_ITEM).text();
+        // A CRAFT may name a pattern instead of an item: what that pattern makes, kinds an id cannot tell apart.
+        String pattern = "";
+        String item = "";
+        if (verb == IqlVerb.CRAFT && peekKeyword("PATTERN")) {
+            pos++;
+            pattern = expect(Type.STRING, IqlError.A_PATTERN_NAME).text();
+        } else {
+            item = expect(Type.WORD, IqlError.AN_ITEM).text();
+        }
         final Clauses clauses = new Clauses();
         parseClauses(clauses, true);
         validateFlow(verb, clauses.from, clauses.to);
         return new IqlOperation(verb, quantity, item, clauses.from, clauses.to, clauses.where,
-                clauses.guard, clauses.orderBy, clauses.descending, clauses.limit, clauses.priority, null);
+                clauses.guard, clauses.orderBy, clauses.descending, clauses.limit, clauses.priority, null, pattern);
     }
 
     /*
@@ -171,7 +222,7 @@ public final class IqlParser {
             from = clauses.from;
         }
         return new IqlOperation(verb, quantity, item, from, "", clauses.where, clauses.guard, clauses.orderBy,
-                clauses.descending, clauses.limit, clauses.priority, update);
+                clauses.descending, clauses.limit, clauses.priority, update, "");
     }
 
     /** What the card is to do: the action, what it needs said, and the second item when it takes one. */
@@ -224,7 +275,7 @@ public final class IqlParser {
         final Clauses clauses = new Clauses();
         parseClauses(clauses, false);
         return new IqlOperation(verb, IqlOperation.NONE, object, "", "", clauses.where, null,
-                clauses.orderBy, clauses.descending, clauses.limit, OperationPriority.DEFAULT, null);
+                clauses.orderBy, clauses.descending, clauses.limit, OperationPriority.DEFAULT, null, "");
     }
 
     private IqlOperation parseMaintenance(final IqlVerb verb) {
@@ -236,7 +287,20 @@ public final class IqlParser {
             throw unexpected(tokens.get(pos));
         }
         return new IqlOperation(verb, IqlOperation.NONE, object, "", "", null, null, "", false,
-                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null);
+                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null, "");
+    }
+
+    /* BACKUP and the name of the job, a word or written in quotes, and nothing after it. */
+    private IqlOperation parseBackup(final IqlVerb verb) {
+        if (!peekType(Type.WORD) && !peekType(Type.STRING)) {
+            throw IqlError.of(IqlError.EXPECTED, IqlError.A_BACKUP_JOB);
+        }
+        final String job = tokens.get(pos++).text();
+        if (pos < tokens.size()) {
+            throw unexpected(tokens.get(pos));
+        }
+        return new IqlOperation(verb, IqlOperation.NONE, job, "", "", null, null, "", false,
+                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null, "");
     }
 
     /** Reads {@code qty} when the next token is a number or {@code ALL}; otherwise leaves it unset. */
@@ -282,12 +346,18 @@ public final class IqlParser {
 
     /** Reads {@code FROM/TO/WHERE/IF/ORDER BY/LIMIT/PRIORITY} in any order until the tokens run out. */
     private void parseClauses(final Clauses acc, final boolean allowFlowClauses) {
+        // A clause said twice is refused: the second would quietly replace the first, an IF or a WHERE among them.
+        final Set<String> said = new HashSet<>();
         while (pos < tokens.size()) {
             final Token token = tokens.get(pos);
             if (token.type() != Type.WORD) {
                 throw unexpected(token);
             }
-            switch (token.text().toUpperCase(Locale.ROOT)) {
+            final String keyword = token.text().toUpperCase(Locale.ROOT);
+            if (!said.add(keyword)) {
+                throw IqlError.of(IqlError.CLAUSE_TWICE, keyword);
+            }
+            switch (keyword) {
                 case "FROM" -> {
                     requireFlowClause(allowFlowClauses, token);
                     pos++;
@@ -350,11 +420,17 @@ public final class IqlParser {
         if (token.text().endsWith("%")) {
             throw IqlError.of(IqlError.LIMIT_PERCENTAGE, token.text());
         }
+        final int limit;
         try {
-            return Integer.parseInt(token.text());
+            limit = Integer.parseInt(token.text());
         } catch (final NumberFormatException e) {
             throw IqlError.of(IqlError.EXPECTED_GOT, IqlError.A_ROW_COUNT, token.text());
         }
+        // No cap at all is no LIMIT: a limit of none or fewer rows would read as none and return every row.
+        if (limit < 1) {
+            throw IqlError.of(IqlError.EXPECTED_GOT, IqlError.A_ROW_COUNT, token.text());
+        }
+        return limit;
     }
 
     /** Parses a condition from the shared cursor and advances past it. */

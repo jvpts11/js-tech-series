@@ -1,0 +1,35 @@
+{
+  "type": "jsc:legacy_electronics",
+  "inputs": [
+    {
+      "count": 12,
+      "item": "jscore:steel_plate"
+    },
+    {
+      "count": 4,
+      "item": "jscore:steel_rod"
+    },
+    {
+      "count": 2,
+      "item": "jsc:case_fan_legacy"
+    },
+    {
+      "count": 1,
+      "item": "jsc:etched_board_legacy"
+    },
+    {
+      "count": 8,
+      "item": "jsc:storage_ide"
+    },
+    {
+      "count": 1,
+      "item": "jsc:bezel_legacy_server_rack"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:legacy_server_rack"
+    }
+  ]
+}

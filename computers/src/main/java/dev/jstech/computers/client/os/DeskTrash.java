@@ -83,6 +83,24 @@ final class DeskTrash {
         });
     }
 
+    /**
+     * Deletes the system's own files or a program's at those paths, for good, once the player says yes to the warning
+     * a system gave about its files: they come back only when the system or the program is installed again.
+     */
+    static void deleteSystem(final BlockPos host, final List<String> paths, final String system) {
+        if (paths.isEmpty()) {
+            return;
+        }
+        final Text question = paths.size() == 1 ? TrashTexts.SYSTEM_ONE.with(nameOf(paths.getFirst()), system)
+                : TrashTexts.SYSTEM_MANY.with(paths.size(), system);
+        ActiveDesktop.ask(GameText.resolve(TrashTexts.DELETE_FILE), GameText.resolve(question), () -> {
+            for (final String path : paths) {
+                PacketDistributor.sendToServer(new DeleteFilePayload(host, path));
+            }
+            FilesApps.diskChanged();
+        });
+    }
+
     /** Whether a path is somewhere a trash cannot reach: a medium in a drive, or another machine's share. */
     static boolean outsideTheDisk(final String path) {
         return path.startsWith("media:") || path.startsWith("net:");
@@ -110,9 +128,13 @@ final class DeskTrash {
         return TrashApp.kindOf(this.desktop.panelStyle()).title();
     }
 
-    /** Whether the wallpaper wears the trash: every desktop does but CDE, which keeps it on its Front Panel. */
+    /**
+     * Whether the wallpaper wears the trash: every desktop does but CDE, which keeps it on its Front Panel, Quince OS X
+     * and after, which keep it at the end of the Dock, and a player's desktop, which keeps its wallpaper clear.
+     */
     boolean onWallpaper() {
-        return this.desktop.panelStyle() != PanelStyle.CDE;
+        final PanelStyle style = this.desktop.panelStyle();
+        return style != PanelStyle.CDE && style != PanelStyle.QUINCE_X && style != PanelStyle.PLAYER;
     }
 
     /** The trash's picture, full or empty. */
@@ -145,7 +167,23 @@ final class DeskTrash {
         final Text trash = TrashApp.kindOf(this.desktop.panelStyle()).titleText();
         return List.of(new ContextMenu.Item(GameText.resolve(TrashTexts.OPEN), true, this::open),
                 ContextMenu.Item.separator(),
-                new ContextMenu.Item(GameText.resolve(TrashTexts.EMPTY_NAMED.with(trash)), this.full, this::empty));
+                new ContextMenu.Item(GameText.resolve(TrashTexts.EMPTY_NAMED.with(trash)), this.full,
+                        this::emptyNow));
+    }
+
+    /**
+     * Empties the trash from a menu: at once on Quince's systems but Quince OS 9, the only one of them that asked
+     * first (computers/docs/design/quince.md), and once the player says yes everywhere else.
+     */
+    void emptyNow() {
+        final QuinceLook look = QuinceLook.of(this.desktop.desktopId(), this.desktop.prefs().era());
+        if (look != null && look != QuinceLook.PLATINUM) {
+            PacketDistributor.sendToServer(new TrashActionPayload(this.desktop.hostPos(),
+                    TrashActionPayload.Action.EMPTY, List.of()));
+            FilesApps.diskChanged();
+            return;
+        }
+        empty();
     }
 
     /** Empties the trash from its icon, once the player says yes. */

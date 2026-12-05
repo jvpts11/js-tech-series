@@ -21,6 +21,8 @@ final class NetworkInteractorTexts {
     static final TextKey STATUS_TAB = TextKey.of("jsc.interactor.status_tab", "Status");
     static final TextKey LOCAL_TAB = TextKey.of("jsc.interactor.local_tab", "Local");
     static final TextKey NETWORK_TAB = TextKey.of("jsc.interactor.network_tab", "Network");
+    static final TextKey FEDERATED_TAB = TextKey.of("jsc.interactor.federated_tab", "Federated");
+    static final TextKey CROSSING_TO = TextKey.of("jsc.interactor.crossing_to", "CROSSING TO %s");
     static final TextKey CRAFTING_TAB = TextKey.of("jsc.interactor.crafting_tab", "Crafting");
     static final TextKey OPERATIONS_TAB = TextKey.of("jsc.interactor.operations_tab", "Operations");
     static final TextKey FAVOURITES_TAB = TextKey.of("jsc.interactor.favourites_tab", "%s Favourites");
@@ -97,8 +99,16 @@ final class NetworkInteractorTexts {
     static final TextKey ID = TextKey.of("jsc.interactor.id", "ID");
     static final TextKey KIND = TextKey.of("jsc.interactor.kind", "KIND");
     static final TextKey ITEM = TextKey.of("jsc.interactor.item", "Item");
-    static final TextKey FLUID = TextKey.of("jsc.interactor.fluid", "Fluid");
+    static final TextKey FLUID = TextKey.of("jsc.interactor.fluid", "Liquid");
+    static final TextKey GAS = TextKey.of("jsc.interactor.gas", "Gas");
+    static final TextKey PLASMA = TextKey.of("jsc.interactor.plasma", "Plasma");
+    static final TextKey SUPERCRITICAL = TextKey.of("jsc.interactor.supercritical", "Supercritical fluid");
+    static final TextKey SLURRY = TextKey.of("jsc.interactor.slurry", "Slurry");
+    static final TextKey EXOTIC = TextKey.of("jsc.interactor.exotic", "Exotic matter");
     static final TextKey CHEMICAL = TextKey.of("jsc.interactor.chemical", "Chemical");
+    /* What a kind of matter goes in, and what moves it, under its details. */
+    static final TextKey MATTER_HINT = TextKey.of("jsc.interactor.matter_hint",
+            "It goes in a store of its state or in a server; a bus with a %s filter moves it.");
     static final TextKey ROOM = TextKey.of("jsc.interactor.room", "ROOM");
     static final TextKey DURABILITY = TextKey.of("jsc.interactor.durability", "DURABILITY");
     static final TextKey TAGS = TextKey.of("jsc.interactor.tags", "TAGS");
@@ -179,6 +189,26 @@ final class NetworkInteractorTexts {
     static final TextKey SUB_STREAMING = TextKey.of("jsc.interactor.ops.sub_streaming", "streaming");
     static final TextKey SUB_DONE = TextKey.of("jsc.interactor.ops.sub_done", "done");
     static final TextKey SUB_QUEUED = TextKey.of("jsc.interactor.ops.sub_queued", "queued");
+    /* A craft's step: its runs made of all, and the word for where it has got to. */
+    static final TextKey STEP_STATE = TextKey.of("jsc.interactor.ops.step_state", "%s/%s %s");
+    static final TextKey STEP_FAILED = TextKey.of("jsc.interactor.ops.step_failed", "failed");
+    static final TextKey STEP_RUNNING = TextKey.of("jsc.interactor.ops.step_running", "running");
+    static final TextKey STEP_WAITING = TextKey.of("jsc.interactor.ops.step_waiting", "waiting");
+    static final TextKey STEP_PAUSED = TextKey.of("jsc.interactor.ops.step_paused", "paused");
+    /* A live order paused by a player, or restored after a restart and waiting to plan again. */
+    static final TextKey SHORT_HELD = TextKey.of("jsc.interactor.ops.short_held", "hold");
+    static final TextKey PAUSED = TextKey.of("jsc.interactor.ops.paused", "Paused");
+    static final TextKey PAUSED_NOTE = TextKey.of("jsc.interactor.ops.paused_note", "Nothing new starts: no step"
+            + " begins and no machine is fed. What the machines already hold is finished and counted, and what the"
+            + " order reserved stays reserved.");
+    static final TextKey RESUMING = TextKey.of("jsc.interactor.ops.resuming", "Waiting to resume");
+    /* How many of its machine steps were running when the game was restarted. */
+    static final TextKey RESUMING_NOTE = TextKey.of("jsc.interactor.ops.resuming_note", "The game was restarted"
+            + " while %s of its machine steps were running. They go on; when they finish, the craft plans the rest"
+            + " of the order from what the network then holds.");
+    static final TextKey PAUSE = TextKey.of("jsc.interactor.ops.pause", "Pause");
+    static final TextKey RESUME = TextKey.of("jsc.interactor.ops.resume", "Resume");
+    static final TextKey CANCEL_OPERATION = TextKey.of("jsc.interactor.ops.cancel", "Cancel");
     static final TextKey OPS_CAPTION = TextKey.of("jsc.interactor.ops.caption", "%s live · %s recent");
     static final TextKey SUPERCOMPUTER_SLOTS =
             TextKey.of("jsc.interactor.ops.supercomputer_slots", "Supercomputer: %s / %s parallel crafts");

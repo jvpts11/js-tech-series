@@ -9,12 +9,17 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.audio.SoundOutput;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.client.MonitorFrame;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.gui.CdeStyle;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
 import dev.jstech.computers.menu.DesktopMenu;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
+import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
+import dev.jstech.computers.operation.payload.crash.PartitionPayload;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.MachinePowerPayload;
@@ -22,6 +27,7 @@ import dev.jstech.computers.operation.payload.RequestDesktopFilesPayload;
 import dev.jstech.computers.operation.payload.RequestDiskFilesPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
+import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OpenWindow;
@@ -31,18 +37,27 @@ import dev.jstech.computers.os.PanelStyle;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramLoading;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.QuincePartitions;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.WorkspaceSet;
+import dev.jstech.computers.os.boot.BootSplash;
 import dev.jstech.computers.os.fs.SystemLayout;
+import dev.jstech.computers.os.fs.SystemTree;
+import dev.jstech.computers.os.player.PlayerDesktop;
+import dev.jstech.computers.os.player.PlayerSystems;
+import dev.jstech.computers.power.UpsReading;
 import dev.jstech.core.client.motion.MotionClock;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.core.motion.MotionScope;
 import dev.jstech.core.motion.Rhythm;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.tier.HardwareEra;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -52,6 +67,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -105,6 +121,8 @@ final class DesktopState {
     private final PanelTray tray = new PanelTray(this);
     /** The volume control the speaker in that corner opens, in the form this desktop gives it. */
     private final VolumePopup volumePopup = new VolumePopup(this);
+    /** The Wi-Fi picker its network icon, or Quince's AirPort, opens, in the form this desktop gives it. */
+    private final WifiPopup wifiPopup = new WifiPopup(this);
     /** The bars the Linux desktops put their open windows on, and the period panel drawn out of relief. */
     private final LinuxPanels linuxPanels = new LinuxPanels(this);
     /** The Frames systems' two: the classic bottom taskbar, and Frames 11's centered band of icons. */
@@ -134,6 +152,12 @@ final class DesktopState {
     private final DeskFiles deskFiles = new DeskFiles(this);
     /** The trash: its icon, full or empty, and what deleting a thing on this desktop means. */
     private final DeskTrash trash = new DeskTrash(this);
+    /** Quince's menu bar and Dock, on the desktops of Quince's systems. */
+    private final QuinceShell quinceShell = new QuinceShell(this);
+    /** The panel and the menu of a desktop a player wrote. */
+    private final PlayerShell playerShell = new PlayerShell(this);
+    /** The memory blocks a classic Quince system was told to open programs in, by program id path. */
+    private final Map<String, QuincePartitions.Partition> partitions = new HashMap<>();
     /** The machine's memory as the desktop weighs it, and the crash of a cooperative kernel run out of it. */
     private final DesktopMemory memory;
     /** The wallpaper's right-click menu, for whatever the cursor is on. */
@@ -152,6 +176,8 @@ final class DesktopState {
     private final DesktopPointers pointers = new DesktopPointers(this);
     /** Its machine's copies under way, as a copy window or what its system showed instead. */
     private final CopyWindows copies = new CopyWindows(this);
+    /** The system's touch keyboard, on a touch monitor's glass, for the systems that have one. */
+    private final TouchKeyboard touchKeyboard = new TouchKeyboard(this);
     /**
      * The boot picture's colour giving way to this desktop when it came straight up out of one, or none; a monitor
      * the player walked up to later shows its desktop at once.
@@ -161,10 +187,20 @@ final class DesktopState {
     private final List<DiskFilesPayload.WireFile> desktopItems = new ArrayList<>();
     /** The media in the machine's drives, as its last listing said. */
     private final List<DiskFilesPayload.WireVolume> media = new ArrayList<>();
+    /** Every volume mounted besides the system disk, which Quince's desktops show as icons. */
+    private final List<DiskFilesPayload.WireVolume> volumes = new ArrayList<>();
     /** The computer's name, synced from the server. */
     private String computerName = "";
     /** The version each installed package is at, by id path, as the machine last said. */
     private Map<String, String> packageVersions = Map.of();
+    /*
+     * What the system goes without, for files of its own a player deleted, by role name (shell, dock, cursor,
+     * wallpaper and the rest), and the programs, by id, whose executable is gone: as the machine last said.
+     */
+    private Set<String> missingRoles = Set.of();
+    private Set<String> missingPrograms = Set.of();
+    /** How many updates the Mirror has for the machine, as it last said. */
+    private int updatesWaiting;
     /** The pointer, desktop-local, as the frame being drawn has it, so a menu drawn late in it lights its row. */
     private int hoverX;
     private int hoverY;
@@ -182,12 +218,19 @@ final class DesktopState {
      * program's weight takes to load on this machine: a second to five.
      */
     private double startingMs;
+    /** The window key of the program started last, whose icon a dock bounces while its start is under way. */
+    private String startingKey = "";
     /** How fast this machine loads a program, as it last said; the reference pace until it has. */
     private double loadMbPerSecond = ProgramLoading.REFERENCE_MB_PER_SECOND;
+    /** What the machine's system asks the player to choose from to force quit, its programs paused; empty for none. */
+    private List<MemoryAskPayload.Asked> memoryAsk = List.of();
+
+    /** Linux Mint's Update Manager, by the path it is installed under, whose shield the panel carries. */
+    private static final String UPDATE_MANAGER = "update_manager";
 
     DesktopState(final DesktopSurface surface, final BlockPos host, final BlockPos monitorPos,
                  final ResourceLocation osId, final ResourceLocation desktopId, final int ramTotalMb,
-                 final int ramReservedMb, @Nullable final HardwareEra era) {
+                 final int ramReservedMb, @Nullable final Era era) {
         this.surface = surface;
         this.host = host;
         this.monitorPos = monitorPos;
@@ -201,7 +244,7 @@ final class DesktopState {
         // A desktop nobody registered is drawn as the first Frames edition, as its look is.
         this.panel = chrome != null ? chrome.panelStyle() : PanelStyle.FRAMES_95;
         final OsDef os = OsRegistry.getOs(osId);
-        this.desktopDir = SystemLayout.desktopDirFor(os, os == null ? null : OsRegistry.getKernel(os.kernelId()));
+        this.desktopDir = SystemLayout.desktopDirFor(os, os == null ? null : OsRegistry.kernelOf(os));
         this.theme = DesktopTheme.forDesktop(desktopId);
         this.prefs = new DesktopPrefs(this, desktopId);
     }
@@ -261,6 +304,23 @@ final class DesktopState {
     @Nullable
     Slot hoveredSlot() {
         return painter.hovered();
+    }
+
+    /** The system's touch keyboard, up on a touch monitor's glass while something takes typing. */
+    TouchKeyboard touchKeyboard() {
+        return touchKeyboard;
+    }
+
+    /**
+     * Whether something on the desktop takes typing now: an icon being renamed, or the program of the window in front
+     * with a field, a document or a prompt of its own taking it.
+     */
+    boolean takesTyping() {
+        if (deskFiles.isRenaming()) {
+            return true;
+        }
+        final DesktopWindow front = wm.focused();
+        return front != null && front.app().takesTyping();
     }
 
     /** Where the pointer is drawn this frame, desktop-local, to a fraction of a pixel. */
@@ -327,11 +387,17 @@ final class DesktopState {
     void programStarting(final String key) {
         this.startedAt = MotionClock.now();
         this.startingMs = ProgramLoading.startMillis(memory.windowRamMb(key), loadMbPerSecond);
+        this.startingKey = key;
     }
 
     /** Whether a program's start is still under way. */
     boolean starting() {
         return MotionClock.now() - startedAt < startingMs;
+    }
+
+    /** The window key of the program whose start is under way; empty when none is. */
+    String startingKey() {
+        return starting() ? startingKey : "";
     }
 
     /** Whether CDE's busy light is lit this frame: blinking while a start is under way, dark the rest of the time. */
@@ -393,10 +459,11 @@ final class DesktopState {
     /**
      * The icon set to draw programs with. A period desktop asks for its own artwork first and falls back to that
      * desktop's modern icons, so a Legacy KDE still looks like KDE even before period icons are drawn for it; a
-     * Transition one draws the glossy set of its time.
+     * Transition one draws the glossy set of its time, and Quince's Server and quinceOS draw Quince OS X's, as their
+     * look says.
      */
     String icons() {
-        if (transitionPanel()) {
+        if (transitionPanel() || quince()) {
             return prefs.skin().iconSet();
         }
         return periodPanel() ? desktopId.getPath() + ProgramIcons.PERIOD_SUFFIX : desktopId.getPath();
@@ -560,11 +627,30 @@ final class DesktopState {
     /** Takes the removable media a listing names, which are the machine's whichever folder was listed. */
     void takeVolumes(final DiskFilesPayload payload) {
         media.clear();
+        final List<DiskFilesPayload.WireVolume> mounted = new ArrayList<>();
         for (final DiskFilesPayload.WireVolume volume : payload.volumes()) {
+            // A drive with nothing in it is no medium of the desktop's: only a Frames My Computer shows it.
+            if (volume.noMedium()) {
+                continue;
+            }
             if (volume.removable()) {
                 media.add(volume);
             }
+            if (!volume.key().isEmpty() && !volume.key().startsWith("net:")) {
+                mounted.add(volume);
+            }
         }
+        // Quince's desktops show every mounted volume beside the startup disk, so a change of them redraws the icons.
+        if (quince() && !mounted.equals(volumes)) {
+            volumes.clear();
+            volumes.addAll(mounted);
+            catalogue.rebuildIcons();
+        }
+    }
+
+    /** Every volume mounted besides the system disk and the network, as the machine last said. */
+    List<DiskFilesPayload.WireVolume> volumes() {
+        return volumes;
     }
 
     /** Asks the machine which media are in its drives, which a listing of its root says. */
@@ -587,6 +673,24 @@ final class DesktopState {
         return hostNetworked(host);
     }
 
+    /** Whether the host has a Wi-Fi card, which makes its network icon the Wi-Fi's and opens its picker. */
+    boolean hasWifiCard() {
+        final AbstractComputerBlockEntity computer = hostComputer();
+        return computer != null && computer.clientWifiCard();
+    }
+
+    /** How strong the host's Wi-Fi is, in whole percent, as its block entity tells the client; -1 off Wi-Fi. */
+    int wifiSignal() {
+        final AbstractComputerBlockEntity computer = hostComputer();
+        return computer == null ? -1 : computer.clientWifiSignal();
+    }
+
+    /** Whether the host's Wi-Fi radio is on. */
+    boolean wifiRadio() {
+        final AbstractComputerBlockEntity computer = hostComputer();
+        return computer != null && computer.clientWifiRadio();
+    }
+
     /** The machine's memory as the desktop weighs it, for the meter and its tooltip. */
     DesktopMemory memory() {
         return memory;
@@ -595,6 +699,25 @@ final class DesktopState {
     /** What the desktop tells the player: its dialogs and its balloons. */
     DesktopNotices notices() {
         return notices;
+    }
+
+    /**
+     * Whether the system goes without {@code role}, a file of its own having been deleted: its shell takes the
+     * taskbar and the icons with it, its wallpaper the background, its pointers the pointer set.
+     */
+    boolean lacks(final SystemTree.Role role) {
+        return missingRoles.contains(role.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** Whether the executable of the program {@code id} was deleted, so the program no longer opens. */
+    boolean programGone(final ResourceLocation id) {
+        return missingPrograms.contains(id.toString());
+    }
+
+    /** What the family of the system the desktop runs on is called: Frames, Linux, Quince. */
+    String systemFamilyName() {
+        final OsDef os = OsRegistry.getOs(osId);
+        return os == null ? "" : os.platform().label();
     }
 
     /** The dialog that shuts the machine down, restarts it or logs off. */
@@ -687,6 +810,11 @@ final class DesktopState {
         return volumePopup;
     }
 
+    /** The Wi-Fi picker the network icon on the panel opens. */
+    WifiPopup wifi() {
+        return wifiPopup;
+    }
+
     /** The panel's own menu. */
     PanelMenu panelMenu() {
         return panelMenu;
@@ -764,7 +892,44 @@ final class DesktopState {
      * top left to the icons of the windows that were put away.
      */
     boolean objectsStandRight() {
-        return is(PanelStyle.CDE);
+        return is(PanelStyle.CDE) || quince();
+    }
+
+    /** Whether this is one of Quince's desktops, with the menu bar along the top and, from Quince OS X, the Dock. */
+    boolean quince() {
+        return is(PanelStyle.QUINCE_CLASSIC) || is(PanelStyle.QUINCE_X);
+    }
+
+    QuinceShell quinceShell() {
+        return quinceShell;
+    }
+
+    /** The desktop a player wrote that this is, or null when it is one of the mod's. */
+    @Nullable
+    PlayerDesktop player() {
+        return is(PanelStyle.PLAYER) ? PlayerSystems.knownDesktop(desktopId) : null;
+    }
+
+    PlayerShell playerShell() {
+        return playerShell;
+    }
+
+    /** The memory blocks a classic Quince system opens programs in, by program id path, as the machine keeps them. */
+    Map<String, QuincePartitions.Partition> partitions() {
+        return partitions;
+    }
+
+    /** A program's Get Info set its block: kept here at once, and told to the machine, which keeps it. */
+    void setPartition(final String program, final QuincePartitions.Partition partition) {
+        partitions.put(program, partition);
+        PacketDistributor.sendToServer(new PartitionPayload(host, program, partition.minimumMb(),
+                partition.preferredMb()));
+    }
+
+    /** Puts away the launcher and the window menu, as switching workspaces or opening a bar's menu does. */
+    void closeMenus() {
+        cdeWindowMenu.close();
+        start.close();
     }
 
     /**
@@ -773,7 +938,8 @@ final class DesktopState {
      */
     boolean menuOrDialogOpen() {
         return start.isOpen() || panelMenu.isOpen() || taskbar.menu().isOpen() || cdeWindowMenu.isOpen()
-                || actionCenter.isOpen() || taskView.isOpen() || notices.popupUp() || power.isOpen();
+                || actionCenter.isOpen() || taskView.isOpen() || notices.popupUp() || power.isOpen()
+                || quinceShell.menuOpen() || wifiPopup.isOpen();
     }
 
     /** The program whose windows the panel's popup is showing, or null while none is up. */
@@ -789,6 +955,33 @@ final class DesktopState {
     String packageVersion(final String programId) {
         final int colon = programId.indexOf(':');
         return packageVersions.getOrDefault(colon < 0 ? programId : programId.substring(colon + 1), "");
+    }
+
+    /**
+     * How many updates the Mirror has for the machine, which Linux Mint's Update Manager shows its shield on the panel
+     * for: the same count {@code apt upgrade} would bring up, the packages players published among them.
+     */
+    int updatesWaiting() {
+        return updatesWaiting;
+    }
+
+    /** Takes what the Mirror has newer for the machine, which the shield on the panel is shown for. */
+    void takeUpdates(final UpdatePayloads.Listing listing) {
+        updatesWaiting = listing.reachable() ? listing.rows().size() : 0;
+    }
+
+    /**
+     * Whether the panel carries the Update Manager's shield: where Linux Mint's Update Manager is installed, while
+     * there are updates to install.
+     */
+    boolean showsUpdateShield() {
+        return installedPrograms().contains(UPDATE_MANAGER) && updatesWaiting() > 0;
+    }
+
+    /** Whether the system is Linux Mint, whose Cinnamon wears Mint's mark on its menu button. */
+    boolean wearsMintMark() {
+        final OsDef os = OsRegistry.getOs(osId);
+        return os != null && os.bootSplash() == BootSplash.MINT;
     }
 
     /** The name this machine shows for whoever is at it: the computer's name, or a generic label. */
@@ -914,8 +1107,9 @@ final class DesktopState {
 
     /**
      * The window key a request or a test names: a key as it is, or else the label a launcher or an open window reads
-     * as on this desktop. A player who types a program's name at a shell asks this way; so do the tests, which name
-     * what they click by what it says.
+     * as on this desktop, or else the name the program's file goes by on the disk. A player who types a program's name
+     * at a shell asks this way, and so does a program's bundle opened in the file manager; so do the tests, which
+     * name what they click by what it says.
      */
     String keyFor(final String asked) {
         if (catalogue.byKey(asked) != null) {
@@ -935,7 +1129,8 @@ final class DesktopState {
                 return w.appKey();
             }
         }
-        return asked;
+        final Launcher onDisk = catalogue.byDiskName(asked);
+        return onDisk != null ? onDisk.key() : asked;
     }
 
     /**
@@ -968,9 +1163,14 @@ final class DesktopState {
      * rather than over it.
      */
     MonitorFrameStyle.Geometry frameBounds() {
+        return frameAt(view.top());
+    }
+
+    /** The frame round the glass were its top edge at {@code glassTop}, the screen's y. */
+    MonitorFrameStyle.Geometry frameAt(final int glassTop) {
         // The frame wraps the glass as it is on the screen, whatever the desktop inside it is scaled to.
-        return MonitorFrameStyle.forEra(prefs.era())
-                .geometry(view.left(), view.top(), view.glassWidth(), view.glassHeight());
+        return MonitorFrame.boundsOf(view.left(), glassTop, view.glassWidth(), view.glassHeight(), prefs.era(),
+                monitorPos);
     }
 
     /** The platform the installed system stands on, Frames as the safe default for a machine with no system. */
@@ -985,7 +1185,7 @@ final class DesktopState {
      * everywhere else).
      */
     String wallpaperId() {
-        return WallpaperPainter.styleFor(desktopId, platform(), prefs.wallpaper()).id();
+        return WallpaperPainter.styleFor(desktopId, platform(), prefs.wallpaper(), prefs.era()).id();
     }
 
     /**
@@ -1017,6 +1217,28 @@ final class DesktopState {
      */
     void takeWindows(final DesktopWindowsPayload payload) {
         layouts.apply(payload);
+    }
+
+    /**
+     * The machine's system ran out of memory and asks what to force quit, its programs paused; an empty list takes the
+     * question down (computers/docs/design/quince.md).
+     */
+    void memoryAsked(final List<MemoryAskPayload.Asked> programs) {
+        this.memoryAsk = List.copyOf(programs);
+        // The question is a window of its own while it stands, and goes once the machine has room again.
+        final DesktopWindow asking = windowFor(QuinceMemoryApp.KEY);
+        if (programs.isEmpty()) {
+            if (asking != null) {
+                wm.close(asking);
+            }
+        } else if (asking == null) {
+            wm.open(QuinceMemoryApp.KEY, new QuinceMemoryApp(this));
+        }
+    }
+
+    /** What the machine's system asks the player to choose from to force quit; empty when it asks nothing. */
+    List<MemoryAskPayload.Asked> memoryAsk() {
+        return this.memoryAsk;
     }
 
     /**
@@ -1078,7 +1300,13 @@ final class DesktopState {
         desktopItems.addAll(payload.files());
         computerName = payload.computerName();
         packageVersions = payload.versions();
+        missingRoles = Set.copyOf(payload.missingRoles());
+        missingPrograms = Set.copyOf(payload.missingPrograms());
         loadMbPerSecond = payload.loadMbPerSecond();
+        partitions.clear();
+        for (final DesktopFilesPayload.WirePartition one : payload.partitions()) {
+            partitions.put(one.program(), new QuincePartitions.Partition(one.minimumMb(), one.preferredMb()));
+        }
         view.setScalePercent(payload.prefs().scale());
         // The look the machine keeps goes in first, so the skin the choices rebuild is drawn from it.
         prefs.takeCdeStyle(CdeStyle.parse(payload.cdeStyle()));
@@ -1094,6 +1322,12 @@ final class DesktopState {
         }
         // A program installed or removed while the desktop is up gets or loses its launcher at once.
         final boolean programsChanged = catalogue.take(payload.programs(), payload.community());
+        // Where Linux Mint's Update Manager is installed, the panel shows its shield while the Mirror has updates.
+        if (installedPrograms().contains(UPDATE_MANAGER)) {
+            PacketDistributor.sendToServer(new UpdatePayloads.Ask(host));
+        } else {
+            updatesWaiting = 0;
+        }
         memory.takeSourceBuilt(payload.sourceBuilt());
         // The trash's picture changes with what is in it, and the icons are made again when it does.
         final boolean trashChanged = trash.setFull(payload.trashFull());
@@ -1151,10 +1385,31 @@ final class DesktopState {
         PacketDistributor.sendToServer(new MachinePowerPayload(host, monitorPos, action));
     }
 
+    /* The host's block entity on the client, or null when it is not a computer or not loaded. */
+    @Nullable
+    private AbstractComputerBlockEntity hostComputer() {
+        final Level level = Minecraft.getInstance().level;
+        return level != null && level.getBlockEntity(host) instanceof AbstractComputerBlockEntity computer
+                ? computer : null;
+    }
+
     /** Whether the computer at {@code pos} is on a data network, as its block entity tells the client. */
     static boolean hostNetworked(final BlockPos pos) {
         final Level level = Minecraft.getInstance().level;
         return level != null && level.getBlockEntity(pos) instanceof IOsHost computer && computer.networkAttached();
+    }
+
+    /** How the machine's UPS stands, as its block tells the client, which the tray shows: none without one. */
+    UpsReading ups() {
+        final Level level = Minecraft.getInstance().level;
+        if (level == null) {
+            return UpsReading.NONE;
+        }
+        final BlockEntity at = level.getBlockEntity(host);
+        if (at instanceof IOsHost computer) {
+            return computer.upsReading();
+        }
+        return at instanceof ServerRackBlockEntity rack ? rack.upsReading() : UpsReading.NONE;
     }
 
     /** Whether this machine's Furnace Card is smelting, which the tray shows while it works. */

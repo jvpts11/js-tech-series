@@ -8,16 +8,20 @@
 package dev.jstech.computers.program.cli;
 
 import dev.jstech.computers.os.HostScope;
+import dev.jstech.computers.os.OpenBsdServices;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.SystemdUnits;
 import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.computers.program.job.JobWhen;
 import dev.jstech.computers.program.job.MachineJobs;
+import dev.jstech.computers.teracoin.MinerConsole;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
@@ -34,6 +38,34 @@ public interface ICliMachine {
     /** The name the computer is known by, or empty when it has none. */
     default String name() {
         return "";
+    }
+
+    /**
+     * The machine's Defrag after doing what {@code request} asks of it ({@code defrag:start:1}), as the lines its state
+     * travels in (computers/docs/design/storage.md); empty where the machine has none.
+     */
+    default String defrag(final String request) {
+        return "";
+    }
+
+    /**
+     * The machine's disks after doing what {@code request} asks of them ({@code disks:delete/0/2}), as the lines its
+     * disk tools read (computers/docs/design/storage-devices.md); empty where the machine has none.
+     */
+    default String disks(final String request) {
+        return "";
+    }
+
+    /** The machine's Teracoin miner, or null where the machine cannot mine. */
+    @Nullable
+    default MinerConsole miner() {
+        return null;
+    }
+
+    /** The KnotHub the machine reaches, on its network or across a federation, or null where it reaches none. */
+    @Nullable
+    default ICliKnot knot() {
+        return null;
     }
 
     /** A human label for the computer kind, e.g. {@code "Personal Computer"} or {@code "Mainframe"}. */
@@ -123,7 +155,7 @@ public interface ICliMachine {
      * never holds the Sigma Runtime, apart from every later one. {@link HardwareEra#STANDARD} on a machine with
      * no board of its own to read one from (a network appliance, a computer made for a test).
      */
-    default HardwareEra era() {
+    default Era era() {
         return HardwareEra.STANDARD;
     }
 
@@ -160,6 +192,53 @@ public interface ICliMachine {
         return false;
     }
 
+    /** Whether the system has its manual's pages: every one but an OpenBSD installed without the man set. */
+    default boolean hasManual() {
+        return true;
+    }
+
+    /** Whether the system has its compiler and tools: every one but an OpenBSD installed without the comp set. */
+    default boolean hasCompiler() {
+        return true;
+    }
+
+    /** OpenBSD's daemons as {@code rcctl} lists them, by name; none on any other system. */
+    default List<OpenBsdServices.Daemon> daemons() {
+        return List.of();
+    }
+
+    /**
+     * Switches that daemon on or off for when the system comes up.
+     *
+     * @return false for a daemon there is none of, or one of the base system's that always runs
+     */
+    default boolean enableDaemon(final String name, final boolean on) {
+        return false;
+    }
+
+    /**
+     * Starts or stops that daemon now, until the machine starts over.
+     *
+     * @return false for a daemon there is none of, or one of the base system's that always runs
+     */
+    default boolean startDaemon(final String name, final boolean on) {
+        return false;
+    }
+
+    /** A Linux distribution's services as {@code systemctl} lists them, by name; none on any other system. */
+    default List<SystemdUnits.Unit> units() {
+        return List.of();
+    }
+
+    /**
+     * Starts or stops that unit now, until the machine starts over.
+     *
+     * @return false for a unit there is none of
+     */
+    default boolean startUnit(final String name, final boolean on) {
+        return false;
+    }
+
     /**
      * The day and the hour by the clock of the world this machine stands in, as a person reads them.
      *
@@ -173,6 +252,11 @@ public interface ICliMachine {
     /** What this machine's memory is spent on: what it has, what it promised, and what is really in it. */
     default ICliComputer.MemoryUse memory() {
         return new ICliComputer.MemoryUse(0, 0, 0L);
+    }
+
+    /** The swap behind this machine's memory; none for a machine with none. */
+    default ICliComputer.SwapUse swap() {
+        return ICliComputer.SwapUse.NONE;
     }
 
     /**
@@ -221,6 +305,11 @@ public interface ICliMachine {
         return 64;
     }
 
+    /** The id of the processor's instruction set, which Quince's systems name their architecture after; empty if none. */
+    default String processorIsa() {
+        return "";
+    }
+
     /** The system information for {@code screenfetch}, or null when no OS is installed. */
     default ICliComputer.SystemInfo systemInfo() {
         return null;
@@ -257,6 +346,15 @@ public interface ICliMachine {
      * typing earns it, or whoever works the machine when nobody is. A computer made for a test lets it go.
      */
     default void report(final String event, final String detail) {
+    }
+
+    /**
+     * The conversations the Messenger Service of this very machine keeps, for whoever is at it to look through and
+     * delete; null when this machine runs no Messenger Service.
+     */
+    @Nullable
+    default IKeptConversations keptConversations() {
+        return null;
     }
 
     /**

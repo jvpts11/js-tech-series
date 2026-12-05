@@ -8,14 +8,21 @@
 package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.registry.ComputingComponents;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.LiveOverlay;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.WorkspaceSet;
 import dev.jstech.computers.os.boot.SystemWelcome;
+import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.DiskSnapshots;
+import dev.jstech.computers.os.disk.PartitionEntry;
+import dev.jstech.computers.os.disk.ZfsMirrors;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.OsInstallJob;
@@ -23,8 +30,11 @@ import dev.jstech.computers.os.media.LiveMedium;
 import dev.jstech.computers.os.media.MediaVolume;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.install.LiveInstallState;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
@@ -94,9 +104,56 @@ final class OsSession {
      */
     @Nullable
     private ResourceLocation bootOnceOs;
+    /* And which partition of that disk the system is on, 0 for whatever the disk has open. */
+    private int bootOncePartition;
+    /*
+     * The disk in memory a live medium's desktop runs off (Linux Mint's), which the machine boots instead of any of
+     * its own while the session lasts; empty for none. Persisted with the session, since a world closed and opened
+     * again is the machine still running; dropped with it at a restart or a power cut, as a live session is.
+     */
+    private ItemStack liveDisk = ItemStack.EMPTY;
+    /*
+     * The system whose live desktop the next start brings up, asked for from the setup's boot from a medium; null
+     * for none. Kept across the restart it asks for, which is the point of it, and taken when the start settles it.
+     */
+    @Nullable
+    private ResourceLocation liveRequested;
+    /* Whether that live desktop is to come over the network from the Mirror rather than off a medium. */
+    private boolean liveRequestedOverNetwork;
+    /* Whether the live desktop running came over the network, so its installer copies from the Mirror. */
+    private boolean liveOverNetwork;
 
     OsSession(final AbstractComputerBlockEntity machine) {
         this.machine = machine;
+    }
+
+    /** Whether the machine is running a live desktop off a disk in its memory. */
+    boolean liveSession() {
+        return !this.liveDisk.isEmpty();
+    }
+
+    /** Asks for the live desktop of that system at the next start, off its medium or over the network. */
+    void requestLive(final ResourceLocation systemId, final boolean overNetwork) {
+        this.liveRequested = systemId;
+        this.liveRequestedOverNetwork = overNetwork;
+        this.machine.setChanged();
+    }
+
+    /** Whether the live desktop running came over the network rather than off a medium in a drive. */
+    boolean liveOverNetwork() {
+        return this.liveOverNetwork;
+    }
+
+    /** At the end of the self-test: the live desktop asked for comes up, and none was running any more. */
+    void settleLive() {
+        final ResourceLocation asked = this.liveRequested;
+        this.liveRequested = null;
+        final OsDef system = asked == null ? null : OsRegistry.getOs(asked);
+        final Era era = this.machine.installedEra();
+        this.liveDisk = system == null || era == null ? ItemStack.EMPTY : LiveOverlay.build(system, era);
+        this.liveOverNetwork = !this.liveDisk.isEmpty() && this.liveRequestedOverNetwork;
+        this.liveRequestedOverNetwork = false;
+        this.machine.setChanged();
     }
 
     int pendingInstallSlot() {
@@ -137,7 +194,9 @@ final class OsSession {
                 this.installer = Installers.restored(this.machine, level, system, memo.getInt("Copy"),
                         memo.getInt("Stage"), memo.getInt("Slot"), memo.getString("Name"),
                         memo.getString("Desktop"), memo.getInt("Erase"), memo.getBoolean("Ports"),
-                        memo.getBoolean("UseMirror"), memo.getBoolean("Cron"), memo.getBoolean("Sshd"));
+                        memo.getBoolean("UseMirror"), memo.getBoolean("Cron"), memo.getBoolean("Sshd"),
+                        memo.getInt("Options"));
+                Installers.restorePlacement(memo, this.installer);
             }
         }
         return this.installer;
@@ -196,19 +255,30 @@ final class OsSession {
         // "This boot only" ends with the boot it was for.
         this.bootOnce = -1;
         this.bootOnceOs = null;
+        this.bootOncePartition = 0;
+        // A live session lives in the machine's memory, which the stop empties.
+        this.liveDisk = ItemStack.EMPTY;
+        this.liveOverNetwork = false;
     }
 
     /**
-     * The disk this machine boots from: the one chosen in the firmware's boot order when it holds a system,
-     * otherwise the first disk that has one, so a computer with two installed systems dual-boots by choice.
+     * The disk this machine boots from: the live session's in memory while one runs, else the one chosen in the
+     * firmware's boot order when it holds a system, otherwise the first disk that has one, so a computer with two
+     * installed systems dual-boots by choice.
      */
     ItemStack systemDisk() {
+        if (!this.liveDisk.isEmpty()) {
+            return this.liveDisk;
+        }
         final int from = this.bootOnce >= 0 ? this.bootOnce : this.bootDisk;
         return OsDisks.systemDisk(diskCount(), this::diskInSlot, from);
     }
 
-    /** The slot the machine boots from, or -1 when nothing in it carries a system. */
-    private int systemDiskSlot() {
+    /** The slot the machine boots from, or -1 when nothing in it carries a system or it runs off its memory. */
+    int systemDiskSlot() {
+        if (!this.liveDisk.isEmpty()) {
+            return -1;
+        }
         final int from = this.bootOnce >= 0 ? this.bootOnce : this.bootDisk;
         return OsDisks.systemDiskSlot(diskCount(), this::diskInSlot, from);
     }
@@ -237,8 +307,63 @@ final class OsSession {
 
     /** Boots that system on that disk for this boot only, leaving what the disk boots by default alone. */
     void setBootOnce(final int slot, @Nullable final ResourceLocation osId) {
+        setBootOnce(slot, 0, osId);
+    }
+
+    /**
+     * Boots that system on partition {@code partition} of that disk for this boot only (0 for whatever the disk has
+     * open): the disk opens that partition now, so the system on it is what the machine runs, and the next start
+     * opens the one the disk starts by itself again.
+     */
+    void setBootOnce(final int slot, final int partition, @Nullable final ResourceLocation osId) {
         this.bootOnce = slot;
         this.bootOnceOs = osId;
+        this.bootOncePartition = partition;
+        if (partition > 0 && slot >= 0 && slot < diskCount()) {
+            // The system now open keeps what its console holds: written back before its partition is put away.
+            this.machine.setChanged();
+            DiskPartitions.open(diskInSlot(slot), partition);
+            this.machine.setChanged();
+        }
+    }
+
+    /**
+     * Each disk opens the partition it starts as the self-test ends (computers/docs/design/storage-devices.md): on a
+     * Master Boot Record the active one, which is how a disk with no boot manager chooses between two systems; else the
+     * one it has open when that carries a system, and the first that does otherwise. A disk chosen for this boot only
+     * keeps the partition chosen.
+     *
+     * <p>Then each partition starts as its file system does: btrfs mounts the snapshot set as its default, and a ZFS
+     * mirror repairs the system files it reads from its other disk.
+     */
+    void openBootPartitions() {
+        // The system open until now keeps what its console holds: written back before another partition may open.
+        this.machine.setChanged();
+        final List<ItemStack> disks = new ArrayList<>();
+        for (int slot = 0; slot < diskCount(); slot++) {
+            final ItemStack disk = diskInSlot(slot);
+            if (!DriveVolumes.isDisk(disk)) {
+                continue;
+            }
+            disks.add(disk);
+            if (!(slot == this.bootOnce && this.bootOncePartition > 0) && OsDisks.openForBoot(disk)) {
+                this.machine.setChanged();
+            }
+        }
+        for (final ItemStack disk : disks) {
+            for (final PartitionEntry partition : DiskPartitions.layout(disk).partitions()) {
+                if (!partition.holdsData()) {
+                    continue;
+                }
+                final ItemStack volume = DiskPartitions.view(disk, partition.number());
+                final boolean rolledBack = DiskSnapshots.atStart(volume);
+                final boolean repaired = ZfsMirrors.healFiles(volume, disks) > 0L;
+                if (rolledBack || repaired) {
+                    DiskPartitions.commit(disk, volume);
+                    this.machine.setChanged();
+                }
+            }
+        }
     }
 
     /** The disk slot the firmware boots first, or -1 for "the first disk with a system". */
@@ -334,7 +459,7 @@ final class OsSession {
         for (final ResourceLocation osId : OsDisks.systemsOn(disk).ids()) {
             final OsDef os = OsRegistry.getOs(osId);
             if (os != null) {
-                reserved += os.footprintItemsOn(diskEra(disk));
+                reserved += OsDisks.footprintItemsOn(disk, os, diskEra(disk));
             }
         }
         return reserved;
@@ -354,7 +479,7 @@ final class OsSession {
      */
     long systemDiskFreeMb() {
         final ItemStack disk = systemDisk();
-        return OsDisks.systemDiskFreeWeight(disk) * diskEra(disk).mbPerItem() / StorageKey.MB_EQ_PER_ITEM;
+        return OsDisks.systemDiskFreeWeight(disk) * EraStorage.mbPerItem(diskEra(disk)) / StorageKey.MB_EQ_PER_ITEM;
     }
 
     /** Whether that system could go on that disk, asked before a copy starts rather than after it ends. */
@@ -365,9 +490,15 @@ final class OsSession {
     /**
      * Installs {@code osId} onto disk slot {@code preferredSlot}, or (-1) onto the default target: a slot
      * already carrying this system (so a re-install is idempotent), else the first disk without one, else the
-     * first disk. False when the system is unknown, no disk is present, or the footprint does not fit.
+     * first disk. False when the system is unknown, built for another processor, no disk is present, or the
+     * footprint does not fit.
      */
     boolean installOs(final ResourceLocation osId, final int preferredSlot) {
+        // Every path into a machine's disks comes through here, so a system its processor cannot run stops here.
+        final OsDef system = OsRegistry.getOs(osId);
+        if (system != null && !this.machine.runsSystem(system)) {
+            return false;
+        }
         /*
          * Writing back through setStackInSlot makes onContentsChanged fire (setChanged + build
          * invalidation); the block update then pushes the new disk state to watching clients.
@@ -399,7 +530,7 @@ final class OsSession {
     boolean validateOsSession() {
         final LiveInstallState live = liveInstall();
         if (live != null && LiveMedium.holding(this.machine.getLevel(), this.machine,
-                live.distro()) != LiveMedium.Answer.GONE) {
+                live) != LiveMedium.Answer.GONE) {
             /*
              * Asked, never acted on. This is a predicate: it is called by the network gate on every payload
              * a screen sends and by the container on every tick, and one that threw the session away on a
@@ -423,7 +554,7 @@ final class OsSession {
         if (live == null) {
             return false;
         }
-        if (LiveMedium.holding(this.machine.getLevel(), this.machine, live.distro())
+        if (LiveMedium.holding(this.machine.getLevel(), this.machine, live)
                 != LiveMedium.Answer.GONE) {
             return false;
         }
@@ -461,7 +592,8 @@ final class OsSession {
         if (this.bootDisk == slot) {
             this.bootDisk = -1;
         }
-        if (result == OsDisks.FormatResult.ERASED_SYSTEM) {
+        // Only the system the machine starts from takes its software with it: another disk's system is just erased.
+        if (result == OsDisks.FormatResult.ERASED_SYSTEM && runningDisk) {
             if (runningConsole != null) {
                 runningConsole.wipeSoftware();
             }
@@ -483,7 +615,7 @@ final class OsSession {
     void uninstallOs() {
         for (int i = 0; i < diskCount(); i++) {
             final ItemStack stack = diskInSlot(i);
-            if (!(stack.getItem() instanceof DiskItem) || OsDisks.systemOn(stack) == null) {
+            if (!DriveVolumes.isDisk(stack) || OsDisks.systemOn(stack) == null) {
                 continue;
             }
             /*
@@ -499,9 +631,21 @@ final class OsSession {
         }
     }
 
-    void save(final CompoundTag tag) {
+    void save(final CompoundTag tag, final HolderLookup.Provider registries) {
         if (this.bootDisk >= 0) {
             tag.putInt("BootDisk", this.bootDisk);
+        }
+        if (!this.liveDisk.isEmpty()) {
+            tag.put("LiveDisk", this.liveDisk.save(registries));
+        }
+        if (this.liveRequested != null) {
+            tag.putString("LiveRequested", this.liveRequested.toString());
+        }
+        if (this.liveRequestedOverNetwork) {
+            tag.putBoolean("LiveRequestedOverNetwork", true);
+        }
+        if (this.liveOverNetwork) {
+            tag.putBoolean("LiveOverNetwork", true);
         }
         /*
          * The running session survives a reload, exactly like the POST flag: a machine that was left up
@@ -529,6 +673,9 @@ final class OsSession {
             }
             copying.putInt("Total", this.installing.ticksTotal());
             copying.putInt("Left", this.installing.ticksLeft());
+            if (this.installing.found()) {
+                copying.putBoolean("Found", true);
+            }
             tag.put("Installing", copying);
         }
         if (this.installer != null) {
@@ -544,6 +691,8 @@ final class OsSession {
             pages.putBoolean("UseMirror", this.installer.useMirror());
             pages.putBoolean("Cron", this.installer.cronEnabled());
             pages.putBoolean("Sshd", this.installer.sshdEnabled());
+            pages.putInt("Options", this.installer.options());
+            Installers.savePlacement(pages, this.installer);
             tag.put("Installer", pages);
         } else if (this.installerMemo != null) {
             // Saved again without ever being asked for: a machine unloaded before anybody looked at it.
@@ -551,8 +700,14 @@ final class OsSession {
         }
     }
 
-    void load(final CompoundTag tag) {
+    void load(final CompoundTag tag, final HolderLookup.Provider registries) {
         this.bootDisk = tag.contains("BootDisk") ? tag.getInt("BootDisk") : -1;
+        this.liveDisk = tag.contains("LiveDisk")
+                ? ItemStack.parse(registries, tag.getCompound("LiveDisk")).orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
+        this.liveRequested = tag.contains("LiveRequested")
+                ? ResourceLocation.tryParse(tag.getString("LiveRequested")) : null;
+        this.liveRequestedOverNetwork = tag.getBoolean("LiveRequestedOverNetwork");
+        this.liveOverNetwork = tag.getBoolean("LiveOverNetwork");
         this.bootedDesktop = tag.contains("BootedDesktop")
                 ? ResourceLocation.tryParse(tag.getString("BootedDesktop")) : null;
         this.openWindows.clear();
@@ -566,6 +721,9 @@ final class OsSession {
             this.installing = new OsInstallJob(copying.getString("Os"), copying.getInt("Slot"),
                     copying.getLong("Reader"), copying.contains("ReaderBay") ? copying.getInt("ReaderBay")
                     : MediaVolume.MEDIUM, copying.getInt("Total"), copying.getInt("Left"));
+            if (copying.getBoolean("Found")) {
+                this.installing.markFound();
+            }
         } else {
             this.installing = null;
         }
@@ -584,8 +742,12 @@ final class OsSession {
     }
 
     /* The disk slots the system sees: the layout's, then the bays of the case's front a disk slides into. */
+    /*
+     * The disk slots the system reads, the same count its firmware and its slots show: a board that wires fewer disks
+     * than the case holds leaves the case's other slots unread.
+     */
     private int diskCount() {
-        return this.machine.layout().diskCount() + this.machine.frontDiskSlots();
+        return this.machine.diskSlots();
     }
 
     /** The disks changed under the players watching this block, who are drawing what is in them. */
@@ -594,7 +756,8 @@ final class OsSession {
     }
 
     /** The era a disk was made for, which sets what an item and a system image cost on it; standard for none. */
-    private static HardwareEra diskEra(final ItemStack disk) {
-        return disk.getItem() instanceof DiskItem item ? item.spec().era() : HardwareEra.STANDARD;
+    private static Era diskEra(final ItemStack disk) {
+        final DiskSpec spec = HardwareRegistry.disk(disk);
+        return spec != null ? spec.era() : HardwareEra.STANDARD;
     }
 }

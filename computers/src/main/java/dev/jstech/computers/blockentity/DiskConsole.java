@@ -7,8 +7,9 @@
  */
 package dev.jstech.computers.blockentity;
 
-import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.program.ComputerConsoleState;
+import dev.jstech.computers.registry.ComputingComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -30,15 +31,23 @@ final class DiskConsole {
      */
     @Nullable
     private ItemStack disk;
+    /*
+     * The partition of that disk that was open when the console was read: the system the console is. Opening another
+     * partition changes the same stack in place, so the stack alone does not say the console is still this disk's.
+     */
+    private int openAtRead;
 
     DiskConsole(final AbstractComputerBlockEntity machine) {
         this.machine = machine;
     }
 
-    /** The console as it stands, read off the current system disk whenever the drive has changed. */
+    /**
+     * The console as it stands, read off the current system disk whenever the drive has changed, or the partition
+     * open on it has: two systems on one disk each keep a console of their own.
+     */
     ComputerConsoleState state() {
         final ItemStack current = this.machine.systemDisk();
-        if (this.disk != current) {
+        if (this.disk != current || openOf(current) != this.openAtRead) {
             readFrom(current);
         }
         return this.console;
@@ -48,10 +57,12 @@ final class DiskConsole {
      * Writes the console back onto the disk it came from.
      *
      * <p>Back onto THAT drive, not onto whatever is the system disk now: if a drive has just been swapped,
-     * this console belongs to the old one and must not be copied onto the new.
+     * this console belongs to the old one and must not be copied onto the new. Nor onto another partition of it
+     * opened since: that console is the other system's, and writing this over it lost what that system had installed.
+     * Whoever opens another partition writes this one back first.
      */
     void flush() {
-        if (this.disk == null || this.disk.isEmpty()) {
+        if (this.disk == null || this.disk.isEmpty() || openOf(this.disk) != this.openAtRead) {
             return;
         }
         final CompoundTag tag = new CompoundTag();
@@ -69,6 +80,7 @@ final class DiskConsole {
         }
         this.console.load(tag.getCompound("Console"));
         this.disk = this.machine.systemDisk();
+        this.openAtRead = openOf(this.disk);
     }
 
     /**
@@ -78,6 +90,7 @@ final class DiskConsole {
      */
     private void readFrom(final ItemStack disk) {
         this.disk = disk; // set first: nothing below may recurse back into state()
+        this.openAtRead = openOf(disk);
         this.console.clear();
         final CompoundTag saved = disk.isEmpty() ? null : disk.get(ComputingComponents.DISK_CONSOLE.get());
         if (saved != null) {
@@ -94,5 +107,10 @@ final class DiskConsole {
         } else if (!this.console.computerName().isEmpty()) {
             this.machine.setCustomName(this.console.computerName());
         }
+    }
+
+    /* The partition open on {@code disk}: 0 for a disk no table was written on, which is one partition over it all. */
+    private static int openOf(final ItemStack disk) {
+        return disk.isEmpty() || !DiskPartitions.written(disk) ? 0 : DiskPartitions.table(disk).open();
     }
 }

@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:ceramic_kiln",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jscore:alumina_dust"
+    },
+    {
+      "count": 1,
+      "item": "jscore:tin_nugget"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 4,
+      "id": "jsc:ceramic_package"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:deposition_chamber",
+  "energy_per_tick": 1200,
+  "inputs": [
+    {
+      "count": 4,
+      "item": "jscore:cobalt_nugget"
+    },
+    {
+      "count": 1,
+      "item": "jsc:doped_wafer_processor_advanced_way_5"
+    },
+    {
+      "count": 4,
+      "item": "jscore:ruthenium_nugget"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:finished_wafer_processor_advanced_way_5"
+    }
+  ]
+}

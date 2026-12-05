@@ -23,9 +23,14 @@ import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.blockentity.BoolField;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
-import dev.jstech.core.peripheral.IPeripheralEndpoint;
-import dev.jstech.core.peripheral.PeripheralCableType;
-import dev.jstech.core.peripheral.PeripheralLink;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
+import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
+import dev.jstech.core.look.IDescribed;
+import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.Loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -36,10 +41,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.List;
 import java.util.Optional;
@@ -60,14 +61,13 @@ import java.util.Optional;
  * open tray is not read. The Dock Station is a reader of a kind of its own, its stick port being this slot, with
  * trays for disks besides.
  */
-public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint, IAudible,
-        GeoBlockEntity {
+@TextHolder
+public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint, IAudible, IDescribed {
 
     /** What the drive sounds like taking a medium in and giving it back. */
     private final MediaBaySounds baySounds = new MediaBaySounds();
     /** On the client, the medium drawn in the drive, kept a moment after it is taken so its way out is seen. */
     private final MediaBay bay = new MediaBay();
-    private final AnimatableInstanceCache geckoCache = GeckoLibUtil.createInstanceCache(this);
     private final FieldItemHandler slot = fields().items("MediaSlot", 1).save().toClient().dropsWhenBroken()
             .slotLimit(1).accepts((index, stack) -> acceptsMedia(stack))
             .onChange(index -> mediaMoved()).onLoad(() -> baySounds.settle(mediaStack()));
@@ -84,6 +84,15 @@ public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeriph
     private ItemStack beforeUpdate = ItemStack.EMPTY;
     /** Whether the block is being broken, when the medium leaves without the sound of an eject. */
     private boolean breaking;
+
+    /*
+     * What a player looking at the drive reads: the computer it is linked to, or that none reaches it. Its port takes
+     * every era's peripheral cable, so a drive is unlinked only for want of a computer at the cable's other end that
+     * takes that cable.
+     */
+    private static final TextKey LINKED_TO = TextKey.of("jsc.media_reader.linked_to", "Linked to %s at %s, %s, %s");
+    private static final TextKey NOT_LINKED = TextKey.of("jsc.media_reader.not_linked",
+            "Not linked: no computer reaches it on a peripheral cable");
 
     public MediaReaderBlockEntity(final BlockPos pos, final BlockState state) {
         this(ComputingModule.MEDIA_READER_BE.get(), pos, state);
@@ -154,6 +163,17 @@ public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeriph
     }
 
     @Override
+    public void describe(final List<Text> lines, final boolean details) {
+        final BlockPos owner = ownerPos();
+        if (owner == null || level == null) {
+            lines.add(NOT_LINKED.text());
+            return;
+        }
+        lines.add(LINKED_TO.with(GameText.of(level.getBlockState(owner).getBlock().getName()), owner.getX(),
+                owner.getY(), owner.getZ()));
+    }
+
+    @Override
     public void onLoad() {
         super.onLoad();
         if (level != null && level.isClientSide()) {
@@ -199,17 +219,6 @@ public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeriph
             case CD, DVD, BLU_RAY -> List.of(LoopRequest.of(ComputingSounds.OPTICAL_READ));
             case USB -> List.of();
         };
-    }
-
-    @Override
-    public void registerControllers(final AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(MediaBay.controller(this, "media_drive"));
-        controllers.add(tray.controller(this, "media_drive"));
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return geckoCache;
     }
 
     /** Whether this reader plays a drive's clips as its medium moves: the drives do, the Dock Station has none. */
@@ -326,7 +335,7 @@ public class MediaReaderBlockEntity extends SyncedBlockEntity implements IPeriph
         }
         final String clip = MediaBay.clip(move.format(), move.in());
         if (modelled() && clip != null) {
-            triggerAnim(MediaBay.CONTROLLER, clip);
+            MediaBay.play(this, clip);
         }
     }
 

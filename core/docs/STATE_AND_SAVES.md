@@ -3,7 +3,8 @@
 The parts of J's Core that keep things: values saved with the world for a server, a dimension, a player or a team;
 versions of what is saved, so an older save still loads; values read from data packs; and a few tools that work
 over time: moving several things at once or not at all, sharing a tick fairly, the world's calendar, timings, and
-the Core's own event bus.
+the Core's own event bus. [J's Example](../../example/README.md)'s `ExampleState` keeps a value for the whole
+server and one for each player.
 
 ## Values kept with the world
 
@@ -59,7 +60,9 @@ older one:
 ```
 
 `CoreState.builder(...)`, a block entity's fields (`fields().layout(...)`) and `SaveLayout.builder(name)` for your
-own files all take the same steps. What was saved before any version was given counts as version 0. When the
+own files all take the same steps. An item's data component takes them through its codec: register it with
+`.persistent(layout.codec(codec))`, and keep `.networkSynchronized(...)` for what travels to the players, which
+needs no version. What was saved before any version was given counts as version 0. When the
 game loads something older, it runs every step from that version up, in order. When it finds something
 **newer** (the world was opened with a newer version of your mod, then an older one), it reads what it can and
 never writes over it: a copy of the newer file is kept beside the one it writes, so going back to the newer mod
@@ -140,6 +143,9 @@ Diagnostics.record(rl("kiln_tick"), start);
 
 The last 100 timings of each section are kept, and the slowest on average show in the right column of the F3
 screen. `DiagnosticsClient.panel(title, lines)` adds a panel of your own lines there.
+
+A system's regular work is better declared as a `Section`, which is timed here by itself and is also named in
+profilers, watched for stalls and kept to a budget: see [Diagnostics](DIAGNOSTICS.md).
 
 ## The Core's event bus
 

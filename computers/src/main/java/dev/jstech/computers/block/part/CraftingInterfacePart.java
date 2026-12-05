@@ -8,6 +8,7 @@
 package dev.jstech.computers.block.part;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.crafting.CraftingEras;
 import dev.jstech.computers.crafting.CraftingLog;
 import dev.jstech.computers.crafting.ICraftIo;
@@ -17,11 +18,13 @@ import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.menu.CraftingInterfaceMenu;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.cable.CableBlockEntity;
+import dev.jstech.core.cable.CableType;
+import dev.jstech.core.cable.Wire;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.multipart.IFacePart;
 import dev.jstech.core.multipart.IPartHost;
 import dev.jstech.core.multipart.PartType;
 import dev.jstech.core.persistence.SavedValue;
-import dev.jstech.core.tier.HardwareEra;
 import dev.jstech.core.util.Utf8Text;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -60,7 +63,7 @@ public final class CraftingInterfacePart implements IFacePart {
 
     private CableBlockEntity host;
     private Direction face = Direction.NORTH;
-    private final HardwareEra era;
+    private final Era era;
     private UUID id = UUID.randomUUID();
     private String name = "";
     /* Exclusive or not as set by hand or by a program; null while it follows what it feeds. */
@@ -88,7 +91,7 @@ public final class CraftingInterfacePart implements IFacePart {
     public static final String ROUTES = "ROUTES";
     private static final long BUSY_FOR = 60L;
 
-    public CraftingInterfacePart(final HardwareEra era) {
+    public CraftingInterfacePart(final Era era) {
         this.era = era;
     }
 
@@ -104,6 +107,15 @@ public final class CraftingInterfacePart implements IFacePart {
         }
         this.host = cable;
         this.face = face;
+    }
+
+    /*
+     * A crafting cable against its face reaches up to it, as the routers on that cable are its own; it is drawn
+     * joined, but stays out of the network it is mounted on, as it always has.
+     */
+    @Override
+    public boolean meetsWire(final CableType type) {
+        return DataWires.isCrafting(Wire.of(type));
     }
 
     @Override
@@ -153,7 +165,7 @@ public final class CraftingInterfacePart implements IFacePart {
         return face;
     }
 
-    public HardwareEra era() {
+    public Era era() {
         return era;
     }
 

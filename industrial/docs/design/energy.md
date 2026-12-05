@@ -12,13 +12,19 @@ machine is one machine, and it plugs into one class.
 
 ## What exists today
 
-- J's Core moves FE through the power lines of its cable block, in the same tick and with no buffer in the cables: each
-  generator's energy is split among the consumers it reaches, in proportion, without a unit lost or created by rounding.
-  A cable can lose thousandths of what crosses each block of it, added up along the way; no cable sets a loss yet.
-- J's Core has the seven energy tiers as a type, with their ceilings.
-- J's Industrial has one **Energy Cable**, with no ceiling and no loss, the **Coal Generator** (it burns furnace fuel
-  and makes 20 FE per tick, 400 W) and three machines that draw FE: the Electric Furnace, the Macerator and the
-  Compressor.
+- J's Core moves energy through the lines of its cable block, in the same tick and with no buffer in the cables: each
+  generator's energy is split among the consumers it reaches, in proportion, without a unit lost or created by rounding,
+  and a line loses its share of what crosses each block of it, added up along the way.
+- J's Core has **J's Energy**, with its five classes, its ceilings, what a line of the wrong class does, and the bridge
+  with FE, off as it comes; its basic line is the **Insulated Copper Cable** (low, 10 kW, a tenth lost over a hundred
+  blocks), its basic storage the **Lead-Acid Battery Bank**, and the **Energy Converters** stand between FE and it.
+- J's Industrial's machines run on it, all of the T1 at low voltage: the **Coal Generator** makes up to 5 kW and
+  follows its load, burning only what is drawn from it; the **Macerator** draws 4 kW, the **Electric Furnace** and the
+  **Compressor** 3 kW.
+- J's Industrial has the kit of its **grid equipment** (a transformer between neighbouring classes, an HVDC converter
+  station between the extra-high and the ultra-high, each carrying up to the ceiling of the higher class, either way)
+  and of its **batteries** (items of J's Energy at low voltage, which a machine's battery slot charges and draws on);
+  none of their blocks and items is built yet.
 
 ## To build
 
@@ -81,8 +87,9 @@ cable comes in several voltages.
 | Singularity Cable | T7 | any | no ceiling | none |
 
 - The **Insulated Copper Cable** is one of J's Core's **basic lines**: any mod uses it on its own, with a recipe of
-  vanilla materials, so J's Space's generators reach its machines with no other mod. J's Industrial gives it its
-  industrial recipe and adds every other cable.
+  vanilla materials, so J's Space's generators reach its machines with no other mod. J's Industrial adds every other
+  cable, and may give it an industrial recipe in place of the Core's: behind the setting "J's Industrial makes the
+  basic lines", off as it comes, so the Core's recipe stands while J's Industrial has none of its own.
 - Superconducting cables carry their coolant (liquid helium for niobium-titanium, liquid nitrogen for REBCO) sealed in
   from when they are made, and need no upkeep.
 - The Quantum and Singularity cables go beyond voltage: they join any class to any class. Their materials are in

@@ -15,6 +15,7 @@ import dev.jstech.computers.operation.payload.ClusterManagerStatePayload.Detail;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload.WireCluster;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload.WireCraft;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload.WireDest;
+import dev.jstech.computers.operation.payload.ClusterManagerStatePayload.WireDiagnostics;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload.WireJob;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload.WireLane;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload.WireNode;
@@ -102,6 +103,8 @@ public final class ClusterManagerApp implements IDesktopApp {
     private int selIndex = -1;
     private int subTab;       // supercomputers: 0 nodes, 1 map, 2 queue; datacenters: 0 servers, 1 inventory
     private long lastRequestMillis;
+    /* The asks sent and not yet answered: while a newer one is on its way, an answer's selection is an older one's. */
+    private int unanswered;
     private int lastX;
     private int lastY;
     private int lastW;
@@ -147,6 +150,7 @@ public final class ClusterManagerApp implements IDesktopApp {
     private final Label inventoryHint;
     private final CellGrid inventoryGrid;
     private final Label emptyInventoryLabel;
+    private final SectionDiagnosticsView diagnosticsView;
     private final Button systemAll;
     private final Button programAll;
     private final Button powerAll;
@@ -220,8 +224,8 @@ public final class ClusterManagerApp implements IDesktopApp {
         jobBar = root.add(new ProgressBar(this::jobPercent));
         scSubTabs = root.add(new TabStrip(words(ClusterManagerTexts.NODES_TAB, ClusterManagerTexts.MAP_TAB,
                 ClusterManagerTexts.QUEUE_TAB)).fitToLabels(10).setOnSelect(this::selectSubTab));
-        dcSubTabs = root.add(new TabStrip(words(ClusterManagerTexts.SERVERS_TAB, ClusterManagerTexts.INVENTORY_TAB))
-                .fitToLabels(10).setOnSelect(this::selectSubTab));
+        dcSubTabs = root.add(new TabStrip(words(ClusterManagerTexts.SERVERS_TAB, ClusterManagerTexts.INVENTORY_TAB,
+                ClusterManagerTexts.DIAGNOSTICS_TAB)).fitToLabels(10).setOnSelect(this::selectSubTab));
         scNodeColumns = root.add(new ColumnHeader(words(ClusterManagerTexts.RACK_UNIT_COLUMN,
                 ClusterManagerTexts.NODE_COLUMN, ClusterManagerTexts.SYSTEM_COLUMN, ClusterManagerTexts.STATUS_COLUMN,
                 ClusterManagerTexts.PHI_COLUMN)).setSortable(false));
@@ -243,6 +247,8 @@ public final class ClusterManagerApp implements IDesktopApp {
                 .setRenderer(this::renderInventoryCell)
                 .setOnClick((index, button, shift) -> openMove(index)));
         emptyInventoryLabel = root.add(new Label(GameText.resolve(ClusterManagerTexts.SECTION_EMPTY), Label.Tone.DIM));
+        diagnosticsView = root.add(new SectionDiagnosticsView(this::diagnostics, () -> new SectionDiagnosticsView.Tones(
+                PALETTE.get().good(), PALETTE.get().busy(), PALETTE.get().bad())));
         systemAll = root.add(new Button(GameText.resolve(ClusterManagerTexts.SYSTEM_ALL),
                 () -> act(ClusterManagerActionPayload.ACTION_INSTALL_SYSTEM_ALL)));
         programAll = root.add(new Button(GameText.resolve(ClusterManagerTexts.PROGRAM_ALL),
@@ -302,7 +308,9 @@ public final class ClusterManagerApp implements IDesktopApp {
     public static void accept(final ClusterManagerStatePayload payload) {
         if (active != null) {
             active.state = payload;
-            if (payload.detail().kind() >= 0) {
+            active.unanswered = Math.max(0, active.unanswered - 1);
+            // A click made while this answer was on its way is not undone by it: the click's own answer follows.
+            if (payload.detail().kind() >= 0 && active.unanswered == 0) {
                 active.tab = payload.detail().kind();
                 active.selIndex = payload.detail().index();
                 active.tabs.setSelected(active.tab);
@@ -312,12 +320,15 @@ public final class ClusterManagerApp implements IDesktopApp {
 
     private void request() {
         lastRequestMillis = Util.getMillis();
+        unanswered++;
         PacketDistributor.sendToServer(new RequestClusterManagerPayload(host, tab, selIndex));
     }
 
     @Override
     public void onRestored() {
         active = this;
+        // An ask left unanswered while the window was away is not waited for.
+        unanswered = 0;
         request();
     }
 
@@ -355,9 +366,10 @@ public final class ClusterManagerApp implements IDesktopApp {
         return 330;
     }
 
+    /* Room for a section's Diagnostics in the desktop's own text: its tiles, its chart and one alert. */
     @Override
     public int minHeight() {
-        return 150;
+        return 180;
     }
 
     // state readers
@@ -395,6 +407,11 @@ public final class ClusterManagerApp implements IDesktopApp {
 
     private List<NetworkItemEntry> items() {
         return state == null ? List.of() : state.items();
+    }
+
+    private WireDiagnostics diagnostics() {
+        final Detail d = detail();
+        return d == null ? WireDiagnostics.NONE : d.diagnostics();
     }
 
     private boolean jobRunning() {
@@ -683,6 +700,7 @@ public final class ClusterManagerApp implements IDesktopApp {
         final boolean mapTab = showDetail && tab == 0 && subTab == 1;
         final boolean queueTab = showDetail && tab == 0 && subTab == 2;
         final boolean inventoryTab = showDetail && tab != 0 && subTab == 1;
+        final boolean diagnosticsTab = showDetail && tab != 0 && subTab == 2;
         scNodeColumns.setVisible(nodesTab && tab == 0);
         dcNodeColumns.setVisible(nodesTab && tab != 0);
         nodeList.setVisible(nodesTab && !nodes().isEmpty());
@@ -696,9 +714,11 @@ public final class ClusterManagerApp implements IDesktopApp {
         inventoryHint.setVisible(inventoryTab);
         inventoryGrid.setVisible(inventoryTab && !items().isEmpty());
         emptyInventoryLabel.setVisible(inventoryTab && items().isEmpty());
+        diagnosticsView.setVisible(diagnosticsTab);
         cancelJob.setVisible(running);
         balance.setVisible(showDetail && !running && tab == 1 && subTab == 1);
-        final boolean bulk = showDetail && !running && !(tab == 1 && subTab == 1);
+        // The section's inventory has its balancing button below it, and its diagnostics go down to the foot.
+        final boolean bulk = showDetail && !running && !(tab == 1 && subTab == 1) && !diagnosticsTab;
         systemAll.setVisible(bulk);
         programAll.setVisible(bulk);
         powerAll.setVisible(bulk);
@@ -765,6 +785,10 @@ public final class ClusterManagerApp implements IDesktopApp {
             inventoryGrid.setColumns(cols).setVisibleRows(rows).setTotalRows((items().size() + cols - 1) / cols)
                     .setCellCount(items().size()).place(dx + PAD, dy + ROW_H);
             emptyInventoryLabel.setBounds(dx + PAD, dy + ROW_H, dw - PAD * 2, 8);
+        } else if (diagnosticsTab) {
+            // Down to the foot, unless a job's button stands there.
+            final int foot = running ? bottom : top + bodyH - PAD;
+            diagnosticsView.setBounds(dx + PAD, dy, dw - PAD * 2, Math.max(0, foot - dy));
         }
 
         // The footer: one wide button while a job runs or on the inventory, else the three bulk actions.
@@ -1041,9 +1065,35 @@ public final class ClusterManagerApp implements IDesktopApp {
     }
 
     @Override
+    public boolean takesTyping() {
+        final Popup popup = openPopup();
+        return popup != null && IDesktopApp.typingIn(popup);
+    }
+
+    @Override
     public boolean charTyped(final char c) {
         final Popup popup = openPopup();
         return popup != null && popup.charTyped(c);
+    }
+
+    /** The middle of the window's tab {@code index} (Supercomputers, Datacenters, AI), for a test. */
+    public int[] tabPoint(final int index) {
+        return tabs.tabCenter(index);
+    }
+
+    /** The middle of the list's row {@code index}, a cluster or a section, for a test. */
+    public int[] clusterPoint(final int index) {
+        return clusterList.rowCenter(index);
+    }
+
+    /** The middle of the chosen cluster's tab {@code index}, a section's Diagnostics the third, for a test. */
+    public int[] subTabPoint(final int index) {
+        return (tab == 0 ? scSubTabs : dcSubTabs).tabCenter(index);
+    }
+
+    /** How many clusters or sections the open tab lists, for a test. */
+    public int listed() {
+        return clustersOfTab().size();
     }
 
     // helpers

@@ -14,6 +14,9 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerRouterBlockEntity;
 import dev.jstech.computers.crafting.NetworkCraftOperation;
 import dev.jstech.computers.datacenter.LoadBalanceMode;
+import dev.jstech.computers.datacenter.SectionAlert;
+import dev.jstech.computers.datacenter.SectionDiagnostics;
+import dev.jstech.computers.datacenter.SectionReading;
 import dev.jstech.computers.item.ServerItem;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.ClusterManagerStatePayload;
@@ -27,7 +30,7 @@ import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.core.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -60,13 +63,15 @@ public final class ClusterManagerStateBuilder {
     // The line under a cluster's name, in the list and in its detail.
     private static final TextKey SUPERCOMPUTER_LINE =
             TextKey.of("jsc.cluster.state.supercomputer_line", "%s nodes · %s/%s");
-    private static final TextKey SECTION_LINE = TextKey.of("jsc.cluster.state.section_line", "%s racks · %s srv");
+    private static final TextKey SECTION_LINE = TextKey.of("jsc.cluster.state.section_line", "%s · %s srv");
     private static final TextKey SUPERCOMPUTER_DETAIL = TextKey.of("jsc.cluster.state.supercomputer_detail",
             "HBW Interface at %s, %s, %s · %s · %s/%s crafts");
     private static final TextKey SECTION_DETAIL =
-            TextKey.of("jsc.cluster.state.section_detail", "%s · %s servers @ %s, %s, %s");
+            TextKey.of("jsc.cluster.state.section_detail", "%s · %s @ %s, %s, %s");
     private static final TextKey ONE_RACK = TextKey.of("jsc.cluster.state.one_rack", "%s rack");
     private static final TextKey RACKS = TextKey.of("jsc.cluster.state.racks", "%s racks");
+    private static final TextKey ONE_SERVER = TextKey.of("jsc.cluster.state.one_server", "%s server");
+    private static final TextKey SERVERS = TextKey.of("jsc.cluster.state.servers", "%s servers");
     /* A craft in the queue: what it makes and how many. */
     private static final TextKey CRAFT = TextKey.of("jsc.cluster.state.craft", "%s x%s");
     private static final TextKey MAINFRAME = TextKey.of("jsc.cluster.state.mainframe", "Mainframe");
@@ -127,7 +132,7 @@ public final class ClusterManagerStateBuilder {
             final int mode = balanceModeId(level, ref.routerPos(), ref.face());
             clusters.add(new ClusterManagerStatePayload.WireCluster(ClusterManagerStatePayload.KIND_DATACENTER, i,
                     ref.label(), ref.section().serverCount() > 0, ref.section().serverCount(), used, total, mode,
-                    SECTION_LINE.with(ref.section().rackCount(), ref.section().serverCount()),
+                    SECTION_LINE.with(racks(ref.section().rackCount()), ref.section().serverCount()),
                     cmc.reaches(RackChassis.RackType.SERVER)));
         }
         // The selected cluster in detail.
@@ -177,7 +182,7 @@ public final class ClusterManagerStateBuilder {
                 nodes.add(new ClusterManagerStatePayload.WireNode(node.rack().asLong(), rIdx, node.row(),
                         ClusterManagementComputerBlockEntity.nodeName(rack, node.row()),
                         osLabel(host), programsLabel(host),
-                        phi == null ? -1 : HbwInterfaceBlockEntity.modelIndex(phi.spec()),
+                        phi == null ? -1 : HbwInterfaceBlockEntity.modelIndex(phi),
                         rack.bayPowerOn(node.row()), slotIndex, code, 0L, 0L,
                         nodeState(cmc, rack, node.row(), server, host, slotIndex, code)));
             }
@@ -214,7 +219,8 @@ public final class ClusterManagerStateBuilder {
                         hub.craftSlotsInUse(), hub.parallelCrafts()),
                 hub.clusterOnline(), 0, nodes,
                 queue.size() > ClusterManagerStatePayload.MAX_QUEUE
-                        ? queue.subList(0, ClusterManagerStatePayload.MAX_QUEUE) : queue);
+                        ? queue.subList(0, ClusterManagerStatePayload.MAX_QUEUE) : queue,
+                ClusterManagerStatePayload.WireDiagnostics.NONE);
     }
 
     /* Fills {@code items} with the section's inventory and {@code dests} with where a move-out can go. */
@@ -230,7 +236,7 @@ public final class ClusterManagerStateBuilder {
          */
         for (final long rackLong : ref.section().rackPositions()) {
             final BlockPos rackPos = BlockPos.of(rackLong);
-            if (!(level.getBlockEntity(rackPos) instanceof ServerRackBlockEntity rack)) {
+            if (!(Loaded.blockEntity(level, rackPos) instanceof ServerRackBlockEntity rack)) {
                 continue;
             }
             final int rIdx = rackIndex.computeIfAbsent(rackPos, r -> rackIndex.size() + 1);
@@ -250,9 +256,10 @@ public final class ClusterManagerStateBuilder {
         final BlockPos rp = ref.routerPos();
         final ClusterManagerStatePayload.Detail detail = new ClusterManagerStatePayload.Detail(
                 ClusterManagerStatePayload.KIND_DATACENTER, selIndex, ref.label(),
-                SECTION_DETAIL.with(racks(ref.section().rackCount()), ref.section().serverCount(),
+                SECTION_DETAIL.with(racks(ref.section().rackCount()), servers(ref.section().serverCount()),
                         rp.getX(), rp.getY(), rp.getZ()),
-                ref.section().serverCount() > 0, balanceModeId(level, ref.routerPos(), ref.face()), nodes, List.of());
+                ref.section().serverCount() > 0, balanceModeId(level, ref.routerPos(), ref.face()), nodes, List.of(),
+                diagnostics(level, ref.routerPos(), ref.face()));
         final Map<StorageKey, Long> totals = NetworkStorage
                 .ofServers(level, ref.section().servers()).query();
         totals.entrySet().stream().limit(ClusterManagerStatePayload.MAX_ITEMS)
@@ -268,21 +275,24 @@ public final class ClusterManagerStateBuilder {
     private static void destinations(final ServerLevel level, final NetworkUuid net,
                                      final List<ClusterManagerStatePayload.WireDest> dests) {
         final NetworkSystem system = NetworkSystem.get(level);
+        // The Mainframe keeps its place at the end of the list however many computers come before it.
+        final ClusterManagerStatePayload.WireDest mainframe = system.mainframePositionOf(net)
+                .filter(mfPos -> Loaded.blockEntity(level, BlockPos.of(mfPos)) instanceof IComputerTerminalHost host
+                        && host.localStorageCapacity() > 0L)
+                .map(mfPos -> new ClusterManagerStatePayload.WireDest(mfPos, MAINFRAME.text())).orElse(null);
+        final int most = ClusterManagerStatePayload.MAX_DESTS - (mainframe == null ? 0 : 1);
         for (final var pc : system.personalComputersOf(net)) {
             final BlockEntity be = Loaded.blockEntity(level, BlockPos.of(pc.pos()));
-            if (be instanceof IComputerTerminalHost pcHost
-                    && pcHost.localStorageCapacity() > 0L && dests.size() < ClusterManagerStatePayload.MAX_DESTS) {
+            if (be instanceof IComputerTerminalHost pcHost && pcHost.localStorageCapacity() > 0L
+                    && dests.size() < most) {
                 final String name = be instanceof IOsHost os && !os.customName().isEmpty()
                         ? os.customName() : "PC-" + pc.nodeUuid().asString().substring(0, 4);
                 dests.add(new ClusterManagerStatePayload.WireDest(pc.pos(), Text.literal(name)));
             }
         }
-        system.mainframePositionOf(net).ifPresent(mfPos -> {
-            if (Loaded.blockEntity(level, BlockPos.of(mfPos)) instanceof IComputerTerminalHost host
-                    && host.localStorageCapacity() > 0L) {
-                dests.add(new ClusterManagerStatePayload.WireDest(mfPos, MAINFRAME.text()));
-            }
-        });
+        if (mainframe != null) {
+            dests.add(mainframe);
+        }
     }
 
     /* The job in flight, or the idle one carrying the last summary. */
@@ -319,6 +329,34 @@ public final class ClusterManagerStateBuilder {
         return new ClusterManagerStatePayload.WireJob(true, running.kind().id(), running.medium().label(),
                 clusterKind, clusterIndex, running.done(), running.skipped(), running.queued(), running.total(),
                 running.elapsedTicks(), running.cancelled(), lanes, cmc.lastJobSummary());
+    }
+
+    /*
+     * What the section's router has watched of it: the last minute, the last hour, the alerts standing and for how
+     * long, and how long ago its latency last went over twice its base; nothing before the router has read it.
+     */
+    private static ClusterManagerStatePayload.WireDiagnostics diagnostics(final ServerLevel level,
+                                                                         final BlockPos routerPos,
+                                                                         final Direction face) {
+        if (!(Loaded.blockEntity(level, routerPos) instanceof ServerRouterBlockEntity router)) {
+            return ClusterManagerStatePayload.WireDiagnostics.NONE;
+        }
+        final SectionDiagnostics diag = router.diagnostics(face);
+        final SectionReading reading = router.reading(face);
+        if (diag == null || reading == null) {
+            return ClusterManagerStatePayload.WireDiagnostics.NONE;
+        }
+        final long now = level.getGameTime();
+        final List<ClusterManagerStatePayload.WireAlert> alerts = new ArrayList<>();
+        for (final SectionAlert alert : reading.alerts()) {
+            final long since = diag.since(alert.key());
+            alerts.add(new ClusterManagerStatePayload.WireAlert(alert.level().id(), alert.what(),
+                    since == SectionDiagnostics.NONE ? 0L : now - since));
+        }
+        final long ended = diag.lastOverEnded();
+        return new ClusterManagerStatePayload.WireDiagnostics(diag.latencyTenths(), reading.baseTenths(),
+                diag.throughput(), reading.maxThroughput(), diag.hourLatency(), diag.hourThroughput(), alerts,
+                ended == SectionDiagnostics.NONE ? -1L : now - ended, diag.lastOverTicks());
     }
 
     /* How the section's router spreads what is stored, as the id the wire carries. */
@@ -370,6 +408,11 @@ public final class ClusterManagerStateBuilder {
     /* A count of racks, said as one or as many. */
     private static Text racks(final int count) {
         return (count == 1 ? ONE_RACK : RACKS).with(count);
+    }
+
+    /* A count of servers, said as one or as many. */
+    private static Text servers(final int count) {
+        return (count == 1 ? ONE_SERVER : SERVERS).with(count);
     }
 
     private static String programsLabel(final IOsHost host) {

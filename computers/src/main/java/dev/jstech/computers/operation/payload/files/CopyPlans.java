@@ -8,7 +8,7 @@
 package dev.jstech.computers.operation.payload.files;
 
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.machine.FileCopyJobs;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.operation.payload.CopyProgressPayload;
@@ -22,10 +22,11 @@ import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.core.network.DataLink;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
-import dev.jstech.core.tier.HardwareEra;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
@@ -56,9 +57,12 @@ final class CopyPlans {
         final Text to = folderName(level, computer, destDir, pathPart(destDir));
         final long size = sizeOf(level, computer, src);
         double rate = CopyTiming.slowest(rateOf(level, computer, src), rateOf(level, computer, destDir));
-        if (src.startsWith(NET_ROOT) || destDir.startsWith(NET_ROOT)) {
-            final double cable = cableRate(level, computer, src.startsWith(NET_ROOT) ? src : destDir);
-            rate = CopyTiming.slowest(rate, cable);
+        // Each end on another machine has its own cable on the way, and the slower of them sets the pace.
+        if (src.startsWith(NET_ROOT)) {
+            rate = CopyTiming.slowest(rate, cableRate(level, computer, src));
+        }
+        if (destDir.startsWith(NET_ROOT)) {
+            rate = CopyTiming.slowest(rate, cableRate(level, computer, destDir));
         }
         return new FileCopyJobs.Copy(kind, name, from, to, size, rate);
     }
@@ -113,7 +117,7 @@ final class CopyPlans {
                 return 0L;
             }
             final ICliComputer.FsResult read = shell.readFile(netDos(src));
-            final HardwareEra era = DiskFilesystem.eraOf(computer.systemDisk());
+            final Era era = DiskFilesystem.eraOf(computer.systemDisk());
             // A file read over the network comes back as its words, whose length is what it weighs.
             return read.ok() && read.message() instanceof Text.Literal words
                     ? FsPaths.sizeMbEq(words.value().length(), era) : 0L;
@@ -132,8 +136,8 @@ final class CopyPlans {
     }
 
     private static double volumeRate(final ItemStack volume) {
-        if (volume.getItem() instanceof DiskItem disk) {
-            return CopyTiming.diskRate(disk.spec().tier().speedMultiplier());
+        if (HardwareRegistry.disk(volume) instanceof DiskSpec disk) {
+            return CopyTiming.diskRate(disk.tier().speedMultiplier());
         }
         return volume.isEmpty() ? CopyTiming.diskRate(1) : CopyTiming.mediaRate(InstallerProjection.formatOf(volume));
     }
@@ -156,7 +160,10 @@ final class CopyPlans {
             return Double.MAX_VALUE;
         }
         final Optional<DataLink> slowest = here.slowestCableTo(level, there);
-        return slowest.map(link -> CopyTiming.cableRate(link.throughput())).orElse(Double.MAX_VALUE);
+        // An end on Wi-Fi goes no faster than its Wi-Fi, whatever the cables between the two carry.
+        final long wireless = Math.min(here.ownLinkItemsPerTick(level), there.ownLinkItemsPerTick(level));
+        return slowest.map(link -> CopyTiming.cableRate(Math.min(link.throughput(), wireless)))
+                .orElse(Double.MAX_VALUE);
     }
 
     /* The part of an explorer path that is a path on its volume, past "media:<drive>" or "net:". */

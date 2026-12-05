@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:packaging_line",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:finished_wafer_gallium_arsenide"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 16,
+      "id": "jsc:laser_diode_gallium_arsenide"
+    }
+  ]
+}

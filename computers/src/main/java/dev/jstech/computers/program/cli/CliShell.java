@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The command interpreter: it owns a set of {@link ICliCommand}s, looks one up by name or alias, and runs it against an {@link ICliComputer}, collecting the styled output. Pure logic with no Minecraft types, so the whole parse-and-dispatch path is unit-tested with a fake computer.
@@ -30,14 +31,22 @@ import java.util.Map;
 @TextHolder
 public final class CliShell {
 
-    private final Map<String, ICliCommand> byName = new LinkedHashMap<>();
-    private final Map<String, ICliCommand> lookup = new LinkedHashMap<>();
+    private final List<ICliCommand> all = new ArrayList<>();
+    /* Every command a word names, in registration order: one per system that has a command of that name. */
+    private final Map<String, List<ICliCommand>> lookup = new LinkedHashMap<>();
     private final int width;
 
     private static final TextKey TRY_HELP = TextKey.of("jsc.cli.shell.try_help", "type 'help' to list commands");
     /* FreeBSD's sh has no help to point to, so its not-found line points to the two ways it does have. */
     private static final TextKey NOT_FOUND_TRY_APROPOS = TextKey.of("jsc.cli.shell.not_found_try_apropos",
             "%s: not found. Try: apropos <word>, or man intro");
+    private static final TextKey KSH_NOT_FOUND = TextKey.of("jsc.cli.shell.ksh_not_found", "ksh: %s: not found");
+    /* Frames says it in the words of its own command interpreter, which never pointed at a help. */
+    private static final TextKey BAD_COMMAND = TextKey.of("jsc.cli.shell.bad_command", "Bad command or file name");
+    private static final TextKey NOT_RECOGNIZED = TextKey.of("jsc.cli.shell.not_recognized",
+            "'%s' is not recognized as an internal or external command,");
+    private static final TextKey OPERABLE_PROGRAM = TextKey.of("jsc.cli.shell.operable_program",
+            "operable program or batch file.");
     private static final TextKey NO_JOB_MEMORY =
             TextKey.of("jsc.cli.shell.no_job_memory", "the machine has no memory left for another job");
     private static final TextKey SYNTAX_ERROR = TextKey.of("jsc.cli.shell.syntax_error",
@@ -52,22 +61,46 @@ public final class CliShell {
     public CliShell(final List<ICliCommand> commands, final int width) {
         this.width = width;
         for (final ICliCommand command : commands) {
-            final String name = command.name().toLowerCase(Locale.ROOT);
-            byName.put(name, command);
-            lookup.put(name, command);
+            all.add(command);
+            named(command.name()).add(command);
             for (final String alias : command.aliases()) {
-                lookup.put(alias.toLowerCase(Locale.ROOT), command);
+                named(alias).add(command);
             }
         }
     }
 
-    /** The commands this shell knows, in registration order, for {@code help} and tab completion. */
+    /**
+     * The commands this shell knows, in registration order, for {@code help} and tab completion. A name can come
+     * more than once, each of its commands on other systems, so whoever lists them keeps the ones the machine has.
+     */
     public List<ICliCommand> commands() {
-        return List.copyOf(byName.values());
+        return List.copyOf(all);
     }
 
+    /** The command a word names on some system, the last one registered under it, or null when none is. */
+    @Nullable
     public ICliCommand find(final String name) {
-        return name == null ? null : lookup.get(name.toLowerCase(Locale.ROOT));
+        final List<ICliCommand> found = name == null ? null : lookup.get(name.toLowerCase(Locale.ROOT));
+        return found == null ? null : found.getLast();
+    }
+
+    /**
+     * The command a word names on this computer. fdisk is Linux's on a distribution, OpenBSD's on OpenBSD and
+     * UNIX's on UNIX, each its own command; when this system has none of them, the last one registered is given,
+     * so the caller still tells a command this machine lacks from a word that is no command at all.
+     */
+    @Nullable
+    public ICliCommand find(final String name, final ICliComputer computer) {
+        final List<ICliCommand> found = name == null ? null : lookup.get(name.toLowerCase(Locale.ROOT));
+        if (found == null) {
+            return null;
+        }
+        for (int i = found.size() - 1; i >= 0; i--) {
+            if (found.get(i).available(computer)) {
+                return found.get(i);
+            }
+        }
+        return found.getLast();
     }
 
     /**
@@ -139,7 +172,7 @@ public final class CliShell {
             }
             return new Response(out.lines(), false);
         }
-        final ICliCommand command = find(word);
+        final ICliCommand command = find(word, computer);
         final List<String> args = new ArrayList<>(tokens.subList(1, tokens.size()));
         final boolean unresolved = command == null || !command.available(computer);
         /*
@@ -168,8 +201,18 @@ public final class CliShell {
         if (unresolved) {
             if (computer.platform() == Platform.FREEBSD) {
                 out.error(NOT_FOUND_TRY_APROPOS.with(word));
+            } else if (computer.platform() == Platform.OPENBSD) {
+                // OpenBSD's ksh names itself before the word it did not find, and has no help to point at.
+                out.error(KSH_NOT_FOUND.with(word));
             } else if (command == null && ByNameProgram.ownsItsWording(computer)) {
                 out.line(CliTexts.PROGRAM_NOT_FOUND.with(word));
+            } else if (computer.platform() == Platform.FRAMES && computer.osEdition() <= 1) {
+                // Frames 95's COMMAND.COM never named what it did not find.
+                out.error(BAD_COMMAND);
+            } else if (computer.platform() == Platform.FRAMES) {
+                // cmd's own two lines, from Frames XP on.
+                out.error(NOT_RECOGNIZED.with(word));
+                out.error(OPERABLE_PROGRAM);
             } else {
                 out.error(CliTexts.NOT_FOUND.with(word));
                 out.dim(TRY_HELP);
@@ -194,6 +237,18 @@ public final class CliShell {
         }
         final String typedLine = line.strip();
         final boolean asTyped = typedLine.regionMatches(true, 0, word, 0, word.length());
+        /*
+         * A word that runs the rest of the line as a command of its own (OpenBSD's doas) hands that line on whole,
+         * so what it runs prints, holds the terminal or opens an editor exactly as it would typed alone.
+         */
+        final String handedOn = command instanceof IRunsTheRest runner && asTyped
+                ? runner.lineToRun(typedLine.substring(word.length()).strip()) : null;
+        if (handedOn != null) {
+            final Response ran = run(handedOn, computer);
+            final List<CliLine> lines = new ArrayList<>(out.lines());
+            lines.addAll(ran.lines());
+            return new Response(lines, ran.clearScreen(), ran.handOver(), ran.started());
+        }
         final CliContext context = new CliContext(args, computer, out, this, List.of(),
                 asTyped ? typedLine.substring(word.length()).strip() : String.join(" ", args));
         try {
@@ -245,7 +300,7 @@ public final class CliShell {
             return new Response(out.lines(), false);
         }
         final ICliComputer.MemoryUse memory = computer.memory();
-        if (memory.totalMb() > 0 && memory.usedMb() + MachineJobs.JOB_MB > memory.totalMb()) {
+        if (!MachineJobs.roomForOneMore(memory.totalMb(), memory.usedMb(), computer.jobs().size())) {
             out.error(NO_JOB_MEMORY);
             return new Response(out.lines(), false);
         }
@@ -256,6 +311,10 @@ public final class CliShell {
             out.ok("[" + job.id() + "] " + job.line());
         }
         return new Response(out.lines(), false);
+    }
+
+    private List<ICliCommand> named(final String word) {
+        return lookup.computeIfAbsent(word.toLowerCase(Locale.ROOT), key -> new ArrayList<>());
     }
 
     /**
@@ -274,6 +333,17 @@ public final class CliShell {
      * <p>The file comes out of the arguments the shell just handed over, so nothing here has to remember
      * anything between one line and the next.
      */
+    /** A command that runs the rest of its line as another command, the way OpenBSD's doas does. */
+    public interface IRunsTheRest {
+
+        /**
+         * The line to run, from what was typed after the command's own word, or null when what was typed is the
+         * command's own work instead (its own switches, or nothing at all).
+         */
+        @Nullable
+        String lineToRun(String typedAfter);
+    }
+
     public interface IHandOver {
 
         /**

@@ -8,13 +8,14 @@
 package dev.jstech.computers.menu;
 
 import dev.jstech.computers.registry.ComputingMenus;
-import dev.jstech.computers.blockentity.MonitorBlockEntity;
+import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.core.id.IStableId;
 import dev.jstech.core.id.StableIds;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.menu.CoreMenu;
 import dev.jstech.core.menu.MenuValidity;
-import dev.jstech.core.tier.HardwareEra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
@@ -45,16 +46,16 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
     private final BlockPos monitorPos;
     private final BlockPos hostPos;
     @Nullable
-    private final HardwareEra era;
+    private final Era era;
     private final Phase phase;
 
     /** How far from the glass a session survives, the vanilla reach a container is closed past. */
     private static final double REACH = 8.0;
 
     public MonitorSessionMenu(final int containerId, final Inventory playerInventory, final BlockPos monitorPos,
-                              final BlockPos hostPos, @Nullable final HardwareEra era, final Phase phase) {
+                              final BlockPos hostPos, @Nullable final Era era, final Phase phase) {
         super(ComputingMenus.MONITOR_SESSION_MENU.get(), containerId, playerInventory,
-                validity(playerInventory.player.level(), monitorPos, hostPos));
+                validity(playerInventory.player.level(), monitorPos, hostPos, phase));
         this.monitorPos = monitorPos;
         this.hostPos = hostPos;
         this.era = era;
@@ -65,18 +66,18 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
                                                  final RegistryFriendlyByteBuf buf) {
         final BlockPos monitor = buf.readBlockPos();
         final BlockPos host = buf.readBlockPos();
-        final HardwareEra era = HardwareEra.find(buf.readVarInt());
+        final Era era = EraCodecs.orNone(buf.readVarInt());
         final Phase phase = Phase.byId(buf.readVarInt());
         return new MonitorSessionMenu(containerId, playerInventory, monitor, host, era, phase);
     }
 
     /** Writes what the client rebuilds this from: the two positions, the machine's era, and which session. */
     public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final BlockPos monitorPos,
-                                       final BlockPos hostPos, @Nullable final HardwareEra era,
+                                       final BlockPos hostPos, @Nullable final Era era,
                                        final Phase phase) {
         buf.writeBlockPos(monitorPos);
         buf.writeBlockPos(hostPos);
-        buf.writeVarInt(era == null ? -1 : era.id());
+        buf.writeVarInt(EraCodecs.placeOf(era));
         buf.writeVarInt(phase.id());
     }
 
@@ -91,7 +92,7 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
 
     /** The machine's generation, which is the monitor its screen wears and the skin its setup is drawn in. */
     @Nullable
-    public HardwareEra hardwareEra() {
+    public Era hardwareEra() {
         return this.era;
     }
 
@@ -124,10 +125,15 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
      * a machine opened at itself has no monitor to stand at, so the machine is the place. Nothing here asks
      * what the machine is doing: a self-test that ends, a system that comes up and an installer that finishes
      * all hand over to the next screen themselves, and closing this on them would take the monitor dark in
-     * between.
+     * between. Only whether it still has power: a session of a machine that went dark (its supply ran dry, its
+     * switch was pressed) ends with it, rather than standing frozen on the glass. A crash page stands past its
+     * power, as it goes dark by itself, and a rack's switch shows a rack whatever its machines do.
      */
-    private static Predicate<Player> validity(final Level level, final BlockPos monitorPos, final BlockPos hostPos) {
-        final Predicate<Player> hostIsMachine = player -> level.getBlockEntity(hostPos) instanceof IOsHost;
+    private static Predicate<Player> validity(final Level level, final BlockPos monitorPos, final BlockPos hostPos,
+                                              final Phase phase) {
+        final boolean standsDark = phase == Phase.SYSTEM_CRASH || phase == Phase.KVM;
+        final Predicate<Player> hostIsMachine = player -> level.getBlockEntity(hostPos) instanceof IOsHost machine
+                && (standsDark || machine.isRunning());
         final BlockPos standingAt = monitorPos.equals(hostPos) ? hostPos : monitorPos;
         /*
          * A monitor switched to another machine of the same rack is no longer showing this one, and what is
@@ -135,7 +141,7 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
          * shows nothing at all.
          */
         final Predicate<Player> monitorStillShows = player -> monitorPos.equals(hostPos)
-                || level.getBlockEntity(monitorPos) instanceof MonitorBlockEntity monitor && monitor.shows(hostPos);
+                || level.getBlockEntity(monitorPos) instanceof IScreen monitor && monitor.shows(hostPos);
         return hostIsMachine.and(MenuValidity.near(level, standingAt, REACH)).and(monitorStillShows);
     }
 
@@ -169,7 +175,13 @@ public class MonitorSessionMenu extends CoreMenu implements IMonitorMenu {
         KVM(6),
 
         /** The page a system crashed onto, standing until the machine starts over or the monitor goes dark. */
-        SYSTEM_CRASH(7);
+        SYSTEM_CRASH(7),
+
+        /**
+         * The text screen of an operating system a player wrote with a shell of its own and no desktop
+         * (computers/docs/design/player-systems.md), which the system writes on and hears the keys of.
+         */
+        PLAYER_SCREEN(8);
 
         private static final StableIds<Phase> IDS = StableIds.of(Phase.class);
 

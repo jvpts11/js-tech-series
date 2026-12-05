@@ -45,7 +45,7 @@ final class DesktopPopup extends Popup {
     private static final int MAX_TEXT_WIDTH = WIDTH - PADDING * 2 - ICON - 6;
     /** The error dialog's colours, {@code jsc:desktop/error_dialog}: its dim, and its icon's disc and cross. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "desktop/error_dialog",
-            new Colours(0x80000000, 0xFFD0021B, 0xFFFFFFFF));
+            new Colours(0x80000000, 0xFFD0021B, 0xFFFFFFFF, 0xFF1E6FD9));
 
     private final List<Label> lines = new ArrayList<>();
     private final Button ok;
@@ -94,7 +94,7 @@ final class DesktopPopup extends Popup {
     }
 
     /** An 18x18 red error disc with a white X, square-pixel style. */
-    private static void drawErrorIcon(final GuiGraphics g, final int ox, final int oy) {
+    static void drawErrorIcon(final GuiGraphics g, final int ox, final int oy) {
         // A filled circle approximated by rows, so it reads as a disc at this small size.
         final int[] half = {4, 6, 7, 8, 9, 9, 9, 9, 8, 7, 6, 4};
         final int cx = ox + ICON / 2;
@@ -108,6 +108,20 @@ final class DesktopPopup extends Popup {
             g.fill(cx - 3 + i, oy + 5 + i, cx - 2 + i, oy + 6 + i, c.cross());
             g.fill(cx + 3 - i, oy + 5 + i, cx + 4 - i, oy + 6 + i, c.cross());
         }
+    }
+
+    /** An 18x18 blue information disc with a white i, what a box that tells of something done shows. */
+    static void drawInfoIcon(final GuiGraphics g, final int ox, final int oy) {
+        final int[] half = {4, 6, 7, 8, 9, 9, 9, 9, 8, 7, 6, 4};
+        final int cx = ox + ICON / 2;
+        final Colours c = PALETTE.get();
+        for (int i = 0; i < half.length; i++) {
+            final int ry = oy + 3 + i;
+            g.fill(cx - half[i], ry, cx + half[i], ry + 1, c.info());
+        }
+        // The i: its dot, then its stem.
+        g.fill(cx - 1, oy + 5, cx + 1, oy + 7, c.cross());
+        g.fill(cx - 1, oy + 8, cx + 1, oy + 13, c.cross());
     }
 
     /** Greedily wraps {@code message} to {@link #MAX_TEXT_WIDTH} pixels, splitting on spaces. */
@@ -134,6 +148,6 @@ final class DesktopPopup extends Popup {
     }
 
     /** The error dialog's dim, and its icon's disc and cross. */
-    private record Colours(int dim, int disc, int cross) {
+    private record Colours(int dim, int disc, int cross, int info) {
     }
 }

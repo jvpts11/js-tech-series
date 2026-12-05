@@ -1,0 +1,28 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:chemical_reactor",
+  "fluid_inputs": [
+    {
+      "amount": 1000,
+      "fluid": "minecraft:water"
+    }
+  ],
+  "fluid_outputs": [
+    {
+      "amount": 500,
+      "id": "jscore:methanol"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jscore:coke_lump"
+    }
+  ]
+}

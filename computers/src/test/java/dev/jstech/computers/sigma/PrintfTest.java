@@ -33,9 +33,16 @@ class PrintfTest {
     private static final String PRELUDE = "using Standard.*; namespace Tests; ";
 
     private static SigmaCompiler.Result built(final String body, final LanguageLevel level) {
-        final String source = PRELUDE + "class Says : Script { public override void OnTick() { " + body + " } }";
-        return SigmaCompiler.compile(List.of(new SourceFile(level.full() ? "Says.sgs" : "Says.sg", source)),
-                level.full() ? AsmProgram.DEFAULT_ISA : "jsc:ia_16", level);
+        return built(body, level, SigmaVersions.NEWEST);
+    }
+
+    /* A tick's body: in Σ# a script's OnTick, in the new Σ, written in functions, its on_tick. */
+    private static SigmaCompiler.Result built(final String body, final LanguageLevel level, final int version) {
+        final String source = level.full()
+                ? PRELUDE + "class Says : Script { public override void OnTick() { " + body + " } }"
+                : "use standard;\nvoid on_tick(void) { " + body + " }\n";
+        return SigmaCompiler.compile(List.of(new SourceFile(level.full() ? "Says.sgs" : "says.sg", source)),
+                level.full() ? AsmProgram.DEFAULT_ISA : "jsc:ia_16", level, version);
     }
 
     /** What the program printed, a line to an entry, in the smaller language. */
@@ -81,16 +88,19 @@ class PrintfTest {
         assertEquals(1, printed("int n = 4; printf(\"%f\\n\", n);").size());
     }
 
-    /** Both languages have it, and it is one program whichever of them read it. */
+    /** Both languages have it, and it comes down to the same calls whichever of them read it. */
     @Test
-    void printf_isTheSameListingInBothLanguages() {
-        final List<SourceFile> source = List.of(new SourceFile("Says.sg", PRELUDE
-                + "class Says : Script { public override void OnTick() { int n = 3; printf(\"%d items\\n\", n); } }"));
-        final SigmaCompiler.Result small = SigmaCompiler.compile(source, "jsc:ia_16", LanguageLevel.SIGMA);
-        final SigmaCompiler.Result big = SigmaCompiler.compile(source, "jsc:ia_16", LanguageLevel.SIGMA_SHARP);
+    void printf_isTheSameCallsInBothLanguages() {
+        final String body = "int n = 3; printf(\"%d items\\n\", n);";
+        final SigmaCompiler.Result small = built(body, LanguageLevel.SIGMA);
+        final SigmaCompiler.Result big = built(body, LanguageLevel.SIGMA_SHARP);
         assertTrue(small.ok(), () -> String.join("\n", small.lines()));
         assertTrue(big.ok(), () -> String.join("\n", big.lines()));
-        assertEquals(small.assembly(), big.assembly());
+        assertEquals(callsOf(big.assembly()), callsOf(small.assembly()));
+    }
+
+    private static List<String> callsOf(final String listing) {
+        return listing.lines().map(String::strip).filter(line -> line.startsWith("call ")).toList();
     }
 
     /** Nothing of it is left to run: what is written down is the console's own call over the pieces joined. */
@@ -103,7 +113,7 @@ class PrintfTest {
 
     @Test
     void printf_aFormatThatIsNotWrittenOutIsRefused() {
-        assertTrue(refusal("string f = \"%d\"; printf(f, 1);").contains("S3053"));
+        assertTrue(refusal("char f[4] = \"%d\"; printf(f, 1);").contains("S3053"));
         assertTrue(refusal("printf();").contains("S3053"));
     }
 
@@ -134,14 +144,12 @@ class PrintfTest {
     /** What the first version did not read is refused there, for the version it needs. */
     @Test
     void printf_aWidthAtTheFirstVersionNeedsTheSecond() {
-        final SigmaCompiler.Result first = SigmaCompiler.compile(List.of(new SourceFile("Says.sg", PRELUDE
-                        + "class Says : Script { public override void OnTick() { printf(\"%5d %x\\n\", 1, 2); } }")),
-                "jsc:ia_16", LanguageLevel.SIGMA, SigmaVersions.FIRST);
+        final SigmaCompiler.Result first = built("printf(\"%5d %x\\n\", 1, 2);", LanguageLevel.SIGMA,
+                SigmaVersions.FIRST);
         final String said = String.join("\n", first.lines());
         assertTrue(said.contains("'%5d' needs Σ 2; this project is Σ 1") && said.contains("'%x' needs Σ 2"), said);
-        final SigmaCompiler.Result plain = SigmaCompiler.compile(List.of(new SourceFile("Says.sg", PRELUDE
-                        + "class Says : Script { public override void OnTick() { printf(\"%ld %d\\n\", 1, 2); } }")),
-                "jsc:ia_16", LanguageLevel.SIGMA, SigmaVersions.FIRST);
+        final SigmaCompiler.Result plain = built("printf(\"%ld %d\\n\", 1, 2);", LanguageLevel.SIGMA,
+                SigmaVersions.FIRST);
         assertTrue(plain.ok(), () -> String.join("\n", plain.lines()));
     }
 
@@ -162,9 +170,8 @@ class PrintfTest {
     /** A program with a printf of its own calls its own, as with any other name. */
     @Test
     void printf_ofTheProgramsOwnIsTheOneCalled() {
-        final SigmaCompiler.Result own = SigmaCompiler.compile(List.of(new SourceFile("Says.sg", PRELUDE
-                + "class Says : Script { void printf(int n) { } public override void OnTick() { printf(4); } }")),
-                "jsc:ia_16", LanguageLevel.SIGMA);
+        final SigmaCompiler.Result own = SigmaCompiler.compile(List.of(new SourceFile("says.sg",
+                "void printf(int n) { }\nvoid on_tick(void) { printf(4); }\n")), "jsc:ia_16", LanguageLevel.SIGMA);
         assertTrue(own.ok(), () -> String.join("\n", own.lines()));
     }
 }

@@ -9,21 +9,23 @@ package dev.jstech.computers.client.os;
 
 import static dev.jstech.computers.client.os.VirtualStudioLoader.join;
 
+import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.ProjectTemplate;
 import dev.jstech.computers.os.edit.project.SolutionFile;
 import dev.jstech.computers.sigma.LanguageLevel;
-import dev.jstech.core.JsCore;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Popup;
+import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
-import dev.jstech.core.language.IProgrammingLanguage;
+import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -36,8 +38,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The New Project wizard of the Virtual Studio: a first page that picks a template, narrowed by what is typed and
@@ -58,6 +62,7 @@ final class VirtualStudioWizard {
             .setLayouter(this::layoutTemplates);
     private final TextField templateSearch = new TextField(32);
     private final ListView<ProjectTemplate.Offer> templateList;
+    private final ScrollBar templateBar;
     private final ListView<ProjectTemplate.Offer> recentList;
     private final Button templateKind;
     private final Button templateLanguage;
@@ -84,6 +89,7 @@ final class VirtualStudioWizard {
     /** A template row: its title, what it is, and its tags, one under the other. */
     private static final int TEMPLATE_ROW_H = 28;
     private static final int RECENT_ROW_H = 19;
+    private static final int SCROLL_W = 4;
 
     /** What the wizard opens on: the shape most programs are, in the language most of them are written in. */
     private static final ProjectTemplate.Offer FIRST_OFFER =
@@ -117,6 +123,10 @@ final class VirtualStudioWizard {
         this.templateList = this.templates.add(
                 new ListView<>(this::matchingTemplates, TEMPLATE_ROW_H, this::drawTemplate)
                 .setOnClick((index, button, mx, my) -> pickTemplate(index)));
+        // Every shape in both languages is more than the list shows at once, so it says where it is scrolled to.
+        this.templateBar = this.templates.add(new ScrollBar(
+                () -> Math.max(0, matchingTemplates().size() - this.templateList.visibleRows()),
+                this.templateList::scroll, this.templateList::setScroll));
         this.templateBack = this.templates.add(new Button(GameText.resolve(VirtualStudioTexts.BACK), () -> { }));
         this.templateBack.setEnabled(false);
         this.templateNext = this.templates.add(new Button(GameText.resolve(VirtualStudioTexts.NEXT), this::toConfigure)
@@ -197,7 +207,7 @@ final class VirtualStudioWizard {
     /** The languages the machine knows, which is what the language filter cycles through. */
     private List<String> languageNames() {
         final List<String> out = new ArrayList<>();
-        for (final IProgrammingLanguage language : JsCore.languages().all()) {
+        for (final IProgrammingLanguage language : JsComputersApi.languages().all()) {
             out.add(language.displayName());
         }
         return out;
@@ -233,8 +243,11 @@ final class VirtualStudioWizard {
     private static FileIcons.Kind iconOf(final ProjectTemplate template) {
         return switch (template) {
             case CONSOLE_APP -> FileIcons.Kind.PROGRAM;
-            case SCRIPT -> FileIcons.Kind.SOURCE;
+            case DESKTOP_APP -> FileIcons.Kind.EXE;
+            case SCRIPT, SERVICE -> FileIcons.Kind.SOURCE;
             case CLASS_LIBRARY -> FileIcons.Kind.BUNDLE;
+            case PACKAGE -> FileIcons.Kind.PKG;
+            case OPERATING_SYSTEM -> FileIcons.Kind.BIN;
             case EMPTY_PROJECT -> FileIcons.Kind.FOLDER;
         };
     }
@@ -288,7 +301,7 @@ final class VirtualStudioWizard {
         // The language at the far end of the title's row, since two rows of one shape differ in nothing else there.
         final String mark = template.language().mark();
         Draw.text(g, ctx.font(), mark, x + width - 4 - ctx.font().width(mark), y + 1, ctx.skin().dim());
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(GameText.resolve(template.description()), textW),
+        Draw.text(g, ctx.font(), wordClip(ctx.font(), GameText.resolve(template.description()), textW),
                 textX, y + 9, ctx.skin().dim());
         final String tags = GameText.resolve(TextLists.join("  ", template.shownTags()));
         Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(tags, textW), textX, y + 17,
@@ -320,6 +333,27 @@ final class VirtualStudioWizard {
         this.solutionName.setEnabled(!this.addingToSolution);
         this.configure.open();
         this.configure.focus(this.projectName);
+    }
+
+    /* As many whole words as fit in {@code width}, and an ellipsis after them when some are left out. */
+    private static String wordClip(final Font font, final String text, final int width) {
+        if (font.width(text) <= width) {
+            return text;
+        }
+        final String dots = "...";
+        int end = text.length();
+        while (end > 0) {
+            final int space = text.lastIndexOf(' ', end - 1);
+            if (space <= 0) {
+                break;
+            }
+            final String head = text.substring(0, space);
+            if (font.width(head + dots) <= width) {
+                return head + dots;
+            }
+            end = space;
+        }
+        return font.plainSubstrByWidth(text, Math.max(0, width - font.width(dots))) + dots;
     }
 
     /** The location the way the wizard shows it: a drive letter, backslashes, a trailing one. */
@@ -356,7 +390,9 @@ final class VirtualStudioWizard {
         final String sol = this.solutionName.edit().trim();
         final String where = this.addingToSolution ? this.loader.dir()
                 : join(typedLocation(this.locationField.edit()), this.sameFolder || sol.isEmpty() ? project : sol);
-        return VirtualStudioTexts.WILL_BE_CREATED.with(shownLocation(join(where, project)));
+        // With the solution and the project in one folder, that folder is where both go.
+        final boolean together = !this.addingToSolution && this.sameFolder;
+        return VirtualStudioTexts.WILL_BE_CREATED.with(shownLocation(together ? where : join(where, project)));
     }
 
     /** Create, from the wizard's second page: what was typed there. */
@@ -386,18 +422,64 @@ final class VirtualStudioWizard {
         final ProjectFile file = this.chosen.project(project);
         final SolutionFile base = this.addingToSolution ? this.loader.solution()
                 : new SolutionFile(sol, List.of(), "");
-        final SolutionFile solutionFile = base.withProject(SolutionFile.projectPath(file));
-        this.loader.saveFile(join(dir, SolutionFile.fileName(sol)), solutionFile.write());
-        this.loader.saveFile(join(join(dir, project), file.fileName()), file.write());
-        final String first = this.chosen.firstSource(project);
+        // "Same folder" puts the project beside its solution, as Visual Studio does; else in a folder of its name.
+        final boolean together = !this.addingToSolution && this.sameFolder;
+        final String projectDir = together ? dir : join(dir, project);
+        final String inSolution = together ? file.fileName() : SolutionFile.projectPath(file);
+        final String projectPath = join(projectDir, file.fileName());
+        final String solutionPath = join(dir, SolutionFile.fileName(sol));
+        // Nothing the player has is written over: a project, or a new solution, already there is refused.
+        whenAbsent(new ArrayDeque<>(this.addingToSolution ? List.of(projectPath) : List.of(solutionPath, projectPath)),
+                () -> write(template, project, dir, projectDir, file, base.withProject(inSolution), solutionPath,
+                        projectPath));
+    }
+
+    /* The solution file, the project file and the first source written, then the solution opened. */
+    private void write(final ProjectTemplate.Offer template, final String project, final String dir,
+                       final String projectDir, final ProjectFile file, final SolutionFile solution,
+                       final String solutionPath, final String projectPath) {
+        this.loader.saveFile(solutionPath, solution.write());
+        this.loader.saveFile(projectPath, file.write());
+        final String first = template.firstSource(project);
         if (!first.isEmpty()) {
-            this.loader.saveFile(join(join(dir, project), first), this.chosen.source(project));
+            this.loader.saveFile(join(projectDir, first), template.source(project));
+        }
+        // A system written in Σ starts with every one of its parts.
+        for (final Map.Entry<String, String> more : template.moreFiles(project).entrySet()) {
+            this.loader.saveFile(join(projectDir, more.getKey()), more.getValue());
         }
         /*
          * The files are on their way; asking for the solution now reads them once they have landed. The
          * first source waits for the solution to be in, since one file is waited for at a time.
          */
-        this.loader.openSolution(dir, first.isEmpty() ? List.of() : List.of(join(join(dir, project), first)), "");
+        this.loader.openSolution(dir, first.isEmpty() ? List.of() : List.of(join(projectDir, first)), "");
+    }
+
+    /* Runs {@code then} once the machine says none of {@code paths} is there; else says which is, and writes none. */
+    private void whenAbsent(final Deque<String> paths, final Runnable then) {
+        final String path = paths.pollFirst();
+        if (path == null) {
+            then.run();
+            return;
+        }
+        CodeFileReplies.expectContent(new CodeFileReplies.IReader() {
+            @Override
+            public void onContent(final String at, final String content, final boolean exists) {
+                if (exists) {
+                    VirtualStudioWizard.this.workspace.say(GameText.resolve(
+                            VirtualStudioTexts.ALREADY_THERE.with(shownLocation(at))));
+                } else {
+                    whenAbsent(paths, then);
+                }
+            }
+
+            @Override
+            public void onContentTooLarge(final String at) {
+                VirtualStudioWizard.this.workspace.say(GameText.resolve(
+                        VirtualStudioTexts.ALREADY_THERE.with(shownLocation(at))));
+            }
+        }, path);
+        PacketDistributor.sendToServer(new RequestFileContentPayload(this.host, path));
     }
 
     private void layoutTemplates(final Popup p) {
@@ -420,7 +502,8 @@ final class VirtualStudioWizard {
         this.templatePlatform.setBounds(rx + third + 4, y, third, 11);
         this.templateKind.setBounds(rx + 2 * (third + 4), y, rw - 2 * (third + 4), 11);
         y += 13;
-        this.templateList.setBounds(rx, y, rw, bottom - y);
+        this.templateList.setBounds(rx, y, rw - SCROLL_W - 1, bottom - y);
+        this.templateBar.setBounds(rx + rw - SCROLL_W, y, SCROLL_W, bottom - y);
         final int by = p.bottom() - 14;
         c.get(c.size() - 1).setBounds(x, by, 40, 11);
         this.templateBack.setBounds(p.right() - 82, by, 36, 11);

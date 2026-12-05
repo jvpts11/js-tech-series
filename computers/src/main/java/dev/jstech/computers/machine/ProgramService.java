@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.machine;
 
-import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
@@ -186,10 +185,23 @@ public final class ProgramService {
         return ICliComputer.OpResult.ok(launch.said());
     }
 
+    /**
+     * Starts the program at {@code path} under a debugger, which holds it from its first instruction until it lets it
+     * go: the sgdb at the prompt, or the debugger of a studio.
+     */
+    public DebugSession.Started debug(final String path, final List<String> arguments) {
+        return DebugSession.start(this, this.machine.programs(), path, arguments, this.level.getGameTime());
+    }
+
     /** Stops the program under that number, in the words the prompt answers with. */
     public ICliComputer.OpResult stop(final int id) {
+        return this.stop(id, true);
+    }
+
+    /** The same, with its farewell, or at once as kill -9 stops one. */
+    public ICliComputer.OpResult stop(final int id, final boolean farewell) {
         final MachinePrograms programs = this.machine.programs();
-        if (programs == null || !programs.stop(id)) {
+        if (programs == null || !programs.stop(id, farewell)) {
             return ICliComputer.OpResult.fail(CliTexts.SAID_BY.with(Text.literal("sigma"),
                     NOTHING_RUNNING_AS.with(id)));
         }
@@ -232,8 +244,9 @@ public final class ProgramService {
      * The machine a program's number is on: this one when no host is named, or the one of the network the name picks
      * out. Null when that one is not on the network any more, or cannot run programs at all.
      *
-     * <p>A server in a rack is asked after only by its own programs: from another machine, its rack would answer for
-     * whichever server its switch is turned to, which need not be the one named.
+     * <p>A server in a rack is reached through its rack, which answers for the server it shows, as a program started
+     * there from elsewhere is started on it: what that program prints, whether it runs and how it ended are asked of
+     * the same machine it was started on.
      */
     @Nullable
     private IOsHost machineFor(final String host) {
@@ -241,6 +254,8 @@ public final class ProgramService {
             return this.machine;
         }
         final ServerCliComputer remote = this.remotes.find(host);
-        return remote != null && remote.machine() instanceof AbstractComputerBlockEntity there ? there : null;
+        // Another machine is reached only while it runs and lets programs from elsewhere in, as any remote call is.
+        return remote != null && remote.running() && remote.remoteAllowed()
+                && remote.machine() instanceof IOsHost there ? there : null;
     }
 }

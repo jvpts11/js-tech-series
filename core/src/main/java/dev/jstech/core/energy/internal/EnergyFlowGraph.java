@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -30,7 +31,8 @@ import java.util.TreeMap;
  *
  * <p>A tick gives in three rounds: generators feed consumers; what generators have left fills storage; storage feeds
  * what consumers still want. In each round every supplier, in the order of its position, shares what it has among the
- * receivers it reaches in proportion to what they want, never more than the cables on the way still carry.
+ * receivers it reaches in proportion to what they want, never more than the cables on the way still carry, and a
+ * limited cable several ways run through shared evenly among them.
  */
 public final class EnergyFlowGraph {
 
@@ -64,7 +66,10 @@ public final class EnergyFlowGraph {
             long totalDelivered,
             Map<Long, Long> consumerDelivered,
             Map<Long, Long> cableUsage,
-            long totalLost) {
+            long totalLost,
+            Map<Long, Long> supplierSent,
+            Map<Long, Map<Long, Long>> watchedFlows,
+            long consumersUnmet) {
     }
 
     /** The way from a supplier to a receiver: its cables in order, what it loses, and whether any cable limits it. */
@@ -72,8 +77,18 @@ public final class EnergyFlowGraph {
     }
 
     public FlowResult distribute() {
+        return distribute(Set.of());
+    }
+
+    /**
+     * Shares the tick's energy out, and for each cable in {@code watched} keeps what crossed it toward each of its
+     * neighbours: only for those, so a grid nobody watches pays nothing for it.
+     */
+    public FlowResult distribute(final Set<Long> watched) {
         final Map<Long, Long> supplyLeft = new LinkedHashMap<>();
         final Map<Long, Long> demandLeft = new LinkedHashMap<>();
+        // What the consumers alone asked for: a store's room to fill is no demand going unmet.
+        final Map<Long, Long> consumersAsked = new LinkedHashMap<>();
         long totalSupply = 0L;
         long totalDemand = 0L;
         for (final Map.Entry<Long, IEnergyNode> entry : this.nodes.entrySet()) {
@@ -91,14 +106,18 @@ public final class EnergyFlowGraph {
                 if (demand > 0) {
                     demandLeft.put(entry.getKey(), demand);
                     totalDemand = saturatingAdd(totalDemand, demand);
+                    if (role == EnergyNodeRole.CONSUMER) {
+                        consumersAsked.put(entry.getKey(), demand);
+                    }
                 }
             }
         }
         if (totalSupply == 0L || totalDemand == 0L) {
-            return new FlowResult(totalSupply, totalDemand, 0L, Map.of(), Map.of(), 0L);
+            return new FlowResult(totalSupply, totalDemand, 0L, Map.of(), Map.of(), 0L, Map.of(), Map.of(),
+                    unmet(consumersAsked, Map.of()));
         }
 
-        final Tally tally = new Tally(supplyLeft, demandLeft);
+        final Tally tally = new Tally(supplyLeft, demandLeft, watched);
         tally.round(EnergyNodeRole.GENERATOR, EnergyNodeRole.CONSUMER);
         tally.round(EnergyNodeRole.GENERATOR, EnergyNodeRole.STORAGE);
         tally.round(EnergyNodeRole.STORAGE, EnergyNodeRole.CONSUMER);
@@ -110,7 +129,17 @@ public final class EnergyFlowGraph {
             this.nodes.get(got.getKey()).onConsumed(got.getValue());
         }
         return new FlowResult(totalSupply, totalDemand, tally.totalDelivered,
-                Map.copyOf(tally.delivered), Map.copyOf(tally.cableUsage), tally.totalLost);
+                Map.copyOf(tally.delivered), Map.copyOf(tally.cableUsage), tally.totalLost, Map.copyOf(tally.sent),
+                Map.copyOf(tally.watchedFlows), unmet(consumersAsked, tally.delivered));
+    }
+
+    /* What the consumers asked for and were not given, each counted by what it alone was short. */
+    private static long unmet(final Map<Long, Long> asked, final Map<Long, Long> delivered) {
+        long missing = 0L;
+        for (final Map.Entry<Long, Long> one : asked.entrySet()) {
+            missing = saturatingAdd(missing, Math.max(0L, one.getValue() - delivered.getOrDefault(one.getKey(), 0L)));
+        }
+        return missing;
     }
 
     /* The ways from source to every node it reaches, worked out once while the shape lasts. */
@@ -191,12 +220,15 @@ public final class EnergyFlowGraph {
         private final Map<Long, Long> sent = new LinkedHashMap<>();
         private final Map<Long, Long> delivered = new LinkedHashMap<>();
         private final Map<Long, Long> cableUsage = new HashMap<>();
+        private final Set<Long> watched;
+        private final Map<Long, Map<Long, Long>> watchedFlows = new HashMap<>();
         private long totalDelivered;
         private long totalLost;
 
-        private Tally(final Map<Long, Long> supplyLeft, final Map<Long, Long> demandLeft) {
+        private Tally(final Map<Long, Long> supplyLeft, final Map<Long, Long> demandLeft, final Set<Long> watched) {
             this.supplyLeft = supplyLeft;
             this.demandLeft = demandLeft;
+            this.watched = watched;
         }
 
         private void round(final EnergyNodeRole from, final EnergyNodeRole to) {
@@ -240,6 +272,7 @@ public final class EnergyFlowGraph {
             if (wants.isEmpty()) {
                 return false;
             }
+            final boolean shared = shareCables(reached, wants.keySet(), caps);
             final Map<Long, Long> shares = ProportionalSplitter.split(this.supplyLeft.get(source), wants, caps);
             long given = 0L;
             boolean clamped = false;
@@ -255,12 +288,19 @@ public final class EnergyFlowGraph {
                 if (amount <= 0) {
                     continue;
                 }
-                for (final long cable : route.cables()) {
+                final long[] steps = route.cables();
+                for (int i = 0; i < steps.length; i++) {
+                    final long cable = steps[i];
                     final long left = left(cable);
                     if (left != Long.MAX_VALUE) {
                         this.throughputLeft.put(cable, left - amount);
                     }
                     this.cableUsage.merge(cable, amount, EnergyFlowGraph::saturatingAdd);
+                    if (!this.watched.isEmpty() && this.watched.contains(cable)) {
+                        final long next = i + 1 < steps.length ? steps[i + 1] : receiver;
+                        this.watchedFlows.computeIfAbsent(cable, key -> new HashMap<>())
+                                .merge(next, amount, EnergyFlowGraph::saturatingAdd);
+                    }
                 }
                 final long arrived = EnergyLoss.delivered(amount, route.loss());
                 this.demandLeft.merge(receiver, -arrived, Long::sum);
@@ -273,7 +313,46 @@ public final class EnergyFlowGraph {
                 this.supplyLeft.merge(source, -given, Long::sum);
                 this.sent.merge(source, given, EnergyFlowGraph::saturatingAdd);
             }
-            return clamped && given > 0;
+            return (clamped || shared) && given > 0;
+        }
+
+        /*
+         * Brings each receiver's cap down to its fair part of every limited cable its way shares with the other ways of
+         * this pass, the cable's room split evenly among the ways through it, so the first receiver in order never
+         * takes all of a cable the others need too; whether any cap came down, so the room one leaves is offered again.
+         */
+        private boolean shareCables(final Map<Long, Route> reached, final Set<Long> receivers,
+                                    final Map<Long, Long> caps) {
+            final Map<Long, Integer> ways = new HashMap<>();
+            for (final Long receiver : receivers) {
+                final Route route = reached.get(receiver);
+                if (route.limited()) {
+                    for (final long cable : route.cables()) {
+                        if (left(cable) != Long.MAX_VALUE) {
+                            ways.merge(cable, 1, Integer::sum);
+                        }
+                    }
+                }
+            }
+            boolean cut = false;
+            for (final Long receiver : receivers) {
+                final Route route = reached.get(receiver);
+                if (!route.limited()) {
+                    continue;
+                }
+                long fair = Long.MAX_VALUE;
+                for (final long cable : route.cables()) {
+                    final long left = left(cable);
+                    if (left != Long.MAX_VALUE) {
+                        fair = Math.min(fair, Math.max(1L, left / ways.getOrDefault(cable, 1)));
+                    }
+                }
+                if (fair < caps.get(receiver)) {
+                    caps.put(receiver, fair);
+                    cut = true;
+                }
+            }
+            return cut;
         }
 
         /* The most the way still carries: the least any of its cables has left this tick. */

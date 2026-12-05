@@ -10,9 +10,15 @@ package dev.jstech.computers.operation.payload.firmware;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.BY_HAND;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.EMPTY_DRIVE;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.ERA_OR_NEWER;
+import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.FOR_PROCESSORS;
+import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.HTTP_BOOT;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.INSTALLER;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.LIVE;
+import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.MIRROR_ON;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NEEDS_ERA;
+import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NETWORK;
+import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NETWORK_PXE;
+import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NOT_ITS_PROCESSOR;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NO_DISK;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NO_MEDIUM;
 import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.NO_ROOM;
@@ -21,7 +27,6 @@ import static dev.jstech.computers.operation.payload.firmware.FirmwareTexts.UNKN
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.os.OsDisks;
-import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.block.IBootMenuScreenOpener;
 import dev.jstech.computers.block.IInstallDoneScreenOpener;
 import dev.jstech.computers.block.IInstallProgressScreenOpener;
@@ -34,11 +39,6 @@ import dev.jstech.computers.client.BootSequenceScreen;
 import dev.jstech.computers.client.FirmwareScreen;
 import dev.jstech.computers.client.InstallerScreen;
 import dev.jstech.computers.menu.MonitorSessionMenu;
-import dev.jstech.computers.item.CpuItem;
-import dev.jstech.computers.item.DiskItem;
-import dev.jstech.computers.item.GpuItem;
-import dev.jstech.computers.item.MotherboardItem;
-import dev.jstech.computers.item.RamItem;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.FirmwareActionPayload;
@@ -47,6 +47,9 @@ import dev.jstech.computers.operation.payload.OpenInstallDonePayload;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.IsaSpec;
+import dev.jstech.computers.hardware.Isas;
+import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.operation.payload.OpenPostPayload;
 import dev.jstech.computers.operation.payload.OpenBootMenuPayload;
 import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
@@ -54,15 +57,17 @@ import dev.jstech.computers.operation.payload.OsInstallProgressPayload;
 import dev.jstech.computers.operation.payload.PostCompletePayload;
 import dev.jstech.computers.operation.payload.RequestFirmwarePayload;
 import dev.jstech.computers.operation.payload.RequestFirmwareStatePayload;
-import dev.jstech.computers.operation.payload.ScreenSessions;
-import dev.jstech.computers.os.boot.BootLines;
-import dev.jstech.computers.os.boot.BootMenu;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.InstallMode;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsGating;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.QuinceStart;
+import dev.jstech.computers.os.boot.BootRunner;
+import dev.jstech.computers.os.defrag.DefragRunner;
+import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.OsInstallJob;
@@ -71,20 +76,23 @@ import dev.jstech.computers.os.install.SetupTiming;
 import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.LiveMedium;
 import dev.jstech.computers.os.media.MachineMedia;
+import dev.jstech.computers.os.media.MediaFormat;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.rack.RaidMode;
-import dev.jstech.core.peripheral.PortKind;
+import dev.jstech.core.jstechseries.peripheral.PortKind;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import org.jetbrains.annotations.Nullable;
@@ -147,7 +155,7 @@ public final class FirmwarePayloads {
                                 payload.host(), payload.monitorPos(),
                                 FirmwareKind.byId(payload.firmwareKind()),
                                 payload.name(), payload.remainingTicks(), payload.halted(),
-                                GameText.resolve(payload.complaint()))));
+                                GameText.resolve(payload.complaint()), payload.quince())));
         // A finished installer still waiting for its reboot: the monitor comes back to that prompt.
         registrar.playToClient(OpenInstallDonePayload.TYPE, OpenInstallDonePayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) ->
@@ -168,7 +176,7 @@ public final class FirmwarePayloads {
                         ISystemBootScreenOpener.Holder.open(
                                 payload.hostPos(), payload.monitorPos(), payload.sequence(),
                                 payload.remainingTicks(), payload.totalTicks(), payload.endsDark(),
-                                payload.splash(), payload.who())));
+                                payload.splash(), payload.who(), payload.check())));
         // A copy already under way: the monitor shows where the machine has got to, not a fresh one.
         registrar.playToClient(OsInstallProgressPayload.TYPE, OsInstallProgressPayload.STREAM_CODEC,
                 ClientPayloadHandlers.onMainThread((payload, player) ->
@@ -181,6 +189,11 @@ public final class FirmwarePayloads {
                 ComputerAccess.screenAt(PostCompletePayload::hostPos, PostCompletePayload::monitorPos,
                         MonitorSessionMenu.Phase.POST),
                 FirmwarePayloads::handlePostComplete);
+        // quinceOS's recovery, chosen at the start-up options of the very screen the machine starts on.
+        ComputerAccess.accept(registrar, RecoveryPayload.TYPE, RecoveryPayload.STREAM_CODEC,
+                ComputerAccess.screenAt(RecoveryPayload::hostPos, RecoveryPayload::monitorPos,
+                        MonitorSessionMenu.Phase.POST),
+                FirmwarePayloads::handleRecovery);
     }
 
     private static void handleRequestFirmwareState(final RequestFirmwareStatePayload payload, final ServerPlayer player,
@@ -199,23 +212,39 @@ public final class FirmwarePayloads {
      */
     public static FirmwareStatePayload buildFirmwareState(final ServerLevel level,
                                                   final IOsHost computer, final BlockPos pos) {
-        final HardwareEra era = computer.displayEra() != null ? computer.displayEra() : HardwareEra.STANDARD;
+        final Era era = computer.displayEra() != null ? computer.displayEra() : HardwareEra.STANDARD;
         final List<FirmwareStatePayload.Entry> entries = new ArrayList<>();
         for (int i = 0; i < computer.diskSlots(); i++) {
             final ItemStack disk = computer.diskInSlot(i);
-            if (!(disk.getItem() instanceof DiskItem)) {
+            final DiskSpec spec = HardwareRegistry.disk(disk);
+            if (spec == null) {
                 continue;
             }
-            final ResourceLocation osId =
-                    OsDisks.systemOn(disk);
-            final OsDef os = osId == null ? null : OsRegistry.getOs(osId);
-            final DiskSpec spec = ((DiskItem) disk.getItem()).spec();
-            entries.add(new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_DISK, i,
-                    os == null ? "" : os.id().toString(),
-                    os == null ? NO_SYSTEM.text() : Text.literal(os.displayName()),
-                    GameText.of(disk.getHoverName()),
-                    spec == null ? "" : DiskSpec.sizeLabel(spec.capacityMb()),
-                    Text.EMPTY, os != null, -1));
+            /*
+             * A line for the system on each partition that carries one, so the one-time boot menu offers every system
+             * of a disk (computers/docs/design/storage-devices.md), and one line for a disk that carries none.
+             */
+            boolean listed = false;
+            for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+                final ResourceLocation osId = OsDisks.systemOn(volume.stack());
+                final OsDef os = osId == null ? null : OsRegistry.getOs(osId);
+                if (os == null) {
+                    continue;
+                }
+                listed = true;
+                // A system built for another processor is shown for what it is, and offered as nothing to start.
+                final boolean starts = computer.runsSystem(os);
+                entries.add(new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_DISK, i, os.id().toString(),
+                        Text.literal(os.displayName()), GameText.of(disk.getHoverName()),
+                        DiskSpec.sizeLabel(spec.capacityMb()),
+                        starts ? Text.EMPTY : FOR_PROCESSORS.with(processorsOf(os)), starts, -1, MediaVolume.MEDIUM,
+                        volume.stack() == disk ? 0 : volume.partition().number()));
+            }
+            if (!listed) {
+                entries.add(new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_DISK, i, "", NO_SYSTEM.text(),
+                        GameText.of(disk.getHoverName()), DiskSpec.sizeLabel(spec.capacityMb()), Text.EMPTY, false,
+                        -1));
+            }
         }
         /*
          * The drives a machine can start a system from: its readers and the drives and ports on its own front, a
@@ -241,14 +270,56 @@ public final class FirmwarePayloads {
                 continue;
             }
             final boolean eraOk = OsGating.canInstall(os.minEra(), era);
+            final boolean processorOk = computer.runsSystem(os);
+            final Text refused = !eraOk ? ERA_OR_NEWER.with(os.minEra().text())
+                    : !processorOk ? FOR_PROCESSORS.with(processorsOf(os)) : Text.EMPTY;
             entries.add(new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_MEDIA, endpoint,
                     os.id().toString(),
                     (os.installMode() == InstallMode.GUIDED ? INSTALLER : LIVE).with(os.displayName()),
-                    drive, "", eraOk ? Text.EMPTY : ERA_OR_NEWER.with(os.minEra().text()), eraOk,
-                    os.installMode().id(), bay));
+                    drive, "", refused, eraOk && processorOk, os.installMode().id(), bay));
         }
-        return new FirmwareStatePayload(pos, era.id(), machineOf(level, computer, pos), computer.bootDiskSlot(),
-                computer.defaultInstallSlot(), entries, raidInfoOf(level, computer));
+        return new FirmwareStatePayload(pos, EraCodecs.placeOf(era), machineOf(level, computer, pos),
+                computer.bootDiskSlot(),
+                computer.defaultInstallSlot(), entries, raidInfoOf(level, computer), psuOf(computer),
+                thermalOf(computer), networkEntry(level, computer, era));
+    }
+
+    /*
+     * The network boot's entry, always there from the Legacy on (the Vintage's firmware cannot boot from the network,
+     * and a Quince machine starts its own way): it names the Mirror when one answers, and says so when it is chosen
+     * with none.
+     */
+    @Nullable
+    private static FirmwareStatePayload.Entry networkEntry(final ServerLevel level, final IOsHost computer,
+                                                            final Era era) {
+        final FirmwareKind kind = FirmwareKind.forEra(era);
+        if (kind == FirmwareKind.CLI_BIOS || computer.quinceStart() != QuinceStart.NONE) {
+            return null;
+        }
+        final String mirror = Installers.mirrorHost(computer, level);
+        return new FirmwareStatePayload.Entry(FirmwareStatePayload.KIND_NETWORK, 0, "",
+                (kind == FirmwareKind.UEFI ? HTTP_BOOT : NETWORK_PXE).text(),
+                mirror.isEmpty() ? NETWORK.text() : MIRROR_ON.with(mirror), "", Text.EMPTY, true, -1);
+    }
+
+    /* The processor's temperature and the case fans the firmware reads, and the last trip; null for none. */
+    @Nullable
+    private static FirmwareStatePayload.Thermal thermalOf(final IOsHost computer) {
+        final ThermalState thermal = computer.thermal();
+        return thermal.known() ? new FirmwareStatePayload.Thermal(thermal.celsius(), thermal.fans(),
+                thermal.fanSeats(), thermal.lastTrip()) : null;
+    }
+
+    /* The power supply among the machine's parts, with the wear the self-test warns of; null for none. */
+    @Nullable
+    private static FirmwareStatePayload.Psu psuOf(final IOsHost computer) {
+        for (final ItemStack part : computer.hardwareStacks()) {
+            final FirmwareStatePayload.Psu psu = FirmwareStatePayload.psuOf(part);
+            if (psu != null) {
+                return psu;
+            }
+        }
+        return null;
     }
 
     /**
@@ -258,37 +329,41 @@ public final class FirmwarePayloads {
      * own model with its cores and its instruction set, the memory counted over the modules, the board, the video
      * card, and the monitors that are really linked rather than a "connected" that was always true.
      */
+    /*
+     * The machine as its firmware reads it: a desk computer's own parts, or the parts of the server a rack's monitor
+     * shows, which its firmware is the firmware of.
+     */
     private static FirmwareStatePayload.Machine machineOf(final ServerLevel level, final IOsHost computer,
                                                           final BlockPos pos) {
-        if (!(computer instanceof AbstractComputerBlockEntity machine)) {
+        final ComputerBuild build = computer.currentBuild();
+        if (!(computer instanceof AbstractComputerBlockEntity) && build == null) {
             return FirmwareStatePayload.Machine.NONE;
         }
-        final HardwareEra era = computer.displayEra();
-        final ComputerBuild build = machine.currentBuild();
+        final Era era = computer.displayEra();
         final CpuSpec cpu = build == null || build.cpus().isEmpty() ? null : build.cpus().getFirst();
         Text cpuName = Text.EMPTY;
         Text boardName = Text.EMPTY;
         Text gpuName = Text.EMPTY;
         Text ramName = Text.EMPTY;
-        final ItemStackHandler hardware = machine.getHardware();
-        for (int i = 0; i < hardware.getSlots(); i++) {
-            final ItemStack part = hardware.getStackInSlot(i);
+        for (final ItemStack part : computer.hardwareStacks()) {
             if (part.isEmpty()) {
                 continue;
             }
             // A part is named by its item, which each player reads in their own language.
-            if (part.getItem() instanceof CpuItem && cpuName.isEmpty()) {
+            if (HardwareRegistry.cpu(part) != null && cpuName.isEmpty()) {
                 cpuName = GameText.of(part.getHoverName());
-            } else if (part.getItem() instanceof MotherboardItem) {
+            } else if (HardwareRegistry.board(part) != null) {
                 boardName = GameText.of(part.getHoverName());
-            } else if (part.getItem() instanceof GpuItem && gpuName.isEmpty()) {
+            } else if (HardwareRegistry.gpu(part) != null && gpuName.isEmpty()) {
                 gpuName = GameText.of(part.getHoverName());
-            } else if (part.getItem() instanceof RamItem && ramName.isEmpty()) {
+            } else if (HardwareRegistry.ram(part) != null && ramName.isEmpty()) {
                 ramName = GameText.of(part.getHoverName());
             }
         }
         // The monitors linked, each on a video output, against the outputs the machine's cards give it.
-        final int monitors = machine.portsInUse(PortKind.VIDEO);
+        final int monitors = computer.portsInUse(PortKind.VIDEO);
+        final int ramSlots = computer instanceof AbstractComputerBlockEntity machine ? machine.boardRamSlots()
+                : build == null ? 0 : build.motherboard().ramSlots();
         // What the player called it is theirs; what kind of machine it is, the game names.
         final Text name = computer.customName().isEmpty()
                 ? GameText.of(level.getBlockState(pos).getBlock().getName()) : Text.literal(computer.customName());
@@ -296,8 +371,8 @@ public final class FirmwarePayloads {
                 cpu == null ? 0 : cpu.freqMhz(),
                 cpu == null ? "" : cpu.isa().name(), cpu == null ? 0 : cpu.isa().bits(),
                 boardName, (int) Math.min(Integer.MAX_VALUE, computer.ramTotalMb()),
-                build == null ? 0 : build.rams().size(), machine.boardRamSlots(), ramName, gpuName, monitors,
-                machine.ports(PortKind.VIDEO), era == null ? Text.EMPTY : era.text());
+                build == null ? 0 : build.rams().size(), ramSlots, ramName, gpuName, monitors,
+                computer.ports(PortKind.VIDEO), era == null ? Text.EMPTY : era.text());
     }
 
     /**
@@ -316,8 +391,9 @@ public final class FirmwarePayloads {
         }
         final List<Long> sizes = new ArrayList<>();
         for (final ItemStack drive : rack.claimedDriveStacks(slot)) {
-            if (drive.getItem() instanceof DiskItem disk) {
-                sizes.add(disk.spec().capacityItems());
+            final DiskSpec disk = HardwareRegistry.disk(drive);
+            if (disk != null) {
+                sizes.add(disk.capacityItems());
             }
         }
         final List<Long> capacities = new ArrayList<>(RaidMode.values().length);
@@ -336,6 +412,8 @@ public final class FirmwarePayloads {
         if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
             return;
         }
+        // Whatever the player picked, a machine waiting at its start-up choices has had its answer.
+        computer.leaveStartupChoices();
         switch (payload.action()) {
             case FirmwareActionPayload.ACTION_BOOT_DISK -> {
                 computer.setBootDiskSlot((int) payload.ref());
@@ -355,6 +433,18 @@ public final class FirmwarePayloads {
             case FirmwareActionPayload.ACTION_HOLD_BOOT_MENU -> {
                 if (computer instanceof AbstractComputerBlockEntity machine) {
                     machine.holdBootMenu();
+                }
+                return;
+            }
+            case FirmwareActionPayload.ACTION_HOLD_POST -> {
+                if (computer instanceof AbstractComputerBlockEntity machine) {
+                    machine.holdPost();
+                }
+                return;
+            }
+            case FirmwareActionPayload.ACTION_RELEASE_POST -> {
+                if (computer instanceof AbstractComputerBlockEntity machine) {
+                    machine.releasePost();
                 }
                 return;
             }
@@ -387,12 +477,15 @@ public final class FirmwarePayloads {
                      * list and hope it comes out in the order the player was looking at. Two menus send this
                      * and they list different things; a position meant a different thing in each of them.
                      */
-                    machine.setBootOnce((int) payload.ref(),
-                            ResourceLocation.tryParse(payload.osId()));
                     // Picking one of the systems that share a disk, rather than one disk over another.
-                    if (OsDisks.systemsOn(machine.diskInSlot((int) payload.ref())).ids().size() >= 2) {
+                    if (systemsOnDisk(machine.diskInSlot((int) payload.ref())) >= 2) {
                         JscEvents.award(player, JscEvents.DUAL_BOOT);
                     }
+                    // The target is the partition the system is on, which the disk opens for this boot.
+                    machine.setBootOnce((int) payload.ref(), Math.max(0, payload.target()),
+                            ResourceLocation.tryParse(payload.osId()));
+                    // The self-test held for this choice from its one-time menu goes on now that it is made.
+                    machine.releasePost();
                     /*
                      * Chosen at the boot manager, the system still has to come up: the machine leaves the menu and
                      * starts loading, and puts the player in front of that. Chosen anywhere else there is nothing
@@ -436,7 +529,7 @@ public final class FirmwarePayloads {
                 final Text failure = beginInstall(level, computer, payload.ref(), payload.bay(), payload.target());
                 if (failure != null) {
                     // Refused before a minute of copying: say so instead of restarting into nothing.
-                    final HardwareEra era = computer.displayEra();
+                    final Era era = computer.displayEra();
                     final int kind = FirmwareKind
                             .forEra(era != null ? era : HardwareEra.STANDARD).id();
                     final int slot = payload.target();
@@ -450,6 +543,10 @@ public final class FirmwarePayloads {
                 MonitorBlock.openSession(player, level, payload.monitorPos(), payload.hostPos());
             }
             case FirmwareActionPayload.ACTION_BOOT_MEDIA -> {
+                // A choice from the self-test's one-time menu lets the test it held go on.
+                if (computer instanceof AbstractComputerBlockEntity machine) {
+                    machine.releasePost();
+                }
                 // The reader comes from the player's screen, so it is only one of the machine's own drives.
                 final IMediaDrive reader = MachineMedia.of(computer, level)
                         .find(new MediaVolume(payload.ref(), payload.bay()));
@@ -463,10 +560,22 @@ public final class FirmwarePayloads {
                      */
                     final LiveInstallState.Distro distro =
                             LiveMedium.distroOf(os == null ? null : os.id());
-                    final HardwareEra hostEra =
+                    final Era hostEra =
                             computer.installedEra() != null ? computer.installedEra() : HardwareEra.STANDARD;
+                    /*
+                     * A medium that starts a live desktop (Linux Mint's) restarts the machine into that desktop, off
+                     * a disk in its memory; its installer is a window there. A host that keeps no live session
+                     * installs it the guided way instead.
+                     */
+                    if (os != null && os.installerStyle().bootsLive() && OsGating.canInstall(os.minEra(), hostEra)
+                            && computer.runsSystem(os) && computer.startLiveSession(os.id())) {
+                        computer.setNeedsPost(true);
+                        computer.setChanged();
+                        MonitorBlock.openSession(player, level, payload.monitorPos(), payload.hostPos());
+                        return;
+                    }
                     if (os != null && distro != null && os.installMode() != InstallMode.GUIDED
-                            && OsGating.canInstall(os.minEra(), hostEra)) {
+                            && OsGating.canInstall(os.minEra(), hostEra) && computer.runsSystem(os)) {
                         /*
                          * A live medium: the machine starts from it, which means it restarts. The self-test
                          * runs again and the medium's shell is what comes up after it, exactly as starting
@@ -537,7 +646,7 @@ public final class FirmwarePayloads {
     @Nullable
     public static Text beginInstall(final ServerLevel level, final IOsHost computer,
                                     final long readerPos, final int bay, final int targetSlot) {
-        final HardwareEra hostEra = computer.installedEra() != null ? computer.installedEra() : HardwareEra.STANDARD;
+        final Era hostEra = computer.installedEra() != null ? computer.installedEra() : HardwareEra.STANDARD;
         Text failure = null;
         for (final IMediaDrive reader : MachineMedia.of(computer, level).drives()) {
             final MediaVolume volume = reader.volume();
@@ -557,39 +666,11 @@ public final class FirmwarePayloads {
                 failure = UNKNOWN_SYSTEM.text();
                 continue;
             }
-            if (!OsGating.canInstall(def.minEra(), hostEra)) {
-                failure = NEEDS_ERA.with(def.displayName(), def.minEra().text(), hostEra.text());
+            final Text refused = refusal(computer, def, hostEra);
+            if (refused != null) {
+                failure = refused;
                 continue;
             }
-            /*
-             * A live/source medium (Arch, Gentoo) never one-click installs: it must be BOOTED and the
-             * system put on the disk by hand through its shell. Only guided installers land here.
-             */
-            if (def.installMode() != InstallMode.GUIDED) {
-                failure = BY_HAND.with(def.displayName());
-                continue;
-            }
-            final Text noRoom = computer.defaultInstallSlot() < 0
-                    ? NO_DISK.with(def.displayName())
-                    : NO_ROOM.with(def.displayName(), def.footprintMb());
-            /*
-             * A machine that holds a copy of its own takes as long over it as the system is big and the medium
-             * is slow, and goes on with it whether or not anybody is watching. A host with nowhere to keep the
-             * work writes the system there and then, the way every machine used to.
-             */
-            if (!computer.keepsInstalls()) {
-                if (computer.installOs(def.id(), targetSlot)) {
-                    computer.setPendingInstallSlot(targetSlot);
-                    return null;
-                }
-                return noRoom;
-            }
-            final IOsHost machine = computer;
-            /*
-             * Room is no longer asked once and for all here: the installer offers the disks and the player
-             * chooses one, and a disk that is full can be erased on the way. What still stops it before it
-             * starts is a machine with no disk at all, which has nothing to offer.
-             */
             /*
              * How fast this machine copies, from the parts it is made of rather than from its generation: the
              * medium it reads and the processor that unpacks it here, and the disk it writes to added by the
@@ -597,19 +678,72 @@ public final class FirmwarePayloads {
              * every other machine of that age, so nothing a player put in it ever showed.
              */
             final double baseRate = SetupTiming.installRate(reader.format(), 1,
-                    machine.cpuCores(), machine.maxCpuMhz());
-            final InstallerFlow flow =
-                    Installers.beginning(machine, level, def, baseRate);
-            if (flow.disks().isEmpty()) {
-                return noRoom;
-            }
-            flow.select(targetSlot);
-            machine.setInstaller(flow);
-            machine.setInstalling(new OsInstallJob(def.id().toString(),
-                    flow.targetSlot(), volume.readerPos(), volume.bay(), flow.ticksTotal(), flow.ticksTotal()));
-            return null;
+                    computer.cpuCores(), computer.maxCpuMhz());
+            return copy(level, computer, def, baseRate, volume.readerPos(), volume.bay(), targetSlot);
         }
         return failure != null ? failure : NO_MEDIUM.text();
+    }
+
+    /**
+     * Why this machine cannot be given {@code def} by its installer, or null when it can: a system newer than the
+     * machine, one built for another processor, or one that is put on the disk by hand.
+     */
+    @Nullable
+    public static Text refusal(final IOsHost computer, final OsDef def, final Era hostEra) {
+        if (!OsGating.canInstall(def.minEra(), hostEra)) {
+            return NEEDS_ERA.with(def.displayName(), def.minEra().text(), hostEra.text());
+        }
+        final ComputerBuild build = computer.currentBuild();
+        if (!computer.runsSystem(def) && build != null) {
+            return NOT_ITS_PROCESSOR.with(def.displayName(), processorsOf(def), build.isa().name());
+        }
+        /*
+         * A live/source medium (Arch, Gentoo) never one-click installs: it must be BOOTED and the
+         * system put on the disk by hand through its shell. Only guided installers land here.
+         */
+        if (def.installMode() != InstallMode.GUIDED) {
+            return BY_HAND.with(def.displayName());
+        }
+        return null;
+    }
+
+    /**
+     * Starts copying {@code def}, read at {@code baseRate} megabytes a second from the volume {@code readerPos} and
+     * {@code bay} name, or from no drive at all with {@link OsInstallJob#NO_READER} when the network brings it. Answers
+     * why it did not start, or null once the machine is copying.
+     */
+    @Nullable
+    public static Text copy(final ServerLevel level, final IOsHost computer, final OsDef def, final double baseRate,
+                            final long readerPos, final int bay, final int targetSlot) {
+        final Text noRoom = computer.defaultInstallSlot() < 0
+                ? NO_DISK.with(def.displayName())
+                : NO_ROOM.with(def.displayName(), def.footprintMb());
+        /*
+         * A machine that holds a copy of its own takes as long over it as the system is big and the medium
+         * is slow, and goes on with it whether or not anybody is watching. A host with nowhere to keep the
+         * work writes the system there and then, the way every machine used to.
+         */
+        if (!computer.keepsInstalls()) {
+            if (computer.installOs(def.id(), targetSlot)) {
+                computer.setPendingInstallSlot(targetSlot);
+                return null;
+            }
+            return noRoom;
+        }
+        /*
+         * Room is no longer asked once and for all here: the installer offers the disks and the player
+         * chooses one, and a disk that is full can be erased on the way. What still stops it before it
+         * starts is a machine with no disk at all, which has nothing to offer.
+         */
+        final InstallerFlow flow = Installers.beginning(computer, level, def, baseRate);
+        if (flow.disks().isEmpty()) {
+            return noRoom;
+        }
+        flow.select(targetSlot);
+        computer.setInstaller(flow);
+        computer.setInstalling(new OsInstallJob(def.id().toString(),
+                flow.targetSlot(), readerPos, bay, flow.ticksTotal(), flow.ticksTotal()));
+        return null;
     }
 
     private static void handleRequestFirmware(final RequestFirmwarePayload payload, final ServerPlayer player,
@@ -622,6 +756,45 @@ public final class FirmwarePayloads {
         }
     }
 
+    /**
+     * quinceOS's recovery: Reinstall puts a fresh copy of the system on the disk it runs from, brought over the
+     * network rather than read from a medium, through the system's own installer; First Aid checks and repairs that
+     * disk as Disk Utility does.
+     */
+    private static void handleRecovery(final RecoveryPayload payload, final ServerPlayer player,
+                                       final ServerLevel level) {
+        if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost machine) || !machine.isRunning()) {
+            return;
+        }
+        final OsDef system = machine.installedOs();
+        if (system == null || system.platform() != Platform.QUINCE) {
+            return;
+        }
+        // Both work on the disk the system runs from, never on the first disk a new install would take.
+        final int slot = machine.systemDiskSlot();
+        if (slot < 0) {
+            return;
+        }
+        if (payload.action() == RecoveryPayload.FIRST_AID) {
+            DefragRunner.begin(machine, level, slot);
+            return;
+        }
+        if (!machine.keepsInstalls()) {
+            return;
+        }
+        final double rate = SetupTiming.installRate(MediaFormat.USB, 1, machine.cpuCores(), machine.maxCpuMhz());
+        final InstallerFlow flow = Installers.beginning(machine, level, system, rate);
+        if (flow.disks().isEmpty()) {
+            return;
+        }
+        flow.select(slot);
+        machine.leaveStartupChoices();
+        machine.setInstaller(flow);
+        machine.setInstalling(new OsInstallJob(system.id().toString(), flow.targetSlot(), OsInstallJob.NO_READER, 0,
+                flow.ticksTotal(), flow.ticksTotal()));
+        OsInstallRunner.show(level, machine, payload.hostPos(), flow);
+    }
+
     private static void handlePostComplete(final PostCompletePayload payload, final ServerPlayer player,
                                            final ServerLevel level) {
         if (!(level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer)) {
@@ -630,6 +803,7 @@ public final class FirmwarePayloads {
         if (!computer.isRunning()) {
             return; // powered off mid-POST: the screen just stays dark
         }
+        computer.leaveStartupChoices();
         computer.setNeedsPost(false);
         /*
          * A key at a failed self-test is what ends the standing about. Until it is pressed the machine is
@@ -642,7 +816,7 @@ public final class FirmwarePayloads {
          * freshly installed (or removed) desktop package wait for a restart instead of appearing the
          * next time the monitor is opened.
          */
-        computer.setBootedDesktopId(computer.installedDesktopId());
+        computer.setBootedDesktopId(BootRunner.desktopAtBoot(computer));
         if (payload.enterSetup()) {
             MonitorBlock.openFirmware(
                     player, level, payload.monitorPos(), payload.hostPos());
@@ -650,5 +824,23 @@ public final class FirmwarePayloads {
             MonitorBlock.openBootTarget(
                     player, level, payload.monitorPos(), payload.hostPos());
         }
+    }
+
+    /** The processors a system is built for, as a person reads them: "PowerPC / x86-64". */
+    private static String processorsOf(final OsDef os) {
+        final List<String> names = new ArrayList<>();
+        for (final String id : os.builtFor()) {
+            names.add(Isas.byId(id).map(IsaSpec::name).orElse(id));
+        }
+        return String.join(" / ", names);
+    }
+
+    /* How many systems a disk carries, on every partition of it. */
+    private static int systemsOnDisk(final ItemStack disk) {
+        int count = 0;
+        for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+            count += OsDisks.systemsOn(volume.stack()).ids().size();
+        }
+        return count;
     }
 }

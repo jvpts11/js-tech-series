@@ -7,14 +7,22 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.MonitorFrame;
 import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.computers.os.fs.SystemTree;
+import dev.jstech.computers.os.player.PlayerDesktop;
+import dev.jstech.core.client.gui.component.PointerShape;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.client.motion.FadeLayer;
+import dev.jstech.core.client.motion.GenieLayer;
 import dev.jstech.core.gui.layout.DesktopZ;
 import dev.jstech.core.motion.Motion;
 import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.core.motion.MotionStyles;
+import dev.jstech.core.palette.Palette;
+import dev.jstech.core.palette.PaletteHolder;
+import dev.jstech.core.palette.Palettes;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.inventory.Slot;
@@ -30,21 +38,23 @@ import org.jetbrains.annotations.Nullable;
  * open window). Flushing the text batch between layers does not do it, since a flush outside a managed draw does
  * nothing on this version of the game, which is why the icon-name-over-window fault kept coming back.
  */
+@PaletteHolder
 final class DesktopPainter {
 
     private final DesktopState desktop;
     /** The inventory slot under the pointer this frame, or null. */
     @Nullable
     private Slot hovered;
-    /* Where the pointer came to rest when the hover hints last started coming up, and their coming up. */
-    private int tipX = FAR;
-    private int tipY = FAR;
+    /* What the hover hints last came up over (the thing under the pointer, or the window), and their coming up. */
+    @Nullable
+    private Object tipOver;
     private Motion tipIn = Motion.FINISHED;
 
     /** A pointer far off the glass, for a window drawn going away, which nothing in it should light up for. */
     private static final int FAR = -10000;
-    /** How far the pointer may drift, in desktop pixels, before the hint under it counts as a new one. */
-    private static final int TIP_SLACK = 2;
+    /** The background of a system whose wallpapers were deleted: desktop/bare. */
+    private static final Palette<Bare> BARE = Palettes.declare(JsComputers.MODID, "desktop/bare",
+            new Bare(0xFF000000));
     /*
      * Where the pointer is drawn: over the veil, which already covers every dialog and the items a dialog lifts.
      * Drawn just over the carried stack instead, a program's dialog (the request dialog of the Network Interactor,
@@ -74,35 +84,58 @@ final class DesktopPainter {
         final int oy = view.top();
         desktop.taskPopup().update(lmx, lmy, sw, sh - view.panelBand());
         // The monitor's frame wraps the glass, and the desktop draws inside it in its own coordinates and scale.
-        MonitorFrame.renderBody(g, ox, oy, view.glassWidth(), view.glassHeight(), prefs.era(), desktop.textFont());
+        MonitorFrame.renderBody(g, ox, oy, view.glassWidth(), view.glassHeight(), prefs.era(), desktop.textFont(),
+                desktop.monitorPos());
         g.pose().pushPose();
         g.pose().translate(ox, oy, 0);
         g.pose().scale((float) view.scale(), (float) view.scale(), 1);
         g.enableScissor(ox, oy, ox + view.glassWidth(), oy + view.glassHeight());
         renderWallpaper(g, sw, sh);
+        // Without its shell the system comes up to its background alone: no icons, no taskbar, no menus.
+        final boolean shell = !desktop.lacks(SystemTree.Role.SHELL);
         final boolean cde = desktop.panelStyle() == PanelStyle.CDE;
         final DesktopIcons grid = desktop.iconGrid();
         final int perCol = grid.perColumn();
         g.pose().pushPose();
         g.pose().translate(0, 0, DesktopZ.ICONS);
-        // KDE 4 stands its icons in a Folder View, with the cashew in the corner of its desktop.
-        if (desktop.kde4()) {
-            desktop.transitionPanels().renderKde4Desktop(g, sw, lmx, lmy);
+        // The pointer over a window is not over the desktop behind it: no icon there lights under it.
+        final boolean behindAWindow = windowOver(desktop.wm(), lmx, lmy);
+        final int iconsX = behindAWindow ? FAR : lmx;
+        final int iconsY = behindAWindow ? FAR : lmy;
+        // A player's desktop shows its own programs down its left edge, each in the picture its writer drew.
+        if (shell && desktop.player() != null) {
+            desktop.playerShell().renderIcons(g, sh, iconsX, iconsY);
         }
-        grid.render(g, lmx, lmy);
+        // KDE 4 stands its icons in a Folder View, with the cashew in the corner of its desktop.
+        if (shell && desktop.kde4()) {
+            desktop.transitionPanels().renderKde4Desktop(g, sw, iconsX, iconsY);
+        }
+        if (shell) {
+            grid.render(g, iconsX, iconsY);
+        }
         // CDE stands a window that was put away on its workspace as an icon, having no panel to list it on.
-        if (cde) {
+        if (shell && cde) {
             desktop.cdeWindowIcons().render(g, desktop.wm().putAwayHere(), sw, view.workAreaTop(),
                     prefs.cdePalette());
         }
         g.pose().popPose();
+        // What the windows draw under the pointer asks for its shape; the panel over them asks for none.
+        PointerShape.begin();
         renderWindows(g, lmx, lmy, partialTick, sw, sh);
         final int tbY = sh - view.panelBand();
-        renderPanelLayer(g, tbY, sw, sh, lmx, lmy);
-        renderMenus(g, tbY, lmx, lmy, partialTick);
+        if (lmy >= tbY) {
+            PointerShape.begin();
+        }
+        if (shell) {
+            renderPanelLayer(g, tbY, sw, sh, lmx, lmy);
+            renderMenus(g, tbY, lmx, lmy, partialTick);
+        }
         desktop.drags().render(g, sw, tbY, perCol);
         g.disableScissor();
         renderOverlays(g, sw, sh, lmx, lmy, partialTick);
+        if (desktop.touchKeyboard().shown()) {
+            desktop.touchKeyboard().paint(g, lmx, lmy);
+        }
         renderVeil(g, sw, sh);
         // The player's pointer in the system's own cursors, over everything on the glass and kept to it.
         if (desktop.surface().ownPointer() && lmx >= 0 && lmy >= 0 && lmx < sw && lmy < sh) {
@@ -137,15 +170,31 @@ final class DesktopPainter {
      */
     private void renderWallpaper(final GuiGraphics g, final int sw, final int sh) {
         final DesktopPrefs prefs = desktop.prefs();
+        // Without its wallpapers the system has nothing to hang: the background is black.
+        if (desktop.lacks(SystemTree.Role.WALLPAPER)) {
+            g.fill(0, 0, sw, sh, BARE.get().wall());
+            return;
+        }
         if (desktop.panelStyle() == PanelStyle.CDE) {
             MotifChrome.backdrop(g, sw, sh, prefs.cdePalette(), prefs.cdeStyle().backdrop(desktop.wm().workspace()));
             return;
         }
+        // A player's desktop hangs its own picture, on its desktop colour until the picture is read.
+        final PlayerDesktop player = desktop.player();
+        if (player != null) {
+            final String chosen = prefs.wallpaper().isEmpty()
+                    ? PixWallpaper.choiceFor(player.wallpaperPath()) : prefs.wallpaper();
+            PixWallpaper.want(desktop.hostPos(), chosen);
+            if (!PixWallpaper.paint(g, desktop.hostPos(), chosen, sw, sh)) {
+                g.fill(0, 0, sw, sh, PlayerLooks.colours(player.facts()).desktop());
+            }
+            return;
+        }
         PixWallpaper.want(desktop.hostPos(), prefs.wallpaper());
-        if (!PixWallpaper.paint(g, sw, sh)) {
+        if (!PixWallpaper.paint(g, desktop.hostPos(), prefs.wallpaper(), sw, sh)) {
             WallpaperPainter.paint(g, sw, sh, desktop.desktopId(), desktop.platform(), prefs.wallpaper(),
                     prefs.darkMode() && (desktop.panelStyle() == PanelStyle.FRAMES_11
-                            || desktop.panelStyle() == PanelStyle.FRAMES_10));
+                            || desktop.panelStyle() == PanelStyle.FRAMES_10), prefs.era());
         }
     }
 
@@ -186,8 +235,9 @@ final class DesktopPainter {
         }
         // The container's own items, over the window that already drew their slots' backgrounds, moving with it.
         final boolean frontMoving = front != null && !front.motion().done(now);
-        if (frontMoving && (front.motion().is(MotionStyles.OUTLINE) || front.motion().is(MotionStyles.CAPTION))) {
-            // Only its outline or its title bar is on the glass, so its items wait for the window to be back.
+        if (frontMoving && (front.motion().is(MotionStyles.OUTLINE) || front.motion().is(MotionStyles.CAPTION)
+                || front.motion().is(MotionStyles.GENIE))) {
+            // Only its outline or its title bar is on the glass, or it is pouring into the Dock, so its items wait.
             hovered = null;
             return;
         }
@@ -216,6 +266,12 @@ final class DesktopPainter {
             final int[] to = desktop.taskbar().entryRect(w.groupKey());
             DesktopMotion.outline(g, w.motion(), now, w.x(), w.y(), w.width(), w.height(), to[0], to[1], to[2],
                     to[3]);
+        } else if (moving && w.motion().is(MotionStyles.GENIE)) {
+            // The window pours into its place in the Dock, foot first, or back out of it.
+            final int[] to = desktop.taskbar().entryRect(w.groupKey());
+            GenieLayer.draw(g, w.motion().toward(now), w.x(), w.y(), w.width(), w.height(), to[0], to[1], to[2],
+                    to[3], () -> w.render(g, desktop.textFont(), desktop.prefs().skin(), FAR, FAR, partialTick, sw, sh,
+                            view.panelReserve(), view.workAreaTop()));
         } else if (moving && w.motion().is(MotionStyles.CAPTION)) {
             final int[] to = desktop.taskbar().entryRect(w.groupKey());
             final int[] at = DesktopMotion.between(w.motion(), now, w.x(), w.y(), w.width(), DesktopWindow.TITLE_H,
@@ -246,6 +302,11 @@ final class DesktopPainter {
     }
 
     /* Whether a window on show in front of the one at {@code index} stands over the point ({@code x}, {@code y}). */
+    /** Whether a window shown stands over the desktop's point ({@code x}, {@code y}), hiding the icons there. */
+    static boolean windowOver(final DesktopWindows wm, final int x, final int y) {
+        return coveredAt(wm, -1, x, y);
+    }
+
     private static boolean coveredAt(final DesktopWindows wm, final int index, final int x, final int y) {
         for (int j = index + 1; j < wm.all().size(); j++) {
             final DesktopWindow above = wm.all().get(j);
@@ -269,6 +330,11 @@ final class DesktopPainter {
         if (style == PanelStyle.CDE) {
             // CDE has no bar at all: a slab of controls at the bottom centre, in its palette's relief.
             desktop.cdePanels().render(g, sw, sh, desktop.prefs().cdePalette());
+        } else if (desktop.quince()) {
+            // Quince's menu bar along the top, and from Quince OS X the Dock along the foot.
+            desktop.quinceShell().render(g, sw, sh, lmx, lmy);
+        } else if (style == PanelStyle.PLAYER) {
+            desktop.playerShell().render(g, sw, sh, lmx, lmy);
         } else if (style == PanelStyle.FRAMES_11) {
             desktop.framesPanels().renderModern(g, tbY, sw, lmx, lmy);
         } else if (style == PanelStyle.FRAMES_7) {
@@ -303,8 +369,8 @@ final class DesktopPainter {
             notices.renderBalloon(g, tbY, sw);
             g.pose().popPose();
         }
-        // The figures behind the notification area, while the pointer rests on it. CDE has no such area.
-        if (!desktop.view().barOnTop() && style != PanelStyle.CDE) {
+        // The figures behind the notification area, while the pointer rests on it. CDE has none, nor a player's.
+        if (!desktop.view().barOnTop() && style != PanelStyle.CDE && style != PanelStyle.PLAYER) {
             g.pose().pushPose();
             g.pose().translate(0, 0, DesktopZ.TASKBAR + 8);
             desktop.tray().drawTip(g, tbY, sw);
@@ -336,12 +402,33 @@ final class DesktopPainter {
             desktop.cdePanels().renderTip(g, view.width(), view.height(), prefs.cdePalette());
             g.pose().popPose();
         }
+        // A menu pulled down from Quince's bar stands over every window, and so does a player's desktop's.
+        if (desktop.quince() && desktop.quinceShell().menuOpen()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.MENU);
+            desktop.quinceShell().renderMenu(g, lmx, lmy);
+            g.pose().popPose();
+        }
+        if (desktop.playerShell().menuOpen()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.MENU);
+            desktop.playerShell().renderMenu(g, view.height(), lmx, lmy);
+            g.pose().popPose();
+        }
         final VolumePopup volume = desktop.volume();
         if (volume.isOpen()) {
             g.pose().pushPose();
             g.pose().translate(0, 0, DesktopZ.MENU);
             volume.render(g, new UiContext(prefs.skin(), font, lmx, lmy, partialTick), view.width(), tbY,
                     view.barOnTop());
+            g.pose().popPose();
+        }
+        final WifiPopup wifi = desktop.wifi();
+        if (wifi.isOpen()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.MENU);
+            wifi.render(g, new UiContext(prefs.skin(), font, lmx, lmy, partialTick), view.width(), view.height(),
+                    tbY, view.barOnTop());
             g.pose().popPose();
         }
         // Frames 10's Task View over the windows, and its Action Center down the edge.
@@ -384,11 +471,22 @@ final class DesktopPainter {
          * zone shows the real slot's item.
          */
         final DesktopWindow front = desktop.wm().front();
+        // The menus and lists the front program has open, past its window's edge, under the hints.
+        if (front != null && !front.minimized()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, DesktopZ.POPUP - 2);
+            front.app().renderPopups(g, font, lmx, lmy, partialTick);
+            g.pose().popPose();
+        }
         if (front != null) {
-            // A hint comes up again wherever the pointer comes to rest: faded in on a system whose hints fade.
-            if (Math.abs(lmx - tipX) > TIP_SLACK || Math.abs(lmy - tipY) > TIP_SLACK) {
-                tipX = lmx;
-                tipY = lmy;
+            /*
+             * A hint fades in when it comes up over something new: the thing the program shows under the pointer, or
+             * the window where the program names none. Moving over the same thing keeps it up; restarting the fade
+             * on every move made it flicker.
+             */
+            final Object over = front.keyAt(lmx, lmy) != null ? front.keyAt(lmx, lmy) : front;
+            if (!over.equals(tipOver)) {
+                tipOver = over;
                 tipIn = desktop.motion().start(MotionKinds.TOOLTIP_SHOW);
             }
             FadeLayer.draw(g, (float) tipIn.opacity(DesktopMotion.now()), () -> front.renderTooltip(g, font, lmx,
@@ -443,5 +541,9 @@ final class DesktopPainter {
             windowMenu.render(g, lmx, lmy, prefs.cdePalette());
             g.pose().popPose();
         }
+    }
+
+    /** What a desktop with nothing of its own to show is drawn with: the wall behind it. */
+    private record Bare(int wall) {
     }
 }

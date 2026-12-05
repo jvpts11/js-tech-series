@@ -1,0 +1,51 @@
+{
+  "doors": [
+    {
+      "piece": "pressure_door",
+      "leaf": "door_leaf",
+      "travel": [
+        -1.12,
+        0.0,
+        0.0
+      ],
+      "shut_lamp": "door_lamp_shut",
+      "open_lamp": "door_lamp_open",
+      "cell": [
+        -1,
+        1,
+        0
+      ],
+      "starts_shut": false
+    },
+    {
+      "piece": "ramp",
+      "leaf": "ramp_leaf",
+      "swing": {
+        "axis": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "degrees": 124.49018554173881
+      },
+      "turns": [
+        {
+          "bone": "ramp_toe",
+          "axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "degrees": 180.0,
+          "from": 0.562293322123217
+        }
+      ],
+      "cell": [
+        -1,
+        1,
+        4
+      ],
+      "starts_shut": true
+    }
+  ]
+}

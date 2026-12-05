@@ -139,7 +139,7 @@ final class TaskbarModel {
         for (final DesktopWindow w : desktop.wm().all()) {
             // A panel lists what is on the workspace that is up; the rest are met by going to theirs.
             if (w.on(desktop.workspace())) {
-                list.add(new TaskbarGroups.Window(w.groupKey(), w.minimized(), w.serial()));
+                list.add(new TaskbarGroups.Window(w.groupKey(), w.minimized(), w.openedOrder()));
             }
         }
         // The button of the window with the focus stands pressed; none does while the desktop has it.

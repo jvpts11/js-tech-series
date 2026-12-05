@@ -7,7 +7,12 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -58,11 +63,13 @@ public final class ShellViews {
             return;
         }
         /*
-         * A reply belongs to the window that asked; only what the machine says on its own, with no
-         * session on it, is for every window looking at the console.
+         * A reply belongs to the window that asked; what the machine says on its own, with no session on it, is
+         * for every window on the machine the player has open. Windows of other machines stay kept on this client
+         * after their desktops are left, still listening, and must not take that machine's lines into theirs.
          */
+        final BlockPos watched = watchedHost();
         for (final IListener view : List.copyOf(OPEN)) {
-            if (payload.session() == 0 || payload.session() == view.session()) {
+            if (payload.session() == 0 ? view.host().equals(watched) : payload.session() == view.session()) {
                 view.accept(payload);
             }
         }
@@ -78,11 +85,21 @@ public final class ShellViews {
         ActiveDesktop.refreshActive();
     }
 
+    /* The machine whose screen the player has open: the only one that sends this client its console's lines. */
+    @Nullable
+    private static BlockPos watchedHost() {
+        final Player player = Minecraft.getInstance().player;
+        return player != null && player.containerMenu instanceof IMonitorMenu menu ? menu.hostPos() : null;
+    }
+
     /** Something with a shell session of its own on the machine, told what the console says to it. */
     interface IListener {
 
         /** The shell session it is on the machine. */
         int session();
+
+        /** The machine whose console it is. */
+        BlockPos host();
 
         /** Takes what the machine's console said to it, or said on its own. */
         void accept(DesktopShellOutputPayload payload);

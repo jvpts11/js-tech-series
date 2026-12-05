@@ -15,16 +15,19 @@ import dev.jstech.computers.os.MachineMemory;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.QuincePartitions;
 import dev.jstech.computers.os.SchedulerKind;
 import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.os.crash.OomKiller;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -45,7 +48,7 @@ final class DesktopMemory {
     private final ResourceLocation osId;
     /** The machine's era, which says what each window holds; null when it has none to tell. */
     @Nullable
-    private final HardwareEra era;
+    private final Era era;
     /** The desktop's windows, read to weigh what is open. */
     private final List<DesktopWindow> windows;
     private final int totalMb;
@@ -55,7 +58,7 @@ final class DesktopMemory {
     /** Whether the warning of a memory past nine tenths has been raised since it last dropped back under. */
     private boolean warned;
 
-    DesktopMemory(final DesktopState desktop, final ResourceLocation osId, @Nullable final HardwareEra era,
+    DesktopMemory(final DesktopState desktop, final ResourceLocation osId, @Nullable final Era era,
                   final List<DesktopWindow> windows, final int totalMb, final int reservedMb) {
         this.desktop = desktop;
         this.osId = osId;
@@ -79,6 +82,13 @@ final class DesktopMemory {
     /** Everything held right now: the system's share, its desktop and services, and the open windows. */
     int usedMb() {
         int sum = reservedMb;
+        if (classic()) {
+            // A classic Quince system holds each window's whole block, whatever the program uses inside it.
+            for (final int block : classicBlocks()) {
+                sum += block;
+            }
+            return sum;
+        }
         for (final DesktopWindow w : windows) {
             // A dialog is part of its program, not another copy of it.
             if (!w.dialog()) {
@@ -88,13 +98,44 @@ final class DesktopMemory {
         return sum;
     }
 
+    /** The block each open program holds on a classic Quince system, in the order the windows are kept. */
+    private List<Integer> classicBlocks() {
+        final List<QuincePartitions.Partition> blocks = new ArrayList<>();
+        for (final DesktopWindow w : windows) {
+            if (!w.dialog()) {
+                blocks.add(MachineMemory.partitionOf(desktop.partitions(), w.appKey(), windowRamMb(w.appKey())));
+            }
+        }
+        return QuincePartitions.weigh(blocks, totalMb - reservedMb);
+    }
+
+    /** Whether the system opens its programs in fixed blocks, as Quince's classic systems do. */
+    private boolean classic() {
+        return MachineMemory.classic(OsRegistry.getOs(osId));
+    }
+
     int totalMb() {
         return totalMb;
     }
 
     /** The memory meter's text, "used/total MB", shared by the panels so they can keep room for it. */
     String meterText() {
-        return usedMb() + "/" + totalMb + " MB";
+        return shownUsedMb() + "/" + totalMb + " MB";
+    }
+
+    /**
+     * The memory in use as the tray meter shows it: the machine's own ledger, which counts every window open on it
+     * from any view, so a desktop and a monitor showing the same machine read the same figure. Before the machine
+     * has said, what this view holds itself.
+     */
+    int shownUsedMb() {
+        final Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null && desktop.host() != null
+                && minecraft.level.getBlockEntity(desktop.host()) instanceof AbstractComputerBlockEntity machine
+                && machine.ramUsedMb() > 0) {
+            return machine.ramUsedMb();
+        }
+        return usedMb();
     }
 
     /**
@@ -107,8 +148,20 @@ final class DesktopMemory {
         if (!videoMemoryAllows(key)) {
             return false;
         }
-        final int need = windowRamMb(key);
         final int free = totalMb - usedMb();
+        if (classic()) {
+            // A classic Quince system opens a program in its block or not at all, and says so in its own words.
+            final QuincePartitions.Partition block =
+                    MachineMemory.partitionOf(desktop.partitions(), key, windowRamMb(key));
+            if (QuincePartitions.opening(block, free) > 0) {
+                return true;
+            }
+            final DesktopNotices notices = desktop.notices();
+            notices.ask("", GameText.resolve(DesktopTexts.QUINCE_NO_MEMORY.with(desktop.nameOf(key),
+                    thousands(block.preferredMb() * 1024L), thousands(Math.max(0, free) * 1024L))), null);
+            return false;
+        }
+        final int need = windowRamMb(key);
         if (need <= free) {
             warnIfLow(key, need);
             return true;
@@ -145,7 +198,7 @@ final class DesktopMemory {
                 || !(minecraft.level.getBlockEntity(desktop.host()) instanceof AbstractComputerBlockEntity machine)) {
             return true;
         }
-        final HardwareEra era = machine.displayEra() == null ? HardwareEra.STANDARD : machine.displayEra();
+        final Era era = machine.displayEra() == null ? HardwareEra.STANDARD : machine.displayEra();
         long held = machine.vramMonitorsKb();
         for (final DesktopWindow w : windows) {
             if (!w.dialog() && GraphicsPrograms.isGraphical(w.appKey())) {
@@ -197,6 +250,11 @@ final class DesktopMemory {
                 GameText.resolve(DesktopTexts.LOW_MEMORY_WARNING.with(String.join(", ", heaviest))));
     }
 
+    /** A number of K with its thousands marked by commas, as the classic systems printed memory. */
+    private static String thousands(final long k) {
+        return String.format(Locale.ROOT, "%,d", k);
+    }
+
     /** Whether the system is an edition of Frames, which goes down rather than refuse a program. */
     private boolean frames() {
         final OsDef os = OsRegistry.getOs(osId);
@@ -212,7 +270,7 @@ final class DesktopMemory {
     /** A cooperative kernel (Frames 95's) has no memory protection, and no warning before it goes down. */
     private boolean cooperative() {
         final OsDef os = OsRegistry.getOs(osId);
-        final KernelDef kernel = os == null ? null : OsRegistry.getKernel(os.kernelId());
+        final KernelDef kernel = os == null ? null : OsRegistry.kernelOf(os);
         return kernel != null && kernel.scheduler() == SchedulerKind.COOPERATIVE;
     }
 }

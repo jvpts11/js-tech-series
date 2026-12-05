@@ -1,0 +1,7 @@
+{
+  "model": "jsspace:jsmodels/rocket/capsule_3.gltf",
+  "textures": [
+    "jsspace:textures/models/rocket/capsule_3.png"
+  ],
+  "triangles": 28000
+}

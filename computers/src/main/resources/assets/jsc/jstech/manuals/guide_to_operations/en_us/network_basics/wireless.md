@@ -1,0 +1,89 @@
+---
+section: network_basics
+order: 100
+icon: jsc:standard_access_point
+shows: [jsc:standard_access_point]
+covers_family: jsc:wireless
+---
+# Wi-Fi: access points and Wi-Fi cards
+
+From the Legacy era on, a small computer can join the network with no cable of its own. You put a Wi-Fi card in it, and set a Wireless Access Point on the network within its reach. The access point gives the network it is cabled to to every computer with a card round it.
+
+> [!DEFINE] Wireless Access Point
+> A network device that gives its network to the computers with a Wi-Fi card within its reach.
+
+> [!DEFINE] Wi-Fi card
+> An expansion card that joins a small computer to the network through an access point instead of a cable.
+
+Table: The access points
+
+| Era | Standard | Reach | Speed | Draw |
+| --- | --- | --- | --- | --- |
+| Legacy | 802.11b/g | 24 blocks | 4 items a tick | 10 W |
+| Transition | 802.11n | 32 blocks | 16 items a tick | 12 W |
+| Standard | 802.11ac | 48 blocks | 64 items a tick | 15 W |
+| Advanced | Wi-Fi 6 | 64 blocks | 128 items a tick | 20 W |
+
+## Setting up an access point
+
+An access point takes two lines: the access cable of its era or an older one, and the energy cable. Both come in through one face. The Legacy's and the Transition's stand on a desk, facing you, and take their cables from behind. The Standard's and the Advanced's are fixed to a ceiling or a wall on their mounting plate, and take their cables through the face they are fixed to; take that block away and the access point comes off with it.
+
+So a fixed access point's cables run inside the ceiling or the wall it is fixed to. Lay them in a cable block there: a cable block that brings the access point a line it takes holds it, bare or behind a facade of the wall's own block, which looks like the wall around it and leaves the cables linked through it.
+
+Its lamps tell how it stands: the power lamp while it has its energy, and the two traffic lamps blinking while it is on a network. Several access points in one place do not conflict: each computer joins the nearest one of a Wi-Fi it knows, and an access point takes any number of computers.
+
+## The network's Wi-Fi
+
+Every access point of a network carries the same Wi-Fi, which the Network Manager on the network's Mainframe sets in its Wireless tab: its name, a password, and whether it asks for that password. Untouched, it is open and named after the network. The tab also lists every access point of the network, where it stands, its era, its reach, how many devices are on the network through it, and whether it is on.
+
+A phone, a PDA or a tablet joins only a Wi-Fi you picked for it, as a real one does. Open its settings and its Wi-Fi page: it lists the networks in reach by name, the strongest first, with a lock on those that ask for a password. Tap one to join it, typing the password when it asks. From then on the device joins it by itself whenever it is in reach, until the network's password changes; its settings name the Wi-Fi it is on.
+
+A computer with a Wi-Fi card does the same: it joins only a Wi-Fi you picked in its system. On a desktop, click the network icon of the panel, and the system shows its own list, as the real one did: Frames XP's Wireless Network Connection window, Frames 7's list over the tray, the flyouts of Frames 10 and Frames 11, the network menus and applets of GNOME, KDE and Cinnamon. On Quince OS X and quinceOS, the fan in the menu bar opens the AirPort menu, which the newer faces call Wi-Fi; on Quince OS 9, AirPort is in the Apple menu. Each asks the password where its system asked it. A box such as Connect automatically or Remember this network, left unticked, joins the network for this time only. Once the computer is on a Wi-Fi, its network icon shows the signal in bars.
+
+At the prompt, the system's own tools do it: nmcli on Linux ([](jsc:wifi_commands)), the wireless tools and wpa_supplicant on the Legacy's Linux, ifconfig and the netif service on FreeBSD ([](jsc:freebsd_wifi)), and netsh on Frames from 7 on ([](jsc:wifi_verbs)). Frames 95, KDE 2, GNOME 1, CDE, MC-DOS and the Quince System had no Wi-Fi of their own, so a card in a computer running them stays unused.
+
+## The cards
+
+Each era has its Wi-Fi card: PCI on the Legacy, PCI Express later. It goes in a Personal Computer, a Crafting Computer or a Cluster Management Computer; the Mainframe and the racks stay on the backbone, by cable. The card draws nothing. A computer that has a cable keeps the cable for its link, card or no card. Quince's all-in-ones, from the qRusset G3 on, have no slot for a card: their logic board carries the Wi-Fi of its era, and they join a Wi-Fi with no card, as the real ones did.
+
+A link goes at the speed of the older of its two ends, as real Wi-Fi does: a Standard card through a Legacy access point goes at 4 items a tick. Copies of files and songs over the network go no faster than that. The Network Manager lists each access point as an ACCESS POINT node on its cable, and shows the computer's link as Wi-Fi; pick the computer in the Devices list to read which end sets its speed ([](jsc:network_manager)).
+
+## How to make it
+
+The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.
+
+```recipes
+type: jsc:legacy_electronics
+making: jsc:legacy_access_point
+```
+
+```recipes
+type: jsc:transition_electronics
+making: jsc:transition_access_point
+```
+
+```recipes
+type: jsc:standard_electronics
+making: jsc:standard_access_point
+```
+
+```recipes
+type: jsc:advanced_electronics
+making: jsc:advanced_access_point
+```
+
+## If something goes wrong
+
+> [!PROBLEM] A computer with a card does not join the network.
+> It joins only a Wi-Fi you picked: click the network icon of its panel and pick the network. If it is in the list but does not join, move it within the access point's reach, or check that the access point has its energy and its cable: its power lamp is lit and its traffic lamps blink.
+
+> [!PROBLEM] A computer's panel shows no Wi-Fi list.
+> Its system had no Wi-Fi of its own (Frames 95, KDE 2, GNOME 1, CDE, MC-DOS, the Quince System). Install a later one, or give the computer a cable.
+
+> [!PROBLEM] A phone in reach of an access point is on no network.
+> It joins only a Wi-Fi you picked for it: open its settings, then its Wi-Fi page, and tap the network. If it joined before and stopped, the network's password changed: pick it again and type the new one.
+
+> [!PROBLEM] A fixed access point will not go where you click.
+> It says why over your hotbar. It goes under a ceiling or on a wall, never on a floor: for a desk, take the Legacy's or the Transition's. What it is fixed to must be a solid face, or a cable block that brings it a line it takes.
+
+> [!SEE] jsc:routers, jsc:data_cables, jsc:network_manager

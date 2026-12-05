@@ -1,0 +1,84 @@
+{
+  "values": {
+    "jsspace:mars_chaos_terrain": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -63.0
+    },
+    "jsspace:mars_dark_dunes": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -63.0
+    },
+    "jsspace:mars_lakebed": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -63.0
+    },
+    "jsspace:mars_layered_mounds": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -63.0
+    },
+    "jsspace:mars_lifeless_springs": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -63.0
+    },
+    "jsspace:mars_northern_plains": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -63.0
+    },
+    "jsspace:mars_oxide_plains": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -63.0
+    },
+    "jsspace:mars_polar_cap": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -125.0
+    },
+    "jsspace:mars_southern_highlands": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -63.0
+    },
+    "jsspace:mars_spider_fields": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -110.0
+    },
+    "jsspace:moon_highlands": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -20.0
+    },
+    "jsspace:moon_lava_tube_skylight": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -20.0
+    },
+    "jsspace:moon_mare": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -20.0
+    },
+    "jsspace:moon_polar_craters": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -230.0
+    },
+    "jsspace:moon_rille": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -20.0
+    },
+    "jsspace:moon_young_crater": {
+      "rain": 0.0,
+      "seasons": 14.0,
+      "temperature": -20.0
+    }
+  }
+}

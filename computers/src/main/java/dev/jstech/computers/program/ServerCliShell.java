@@ -9,13 +9,11 @@ package dev.jstech.computers.program;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
-import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
-import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.config.ComputersServerConfig;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.machine.FileService;
 import dev.jstech.computers.machine.InstallService;
 import dev.jstech.computers.machine.IqlService;
@@ -29,6 +27,7 @@ import dev.jstech.computers.machine.PortsService;
 import dev.jstech.computers.machine.ProgramService;
 import dev.jstech.computers.machine.RemoteComputerService;
 import dev.jstech.computers.operation.payload.files.FileAccess;
+import dev.jstech.computers.operation.payload.social.KeptConversations;
 import dev.jstech.computers.os.DesktopEnvironmentDef;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.HostScope;
@@ -39,29 +38,36 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.os.MachineSwap;
 import dev.jstech.computers.os.RamLedger;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.UnixTree;
 import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.devices.DeviceMap;
 import dev.jstech.computers.os.devices.DeviceMaps;
+import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.program.cli.ICliComputer;
+import dev.jstech.computers.program.cli.IKeptConversations;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.peripheral.IPeripheralOwner;
-import dev.jstech.core.peripheral.PortKind;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
+import dev.jstech.core.jstechseries.peripheral.PortKind;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -81,6 +87,9 @@ abstract class ServerCliShell implements ICliComputer {
     private static final TextKey WORLD_TIME = TextKey.of("jsc.cli.machine.world_time", "Day %s, %s");
     /* A system with no desktop says what it has instead, which is its own terminal. */
     private static final TextKey NO_DESKTOP = TextKey.of("jsc.cli.machine.no_desktop", "none (%s)");
+    /* The numbers given to what runs with no number of its own, past the programs' first ones. */
+    private static final int FIRST_UNNUMBERED_PID = 1_000;
+    private static final int UNNUMBERED_PIDS = 3_000;
 
     protected final IComputerTerminalHost host;
     protected final BlockEntity hostBlock;
@@ -231,22 +240,15 @@ abstract class ServerCliShell implements ICliComputer {
     }
 
     @Override
-    public HardwareEra era() {
-        final HardwareEra installed = hostBlock instanceof IOsHost computer ? computer.installedEra() : null;
+    public Era era() {
+        final Era installed = hostBlock instanceof IOsHost computer ? computer.installedEra() : null;
         return installed == null ? HardwareEra.STANDARD : installed;
     }
 
     @Override
     public boolean hostIs(final HostScope scope) {
-        return switch (scope) {
-            case ANY -> true;
-            case MAINFRAME -> hostBlock instanceof MainframeBlockEntity;
-            case CRAFTING_COMPUTER -> hostBlock instanceof CraftingComputerBlockEntity;
-            /* A rack answers as the server mounted in it, which is what a server-only command belongs to. */
-            case SERVER -> hostBlock instanceof ServerRackBlockEntity;
-            case CLUSTER_MANAGEMENT_COMPUTER -> hostBlock instanceof ClusterManagementComputerBlockEntity;
-            case PERSONAL_COMPUTER -> hostBlock instanceof PersonalComputerBlockEntity;
-        };
+        /* A rack answers as the server mounted in it, which is what a server-only command belongs to. */
+        return scope.admits(hostBlock instanceof IOsHost machine ? machine.machine() : HostScope.ANY);
     }
 
     @Override
@@ -300,6 +302,11 @@ abstract class ServerCliShell implements ICliComputer {
     }
 
     @Override
+    public String processorIsa() {
+        return hostBlock instanceof IOsHost computer ? computer.processorIsa() : "";
+    }
+
+    @Override
     public void requestFirmwareReboot() {
         this.firmwareReboot = true;
     }
@@ -328,15 +335,15 @@ abstract class ServerCliShell implements ICliComputer {
         final ResourceLocation desktopId = computer.installedDesktopId();
         final DesktopEnvironmentDef chrome = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
         final ItemStack systemDisk = computer.systemDisk();
-        final long totalMb = systemDisk.getItem() instanceof DiskItem disk
-                ? disk.spec().capacityItems() * StorageKey.MB_EQ_PER_ITEM : 0L;
+        final long totalMb = HardwareRegistry.disk(systemDisk) instanceof DiskSpec
+                ? DiskPartitions.capacityItems(systemDisk) * StorageKey.MB_EQ_PER_ITEM : 0L;
         final long freeMb = computer.systemDiskFreeMb();
         final ComputerConsoleState console = host.console();
         return new SystemInfo(
                 os.id().getPath(),
                 os.displayName(),
                 shellFamily() == ShellFamily.POSIX
-                        ? KernelNames.kernel(os.platform(), computer.processorBits())
+                        ? KernelNames.kernel(os.platform(), computer.processorBits(), computer.processorIsa())
                         : os.platform() == Platform.FRAMES ? KernelNames.frames(os.familyRank())
                         : "JSC " + os.id().getPath(),
                 hostname(),
@@ -363,6 +370,16 @@ abstract class ServerCliShell implements ICliComputer {
         return WORLD_TIME.with(day, String.format(Locale.ROOT, "%02d:%02d", minutes / 60L % 24L, minutes % 60L));
     }
 
+    /* The Messenger Service's conversations are kept by the server in the rack's row this shell addresses. */
+    @Override
+    @Nullable
+    public IKeptConversations keptConversations() {
+        if (!(hostBlock instanceof ServerRackBlockEntity rack) || rack.soleComputerSlot() < 0) {
+            return null;
+        }
+        return KeptConversations.at(level, new ServerServices.Host(rack, rack.soleComputerSlot()));
+    }
+
     @Override
     public MemoryUse memory() {
         if (!(hostBlock instanceof IOsHost computer)) {
@@ -370,6 +387,38 @@ abstract class ServerCliShell implements ICliComputer {
         }
         final RamLedger ledger = computer.ramLedger();
         return new MemoryUse(ledger.totalMb(), ledger.usedMb(), ledger.heldBytes());
+    }
+
+    @Override
+    public SwapUse swap() {
+        if (!(hostBlock instanceof IOsHost computer) || computer.installedOs() == null) {
+            return SwapUse.NONE;
+        }
+        final MachineSwap.Swap swap = MachineSwap.of(computer);
+        final RamLedger ledger = computer.ramLedger();
+        final int used = ledger.swapUsedMb();
+        // Each swap partition carries its share of what is in swap, by its size, as a kernel spreads it over them.
+        final List<SwapArea> areas = new ArrayList<>();
+        for (final MachineSwap.Area area : swap.areas()) {
+            areas.add(new SwapArea(MachineSwap.deviceName(computer.installedOs().platform(), area), area.sizeMb(),
+                    swap.sizeMb() == 0 ? 0 : (int) ((long) used * area.sizeMb() / swap.sizeMb())));
+        }
+        final List<SwapProgram> programs = new ArrayList<>();
+        final Map<RamLedger.Entry, RamLedger.Swapped> inSwap = new HashMap<>();
+        for (final RamLedger.Swapped swapped : ledger.swapped()) {
+            inSwap.put(swapped.entry(), swapped);
+        }
+        for (final RamLedger.Entry entry : ledger.entries()) {
+            if (entry.kind() == RamLedger.Kind.SYSTEM || entry.kind() == RamLedger.Kind.GRAPHICS) {
+                continue;
+            }
+            final RamLedger.Swapped swapped = inSwap.get(entry);
+            programs.add(new SwapProgram(entry.id() > 0 ? entry.id() : stablePid(entry), entry.name(), entry.mb(),
+                    entry.heldBytes(), swapped == null ? 0 : swapped.inSwapMb(),
+                    swapped == null ? 100 : swapped.speedPercent()));
+        }
+        return new SwapUse(swap.sizeMb(), used, areas, swap.pageFile() == null ? "" : swap.pageFile(), programs,
+                swap.speedPercent());
     }
 
     @Override
@@ -468,5 +517,14 @@ abstract class ServerCliShell implements ICliComputer {
         // A server in a rack runs programs as a computer does, each server its own; the rack answers for this one.
         return hostBlock instanceof ServerRackBlockEntity rack && rack.programs() != null
                 ? new ProgramService(rack, host, level, files(), remotes()) : null;
+    }
+
+    /*
+     * A number for something running that has none of its own (a window, a service), the same every time it is asked,
+     * so a listing of what runs reads the same twice.
+     */
+    private static int stablePid(final RamLedger.Entry entry) {
+        return FIRST_UNNUMBERED_PID + Math.floorMod((entry.kind().serializedName() + entry.key() + entry.name())
+                .hashCode(), UNNUMBERED_PIDS);
     }
 }

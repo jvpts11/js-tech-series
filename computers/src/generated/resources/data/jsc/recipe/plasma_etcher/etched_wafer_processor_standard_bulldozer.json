@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:plasma_etcher",
+  "energy_per_tick": 900,
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:exposed_wafer_processor_standard_bulldozer"
+    }
+  ],
+  "matter_inputs": [
+    {
+      "amount": 600,
+      "material": "jscore:chlorine"
+    },
+    {
+      "amount": 60,
+      "material": "jscore:argon"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:etched_wafer_processor_standard_bulldozer"
+    }
+  ]
+}

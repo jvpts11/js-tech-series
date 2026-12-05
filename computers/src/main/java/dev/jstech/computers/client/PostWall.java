@@ -37,11 +37,11 @@ import dev.jstech.computers.gui.layout.BootSequenceLayout;
 import dev.jstech.computers.operation.payload.FirmwareStatePayload;
 import dev.jstech.computers.os.Branding;
 import dev.jstech.computers.os.FirmwareKind;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.tier.HardwareEra;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
@@ -108,22 +108,27 @@ public final class PostWall {
      * <p>A drive row is columns instead, because a variable-width font cannot be made to line up with spaces
      * and a list of drives that does not line up is a list nobody can read down.
      */
-    private record Line(String head, String hot, String tail, String right, String[] cols) {
+    private record Line(String head, String hot, String tail, String right, String[] cols, boolean warns) {
 
         static Line of(final String text) {
-            return new Line(text, "", "", "", null);
+            return new Line(text, "", "", "", null, false);
         }
 
         static Line blank() {
-            return new Line("", "", "", "", null);
+            return new Line("", "", "", "", null, false);
         }
 
         static Line found(final String head, final String hot, final String tail) {
-            return new Line(head, hot, tail, "", null);
+            return new Line(head, hot, tail, "", null, false);
+        }
+
+        /* A warning: what leads it lifted out in the key's yellow, as those boards printed their WARNING!. */
+        static Line warning(final String lead, final String tail) {
+            return new Line("", lead, tail, "", null, true);
         }
 
         static Line columns(final String role, final String device, final String size, final String holds) {
-            return new Line("", "", "", "", new String[]{role, device, size, holds});
+            return new Line("", "", "", "", new String[]{role, device, size, holds}, false);
         }
     }
 
@@ -137,7 +142,7 @@ public final class PostWall {
      * @param finished whether the self-test has run its course, which is when the last line can be said
      */
     public static void draw(final GuiGraphics g, final Font font, final FirmwareKind kind,
-                            final HardwareEra era, @Nullable final FirmwareStatePayload state,
+                            final Era era, @Nullable final FirmwareStatePayload state,
                             final String machineName, final String booting, final List<String> noBoot,
                             final int x, final int y, final int w, final int ticks, final boolean finished,
                             final int text, final int dim, final int accent) {
@@ -228,7 +233,7 @@ public final class PostWall {
             tx = run(g, font, line.head(), tx, ty, text);
         }
         if (!line.hot().isEmpty()) {
-            tx = run(g, font, line.hot(), tx, ty, accent);
+            tx = run(g, font, line.hot(), tx, ty, line.warns() ? PALETTE.get().key() : accent);
         }
         if (!line.tail().isEmpty()) {
             run(g, font, line.tail(), tx, ty, text);
@@ -239,13 +244,13 @@ public final class PostWall {
     }
 
     /** What this machine's firmware prints while it tests itself. */
-    private static Built lines(final FirmwareKind kind, final HardwareEra era,
+    private static Built lines(final FirmwareKind kind, final Era era,
                                @Nullable final FirmwareStatePayload state, final String machineName,
                                final String booting, final List<String> noBoot, final boolean finished) {
         final boolean legacy = kind == FirmwareKind.BLUE_BIOS;
         final String title = title(state, machineName);
         final List<Line> out = new ArrayList<>();
-        out.add(new Line("", Branding.biosBanner(era), "", legacy ? "" : title, null));
+        out.add(new Line("", Branding.biosBanner(era), "", legacy ? "" : title, null, false));
         out.add(Line.of(Branding.firmwareCopyright(era)));
         out.add(Line.blank());
         if (state == null) {
@@ -276,6 +281,11 @@ public final class PostWall {
         out.add(Line.of(of(legacy ? DETECTING_DRIVES_OLD : DETECTING_DRIVES)));
         drives(state, out);
         out.add(Line.blank());
+        // What the machine warns of, in its firmware's words; the boot goes on and the warning stays written.
+        for (final PostWarnings.Warning warning : PostWarnings.of(state)) {
+            out.add(legacy ? Line.warning(of(PostWarnings.BIOS_WARNING), of(warning.bios()))
+                    : Line.of(of(warning.cli())));
+        }
         if (finished) {
             /*
              * What it is about to boot, by name, or the era's own way of saying there is nothing: a machine of
@@ -345,7 +355,7 @@ public final class PostWall {
     }
 
     /** What a built wall depends on: everything its lines are made of but the memory count. */
-    private record Key(FirmwareKind kind, HardwareEra era, @Nullable FirmwareStatePayload state,
+    private record Key(FirmwareKind kind, Era era, @Nullable FirmwareStatePayload state,
                        String machineName, String booting, List<String> noBoot, boolean finished) {
     }
 

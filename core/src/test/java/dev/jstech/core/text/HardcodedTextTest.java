@@ -43,7 +43,7 @@ import org.junit.jupiter.api.Test;
 class HardcodedTextTest {
 
     /** The mods whose text a player reads; the test mod is for development only. */
-    private static final Set<String> MODULES = Set.of("core", "computers", "industrial");
+    private static final Set<String> MODULES = Set.of("core", "computers", "industrial", "space");
 
     /** Methods that put what they are handed in front of a player. */
     private static final Set<String> SINKS = Set.of("drawString", "drawCenteredString", "drawWordWrap",
@@ -56,10 +56,11 @@ class HardcodedTextTest {
     private static final Set<String> TERMINAL_SINKS = Set.of("draw", "centred", "right");
 
     /**
-     * What a declaration chains on to say its English: a thing's name, what it does, a sound's subtitle, and what a
-     * manual's chapter, section, entry or manual says, each written to the language file under a key of its own.
+     * What a declaration chains on to say its English: a thing's name, a biome's, what it does, a sound's subtitle,
+     * and what a manual's chapter, section, entry or manual says, each written to the language file under a key of
+     * its own.
      */
-    private static final Set<String> DECLARATIONS = Set.of("named", "described", "subtitle", "sectionNamed",
+    private static final Set<String> DECLARATIONS = Set.of("named", "name", "described", "subtitle", "sectionNamed",
             "titled", "whatItIs", "whatItIsFor", "howToGetIt", "howToUseIt", "whatCanGoWrong", "ifSomethingGoesWrong",
             "paragraph", "subheading", "figure", "picture", "drawing", "table", "tableFrom", "property", "amount",
             "fixed",
@@ -96,7 +97,6 @@ class HardcodedTextTest {
     private static final Pattern THROWABLE_CLASS = Pattern.compile("extends\\s+\\w*(Exception|Error)\\b");
 
     private static final String COMPUTERS = "computers/src/main/java/dev/jstech/computers/";
-    private static final String INDUSTRIAL = "industrial/src/main/java/dev/jstech/industrial/";
 
     private static final String ORIGIN = "the name an Operation's origin is logged under, an identifier of what asked";
     private static final String LOGO = "a product's name and maker, drawn as part of its logo";
@@ -110,6 +110,20 @@ class HardcodedTextTest {
     private static final String SIGNATURES = "signatures of the programming language's own calls";
     private static final String SAVE_TAG = "the tag a machine's parts are saved under";
     private static final String SETTINGS_FILE = "a settings file's own comments, English like every comment in it";
+    private static final String MODPACK_PAGES = "the dumps and the reference written for whoever builds a modpack, "
+            + "pages of Markdown and of a website in English as the log and the data formats are, with the files' "
+            + "own examples";
+    private static final String MCP = "the Model Context Protocol's own words: HTTP's, JSON-RPC's and MCP's errors "
+            + "and the server's instructions, which a client reads in English as the protocol is written";
+    private static final String MCP_TOOLS = "what the MCP server's tools do and what their arguments are, which an "
+            + "agent reads in English as the protocol is written, and the arguments' names";
+    private static final String CORE = "core/src/main/java/dev/jstech/core/";
+    private static final String DECLARED_WHAT = "what a declared kind or part is, named in the message of the error a "
+            + "wrong declaration is refused with, which whoever made the mod reads in the log";
+    private static final String MODIFIER_PROBLEMS = "what a datapack's worldgen modifier gets wrong, for the log and the "
+            + "structures' dump, which whoever wrote the datapack reads";
+    private static final String PARSER_WANTS = "what a model file's parser wanted where the file does not read, the "
+            + "message of the exception its helper makes, for whoever reads the log";
 
     /**
      * The files whose fixed text is data, not words to translate, and how many pieces each holds. The count is exact,
@@ -117,17 +131,16 @@ class HardcodedTextTest {
      */
     private static final Map<String, Data> DATA = Map.ofEntries(
             data(COMPUTERS + "block/MonitorBlock.java", 1, "a live medium's host name, after the system it boots"),
-            data(COMPUTERS + "block/part/ExportBusPart.java", 1, ORIGIN),
-            data(COMPUTERS + "block/part/ImportBusPart.java", 1, ORIGIN),
-            data(COMPUTERS + "operation/MoveLabels.java", 1, ORIGIN),
+            data(COMPUTERS + "operation/MoveLabels.java", 4, ORIGIN),
             data(COMPUTERS + "engine/prophet/ProphetEngine.java", 1, ORIGIN),
             data(COMPUTERS + "client/BootSplashArt.java", 5, LOGO),
+            data(COMPUTERS + "client/DiskCheckArt.java", 1, PRODUCTS),
             data(COMPUTERS + "client/CrashScreen.java", 3, "a kernel's own words on its console, and the one line"
                     + " the crash page's code carries, the same in every language"),
             data(COMPUTERS + "client/DesktopSplashArt.java", 2, LOGO),
             data(COMPUTERS + "client/os/CdeSplashArt.java", 1, LOGO),
             data(COMPUTERS + "client/MaintenanceTerminalTab.java", 3, QUERY),
-            data(COMPUTERS + "client/os/IsmsTemplates.java", 32,
+            data(COMPUTERS + "client/os/IsmsTemplates.java", 33,
                     QUERY + ": the studio's templates, the statements its explorer writes, and its reference"),
             data(COMPUTERS + "operation/payload/terminal/TerminalPayloads.java", 3, QUERY),
             data(COMPUTERS + "engine/nextgre/NextgreStatement.java", 5, QUERY + ": the hints of NextgreIQL's dialect"),
@@ -137,22 +150,51 @@ class HardcodedTextTest {
                     QUERY + ", writing a Crafting Interface's settings as software sets them"),
             data(COMPUTERS + "program/RedstoneScript.java", 1,
                     QUERY + ", writing a Redstone Interface's setting as software sets it"),
+            data(COMPUTERS + "program/UplinkScript.java", 3,
+                    QUERY + ", writing what a Logistics Uplink's window does as software does it"),
             data(COMPUTERS + "client/os/CodeWorkspace.java", 2, "lines of code a stub is written with"),
             data(COMPUTERS + "client/os/DeskFiles.java", 1, PRODUCTS),
             data(COMPUTERS + "client/os/FilesApp.java", 1, PRODUCTS),
-            data(COMPUTERS + "client/os/ExposureApp.java", 1, COMMANDS),
+            data(COMPUTERS + "client/os/ExposureApp.java", 4, COMMANDS + ", and the folder a build goes into"),
             data(COMPUTERS + "client/os/VirtualStudioApp.java", 3, "the studio's own name"),
-            data(COMPUTERS + "client/os/VirtualStudioBuild.java", 3, COMMANDS),
-            data(COMPUTERS + "client/os/VirtualStudioCodeApp.java", 7, COMMANDS + "; and the editor's own name"),
+            data(COMPUTERS + "client/os/VirtualStudioBuild.java", 5, COMMANDS),
+            data(COMPUTERS + "client/os/VirtualStudioCodeApp.java", 8, COMMANDS + "; and the editor's own name"),
+            data(COMPUTERS + "client/os/VirtualStudioLoader.java", 1, FILES),
+            data(COMPUTERS + "machine/ExternalCalls.java", 2, "the names of other mods, which are names in every"
+                    + " language"),
+            data(COMPUTERS + "machine/KernelHooks.java", 6, "the keys of a PC's keyboard, row by row, as its key"
+                    + " codes number them"),
+            data(COMPUTERS + "machine/MachineListing.java", 1, FILES),
+            data(COMPUTERS + "machine/SystemImage.java", 1, FILES),
+            data(COMPUTERS + "os/SystemdUnits.java", 6, "what systemd says of a unit, its description as the unit's"
+                    + " file writes it"),
+            data(COMPUTERS + "os/edit/project/SystemPartsTemplate.java", 16, "the source files a new system starts"
+                    + " with"),
+            data(COMPUTERS + "program/cli/SwapCommands.java", 6, "swapctl's columns, in its own words"),
+            data(COMPUTERS + "program/cli/SystemPartsBuild.java", 1, FILES),
+            data(COMPUTERS + "program/cli/SystemdCommands.java", 7, "systemctl's columns and the states of a unit,"
+                    + " in its own words"),
+            data(COMPUTERS + "sigma/KernelPrelude.java", 2, "the library a kernel is built with, in the language's"
+                    + " own code"),
             data(COMPUTERS + "audio/SoundfoundryPlaylists.java", 1,
                     FILES + ": the liked songs' playlist, whose name is translated where it is shown"),
             data(COMPUTERS + "audio/SoundfoundryCovers.java", 1,
                     "the name of the covers' worker thread, which only a thread dump shows"),
             data(COMPUTERS + "hardware/IsaSpec.java", 1,
                     "the kind of thing an exception's message names when an id has no namespace"),
+            data(COMPUTERS + "hardware/ExpansionCardKind.java", 2, DECLARED_WHAT),
+            data(COMPUTERS + "hardware/FormFactor.java", 2, DECLARED_WHAT),
+            data(COMPUTERS + "hardware/PcieGeneration.java", 2, DECLARED_WHAT),
+            data(COMPUTERS + "hardware/RamGeneration.java", 2, DECLARED_WHAT),
+            data(COMPUTERS + "hardware/HardwareCodecs.java", 4, DECLARED_WHAT),
+            data(COMPUTERS + "registry/HardwareRegistry.java", 6, DECLARED_WHAT),
+            data(COMPUTERS + "scripting/ScriptedHardware.java", 18, DECLARED_WHAT
+                    + ", from a modpack's startup script"),
             data(COMPUTERS + "blockentity/AbstractComputerBlockEntity.java", 1, SAVE_TAG),
-            data(COMPUTERS + "blockentity/MainframeBlockEntity.java", 1, SAVE_TAG),
-            data(COMPUTERS + "client/os/ItemCategories.java", 7,
+            data(COMPUTERS + "blockentity/AbstractCabinetComputerBlockEntity.java", 1, SAVE_TAG),
+            data(COMPUTERS + "blockentity/UpsNotices.java", 2, "what the Unixes' UPS daemon broadcasts on every"
+                    + " terminal, in its own words, as no daemon ever printed in anything but its own"),
+            data(COMPUTERS + "client/os/ItemCategories.java", 13,
                     "a category's id, which a saved filter keeps; what it reads as is translated"),
             data(COMPUTERS + "client/os/TtyChrome.java", 1, "the mode line of a period editor, as the editor drew it"),
             data(COMPUTERS + "client/theme/MonitorFrameStyle.java", 1, "a monitor's model name on its bezel"),
@@ -164,54 +206,154 @@ class HardcodedTextTest {
             data("core/src/main/java/dev/jstech/core/datagen/advancement/ConditionalAdvancementProvider.java", 1,
                     BUILD_LOG),
             data(COMPUTERS + "hardware/StorageTier.java", 3, PRODUCTS),
+            data(COMPUTERS + "hardware/QuinceBoards.java", 17, PRODUCTS),
             data(COMPUTERS + "integration/jei/JscJeiPlugin.java", 1, "a description for the log"),
             data(COMPUTERS + "machine/MachinePrograms.java", 1, "a word for the log"),
             data(COMPUTERS + "machine/PortsTree.java", 2, FILES),
             data(COMPUTERS + "machine/SourceChains.java", 14, "build flags, as a source build prints and reads them"),
             data(COMPUTERS + "os/Branding.java", 2, PRODUCTS),
             data(COMPUTERS + "os/boot/BootLines.java", 2, KERNEL_LOG),
+            data(COMPUTERS + "os/boot/DiskCheck.java", 33, "what fsck prints as it checks a disk after a sudden"
+                    + " shutdown: no fsck ever printed in anything but its own words"),
             data(COMPUTERS + "os/boot/BsdBootLines.java", 2, KERNEL_LOG),
+            data(COMPUTERS + "os/boot/OpenBsdBootLines.java", 11, KERNEL_LOG),
             data(COMPUTERS + "os/boot/SysVBootLines.java", 3, KERNEL_LOG),
-            data(COMPUTERS + "os/crash/CrashPages.java", 67, "what a kernel prints as it panics, and where a"
+            data(COMPUTERS + "client/BootMenuScreen.java", 3, "what OpenBSD's boot program prints of the machine and"
+                    + " of itself: no boot program ever printed in anything but its own words"),
+            data(COMPUTERS + "os/crash/CrashPages.java", 135, "what a kernel prints as it panics, and where a"
                     + " crashed system says it failed: no kernel ever printed them in anything but its own words"),
-            data(COMPUTERS + "os/KernelNames.java", 4, "kernel names as a system reports them"),
-            data(COMPUTERS + "os/OsBootstrap.java", 5, PRODUCTS),
+            data(COMPUTERS + "os/crash/Debugger.java", 5, "the kernel debugger's commands and what it answers: no"
+                    + " debugger ever answered in anything but its own words"),
+            data(COMPUTERS + "os/install/OpenBsdInstall.java", 1, PRODUCTS),
+            data(COMPUTERS + "program/cli/OpenBsdCommands.java", 26, "what OpenBSD's tools print: rc's (ok), the line"
+                    + " syspatch fetches with, pf's rules and counters, doas's rule, and netstat's and bioctl's"
+                    + " columns: no OpenBSD tool ever printed in anything but its own words"),
+            data(COMPUTERS + "program/cli/DiskToolCommands.java", 20, "what the disk tools print, lsblk's and gpart's"
+                    + " columns, OpenBSD's fdisk and disklabel, and mke2fs's banner: no such tool ever printed in"
+                    + " anything but its own words"),
+            data(COMPUTERS + "program/cli/DiskToolLines.java", 14, "the names of partition types as fdisk prints"
+                    + " them, the same in every language"),
+            data(COMPUTERS + "program/cli/DiskpartProcess.java", 5, "diskpart's columns and its progress line, in"
+                    + " its own words"),
+            data(COMPUTERS + "program/cli/DosFdiskProcess.java", 2, "the partition types FDISK lists, in its own"
+                    + " words"),
+            data(COMPUTERS + "program/cli/SnapshotCommands.java", 12, COMMANDS + "; the subvolumes a btrfs installer"
+                    + " lays out, and zpool's states, in its own words"),
+            data(COMPUTERS + "os/defrag/FsckLines.java", 37, "what fsck prints as it repairs a corrupted disk: no"
+                    + " fsck ever printed in anything but its own words"),
+            data(COMPUTERS + "os/KernelNames.java", 7, "kernel names as a system reports them, and the files a"
+                    + " system starts from"),
+            data(COMPUTERS + "os/OsBootstrap.java", 14, PRODUCTS),
             data(COMPUTERS + "os/OsRegistry.java", 2, "the kind of entry a registration names in the log"),
-            data(COMPUTERS + "os/SoftwareHouse.java", 34, PRODUCTS),
+            data(COMPUTERS + "os/SoftwareHouse.java", 39, PRODUCTS),
+            data(COMPUTERS + "os/FileSystemType.java", 1, PRODUCTS),
+            data(COMPUTERS + "os/UnixTree.java", 10, FILES),
+            data(COMPUTERS + "os/FramesTree.java", 28, FILES + ", and the two files Frames 95 starts by"),
+            data(COMPUTERS + "machine/ProgramSettingsService.java", 1, FILES),
+            data(COMPUTERS + "machine/SettingsFormat.java", 1, "the header of a property list, as Quince OS X"
+                    + " writes one whatever the language"),
+            data(COMPUTERS + "teracoin/Printer3DModel.java", 1, PRODUCTS),
+            data(COMPUTERS + "teracoin/WalletFiles.java", 1, FILES),
+            data(COMPUTERS + "os/boot/SystemIntegrity.java", 1, FILES),
+            data(COMPUTERS + "os/install/InstallerStyle.java", 1, FILES),
+            data(COMPUTERS + "client/os/QuinceArt.java", 10, "small pictures drawn in characters"),
+            data(COMPUTERS + "wireless/WirelessStandard.java", 2,
+                    "the names of the Wi-Fi standards, which are names in every language"),
             data(COMPUTERS + "os/edit/NanoWords.java", 1, "an editor's name and version on its title row"),
-            data(COMPUTERS + "os/edit/project/ProjectTemplate.java", 6, "the source files a new project starts with"),
+            data(COMPUTERS + "os/edit/project/ProjectTemplate.java", 11, "the source files a new project starts with"),
             data(COMPUTERS + "os/fs/InstallerLayout.java", 29, FILES),
             data(COMPUTERS + "os/fs/McDosTree.java", 7, FILES),
-            data(COMPUTERS + "os/fs/ProgramFilesProjection.java", 10, FILES),
-            data(COMPUTERS + "os/fs/SystemLayout.java", 2, FILES),
+            data(COMPUTERS + "os/fs/ProgramFilesProjection.java", 13, FILES),
+            data(COMPUTERS + "os/fs/SystemTree.java", 15, FILES),
             data(COMPUTERS + "os/fs/TrashFolder.java", 1, FILES),
-            data(COMPUTERS + "program/KnotRepository.java", 1, "a revision's message as the repository stores it"),
-            data(COMPUTERS + "program/cli/ConsoleGreeting.java", 3, PRODUCTS),
+            data(COMPUTERS + "wireless/NetworkWifi.java", 2,
+                    "the name a network's Wi-Fi goes by until its players name it, as a router's own does"),
+            data(COMPUTERS + "program/KnotRepository.java", 2, "a revision's message as the repository stores it"),
+            data(COMPUTERS + "program/cli/ConsoleGreeting.java", 8, PRODUCTS
+                    + ", and the pattern of the date a login line gives"),
             data(COMPUTERS + "program/cli/DeviceCommands.java", 19,
                     "the PCI classes and the words of the device tools, which read the same in every language"),
             data(COMPUTERS + "program/cli/ICliFiles.java", 1, COMMANDS),
             data(COMPUTERS + "program/cli/ICliProcesses.java", 2, COMMANDS),
             data(COMPUTERS + "program/cli/ICliRemote.java", 2, COMMANDS),
-            data(COMPUTERS + "program/cli/MachineFacts.java", 4, COMMANDS),
+            data(COMPUTERS + "program/cli/MachineFacts.java", 5, COMMANDS),
             data(COMPUTERS + "program/cli/interac/InteracCommand.java", 2, COMMANDS),
-            data(COMPUTERS + "program/cli/ScreenfetchLogos.java", 16, "logos drawn in characters"),
+            data(COMPUTERS + "program/cli/ScreenfetchLogos.java", 26, "logos drawn in characters"),
             data(COMPUTERS + "sigma/LanguageLevel.java", 1, PRODUCTS),
-            data(COMPUTERS + "sigma/edit/SigmaCompletions.java", 2,
+            data("industrial/src/main/java/dev/jstech/industrial/integration/computers/MachineMonitor.java", 2,
+                    PRODUCTS),
+            data("space/src/main/java/dev/jstech/space/api/RocketKit.java", 5, "what is wrong with a rocket kit, in"
+                    + " the error its data pack's file or its declaration is refused with, which its maker reads in"
+                    + " the log"),
+            data(COMPUTERS + "sigma/edit/SigmaCompletions.java", 3,
                     "the marks for who declares a candidate, which are never drawn"),
-            data(COMPUTERS + "sigma/sem/BareFunctions.java", 32, SIGNATURES),
-            data(COMPUTERS + "sigma/SigmaVersions.java", 11, SIGNATURES + ", keyed by the version they came in"),
+            data(COMPUTERS + "sigma/sem/BareFunctions.java", 70, SIGNATURES),
+            data(COMPUTERS + "sigma/SigmaVersions.java", 21, SIGNATURES + ", keyed by the version they came in"),
             data(COMPUTERS + "vm/program/NumberFunctions.java", 4, SIGNATURES),
             data(COMPUTERS + "vm/system/SystemApi.java", 1, SIGNATURES),
             data("core/src/main/java/dev/jstech/core/config/ConfigValidator.java", 13,
                     "why a configuration value was set aside, written to the log"),
             data("core/src/main/java/dev/jstech/core/config/ConfigKey.java", 1, SETTINGS_FILE),
-            data("core/src/main/java/dev/jstech/core/multiblock/MultiblockPatterns.java", 2,
-                    "why a pattern file is refused, written to the log"),
-            data("core/src/main/java/dev/jstech/core/operation/OperationDispatch.java", 1,
+            data(CORE + "jstechseries/operation/OperationDispatch.java", 1,
                     "a line for the log, when nobody gives the dispatcher a log of its own"),
             data("core/src/main/java/dev/jstech/core/font/CoreFonts.java", 4,
                     "a font's licence and who made it, named as its makers name them"),
-            data(INDUSTRIAL + "client/MachineScreenSupport.java", 1, "the energy unit's symbol"));
+            data("core/src/main/java/dev/jstech/core/optional/OptionalDependencyCheck.java", 3,
+                    "what a mod's own test reports of an import in the wrong place, for its developer"),
+            data("core/src/main/java/dev/jstech/core/gui/style/StyleFile.java", 3,
+                    "why a style file is refused, written to the log for the resource pack's maker"),
+            data("core/src/main/java/dev/jstech/core/gui/style/StyleFiles.java", 7,
+                    "what is wrong in the styles the resource packs bring, written to the log for their makers"),
+            data("core/src/main/java/dev/jstech/core/diagnostic/DiagnosticReports.java", 16,
+                    "the diagnostic file and the crash report's section, written in English for whoever reads a bug "
+                            + "report, as the log is"),
+            data("core/src/main/java/dev/jstech/core/protection/ProtectionCommands.java", 12,
+                    "the list of permissions written for a server's administrator, LuckPerms' console commands as "
+                            + "LuckPerms reads them, and the pattern of the audit log's dates"),
+            data("core/src/main/java/dev/jstech/core/model/FbxParser.java", 1,
+                    "the words every binary FBX file starts with, by which it is told from one in text"),
+            data("core/src/main/java/dev/jstech/core/model/FbxReader.java", 4,
+                    "the names FBX gives a model's own properties, which every exporter writes as they are"),
+            data("core/src/main/java/dev/jstech/core/model/StepFile.java", 7, PARSER_WANTS),
+            data("core/src/main/java/dev/jstech/core/model/UsdaParser.java", 8, PARSER_WANTS),
+            data("core/src/main/java/dev/jstech/core/model/ModelShaping.java", 4,
+                    "what keeps a model from the triangles it says, which the data run stops with for the mod's "
+                            + "maker"),
+            data("core/src/main/java/dev/jstech/core/guide/GuideSite.java", 32,
+                    "a manual's website: its pages' markup, its search's script and its style sheet, which a browser "
+                            + "reads; every word on its pages comes from the manual's keys"),
+            data("core/src/main/java/dev/jstech/core/modpack/ModpackDumps.java", 8, MODPACK_PAGES),
+            data("core/src/main/java/dev/jstech/core/modpack/ReferenceSite.java", 8, MODPACK_PAGES),
+            data("core/src/main/java/dev/jstech/core/modpack/References.java", 27, MODPACK_PAGES),
+            data(CORE + "worldgen/structure/StructureReport.java", 11, MODPACK_PAGES),
+            data(CORE + "worldgen/modify/DensityFunctionModifier.java", 1, MODIFIER_PROBLEMS),
+            data(CORE + "worldgen/modify/StructureSetModifier.java", 3, MODIFIER_PROBLEMS),
+            data(CORE + "developer/mcp/McpHttp.java", 29, MCP),
+            data(CORE + "developer/mcp/McpGuard.java", 10, MCP),
+            data(CORE + "developer/mcp/McpToolsPage.java", 22, "the page of the MCP servers' tools: its markup, its "
+                    + "style and the words round the tools' own, which a developer reads in English as the tools "
+                    + "are written"),
+            data(CORE + "diagnostic/DiagnosticPage.java", 7, "the page beside a diagnostic file: its markup, its "
+                    + "search's script, its style and the words its lines are marked by; every line it shows is "
+                    + "the file's own"),
+            data(CORE + "script/ScriptTypings.java", 10, "TypeScript declarations an editor reads to complete "
+                    + "scripts with, and the comment that heads their file"),
+            data(CORE + "developer/mcp/JsonRpc.java", 7, MCP),
+            data(CORE + "developer/mcp/McpProtocol.java", 8, MCP),
+            data(CORE + "developer/mcp/McpServer.java", 2, "the name of the MCP server's thread, which only a "
+                    + "thread dump shows, and a header's name"),
+            data(CORE + "developer/mcp/WorldTools.java", 47, MCP_TOOLS),
+            data(CORE + "developer/mcp/CoreTools.java", 39, MCP_TOOLS),
+            data(CORE + "developer/mcp/McpHold.java", 7, MCP_TOOLS),
+            data(CORE + "client/studio/StudioMcpTools.java", 18, MCP_TOOLS),
+            data(CORE + "client/mcp/PlaySeeing.java", 24, MCP_TOOLS),
+            data(CORE + "client/mcp/PlayScene.java", 6, MCP_TOOLS),
+            data(CORE + "client/mcp/PlayPlaces.java", 9, MCP_TOOLS),
+            data(CORE + "client/mcp/PlayActing.java", 91, MCP_TOOLS),
+            data(CORE + "client/mcp/PlayWorld.java", 22, MCP_TOOLS),
+            data(CORE + "client/mcp/PlayWaiting.java", 22, MCP_TOOLS),
+            data(CORE + "client/mcp/PlaySurvey.java", 8, MCP_TOOLS),
+            data(CORE + "client/mcp/PlayRecipes.java", 10, MCP_TOOLS));
 
     /** Who a line for the developer is written through. */
     private static final Set<String> LOGGERS = Set.of("LOGGER", "LOG", "logger", "log");
@@ -353,6 +495,8 @@ class HardcodedTextTest {
                     || (this.name != null && KEY_ACCESSORS.contains(this.name))
                     || (this.constructor && this.name != null
                             && (this.name.endsWith("Exception") || this.name.endsWith("Error")))
+                    // A declaration's error is an exception's message too, made by its factory.
+                    || ("DeclarationError".equals(this.receiver) && "of".equals(this.name))
                     // What a null check says when it fails is an exception's message, for whoever reads the log.
                     || ("Objects".equals(this.receiver) && "requireNonNull".equals(this.name))
                     || ("TextKey".equals(this.receiver) && "of".equals(this.name))
@@ -366,6 +510,8 @@ class HardcodedTextTest {
                     // A config value's comment is written into the config file above it: a file's words, in English.
                     // So is a section's, declared apart from the values in it.
                     || "comment".equals(this.name) || "sectionComment".equals(this.name)
+                    // J's Industrial's switch of a consequence: its name and its comment, a config value's.
+                    || ("Consequences".equals(this.receiver) && "of".equals(this.name))
                     // A layout's text element is named for its overlap report; the words drawn there come elsewhere.
                     || (("layout".equals(this.receiver) || "l".equals(this.receiver)) && "text".equals(this.name))
                     || ("Text".equals(this.receiver) && "literal".equals(this.name))

@@ -7,95 +7,97 @@
  */
 package dev.jstech.industrial.blockentity;
 
-import dev.jstech.core.blockentity.IntField;
-import dev.jstech.core.machine.MachineBlockEntity;
+import dev.jstech.core.blockentity.LongField;
+import dev.jstech.core.gui.layout.GuiLayout;
+import dev.jstech.core.jstechseries.energy.JsEnergy;
+import dev.jstech.core.jstechseries.tier.IndustrialTier;
+import dev.jstech.core.machine.FaceSlot;
+import dev.jstech.core.machine.MachineScreenLayout;
 import dev.jstech.industrial.IndustrialModule;
+import dev.jstech.industrial.machine.IndustrialGenerator;
+import dev.jstech.industrial.machine.MachineRating;
+import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
- * The Coal Generator, the first FE source: burns furnace fuel (coal, charcoal and the like) to make
- * {@value #FE_PER_TICK} FE per tick while it has burn time left, and pushes what it stores into the energy consumers
- * beside it each tick.
+ * The Coal Generator, the first source of energy: a small steam set with its water loop closed inside, making up to
+ * 5 kW at low voltage from furnace fuel (coal, charcoal and the like). It follows its load: it burns only what the
+ * grid draws, so a piece of fuel lasts as long as a furnace burns it at the generator's full power, and longer when
+ * less is drawn ({@link IndustrialGenerator}).
  */
-public class CoalGeneratorBlockEntity extends MachineBlockEntity {
+public class CoalGeneratorBlockEntity extends IndustrialGenerator {
 
-    private final IntField burnTime;
-    private final IntField maxBurnTime;
+    private final LongField fuelLeft;
+    private final LongField fuelOfPiece;
 
+    /** A T1 generator on low voltage, making up to 5 kW. */
+    public static final MachineRating RATING = MachineRating.of(IndustrialTier.T1, JsEnergy.LOW, 5_000);
     public static final int FUEL_SLOT = 0;
-    public static final int FE_PER_TICK = 20;
-    private static final int ENERGY_CAPACITY = 16_000;
-    private static final int ENERGY_MAX_EXTRACT = 1_000;
 
     public CoalGeneratorBlockEntity(final BlockPos pos, final BlockState state) {
-        super(IndustrialModule.COAL_GENERATOR_BE.get(), pos, state, 1, ENERGY_CAPACITY, 0, ENERGY_MAX_EXTRACT);
-        this.burnTime = fields().integer("BurnTime", 0).save().toMenu();
-        this.maxBurnTime = fields().integer("MaxBurnTime", 0).save().toMenu();
+        super(IndustrialModule.COAL_GENERATOR_BE.get(), pos, state, 1, RATING);
+        this.fuelLeft = fields().longInteger("FuelLeft", 0L).save().toMenu();
+        this.fuelOfPiece = fields().longInteger("FuelOfPiece", 0L).save().toMenu();
+        getInventory().accepts((slot, stack) -> stack.getBurnTime(null) > 0);
     }
 
-    public static void serverTick(final Level level, final BlockPos pos, final BlockState state,
-                                  final CoalGeneratorBlockEntity generator) {
-        generator.tick(level);
+    /** The energy a piece of {@code fuel} holds, in joules: as long as a furnace burns it, at the full 5 kW. */
+    public static long joulesOf(final ItemStack fuel) {
+        return fuel.getBurnTime(null) * RATING.joulesPerTick();
     }
 
-    public int getBurnTime() {
-        return burnTime.get();
-    }
-
-    public int getMaxBurnTime() {
-        return maxBurnTime.get();
-    }
-
+    /** Whether a piece of fuel is lit, with energy left in it. */
     public boolean isBurning() {
-        return burnTime.get() > 0;
+        return this.fuelLeft.get() > 0;
     }
 
-    private void tick(final Level level) {
-        final boolean hasRoom = getEnergy().getEnergyStored() < getEnergy().getMaxEnergyStored();
-        if (burnTime.get() > 0) {
-            burnTime.add(-1);
-            if (hasRoom) {
-                getEnergy().generate(FE_PER_TICK);
-            }
-        } else if (hasRoom) {
-            final ItemStack fuel = getInventory().getStackInSlot(FUEL_SLOT);
-            final int duration = fuel.getBurnTime(null);
-            if (duration > 0) {
-                // A fuel that leaves something behind (a lava bucket's empty bucket) gives it back, as a furnace does.
-                final ItemStack remainder = fuel.getCraftingRemainingItem();
-                getInventory().extractItem(FUEL_SLOT, 1, false);
-                if (!remainder.isEmpty() && getInventory().getStackInSlot(FUEL_SLOT).isEmpty()) {
-                    getInventory().setStackInSlot(FUEL_SLOT, remainder);
-                }
-                burnTime.set(duration);
-                maxBurnTime.set(duration);
-                getEnergy().generate(FE_PER_TICK);
-            }
-        }
-        pushEnergy(level);
+    /** The energy left in the piece of fuel lit, in joules. */
+    public long fuelLeft() {
+        return this.fuelLeft.get();
     }
 
-    private void pushEnergy(final Level level) {
-        for (final Direction direction : Direction.values()) {
-            if (getEnergy().getEnergyStored() <= 0) {
-                break;
-            }
-            final IEnergyStorage neighbor = level.getCapability(Capabilities.EnergyStorage.BLOCK,
-                    worldPosition.relative(direction), direction.getOpposite());
-            if (neighbor == null || !neighbor.canReceive()) {
-                continue;
-            }
-            final int offered = getEnergy().extractEnergy(ENERGY_MAX_EXTRACT, true);
-            final int accepted = neighbor.receiveEnergy(offered, false);
-            if (accepted > 0) {
-                getEnergy().extractEnergy(accepted, false);
-            }
+    @Override
+    public List<FaceSlot> mainSlots() {
+        final GuiLayout.SlotPosition at = MachineScreenLayout.laneSlot(0, 1, 0, false, 1);
+        return List.of(new FaceSlot(FUEL_SLOT, at.x(), at.y(), false));
+    }
+
+    @Override
+    protected long burn(final long joules) {
+        long covered = 0L;
+        while (covered < joules && (this.fuelLeft.get() > 0 || lightFuel())) {
+            final long taken = Math.min(joules - covered, this.fuelLeft.get());
+            this.fuelLeft.set(this.fuelLeft.get() - taken);
+            covered += taken;
         }
+        return covered;
+    }
+
+    @Override
+    protected double progressShare() {
+        return this.fuelOfPiece.get() == 0 ? 0.0 : (double) this.fuelLeft.get() / this.fuelOfPiece.get();
+    }
+
+    /* Takes the next piece of fuel from its slot and lights it, giving back what it leaves (a lava bucket's bucket). */
+    private boolean lightFuel() {
+        final ItemStack fuel = getInventory().getStackInSlot(FUEL_SLOT);
+        final long joules = joulesOf(fuel);
+        if (joules <= 0) {
+            return false;
+        }
+        final ItemStack remainder = fuel.getCraftingRemainingItem();
+        getInventory().extractItem(FUEL_SLOT, 1, false);
+        if (!remainder.isEmpty() && getInventory().getStackInSlot(FUEL_SLOT).isEmpty()) {
+            getInventory().setStackInSlot(FUEL_SLOT, remainder);
+        } else if (!remainder.isEmpty() && level != null) {
+            // A stack of fuel that leaves something behind has no room for it in its slot, so it comes out instead.
+            Block.popResource(level, worldPosition, remainder);
+        }
+        this.fuelLeft.set(joules);
+        this.fuelOfPiece.set(joules);
+        return true;
     }
 }

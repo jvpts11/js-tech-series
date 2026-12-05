@@ -6,17 +6,45 @@ its minerals in [Minerals](minerals.md); its ruins and Enigmatic sites in [Struc
 
 ## What exists today
 
-Nothing of J's Space exists yet.
+Two worlds have their ground built.
+
+**The Moon** has six biomes of its own: Mare, Highlands, Polar Craters, Rille, Young Crater and Lava Tube Skylight. The
+maria lie low and dark where its map has them, mare regolith over mare basalt, with the bright highlands of highland
+regolith over anorthosite round them. Craters are everywhere, fresh ones bright. The rilles wind through the maria, the
+lava tubes run under them, and the craters of eternal shadow round the poles have floors of icy regolith. **Tycho** is
+the first landmark of the worlds: a great crater at its place, with its bowl, its rim, its central peak and its bright
+ejecta.
+
+**Mars** has ten biomes of its own: Northern Plains, Oxide Plains, Southern Highlands, Dark Dunes, Chaos Terrain,
+Lakebed, Polar Cap, Lifeless Springs, Layered Mounds and Spider Fields. The low smooth north and the old cratered south
+lie either side of the dichotomy. Tharsis' volcanoes stand and Valles Marineris is cut where its height map has them, as
+relief of the ground, not as named landmarks. Dark dunes walk in crescents where the map is dark, the chaos breaks into
+flat-topped blocks of mudstone where the canyons open, the lakebeds lie in old craters, and the caps are water ice under
+carbon dioxide frost, cut by spiral troughs. The lifeless springs are old hot springs, dry for three billion years, with
+terraces and mounds of opal sinter, at their real places (Gusev's Home Plate, Nili Patera, Vernal crater); the layered
+mounds rise in the craters and canyons where Gale's and Valles' deposits are; and the spider fields lie by the south cap,
+where Inca City is.
+
+**Biomes in two scales.** The real zones lie where the planet has them, so the ground matches the sphere seen from
+orbit; inside each zone its biomes vary in patches a few kilometres wide, as in the game's own worlds, so every kind of
+ground is found near any place, and a search for a biome finds it anywhere on the round world.
+
+**Caves.** Ordinary caves lie under all the ground, and many break out at the surface. On the Moon, wide lava tubes up to
+twenty blocks across run under the maria, with skylights and rubble, and pits open in the maria; the highlands have
+caves and pits of their own. On Mars, tubes and skylights run under Tharsis, grottos open in the walls of Valles
+Marineris and among the chaos blocks, ice caves lie under the polar caps, and caves and pits are common elsewhere.
+
+The rocks and the ores of both are in [Minerals](minerals.md).
 
 ## To build
 
 ### What every world has
 
 - **Biomes of its own**: no world borrows a biome from another.
-- **Landmarks**: unique landforms with their names, real ones on real worlds, each placed once, **near the world's
-  origin**, at a distance that can be crossed. A landmark shows on the Atlas once the relief of its region is known
-  ([Exploration](exploration.md)), and visiting one is an advancement. Heights are squeezed into the world's height, and
-  the proportions between them stay: Olympus Mons is the tallest of all.
+- **Landmarks**: unique landforms with their names, real ones on real worlds, each placed once, **at its real place on
+  the world's sphere** and as large as it is drawn there. A landmark shows on the Atlas once the relief of its region is
+  known ([Exploration](exploration.md)), and visiting one is an advancement. Heights are squeezed into the world's
+  height, and the proportions between them stay: Olympus Mons is the tallest of all. Tycho is the only one built.
 - **Its weather, its sky and its minerals**, and, where there are, life and structures.
 
 ### Historic sites

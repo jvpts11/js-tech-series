@@ -10,18 +10,20 @@ package dev.jstech.computers.machine;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
+import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.ICliRemote;
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.network.ServerNode;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.ServerNode;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.text.TextLists;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -55,6 +57,8 @@ public final class NetworkReadService {
 
     /** How many ways of making a thing, and things it goes into, one answer names before it stops. */
     private static final int MOST_RECIPE_LINES = 12;
+    /* The class of device a network is reached through, as a system's drivers name it. */
+    private static final String NETWORK = "network";
 
     /* The rows a query of the network's machines and Operations reads back; names and keywords are data. */
     private static final TextKey ON_SERVERS = TextKey.of("jsc.network.read.on_servers", "%s servers");
@@ -76,7 +80,9 @@ public final class NetworkReadService {
 
     /** Whether the machine is on a network at all. */
     public boolean online() {
-        return this.terminal.networkUuid() != null;
+        // A player's system with no network driver has no network, whatever the cable says.
+        return this.terminal.networkUuid() != null
+                && (!(this.terminal instanceof IOsHost machine) || PlayerSystemService.drives(machine, NETWORK));
     }
 
     /** The short id of the network the machine is on, or {@code ""} when it is on none. */
@@ -191,7 +197,7 @@ public final class NetworkReadService {
                 .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
                 .limit(Math.max(limit, 0))
                 .map(entry -> new ICliComputer.StoredItem(GameText.of(entry.getKey().displayName()), entry.getValue(),
-                        this.location(net, entry.getKey(), scopedServer)))
+                        this.location(net, entry.getKey(), scopedServer), entry.getKey().registryId().toString()))
                 .toList();
     }
 
@@ -262,6 +268,12 @@ public final class NetworkReadService {
                 orderBy, descending);
     }
 
+    /** Why a {@code QUERY} of {@code object} has nothing to answer; null when a table has that name. */
+    @Nullable
+    public Text tableProblem(final String object) {
+        return IqlTables.problem(object);
+    }
+
     /**
      * The rows a {@code QUERY <object>} asks of the network: {@code items} (what it holds), {@code servers},
      * {@code disks}, {@code operations}, {@code computers} and {@code recipes}. An object nothing answers reads as no
@@ -281,8 +293,29 @@ public final class NetworkReadService {
             case "computers" -> this.queryRows("computers", where, limit, "name", null, "kind");
             case "recipes" -> this.queryRows("recipes", where, limit, "recipe", null, "where");
             case "disks" -> this.queryRows("disks", where, limit, "disk", "used", "server");
-            default -> List.of();
+            default -> this.listRows(object, where, limit);
         };
+    }
+
+    /*
+     * The rows of the world events or of another mod's table as a listing: the first column names each row, and the
+     * others follow it as "column value", so a Command Prompt shows every column of them.
+     */
+    private List<ICliComputer.StoredItem> listRows(final String object, @Nullable final IIqlCondition where,
+                                                  final int limit) {
+        final IqlTable table = this.queryTable(object, where, "", limit, "", false);
+        if (table.isNone() || table.columns().isEmpty()) {
+            return List.of();
+        }
+        final List<ICliComputer.StoredItem> out = new ArrayList<>(table.rows().size());
+        for (final List<Text> row : table.rows()) {
+            final List<Text> rest = new ArrayList<>();
+            for (int column = 1; column < table.columns().size() && column < row.size(); column++) {
+                rest.add(Text.literal(table.columns().get(column) + " " + row.get(column).english()));
+            }
+            out.add(new ICliComputer.StoredItem(row.get(0), 1L, TextLists.join(" · ", rest)));
+        }
+        return out;
     }
 
     /**
@@ -385,6 +418,10 @@ public final class NetworkReadService {
     /** The computer that name picks out, by its host name or by the name its owner gave it, or null. */
     @Nullable
     public ICliComputer.RemoteHost computer(final String name) {
+        // No name picks out none, not the first computer its owner left unnamed.
+        if (name == null || name.isBlank()) {
+            return null;
+        }
         for (final ICliComputer.RemoteHost host : this.remote.reachableHosts()) {
             if (host.hostname().equalsIgnoreCase(name) || host.name().equalsIgnoreCase(name)) {
                 return host;

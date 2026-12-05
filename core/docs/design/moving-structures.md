@@ -6,10 +6,13 @@ of Create Aeronautics, Valkyrien Skies and Create's contraptions, as an open-sou
 
 ## What exists today
 
-Nothing of the kit. The Core has entities with a driver's input and a vehicle's specification
-([Entities](../ENTITIES.md)), which are single entities, not structures of blocks.
+Everything this page designs is built, as of November 2026: real blocks that really move, by rule and by physics, with a
+steady solver, living and working aboard, rooms, joints, held structures, parting and joining, structures born whole
+from a template, block entities that keep their places through every move, commands to run them, the layer beside Create
+and Create Aeronautics, and the physics of structures far apart worked out beside the server's thread. How a mod uses
+it, with code: [Moving structures](../MOVING_STRUCTURES.md).
 
-## To build
+## The design
 
 ### Real blocks that really move
 
@@ -83,7 +86,9 @@ harvest, ploughs, placers. A combine harvester drives and harvests at once.
   the ground. This is the hardest part, and the one that matters most.
 - **Shots and thrown items carry the structure's speed.**
 - **Seats and controls**: a helm or a cockpit maps the player's controls to what moves the structure; an **autopilot
-  API** goes to a point, holds an altitude, follows a route and docks.
+  API** goes to a point, holds an altitude, follows a route and docks. A seat of a multiblock formed is usable whether
+  its structure moves or stands still in the world: a rocket's Crew Seat is sat on on the pad,
+  and its sitter stays sat as the blocks become a moving structure at release, and as a structure is set down again.
 
 ### Building
 
@@ -110,6 +115,11 @@ harvest, ploughs, placers. A combine harvester drives and harvests at once.
 
 - **Many structures, of thousands of blocks each.** Physics runs away from the main thread where it can, and a structure
   at rest **sleeps** and costs nothing.
+- **A steady solver**: contacts kept from tick to tick and started from the last answer; structures that may meet worked
+  as one, with more passes and shorter steps where they are stacked, and falling asleep together; rest that stays
+  still; and fast bodies caught before they pass through, bouncing as they touch, never before. Proved by a stack of
+  structures that settles and sleeps, a great hull resting on the ground without trembling, a fast body that never goes
+  through a wall, and a vehicle that rolls.
 - **Far from players**: with the Space Persistor it keeps working ([The world](world.md#keeping-chunks-loaded));
   without it, it freezes and is saved.
 
@@ -117,6 +127,10 @@ harvest, ploughs, placers. A combine harvester drives and harvests at once.
 
 - **A diagram of forces for the player**, not only for debugging: gravity, drag, lift, thrust, buoyancy, levitation and
   magnetism, as separate or summed arrows, with the centre of mass and the total mass, in a view that turns and zooms.
+  It opens with a key, aboard or looking at a structure, and from the helm of whoever pilots it. The view shows the
+  ground below, the height and the axes, in 3D, from the side or from above; each force is a glowing arrow where it
+  acts, labelled in its colour; beside it, every force with its value, a bar of how much it weighs now and **its own
+  switch**, so any one can be hidden; below, the mass, the sum, the climb, the speed and the air.
 - **Physical properties in the tooltip** of each block (mass, lift), with goggles or a key.
 - **Readings for sensors**: altitude, air pressure, speed, tilt on each axis, heading, distance to the ground or to a
   target, given to redstone, to programs and to the network, so an autopilot can be built of redstone.
@@ -124,10 +138,25 @@ harvest, ploughs, placers. A combine harvester drives and harvests at once.
 
 ### Tools and code
 
-- **A creative physics tool** to grab, push and freeze structures.
+- **A physics tool** to grab, push and freeze structures, an item of the Core's shared content, made in survival too (a
+  setting turns its recipe off). In the spirit of Garry's Mod's physics gun: a gun with glowing claws whose blue beam
+  bends from its emitter to the point it holds, the held structure glowing; on the HUD, its three modes and its
+  strength, changed with the mouse wheel. Like Garry's Mod's, its grip holds any moving structure, however heavy, with no
+  limit: a ship or a full rocket as easily as a cart. Its push, alike, sets anything going at the same speed whatever it
+  weighs, up to 10 m/s at its whole strength; the strength sets how fast. Its model is made in the art pass,
+  from the approved direction.
+- **Every force can be turned off in the game's physics**, one by one, by a setting: gravity, drag, lift, thrust,
+  buoyancy, levitation, magnetism, and the wind.
 - **The API**: making, moving, pushing and asking structures; turning positions between the world and a structure;
   events for collisions, splits and docking; the **physical properties of every block as data** (mass, thrust, lift,
   buoyancy, levitation).
+- **Block entities that remember places of their own** keep them through every move: any mod's, the places they saved
+  written as the game writes places following the blocks they name, turned with the structure's pose; and a hook by
+  the block entity's type for those that keep them some other way, declared by their mod or by another that knows it.
+  **Big-block parts keep their origin relative to themselves** and turn with a moving structure, or with a Create
+  contraption, so a big machine rides whole and stands whole where it is set down.
+- **Running structures by command**: freezing one, taking one away, and saving one as a structure file, beside the
+  commands to make, move and set one down.
 
 ### Living alongside other moving-structure mods
 
@@ -146,3 +175,10 @@ conflict or crash the game where they meet:
 - **Behind a guard,** isolated, pinned to the versions its tests cover, with GameTests for each place they meet; a
   version outside that range turns the layer off with a warning in the log, and the kit then refuses every meeting
   with that mod's structures.
+- **Riding:** the blocks of the series a Create contraption takes ride it running, as if they were not carried. They
+  go into the yard as a structure of the kit's that stands each tick where the contraption has them and is drawn with
+  it; the contraption keeps an invisible placeholder in place of each, and nothing of what they hold. A network aboard
+  works through its own cables and power, and a computer's Wi-Fi reaches from where the contraption is. The structure
+  is kept in the level's ride book, not with the chunks, made again wherever the contraption comes back, waiting
+  while it is out of every player's reach as a chunk not loaded waits, and set down exactly where Create lays its own
+  blocks; a contraption killed sets them down where they stand. Another mod's adapter carries them the same way.

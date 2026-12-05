@@ -29,7 +29,7 @@ import dev.jstech.computers.operation.payload.terminal.MoveDestinations.Dest;
 import dev.jstech.computers.storage.DataContainers;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -55,7 +55,6 @@ import java.util.Set;
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.resolveMainframe;
 import static dev.jstech.computers.operation.payload.network.NetworkLookup.serverLabel;
 import static dev.jstech.computers.operation.payload.network.NetworkPayloads.collectComputers;
-import static dev.jstech.computers.operation.payload.terminal.MoveDestinations.gone;
 import static dev.jstech.computers.operation.payload.terminal.MoveDestinations.resolveDest;
 import static dev.jstech.computers.operation.payload.terminal.MoveDestinations.sourcesWithout;
 import static dev.jstech.computers.operation.payload.terminal.MoveDestinations.toNodes;
@@ -191,12 +190,14 @@ public final class TerminalPayloads {
             return;
         }
         final NetworkIndex index = mainframe.networkIndex();
+        // What is dropped goes into the network's book of losses as dropped from the machine whose terminal it was.
+        final String by = host.hostname();
         long destroyed = 0L;
         Text label;
         StorageKey recordKey;
         switch (payload.scope()) {
             case TerminalDropPayload.SCOPE_NETWORK -> {
-                destroyed = index.dropAll(level, net);
+                destroyed = index.dropAll(level, net, by);
                 label = FROM_NETWORK.text();
                 recordKey = StorageKey.of(labelledIcon(Items.TNT, GameText.component(NETWORK)));
             }
@@ -210,13 +211,13 @@ public final class TerminalPayloads {
                 } catch (final IllegalArgumentException malformed) {
                     return;
                 }
-                destroyed = index.dropServer(level, node);
+                destroyed = index.dropServer(level, net, node, by);
                 label = FROM_SERVER.text();
                 recordKey = StorageKey.of(labelledIcon(Items.TNT, Component.literal(serverLabel(level, node))));
             }
             case TerminalDropPayload.SCOPE_TYPES -> {
                 for (final StorageKey key : payload.types()) {
-                    destroyed += index.dropType(level, net, key, null);
+                    destroyed += index.dropType(level, net, key, null, by);
                 }
                 final int n = payload.types().size();
                 label = (n == 1 ? ONE_TYPE : TYPES).with(n);
@@ -289,9 +290,7 @@ public final class TerminalPayloads {
                 ? mainframe.networkOperations().move(key, payload.quantity(), dest.handler(), dest.label(), sources)
                 : mainframe.networkOperations().pull(key, payload.quantity(), dest.handler(), dest.label(), sources);
         if (op != null) {
-            if (!dest.move()) {
-                op.abortWhen(gone(host)); // the pull lands in this computer: stop once it is gone
-            }
+            op.abortWhen(dest.gone()); // nothing more is taken out once the machine it lands in is gone
             op.onSettle(() -> sendSnapshot(player, level, net));
         }
     }

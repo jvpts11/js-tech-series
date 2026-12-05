@@ -7,47 +7,62 @@
  */
 package dev.jstech.computers.client.os;
 
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.PortableItems;
 import dev.jstech.computers.engine.EngineSwap;
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.gui.layout.NetworkEventLogLayout;
 import dev.jstech.computers.gui.layout.NetworkLinksLayout;
 import dev.jstech.computers.gui.layout.NetworkServicesLayout;
+import dev.jstech.computers.operation.NetworkStatistics;
 import dev.jstech.computers.operation.payload.CancelOperationPayload;
+import dev.jstech.computers.operation.payload.NetworkEventsPayload;
 import dev.jstech.computers.operation.payload.NetworkManagerPayload;
 import dev.jstech.computers.operation.payload.NetworkNodeInfo;
 import dev.jstech.computers.operation.payload.NetworkServicesPayload;
 import dev.jstech.computers.operation.payload.NodeLink;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.RequestNetworkEventsPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkManagerPayload;
 import dev.jstech.computers.operation.payload.RequestNiOperationsPayload;
 import dev.jstech.computers.operation.payload.SetOperationPriorityPayload;
+import dev.jstech.computers.operation.payload.network.NetworkWirelessPayload;
+import dev.jstech.computers.operation.payload.network.RenameNetworkPayload;
+import dev.jstech.computers.portable.PortableModel;
 import dev.jstech.computers.printer.PrintLayout;
 import dev.jstech.computers.program.OperationPalette;
+import dev.jstech.computers.wireless.WirelessStandard;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.ColumnHeader;
 import dev.jstech.core.client.gui.component.Draw;
+import dev.jstech.core.client.gui.component.Dropdown;
 import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.Popup;
 import dev.jstech.core.client.gui.component.ScrollBar;
 import dev.jstech.core.client.gui.component.TabStrip;
+import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.client.gui.component.WaitBar;
 import dev.jstech.core.gui.layout.DesktopZ;
-import dev.jstech.core.network.DataLink;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.time.GameCalendar;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
@@ -56,6 +71,7 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -67,10 +83,12 @@ import java.util.function.Supplier;
 
 /**
  * The Network Manager desktop app, exclusive to the Mainframe (the node that holds the network index).
- * It is a windowed task manager for the whole data network, with seven tabs: Devices (every node),
+ * It is a windowed task manager for the whole data network, with eight tabs: Devices (every node),
  * Processes (live Operations), Hardware (the network's compute and storage totals), Map (the topology),
- * Log (the recent Operations feed), Stats (the last hour by type) and Services (the engine that plans the
- * network's work and the other software the Mainframe runs for it). Nodes carry the computer's name and specs;
+ * Log (the recent Operations feed), Stats (the last game hour, day or 7 days by type, the day's peak and the
+ * capacity used over 2 game hours), Services (the engine that plans the network's work and the other software the
+ * Mainframe runs for it) and Wireless (the network's Wi-Fi and its access points). Nodes carry the computer's name
+ * and specs;
  * a Map node shows a full tooltip on hover, and a logged Operation opens a detail dialog with its sub-operations.
  *
  * <p>The tabs, the tables, the hardware readout, the scrollbars and the detail dialog are components; the
@@ -91,14 +109,29 @@ public final class NetworkManagerApp implements IDesktopApp {
     private static final int TAB_LOG = 4;
     private static final int TAB_STATS = 5;
     private static final int TAB_SERVICES = 6;
+    private static final int TAB_WIRELESS = 7;
     private static final int STAT_ROW_H = 12;
     private static final int STATS_REFRESH_FRAMES = 100;
+    /* The Stats tab's period buttons at their widest, and the least height its graph keeps. */
+    private static final int STATS_PERIOD_W = 180;
+    private static final int STATS_GRAPH_MIN_H = 24;
 
     private static final int OPS_REFRESH_FRAMES = 40;
     private static final int DEV_ROW_H = 12;
     private static final int LOG_ROW_H = 12;
-    /** The row under the log its Print button stands in, and the button's width. */
-    private static final int PRINT_ROW_H = 14;
+    /* The Operations view's columns: the id and what it was after the time, the status and who asked at the right. */
+    private static final int LOG_ID_X = 34;
+    private static final int LOG_WHAT_X = 72;
+    private static final int LOG_STATUS_W = 74;
+    private static final int LOG_BY_W = 62;
+    private static final int LOG_ID_CHARS = 4;
+    /* The kinds the type filter offers, in the order the prompt lists them. */
+    private static final byte[] LOG_TYPES = {OperationRecord.TYPE_SELECT, OperationRecord.TYPE_INSERT,
+        OperationRecord.TYPE_UPDATE, OperationRecord.TYPE_DELETE, OperationRecord.TYPE_MOVE,
+        OperationRecord.TYPE_CRAFT, OperationRecord.TYPE_RUN, OperationRecord.TYPE_FETCH, OperationRecord.TYPE_STORE,
+        OperationRecord.TYPE_ANALYZE, OperationRecord.TYPE_REINDEX, OperationRecord.TYPE_VACUUM,
+        OperationRecord.TYPE_DROP};
+    /** The width of the Print button under the log. */
     private static final int PRINT_W = 40;
     /** The manager's own id, whose name on the desktop its printouts say they came from. */
     private static final String PROGRAM = "jsc:network_manager";
@@ -106,12 +139,18 @@ public final class NetworkManagerApp implements IDesktopApp {
     private static final int BAR_W = 3;
     private static final int DETAIL_W = 240;
     private static final int DETAIL_H = 150;
+    /* The Rename network dialog, and the button that opens it at the end of the network's line. */
+    private static final int RENAME_W = 200;
+    private static final int RENAME_H = 96;
+    private static final int RENAME_BUTTON_W = 52;
+    private static final int RENAME_BUTTON_H = 11;
+    private static final int DIALOG_BUTTON_W = 50;
 
     /** Each kind of machine's colour on the map, the states' colours, and the hover card's: app/network_manager. */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/network_manager",
             new Colours(0xFF3A6AE0, 0xFF12A26F, 0xFF7B52C9, 0xFF1C9C9C, 0xFFD98A3A, 0xFFC94FB0, 0xFFA9B23C,
                     0xFF2EA043, 0xFFE0A020, 0xFFD1495B, 0xFF9FB4E6, 0xB0000000, 0xF00E0E12, 0xFFFFFFFF,
-                    0xFFB7BCCB, 0x33E0A020));
+                    0xFFB7BCCB, 0x33E0A020, 0x664A90E2));
 
     private static final double MAP_ZOOM_MIN = 0.4;
     private static final double MAP_ZOOM_MAX = 2.5;
@@ -140,6 +179,14 @@ public final class NetworkManagerApp implements IDesktopApp {
     private NetworkManagerPayload data;
     private List<OperationRecord> activeOps = List.of();
     private List<OperationRecord> logNewestFirst = List.of();
+    /* The Operations view's filters: the type (0 for every type), who asked (empty for anyone), the period. */
+    private int logType;
+    private String logBy = "";
+    private int logPeriod = RequestNetworkEventsPayload.PERIOD_DAY;
+    /* Who asked for the Operations in the log, as the machine filter offers them. */
+    private List<String> logAskers = List.of();
+    /** Whether the Log tab shows the network's events rather than its Operations. */
+    private boolean showingEvents;
     private int tab;
     private int frame;
     private int lastX;
@@ -185,6 +232,9 @@ public final class NetworkManagerApp implements IDesktopApp {
     /** The bar for the wait until the network answers, under the line that says it is loading. */
     private final WaitBar waiting;
     private final Label netLabel;
+    /* The network's name, at the head of its line, and the button that names it. */
+    private final Label nameLabel;
+    private final Button renameButton;
     private final ColumnHeader devColumns;
     /* The column names when the list is too narrow for the TYPE column. */
     private final ColumnHeader devColumnsNarrow;
@@ -194,16 +244,44 @@ public final class NetworkManagerApp implements IDesktopApp {
     private final ListView<HardwareRow> hwList;
     private final ScrollBar hwBar;
     private final MapCanvas map;
+    /* The Log tab's switch between the Operations and the network's events. */
+    private final TabStrip logSwitch;
+    private final NetworkEventLogView events;
     private final Label noLogLabel;
     private final ListView<OperationRecord> logList;
+    private final Dropdown logTypeFilter;
+    private Dropdown logByFilter;
+    private final Dropdown logPeriodFilter;
+    private final ColumnHeader logColumns;
+    private final Label logCount;
     private final Button logPrint;
     private final PrintDialog printDialog;
     private final ScrollBar logBar;
-    private final Label statsHeader;
+    private final TabStrip statsPeriod;
+    private final Label peakLabel;
+    private final Label graphHeading;
+    private final Label graphFrom;
+    private final Label graphNow;
+    /* The hours the Stats tab looks back: one, a day's or a week's. */
+    private int statsHours = NetworkStatistics.HOUR;
+    /* Where the capacity graph was laid out, for drawing it over the components. */
+    private int graphX;
+    private int graphY;
+    private int graphW;
+    private int graphH;
     private final Label noStatsLabel;
     private final ColumnHeader statsColumns;
     private final ListView<NetworkManagerPayload.TypeStat> statsList;
     private final Popup detailPopup;
+    /* The Rename network dialog: what it asks, the name typed, OK and Cancel, and where its hint is drawn. */
+    private final Popup renamePopup;
+    private final Label renameLabel;
+    private final TextField renameField;
+    private final Button renameOk;
+    private final Button renameCancel;
+    private int hintX;
+    private int hintY;
+    private int hintW;
     private final Label detailType;
     private final Label detailName;
     private final Label detailAmount;
@@ -217,6 +295,7 @@ public final class NetworkManagerApp implements IDesktopApp {
     private final Button detailPrioUp;
     private final Button detailCancel;
     private final NetworkServicesView services;
+    private final NetworkWirelessView wireless;
 
     public NetworkManagerApp(final BlockPos host, final BlockPos monitorPos) {
         this.host = host;
@@ -224,17 +303,24 @@ public final class NetworkManagerApp implements IDesktopApp {
 
         tabs = root.add(new TabStrip(words(NetworkManagerTexts.DEVICES, NetworkManagerTexts.PROCESSES,
                 NetworkManagerTexts.HARDWARE, NetworkManagerTexts.MAP, NetworkManagerTexts.LOG,
-                NetworkManagerTexts.STATS, NetworkServicesTexts.TAB)).fitToLabels(14).setOnSelect(this::selectTab));
+                NetworkManagerTexts.STATS, NetworkServicesTexts.TAB, NetworkWirelessTexts.TAB)).fitToLabels(14)
+                .setOnSelect(this::selectTab));
         services = new NetworkServicesView(host);
         root.add(services.component());
+        wireless = new NetworkWirelessView(host);
+        root.add(wireless.component());
         loadingLabel = root.add(new Label(GameText.resolve(NetworkManagerTexts.LOADING), Label.Tone.DIM));
         waiting = root.add(new WaitBar());
+        nameLabel = root.add(new Label(this::networkName));
         netLabel = root.add(new Label(this::networkText, Label.Tone.DIM));
+        renameButton = root.add(new Button(GameText.resolve(NetworkManagerTexts.RENAME), this::openRename));
 
         devColumns = root.add(new ColumnHeader(words(NetworkManagerTexts.NODE_COLUMN, NetworkManagerTexts.TYPE_COLUMN,
-                NetworkLinkTexts.LINK_COLUMN, NetworkManagerTexts.STATUS_COLUMN)).setSortable(false));
+                NetworkLinkTexts.LINK_COLUMN, NetworkManagerTexts.STATUS_COLUMN, NetworkManagerTexts.UPTIME_COLUMN))
+                .setSortable(false));
         devColumnsNarrow = root.add(new ColumnHeader(words(NetworkManagerTexts.NODE_COLUMN,
-                NetworkLinkTexts.LINK_COLUMN, NetworkManagerTexts.STATUS_COLUMN)).setSortable(false));
+                NetworkLinkTexts.LINK_COLUMN, NetworkManagerTexts.STATUS_COLUMN, NetworkManagerTexts.UPTIME_COLUMN))
+                .setSortable(false));
         devList = root.add(new ListView<NetworkNodeInfo>(this::nodes, DEV_ROW_H, this::renderDeviceRow));
 
         processes = root.add(new ProcessList().setOnPick(this::processPicked));
@@ -260,6 +346,10 @@ public final class NetworkManagerApp implements IDesktopApp {
                 () -> countKind(NetworkNodeInfo.KIND_PC)));
         hardwareRows.add(new HardwareRow(NetworkManagerTexts.CLUSTER_MANAGERS,
                 () -> countKind(NetworkNodeInfo.KIND_CLUSTER_MANAGEMENT)));
+        hardwareRows.add(new HardwareRow(NetworkManagerTexts.ACCESS_POINTS,
+                () -> countKind(NetworkNodeInfo.KIND_ACCESS_POINT)));
+        hardwareRows.add(new HardwareRow(NetworkManagerTexts.PORTABLES, () -> countKind(NetworkNodeInfo.KIND_PDA,
+                NetworkNodeInfo.KIND_SMARTPHONE, NetworkNodeInfo.KIND_TABLET)));
         hardwareRows.add(new HardwareRow(NetworkLinkTexts.LINKS, null));
         hardwareRows.add(new HardwareRow(NetworkLinkTexts.OPTICAL_LINKS, () -> GameText.resolve(
                 NetworkLinkTexts.OPTICAL_VALUE.with(hardware().opticalUp() + hardware().opticalDown(),
@@ -275,19 +365,52 @@ public final class NetworkManagerApp implements IDesktopApp {
         map = root.add(new MapCanvas());
 
         noLogLabel = root.add(new Label(GameText.resolve(NetworkManagerTexts.NO_LOG), Label.Tone.DIM));
-        logList = root.add(new ListView<OperationRecord>(() -> logNewestFirst, LOG_ROW_H, this::renderLogRow)
+        logList = root.add(new ListView<OperationRecord>(this::logRows, LOG_ROW_H, this::renderLogRow)
                 .setOnClick(this::logClicked));
-        logBar = root.add(new ScrollBar(() -> Math.max(0, logNewestFirst.size() - logList.visibleRows()), logList::scroll,
+        logBar = root.add(new ScrollBar(() -> Math.max(0, logRows().size() - logList.visibleRows()), logList::scroll,
                 v -> logList.setScroll(v)));
+        // The Operations view's filters, as the events' have them: which kind, who asked, and how far back.
+        final List<Supplier<String>> types = new ArrayList<>();
+        types.add(() -> GameText.resolve(NetworkManagerTexts.ALL_TYPES));
+        for (final byte type : LOG_TYPES) {
+            types.add(() -> OperationPalette.labelFor(type));
+        }
+        logTypeFilter = root.add(new Dropdown(types, () -> logType, this::chooseLogType, shown -> shown));
+        logByFilter = root.add(askerDropdown());
+        logPeriodFilter = root.add(new Dropdown(List.of(word(NetworkEventLogTexts.LAST_HOUR),
+                word(NetworkEventLogTexts.LAST_DAY), word(NetworkEventLogTexts.LAST_WEEK),
+                word(NetworkEventLogTexts.ALL_KEPT)), () -> logPeriod, this::chooseLogPeriod, shown -> shown));
+        logColumns = root.add(new ColumnHeader(words(NetworkEventLogTexts.TIME, NetworkManagerTexts.LOG_ID,
+                NetworkManagerTexts.LOG_WHAT, NetworkManagerTexts.STATUS_COLUMN, NetworkManagerTexts.LOG_BY))
+                .setSortable(false));
+        logCount = root.add(new Label(this::logCountText, Label.Tone.DIM));
         printDialog = new PrintDialog(host, this);
         logPrint = root.add(new Button(GameText.resolve(PrintTexts.PRINT), this::printLog));
+        logSwitch = root.add(new TabStrip(words(NetworkEventLogTexts.OPERATIONS, NetworkEventLogTexts.EVENTS))
+                .fitToLabels(10).setOnSelect(this::selectLogView));
+        events = new NetworkEventLogView(host, this, printDialog, () -> ActiveDesktop.windowName(PROGRAM));
+        root.add(events.component());
 
-        statsHeader = root.add(new Label(this::statsHeaderText, Label.Tone.DIM));
+        // The periods, named as the event log names them.
+        statsPeriod = root.add(new TabStrip(words(NetworkEventLogTexts.LAST_HOUR, NetworkEventLogTexts.LAST_DAY,
+                NetworkEventLogTexts.LAST_WEEK)).fitToLabels(10).setOnSelect(this::selectStatsPeriod));
+        peakLabel = root.add(new Label(this::peakText, Label.Tone.DIM));
+        graphHeading = root.add(new Label(GameText.resolve(NetworkManagerTexts.CAPACITY_GRAPH), Label.Tone.DIM));
+        graphFrom = root.add(new Label(GameText.resolve(NetworkManagerTexts.GRAPH_FROM), Label.Tone.DIM));
+        graphNow = root.add(new Label(GameText.resolve(NetworkManagerTexts.GRAPH_NOW), Label.Tone.DIM)
+                .setAlign(Label.Align.RIGHT));
         noStatsLabel = root.add(new Label(GameText.resolve(NetworkManagerTexts.NO_STATS), Label.Tone.DIM));
         statsColumns = root.add(new ColumnHeader(words(NetworkManagerTexts.TYPE_COLUMN,
                 NetworkManagerTexts.OPS_PER_HOUR, NetworkManagerTexts.WAIT, NetworkManagerTexts.RUN,
                 NetworkManagerTexts.FAIL)).setSortable(false));
         statsList = root.add(new ListView<NetworkManagerPayload.TypeStat>(this::statRows, STAT_ROW_H, this::renderStatRow));
+
+        renamePopup = new RenamePopup().setLayouter(this::layoutRename);
+        renameLabel = renamePopup.add(new Label(GameText.resolve(NetworkManagerTexts.RENAME_LABEL)));
+        renameField = renamePopup.add(new TextField(NetworkNames.MOST));
+        renameOk = renamePopup.add(new Button(GameText.resolve(NetworkManagerTexts.OK), this::applyRename)
+                .setPrimary(true));
+        renameCancel = renamePopup.add(new Button(GameText.resolve(NetworkManagerTexts.CANCEL), renamePopup::close));
 
         detailPopup = new Popup("", DETAIL_W, DETAIL_H).setDim(colours().detailDim())
                 .setLayouter(this::layoutDetail);
@@ -328,6 +451,18 @@ public final class NetworkManagerApp implements IDesktopApp {
         }
     }
 
+    /** Routes what the Wireless tab shows to the open window. */
+    public static void acceptWireless(final NetworkWirelessPayload payload) {
+        if (active != null) {
+            active.wireless.accept(payload);
+        }
+    }
+
+    /** Whether the Wireless tab has heard from the Mainframe; for tests. */
+    public boolean wirelessReady() {
+        return wireless.hasState();
+    }
+
     /** Whether the Services tab has heard from the Mainframe; for tests. */
     public boolean servicesReady() {
         return services.hasState();
@@ -357,13 +492,45 @@ public final class NetworkManagerApp implements IDesktopApp {
         return tabs.tabCenter(TAB_SERVICES);
     }
 
-    /** The centre of the Devices, Hardware or Map tab ({@code devices}, {@code hardware}, {@code map}); for tests. */
+    /**
+     * The centre of the Devices, Processes, Hardware, Map, Log or Stats tab ({@code devices}, {@code processes},
+     * {@code hardware}, {@code map}, {@code log}, {@code stats}); for tests.
+     */
     public int[] tabPoint(final String which) {
         return tabs.tabCenter(switch (which) {
+            case "processes" -> TAB_PROCESSES;
             case "hardware" -> TAB_HARDWARE;
             case "map" -> TAB_MAP;
+            case "log" -> TAB_LOG;
+            case "stats" -> TAB_STATS;
+            case "wireless" -> TAB_WIRELESS;
             default -> TAB_DEVICES;
         });
+    }
+
+    /** The Operations in flight the Processes tab lists now; for tests. */
+    public List<OperationRecord> processesShown() {
+        return processes.operations();
+    }
+
+    /** The middle of the Processes tab's row {@code index}; for tests. */
+    public int[] processRowPoint(final int index) {
+        return processes.rowCenter(index);
+    }
+
+    /** Whether an Operation's detail is open; for tests. */
+    public boolean detailOpen() {
+        return detailPopup.isOpen();
+    }
+
+    /** The centre of the detail's Cancel, shown for an Operation still in flight; for tests. */
+    public int[] detailCancelPoint() {
+        return detailCancel.center();
+    }
+
+    /** The Operations the Log tab lists now through its filters, newest first; for tests. */
+    public List<OperationRecord> logShown() {
+        return logRows();
     }
 
     /** The nodes as the window has them, with their links; for tests. */
@@ -419,12 +586,81 @@ public final class NetworkManagerApp implements IDesktopApp {
         }
     }
 
-    /** Routes the recent Operations log to the open window; it arrives oldest-first and is shown newest-first. */
+    /** Routes what the network's event log shows to the open window. */
+    public static void acceptEvents(final NetworkEventsPayload payload) {
+        if (active != null) {
+            active.events.accept(payload);
+        }
+    }
+
+    /** The network's events the Log tab shows now, newest first; for tests. */
+    public List<NetworkEventsPayload.Row> eventRows() {
+        return events.rows();
+    }
+
+    /** Whether the server has answered what the event log shows; for tests. */
+    public boolean eventsAnswered() {
+        return events.answered();
+    }
+
+    /** The centre of the Log tab's switch to the Operations or to the events; for tests. */
+    public int[] logViewPoint(final boolean showEvents) {
+        return logSwitch.tabCenter(showEvents ? 1 : 0);
+    }
+
+    /** The centre of the events' Export; for tests. */
+    public int[] exportPoint() {
+        return events.exportPoint();
+    }
+
+    /** Shows only the events of {@code level}, or every level for null; for tests. */
+    public void showEventLevel(@Nullable final EventLevel level) {
+        events.showLevel(level);
+    }
+
+    /** The events as Export writes them; for tests. */
+    public String exportText() {
+        return events.exportText();
+    }
+
+    /** The system's file dialog the events' Export opens; for tests. */
+    public FileDialog exportDialog() {
+        return events.exportDialog();
+    }
+
+    /** Where the events were last exported to, or null before any; for tests. */
+    @Nullable
+    public String exportedPath() {
+        return events.exportedPath();
+    }
+
+    /** Routes the recent Operations log to the open window; it arrives newest-first, as the Mainframe keeps it. */
     public static void acceptOpsLog(final List<OperationRecord> ops) {
         if (active != null) {
-            final List<OperationRecord> reversed = new ArrayList<>(ops);
-            Collections.reverse(reversed);
-            active.logNewestFirst = reversed;
+            active.logNewestFirst = List.copyOf(ops);
+            active.refreshAskers();
+        }
+    }
+
+    /* The machine filter offers whoever asked for an Operation in the log; rebuilt only when that changes. */
+    private void refreshAskers() {
+        final List<String> askers = new ArrayList<>();
+        for (final OperationRecord op : logNewestFirst) {
+            final String asker = askerOf(op);
+            if (!asker.isEmpty() && !askers.contains(asker)) {
+                askers.add(asker);
+            }
+        }
+        Collections.sort(askers);
+        if (!askers.equals(logAskers)) {
+            logAskers = List.copyOf(askers);
+            root.remove(logByFilter);
+            logByFilter = root.add(askerDropdown());
+            // An asker gone from the log is no filter: the list goes back to everyone, as its label reads.
+            if (!logBy.isEmpty() && !logAskers.contains(logBy)) {
+                logBy = "";
+                logList.setScroll(0);
+            }
         }
     }
 
@@ -485,13 +721,39 @@ public final class NetworkManagerApp implements IDesktopApp {
     }
 
     private List<NetworkManagerPayload.TypeStat> statRows() {
-        return statistics().types();
+        return statistics().of(statsHours);
     }
 
-    private String statsHeaderText() {
+    private void selectStatsPeriod(final int index) {
+        statsHours = index == 0 ? NetworkStatistics.HOUR : index == 1 ? NetworkStatistics.DAY : NetworkStatistics.WEEK;
+        statsList.setScroll(0);
+    }
+
+    /* The day's peak and the time of day it was reached, as the desktop's clock tells it. */
+    private String peakText() {
         final NetworkManagerPayload.Statistics stats = statistics();
-        return GameText.resolve(NetworkManagerTexts.LAST_HOUR.with(JsTechTheme.fmt(stats.movedLastHour()),
-                stats.peakConcurrent()));
+        if (stats.peakToday() <= 0) {
+            return GameText.resolve(NetworkManagerTexts.NO_PEAK);
+        }
+        final Minecraft mc = Minecraft.getInstance();
+        final long dayTime = mc.level == null ? 0L
+                : mc.level.getDayTime() - (mc.level.getGameTime() - stats.peakAt());
+        return GameText.resolve(NetworkManagerTexts.PEAK_TODAY.with(stats.peakToday(),
+                String.format(Locale.ROOT, "%02d:%02d", GameCalendar.hourOf(dayTime), GameCalendar.minuteOf(dayTime))));
+    }
+
+    /* Ticks as seconds, with a tenth below ten: "0.2 s", "24 s". */
+    private static String secondsLabel(final long ticks) {
+        final double seconds = ticks / 20.0;
+        return GameText.resolve(NetworkManagerTexts.STAT_SECONDS.with(seconds >= 10.0
+                ? Long.toString(Math.round(seconds)) : String.format(Locale.ROOT, "%.1f", seconds)));
+    }
+
+    /* How many an hour, with a tenth below ten: "412", "0.5". */
+    private String perHourLabel(final int count) {
+        final double perHour = (double) count / statsHours;
+        return perHour >= 10.0 || perHour == Math.rint(perHour) ? JsTechTheme.fmt(Math.round(perHour))
+                : String.format(Locale.ROOT, "%.1f", perHour);
     }
 
     /** Ticks as a short duration: whole seconds past a minute's worth, else ticks. */
@@ -500,13 +762,83 @@ public final class NetworkManagerApp implements IDesktopApp {
                 : NetworkManagerTexts.TICKS.with(ticks));
     }
 
+    /* The rest of the network's line: its id and how many nodes, after its name where it has one. */
     private String networkText() {
         if (data == null) {
             return "";
         }
-        return GameText.resolve(NetworkManagerTexts.NETWORK_LINE.with(data.networkId().isEmpty()
-                ? NetworkManagerTexts.NO_NETWORK.text() : Text.literal(data.networkId()),
-                data.nodes().size() - lostCount()));
+        // The Wireless tab counts the network's access points; every other tab its nodes.
+        final boolean points = tab == TAB_WIRELESS;
+        final int count = points ? wireless.points() : data.nodes().size() - lostCount();
+        if (!data.networkName().isEmpty()) {
+            return GameText.resolve((points ? NetworkWirelessTexts.NAMED_LINE : NetworkManagerTexts.NAMED_LINE)
+                    .with(data.networkId(), count));
+        }
+        return GameText.resolve((points ? NetworkWirelessTexts.NETWORK_LINE : NetworkManagerTexts.NETWORK_LINE)
+                .with(data.networkId().isEmpty() ? NetworkManagerTexts.NO_NETWORK.text()
+                        : Text.literal(data.networkId()), count));
+    }
+
+    /* The name its players gave the network, at the head of its line; empty for none. */
+    private String networkName() {
+        return data == null ? "" : data.networkName();
+    }
+
+    /* Opens the Rename network dialog with the network's name in it, all of it selected to be typed over. */
+    private void openRename() {
+        if (data == null || data.networkId().isEmpty()) {
+            return;
+        }
+        renameField.set(data.networkName());
+        renamePopup.open();
+        renamePopup.placeIn(lastX, lastY, lastW, lastH);
+        renamePopup.focus(renameField);
+        renameField.selectAll();
+    }
+
+    /* Names the network as typed; an empty name takes its name away. */
+    private void applyRename() {
+        PacketDistributor.sendToServer(new RenameNetworkPayload(host, NetworkNames.clean(renameField.edit())));
+        renamePopup.close();
+    }
+
+    private void layoutRename(final Popup p) {
+        final int cy = p.contentTop();
+        renameLabel.setBounds(p.x() + 6, cy + 2, p.width() - 12, 8);
+        renameField.setBounds(p.x() + 6, cy + 12, p.width() - 12, 12);
+        hintX = p.x() + 6;
+        hintY = cy + 28;
+        hintW = p.width() - 12;
+        final int by = p.bottom() - RENAME_BUTTON_H - 5;
+        renameCancel.setBounds(p.right() - 6 - DIALOG_BUTTON_W, by, DIALOG_BUTTON_W, RENAME_BUTTON_H);
+        renameOk.setBounds(p.right() - 6 - DIALOG_BUTTON_W * 2 - 4, by, DIALOG_BUTTON_W, RENAME_BUTTON_H);
+    }
+
+    /* The dialog's hint, wrapped to its width, under the name typed. */
+    private void renderRenameHint(final GuiGraphics g, final Font font) {
+        int lineY = hintY;
+        for (final FormattedText line : font.getSplitter().splitLines(
+                GameText.resolve(NetworkManagerTexts.RENAME_HINT), hintW, Style.EMPTY)) {
+            Draw.text(g, font, line.getString(), hintX, lineY, skin.dim(), skin.windowBg());
+            lineY += font.lineHeight;
+        }
+    }
+
+    /** The Rename network dialog: Enter names the network, as OK does. */
+    private final class RenamePopup extends Popup {
+
+        RenamePopup() {
+            super(GameText.resolve(NetworkManagerTexts.RENAME_TITLE), RENAME_W, RENAME_H);
+        }
+
+        @Override
+        public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                applyRename();
+                return true;
+            }
+            return super.keyPressed(key, scanCode, modifiers);
+        }
     }
 
     /* The words for those keys, in the player's language. */
@@ -518,6 +850,99 @@ public final class NetworkManagerApp implements IDesktopApp {
         return out;
     }
 
+    private static Supplier<String> word(final TextKey key) {
+        return () -> GameText.resolve(key);
+    }
+
+    /*
+     * How long a machine has been up, in days and hours of the game: "2d 04h", the days alone when that is too wide
+     * for its column; two dashes for one that is not up.
+     */
+    private static String uptimeLabel(final Font font, final long ticks) {
+        if (ticks <= 0L) {
+            return "--";
+        }
+        final long hours = ticks / GameCalendar.HOUR_TICKS;
+        final String full = GameText.resolve(NetworkManagerTexts.UPTIME.with(hours / 24L,
+                String.format(Locale.ROOT, "%02d", hours % 24L)));
+        return font.width(full) <= NetworkLinksLayout.UPTIME_W ? full
+                : GameText.resolve(NetworkManagerTexts.UPTIME_DAYS.with(hours / 24L));
+    }
+
+    /* The Operations the log shows through its filters, newest first; one written before the log kept the time only
+     * under All kept. */
+    private List<OperationRecord> logRows() {
+        final Minecraft mc = Minecraft.getInstance();
+        final long now = mc.level == null ? 0L : mc.level.getGameTime();
+        final long reach = RequestNetworkEventsPayload.ticksOf((byte) logPeriod);
+        final List<OperationRecord> out = new ArrayList<>();
+        for (final OperationRecord op : logNewestFirst) {
+            final boolean typeFits = logType == 0 || op.type() == LOG_TYPES[logType - 1];
+            final boolean askerFits = logBy.isEmpty() || logBy.equals(askerOf(op));
+            final boolean timeFits = logPeriod == RequestNetworkEventsPayload.PERIOD_ALL
+                    || op.settledAt() != 0L && now - op.settledAt() <= reach;
+            if (typeFits && askerFits && timeFits) {
+                out.add(op);
+            }
+        }
+        return out;
+    }
+
+    /* Who asked for an Operation: the name its asker gave, or the machine another mod's Operation ran on. */
+    private static String askerOf(final OperationRecord op) {
+        return op.by().isEmpty() ? op.machine() : op.by();
+    }
+
+    private void chooseLogType(final int index) {
+        logType = index;
+        logList.setScroll(0);
+    }
+
+    private void chooseLogPeriod(final int index) {
+        logPeriod = index;
+        logList.setScroll(0);
+    }
+
+    private Dropdown askerDropdown() {
+        final List<Supplier<String>> options = new ArrayList<>();
+        options.add(word(NetworkEventLogTexts.ALL_MACHINES));
+        for (final String asker : logAskers) {
+            options.add(() -> asker);
+        }
+        return new Dropdown(options, () -> logBy.isEmpty() ? 0 : logAskers.indexOf(logBy) + 1, index -> {
+            logBy = index <= 0 || index > logAskers.size() ? "" : logAskers.get(index - 1);
+            logList.setScroll(0);
+        }, shown -> shown);
+    }
+
+    /* How many the filters show, and over which period. */
+    private String logCountText() {
+        final int count = logRows().size();
+        final Text period = (logPeriod == RequestNetworkEventsPayload.PERIOD_HOUR ? NetworkManagerTexts.IN_LAST_HOUR
+                : logPeriod == RequestNetworkEventsPayload.PERIOD_DAY ? NetworkManagerTexts.IN_LAST_DAY
+                : logPeriod == RequestNetworkEventsPayload.PERIOD_WEEK ? NetworkManagerTexts.IN_LAST_WEEK
+                : NetworkManagerTexts.IN_LOG).text();
+        return GameText.resolve(count == 1 ? NetworkManagerTexts.LOG_ONE.with(period)
+                : NetworkManagerTexts.LOG_MANY.with(JsTechTheme.fmt(count), period));
+    }
+
+    /* When an Operation was written down: the time today, the day before that, nothing for one not stamped. */
+    private static String logTimeOf(final OperationRecord op) {
+        if (op.settledAt() == 0L) {
+            return "--";
+        }
+        final Minecraft mc = Minecraft.getInstance();
+        final long today = mc.level == null ? -1L : GameCalendar.day(mc.level.getDayTime());
+        final long day = GameCalendar.day(op.settledDayTime());
+        return day == today ? String.format(Locale.ROOT, "%02d:%02d", GameCalendar.hourOf(op.settledDayTime()),
+                GameCalendar.minuteOf(op.settledDayTime())) : GameText.resolve(NetworkEventLogTexts.DAY.with(day));
+    }
+
+    /* An Operation's short id, as the log names it: "#4f3a"; none for an instant one. */
+    private static String logIdOf(final OperationRecord op) {
+        return op.hasId() ? "#" + op.id().toString().substring(0, LOG_ID_CHARS) : "--";
+    }
+
     /* The first node that lost its link, which the line under the Devices list tells of, or none. */
     @Nullable
     private NetworkNodeInfo firstLost() {
@@ -527,6 +952,22 @@ public final class NetworkManagerApp implements IDesktopApp {
             }
         }
         return null;
+    }
+
+    /*
+     * The node the line under the Devices list tells of: the first that lost its link; with none lost, the node picked
+     * when it is on Wi-Fi, whose speed the line explains.
+     */
+    @Nullable
+    private NetworkNodeInfo footerNode() {
+        final NetworkNodeInfo lost = firstLost();
+        if (lost != null) {
+            return lost;
+        }
+        final int picked = devList.selected();
+        final List<NetworkNodeInfo> shown = nodes();
+        return picked >= 0 && picked < shown.size() && shown.get(picked).link().wifi() != null ? shown.get(picked)
+                : null;
     }
 
     private int lostCount() {
@@ -541,7 +982,7 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     /* The Mainframe's era, which a link of an earlier era's cable is drawn against in dashes; none before it is known. */
     @Nullable
-    private HardwareEra networkEra() {
+    private Era networkEra() {
         for (final NetworkNodeInfo node : nodes()) {
             if (node.kind() == NetworkNodeInfo.KIND_MAINFRAME && node.link().dataLink() != null) {
                 return node.link().dataLink().era();
@@ -551,14 +992,23 @@ public final class NetworkManagerApp implements IDesktopApp {
     }
 
     /* The nodes of a kind on the network; one that lost its link is not on it. */
-    private String countKind(final int kind) {
+    /* How many nodes of any of those kinds are on the network with their link up. */
+    private String countKind(final int... kinds) {
         int n = 0;
         for (final NetworkNodeInfo node : nodes()) {
-            if (node.kind() == kind && node.link().up()) {
-                n++;
+            for (final int kind : kinds) {
+                if (node.kind() == kind && node.link().up()) {
+                    n++;
+                }
             }
         }
         return String.valueOf(n);
+    }
+
+    /* Whether a node of {@code kind} is a portable: a PDA, a smartphone or a tablet. */
+    private static boolean isPortable(final int kind) {
+        return kind == NetworkNodeInfo.KIND_PDA || kind == NetworkNodeInfo.KIND_SMARTPHONE
+                || kind == NetworkNodeInfo.KIND_TABLET;
     }
 
     private void selectTab(final int target) {
@@ -573,6 +1023,22 @@ public final class NetworkManagerApp implements IDesktopApp {
         }
         if (target == TAB_SERVICES) {
             services.request();
+        }
+        if (target == TAB_WIRELESS) {
+            wireless.request();
+        }
+        if (target == TAB_LOG && showingEvents) {
+            events.request();
+        }
+    }
+
+    private void selectLogView(final int view) {
+        showingEvents = view == 1;
+        detailPopup.close();
+        if (showingEvents) {
+            events.request();
+        } else {
+            requestOps();
         }
     }
 
@@ -596,10 +1062,11 @@ public final class NetworkManagerApp implements IDesktopApp {
         lastMouseY = mouseY;
         lastFont = font;
         frame++;
-        if ((tab == TAB_PROCESSES || tab == TAB_LOG) && frame % OPS_REFRESH_FRAMES == 0) {
+        final boolean asks = !OffscreenDesktop.drawingFace();
+        if (asks && (tab == TAB_PROCESSES || tab == TAB_LOG) && frame % OPS_REFRESH_FRAMES == 0) {
             requestOps();
         }
-        if (tab == TAB_STATS && frame % STATS_REFRESH_FRAMES == 0) {
+        if (asks && tab == TAB_STATS && frame % STATS_REFRESH_FRAMES == 0) {
             PacketDistributor.sendToServer(new RequestNetworkManagerPayload(host));
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
@@ -608,12 +1075,17 @@ public final class NetworkManagerApp implements IDesktopApp {
         // The Services tab sits where every tab's content does: under the tabs and the network's line.
         services.layout(x + 6, y + 34, width - NetworkServicesLayout.WINDOW_PAD, height - 38,
                 data != null && tab == TAB_SERVICES, skin, font);
+        wireless.layout(x + 6, y + 34, width - NetworkServicesLayout.WINDOW_PAD, height - 38,
+                data != null && tab == TAB_WIRELESS, skin, font);
         root.render(g, ctx);
+        if (graphW > 0) {
+            renderCapacityGraph(g);
+        }
         if (devList.visible()) {
             // Column separators, so each column reads as its own lane.
             final ColumnHeader columns = devColumns.visible() ? devColumns : devColumnsNarrow;
             final int bottom = devList.y() + Math.min(nodes().size(), devList.visibleRows()) * DEV_ROW_H;
-            for (int i = 1; i < (columns == devColumns ? 4 : 3); i++) {
+            for (int i = 1; i < (columns == devColumns ? 5 : 4); i++) {
                 final int sx = columns.columnX(i) - 4;
                 g.fill(sx, columns.y(), sx + 1, bottom, skin.edge());
             }
@@ -677,8 +1149,15 @@ public final class NetworkManagerApp implements IDesktopApp {
         loadingLabel.setBounds(px, py + 4, pw, 8);
         waiting.setVisible(!ready);
         waiting.setBounds(px, py + 15, Math.min(pw, WAIT_W), 7);
+        // The network's name heads its line, the rest of it after; Rename... at its end, for a network to name.
+        final int nameW = lastFont == null || networkName().isEmpty() ? 0 : skin.textWidth(lastFont, networkName());
+        final boolean nameable = ready && !data.networkId().isEmpty();
+        nameLabel.setVisible(ready && nameW > 0);
+        nameLabel.setBounds(px, py, Math.min(nameW, pw), 8);
+        renameButton.setVisible(nameable);
+        renameButton.setBounds(px + pw - RENAME_BUTTON_W, py - 2, RENAME_BUTTON_W, RENAME_BUTTON_H);
         netLabel.setVisible(ready);
-        netLabel.setBounds(px, py, pw, 8);
+        netLabel.setBounds(px + nameW, py, Math.max(0, pw - nameW - (nameable ? RENAME_BUTTON_W + 4 : 0)), 8);
         final int top = py + 12;
         final int h = ph - 12;
 
@@ -687,14 +1166,15 @@ public final class NetworkManagerApp implements IDesktopApp {
         devColumns.setVisible(devices && wide);
         devColumnsNarrow.setVisible(devices && !wide);
         devList.setVisible(devices);
-        lostShown = devices ? firstLost() : null;
+        lostShown = devices ? footerNode() : null;
         if (devices) {
             devColumns.setBounds(px, top - 1, pw, 12);
             devColumns.setColumnX(px + NetworkLinksLayout.NAME_X, px + NetworkLinksLayout.typeX(pw),
-                    px + NetworkLinksLayout.linkX(pw), px + NetworkLinksLayout.statusX(pw));
+                    px + NetworkLinksLayout.linkX(pw), px + NetworkLinksLayout.statusX(pw),
+                    px + NetworkLinksLayout.uptimeX(pw));
             devColumnsNarrow.setBounds(px, top - 1, pw, 12);
             devColumnsNarrow.setColumnX(px + NetworkLinksLayout.NAME_X, px + NetworkLinksLayout.linkX(pw),
-                    px + NetworkLinksLayout.statusX(pw));
+                    px + NetworkLinksLayout.statusX(pw), px + NetworkLinksLayout.uptimeX(pw));
             devList.setBounds(px, top + 11, pw,
                     Math.max(DEV_ROW_H, NetworkLinksLayout.listH(h + 1, lostShown != null)));
             footerX = px;
@@ -719,34 +1199,91 @@ public final class NetworkManagerApp implements IDesktopApp {
         map.setVisible(ready && tab == TAB_MAP);
         map.setBounds(px, top, pw, h);
 
-        final boolean log = ready && tab == TAB_LOG;
-        noLogLabel.setVisible(log && logNewestFirst.isEmpty());
-        logList.setVisible(log && !logNewestFirst.isEmpty());
-        logBar.setVisible(logList.visible() && logNewestFirst.size() > logList.visibleRows());
+        // The Log tab switches between the Operations and the network's events along its top.
+        final boolean logTab = ready && tab == TAB_LOG;
+        logSwitch.setVisible(logTab);
+        logSwitch.setSelected(showingEvents ? 1 : 0);
+        logSwitch.setBounds(px, top, NetworkEventLogLayout.SWITCH_W, NetworkEventLogLayout.SWITCH_H);
+        events.layout(px, top, pw, h, logTab && showingEvents);
+        final boolean log = logTab && !showingEvents;
+        final List<OperationRecord> shownOps = log ? logRows() : List.of();
+        for (final UiComponent part : List.of(logTypeFilter, logByFilter, logPeriodFilter, logColumns, logCount)) {
+            part.setVisible(log);
+        }
+        noLogLabel.setVisible(log && shownOps.isEmpty());
+        noLogLabel.setText(GameText.resolve(logNewestFirst.isEmpty() ? NetworkManagerTexts.NO_LOG
+                : NetworkManagerTexts.NONE_IN_PERIOD));
+        logList.setVisible(log && !shownOps.isEmpty());
+        logBar.setVisible(logList.visible() && shownOps.size() > logList.visibleRows());
         // The log prints from a button under it, as a list a program keeps has its Print beside it.
-        logPrint.setVisible(log && !logNewestFirst.isEmpty());
+        logPrint.setVisible(log && !shownOps.isEmpty());
         if (log) {
-            final int listH = Math.max(LOG_ROW_H, h - PRINT_ROW_H);
-            noLogLabel.setBounds(px + 2, top + 2, pw, 8);
-            logList.setBounds(px, top, pw - BAR_W, listH);
-            logBar.setBounds(px + pw - BAR_W, top, BAR_W, logList.visibleRows() * LOG_ROW_H);
-            logPrint.setBounds(px + pw - PRINT_W, top + h - PRINT_ROW_H + 2, PRINT_W, 11);
+            final int filterY = top + NetworkEventLogLayout.FILTER_Y;
+            logTypeFilter.setBounds(px, filterY, NetworkEventLogLayout.LEVEL_FILTER_W, NetworkEventLogLayout.FILTER_H);
+            logByFilter.setBounds(px + NetworkEventLogLayout.machineFilterX(), filterY,
+                    NetworkEventLogLayout.MACHINE_FILTER_W, NetworkEventLogLayout.FILTER_H);
+            logPeriodFilter.setBounds(px + NetworkEventLogLayout.periodFilterX(), filterY,
+                    NetworkEventLogLayout.PERIOD_FILTER_W, NetworkEventLogLayout.FILTER_H);
+            logColumns.setBounds(px, top + NetworkEventLogLayout.HEADER_Y, pw - BAR_W, NetworkEventLogLayout.HEADER_H);
+            logColumns.setColumnX(px + 2, px + LOG_ID_X, px + LOG_WHAT_X, px + logStatusX(pw), px + logByX(pw));
+            final int listY = top + NetworkEventLogLayout.LIST_Y;
+            noLogLabel.setBounds(px + 2, listY + 2, pw, 8);
+            logList.setBounds(px, listY, pw - BAR_W, NetworkEventLogLayout.listH(h));
+            logBar.setBounds(px + pw - BAR_W, listY, BAR_W, logList.visibleRows() * LOG_ROW_H);
+            final int footY = top + NetworkEventLogLayout.footY(h);
+            logCount.setBounds(px + 2, footY + 2, pw - PRINT_W - 8, 8);
+            logPrint.setBounds(px + pw - PRINT_W, footY, PRINT_W, 11);
         }
 
         final boolean stats = ready && tab == TAB_STATS;
-        statsHeader.setVisible(stats);
+        for (final UiComponent part : List.of(statsPeriod, peakLabel, graphHeading, graphFrom, graphNow)) {
+            part.setVisible(stats);
+        }
         noStatsLabel.setVisible(stats && statRows().isEmpty());
         statsColumns.setVisible(stats && !statRows().isEmpty());
         statsList.setVisible(stats && !statRows().isEmpty());
+        graphW = stats ? pw : 0;
         if (stats) {
-            statsHeader.setBounds(px + 2, top, pw, 8);
-            noStatsLabel.setBounds(px + 2, top + 14, pw, 8);
-            statsColumns.setBounds(px, top + 11, pw, 12);
+            statsPeriod.setSelected(statsHours == NetworkStatistics.HOUR ? 0 : statsHours == NetworkStatistics.DAY
+                    ? 1 : 2);
+            statsPeriod.setBounds(px, top, Math.min(pw, STATS_PERIOD_W), 12);
+            noStatsLabel.setBounds(px + 2, top + 18, pw, 8);
+            statsColumns.setBounds(px, top + 15, pw, 12);
             // Five lanes: the type takes the left third, the four figures share the rest, right-aligned.
             final int lane = (pw - pw / 3) / 4;
             final int figuresX = px + pw / 3;
             statsColumns.setColumnX(px + 4, figuresX, figuresX + lane, figuresX + 2 * lane, figuresX + 3 * lane);
-            statsList.setBounds(px, top + 23, pw, Math.max(STAT_ROW_H, h - 23));
+            // Under the table, from the bottom up: the graph's ends, the graph, its heading and the day's peak.
+            final int axisY = top + h - 8;
+            graphH = Math.max(STATS_GRAPH_MIN_H, h / 3);
+            graphY = axisY - 2 - graphH;
+            graphX = px;
+            graphFrom.setBounds(px, axisY, pw / 2, 8);
+            graphNow.setBounds(px + pw / 2, axisY, pw / 2, 8);
+            graphHeading.setBounds(px + 2, graphY - 10, pw - 2, 8);
+            peakLabel.setBounds(px + 2, graphY - 22, pw - 2, 8);
+            statsList.setBounds(px, top + 27, pw, Math.max(STAT_ROW_H, graphY - 25 - (top + 27)));
+        }
+    }
+
+    /* The capacity used over the last 2 game hours, oldest at the left, as a filled line over the graph's ground. */
+    private void renderCapacityGraph(final GuiGraphics g) {
+        g.fill(graphX, graphY, graphX + graphW, graphY + graphH, skin.fieldBg());
+        Draw.outline(g, graphX, graphY, graphW, graphH, skin.edge());
+        final byte[] samples = statistics().graph();
+        if (samples.length < 2) {
+            return;
+        }
+        final int inner = graphH - 2;
+        int lastY = -1;
+        for (int px = 1; px < graphW - 1; px++) {
+            final int sample = samples[Math.min(samples.length - 1, (px - 1) * samples.length / (graphW - 2))];
+            final int top = graphY + 1 + inner - Math.max(0, Math.min(inner, sample * inner / 100));
+            g.fill(graphX + px, top, graphX + px + 1, graphY + graphH - 1, colours().graphFill());
+            final int from = lastY < 0 ? top : Math.min(lastY, top);
+            final int to = lastY < 0 ? top : Math.max(lastY, top);
+            g.fill(graphX + px, from, graphX + px + 1, to + 1, skin.accent());
+            lastY = top;
         }
     }
 
@@ -759,14 +1296,14 @@ public final class NetworkManagerApp implements IDesktopApp {
         Draw.text(g, font, OperationPalette.labelFor(type), statsColumns.columnX(0), y + 2,
                 OperationPalette.colorFor(type));
         final String[] figures = {
-                String.valueOf(stat.count()),
-                ticksLabel(stat.averageWait()),
-                ticksLabel(stat.averageRun()),
-                stat.shortfallPercent() + "%"};
+                perHourLabel(stat.count()),
+                secondsLabel(stat.averageWait()),
+                secondsLabel(stat.averageRun()),
+                JsTechTheme.fmt(stat.failed())};
         for (int i = 0; i < figures.length; i++) {
             // Each figure sits right-aligned in its lane, so the columns read as a table.
             final int laneRight = i == figures.length - 1 ? x + w - 4 : statsColumns.columnX(i + 2) - 6;
-            final int color = i == 3 && stat.shortfallPercent() > 0 ? colours().warn() : ctx.skin().text();
+            final int color = i == 3 && stat.failed() > 0 ? colours().bad() : ctx.skin().text();
             Draw.text(g, font, figures[i], laneRight - font.width(figures[i]), y + 2, color);
         }
     }
@@ -806,7 +1343,11 @@ public final class NetworkManagerApp implements IDesktopApp {
                 NetworkLinkDrawing.wordsColour(link));
         final String status = GameText.resolve(!link.up() ? NetworkLinkTexts.NO_LINK
                 : n.online() ? NetworkManagerTexts.ONLINE : NetworkManagerTexts.OFFLINE);
-        Draw.text(g, font, status, x + w - font.width(status), y + 2,
+        // The uptime in days and hours of the game, or two dashes for a machine that is not up.
+        Draw.text(g, font, uptimeLabel(font, link.up() ? n.upTicks() : 0L), x + NetworkLinksLayout.uptimeX(w), y + 2,
+                ctx.skin().text());
+        Draw.text(g, font, Texts.clip(font, status, NetworkLinksLayout.STATUS_W), x + NetworkLinksLayout.statusX(w),
+                y + 2,
                 !link.up() ? colours().warn() : n.online() ? colours().good() : ctx.skin().dim());
     }
 
@@ -815,30 +1356,48 @@ public final class NetworkManagerApp implements IDesktopApp {
                               final boolean selected) {
         final Font font = ctx.font();
         ctx.skin().listRow(g, x, y, w, h, hovered, false);
+        // The time, the id, what it was (its kind in its colour, then its subject), its status and who asked.
+        final int statusX = x + logStatusX(w + BAR_W);
+        final int byX = x + logByX(w + BAR_W);
+        Draw.text(g, font, logTimeOf(op), x + 2, y + 2, ctx.skin().dim());
+        Draw.text(g, font, logIdOf(op), x + LOG_ID_X, y + 2, ctx.skin().dim());
         final String type = OperationPalette.labelFor(op.type());
-        Draw.text(g, font, type, x + 4, y + 2, OperationPalette.colorFor(op.type()));
-        final int nameX = x + 4 + font.width(type) + 4;
-        final String st = statusLabel(op.status());
-        Draw.text(g, font, Texts.clip(font, op.name().getString(), w - (nameX - x) - font.width(st) - 8), nameX, y + 2,
+        Draw.text(g, font, type, x + LOG_WHAT_X, y + 2, OperationPalette.colorFor(op.type()));
+        final int nameX = x + LOG_WHAT_X + font.width(type) + 4;
+        Draw.text(g, font, Texts.clip(font, op.name().getString(), statusX - nameX - 4), nameX, y + 2,
                 ctx.skin().text());
-        Draw.text(g, font, st, x + w - font.width(st), y + 2, statusColor(op.status()));
+        Draw.text(g, font, Texts.clip(font, statusLabel(op.status()), byX - statusX - 4), statusX, y + 2,
+                statusColor(op.status()));
+        Draw.text(g, font, Texts.clip(font, askerOf(op), x + w - byX), byX, y + 2, ctx.skin().text());
     }
 
-    /* The log, newest first as it is shown, one Operation a line, to the machine's printer. */
+    /* Where the status column starts in a tab {@code w} wide: before who asked, at the right. */
+    private static int logStatusX(final int w) {
+        return logByX(w) - LOG_STATUS_W;
+    }
+
+    /* Where who asked starts in a tab {@code w} wide. */
+    private static int logByX(final int w) {
+        return w - BAR_W - LOG_BY_W;
+    }
+
+    /* The log as it is shown, through its filters, one Operation a line, to the machine's printer. */
     private void printLog() {
         final List<List<String>> table = new ArrayList<>();
-        for (final OperationRecord op : logNewestFirst) {
-            table.add(List.of(OperationPalette.labelFor(op.type()), op.name().getString(), statusLabel(op.status())));
+        for (final OperationRecord op : logRows()) {
+            table.add(List.of(logTimeOf(op), logIdOf(op), OperationPalette.labelFor(op.type()), op.name().getString(),
+                    statusLabel(op.status()), askerOf(op)));
         }
         printDialog.show(PrintDialog.Document.text(GameText.resolve(NetworkManagerTexts.LOG_TITLE),
                 ActiveDesktop.windowName(PROGRAM), PrintLayout.table(table, false)));
     }
 
     private void logClicked(final int index, final int button, final double mx, final double my) {
-        if (button != 0 || index < 0 || index >= logNewestFirst.size()) {
+        final List<OperationRecord> shown = logRows();
+        if (button != 0 || index < 0 || index >= shown.size()) {
             return;
         }
-        openDetail(logNewestFirst.get(index));
+        openDetail(shown.get(index));
     }
 
     private void processPicked(final OperationRecord operation, final int button) {
@@ -918,7 +1477,7 @@ public final class NetworkManagerApp implements IDesktopApp {
              * scales with the zoom, and pan plus per-node drag offsets (both in screen pixels) let the player explore
              * and arrange a large network.
              */
-            final HardwareEra era = networkEra();
+            final Era era = networkEra();
             final NetworkLinkDrawing.Legend legend = NetworkLinkDrawing.legend(font, nodes, era);
             final int room = w - (legend.width() > 0 ? legend.width() + 4 : 0);
             final int vcx = x + room / 2;
@@ -1005,7 +1564,7 @@ public final class NetworkManagerApp implements IDesktopApp {
          */
         private void linkTo(final GuiGraphics g, final Font font, final UiContext ctx, final int mcx, final int mcy,
                             final int nx, final int ny, final NodeLink link, final Map<Long, int[]> routers,
-                            @Nullable final HardwareEra era) {
+                            @Nullable final Era era) {
             final NetworkLinkDrawing.Style style = link.up() && link.dataLink() == null
                     ? new NetworkLinkDrawing.Style(colours().link(), 1, false) : NetworkLinkDrawing.style(link, era);
             final int[] router = routers.get(link.router());
@@ -1114,6 +1673,10 @@ public final class NetworkManagerApp implements IDesktopApp {
     @Override
     public void renderTooltip(final GuiGraphics g, final Font font, final int x, final int y,
                               final int width, final int height, final int mouseX, final int mouseY) {
+        if (tab == TAB_LOG && showingEvents) {
+            events.renderTooltip(g, font, skin, mouseX, mouseY, x, y, width, height);
+            return;
+        }
         if (tab != TAB_MAP || detailPopup.isOpen()) {
             return;
         }
@@ -1132,6 +1695,19 @@ public final class NetworkManagerApp implements IDesktopApp {
         lines.add(n.name().isEmpty() ? GameText.resolve(NetworkManagerTexts.UNNAMED) : n.name());
         lines.add(GameText.resolve(NetworkManagerTexts.KIND_AND_STATE.with(n.kindLabel(),
                 n.online() ? NetworkManagerTexts.ONLINE : NetworkManagerTexts.OFFLINE)));
+        if (n.kind() == NetworkNodeInfo.KIND_ACCESS_POINT) {
+            // An access point tells its Wi-Fi, which its detail names: the standard, its reach and speed, its draw.
+            final WirelessStandard standard = WirelessStandard.byName(n.detail());
+            lines.add(standard.accessPointName());
+            lines.add(GameText.resolve(NetworkManagerTexts.REACH_AND_SPEED.with(standard.reachBlocks(),
+                    standard.itemsPerTick())));
+            lines.add(GameText.resolve(NetworkManagerTexts.DRAWS.with(standard.watts())));
+        }
+        final PortableModel portable = isPortable(n.kind()) ? PortableModel.byName(n.detail()) : null;
+        if (portable != null) {
+            // A portable names the device it is, which its detail carries.
+            lines.add(PortableItems.item(portable).getDescription().getString());
+        }
         if (n.cpuMhz() > 0) {
             lines.add(GameText.resolve(n.vramMb() > 0
                     ? NetworkManagerTexts.CPU_AND_VRAM.with(cpuClock(n.cpuMhz()), JsTechTheme.fmt(n.vramMb()))
@@ -1209,9 +1785,15 @@ public final class NetworkManagerApp implements IDesktopApp {
     private void showDetail(final OperationRecord op) {
         detailOp = op;
         final List<DetailRow> rows = new ArrayList<>();
-        if (!op.subs().isEmpty()) {
+        if (op.ofAnotherMod()) {
+            // Another mod's work lists the machine it went to and what was asked of it, in place of where items went.
+            rows.add(new DetailRow(op.machine(), "", skin.text()));
+            rows.add(new DetailRow(op.asked().isEmpty() ? GameText.resolve(NetworkManagerTexts.NOTHING_ASKED)
+                    : op.asked(), "", skin.dim()));
+        } else if (!op.subs().isEmpty()) {
             for (final OperationRecord.SubRow s : op.subs()) {
-                rows.add(new DetailRow(s.server(), s.moved() + "/" + s.planned(), subStateColor(s.state())));
+                rows.add(new DetailRow(OperationPalette.rowText(s), s.moved() + "/" + s.planned(),
+                        subStateColor(s.state())));
             }
         } else {
             for (final OperationRecord.MoveRow m : op.moves()) {
@@ -1224,6 +1806,9 @@ public final class NetworkManagerApp implements IDesktopApp {
     private String detailAmountText() {
         if (detailOp == null) {
             return "";
+        }
+        if (detailOp.ofAnotherMod()) {
+            return statusLabel(detailOp.status());
         }
         final Text requested = detailOp.requested() >= 1_000_000_000L ? NetworkManagerTexts.ALL.text()
                 : Text.literal(JsTechTheme.fmt(detailOp.requested()));
@@ -1252,7 +1837,8 @@ public final class NetworkManagerApp implements IDesktopApp {
         if (why.isPresent()) {
             return why.get().getString();
         }
-        return GameText.resolve(!detailOp.subs().isEmpty() ? NetworkManagerTexts.STAGES
+        return GameText.resolve(detailOp.ofAnotherMod() ? NetworkManagerTexts.MACHINE_AND_ASKED
+                : !detailOp.subs().isEmpty() ? NetworkManagerTexts.STAGES
                 : !detailOp.moves().isEmpty() ? NetworkManagerTexts.SOURCES : NetworkManagerTexts.NO_SUB_OPERATIONS);
     }
 
@@ -1293,12 +1879,17 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     @Override
     public boolean modalActive() {
-        return detailPopup.isOpen() || services.modalOpen();
+        return renamePopup.isOpen() || detailPopup.isOpen() || services.modalOpen();
     }
 
     @Override
     public void renderModal(final GuiGraphics g, final Font font, final int x, final int y,
                             final int width, final int height, final int mouseX, final int mouseY) {
+        if (renamePopup.isOpen()) {
+            renamePopup.renderIn(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
+            renderRenameHint(g, font);
+            return;
+        }
         if (!detailPopup.isOpen()) {
             if (services.modalOpen()) {
                 services.renderModal(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
@@ -1314,6 +1905,7 @@ public final class NetworkManagerApp implements IDesktopApp {
         return switch (state) {
             case OperationRecord.SubRow.SUB_COMPLETED, OperationRecord.SubRow.SUB_STREAMING -> colours().good();
             case OperationRecord.SubRow.SUB_READING -> colours().warn();
+            case OperationRecord.SubRow.SUB_FAILED -> colours().bad();
             default -> skin.dim();
         };
     }
@@ -1332,7 +1924,7 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     private static int kindColor(final int kind) {
         return switch (kind) {
-            case NetworkNodeInfo.KIND_SERVER -> colours().server();
+            case NetworkNodeInfo.KIND_SERVER, NetworkNodeInfo.KIND_WAN_GATEWAY -> colours().server();
             case NetworkNodeInfo.KIND_SUBFRAME -> colours().subframe();
             case NetworkNodeInfo.KIND_PC -> colours().personalComputer();
             case NetworkNodeInfo.KIND_CRAFTING -> colours().crafting();
@@ -1386,7 +1978,11 @@ public final class NetworkManagerApp implements IDesktopApp {
         // The wheel anywhere in the window moves the tab's list.
         final int step = delta > 0 ? -1 : 1;
         if (tab == TAB_LOG) {
-            logList.setScroll(logList.scroll() + step);
+            if (showingEvents) {
+                events.scroll(step);
+            } else {
+                logList.setScroll(logList.scroll() + step);
+            }
             return true;
         }
         if (tab == TAB_PROCESSES) {
@@ -1406,9 +2002,26 @@ public final class NetworkManagerApp implements IDesktopApp {
         return dialog != null && dialog.keyPressed(key, scanCode, modifiers);
     }
 
-    /** The dialog that takes the window's clicks and keys while it is open: an Operation's detail or a service's. */
+    /* The network's name is typed in the Rename network dialog. */
+    @Override
+    public boolean takesTyping() {
+        return renamePopup.isOpen();
+    }
+
+    @Override
+    public boolean charTyped(final char c) {
+        return renamePopup.isOpen() && renamePopup.charTyped(c);
+    }
+
+    /**
+     * The dialog that takes the window's clicks and keys while it is open: the Rename network dialog, an Operation's
+     * detail or a service's.
+     */
     @Nullable
     private Popup openDialog() {
+        if (renamePopup.isOpen()) {
+            return renamePopup;
+        }
         return detailPopup.isOpen() ? detailPopup : services.openDialog();
     }
 
@@ -1423,6 +2036,6 @@ public final class NetworkManagerApp implements IDesktopApp {
      */
     private record Colours(int mainframe, int server, int subframe, int personalComputer, int crafting,
                            int supercomputer, int clusterManagement, int good, int warn, int bad, int link,
-                           int detailDim, int card, int cardTitle, int cardText, int lostRow) {
+                           int detailDim, int card, int cardTitle, int cardText, int lostRow, int graphFill) {
     }
 }

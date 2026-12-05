@@ -7,15 +7,18 @@
  */
 package dev.jstech.computers.os.fs;
 
-import dev.jstech.computers.registry.ComputingComponents;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.FilesystemKind;
+import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.MediaItem;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.audio.media.MediaStore;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.world.item.ItemStack;
 
 import java.nio.charset.StandardCharsets;
@@ -26,11 +29,11 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Server-side filesystem API that operates on the {@code FILESYSTEM} data component carried by a
- * {@code DiskItem} {@link ItemStack}.
+ * Server-side filesystem API over the files of a disk's {@link ItemStack}, as {@link DiskFiles} keeps them in the
+ * world's save under the id the stack carries.
  *
- * <p>All operations are pure: they read from and write to the component on the stack in-place; the
- * caller is responsible for propagating the mutated stack back to the inventory if needed.
+ * <p>Every operation reads and writes the disk's files through {@link DiskFiles}, which also writes the summary on the
+ * stack in place; the caller is responsible for propagating the mutated stack back to the inventory if needed.
  *
  * <p>The {@link #list} method includes both real stored files and the read-only
  * {@link StorageProjection} that mirrors the disk's item/fluid storage as {@code .dat} entries.
@@ -43,9 +46,9 @@ public final class DiskFilesystem {
      * The hardware era a volume was made for, which decides what its files' bytes weigh: a drive's own era,
      * a medium's format era, and the standard era for anything else.
      */
-    public static HardwareEra eraOf(final ItemStack volume) {
-        if (volume.getItem() instanceof DiskItem disk) {
-            return disk.spec().era();
+    public static Era eraOf(final ItemStack volume) {
+        if (HardwareRegistry.disk(volume) instanceof DiskSpec disk) {
+            return disk.era();
         }
         if (volume.getItem() instanceof FormattedMediaItem medium) {
             return medium.format().era();
@@ -53,10 +56,12 @@ public final class DiskFilesystem {
         return HardwareEra.STANDARD;
     }
 
-    /** The weight of every file on {@code volume}, in mB-equivalents at the volume's own era. */
+    /**
+     * The weight of every file on {@code volume}, in mB-equivalents at the volume's own era; off the server's thread,
+     * as its item sums it up for a tooltip.
+     */
     public static long filesWeight(final ItemStack volume) {
-        return volume.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY)
-                .usedWeight(eraOf(volume));
+        return DiskFiles.weight(volume);
     }
 
     /**
@@ -64,8 +69,7 @@ public final class DiskFilesystem {
      * write over it hands back.
      */
     public static long weightOf(final ItemStack volume, final String path) {
-        final StoredFile file = volume.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY)
-                .files().get(path);
+        final StoredFile file = DiskFiles.of(volume).files().get(path);
         return file == null ? 0L : file.weight(eraOf(volume));
     }
 
@@ -121,7 +125,7 @@ public final class DiskFilesystem {
      *
      * <p>The result combines:
      * <ol>
-     *   <li>Real files from the {@code FILESYSTEM} component, filtered to {@code dir}:
+     *   <li>Real files from the disk's files, filtered to {@code dir}:
      *       <ul>
      *         <li>In {@link FilesystemKind#FLAT} mode, {@code dir} is ignored and all files are
      *             listed at the root.</li>
@@ -151,9 +155,8 @@ public final class DiskFilesystem {
             return List.of();
         }
 
-        final FilesystemContents fs = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
-        final HardwareEra era = eraOf(disk);
+        final FilesystemContents fs = DiskFiles.of(disk);
+        final Era era = eraOf(disk);
 
         final List<FileEntry> result = new ArrayList<>();
 
@@ -187,7 +190,7 @@ public final class DiskFilesystem {
      *
      * <p>Returns {@link Optional#empty()} if:
      * <ul>
-     *   <li>the path does not exist in the {@code FILESYSTEM} component, or</li>
+     *   <li>the path does not exist among the disk's files, or</li>
      *   <li>the file's type is a virtual projection (i.e. a {@code .dat} entry, where items only
      *       leave storage via the Network Interactor).</li>
      * </ul>
@@ -197,13 +200,17 @@ public final class DiskFilesystem {
      * @return the file's content, or empty if not readable
      */
     public static Optional<String> read(final ItemStack disk, final String path) {
-        final FilesystemContents fs = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        return stored(disk, path).map(StoredFile::content);
+    }
+
+    /**
+     * The file at {@code path} as the disk stores it, with its size and the tick it last changed; none for a path
+     * that holds no file of its own, or a virtual {@code .dat} projection.
+     */
+    public static Optional<StoredFile> stored(final ItemStack disk, final String path) {
+        final FilesystemContents fs = DiskFiles.of(disk);
         final StoredFile file = fs.files().get(path);
-        if (file == null || file.type().virtualProjection()) {
-            return Optional.empty();
-        }
-        return Optional.of(file.content());
+        return file == null || file.type().virtualProjection() ? Optional.empty() : Optional.of(file);
     }
 
     // write
@@ -223,7 +230,7 @@ public final class DiskFilesystem {
      *   <li>If the file's byte cost ({@link FsPaths#sizeMbEq} of {@link StoredFile#bytesOf})
      *       exceeds {@code freeWeight}, returns {@link WriteResult#DISK_FULL} without
      *       mutation.</li>
-     *   <li>Otherwise, updates the {@code FILESYSTEM} component on {@code disk} and returns
+     *   <li>Otherwise, updates the files of {@code disk} and returns
      *       {@link WriteResult#OK}.</li>
      * </ol>
      *
@@ -255,15 +262,14 @@ public final class DiskFilesystem {
         if (type.virtualProjection() || installerLocked(disk) || !holdsItsKind(type, content)) {
             return WriteResult.READ_ONLY;
         }
-        if (content.length() > StoredFile.MOST_CHARS) {
+        if (content.length() > StoredFile.MOST_CHARS || overItsFileSystem(disk, StoredFile.bytesOf(type, content))) {
             return WriteResult.TOO_LARGE;
         }
         final long cost = FsPaths.sizeMbEq(StoredFile.bytesOf(type, content), eraOf(disk));
         if (cost > freeWeight) {
             return WriteResult.DISK_FULL;
         }
-        final FilesystemContents current = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final FilesystemContents current = DiskFiles.of(disk);
         if (namesAFolder(current, path) || standsUnderAFile(current, path)) {
             return WriteResult.INVALID_PATH;
         }
@@ -271,7 +277,7 @@ public final class DiskFilesystem {
         if (overfull(updated)) {
             return WriteResult.DISK_FULL;
         }
-        disk.set(ComputingComponents.FILESYSTEM.get(), updated);
+        DiskFiles.set(disk,updated);
         return WriteResult.OK;
     }
 
@@ -292,8 +298,7 @@ public final class DiskFilesystem {
         if (type.virtualProjection() || type.recording() || installerLocked(disk)) {
             return WriteResult.READ_ONLY;
         }
-        final FilesystemContents current = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final FilesystemContents current = DiskFiles.of(disk);
         final StoredFile had = current.files().get(path);
         if (had != null && (had.type().virtualProjection() || had.type().recording())) {
             return WriteResult.READ_ONLY;
@@ -306,6 +311,9 @@ public final class DiskFilesystem {
         }
         final long held = had == null ? 0L : had.byteSize();
         final long added = addition.getBytes(StandardCharsets.UTF_8).length;
+        if (overItsFileSystem(disk, held + added)) {
+            return WriteResult.TOO_LARGE;
+        }
         final long grows = FsPaths.sizeMbEq(held + added, eraOf(disk)) - FsPaths.sizeMbEq(held, eraOf(disk));
         if (grows > freeWeight) {
             return WriteResult.DISK_FULL;
@@ -318,7 +326,7 @@ public final class DiskFilesystem {
         if (overfull(updated)) {
             return WriteResult.DISK_FULL;
         }
-        disk.set(ComputingComponents.FILESYSTEM.get(), updated);
+        DiskFiles.set(disk,updated);
         return WriteResult.OK;
     }
 
@@ -354,14 +362,13 @@ public final class DiskFilesystem {
         if (installerLocked(disk)) {
             return false;
         }
-        final FilesystemContents fs = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final FilesystemContents fs = DiskFiles.of(disk);
         final StoredFile file = fs.files().get(path);
         // Guard: never delete a .dat entry (virtual projection) or a missing file.
         if (file == null || file.type().virtualProjection()) {
             return false;
         }
-        disk.set(ComputingComponents.FILESYSTEM.get(), fs.without(path));
+        DiskFiles.set(disk,fs.without(path));
         return true;
     }
 
@@ -370,7 +377,7 @@ public final class DiskFilesystem {
     /**
      * Returns {@code true} if a real stored file exists at {@code path} on the disk.
      *
-     * <p>Virtual {@code .dat} entries are not tracked in the {@code FILESYSTEM} component and
+     * <p>Virtual {@code .dat} entries are not tracked among the disk's files and
      * therefore always return {@code false} here; use {@link #list} to enumerate them.
      *
      * @param disk the disk {@link ItemStack} to query
@@ -378,9 +385,13 @@ public final class DiskFilesystem {
      * @return true if the path maps to a stored file
      */
     public static boolean exists(final ItemStack disk, final String path) {
-        final FilesystemContents fs = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final FilesystemContents fs = DiskFiles.of(disk);
         return fs.files().containsKey(path);
+    }
+
+    /** Whether {@code path} names a folder on the disk: one made as such, or one a stored file sits under. */
+    public static boolean isFolder(final ItemStack disk, final String path) {
+        return !path.isEmpty() && namesAFolder(DiskFiles.of(disk), path);
     }
 
     /**
@@ -418,8 +429,7 @@ public final class DiskFilesystem {
         if (kind != FilesystemKind.HIERARCHICAL || !FsPaths.isValidPath(path, kind) || installerLocked(disk)) {
             return false;
         }
-        final FilesystemContents fs = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final FilesystemContents fs = DiskFiles.of(disk);
         if (fs.files().containsKey(path) || fs.hasDir(path)) {
             return false;
         }
@@ -427,7 +437,7 @@ public final class DiskFilesystem {
         if (overfull(updated)) {
             return false;
         }
-        disk.set(ComputingComponents.FILESYSTEM.get(), updated);
+        DiskFiles.set(disk,updated);
         return true;
     }
 
@@ -445,8 +455,7 @@ public final class DiskFilesystem {
         String at = "";
         for (final String segment : path.split("/")) {
             at = FsPaths.join(at, segment);
-            final FilesystemContents fs = disk.getOrDefault(
-                    ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+            final FilesystemContents fs = DiskFiles.of(disk);
             if (fs.files().containsKey(at)) {
                 return false;
             }
@@ -475,8 +484,7 @@ public final class DiskFilesystem {
         if (kind != FilesystemKind.HIERARCHICAL) {
             return List.of();
         }
-        final FilesystemContents fs = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final FilesystemContents fs = DiskFiles.of(disk);
         final Set<String> dirs = new LinkedHashSet<>();
         // Explicit directories whose immediate parent is `dir`.
         for (final String d : fs.directories()) {
@@ -498,7 +506,7 @@ public final class DiskFilesystem {
         }
         /*
          * Virtual "Storage" directory: the .dat projection of the storage volume lives under "Storage/"
-         * (see list()), but those entries come from the volume, not the FILESYSTEM component, so
+         * (see list()), but those entries come from the volume, not the disk's files, so
          * nothing else implies a "Storage" parent here. Surface it at the root when the disk holds
          * stored items, so the Files app drive tree can reach the projected .dat files.
          */
@@ -514,8 +522,9 @@ public final class DiskFilesystem {
      * Removes the directory at {@code path} and everything nested under it (subdirectories and
      * files) from a hierarchical disk.
      *
-     * <p>Virtual {@code .dat} entries are never stored in the {@code FILESYSTEM} component, so they
-     * are unaffected. Returns {@code false} when the kind is not hierarchical or nothing matched.
+     * <p>Virtual {@code .dat} entries are never stored among the disk's files, so they
+     * are unaffected. Returns {@code false} when the kind is not hierarchical, the path is the root, or nothing
+     * matched.
      *
      * @param disk the disk {@link ItemStack} to modify
      * @param path the directory path to remove recursively
@@ -523,11 +532,11 @@ public final class DiskFilesystem {
      * @return true if at least one directory or file was removed
      */
     public static boolean rmdir(final ItemStack disk, final String path, final FilesystemKind kind) {
-        if (kind != FilesystemKind.HIERARCHICAL || installerLocked(disk)) {
+        // An empty path is the volume's root, under which everything sits: it is never removed as a folder.
+        if (kind != FilesystemKind.HIERARCHICAL || installerLocked(disk) || path.isEmpty()) {
             return false;
         }
-        final FilesystemContents fs = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final FilesystemContents fs = DiskFiles.of(disk);
         FilesystemContents updated = fs;
         boolean changed = false;
         if (updated.hasDir(path)) {
@@ -547,7 +556,7 @@ public final class DiskFilesystem {
             }
         }
         if (changed) {
-            disk.set(ComputingComponents.FILESYSTEM.get(), updated);
+            DiskFiles.set(disk,updated);
         }
         return changed;
     }
@@ -592,6 +601,16 @@ public final class DiskFilesystem {
      * extension the machines do not know makes the file one of a kind they do not know, so a file renamed to
      * {@code thing.fk} is not text wearing another name.
      */
+    /*
+     * The kind a file renamed or copied to {@code dest} has: its new name's, except that a file a build made under the
+     * name of a kind the machine projects (a built program's .exe) keeps the kind it is stored as under another name
+     * of that kind, so the program can be copied and moved like any other file.
+     */
+    private static FileType keptKind(final String src, final String dest, final FileType stored) {
+        final FileType named = typeOfPath(dest, stored);
+        return named.virtualProjection() && named == typeOfPath(src, stored) ? stored : named;
+    }
+
     private static FileType typeOfPath(final String path, final FileType fallback) {
         final int slash = path.lastIndexOf('/');
         final String name = slash >= 0 ? path.substring(slash + 1) : path;
@@ -614,6 +633,14 @@ public final class DiskFilesystem {
         // A picture is a picture: anything else written under its name would be a file no paint program can open.
         if (type == FileType.PIX && PixImage.decode(content) == null) {
             return false;
+        }
+        // A backup file weighs the backup it names, so only one that names a backup is written under its kind.
+        if (type == FileType.BAK) {
+            return BackupFile.read(content) != null;
+        }
+        // A scanned enchanted book or map prints back as what it names, so only one the world sealed is written.
+        if (type == FileType.ENCH || type == FileType.MAP) {
+            return ScanSeal.key().map(key -> ScanFile.open(content, key) != null).orElse(false);
         }
         final RecordingFile recording = RecordingFile.read(content);
         if (!type.recording()) {
@@ -640,6 +667,15 @@ public final class DiskFilesystem {
     private static boolean overfull(final FilesystemContents fs) {
         return fs.files().size() > FilesystemContents.MOST_FILES
                 || fs.directories().size() > FilesystemContents.MOST_DIRS;
+    }
+
+    /*
+     * Whether a file of {@code bytes} is more than the volume's file system keeps in one file: no file on FAT is over
+     * 4 GB (computers/docs/design/storage-devices.md), so a system's image does not fit on one.
+     */
+    private static boolean overItsFileSystem(final ItemStack volume, final long bytes) {
+        final FileSystemType fs = DiskPartitions.fileSystemOf(volume);
+        return fs != null && bytes > fs.mostFileBytes();
     }
 
     /**
@@ -670,8 +706,7 @@ public final class DiskFilesystem {
         if (kind != FilesystemKind.HIERARCHICAL) {
             return false;
         }
-        final FilesystemContents fs = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final FilesystemContents fs = DiskFiles.of(disk);
         if (dest.equals(src) || !FsPaths.isValidPath(dest, kind)) {
             return false;
         }
@@ -689,7 +724,7 @@ public final class DiskFilesystem {
              * a program's name. A name whose kind is one the machine writes by itself is refused, the
              * way writing such a file by hand is: renaming into it would make a file nothing can edit.
              */
-            final FileType newType = typeOfPath(dest, file.type());
+            final FileType newType = keptKind(src, dest, file.type());
             if (newType.virtualProjection()) {
                 return false;
             }
@@ -700,7 +735,11 @@ public final class DiskFilesystem {
             if (newType != file.type() && (newType.recording() || file.type().recording())) {
                 return false;
             }
-            disk.set(ComputingComponents.FILESYSTEM.get(),
+            // Nor does a name turn a file into a kind its content is not, such as text into a sealed scan.
+            if (newType != file.type() && !holdsItsKind(newType, file.content())) {
+                return false;
+            }
+            DiskFiles.set(disk,
                     fs.without(src).with(new StoredFile(dest, newType, file.content(), file.modified())));
             return true;
         }
@@ -737,7 +776,7 @@ public final class DiskFilesystem {
                         .with(new StoredFile(dest + f.substring(src.length()), sf.type(), sf.content(), sf.modified()));
             }
         }
-        disk.set(ComputingComponents.FILESYSTEM.get(), updated);
+        DiskFiles.set(disk,updated);
         return true;
     }
 
@@ -754,8 +793,7 @@ public final class DiskFilesystem {
                 || installerLocked(disk)) {
             return false;
         }
-        final FilesystemContents fs = disk.getOrDefault(
-                ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final FilesystemContents fs = DiskFiles.of(disk);
 
         // File: duplicate the single stored file at the new path.
         final StoredFile file = fs.files().get(src);
@@ -767,12 +805,19 @@ public final class DiskFilesystem {
             if (file.weight(eraOf(disk)) > freeWeight) {
                 return false;
             }
-            final FilesystemContents copied = fs.with(new StoredFile(dest, file.type(), file.content(),
+            // The copy's kind follows its name, by the same rules as a rename's.
+            final FileType newType = keptKind(src, dest, file.type());
+            if (newType.virtualProjection()
+                    || newType != file.type() && (newType.recording() || file.type().recording()
+                    || !holdsItsKind(newType, file.content()))) {
+                return false;
+            }
+            final FilesystemContents copied = fs.with(new StoredFile(dest, newType, file.content(),
                     file.modified()));
             if (overfull(copied)) {
                 return false;
             }
-            disk.set(ComputingComponents.FILESYSTEM.get(), copied);
+            DiskFiles.set(disk,copied);
             return true;
         }
 
@@ -787,7 +832,7 @@ public final class DiskFilesystem {
             return false;
         }
         long added = 0;
-        final HardwareEra era = eraOf(disk);
+        final Era era = eraOf(disk);
         for (final String f : fs.files().keySet()) {
             if (FsPaths.isUnder(src, f)) {
                 added += fs.files().get(f).weight(era);
@@ -811,7 +856,7 @@ public final class DiskFilesystem {
         if (overfull(updated)) {
             return false;
         }
-        disk.set(ComputingComponents.FILESYSTEM.get(), updated);
+        DiskFiles.set(disk,updated);
         return true;
     }
 }

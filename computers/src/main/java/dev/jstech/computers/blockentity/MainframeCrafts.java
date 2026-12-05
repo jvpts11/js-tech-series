@@ -11,6 +11,7 @@ import dev.jstech.computers.crafting.AnyTagResolver;
 import dev.jstech.computers.crafting.CraftPlanner;
 import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftRouting;
+import dev.jstech.computers.crafting.CraftingDispatch;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.ICraftIo;
 import dev.jstech.computers.crafting.MultiStagePattern;
@@ -23,11 +24,11 @@ import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.network.NetworkSystem;
+import dev.jstech.computers.wan.FederatedSupply;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.Sizes;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -152,7 +153,8 @@ final class MainframeCrafts {
 
     /**
      * Whether anything on the network produces {@code key}: a bench pattern in a card's ROM, or a machine
-     * recipe in a Crafting Interface. The cheap answer a prompt needs at once, before the plan itself is made.
+     * recipe in a Crafting Interface, by its result or by anything else its machine gives (a chip of one class off a
+     * Packaging Line), as the planner makes it. The cheap answer a prompt needs at once, before the plan is made.
      */
     boolean anythingMakes(final StorageKey key) {
         for (final CraftingPattern pattern : patterns()) {
@@ -161,7 +163,8 @@ final class MainframeCrafts {
             }
         }
         for (final NetworkRecipe recipe : machineRecipes()) {
-            if (key.equals(recipe.resultKey())) {
+            if (key.equals(recipe.resultKey()) || recipe.proc().map(machine -> machine.outputs().stream()
+                    .anyMatch(output -> key.equals(output.key()))).orElse(false)) {
                 return true;
             }
         }
@@ -252,6 +255,13 @@ final class MainframeCrafts {
             return null;
         }
         final PendingCraftOperation pending = new PendingCraftOperation(mainframe, key, demand, partial, label);
+        // Short where the engine finds no plan, the core plans on what the federated networks give its orders too.
+        final FederatedSupply.Offer offer = FederatedSupply.offer(mainframe);
+        if (!offer.isEmpty()) {
+            final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
+            pending.fallBackOn(new FederatedSupply.Fallback(AnyTagResolver.resolveAll(patterns(), stock),
+                    CraftPlanning.machinesFor(key, null, null, processingPatterns()), stock, offer));
+        }
         mainframe.takeOn(pending);
         pending.start(mainframe.dispatch(), planning, delivered);
         return pending;
@@ -273,13 +283,14 @@ final class MainframeCrafts {
      */
     @Nullable
     NetworkProcessingOperation machineRun(final ProcessingPattern pattern, final long demand,
-                                          final String requesterLabel, @Nullable final ICraftIo io) {
+                                          final String requesterLabel, @Nullable final ICraftIo io,
+                                          @Nullable final StorageKey counted) {
         if (!canCraft(demand) || !(mainframe.getLevel() instanceof ServerLevel serverLevel)) {
             return null;
         }
         final NetworkProcessingOperation operation = new NetworkProcessingOperation(
                 serverLevel, mainframe.networkUuid(), pattern, demand, craftingComputers(),
-                UUID.randomUUID(), requesterLabel, io);
+                UUID.randomUUID(), requesterLabel, io, counted);
         mainframe.takeOn(operation);
         return operation;
     }
@@ -304,10 +315,8 @@ final class MainframeCrafts {
      *
      * <p>If a machine recipe on the network produces {@code key} directly, that recipe runs, as a processing
      * run or as a pipeline; otherwise a recursive bench-and-machine craft is planned. Where a machine recipe's
-     * own inputs are not all in stock and other patterns can make them, the whole tree runs as one craft with
-     * the machine as a step; where nothing can make a missing input, the bare machine run delivers what the
-     * network does hold. {@code partial} applies only to the recursive fallback, since a machine run always
-     * delivers what it can.
+     * own inputs are not all in stock, the whole tree runs as one craft with the machine as a step; a tree that does
+     * not close fails, saying what raw thing it is short of, or with {@code partial} makes what it can.
      *
      * <p>{@code preferMultiStage} decides which wins where a thing can be made BOTH by a pipeline and by
      * composing the individual step patterns: true runs the pipeline; false lets the recursive planner build
@@ -322,7 +331,7 @@ final class MainframeCrafts {
                 continue;
             }
             if (recipe.proc().isPresent()) {
-                final INetworkOperation op = runProcessing(recipe.proc().get(), key, demand, label);
+                final INetworkOperation op = runProcessing(recipe.proc().get(), key, demand, partial, label, false);
                 settle(op, onSettle);
                 return op;
             }
@@ -360,55 +369,97 @@ final class MainframeCrafts {
         final NetworkRecipe chosen = recipes.get(recipe);
         final INetworkOperation op;
         if (chosen.proc().isPresent()) {
-            op = runProcessing(chosen.proc().get(), key, demand, label);
+            op = runProcessing(chosen.proc().get(), key, demand, partial, label, true);
         } else if (chosen.multi().isPresent()) {
             op = pipeline(chosen.multi().get(), demand, label);
         } else {
-            op = planAsync(key, demand, partial, label, chosen.bench().orElse(null));
+            op = planAsync(key, demand, partial, label, chosen.bench().orElse(null), null);
         }
         settle(op, onSettle);
         return op;
     }
 
-    /**
-     * Plans a recursive craft on a virtual thread, with {@code preferred} ahead of every other bench pattern.
-     *
-     * <p>The request shows at once as a pending craft; when the plan lands, the real craft takes over with the
-     * level and the settle callback given meanwhile. Preferring one pattern is how a result that several
-     * patterns make is built by the one the player picked, since the planner takes the first that makes a
-     * thing. Nothing comes back only where nothing on the network makes it at all, or no craft can run here.
-     */
+    /** Plans a recursive craft on a virtual thread, {@code bench} the only way the result itself is made when given. */
     @Nullable
     PendingCraftOperation planAsync(final StorageKey key, final long demand, final boolean partial,
-                                    final String label, @Nullable final CraftingPattern preferred) {
+                                    final String label, @Nullable final CraftingPattern bench) {
+        return planAsync(key, demand, partial, label, bench, null);
+    }
+
+    /**
+     * Plans a recursive craft on a virtual thread. Where the player picked how the result itself is made, {@code
+     * bench} or {@code machine}, that is the only way the plan makes it; everything under it, and the result where
+     * nobody picked, is made the first way that covers it.
+     *
+     * <p>The request shows at once as a pending craft; when the plan lands, the real craft takes over with the
+     * level and the settle callback given meanwhile. Nothing comes back only where nothing on the network makes it
+     * at all, or no craft can run here.
+     */
+    @Nullable
+    private PendingCraftOperation planAsync(final StorageKey key, final long demand, final boolean partial,
+                                            final String label, @Nullable final CraftingPattern bench,
+                                            @Nullable final ProcessingPattern machine) {
         if (!canCraft(demand) || !anythingMakes(key)) {
             return null;
         }
+        final List<ProcessingPattern> machines = CraftPlanning.machinesFor(key, bench, machine, processingPatterns());
         final Map<StorageKey, Long> stock = mainframe.networkIndex().snapshot();
-        final List<CraftingPattern> patterns = AnyTagResolver.resolveAll(patternsPreferring(preferred), stock);
+        final List<CraftingPattern> patterns = AnyTagResolver.resolveAll(
+                CraftPlanning.benchesFor(key, bench, machine, patterns()), stock);
         final PendingCraftOperation pending = new PendingCraftOperation(mainframe, key, demand, partial, label);
+        pending.fallBackOn(fallback(patterns, machines, stock));
         mainframe.takeOn(pending);
-        pending.start(mainframe.dispatch(), patterns, processingPatterns(), stock);
+        pending.start(mainframe.dispatch(), patterns, machines, stock);
         return pending;
     }
 
-    /**
-     * Runs a processing recipe for {@code demand} of {@code key}: the whole tree as one craft when an input is
-     * short and other patterns make it (all-or-nothing), else the bare machine run with what the network holds.
+    /*
+     * What a craft that falls short here plans from with what the federated networks give its orders, captured now;
+     * none when no network lets this one fill or craft for its orders.
      */
     @Nullable
-    private INetworkOperation runProcessing(final ProcessingPattern machine, final StorageKey key,
-                                            final long demand, final String label) {
-        if (!inputsInStock(machine, demand)) {
-            final NetworkCraftOperation planned = craft(key, demand, false, label, null);
-            if (planned != null) {
-                return planned;
-            }
-        }
-        return machineRun(machine, demand, label, null);
+    private FederatedSupply.Fallback fallback(final List<CraftingPattern> patterns,
+                                              final List<ProcessingPattern> machines,
+                                              final Map<StorageKey, Long> stock) {
+        final FederatedSupply.Offer offer = FederatedSupply.offer(mainframe);
+        return offer.isEmpty() ? null : new FederatedSupply.Fallback(patterns, machines, stock, offer);
     }
 
-    /** Whether the network currently stocks every input a processing run producing {@code quantity} would use. */
+    /**
+     * Runs a processing recipe for {@code demand} of {@code key}: the bare machine run where the network stocks every
+     * input the whole demand takes and one machine runs the recipe, else the whole tree as one craft, the machine
+     * making the result where the player {@code picked} it. Where more than one machine runs the recipe, the craft
+     * shares the runs among them, as it shares any machine step: two Deposition Chambers of one recipe each take half
+     * the wafers, where a bare run went to one and left the other idle. A tree that does not close is never cut down
+     * to a run of its last step that starves for what nothing makes: it fails saying what raw thing it is short of, or
+     * with {@code partial} makes what it can.
+     */
+    @Nullable
+    private INetworkOperation runProcessing(final ProcessingPattern machine, final StorageKey key, final long demand,
+                                            final boolean partial, final String label, final boolean picked) {
+        if (inputsInStock(machine, demand)) {
+            if (!sharedAmongMachines(machine, demand)) {
+                // It counts what was asked for, which may be what the machine gives beside its result, or by chance.
+                return machineRun(machine, demand, label, null, key);
+            }
+            return planAsync(key, demand, partial, label, null, machine);
+        }
+        return planAsync(key, demand, partial, label, null, picked ? machine : null);
+    }
+
+    /* Whether {@code demand} takes more than one run of {@code machine} and more than one machine runs it. */
+    private boolean sharedAmongMachines(final ProcessingPattern machine, final long demand) {
+        final ProcessingPattern.ProcessingOutput primary = machine.primaryOutput();
+        final long runs = Sizes.ceilDiv(demand, primary == null ? 1 : Math.max(1, primary.amount()));
+        return runs > 1 && mainframe.getLevel() instanceof ServerLevel serverLevel
+                && CraftingDispatch.machinesFor(serverLevel, mainframe.craftingComputerPositions(), machine) > 1;
+    }
+
+    /**
+     * Whether the network currently stocks every input a processing run producing {@code quantity} would use, free of
+     * what running operations hold reserved: what another craft reserved is that craft's, and an order counting on it
+     * plans to make its own instead.
+     */
     private boolean inputsInStock(final ProcessingPattern machine, final long quantity) {
         if (!(mainframe.getLevel() instanceof ServerLevel serverLevel) || mainframe.networkUuid() == null) {
             return true;
@@ -416,12 +467,8 @@ final class MainframeCrafts {
         final NetworkStorage storage = NetworkStorage.of(serverLevel, mainframe.networkUuid());
         final ProcessingPattern.ProcessingOutput primary = machine.primaryOutput();
         final long runs = Sizes.ceilDiv(quantity, primary == null ? 1 : Math.max(1, primary.amount()));
-        final Map<StorageKey, Long> need = new HashMap<>();
-        for (final ProcessingPattern.ProcessingInput in : machine.inputs()) {
-            need.merge(in.key(), in.amount() * runs, Long::sum);
-        }
-        for (final Map.Entry<StorageKey, Long> entry : need.entrySet()) {
-            if (storage.count(entry.getKey()) < entry.getValue()) {
+        for (final StorageKey key : machine.inputKeys()) {
+            if (storage.count(key) - mainframe.networkIndex().reserved(key) < machine.need(key, runs)) {
                 return false;
             }
         }

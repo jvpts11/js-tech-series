@@ -28,15 +28,21 @@ import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.menu.LinuxTtyMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.menu.NetTerminalMenu;
+import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.computers.monitor.SessionOpenings;
+import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.OpenComputerUiPayload;
 import dev.jstech.computers.operation.payload.OpenInstallerPayload;
 import dev.jstech.computers.operation.payload.OpenKvmPayload;
+import dev.jstech.computers.machine.PlayerSystemBoot;
+import dev.jstech.computers.operation.payload.desktop.PlayerScreenPayloads;
 import dev.jstech.computers.os.ConsoleIdentity;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.player.PlayerBoot;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.QuinceStart;
 import dev.jstech.computers.os.ShellFamily;
 import dev.jstech.computers.os.VramLedger;
 import dev.jstech.computers.os.boot.BootController;
@@ -48,12 +54,12 @@ import dev.jstech.core.content.Device;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
 import dev.jstech.core.content.DeviceBlock;
-import dev.jstech.core.peripheral.IPeripheralOwner;
-import dev.jstech.core.peripheral.PortKind;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
+import dev.jstech.core.jstechseries.peripheral.PortKind;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayList;
 import java.util.List;
@@ -95,8 +101,6 @@ import org.jetbrains.annotations.Nullable;
 public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraChassisBlock {
 
     private final MonitorKind kind;
-    /* Its port, worked out the first time it is asked: the era a monitor is of is its kind's to say. */
-    private @Nullable FacePorts ports;
 
     public static final MapCodec<MonitorBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             MonitorKind.CODEC.fieldOf("kind").forGetter(MonitorBlock::kind),
@@ -129,22 +133,19 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     }
 
     /** The hardware era this monitor belongs to. */
-    public HardwareEra era() {
+    public Era era() {
         return kind.era();
     }
 
     @Override
-    public HardwareEra chassisEra() {
+    public Era chassisEra() {
         return era();
     }
 
-    /** The video port of its era, in the middle of its back. */
+    /** The video port in the middle of its back, which takes every era's peripheral cable. */
     @Override
     public FacePorts ports() {
-        if (this.ports == null) {
-            this.ports = PeripheralSockets.behindScreen(era());
-        }
-        return this.ports;
+        return PeripheralSockets.behindScreen();
     }
 
     /** What its tube shows, whether it joins others into a big screen, that its computer's sound comes out of it. */
@@ -155,6 +156,9 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         if (kind.flat()) {
             tooltip.add(GameText.component(MonitorTexts.JOINS.with(PanelShape.MAX_WIDTH, PanelShape.MAX_HEIGHT))
                     .withStyle(ChatFormatting.GRAY));
+        }
+        if (kind.touch()) {
+            tooltip.add(GameText.component(MonitorTexts.TOUCH).withStyle(ChatFormatting.GRAY));
         }
         SoundHardwareTexts.appendMonitor(tooltip);
         HardwareTooltip.appendEra(tooltip, era());
@@ -218,6 +222,20 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
         return openScreen(level, monitor.getBlockPos(), player, monitor);
+    }
+
+    /**
+     * A touch on the glass of the touch monitor at {@code pos} by a player whose game holds no screen of it yet, on the
+     * server: the screen it is part of answers as a click on its glass would, opening what its machine shows, and the
+     * player's game keeps that screen on the glass rather than over the game.
+     */
+    public static void touched(final ServerPlayer player, final ServerLevel level, final BlockPos pos) {
+        if (!(level.getBlockState(pos).getBlock() instanceof MonitorBlock block) || !block.kind().touch()
+                || !(level.getBlockEntity(pos) instanceof MonitorBlockEntity clicked)) {
+            return;
+        }
+        final MonitorBlockEntity monitor = clicked.screen();
+        block.openScreen(level, monitor.getBlockPos(), player, monitor);
     }
 
     /**
@@ -296,6 +314,15 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      * is passed over without being dropped, which is how the monitor's face in the world asks, since looking at a
      * machine from across the room must not change what happens when somebody sits down at it.
      */
+    /**
+     * Whether {@code computer} is one of Quince's standing at a hardware fault: switched on with a board and a supply
+     * whose parts make no computer, which its board's self-test shows as the Sad Quince (computers/docs/design/
+     * quince.md). Any other machine so built only beeps, and its screen stays dark.
+     */
+    public static boolean standsAtFault(final IOsHost computer) {
+        return computer.quinceStart() != QuinceStart.NONE && computer.hardwareFault() != null;
+    }
+
     public static Entry entryFor(final IOsHost computer, final boolean settle) {
         /*
          * Before the power: a part taken out from under a running system leaves no computer at once, and the red
@@ -303,6 +330,10 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
          */
         if (computer.crashPage() != null) {
             return Entry.CRASHED;
+        }
+        // A machine of Quince's switched on with parts that make no computer stands at the Sad Quince.
+        if (standsAtFault(computer)) {
+            return Entry.POST;
         }
         if (!computer.isRunning()) {
             return Entry.NO_POWER;
@@ -423,6 +454,10 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
      */
     public static void openSystemBoot(final ServerPlayer player, final Level level, final BlockPos monitorPos,
                                       final BlockPos owner, final IOsHost computer) {
+        // A player's system comes up on a page of its own, which the monitor is handed as it stands now.
+        PacketDistributor.sendToPlayer(player, PlayerSystemBoot.isPlayers(computer) && computer.installedOs() != null
+                ? PlayerSystemBoot.pictureOf(owner, computer.installedOs(), computer.systemRun())
+                : PlayerBoot.none(owner));
         PacketDistributor.sendToPlayer(player, SessionOpenings.systemBoot(monitorPos, owner, computer));
         openSession(player, level, monitorPos, owner, computer, MonitorSessionMenu.Phase.SYSTEM_BOOT);
     }
@@ -475,7 +510,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         if (MonitorSessionMenu.isShowing(player, owner, phase)) {
             return;
         }
-        final HardwareEra era = computer.displayEra();
+        final Era era = computer.displayEra();
         // The machine's own name: these screens write their own headings, so nothing draws this one.
         final Component title = level.getBlockState(owner).getBlock().getName();
         player.openMenu(new SimpleMenuProvider(
@@ -578,6 +613,13 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                     openCommandPrompt(player, level, monitorPos, owner);
                 }
             }
+            // A player's system with a shell of its own: its own screen, as it stands now.
+            case SYSTEM_SCREEN -> {
+                if (ownerBe instanceof IOsHost machine && machine.systemRun() != null) {
+                    PacketDistributor.sendToPlayer(player, PlayerScreenPayloads.screenOf(owner, machine.systemRun()));
+                    openSession(player, level, monitorPos, owner, machine, MonitorSessionMenu.Phase.PLAYER_SCREEN);
+                }
+            }
         }
         /*
          * The first time an installed system comes up in front of somebody, and only then. The mark lives on the
@@ -620,10 +662,11 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             final ResourceLocation osId = c.installedOsId();
             final Component title = level.getBlockState(owner).getBlock().getName();
             /*
-             * The machine's RAM and what its system, desktop and services already hold: the desktop weighs
-             * the windows it opens against the rest.
+             * What the machine may promise, its RAM and the swap behind it (computers/docs/design/hardware.md), and
+             * what its system, desktop and services already hold: the desktop weighs the windows it opens against
+             * the rest, and a Frames warns once nine tenths of it is promised.
              */
-            final int ramTotalMb = c.ramTotalMb();
+            final int ramTotalMb = c.ramLedger().promisableMb();
             final int ramReservedMb = c.ramReservedMb();
             /*
              * The desktop environment: the OS's bundled one (Frames) or the Linux package installed.
@@ -633,13 +676,14 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
             final ResourceLocation desktopId =
                     c.bootedDesktopId() != null ? c.bootedDesktopId() : osId;
             // The machine's era, which says what each window it opens holds.
-            final HardwareEra era = c.displayEra();
+            final Era era = c.displayEra();
             player.openMenu(new SimpleMenuProvider(
                     (id, inv, p) -> new DesktopMenu(
                             id, inv, monitorPos, owner, osId, desktopId, name, ramTotalMb, ramReservedMb, era),
                     title),
                     buf -> DesktopMenu.writeOpenBuffer(
-                            buf, monitorPos, owner, osId, desktopId, name, ramTotalMb, ramReservedMb, era));
+                            buf, monitorPos, owner, osId, desktopId, name, ramTotalMb, ramReservedMb, era,
+                            DesktopWindowsPayload.of(owner, c.openWindows(), c.desktopWorkspace())));
         }
     }
 
@@ -647,7 +691,7 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     private static void openCommandPrompt(final ServerPlayer player, final Level level,
                                           final BlockPos monitorPos, final BlockPos owner) {
         if (level.getBlockEntity(owner) instanceof IOsHost host) {
-            final HardwareEra era = host.displayEra();
+            final Era era = host.displayEra();
             final Component title = level.getBlockState(owner).getBlock().getName();
             /*
              * A system met at a Unix prompt gets a login banner and a prompt in its shell's shape: tell the
@@ -664,17 +708,17 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                 // A booted live medium: a root shell on the installer, named after the medium.
                 console = new ConsoleIdentity(null, true, live.hostname(),
                         (live.distro() == LiveInstallState.Distro.ARCH ? "Arch Linux" : "Gentoo") + " live",
-                        Platform.LINUX, host.processorBits());
+                        Platform.LINUX, host.processorBits(), true);
             } else {
-                final String hostname = posix
+                final ServerCliComputer facade = posix
                         && host instanceof IComputerTerminalHost terminalHost
                         && level instanceof ServerLevel serverLevel
-                        ? new ServerCliComputer(terminalHost, serverLevel)
-                                .hostname()
-                        : "";
-                console = new ConsoleIdentity(posix && os != null ? os.shell() : null, false, hostname,
+                        ? new ServerCliComputer(terminalHost, serverLevel) : null;
+                // Every family has a machine's name for the line that says which machine this is, DOS's too.
+                console = new ConsoleIdentity(posix && os != null ? os.shell() : null, false,
+                        host instanceof IComputerTerminalHost named ? named.hostname() : "",
                         os == null ? "" : os.displayName(), os == null ? null : os.platform(),
-                        host.processorBits());
+                        host.processorBits(), facade == null || facade.hasManual());
             }
             /*
              * Each platform gets its own console screen: the Linux TTY (installed distributions and live
@@ -730,12 +774,14 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
              */
             final OsDef running = ownerBe instanceof IOsHost machine ? machine.installedOs() : null;
             final String systemName = running == null ? "" : running.displayName();
+            // And the machine's id, which its Local header shows by its title and the client cannot work out.
+            final String machineId = host.machineId();
             player.openMenu(new SimpleMenuProvider(
                     (id, inv, p) -> new ComputerTerminalMenu(id, inv, host, owner, monitorPos, initialTab,
-                            spaceId, systemName),
+                            spaceId, systemName, machineId),
                     title),
                     buf -> ComputerTerminalMenu.writeOpenBuffer(buf, monitorPos, owner, initialTab, spaceId,
-                            systemName));
+                            systemName, machineId));
         }
     }
 
@@ -783,25 +829,32 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
                         VramLedger.label(monitor.starvedNeedKb()), VramLedger.label(monitor.starvedFreeKb()))), true);
                 return InteractionResult.SUCCESS;
             }
-            /*
-             * One screen, one keyboard: whoever is at it keeps it. Asked before anything else, because what
-             * follows ends the remote session the screen holds and opens a session over the one being read.
-             */
-            final Player using = IMonitorMenu.userOf(serverPlayer.serverLevel().players(), pos, player);
-            if (using != null) {
-                serverPlayer.displayClientMessage(GameText.component(
-                        MonitorTexts.IN_USE.with(using.getGameProfile().getName())), true);
-                return InteractionResult.SUCCESS;
-            }
-            /*
-             * Using the monitor directly always means "show me MY machine": any remote session this
-             * screen was holding ends here.
-             */
-            monitor.setRemoteSession(null);
-            MachineOperators.note(level, owner, player);
-            bootOrPost(serverPlayer, level, pos, owner);
+            sitDown(serverPlayer, level, monitor, owner);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /**
+     * Sits a player down at {@code screen}, a monitor or a computer's own glass, in front of {@code owner}, its own
+     * machine: what a click on the screen does once it has something to show.
+     */
+    public static void sitDown(final ServerPlayer player, final Level level, final IScreen screen,
+                               final BlockPos owner) {
+        final BlockPos at = screen.getBlockPos();
+        /*
+         * One screen, one keyboard: whoever is at it keeps it. Asked before anything else, because what follows ends
+         * the remote session the screen holds and opens a session over the one being read.
+         */
+        final Player using = IMonitorMenu.userOf(player.serverLevel().players(), at, player);
+        if (using != null) {
+            player.displayClientMessage(GameText.component(
+                    MonitorTexts.IN_USE.with(using.getGameProfile().getName())), true);
+            return;
+        }
+        // Using the screen directly always means "show me MY machine": any remote session it was holding ends here.
+        screen.setRemoteSession(null);
+        MachineOperators.note(level, owner, player);
+        bootOrPost(player, level, at, owner);
     }
 
     private static Component diagnoseUnlinked(final Level level, final BlockPos monitorPos) {
@@ -826,10 +879,15 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
     }
 
     /*
-     * Why a stopped machine shows nothing: powered off, or switched on with parts that do not make a computer, which
-     * only beeps; telling those apart keeps a player who did press the switch from thinking it did not take.
+     * Why a stopped machine shows nothing: powered off, switched on with parts that do not make a computer, which only
+     * beeps, or with a board that has no firmware, which only turns its fans; telling those apart keeps a player who
+     * did press the switch from thinking it did not take.
      */
     private static TextKey stoppedLine(final IOsHost computer) {
+        if (computer instanceof AbstractComputerBlockEntity machine && machine.poweredUp()
+                && machine.firmwareMissing()) {
+            return MonitorTexts.NO_FIRMWARE;
+        }
         return computer instanceof AbstractComputerBlockEntity machine && machine.isManualOn()
                 ? MonitorTexts.BUILD_INCOMPLETE : MonitorTexts.NO_POWER;
     }

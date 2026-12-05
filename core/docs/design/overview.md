@@ -7,22 +7,12 @@ working from one release to the next.
 
 ## What exists today
 
-The Core is the most built part of the series. Its programmers' documentation explains every part from zero, with code
-([J's Core documentation](../README.md)); these pages say what each part is for, the rules behind it, and what is still
-to come. Built today:
+Nearly all of the Core is built, as of November 2026: the platform, the series' shared model and the shared content,
+in the three layers below. Its programmers' documentation explains every part from zero, with code
+([J's Core documentation](../README.md)); these pages say what each part is for, the rules behind it, and, at the end
+of each, what is still to come.
 
-- **the platform**: declaring blocks, items, block entities, menus and entities once; values kept with the world, with
-  versions; settings files and their screen; commands; teams and owners; energy, fluids, chemicals and items moving
-  between blocks; the cable block; machines and their recipes; multiblocks; the data network and Operations; world
-  generation, dimensions and chunk loading; screens, fonts, motion, overlays and sound; manuals; testing
-  ([The platform](platform.md) and the pages after it);
-- **the series' shared model**: the hardware eras and the industrial tiers, the material catalogue, the network's
-  roles and the Operations framework ([Progression](progression.md), [Materials](materials.md),
-  [Networks and Operations](networks-and-operations.md));
-- **the first shared content**: the materials every mod trades, the cable block every mod lays its cables in, and the
-  framework of the series' manuals.
-
-## To build
+## The design
 
 ### Three layers
 
@@ -30,7 +20,7 @@ to come. Built today:
 | --- | --- | --- |
 | **The platform** | the generic tools: content, state and saves, settings, energy and resources, cables, machines, multiblocks, networks, the world, screens, sound, manuals, testing | any technology mod, in the series or not |
 | **The series' shared model** | the concepts several mods of the series must share one identity of: the eras, the tiers, the materials and their states, the network's roles, the kinds of Operation, the progression a team reaches | the mods of the series, and add-ons to them |
-| **Shared content** | the blocks and items several mods need as one and the same thing, so that none of them depends on another: the materials and the catalogue of fluids and components, the cable block and its basic lines, the basic battery, the basic wrench, the saw and the Configuration Card, the FE converters, the Space Persistor, the Atmosphere Detector, the containment of exotic matter, the Structure Projector, the series' manual | players, through whichever mods they install |
+| **Shared content** | the blocks and items several mods need as one and the same thing, so that none of them depends on another: the materials and the catalogue of fluids and components, the cable block and its basic lines, the basic battery, the basic wrench, the saw and the Configuration Card, the FE converters, the Space Persistor, the Atmosphere Detector, the containment of exotic matter, the Structure Projector, the handheld instruments (the network probe, the meter, the signal probe, the Multiblock Builder, the Geiger counter, the dosimeter, the hazard map), the physics tool, the series' manual | players, through whichever mods they install |
 
 **The Core has no game of its own.** It has no goal, no progression of its own, and nothing a player does for the
 Core's sake: its content is there because other mods need it, and a world with the Core alone has nothing to do.
@@ -76,7 +66,7 @@ Core's sake: its content is there because other mods need it, and a world with t
 | [Machines](machines.md) | The machine framework: resources, sides, upgrades, protection, repair, the standard screen. |
 | [Multiblocks](multiblocks.md) | Shapes as data, ports, formed models, variable sizes, the Structure Projector. |
 | [Networks and Operations](networks-and-operations.md) | The data network's model, the Operations framework, point-to-point links. |
-| [Redstone and signals](redstone-and-signals.md) | Sixteen channels in a cable, logic gates and circuits, signals by frequency, every sensor on redstone. |
+| [Redstone and signals](redstone-and-signals.md) | Signals by frequency, every sensor on redstone, the bridge to J's Computers' network, the signal probe. |
 | [The world](world.md) | Ores and veins, reservoirs, structures, dimensions and their rules, the physics kit, chunk loading. |
 | [Hazards](hazards.md) | Radiation, contamination, dissonance and pollution. |
 | [Explosions and fire](explosions-and-fire.md) | Blasts through blocks at the speed of sound, fire by material, air and wind, and its classes. |
@@ -89,7 +79,13 @@ Core's sake: its content is there because other mods need it, and a world with t
 | [Lighting and effects](lighting-and-effects.md) | Coloured and dynamic light, bloom, particles, beams, smoke and screen effects. |
 | [Manuals](manuals.md) | The guide framework and the series' Technical Reference. |
 | [Modpacks](modpacks.md) | Everything as data, scripts, unification, tools for packs, and stepping aside for other mods. |
-| [For those who make mods](developers.md) | Capabilities, calls from screens, work off the tick, codecs, errors that teach, inspectors, the Gradle plugin. |
+| [For those who make mods](developers.md) | Capabilities, calls from screens, work off the tick, codecs, errors that teach, the studio, the MCP server for agents, the Gradle plugin. |
 | [Low level](low-level.md) | Reaching into the game, and native animated models. |
 | [Implementation](implementation.md) | Settings, numbers and files. |
 | [The series](series.md) | Who depends on whom, and what each mod takes from the Core. |
+
+## Still to build
+
+What each page lists at its end. The series' model (the eras and tiers, the network's model, the Operations and their
+kinds, the peripheral links, the `/jstech` root, the series' theme) is in the series' own package,
+`dev.jstech.core.jstechseries`, and J's Computers and J's Industrial are on the Core as it now is.

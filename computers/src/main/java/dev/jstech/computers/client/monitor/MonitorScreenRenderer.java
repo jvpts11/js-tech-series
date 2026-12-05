@@ -19,7 +19,10 @@ import dev.jstech.computers.monitor.IMonitorPicture;
 import dev.jstech.core.client.live.LiveScreen;
 import dev.jstech.core.client.live.LiveScreens;
 import dev.jstech.core.gui.Tube;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.live.LiveRate;
+import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -48,7 +51,8 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
 
     /** The bezel and the chin of a big screen of each kind of flat panel, as their single panels wear them. */
     private static final Palette<Bezels> BEZELS = Palettes.declare(JsComputers.MODID, "monitor/bezels", new Bezels(
-            0xFF1C1E22, 0xFFA3A9B1, 0xFF1A1C20, 0xFF1A1C20, 0xFF141518, 0xFF181A1D, 0xFF07080A, 0xFF9699A0));
+            0xFF1C1E22, 0xFFA3A9B1, 0xFF1A1C20, 0xFF1A1C20, 0xFF141518, 0xFF181A1D, 0xFF07080A, 0xFF9699A0,
+            0xFFC4C8CC, 0xFF0C0D10));
     /* How far in front of the face the picture is drawn, in blocks, so it never fights the face for the same depth. */
     private static final float LIFT = 0.003F;
     /* How far past its blocks a screen's box reaches, to take in the picture lifted off the glass. */
@@ -70,7 +74,8 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
         }
         final BlockPos pos = monitor.getBlockPos();
         final Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        final double distance = eye.distanceToSqr(Vec3.atCenterOf(pos));
+        // A monitor aboard a moving structure is seen where the structure has it in the world now.
+        final double distance = eye.distanceToSqr(MovingStructures.inWorld(monitor.getLevel(), Vec3.atCenterOf(pos)));
         if (!LiveRate.shows(distance)) {
             return;
         }
@@ -90,7 +95,7 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
             pose.translate(0.0F, 0.0F, -LIFT / 2);
         }
         final MonitorBlockEntity screen = monitor.screen();
-        final float[] glass = glass(kind, wide, tall);
+        final float[] glass = picture(kind, wide, tall);
         final int scale = Math.min(MOST_SCALE, Math.max(SCALE, wide));
         if (state.getValue(MonitorBlock.LIT)) {
             // A lit screen shines by itself, whatever light falls on it.
@@ -108,6 +113,14 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
                             MonitorPainter.outOfVideoMemory(g, w, h, need, free), MonitorGlass.WIDTH,
                     MonitorGlass.HEIGHT, scale, kind.tube(), distance);
             LiveScreens.draw(pose, buffers, osd, glass[0], glass[1], glass[2], glass[3], LightTexture.FULL_BRIGHT);
+        } else if (screen.switchedOn() && screen.noComputerInReach()) {
+            // No computer in reach: the monitor's own menu says how a monitor finds the one it hangs from.
+            final Era era = kind.era();
+            final int reach = PeripheralLine.range(era);
+            final LiveScreen rule = LiveScreens.ask(new RuleKey(screen.getBlockPos()), (g, w, h, partial) ->
+                            MonitorPainter.noComputer(g, w, h, era, reach), MonitorGlass.WIDTH,
+                    MonitorGlass.HEIGHT, scale, kind.tube(), distance);
+            LiveScreens.draw(pose, buffers, rule, glass[0], glass[1], glass[2], glass[3], LightTexture.FULL_BRIGHT);
         }
         pose.popPose();
     }
@@ -147,15 +160,18 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
         pose.scale(-1.0F / FRONT, -1.0F / FRONT, 1.0F);
     }
 
-    /*
-     * Where the picture goes, in units across the front: on a monitor alone its own glass; on a big screen the glass
-     * inside one bezel and above one chin. The picture keeps its shape, centred where the glass is a shade off it.
+    /**
+     * Where the picture goes, in units across the front from its top left, {@link MonitorKind#FRONT} to a block, as
+     * {@code {left, top, right, bottom}}: on a monitor alone its own glass; on a big screen the glass inside one bezel
+     * and above one chin. The picture keeps its shape, centred where the glass is a shade off it.
      */
-    private static float[] glass(final MonitorKind kind, final int wide, final int tall) {
-        final float x0 = kind.glass(0);
-        final float y0 = kind.glass(1);
-        final float x1 = wide * FRONT - (FRONT - kind.glass(2));
-        final float y1 = tall * FRONT - (FRONT - kind.glass(3));
+    public static float[] picture(final MonitorKind kind, final int wide, final int tall) {
+        return fitted(kind.glass(0), kind.glass(1), wide * FRONT - (FRONT - kind.glass(2)),
+                tall * FRONT - (FRONT - kind.glass(3)));
+    }
+
+    /** The picture on the glass from (x0, y0) to (x1, y1), keeping its shape, centred where the glass is off it. */
+    static float[] fitted(final float x0, final float y0, final float x1, final float y1) {
         final float gw = x1 - x0;
         final float gh = y1 - y0;
         final float aspect = (float) MonitorGlass.WIDTH / MonitorGlass.HEIGHT;
@@ -173,14 +189,18 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     /* A big screen's front: its bezel round all of it, one chin with the maker's mark, and the dark glass. */
     private static void frame(final GuiGraphics g, final int width, final int height, final MonitorKind kind) {
         final Bezels bezels = BEZELS.get();
+        // Quince's displays are aluminium round their glass; the Standard's is black glass to its rim over aluminium.
         final int bezel = switch (kind) {
             case TRANSITION -> bezels.transition();
-            case COLOR -> bezels.color();
+            case COLOR, TOUCH_ADVANCED -> bezels.color();
+            case QUINCE_TRANSITION, QUINCE_ADVANCED -> bezels.quince();
+            case QUINCE_STANDARD -> bezels.quinceGlass();
             default -> bezels.standard();
         };
         final int chin = switch (kind) {
             case TRANSITION -> bezels.transitionStrip();
-            case COLOR -> bezels.colorChin();
+            case COLOR, TOUCH_ADVANCED -> bezels.colorChin();
+            case QUINCE_TRANSITION, QUINCE_STANDARD, QUINCE_ADVANCED -> bezels.quince();
             default -> bezels.standardChin();
         };
         final int glassBottom = height - ((int) FRONT - kind.glass(3));
@@ -199,7 +219,11 @@ public final class MonitorScreenRenderer implements BlockEntityRenderer<MonitorB
     private record OsdKey(BlockPos monitor) {
     }
 
+    /** The key a monitor's own menu is kept under while it says no computer is in reach. */
+    private record RuleKey(BlockPos monitor) {
+    }
+
     private record Bezels(int transition, int transitionStrip, int standard, int standardChin, int color,
-                          int colorChin, int glass, int mark) {
+                          int colorChin, int glass, int mark, int quince, int quinceGlass) {
     }
 }

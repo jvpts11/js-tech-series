@@ -1,0 +1,23 @@
+{
+  "key": {
+    "I": {
+      "blocks": [
+        "minecraft:iron_block"
+      ]
+    }
+  },
+  "layers": [
+    [
+      "III",
+      "III",
+      "I#I"
+    ],
+    [
+      "III",
+      "III",
+      "III"
+    ]
+  ],
+  "name": "test_kit_turbine",
+  "terminal": "jstests:test_kit_turbine"
+}

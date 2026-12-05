@@ -29,8 +29,8 @@ class SigmaVersionsTest {
             class Holder { static void Main() { Speaker kept = null; Console.PrintLine("" + (kept == null)); } }
             """;
     private static final String SUBSET_SOUND = """
-            using Standard.*; namespace Tests;
-            class Beeper { static void Main() { Sound.Beep(880, 200); } }
+            use standard;
+            int main(void) { Sound.Beep(880, 200); return 0; }
             """;
     private static final String OWN_SOUND = """
             using System.IO.*; namespace Tests;

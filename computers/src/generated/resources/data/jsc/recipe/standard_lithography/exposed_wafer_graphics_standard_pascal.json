@@ -1,0 +1,45 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:standard_lithography",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:mask_graphics_standard_pascal"
+    }
+  ],
+  "energy_per_tick": 1800,
+  "fluid_inputs": [
+    {
+      "amount": 600,
+      "fluid": "jscore:photoresist"
+    },
+    {
+      "amount": 600,
+      "fluid": "jscore:ultrapure_water"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jscore:silicon_wafer"
+    }
+  ],
+  "matter_inputs": [
+    {
+      "amount": 60,
+      "material": "jscore:argon"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exposed_wafer_graphics_standard_pascal"
+    }
+  ]
+}

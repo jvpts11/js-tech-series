@@ -9,6 +9,7 @@ package dev.jstech.computers.machine;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.crafting.PatternsByName;
 import dev.jstech.computers.engine.CraftRequest;
 import dev.jstech.computers.engine.EngineVerb;
 import dev.jstech.computers.operation.DataHandoff;
@@ -21,8 +22,10 @@ import dev.jstech.computers.program.cli.ICliNetwork;
 import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.computers.wan.FederatedSends;
+import dev.jstech.computers.wan.FederatedSupply;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -35,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -56,6 +60,8 @@ public final class OperationsService {
     private final ServerLevel level;
     /** The network as the machine's shell reads it. */
     private final ICliNetwork network;
+    /** The short id of the Operation the last ask set going, which a program waits on by it; empty for none. */
+    private String lastStarted = "";
 
     /* The refusals a statement of the network's language can meet as well, so it answers them in the same words. */
     static final TextKey UNKNOWN_ITEM = TextKey.of("jsc.service.operations.unknown_item", "unknown item: %s");
@@ -71,6 +77,8 @@ public final class OperationsService {
             TextKey.of("jsc.service.operations.holds_none", "this computer holds no %s");
     private static final TextKey NOTHING_TO_PUSH =
             TextKey.of("jsc.service.operations.nothing_to_push", "nothing to push");
+    private static final TextKey NOTHING_TO_SEND =
+            TextKey.of("jsc.service.operations.nothing_to_send", "send at least one");
     private static final TextKey INSERT_QUEUED =
             TextKey.of("jsc.service.operations.insert_queued", "INSERT queued: %s %s -> network");
     private static final TextKey NO_PATTERN = TextKey.of("jsc.service.operations.no_pattern", "no pattern crafts %s");
@@ -155,6 +163,16 @@ public final class OperationsService {
         return this.network.onNetwork();
     }
 
+    /**
+     * The short id of the Operation the last ask on this machine set going, which a program that asked waits on with
+     * {@code Operations.OnSettled}; taken once, so an ask that sets nothing going answers with none.
+     */
+    public String takeLastStarted() {
+        final String started = this.lastStarted;
+        this.lastStarted = "";
+        return started;
+    }
+
     /** Asks the network to bring an item into the machine's own storage. */
     public ICliComputer.OpResult pull(final String item, final long amount, final String requester) {
         return this.select(item, amount, requester);
@@ -184,6 +202,7 @@ public final class OperationsService {
         if (op == null) {
             return ICliComputer.OpResult.fail(SELECT_FAILED);
         }
+        this.lastStarted = ShortId.of(op.operationId().toString());
         op.abortWhen(this.hostGone());
         return ICliComputer.OpResult.ok(SELECT_QUEUED.with(qtyLabel(quantity), key.displayName().getString()));
     }
@@ -216,6 +235,7 @@ public final class OperationsService {
             this.terminal.localStore().insert(key, taken); // no dispatcher: put it straight back, never lose it
             return ICliComputer.OpResult.fail(NO_MAINFRAME);
         }
+        this.lastStarted = ShortId.of(op.operationId().toString());
         op.setPriority(priority);
         op.onSettle(() -> {
             final long leftover = op.leftover();
@@ -238,6 +258,29 @@ public final class OperationsService {
         if (key == null) {
             return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(item));
         }
+        return this.craft(key, quantity, priority, origin);
+    }
+
+    /**
+     * Asks the network to make what its pattern named {@code pattern} makes, at the priority given: the way to ask for
+     * one kind of an item when its id names several (an empty server, and one built and given its firmware). The name
+     * is matched whatever its case; refused when no pattern of the network has it, or patterns that make different
+     * things share it.
+     */
+    public ICliComputer.OpResult craftPattern(final String pattern, final long quantity,
+                                              final OperationPriority priority, final String origin) {
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null) {
+            return ICliComputer.OpResult.fail(NO_MAINFRAME);
+        }
+        final PatternsByName.Found found = PatternsByName.find(mainframe, pattern);
+        return found.key() == null ? ICliComputer.OpResult.fail(found.reason())
+                : this.craft(found.key(), quantity, priority, origin);
+    }
+
+    /* Asks the network to make the item {@code key} names, components and all. */
+    private ICliComputer.OpResult craft(final StorageKey key, final long quantity, final OperationPriority priority,
+                                        final String origin) {
         final MainframeBlockEntity mainframe = this.mainframe();
         if (mainframe == null) {
             return ICliComputer.OpResult.fail(NO_MAINFRAME);
@@ -250,11 +293,20 @@ public final class OperationsService {
          * Route through the shared entry point so the CLI and IQL craft a machine or multi-stage recipe
          * directly (not only a bench-planned tree), exactly as the terminal and Network Interactor do.
          */
-        final var op = mainframe.networkOperations().craft(CraftRequest.of(key, demand(quantity), true,
+        INetworkOperation op = mainframe.networkOperations().craft(CraftRequest.of(key, demand(quantity), true,
                 this.terminal.originLabel(origin), null));
+        if (op == null) {
+            // Nothing on this network makes it: a federated network that crafts for its orders makes it and sends it.
+            op = FederatedSupply.craftThere(mainframe, key, demand(quantity));
+        }
+        if (op == null) {
+            // Nor on a federated one: AE2, Refined Storage or Create's logistics joined to this network makes it.
+            op = FederatedSupply.craftForeign(mainframe, key, demand(quantity));
+        }
         if (op == null) {
             return ICliComputer.OpResult.fail(NO_PATTERN.with(key.displayName().getString()));
         }
+        this.lastStarted = ShortId.of(op.operationId().toString());
         op.setPriority(priority);
         return ICliComputer.OpResult.ok(CRAFT_QUEUED.with(qtyLabel(quantity), key.displayName().getString()));
     }
@@ -358,7 +410,7 @@ public final class OperationsService {
             return null;
         }
         for (final StorageKey key : NetworkStorage.of(this.level, net).query().keySet()) {
-            if ((key.isFluid() || key.isChemical())
+            if (!key.isItem()
                     && (key.registryId().toString().equalsIgnoreCase(item)
                         || key.registryId().getPath().equalsIgnoreCase(item)
                         || key.displayName().getString().equalsIgnoreCase(item))) {
@@ -390,6 +442,26 @@ public final class OperationsService {
                     ? ALREADY_LOCKED.with(name) : NOTHING_TO_LOCK.with(name));
         }
         return ICliComputer.OpResult.ok(LOCK_HELD.with(held, name));
+    }
+
+    /**
+     * Sends what the network keeps to the network it is federated with called {@code network}: {@code amount} of
+     * {@code item}, or every item the network keeps, all of each, when {@code item} is null.
+     */
+    public ICliComputer.OpResult sendAcross(final String network, @Nullable final String item, final long amount) {
+        final StorageKey key = item == null ? null : StorageKey.byName(item);
+        if (item != null && key == null) {
+            return ICliComputer.OpResult.fail(UNKNOWN_ITEM.with(item));
+        }
+        if (item != null && amount <= 0L) {
+            return ICliComputer.OpResult.fail(NOTHING_TO_SEND);
+        }
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (mainframe == null) {
+            return ICliComputer.OpResult.fail(NO_MAINFRAME);
+        }
+        return FederatedSends.send(mainframe, network, key, item == null ? FederatedSends.ALL : amount,
+                OperationPriority.DEFAULT);
     }
 
     /** Lets an item go again, so that what was waiting on it can have it. */
@@ -451,7 +523,8 @@ public final class OperationsService {
         }
         final List<ICliComputer.StoredItem> rows = new ArrayList<>();
         mainframe.lockedTypes().forEach((key, amount) ->
-                rows.add(new ICliComputer.StoredItem(GameText.of(key.displayName()), amount)));
+                rows.add(new ICliComputer.StoredItem(GameText.of(key.displayName()), amount, Text.EMPTY,
+                        key.registryId().toString())));
         return rows;
     }
 
@@ -529,7 +602,9 @@ public final class OperationsService {
         for (final OperationRecord record : mainframe.activeOperationRecords()) {
             rows.add(new ICliComputer.ActiveOp(ShortId.of(record.id().toString()),
                     OperationRecord.typeName(record.type()), record.name().getString(), record.moved(),
-                    record.requested(), OperationRecord.statusName(record.status()), record.priority().label()));
+                    record.requested(), OperationRecord.statusName(record.status()), record.priority().label(),
+                    record.failureText().map(Component::getString).orElse(""), record.waitedTicks(),
+                    record.ranTicks(), -1L, record.by()));
         }
         return rows;
     }

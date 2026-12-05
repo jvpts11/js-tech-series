@@ -9,7 +9,10 @@ package dev.jstech.computers.hardware;
 
 import dev.jstech.computers.sigma.LanguageLevel;
 import dev.jstech.computers.vm.listing.Opcode;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraTable;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.util.DeclarationError;
 
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -46,6 +49,20 @@ public final class Isas {
     /** The 64-bit x86, which runs what was built for the 32-bit one as well as its own. */
     public static final IsaSpec X86_64 = own("x86_64", "x86-64", 64, X86);
 
+    /*
+     * Quince's three (computers/docs/design/quince.md): the 68000's of its first machine, the PowerPC of its Legacy
+     * ones and the ARM64 of its own chips. Each runs only what was built for it, so a program crosses from one to
+     * another by being built for both, or through a translator the system carries (IsaTranslators).
+     */
+    /** The 68k of the Motoroller 68000, 32-bit from the first. */
+    public static final IsaSpec M68K = own("m68k", "68k", 32);
+
+    /** The PowerPC of the PowerQ G3 and G4. */
+    public static final IsaSpec POWERPC = own("powerpc", "PowerPC", 32);
+
+    /** The ARM64 of Quince's own chips, the Q1 to the Q3. */
+    public static final IsaSpec ARM64 = own("arm64", "ARM64", 64);
+
     /**
      * The instructions an ISA brought that the ones before it did not have, by the ISA that brought them.
      *
@@ -55,6 +72,13 @@ public final class Isas {
      * oldest of the two lacks.
      */
     private static final Map<Opcode, String> ADDED_IN = Map.of();
+    /*
+     * The ISA this mod's own processors of each era are built on: x86-64 from the Transition on, and for every era
+     * after the Advanced until one brings an ISA of its own. An add-on's processor names its own.
+     */
+    private static final EraTable<IsaSpec> OWN = EraTable.of(IA_16)
+            .from(HardwareEra.LEGACY, X86)
+            .from(HardwareEra.TRANSITION, X86_64);
 
     private static final Map<String, IsaSpec> KNOWN = new LinkedHashMap<>();
 
@@ -62,6 +86,9 @@ public final class Isas {
         add(IA_16);
         add(X86);
         add(X86_64);
+        add(M68K);
+        add(POWERPC);
+        add(ARM64);
     }
 
     private Isas() {
@@ -71,7 +98,8 @@ public final class Isas {
     public static void add(final IsaSpec isa) {
         final IsaSpec taken = KNOWN.putIfAbsent(isa.id(), isa);
         if (taken != null && !taken.equals(isa)) {
-            throw new IllegalStateException("the ISA id '" + isa.id() + "' is already taken");
+            throw DeclarationError.of(null, "the ISA " + isa.id(), "takes an id another ISA already has",
+                    "give it an id of its own");
         }
     }
 
@@ -155,18 +183,9 @@ public final class Isas {
         return true;
     }
 
-    /**
-     * The ISA this mod's own processors of that era are built on.
-     *
-     * <p>The eras from the Transition on are all x86-64 until an era brings an ISA of its own; every era is named
-     * here rather than left to a default, so that a new one cannot be added without this question being answered.
-     */
-    public static IsaSpec of(final HardwareEra era) {
-        return switch (era) {
-            case VINTAGE -> IA_16;
-            case LEGACY -> X86;
-            case TRANSITION, STANDARD, ADVANCED, EXA, SINGULARITY -> X86_64;
-        };
+    /** The ISA this mod's own processors of that era are built on; x86-64 from the Transition on. */
+    public static IsaSpec of(final Era era) {
+        return OWN.get(era);
     }
 
     /**

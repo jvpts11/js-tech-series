@@ -7,9 +7,13 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.CdeFrontPanelLayout;
 import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.computers.os.fs.SystemTree;
+import dev.jstech.computers.os.player.PlayerDesktop;
+import dev.jstech.computers.program.ComputerSettings;
 
 /**
  * Where a desktop sits on the game's screen and how big it draws: the monitor's glass, centred in the game's window,
@@ -25,8 +29,10 @@ final class DesktopViewport {
     /** How big the desktop draws everything, as a percentage of its designed size; 0 stands for the default. */
     private int scalePercent;
 
-    /** The percentage the desktop is drawn at when the machine has not been told another: the size that reads best. */
-    static final int DEFAULT_SCALE = 75;
+    /* How tall a recipe viewer's buttons stand in the window's bottom corners, with the gap under them. */
+    private static final int CORNER_BUTTONS = 24;
+    /* What is kept above the frame however high the glass rises. */
+    private static final int TOP_EDGE = 2;
 
     DesktopViewport(final DesktopState desktop) {
         this.desktop = desktop;
@@ -37,9 +43,17 @@ final class DesktopViewport {
         this.scalePercent = percent;
     }
 
-    /** The scale as a factor: three quarters unless the setting says otherwise. */
+    /** The scale as a factor: the system's own default unless the setting says otherwise. */
     double scale() {
-        return (scalePercent <= 0 ? DEFAULT_SCALE : scalePercent) / 100.0;
+        return (scalePercent <= 0 ? defaultScale() : scalePercent) / 100.0;
+    }
+
+    /**
+     * The percentage the desktop is drawn at when the machine has not been told another: three quarters, the size that
+     * reads best, and Quince's at the size its systems were designed at.
+     */
+    int defaultScale() {
+        return desktop.quince() ? ComputerSettings.QUINCE_SCALE : ComputerSettings.DEFAULT_SCALE;
     }
 
     /**
@@ -71,8 +85,17 @@ final class DesktopViewport {
         return (desktop.surface().surfaceWidth() - glassWidth()) / 2;
     }
 
+    /*
+     * The glass is centred, unless its frame would reach down into the window's bottom corners: a recipe viewer keeps
+     * a button in each of them whatever room it has, and there they covered the name and the light on the frame's
+     * chin. The glass then rises into what the frame leaves above it, as far as that goes, and stays its size.
+     */
     int top() {
-        return (desktop.surface().surfaceHeight() - glassHeight()) / 2;
+        final int height = desktop.surface().surfaceHeight();
+        final int centred = (height - glassHeight()) / 2;
+        final MonitorFrameStyle.Geometry frame = desktop.frameAt(centred);
+        final int over = frame.bottom() - (height - CORNER_BUTTONS);
+        return centred - Math.max(0, Math.min(over, frame.y() - TOP_EDGE));
     }
 
     /** The screen x of a desktop-local x, for a hook that hands a test a point to click. */
@@ -115,10 +138,15 @@ final class DesktopViewport {
     }
 
     /**
-     * Whether the panel sits at the top. Only the modern GNOME shell does that: the GNOME of the Legacy era put its
-     * panel at the bottom, and its top bar did not exist for another decade.
+     * Whether the panel sits at the top. Of the mod's desktops only the modern GNOME shell does that: the GNOME of the
+     * Legacy era put its panel at the bottom, and its top bar did not exist for another decade.
      */
     boolean panelOnTop() {
+        // A player's desktop puts its one panel where it said, along the top or the foot.
+        final PlayerDesktop player = desktop.player();
+        if (player != null) {
+            return "top".equals(player.facts().panelAt());
+        }
         return desktop.panelStyle() == PanelStyle.GNOME && !desktop.periodPanel();
     }
 
@@ -128,7 +156,17 @@ final class DesktopViewport {
      * desktop although the slab itself is only as wide as what it holds.
      */
     int panelBand() {
-        return desktop.panelStyle() == PanelStyle.CDE ? CdeFrontPanelLayout.BAND_H : DesktopScreen.TASKBAR_H;
+        // A system without its shell has no panel, and windows have the whole of the glass.
+        if (desktop.lacks(SystemTree.Role.SHELL)) {
+            return 0;
+        }
+        return switch (desktop.panelStyle()) {
+            case CDE -> CdeFrontPanelLayout.BAND_H;
+            // Quince's classic systems keep nothing along the foot; the later ones keep the Dock there, while it is.
+            case QUINCE_CLASSIC -> 0;
+            case QUINCE_X -> desktop.lacks(SystemTree.Role.DOCK) ? 0 : QuinceBars.DOCK_H;
+            default -> DesktopScreen.TASKBAR_H;
+        };
     }
 
     /**
@@ -136,11 +174,18 @@ final class DesktopViewport {
      * and its notification area while its windows are listed along the foot.
      */
     boolean barOnTop() {
-        return panelOnTop() || desktop.gnome2();
+        return panelOnTop() || desktop.gnome2() || desktop.quince();
     }
 
-    /** The first desktop-local row of the work area. */
+    /** The first desktop-local row of the work area: under Quince's menu bar, or under a top panel. */
     int workAreaTop() {
+        // Without its shell there is no bar along the top either.
+        if (desktop.lacks(SystemTree.Role.SHELL)) {
+            return 0;
+        }
+        if (desktop.quince()) {
+            return QuinceBars.BAR_H;
+        }
         return barOnTop() ? DesktopScreen.TASKBAR_H : 0;
     }
 

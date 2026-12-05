@@ -11,6 +11,7 @@ import dev.jstech.computers.crafting.RecipeChoice;
 import dev.jstech.computers.crafting.RecipeDifferences;
 import dev.jstech.computers.gui.layout.NetworkInteractorLayout;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.operation.payload.CancelOperationPayload;
 import dev.jstech.computers.operation.payload.CraftCatalogPayload;
 import dev.jstech.computers.operation.payload.CraftPlanPayload;
 import dev.jstech.computers.operation.payload.CraftPlanRequestPayload;
@@ -24,13 +25,16 @@ import dev.jstech.computers.operation.payload.NiGridClickPayload;
 import dev.jstech.computers.operation.payload.NiSelectPayload;
 import dev.jstech.computers.operation.payload.NiShiftInsertPayload;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.PauseOperationPayload;
 import dev.jstech.computers.operation.payload.RequestItemRecipesPayload;
 import dev.jstech.computers.operation.payload.RequestNetworkInteractorPayload;
 import dev.jstech.computers.operation.payload.RequestNiOperationsPayload;
 import dev.jstech.computers.operation.payload.RequestNiServersPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
 import dev.jstech.computers.printer.PrintLayout;
+import dev.jstech.computers.operation.payload.wan.FederationStatePayload;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.CellGrid;
 import dev.jstech.core.client.gui.component.Checkbox;
@@ -47,7 +51,7 @@ import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.gui.layout.DesktopZ;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
@@ -60,6 +64,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -77,6 +83,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.ADVANCED;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.ALL_SOURCES;
@@ -219,14 +226,16 @@ import static dev.jstech.computers.client.os.NetworkInteractorTexts.USED_OF;
 public final class NetworkInteractorApp implements IInventoryBandApp {
 
     // Labels kept short so all the tabs fit the strip; "Local"/"Network" abbreviate the longer mock names.
-    private static final List<TextKey> BASE_TABS = List.of(STATUS_TAB, LOCAL_TAB, NETWORK_TAB, CRAFTING_TAB,
-            OPERATIONS_TAB);
+    private static final List<TextKey> BASE_TABS = List.of(STATUS_TAB, LOCAL_TAB, NETWORK_TAB,
+            NetworkInteractorTexts.FEDERATED_TAB, CRAFTING_TAB, OPERATIONS_TAB);
     private static final int TAB_STATUS = 0;
     private static final int TAB_LOCAL = 1;
     private static final int TAB_NETWORK = 2;
-    private static final int TAB_CRAFTING = 3;
-    private static final int TAB_OPS = 4;
-    private static final int TAB_FAV = 5;
+    /** A network this one is federated with, in a view of its own: {@link InteractorFederation}. */
+    private static final int TAB_FEDERATED = 3;
+    private static final int TAB_CRAFTING = 4;
+    private static final int TAB_OPS = 5;
+    private static final int TAB_FAV = 6;
     private static final String STAR = "★";
     /** Below this content width the Favourites tab goes by its star alone. */
     private static final int FAV_LABEL_MIN_W = 372;
@@ -237,8 +246,6 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
      */
     private static final int TAB_H = NetworkInteractorLayout.TAB_H;
     private static final int SEARCH_H = NetworkInteractorLayout.SEARCH_H;
-    /** The Print button's width at the header's right end. */
-    private static final int PRINT_W = 30;
     /** The room a drop-down keeps at its right end for its caret, which its label never runs under. */
     private static final int CARET_ROOM = 9;
     /** The Interactor's own id, whose name on the desktop its printouts say they came from. */
@@ -250,6 +257,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private static final int SORT_MODES = 3;
     private static final TextKey[] SORT_LABELS = {SORT_A_Z, SORT_MOST, SORT_LEAST};
     private static final int OP_ROW_H = 12;
+    /* The height of Pause and Cancel in a live Operation's detail, as the Network tab's Request and Craft. */
+    private static final int OP_BUTTON_H = 12;
     private static final int SCROLLBAR_W = 3;
     /* How strong the rules inside a panel are, and a count's backing, as alphas over the skin's own colour. */
     private static final int HALF_EDGE_ALPHA = 0x60;
@@ -265,6 +274,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private static final int POPUP_H_ADV = 172;
     private static final int ADV_ROWS = 4; // visible PULL-FROM rows
     private static final long MAX_TYPED_QTY = 999_999_999L;
+    /* The lines the details panel gives what makes an item and what it is used in, whatever their count. */
+    private static final int RECIPE_ROWS = 3;
 
     // Craft popup (MC-NET style): a quantity dialog + a live plan (need/have) before crafting.
     private static final int CRAFT_W = 196;
@@ -275,6 +286,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private static final int CARD_H = 52;
     private static final int CARDS_SHOWN = 3;
     private static final int[] CRAFT_STEPS = {-64, -1, 1, 64};
+    private static final int[] FLUID_CRAFT_STEPS = {-1000, -100, 100, 1000};
+    private static final long FLUID_CRAFT_START = 1000L;
     private static final long MAX_CRAFT_QTY = 99_999L;
     /** Two clicks on the same cell this close together open it; one click selects it. */
     private static final long DOUBLE_CLICK_MS = 300L;
@@ -362,8 +375,9 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private int bandY;
 
     /** What makes and uses each item, as the server answered, for the details panel. */
-    private final Map<StorageKey, ItemRecipesPayload> recipes = new HashMap<>();
-    private final Set<StorageKey> recipesAsked = new HashSet<>();
+    /* What makes each item and what uses it, by the network asked about: this one's, or a federated one's. */
+    private final Map<RecipesOf, ItemRecipesPayload> recipes = new HashMap<>();
+    private final Set<RecipesOf> recipesAsked = new HashSet<>();
 
     private int contentW = 280;
     private int contentH = 188;
@@ -405,6 +419,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /** The Operations tab: what the network is doing and what it has just done. */
     private final InteractorOps ops = new InteractorOps(this);
+    /** The Federated tab: a network this one is federated with, in a view of its own. */
+    private final InteractorFederation federation;
+    /** Whether the request dialog crafts on the federated network rather than taking from it. */
+    private boolean popupCraftThere;
 
     // The content tree.
     private final Panel root = new Panel();
@@ -421,6 +439,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     private final Button detailCraft;
     private final Button detailStar;
     private final Button detailUpdate;
+    /* Pause (or Resume) and Cancel, in a live Operation's detail; for the one they were last placed for. */
+    private final Button opPause;
+    private final Button opCancel;
+    @Nullable
+    private UUID opButtonsFor;
+    private boolean opButtonsPaused;
+    /* The Federated tab's picker of what it shows: every federated network together, or one of them. */
+    private final Button networkButton;
     private final Button printButton;
     private final PrintDialog printDialog;
     private final ContextMenu filterMenu = new ContextMenu(72, 10);
@@ -432,7 +458,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         this.host = host;
         this.monitorPos = monitorPos;
 
-        tabs = root.add(new TabStrip(this::tabLabels).fitToLabels(12).setTrailing(TAB_FAV).setOnSelect(this::selectTab));
+        tabs = root.add(new TabStrip(this::tabLabels).fitToLabels(12).setTrailing(TAB_FAV)
+                .setOnSelect(this::tabChosen));
         tabs.setSelected(tab);
         search = root.add(new SearchField(48));
         search.set(lastSearch);
@@ -464,6 +491,13 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         detailStar = root.add(new Button(STAR, this::detailStarPressed).setLabelScale(Texts.SMALL));
         detailUpdate = root.add(new Button(GameText.resolve(UpdatePopupTexts.OPEN), this::detailUpdatePressed)
                 .setLabelScale(Texts.SMALL));
+        opPause = root.add(new Button(() -> GameText.resolve(opButtonsPaused ? NetworkInteractorTexts.RESUME
+                : NetworkInteractorTexts.PAUSE), this::opPausePressed).setLabelScale(Texts.SMALL));
+        opCancel = root.add(new Button(GameText.resolve(NetworkInteractorTexts.CANCEL_OPERATION),
+                this::opCancelPressed).setLabelScale(Texts.SMALL));
+        federation = new InteractorFederation(host, monitorPos);
+        networkButton = root.add(new Button(this::networkLabel, this::openNetworkPicker)
+                .setLabelScale(Texts.SMALL).setLabelInsetRight(CARET_ROOM));
         printDialog = new PrintDialog(host, this);
         printButton = root.add(new Button(GameText.resolve(PrintTexts.PRINT), this::printList)
                 .setLabelScale(Texts.SMALL));
@@ -473,6 +507,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         updatePopup.setDim(InteractorPalette.get().popupDim());
 
         active = this;
+        federation.markActive();
         request();
     }
 
@@ -483,6 +518,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
      */
     public void markActive() {
         active = this;
+        federation.markActive();
     }
 
     @Override
@@ -495,11 +531,46 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         if (tab == TAB_OPS || cardShown) {
             requestOps();
         }
+        if (tab == TAB_FEDERATED) {
+            federation.ask(false);
+        }
     }
 
     /** Asks the server for the network's recent + active Operations (for the Operations tab). */
     private void requestOps() {
         PacketDistributor.sendToServer(new RequestNiOperationsPayload(host, monitorPos));
+    }
+
+    /**
+     * Shows Pause (Resume for a paused one) and Cancel side by side from ({@code px}, {@code py}) in the detail of
+     * the live Operation {@code op}, as wide as the panel lets them; how far down they reach. Only an order the
+     * network makes can be paused: the others settle in a moment.
+     */
+    int placeOpButtons(final int px, final int py, final int dw, final OperationRecord op) {
+        final int bw = Math.max(30, (dw - 10 - 2) / 2);
+        opButtonsFor = op.id();
+        opButtonsPaused = op.hold() == OperationRecord.HOLD_PAUSED;
+        opPause.setBounds(px, py, bw, OP_BUTTON_H);
+        opPause.setVisible(true);
+        opPause.setEnabled(op.type() == OperationRecord.TYPE_CRAFT);
+        opCancel.setBounds(px + bw + 2, py, bw, OP_BUTTON_H);
+        opCancel.setVisible(true);
+        return OP_BUTTON_H + 4;
+    }
+
+    /* Pauses the Operation whose detail shows, or lets it go on. */
+    private void opPausePressed() {
+        if (opButtonsFor != null) {
+            PacketDistributor.sendToServer(new PauseOperationPayload(host, monitorPos, opButtonsFor,
+                    !opButtonsPaused));
+        }
+    }
+
+    /* Stops the Operation whose detail shows: what it held goes back to the network, and it is logged as dropped. */
+    private void opCancelPressed() {
+        if (opButtonsFor != null) {
+            PacketDistributor.sendToServer(new CancelOperationPayload(host, monitorPos, opButtonsFor));
+        }
     }
 
     // what the machine keeps with the window
@@ -512,7 +583,16 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     @Override
     public void restoreState(final String state) {
-        for (final String part : state.split(";")) {
+        // The search is written last and may hold any letter, a ; too: all after its key is the search.
+        String settings = state;
+        if (state.startsWith("q=")) {
+            search.set(state.substring(2));
+            settings = "";
+        } else if (state.contains(";q=")) {
+            search.set(state.substring(state.indexOf(";q=") + 3));
+            settings = state.substring(0, state.indexOf(";q="));
+        }
+        for (final String part : settings.split(";")) {
             final int eq = part.indexOf('=');
             if (eq <= 0) {
                 continue;
@@ -526,7 +606,6 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                 case "rows" -> invRows = Math.max(1, Math.min(INV_ROWS, parseInt(value, invRows)));
                 case "mod" -> modFilter = value;
                 case "cat" -> categoryFilter = value;
-                case "q" -> search.set(value);
                 default -> { }
             }
         }
@@ -581,7 +660,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** Delivers a craft plan (need/have rows, and the recipes to choose from) to the open NI's craft popup. */
     public static void acceptCraftPlan(final CraftPlanPayload plan) {
         if (active != null && active.craftEntry != null
-                && ItemStack.isSameItemSameComponents(active.craftEntry.result(), plan.result())) {
+                && active.craftEntry.result().equals(plan.result())) {
             active.craftPlan = plan;
             active.craftRecipe = plan.recipe();
             // A choice of recipe grows the popup by the cards and the differences strip; it is placed again on render.
@@ -596,7 +675,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** Delivers what makes an item and what uses it, for the open NI's details panel. */
     public static void acceptItemRecipes(final ItemRecipesPayload payload) {
         if (active != null) {
-            active.recipes.put(payload.key(), payload);
+            active.recipes.put(new RecipesOf(payload.network(), payload.key()), payload);
         }
     }
 
@@ -716,12 +795,12 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     }
 
     private boolean gridTab() {
-        return tab == TAB_NETWORK || tab == TAB_LOCAL || tab == TAB_CRAFTING || tab == TAB_FAV;
+        return entryTab() || tab == TAB_CRAFTING;
     }
 
     /** The tabs that list network entries (as opposed to craftable results). */
     private boolean entryTab() {
-        return tab == TAB_NETWORK || tab == TAB_LOCAL || tab == TAB_FAV;
+        return tab == TAB_NETWORK || tab == TAB_LOCAL || tab == TAB_FAV || tab == TAB_FEDERATED;
     }
 
     private List<String> tabLabels() {
@@ -750,7 +829,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
          * Keep the view live: a few times a second, re-ask for the storage grid (and the live operations on the
          * Operations tab) so stock counts and craft progress update on their own, without a manual refresh.
          */
-        if (++refreshFrames >= 20) {
+        if (++refreshFrames >= 20 && !OffscreenDesktop.drawingFace()) {
             refreshFrames = 0;
             request();
         }
@@ -776,9 +855,12 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         categoryButton.setPrimary(!categoryFilter.isEmpty());
         sortButton.setBounds(x + z.sortX(), y + z.searchY(), z.sortW(), SEARCH_H);
         sortButton.setVisible(onGrid);
+        // On the Federated tab the header row over the details panel picks what it shows: all, or one network.
+        networkButton.setBounds(x + z.pickX(), y + z.searchY(), z.pickW(), SEARCH_H);
+        networkButton.setVisible(tab == TAB_FEDERATED && z.pickW() > 0 && !federation.peers().isEmpty());
         // The list prints from the header's right end, over the details panel, where the row is free.
-        printButton.setBounds(x + width - NetworkInteractorLayout.INSET - PRINT_W, y + z.searchY(), PRINT_W,
-                SEARCH_H);
+        printButton.setBounds(x + width - NetworkInteractorLayout.INSET - NetworkInteractorLayout.PRINT_W,
+                y + z.searchY(), NetworkInteractorLayout.PRINT_W, SEARCH_H);
         printButton.setVisible(onGrid);
 
         /*
@@ -827,6 +909,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         detailCraft.setVisible(false);
         detailStar.setVisible(false);
         detailUpdate.setVisible(false);
+        opPause.setVisible(false);
+        opCancel.setVisible(false);
         cardShown = false;
         if (tab == TAB_OPS) {
             renderOpDetails(g, font, x, y, z);
@@ -866,6 +950,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** What the well says when the active tab has nothing to list, or null when it has. */
     @Nullable
     private String emptyMessage() {
+        if (tab == TAB_FEDERATED) {
+            // A search or a filter that hides everything says so; otherwise the federation says what is there.
+            return !gridEntries().isEmpty() ? null : federation.entries().isEmpty() ? federation.emptyMessage()
+                    : GameText.resolve(NOTHING_MATCHES);
+        }
         final TextKey message = switch (tab) {
             case TAB_CRAFTING -> filteredCrafts().isEmpty()
                     ? (!search.query().isEmpty() || filtering() ? NO_CRAFTS_MATCH : NO_PATTERNS)
@@ -887,13 +976,19 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                                final NetworkInteractorLayout.Zones z) {
         final int cx = x + z.wellX();
         final int cy = y + z.capY();
-        Texts.small(g, font, gridCaption(), cx + 1, cy, skin.dim());
         final String right = captionCount();
-        Texts.small(g, font, right, cx + z.wellW() - 1 - Texts.smallWidth(font, right), cy, skin.dim());
+        final int rightW = Texts.smallWidth(font, right);
+        // The caption stops short of the count, cut with an ellipsis: a long network's name ran over it.
+        Texts.small(g, font, Texts.clip(font, gridCaption(), Texts.smallFits(z.wellW() - 2 - rightW - 6)), cx + 1, cy,
+                skin.dim());
+        Texts.small(g, font, right, cx + z.wellW() - 1 - rightW, cy, skin.dim());
     }
 
     /** The caption's left side: the tab's name for what it lists. */
     private String gridCaptionText() {
+        if (tab == TAB_FEDERATED) {
+            return federation.caption();
+        }
         return GameText.resolve(switch (tab) {
             case TAB_LOCAL -> LOCAL_STORAGE;
             case TAB_CRAFTING -> CRAFTABLE_CAPTION;
@@ -910,6 +1005,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             case TAB_CRAFTING -> GameText.resolve((crafts.size() == 1 ? ONE_RECIPE : RECIPES).with(crafts.size()));
             case TAB_FAV -> GameText.resolve(STARRED.with(favourites.size()));
             case TAB_OPS -> ops.caption();
+            case TAB_FEDERATED -> federation.count();
             default -> GameText.resolve(TYPES_AND_SIZE.with(networkItems.size(), DiskSpec.sizeLabel(usedMb)));
         };
     }
@@ -920,6 +1016,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         skin.statusBar(g, x, y, width, h);
         final int ty = y + 2;
         int sx = x + 3;
+        if (tab == TAB_FEDERATED) {
+            renderFederationStatus(g, font, x, y, width);
+            return;
+        }
         sx = statusSegment(g, font, sx, ty, GameText.resolve(online ? MAINFRAME_ONLINE : MAINFRAME_OFFLINE),
                 online ? InteractorPalette.get().online() : InteractorPalette.get().offline(), y, h);
         sx = statusSegment(g, font, sx, ty, GameText.resolve(TYPES.with(networkItems.size())), skin.text(), y, h);
@@ -940,6 +1040,55 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             final int fill = (int) Math.min(bw - 2, Math.round((bw - 2) * (double) usedItems / capacityItems));
             g.fill(bx + 1, ty + 2, bx + 1 + fill, ty + 5, gaugeColor());
         }
+    }
+
+    /** The status bar on the Federated tab: whose network it shows, its counts, and how full its storage is. */
+    private void renderFederationStatus(final GuiGraphics g, final Font font, final int x, final int y,
+                                        final int width) {
+        final int h = NetworkInteractorLayout.STATUS_H;
+        final int ty = y + 2;
+        if (federation.all()) {
+            renderAllNetworksStatus(g, font, x, y, width);
+            return;
+        }
+        final FederationStatePayload.Peer peer = federation.peer();
+        if (peer == null) {
+            statusSegment(g, font, x + 3, ty, federation.caption(), skin.dim(), y, h);
+            return;
+        }
+        int sx = statusSegment(g, font, x + 3, ty, InteractorFederation.statusOf(peer),
+                InteractorPalette.get().online(), y, h);
+        sx = statusSegment(g, font, sx, ty, GameText.resolve(TYPES.with(peer.types())), skin.text(), y, h);
+        statusSegment(g, font, sx, ty, GameText.resolve((peer.servers() == 1 ? ONE_SERVER : SERVERS_COUNT)
+                .with(peer.servers())), skin.text(), y, h);
+        final String figures = GameText.resolve(peer.capacityMb() > 0
+                ? USED_OF.with(DiskSpec.sizeLabel(peer.usedMb()), DiskSpec.sizeLabel(peer.capacityMb()))
+                : STORED.with(DiskSpec.sizeLabel(peer.usedMb())));
+        Texts.small(g, font, figures, x + width - 3 - Texts.smallWidth(font, figures), ty, skin.dim());
+    }
+
+    /* The status bar of every federated network together: how many, the types they hold, their servers and storage. */
+    private void renderAllNetworksStatus(final GuiGraphics g, final Font font, final int x, final int y,
+                                         final int width) {
+        final int h = NetworkInteractorLayout.STATUS_H;
+        final int ty = y + 2;
+        int servers = 0;
+        long used = 0L;
+        long capacity = 0L;
+        for (final FederationStatePayload.Peer peer : federation.seen()) {
+            servers += peer.servers();
+            used += peer.usedMb();
+            capacity += peer.capacityMb();
+        }
+        int sx = statusSegment(g, font, x + 3, ty, GameText.resolve(InteractorFederation.STATUS_ALL
+                .with(federation.peers().size())), InteractorPalette.get().online(), y, h);
+        sx = statusSegment(g, font, sx, ty, GameText.resolve(TYPES.with(federation.heldTypes())), skin.text(), y, h);
+        statusSegment(g, font, sx, ty, GameText.resolve((servers == 1 ? ONE_SERVER : SERVERS_COUNT).with(servers)),
+                skin.text(), y, h);
+        final String figures = GameText.resolve(capacity > 0
+                ? USED_OF.with(DiskSpec.sizeLabel(used), DiskSpec.sizeLabel(capacity))
+                : STORED.with(DiskSpec.sizeLabel(used)));
+        Texts.small(g, font, figures, x + width - 3 - Texts.smallWidth(font, figures), ty, skin.dim());
     }
 
     /** Draws one status segment and returns where the next begins; a thin rule closes it. */
@@ -981,6 +1130,9 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
         caret(g, modButton);
         caret(g, categoryButton);
+        if (networkButton.visible()) {
+            caret(g, networkButton);
+        }
     }
 
     /** A small downward caret at a drop-down button's right end. */
@@ -1005,6 +1157,21 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             opList.setScroll(0);
             requestOps();
         }
+        if (index == TAB_FEDERATED) {
+            federation.ask(true);
+        }
+    }
+
+    /*
+     * A tab the player picks starts with an empty search: what was typed on another tab narrowed this one's list
+     * with words that were not for it. A window reopened on its tab keeps the search it was left with.
+     */
+    private void tabChosen(final int index) {
+        if (index != tab) {
+            search.set("");
+            lastSearch = "";
+        }
+        selectTab(index);
     }
 
     private void searchEdited() {
@@ -1046,6 +1213,13 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                 : Texts.clip(lastFont, text, Texts.smallFits(NetworkInteractorLayout.CAT_W - 4 - CARET_ROOM));
     }
 
+    /* What the Federated tab's picker reads, cut short of its caret at the width the toolbar gives it. */
+    private String networkLabel() {
+        final String text = federation.shownLabel();
+        return lastFont == null ? text
+                : Texts.clip(lastFont, text, Texts.smallFits(Math.max(0, networkButton.width() - 4 - CARET_ROOM)));
+    }
+
     /** The mods that made what the active tab lists, as namespaces, sorted by their readable names. */
     private List<String> modOptions() {
         final TreeSet<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -1083,7 +1257,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         final List<StorageKey> out = new ArrayList<>();
         if (tab == TAB_CRAFTING) {
             for (final CraftCatalogPayload.Entry e : crafts) {
-                out.add(StorageKey.of(e.result()));
+                out.add(e.result());
             }
         } else {
             for (final NetworkItemEntry e : sourceEntries()) {
@@ -1141,6 +1315,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         return switch (tab) {
             case TAB_LOCAL -> localItems;
             case TAB_FAV -> favouriteEntries();
+            case TAB_FEDERATED -> federation.entries();
             default -> networkItems;
         };
     }
@@ -1176,7 +1351,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             }
         }
         for (final CraftCatalogPayload.Entry e : crafts) {
-            final StorageKey key = StorageKey.of(e.result());
+            final StorageKey key = e.result();
             if (favourites.contains(key.id()) && seen.add(key.id())) {
                 out.add(new NetworkItemEntry(key, 0L));
             }
@@ -1189,7 +1364,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** The number of cells the active grid tab has, for the grid to draw and click that many. */
     private int gridCount() {
         return switch (tab) {
-            case TAB_NETWORK, TAB_LOCAL, TAB_FAV -> gridEntries().size();
+            case TAB_NETWORK, TAB_LOCAL, TAB_FAV, TAB_FEDERATED -> gridEntries().size();
             case TAB_CRAFTING -> filteredCrafts().size();
             default -> 0;
         };
@@ -1224,13 +1399,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                 return;
             }
             final CraftCatalogPayload.Entry e = list.get(index);
-            DesktopItems.item(g, e.result(), cx + 1, cy + 1);
+            // Drawn as the storage tabs draw what they hold: an item, or a liquid or gas a machine makes.
+            DesktopItems.data(g, ctx.font(), e.result(), cx + 1, cy + 1, null);
             mark = switch (e.availability()) {
                 case CraftCatalogPayload.DOT_GREEN -> InteractorPalette.get().dotReady();
                 case CraftCatalogPayload.DOT_AMBER -> InteractorPalette.get().amber();
                 default -> InteractorPalette.get().dotMissing();
             };
-            key = StorageKey.of(e.result());
+            key = e.result();
         } else {
             final List<NetworkItemEntry> items = gridEntries();
             if (index >= items.size()) {
@@ -1317,7 +1493,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
         if (tab == TAB_CRAFTING) {
             final List<CraftCatalogPayload.Entry> list = filteredCrafts();
-            return index < list.size() ? StorageKey.of(list.get(index).result()) : null;
+            return index < list.size() ? list.get(index).result() : null;
         }
         final List<NetworkItemEntry> items = gridEntries();
         return index < items.size() ? items.get(index).key() : null;
@@ -1444,6 +1620,15 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /** Opens the entry's dialog: the request/storage one, or the craft one for a starred result not in stock. */
     private void activateEntry(final NetworkItemEntry entry) {
+        if (tab == TAB_FEDERATED) {
+            // What the network shown holds is taken from it; what it holds none of but can craft is crafted there.
+            if (entry.total() > 0 && federation.allows(WanRight.TAKE)) {
+                openPopup(List.of(entry), false);
+            } else if (federation.canCraft(entry.key())) {
+                openCraftTherePopup(entry);
+            }
+            return;
+        }
         if (entry.total() <= 0) {
             final CraftCatalogPayload.Entry craftable = craftEntryFor(entry.key());
             if (craftable != null) {
@@ -1459,7 +1644,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     @Nullable
     private CraftCatalogPayload.Entry craftEntryFor(final StorageKey key) {
         for (final CraftCatalogPayload.Entry e : crafts) {
-            if (key.equals(StorageKey.of(e.result()))) {
+            if (key.equals(e.result())) {
                 return e;
             }
         }
@@ -1580,6 +1765,93 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
     }
 
+    /**
+     * The federated network's card, which the details panel shows on the Federated tab when nothing is chosen: whose
+     * network, over which line, what this network may do there, what is on it, and what crosses to it now.
+     */
+    private void renderFederationCard(final GuiGraphics g, final Font font, final int dx, final int dy, final int dw,
+                                      final int dh) {
+        final int px = dx + 5;
+        if (federation.all()) {
+            renderAllNetworksCard(g, font, dx, dy, dw, dh);
+            return;
+        }
+        final FederationStatePayload.Peer peer = federation.peer();
+        if (peer == null) {
+            Texts.small(g, font, federation.caption(), px, dy + 5, skin.dim());
+            return;
+        }
+        // The network by its name, its whole line to itself: the id it ran into moved to the line's own row.
+        Texts.small(g, font, Texts.clip(font, peer.shownName(), Texts.smallFits(dw - 10)), px, dy + 5, skin.text());
+        int py = dy + 13;
+        Texts.small(g, font, Texts.clip(font, InteractorFederation.reachOf(peer), Texts.smallFits(dw - 10)), px,
+                py + 1, InteractorPalette.get().online());
+        Texts.small(g, font, Texts.clip(font, InteractorFederation.lineOf(peer), Texts.smallFits(dw - 10)), px,
+                py + 10, skin.dim());
+        // The two gateways the federation goes through: ours, and theirs at the far end.
+        py = cardRow(g, font, px, py + 19, dw, GameText.resolve(InteractorFederation.OUR_GATEWAY),
+                InteractorFederation.gatewayOf(peer.ourGateway()));
+        py = cardRow(g, font, px, py, dw, GameText.resolve(InteractorFederation.THEIR_GATEWAY),
+                InteractorFederation.gatewayOf(peer.name()));
+        py = sectionRule(g, font, px, py + 3, dw, GameText.resolve(InteractorFederation.MAY));
+        for (final WanRight right : WanRight.values()) {
+            final boolean may = peer.allows(right);
+            py = cardRow(g, font, px, py, dw, GameText.resolve(InteractorFederation.rightLabel(right)),
+                    GameText.resolve(may ? InteractorFederation.YES : InteractorFederation.NO), skin.dim(),
+                    may ? InteractorPalette.get().online() : skin.dim());
+        }
+        py = sectionRule(g, font, px, py + 2, dw, GameText.resolve(InteractorFederation.ON_THAT));
+        py = cardRow(g, font, px, py, dw, GameText.resolve(ITEM_TYPES), Integer.toString(peer.types()));
+        py = cardRow(g, font, px, py, dw, GameText.resolve(SERVERS), Integer.toString(peer.servers()));
+        py = cardRow(g, font, px, py, dw, GameText.resolve(CRAFTABLE), Integer.toString(peer.craftables()));
+        py = sectionRule(g, font, px, py + 2, dw, GameText.resolve(InteractorFederation.CROSSING));
+        py = cardRow(g, font, px, py, dw, GameText.resolve(OPERATIONS), GameText.resolve(LIVE.with(peer.live())));
+        if (py + 10 < dy + dh) {
+            Texts.small(g, font, GameText.resolve(InteractorFederation.HINT), px, py + 4, skin.dim());
+        }
+    }
+
+    /*
+     * The card of every federated network together: how many there are, each with the port it is reached by and what
+     * it lets this one see, and what they hold and can craft between them.
+     */
+    private void renderAllNetworksCard(final GuiGraphics g, final Font font, final int dx, final int dy,
+                                       final int dw, final int dh) {
+        final int px = dx + 5;
+        final List<FederationStatePayload.Peer> peers = federation.peers();
+        Texts.small(g, font, GameText.resolve(InteractorFederation.ALL_NETWORKS), px, dy + 5, skin.text());
+        Texts.small(g, font, GameText.resolve(InteractorFederation.HOW_MANY.with(peers.size())), px, dy + 14,
+                InteractorPalette.get().online());
+        int py = sectionRule(g, font, px, dy + 26, dw, GameText.resolve(InteractorFederation.NETWORKS));
+        for (final FederationStatePayload.Peer peer : federation.inPortOrder()) {
+            py = cardRow(g, font, px, py, dw, peer.shownName(),
+                    GameText.resolve(InteractorFederation.PEER_ROW.with(peer.port(), peer.types())));
+        }
+        py = sectionRule(g, font, px, py + 2, dw, GameText.resolve(InteractorFederation.TOGETHER));
+        py = cardRow(g, font, px, py, dw, GameText.resolve(ITEM_TYPES), Integer.toString(federation.heldTypes()));
+        py = cardRow(g, font, px, py, dw, GameText.resolve(CRAFTABLE), Integer.toString(federation.craftableCount()));
+        if (py + 10 < dy + dh) {
+            Texts.small(g, font, GameText.resolve(InteractorFederation.HINT_ALL), px, py + 4, skin.dim());
+        }
+    }
+
+    /* The picker of what the Federated tab shows: every network together first, then each in the order of the ports. */
+    private void openNetworkPicker() {
+        final List<ContextMenu.Item> items = new ArrayList<>();
+        items.add(new ContextMenu.Item(GameText.resolve(InteractorFederation.ALL_NETWORKS), true,
+                () -> showNetwork(FederationStatePayload.ALL)));
+        for (final FederationStatePayload.Peer peer : federation.inPortOrder()) {
+            items.add(new ContextMenu.Item(peer.shownName(), true, () -> showNetwork(peer.network())));
+        }
+        filterMenu.open(items, networkButton.x(), networkButton.bottom(), lastX, lastY, contentW, contentH);
+    }
+
+    private void showNetwork(final String network) {
+        federation.show(network);
+        grid.setScroll(0);
+        keyCell = -1;
+    }
+
     /** A caption with a thin rule under it; returns the y of the first line below. */
     private int sectionRule(final GuiGraphics g, final Font font, final int px, final int py, final int dw,
                             final String caption) {
@@ -1591,8 +1863,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** A "label ... value" row of the card. */
     private int cardRow(final GuiGraphics g, final Font font, final int px, final int py, final int dw,
                         final String label, final String value) {
-        Texts.small(g, font, label, px, py, skin.dim());
-        Texts.small(g, font, value, px + dw - 12 - Texts.smallWidth(font, value), py, skin.text());
+        return cardRow(g, font, px, py, dw, label, value, skin.dim(), skin.text());
+    }
+
+    /** The same row in the colours given. */
+    private int cardRow(final GuiGraphics g, final Font font, final int px, final int py, final int dw,
+                        final String label, final String value, final int labelColour, final int valueColour) {
+        Texts.small(g, font, label, px, py, labelColour);
+        Texts.small(g, font, value, px + dw - 12 - Texts.smallWidth(font, value), py, valueColour);
         return py + 8;
     }
 
@@ -1640,7 +1918,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
         final NetworkItemEntry e = detailEntry(mouseX, mouseY);
         if (e == null) {
-            renderNetworkCard(g, font, dx, dy, dw, dh);
+            if (tab == TAB_FEDERATED) {
+                renderFederationCard(g, font, dx, dy, dw, dh);
+            } else {
+                renderNetworkCard(g, font, dx, dy, dw, dh);
+            }
             Draw.popScissor(g);
             return;
         }
@@ -1650,34 +1932,55 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         final boolean starred = favourites.contains(key.id());
         int py = panelHeader(g, font, dx, dy, dw, key, e.name().getString(), modName(id.getNamespace()),
                 InteractorPalette.get().link(), starred);
-        // Where it is: the network total and the servers that hold it, on one line.
-        Texts.small(g, font, Texts.clip(font, storedLine(e), Texts.smallFits(dw - 10)), px, py, skin.dim());
-        py += 10;
+        if (tab == TAB_FEDERATED && federation.all()) {
+            // Every federated network that holds it and how much, in the order of the ports a take draws on.
+            py = sectionRule(g, font, px, py, dw, GameText.resolve(InteractorFederation.WHERE_IT_IS));
+            for (final NetworkItemEntry.StorageShare share : e.shares()) {
+                py = cardRow(g, font, px, py, dw, GameText.resolve(share.label()), amountLabel(key, share.qty()));
+            }
+            Texts.small(g, font, Texts.clip(font, GameText.resolve(InteractorFederation.IN_PORT_ORDER),
+                    Texts.smallFits(dw - 10)), px, py + 2, skin.dim());
+            py += 12;
+        } else {
+            // Where it is: the network total and the servers that hold it, on one line.
+            Texts.small(g, font, Texts.clip(font, storedLine(e), Texts.smallFits(dw - 10)), px, py, skin.dim());
+            py += 10;
+        }
         final ItemRecipesPayload known = recipesFor(key);
-        py = detailList(g, font, px, py, dw, GameText.resolve(MADE_BY), known == null ? List.of("...")
+        py = fixedList(g, font, px, py, dw, GameText.resolve(MADE_BY), known == null ? List.of("...")
                 : resolveAll(known.madeBy()));
-        py = detailList(g, font, px, py, dw, GameText.resolve(USED_IN), known == null ? List.of("...")
+        py = fixedList(g, font, px, py, dw, GameText.resolve(USED_IN), known == null ? List.of("...")
                 : resolveAll(known.usedIn()));
         if (withButtons) {
             final int bw = Math.max(30, (dw - 10 - 8 - 14) / 2);
+            // On the Federated tab both ask the network shown, which allows them or not by its own switches.
+            final boolean across = tab == TAB_FEDERATED;
             detailRequest.setBounds(px, py, bw, 12);
             detailRequest.setVisible(true);
-            detailRequest.setEnabled(e.total() > 0);
+            detailRequest.setEnabled(e.total() > 0 && (!across || federation.allows(WanRight.TAKE)));
             detailCraft.setBounds(px + bw + 2, py, bw, 12);
             detailCraft.setVisible(true);
-            detailCraft.setEnabled(craftEntryFor(key) != null);
+            detailCraft.setEnabled(across ? federation.canCraft(key) : craftEntryFor(key) != null);
             detailStar.setBounds(px + 2 * bw + 4, py, 14, 12);
             detailStar.setVisible(true);
             detailStar.setPrimary(starred);
-            // A card's work on the item, through the Update window: only something the network holds as an item.
+            // A card's work on the item, through the Update window: only something this network holds as an item.
             detailUpdate.setBounds(px, py + 14, 2 * bw + 2, 12);
-            detailUpdate.setVisible(true);
+            detailUpdate.setVisible(!across);
             detailUpdate.setEnabled(e.total() > 0 && key.isItem());
-            py += 30;
+            py += across ? 16 : 30;
         }
         py = detail(g, font, px, py, dw, GameText.resolve(ID), id.toString());
-        py = detail(g, font, px, py, dw, GameText.resolve(KIND),
-                GameText.resolve(key.isItem() ? ITEM : key.isFluid() ? FLUID : CHEMICAL));
+        py = detail(g, font, px, py, dw, GameText.resolve(KIND), GameText.resolve(kindLabel(key)));
+        if (key.isMatter()) {
+            // Where a gas or another state of matter goes, and what moves it (computers/docs/design/storage.md).
+            final String hint = GameText.resolve(NetworkInteractorTexts.MATTER_HINT
+                    .with(key.kind().serializedName().toUpperCase(Locale.ROOT)));
+            final List<String> lines = new ArrayList<>();
+            font.getSplitter().splitLines(hint, Texts.smallFits(dw - 14), Style.EMPTY)
+                    .forEach(line -> lines.add(line.getString()));
+            py = detailList(g, font, px, py, dw, "", lines);
+        }
         py = detail(g, font, px, py, dw, GameText.resolve(ROOM), weightLabel(key.weight(e.total())));
         if (key.isItem() && stack.isDamageableItem()) {
             py = detail(g, font, px, py, dw, GameText.resolve(DURABILITY),
@@ -1766,11 +2069,31 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** What the server said makes and uses the key, asking once per snapshot when it has not said yet. */
     @Nullable
     private ItemRecipesPayload recipesFor(final StorageKey key) {
-        final ItemRecipesPayload known = recipes.get(key);
-        if (known == null && recipesAsked.add(key)) {
-            PacketDistributor.sendToServer(new RequestItemRecipesPayload(host, monitorPos, key));
+        final RecipesOf of = new RecipesOf(recipesNetwork(), key);
+        final ItemRecipesPayload known = recipes.get(of);
+        if (known == null && recipesAsked.add(of)) {
+            PacketDistributor.sendToServer(new RequestItemRecipesPayload(host, monitorPos, key, of.network()));
         }
         return known;
+    }
+
+    /*
+     * Whose recipes the details panel lists: on the Federated tab the network it shows, or the first of them that
+     * makes the item when it shows them all; this one's anywhere else (empty).
+     */
+    private String recipesNetwork() {
+        if (tab != TAB_FEDERATED) {
+            return "";
+        }
+        if (federation.all()) {
+            return FederationStatePayload.ALL;
+        }
+        final FederationStatePayload.Peer peer = federation.peer();
+        return peer == null ? "" : peer.network();
+    }
+
+    /* An item's recipes as asked of one network: empty for this one, a federated one's id, or all of them. */
+    private record RecipesOf(String network, StorageKey key) {
     }
 
     private void detailRequestPressed() {
@@ -1786,6 +2109,12 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     private void detailCraftPressed() {
         final NetworkItemEntry e = detailEntry(lastMouseX, lastMouseY);
+        if (tab == TAB_FEDERATED) {
+            if (e != null && federation.canCraft(e.key())) {
+                openCraftTherePopup(e);
+            }
+            return;
+        }
         final CraftCatalogPayload.Entry craftable = e == null ? null : craftEntryFor(e.key());
         if (craftable != null) {
             openCraftPopup(craftable);
@@ -1881,6 +2210,28 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             vy += 8;
         }
         return vy + 2;
+    }
+
+    /*
+     * A section of {@link #RECIPE_ROWS} lines whatever it holds: the first values, the last line saying how many more
+     * there are, blank lines under a short one, so the item's buttons below it stay where the hand expects them.
+     */
+    private int fixedList(final GuiGraphics g, final Font font, final int px, final int py, final int dw,
+                          final String label, final List<String> values) {
+        final int vy = sectionRule(g, font, px, py, dw, label);
+        if (values.isEmpty()) {
+            Texts.small(g, font, GameText.resolve(NONE), px + 2, vy, skin.dim());
+        }
+        final int shown = values.size() > RECIPE_ROWS ? RECIPE_ROWS - 1 : values.size();
+        for (int i = 0; i < shown; i++) {
+            Texts.small(g, font, Texts.clip(font, values.get(i), Texts.smallFits(dw - 14)), px + 2, vy + i * 8,
+                    skin.text());
+        }
+        if (values.size() > RECIPE_ROWS) {
+            Texts.small(g, font, GameText.resolve(MORE.with(values.size() - shown)), px + 2, vy + shown * 8,
+                    skin.dim());
+        }
+        return vy + RECIPE_ROWS * 8 + 2;
     }
 
     /** The item's tags as namespaced ids (sorted), for the details panel TAGS section. */
@@ -1994,7 +2345,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /** A craftable result as a network entry: what the network holds of it, or nothing. */
     private NetworkItemEntry entryForResult(final CraftCatalogPayload.Entry e) {
-        final StorageKey key = StorageKey.of(e.result());
+        final StorageKey key = e.result();
         for (final NetworkItemEntry item : networkItems) {
             if (item.key().equals(key)) {
                 return item;
@@ -2025,8 +2376,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         final List<CraftCatalogPayload.Entry> out = new ArrayList<>();
         for (final CraftCatalogPayload.Entry e : crafts) {
             final boolean named = q.isEmpty() || e.title().toLowerCase(Locale.ROOT).contains(q)
-                    || e.result().getHoverName().getString().toLowerCase(Locale.ROOT).contains(q);
-            if (named && passesFilters(StorageKey.of(e.result()))) {
+                    || e.result().displayName().getString().toLowerCase(Locale.ROOT).contains(q);
+            if (named && passesFilters(e.result())) {
                 out.add(e);
             }
         }
@@ -2236,6 +2587,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             }
             gridPressed = true;
         }
+        if (onGridZone) {
+            // A click on the grid puts the keyboard down from the search, on the grid, where C crafts what it is on.
+            root.focus(null);
+        }
         // A click that no field took leaves the keyboard on the grid.
     }
 
@@ -2321,6 +2676,21 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
      * {@code -1} when the click is not over a depositable grid. The desktop screen (which owns the
      * cursor) calls this to route a cursor deposit to the network or to local storage.
      */
+    /**
+     * Whether a held stack dropped at the content-local point goes to the federated network shown: on the Federated
+     * tab's grid, when that network lets this one send.
+     */
+    public boolean sendsAcross(final double lx, final double ly) {
+        final NetworkInteractorLayout.Zones z = zones();
+        return tab == TAB_FEDERATED && federation.allows(WanRight.SEND) && ly >= z.gridY()
+                && ly < z.gridY() + z.gridH() && lx >= 0 && lx < contentW;
+    }
+
+    /** Sends the held stack to the federated network shown, as an Operation that crosses. */
+    public void sendAcross() {
+        federation.sendCursor();
+    }
+
     public int cursorDepositTarget(final double lx, final double ly) {
         if (tab != TAB_NETWORK && tab != TAB_LOCAL) {
             return -1;
@@ -2423,6 +2793,16 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         return true;
     }
 
+    /** A question it has up (an amount to ask for, to craft) takes typing, and so does its search box. */
+    @Override
+    public boolean takesTyping() {
+        if (filterMenu.isOpen() || keyboardOnGrid()) {
+            return false;
+        }
+        final Panel target = inputTarget();
+        return target != root || IDesktopApp.typingIn(root);
+    }
+
     @Override
     public boolean charTyped(final char c) {
         if (filterMenu.isOpen()) {
@@ -2472,9 +2852,22 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             final int idx = grid.cellAt(mouseX, mouseY);
             final List<CraftCatalogPayload.Entry> list = filteredCrafts();
             if (idx >= 0 && idx < list.size()) {
-                g.renderTooltip(font, list.get(idx).result(), mouseX, mouseY);
+                final StorageKey key = list.get(idx).result();
+                if (key.isItem()) {
+                    g.renderTooltip(font, key.stack(1), mouseX, mouseY);
+                } else {
+                    g.renderComponentTooltip(font, List.of(key.displayName()), mouseX, mouseY);
+                }
             }
         }
+    }
+
+    /** The grid's entry under the cursor on any storage or crafting tab, as a recipe viewer looks it up. */
+    @Override
+    @Nullable
+    public StorageKey keyAt(final int mouseX, final int mouseY) {
+        final NetworkItemEntry hovered = hoveredGridEntry(mouseX, mouseY);
+        return hovered == null ? null : hovered.key();
     }
 
     //  The request/storage dialog
@@ -2492,6 +2885,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         popupEntries.addAll(entries);
         popupEntry = entries.get(0);
         popupStorage = storage;
+        popupCraftThere = false;
         // Default to one stack, clamped to what is available.
         popupQty = Math.max(1L, Math.min(popupMax(), popupEntry.key().batch()));
         popupAdvanced = false;
@@ -2502,19 +2896,29 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         requestPopup.rebuildSources();
         requestPopup.open();
         requestPopup.placeIn(lastX, lastY, contentW, contentH);
-        if (!storage) {
+        if (!storage && tab != TAB_FEDERATED) {
             // Fetch the network's computers so advanced mode can list sources and destinations.
             PacketDistributor.sendToServer(new RequestNiServersPayload(host, monitorPos));
         }
+    }
+
+    /** The same dialog crafting {@code entry} on the federated network shown, where what is made stays. */
+    private void openCraftTherePopup(final NetworkItemEntry entry) {
+        openPopup(List.of(entry), false);
+        popupCraftThere = true;
+        popupQty = 1L;
     }
 
     private void closePopup() {
         requestPopup.close();
     }
 
-    /** Whether the advanced sections are shown (only the Network request popup has them). */
+    /**
+     * Whether the advanced sections are shown: only the Network request popup has them, since the servers it picks
+     * from and sends to are this network's.
+     */
     private boolean advancedShown() {
-        return popupAdvanced && !popupStorage;
+        return popupAdvanced && !popupStorage && tab != TAB_FEDERATED;
     }
 
     private int popupHeight() {
@@ -2527,8 +2931,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         requestPopup.placeIn(lastX, lastY, contentW, contentH);
     }
 
-    /** The most the dialog's quantity can be: the largest amount held of any item it is for. */
+    /** The most the dialog's quantity can be: the largest amount held of any item it is for, or a craft's most. */
     private long popupMax() {
+        if (popupCraftThere) {
+            return MAX_CRAFT_QTY;
+        }
         long max = 0L;
         for (final NetworkItemEntry e : popupEntries) {
             max = Math.max(max, e.total());
@@ -2565,6 +2972,18 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     }
 
     private void popupAction(final int mode) {
+        if (tab == TAB_FEDERATED) {
+            // The federated network shown is asked: to hand items over, or to craft them where they stay.
+            for (final NetworkItemEntry e : popupEntries) {
+                if (popupCraftThere) {
+                    federation.craft(e.key(), popupQty);
+                } else {
+                    federation.take(e.key(), Math.min(popupQty, e.total()));
+                }
+            }
+            closePopup();
+            return;
+        }
         if (popupQty > 0) {
             // One request per item, each for the quantity or what there is of it, whichever is less.
             for (final NetworkItemEntry e : popupEntries) {
@@ -2719,7 +3138,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                 () -> popupAction(NiGridClickPayload.MODE_LOCAL_TO_INV)).setLabelScale(Texts.SMALL));
         private final Button toNetwork = add(new Button(GameText.resolve(TO_NETWORK),
                 () -> popupAction(NiGridClickPayload.MODE_LOCAL_TO_NET)).setLabelScale(Texts.SMALL));
-        private final Button request = add(new Button(GameText.resolve(REQUEST),
+        private final Button request = add(new Button(() -> GameText.resolve(popupCraftThere
+                ? InteractorFederation.CRAFT : REQUEST),
                 () -> popupAction(NiGridClickPayload.MODE_NET_TO_LOCAL)).setLabelScale(Texts.SMALL));
         private final Button update = add(new Button(GameText.resolve(UpdatePopupTexts.OPEN),
                 NetworkInteractorApp.this::requestUpdatePressed).setLabelScale(Texts.SMALL));
@@ -2752,8 +3172,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             final int px = x();
             final int py = y();
             header.setBounds(px + 4, py + 4, POPUP_W - 8, 20);
+            // The servers and the level are this network's: a federated network's ask has neither.
+            final boolean across = tab == TAB_FEDERATED;
             adv.setBounds(px + POPUP_W - 34, py + 4, 30, 11);
-            adv.setVisible(!popupStorage);
+            adv.setVisible(!popupStorage && !across);
             qty.setBounds(px + 4, py + 27, POPUP_W - 44, 12);
             max.setBounds(px + POPUP_W - 36, py + 27, 32, 12);
             for (int i = 0; i < steps.length; i++) {
@@ -2764,9 +3186,13 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             prioDown.setBounds(px + 56, py + 60, 12, 12);
             prioBox.setBounds(px + 70, py + 60, 40, 12);
             prioUp.setBounds(px + 112, py + 60, 12, 12);
+            prioLabel.setVisible(!across);
+            prioDown.setVisible(!across);
+            prioBox.setVisible(!across);
+            prioUp.setVisible(!across);
             // A card's work on the one item the dialog is for, beside the level, for what the network holds.
             update.setBounds(px + 130, py + 60, POPUP_W - 134, 12);
-            update.setVisible(!popupStorage && popupEntries.size() == 1 && popupEntry != null
+            update.setVisible(!popupStorage && !across && popupEntries.size() == 1 && popupEntry != null
                     && popupEntry.key().isItem());
             final boolean advanced = advancedShown();
             pullLabel.setBounds(px + 4, py + 74, POPUP_W - 8, 8);
@@ -2839,7 +3265,8 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     private void openCraftPopup(final CraftCatalogPayload.Entry entry) {
         craftEntry = entry;
-        craftQty = 1;
+        // A liquid or gas is ordered in millibuckets, a bucket of it to begin with.
+        craftQty = entry.result().isItem() ? 1 : FLUID_CRAFT_START;
         craftRecipe = CraftPlanRequestPayload.ANY; // the machine's choice, until the plan says which it took
         craftPriority = OperationPriority.DEFAULT;
         craftPlan = null;
@@ -2864,6 +3291,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         requestCraftPlan();
     }
 
+    /* The {@code at}-th quantity step: items by ones and stacks, a liquid or gas by tenths and whole buckets. */
+    private int craftStep(final int at) {
+        return craftEntry == null || craftEntry.result().isItem() ? CRAFT_STEPS[at] : FLUID_CRAFT_STEPS[at];
+    }
+
     /** Picks a recipe card: the machine remembers it for the item, and the plan is redone with it. */
     private void chooseRecipe(final int index) {
         if (craftEntry == null || craftPlan == null || index < 0 || index >= craftPlan.options().size()) {
@@ -2871,7 +3303,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
         craftRecipe = index;
         PacketDistributor.sendToServer(new SetSettingPayload(host, "recipe",
-                StorageKey.of(craftEntry.result()).id() + "=" + index));
+                craftEntry.result().id() + "=" + index));
         requestCraftPlan();
     }
 
@@ -2986,7 +3418,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                 if (craftEntry == null) {
                     return;
                 }
-                DesktopItems.item(g, craftEntry.result(), x(), y() - 1);
+                DesktopItems.data(g, ctx.font(), craftEntry.result(), x(), y() - 1, null);
                 Draw.text(g, ctx.font(), GameText.resolve(CRAFT_ITEM.with(Texts.clip(ctx.font(), craftEntry.title(),
                         width() - 40))), x() + 20, y() + 2, ctx.skin().text());
             }
@@ -3030,9 +3462,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         private CraftPopup() {
             super("", CRAFT_W, CRAFT_H);
             for (int i = 0; i < CRAFT_STEPS.length; i++) {
-                final int step = CRAFT_STEPS[i];
-                steps[i] = add(new Button((step > 0 ? "+" : "") + step, () -> setCraftQty(craftQty + step))
-                        .setLabelScale(Texts.SMALL));
+                final int at = i;
+                steps[i] = add(new Button(() -> {
+                    final int step = craftStep(at);
+                    return (step > 0 ? "+" : "") + step;
+                }, () -> setCraftQty(craftQty + craftStep(at))).setLabelScale(Texts.SMALL));
             }
             for (int i = 0; i < CARDS_SHOWN; i++) {
                 cards[i] = add(new RecipeCard(i));
@@ -3120,15 +3554,15 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             }
             final boolean choice = craftHasChoice();
             final int pitch = choice ? 10 : 12;
-            final int coverLines = Math.min(craftPlan.cover().size(), choice ? 1 : 2);
-            final int room = Math.max(1, (h - coverLines * 8) / pitch);
-            final int shown = Math.min(room, craftPlan.rows().size());
             final int w = craftPopup.width();
+            final List<String> cover = coverText(font, w - 12, Math.min(craftPlan.cover().size(), choice ? 1 : 2));
+            final int room = Math.max(1, (h - cover.size() * 8) / pitch);
+            final int shown = Math.min(room, craftPlan.rows().size());
             for (int i = 0; i < shown; i++) {
                 final CraftPlanPayload.Row row = craftPlan.rows().get(i);
                 final int color = row.satisfied() ? ctx.skin().text() : InteractorPalette.get().shortage();
                 DesktopItems.item(g, row.item(), px, ry - 2);
-                Texts.small(g, font, Texts.clip(font, row.item().getHoverName().getString(), Texts.smallFits(w - 100)),
+                Texts.small(g, font, Texts.clip(font, row.name().getString(), Texts.smallFits(w - 100)),
                         px + 18, ry, color);
                 final String counts = formatCount(row.have()) + " / " + formatCount(row.need());
                 Texts.small(g, font, counts, px + w - 10 - Texts.smallWidth(font, counts), ry,
@@ -3140,12 +3574,35 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                         ctx.skin().dim());
                 ry += 8;
             }
-            for (int i = 0; i < coverLines; i++) {
-                Texts.small(g, font,
-                        Texts.clip(font, GameText.resolve(craftPlan.cover().get(i)), Texts.smallFits(w - 12)),
-                        px + 1, ry, InteractorPalette.get().shortage());
+            for (final String line : cover) {
+                Texts.small(g, font, line, px + 1, ry, InteractorPalette.get().shortage());
                 ry += 8;
             }
+        }
+
+        /*
+         * The first {@code count} lines of what covers a shortfall, each broken onto at most two rows {@code width}
+         * wide, the second cut only where more is left: on one row a line stopped mid-word, before it said how.
+         */
+        private List<String> coverText(final Font font, final int width, final int count) {
+            final List<String> rows = new ArrayList<>();
+            final int fits = Texts.smallFits(width);
+            for (int i = 0; i < count; i++) {
+                final List<FormattedText> split = font.getSplitter().splitLines(
+                        GameText.resolve(craftPlan.cover().get(i)), fits, Style.EMPTY);
+                if (split.isEmpty()) {
+                    continue;
+                }
+                rows.add(split.getFirst().getString());
+                if (split.size() > 1) {
+                    final StringBuilder rest = new StringBuilder();
+                    for (final FormattedText part : split.subList(1, split.size())) {
+                        rest.append(rest.isEmpty() ? "" : " ").append(part.getString().strip());
+                    }
+                    rows.add(Texts.clip(font, rest.toString(), fits));
+                }
+            }
+            return rows;
         }
 
         private String estimateText() {
@@ -3232,6 +3689,20 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
      * one item costs is the era of the drive holding it: the same stack fills a tenth of a vintage
      * network and a hundredth of a standard one. A bucket of fluid weighs what an item weighs.
      */
+    /* What kind of data a key is, in the words of its details: an item, a liquid, a gas, a plasma... */
+    private static TextKey kindLabel(final StorageKey key) {
+        return switch (key.kind()) {
+            case ITEM -> ITEM;
+            case FLUID -> FLUID;
+            case GAS -> NetworkInteractorTexts.GAS;
+            case PLASMA -> NetworkInteractorTexts.PLASMA;
+            case SUPERCRITICAL -> NetworkInteractorTexts.SUPERCRITICAL;
+            case SLURRY -> NetworkInteractorTexts.SLURRY;
+            case EXOTIC -> NetworkInteractorTexts.EXOTIC;
+            case CHEMICAL -> CHEMICAL;
+        };
+    }
+
     private String weightLabel(final long weight) {
         final long whole = capacityItems * StorageKey.MB_EQ_PER_ITEM;
         return DiskSpec.sizeLabel(whole <= 0L ? 0L : weight * capacityMb / whole);
@@ -3331,6 +3802,36 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         return local(tabs.tabCenter(TAB_OPS));
     }
 
+    /** Content-local centre of the Operations list's row {@code index}, as it is scrolled now. */
+    public int[] operationRowCenter(final int index) {
+        return local(opList.rowCenter(index));
+    }
+
+    /** Content-local centre of Pause (or Resume) in the detail of a live Operation. */
+    public int[] operationPauseCenter() {
+        return local(new int[] {opPause.x() + opPause.width() / 2, opPause.y() + opPause.height() / 2});
+    }
+
+    /** Content-local centre of Cancel in the detail of a live Operation. */
+    public int[] operationCancelCenter() {
+        return local(new int[] {opCancel.x() + opCancel.width() / 2, opCancel.y() + opCancel.height() / 2});
+    }
+
+    /** Whether Pause and Cancel show in the detail, and Pause's word now. */
+    public boolean operationButtonsShown() {
+        return opPause.visible() && opCancel.visible();
+    }
+
+    public String operationPauseLabel() {
+        return opPause.label();
+    }
+
+    /** The word the Operations list ends row {@code index} with, where it has got to. */
+    public String operationRowWord(final int index) {
+        final List<OperationRecord> all = ops.all();
+        return index < 0 || index >= all.size() ? "" : InteractorOps.rowWord(all.get(index), index < ops.liveCount());
+    }
+
     public long craftQuantity() {
         return craftQty;
     }
@@ -3368,6 +3869,11 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** Content-local centre of the Local tab: what this computer holds on its own disks. */
     public int[] localTabCenter() {
         return local(tabs.tabCenter(TAB_LOCAL));
+    }
+
+    /** Content-local centre of the Federated tab: a network this one is federated with. */
+    public int[] federatedTabCenter() {
+        return local(tabs.tabCenter(TAB_FEDERATED));
     }
 
     /** The centre of the storage dialog's To Inventory button. */
@@ -3455,7 +3961,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         final List<String> out = new ArrayList<>();
         if (craftPlan != null) {
             for (final CraftPlanPayload.Row row : craftPlan.rows()) {
-                out.add(row.item().getHoverName().getString() + " " + row.have() + "/" + row.need() + (row.satisfied() ? "" : "!"));
+                out.add(row.name().getString() + " " + row.have() + "/" + row.need() + (row.satisfied() ? "" : "!"));
             }
         }
         return out;
@@ -3554,14 +4060,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** What the details panel lists as making the item in view, or empty before the server answered. */
     public List<String> detailsMadeBy() {
         final NetworkItemEntry e = detailEntry(lastMouseX, lastMouseY);
-        final ItemRecipesPayload known = e == null ? null : recipes.get(e.key());
+        final ItemRecipesPayload known = e == null ? null : recipes.get(new RecipesOf(recipesNetwork(), e.key()));
         return known == null ? List.of() : resolveAll(known.madeBy());
     }
 
     /** What the details panel lists the item in view as used in, or empty before the server answered. */
     public List<String> detailsUsedIn() {
         final NetworkItemEntry e = detailEntry(lastMouseX, lastMouseY);
-        final ItemRecipesPayload known = e == null ? null : recipes.get(e.key());
+        final ItemRecipesPayload known = e == null ? null : recipes.get(new RecipesOf(recipesNetwork(), e.key()));
         return known == null ? List.of() : resolveAll(known.usedIn());
     }
 

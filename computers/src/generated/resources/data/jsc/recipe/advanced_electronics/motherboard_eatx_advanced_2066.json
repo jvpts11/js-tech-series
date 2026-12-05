@@ -1,0 +1,47 @@
+{
+  "type": "jsc:advanced_electronics",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:board_jig_eatx"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jsc:populated_board_advanced"
+    },
+    {
+      "count": 1,
+      "item": "jsc:socket_lga_2066"
+    },
+    {
+      "count": 8,
+      "item": "jsc:memory_slot_ddr4"
+    },
+    {
+      "count": 7,
+      "item": "jsc:expansion_slot_pcie"
+    },
+    {
+      "count": 4,
+      "item": "jsc:storage_m2"
+    },
+    {
+      "count": 1,
+      "item": "jsc:power_atx24"
+    }
+  ],
+  "outputs": [
+    {
+      "components": {
+        "jsc:no_firmware": {
+          "SaveVersion": 1,
+          "Value": {}
+        }
+      },
+      "count": 1,
+      "id": "jsc:motherboard_eatx_advanced_2066"
+    }
+  ]
+}

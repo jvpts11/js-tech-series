@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:coil_winder",
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jsc:ferrite"
+    },
+    {
+      "count": 4,
+      "item": "jscore:copper_wire"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:transformer"
+    }
+  ]
+}

@@ -6,20 +6,12 @@ series are J's Industrial's; the system they run on is the Core's, so every mod 
 
 ## What exists today
 
-The Core moves **FE**, the energy unit every NeoForge mod shares ([Energy and resources](../ENERGY_AND_RESOURCES.md)):
+Everything this page designs is built, as of October 2026: the energy kit and J's Energy with its voltage classes,
+loss, the wrong class, protection, speaking FE through the converters, and the basic cable and battery; the settings of
+consequence live in the server's `jstech-energy.toml`. How a mod uses it, with code:
+[Energy and resources](../ENERGY_AND_RESOURCES.md). Nothing of this page is left to build.
 
-- A block is a **generator**, a **consumer** or a **buffer** by what its energy store gives and takes. Items and
-  entities (a vehicle's battery, a robot) can hold energy too.
-- **Energy moves in the same tick, and cables hold none.** Every tick, after the machines have worked, what the
-  generators on a run give is shared among what its consumers want, in proportion, never more than each can take.
-- **No energy is made or lost by rounding**: the shares are whole numbers that add up exactly to what was given, the
-  remainder going one unit at a time to those whose share was rounded down the most.
-- A cable carries at most its throughput a tick, the narrowest cable of a run limits all of it, and a cable may lose a
-  share of what it carries, rounded up, so a lossy cable never carries energy for free.
-- **Seven energy tiers** exist as a type, with their ceilings, and a mod can register a **unit** of its own with its
-  ratio to FE (conversions round down, so converting never makes energy).
-
-## To build
+## The design
 
 ### Two layers: the energy kit and J's Energy
 
@@ -36,8 +28,8 @@ The rest of this page is J's Energy, the series' use of the kit.
 
 ### J's Energy
 
-The series' energy becomes **J's Energy**, measured in **real units**: joules for energy, watts for power, volts for the
-class of a line. A PC draws 300 W, an arc furnace tens of MW, a nuclear plant a GW.
+The series' energy becomes **J's Energy**, **JE** for short, measured in **real units**: joules for energy, watts for
+power, volts for the class of a line. A PC draws 300 W, an arc furnace tens of MW, a nuclear plant a GW.
 
 - It keeps today's rules: same tick, nothing held in cables, shares that add up exactly.
 - A cable carrying more than its ceiling **saturates without a sound**: the excess just doesn't pass.
@@ -93,7 +85,12 @@ It goes for every block with a port, generators and storage included, and only w
 
 - The **FE converters** are J's Core's blocks, with recipes of vanilla materials, so any mod alone can use them: one per
   class (from 100 kW at low voltage to 12 GW at ultra-high) and a **Configurable Energy Converter** whose class,
-  direction and limits the player sets.
+  direction and limits the player sets. Every converter works both ways, FE to JE or JE to FE, and takes a limit; a
+  fixed one's class and ceiling are the block's, and its limit stays under the ceiling.
+- **A converter's screen** is a converter cabinet's face ([Machines](machines.md)): the FE meter, the bridge seen
+  through a window (copper busbars, power modules, capacitors) with the energy running through it in the chosen
+  direction, red as FE and gold as JE, and the JE meter; the class keys (plates on a fixed converter), the limit on
+  thumbwheels and the direction selector.
 - **1 FE = 1 J** by default: 1 FE a tick is 20 W, so a real 10 kW machine draws 500 FE a tick, the size of other mods'
   machines. The rate is a server setting, never a player's: a converter that changed it would make energy from nothing.
 - A server setting lets J's Energy blocks **take and give FE directly**, with no converter, so the series speaks FE with
@@ -118,7 +115,10 @@ surge arrester stops it. Insulated cables don't shock.
 ### Seeing the energy
 
 - **Storage shows its charge on its own model**, as bars or a level, without opening a screen.
-- **Meters** read the energy through a line and through each face of a block.
+- **The meter**, a handheld clamp meter of the network probe's family and a tool of its own, reads the energy through a
+  line (how much, which way, how much since it was clamped, the line's ceiling, the highest and lowest) and through
+  each face of a block (what goes in and out, and the faces with no port). Held, its reading shows beside the
+  crosshair; its screen gives the details, in JE or in FE.
 
 ### Settings of consequence
 

@@ -35,12 +35,16 @@ import java.util.List;
  * @param state     what the program had open, as the program wrote it, or empty
  * @param workspaces which of the desktop's workspaces the window is on, as a {@link WorkspaceSet}; a desktop
  *                   with one workspace keeps everything on the first
+ * @param opened     where the window stands in the order the windows were opened in, which is the order the panel
+ *                   lists them in, counted from nought; {@link #NO_ORDER} for one kept before that was written down
  */
 public record OpenWindow(String key, int x, int y, int w, int h, boolean minimized, boolean maximized,
-                         String state, int workspaces) {
+                         String state, int workspaces, int opened) {
 
     /** The most windows a machine remembers; more than this is not a desktop anyone left on purpose. */
     public static final int MAX = 32;
+    /** A window whose place in the opening order is not known. */
+    public static final int NO_ORDER = -1;
 
     /**
      * The most a program's state may take on the wire. A state is a few paths, and one that grew past
@@ -51,6 +55,13 @@ public record OpenWindow(String key, int x, int y, int w, int h, boolean minimiz
     public OpenWindow {
         state = clipState(state);
         workspaces = WorkspaceSet.normalised(workspaces);
+        opened = Math.max(NO_ORDER, opened);
+    }
+
+    /** A window whose place in the opening order is not told. */
+    public OpenWindow(final String key, final int x, final int y, final int w, final int h,
+                      final boolean minimized, final boolean maximized, final String state, final int workspaces) {
+        this(key, x, y, w, h, minimized, maximized, state, workspaces, NO_ORDER);
     }
 
     /** A window with nothing of its own to remember. */
@@ -98,13 +109,17 @@ public record OpenWindow(String key, int x, int y, int w, int h, boolean minimiz
         if (workspaces != WorkspaceSet.only(0)) {
             tag.putInt("Workspaces", workspaces);
         }
+        if (opened != NO_ORDER) {
+            tag.putInt("Opened", opened);
+        }
         return tag;
     }
 
     public static OpenWindow load(final CompoundTag tag) {
         return new OpenWindow(tag.getString("Key"), tag.getInt("X"), tag.getInt("Y"),
                 tag.getInt("W"), tag.getInt("H"), tag.getBoolean("Min"), tag.getBoolean("Max"),
-                tag.getString("State"), tag.getInt("Workspaces"));
+                tag.getString("State"), tag.getInt("Workspaces"),
+                tag.contains("Opened") ? tag.getInt("Opened") : NO_ORDER);
     }
 
     public static ListTag saveAll(final List<OpenWindow> windows) {

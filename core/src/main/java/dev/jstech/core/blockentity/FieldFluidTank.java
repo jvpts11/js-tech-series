@@ -11,6 +11,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The fluid a block entity holds, declared with where it goes: {@link #save()}, {@link #toClient()}, and
@@ -22,6 +23,8 @@ public final class FieldFluidTank extends FluidTank implements IField {
     private boolean exposed;
     /** Whether pipes may only draw from it: a machine's output, filled by the machine alone. */
     private boolean outputOnly;
+    /** Whether pipes may only fill it: a machine's input, drawn on by the machine alone. */
+    private boolean inputOnly;
 
     FieldFluidTank(final FieldFlags flags, final int capacity) {
         super(capacity);
@@ -34,14 +37,40 @@ public final class FieldFluidTank extends FluidTank implements IField {
         return this;
     }
 
+    /**
+     * Lets pipes fill the tank but never draw from it, as a face that gives out gives what the machine made; the block
+     * draws on it through {@link #drainInside}.
+     */
+    @ApiStatus.Experimental
+    public FieldFluidTank inputOnly() {
+        inputOnly = true;
+        return this;
+    }
+
     /** Fills the tank from inside the block, as a machine puts out what it made, whatever pipes may do. */
     public int fillInside(final FluidStack resource, final FluidAction action) {
-        return super.fill(resource, action);
+        return filled(resource, action);
+    }
+
+    /** Draws from the tank inside the block, as a machine spends what it was given, whatever pipes may do. */
+    @ApiStatus.Experimental
+    public FluidStack drainInside(final int maxDrain, final FluidAction action) {
+        return super.drain(maxDrain, action);
     }
 
     @Override
     public int fill(final FluidStack resource, final FluidAction action) {
-        return outputOnly ? 0 : super.fill(resource, action);
+        return outputOnly ? 0 : filled(resource, action);
+    }
+
+    @Override
+    public FluidStack drain(final FluidStack resource, final FluidAction action) {
+        return inputOnly ? FluidStack.EMPTY : super.drain(resource, action);
+    }
+
+    @Override
+    public FluidStack drain(final int maxDrain, final FluidAction action) {
+        return inputOnly ? FluidStack.EMPTY : super.drain(maxDrain, action);
     }
 
     /** Keeps the fluid in the save. */
@@ -72,6 +101,7 @@ public final class FieldFluidTank extends FluidTank implements IField {
     }
 
     @Override
+    @ApiStatus.Internal
     public FieldFlags flags() {
         return flags;
     }
@@ -89,5 +119,13 @@ public final class FieldFluidTank extends FluidTank implements IField {
     @Override
     public int menuSlots() {
         return 0;
+    }
+
+    /*
+     * What the tank takes of {@code resource}: nothing once it holds its capacity or more, as a machine's tank does
+     * once an upgrade that gave it room comes out, so what it holds past its capacity is kept, never cut back to it.
+     */
+    private int filled(final FluidStack resource, final FluidAction action) {
+        return !getFluid().isEmpty() && getFluidAmount() >= getCapacity() ? 0 : super.fill(resource, action);
     }
 }

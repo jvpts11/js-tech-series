@@ -14,7 +14,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.fs.FsPaths;
 import dev.jstech.core.client.gui.component.Grounds;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -74,7 +74,10 @@ public final class OffscreenDesktop implements DesktopSurface {
 
     /**
      * Whether a desktop is being drawn on a monitor's face in the world right now, which a window showing what only its
-     * opener may see asks so it shows its placeholder there.
+     * opener may see asks so it shows its placeholder there. A window that asks its machine for fresh state as it is
+     * drawn asks it too and asks nothing then: the face asks the machine nothing, and the server refuses a machine's
+     * questions from anybody but the player at its screen, so a Pattern Studio on a monitor in sight sent one a second
+     * for nothing.
      */
     public static boolean drawingFace() {
         return drawingFace;
@@ -165,7 +168,7 @@ public final class OffscreenDesktop implements DesktopSurface {
 
     /* The era of the machine at {@code host}, as this game has it, which says what each window it shows holds. */
     @Nullable
-    private static HardwareEra eraOf(final BlockPos host) {
+    private static Era eraOf(final BlockPos host) {
         final Minecraft minecraft = Minecraft.getInstance();
         return minecraft.level != null && minecraft.level.getBlockEntity(host) instanceof IOsHost machine
                 ? machine.displayEra() : null;

@@ -1,0 +1,7 @@
+{
+  "model": "jsspace:jsmodels/rocket/sea_level_engine_3.gltf",
+  "textures": [
+    "jsspace:textures/models/rocket/sea_level_engine_3.png"
+  ],
+  "triangles": 28000
+}

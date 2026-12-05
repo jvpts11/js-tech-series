@@ -17,6 +17,8 @@ import dev.jstech.computers.vm.system.PropertySpec;
 import dev.jstech.computers.vm.system.SystemApi;
 import dev.jstech.computers.vm.system.TypeSpec;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,8 +49,16 @@ public final class BuiltIns {
     private final NamedType actionType;
     private final NamedType actionOfType;
     private final NamedType funcType;
+    /** A function of two values, which a sort compares two elements with. */
+    private final NamedType funcOfTwoType;
+    private final NamedType queueType;
+    private final NamedType stackType;
+    private final NamedType setType;
     private final NamedType scriptType;
     private final NamedType scriptBase;
+    private final NamedType systemType;
+    private final NamedType desktopType;
+    private final NamedType kernelBase;
 
     public BuiltIns() {
         this.objectType = this.declare("object", NamedType.Kind.CLASS);
@@ -58,16 +68,77 @@ public final class BuiltIns {
         this.actionType = this.declare("Action", NamedType.Kind.DELEGATE);
         this.actionOfType = this.declare("Action", NamedType.Kind.DELEGATE, "T");
         this.funcType = this.declare("Func", NamedType.Kind.DELEGATE, "T", "R");
+        this.funcOfTwoType = this.declare("Func", NamedType.Kind.DELEGATE, "T1", "T2", "R");
+        this.queueType = this.declare("Queue", NamedType.Kind.CLASS, "T");
+        this.stackType = this.declare("Stack", NamedType.Kind.CLASS, "T");
+        this.setType = this.declare("Set", NamedType.Kind.CLASS, "T");
         this.scriptType = this.declare("IScript", NamedType.Kind.INTERFACE);
         this.scriptBase = this.declare("Script", NamedType.Kind.CLASS);
+        this.systemType = this.declare("ISystem", NamedType.Kind.INTERFACE);
+        this.desktopType = this.declare("IDesktop", NamedType.Kind.INTERFACE);
+        this.kernelBase = this.declare(KERNEL_BASE, NamedType.Kind.CLASS);
 
         this.fillString();
         this.fillCharacter(this.declare("char", NamedType.Kind.CLASS));
         this.fillList();
         this.fillMap();
+        this.fillQueueAndStack();
+        this.fillSet();
         this.fillDelegates();
         this.fillScript();
+        this.fillKernelBase();
         this.fillDeclared();
+        this.fillSystem();
+        this.fillExceptions();
+    }
+
+    /** The type every exception stands on. */
+    public NamedType exceptionType() {
+        return this.types.get(key(EXCEPTION, 0));
+    }
+
+    /**
+     * The exceptions (computers/docs/design/sigma.md), each standing on the one above it: what they hold, read but
+     * never written by a program, and the three constructors each has, as C#'s have them.
+     */
+    private void fillExceptions() {
+        final NamedType root = this.declare(EXCEPTION, NamedType.Kind.CLASS);
+        final ITypeSymbol text = this.stringType;
+        this.property(root, "Message", text, PUBLIC);
+        this.property(root, "File", text, PUBLIC);
+        this.property(root, "Line", ITypeSymbol.Primitive.INT, PUBLIC);
+        this.property(root, "Trace", new ITypeSymbol.ArrayType(text), PUBLIC);
+        this.property(root, "Inner", root, PUBLIC);
+        for (final Map.Entry<String, String> one : EXCEPTIONS.entrySet()) {
+            final NamedType made = one.getKey().equals(EXCEPTION) ? root
+                    : this.declare(one.getKey(), NamedType.Kind.CLASS);
+            if (one.getValue() != null) {
+                made.setBase(this.types.get(key(one.getValue(), 0)));
+            }
+            made.addMember(new IMemberSymbol.ConstructorSymbol(made, List.of(), PUBLIC));
+            made.addMember(new IMemberSymbol.ConstructorSymbol(made,
+                    List.of(IMemberSymbol.ParameterSymbol.of("message", text)), PUBLIC));
+            made.addMember(new IMemberSymbol.ConstructorSymbol(made, List.of(IMemberSymbol.ParameterSymbol
+                    .of("message", text), IMemberSymbol.ParameterSymbol.of("inner", root)), PUBLIC));
+        }
+    }
+
+    /** The interface an operating system a player writes implements (computers/docs/design/player-systems.md). */
+    public NamedType systemType() {
+        return this.systemType;
+    }
+
+    /** The interface a desktop a player writes implements. */
+    public NamedType desktopType() {
+        return this.desktopType;
+    }
+
+    /**
+     * The class a kernel the player wrote in the new Σ stands on, which the machine boots and calls at each slice's
+     * end, each key at its port, and each system call: its kernel library stands it there (computers/docs/SIGMA.md).
+     */
+    public NamedType kernelBase() {
+        return this.kernelBase;
     }
 
     /** The root of every reference type. */
@@ -145,6 +216,8 @@ public final class BuiltIns {
      * these.
      */
     public static final String SUBSET_LIBRARY = "Standard";
+    /** The class a kernel the player wrote in the new Σ stands on, by its name in the Kernel namespace. */
+    public static final String KERNEL_BASE = "KernelBase";
 
     private static final String COLLECTIONS = "System.Collections";
     private static final String IO = "System.IO";
@@ -156,10 +229,23 @@ public final class BuiltIns {
     private static final String UI = "System.UI";
     private static final String SOUND = "System.Sound";
 
-    private static final Map<String, String> HOMES = Map.ofEntries(
-            Map.entry("IScript", SYSTEM), Map.entry("Script", SUBSET_LIBRARY),
-            Map.entry("Action", SYSTEM), Map.entry("Func", SYSTEM),
-            Map.entry("List", COLLECTIONS), Map.entry("Map", COLLECTIONS));
+    /** What a system and a desktop both say of themselves, as text: their name, their version, who wrote them. */
+    public static final List<String> SYSTEM_TEXTS = List.of("Name", "Version", "Author");
+    /**
+     * What a desktop says of its look and its programs, as text: the word on its menu button, where its panel is
+     * ("top" or "bottom"), the style of its window frames, its colours, the folder of its icons, its wallpaper, and its
+     * programs, by name and in their order on the menu.
+     */
+    public static final List<String> DESKTOP_TEXTS = List.of("Menu", "PanelAt", "Frames", "DesktopColour",
+            "PanelColour", "TextColour", "AccentColour", "WindowColour", "TitleColour", "Icons", "Wallpaper",
+            "Programs");
+
+    /** The type every exception stands on. */
+    public static final String EXCEPTION = "Exception";
+    /** The exceptions, each with the one it stands on, a type standing before any that stands on it. */
+    public static final Map<String, String> EXCEPTIONS = exceptions();
+
+    private static final Map<String, String> HOMES = homes();
 
     /**
      * Every type of the subset's library, by the name it has in both languages.
@@ -170,7 +256,9 @@ public final class BuiltIns {
      */
     private static final Set<String> SUBSET_TYPES =
             Set.of("Console", "File", "Program", "Math", "Convert", "Time", "Computer", "Script", "Sound", "Speaker",
-                    "Random", "FILE", "Bus", "BusItem", "Redstone", "CraftInterface", "CraftRouter");
+                    "Random", "FILE", "Bus", "BusItem", "Redstone", "CraftInterface", "CraftRouter",
+                    // The calls of a player's system (computers/docs/design/player-systems.md), as Standard has them.
+                    "Boot", "Panic", "Screen", "Processes", "Disk", "Memory", "Services", "Drivers", "Desktop");
 
     /**
      * The type known by exactly {@code fullName}, its namespace in front ({@code System.IO.Console}),
@@ -239,14 +327,48 @@ public final class BuiltIns {
         return declared == null ? null : declared.namespace();
     }
 
-    /** Every namespace the language has, System first, for a list that offers them. */
+    /** Every namespace the language has, System first and the other mods' last, for a list that offers them. */
     public List<String> namespaces() {
-        return List.of(SYSTEM, COLLECTIONS, IO, UTILS, MACHINE, NETWORK, OPERATIONS, EXECUTION, UI, SOUND,
-                SUBSET_LIBRARY);
+        return List.of(SYSTEM, COLLECTIONS, IO, SystemApi.TEXT, UTILS, MACHINE, NETWORK, SystemApi.NAVIGATION,
+                SystemApi.TERACOIN, OPERATIONS, EXECUTION, UI, SOUND, SystemApi.OS, SUBSET_LIBRARY, SystemApi.KERNEL,
+                SystemApi.EXTERNAL_CREATE, SystemApi.EXTERNAL_CC, SystemApi.EXTERNAL_AE2, SystemApi.EXTERNAL_RS);
     }
 
     private static String key(final String name, final int arity) {
         return name + "/" + arity;
+    }
+
+    /* The exceptions, in an order that puts a type before every one standing on it. */
+    private static Map<String, String> exceptions() {
+        final Map<String, String> made = new LinkedHashMap<>();
+        made.put(EXCEPTION, null);
+        made.put("NullReferenceException", EXCEPTION);
+        made.put("InvalidOperationException", EXCEPTION);
+        made.put("ObjectDisposedException", "InvalidOperationException");
+        made.put("DivideByZeroException", EXCEPTION);
+        made.put("IndexOutOfRangeException", EXCEPTION);
+        made.put("ArgumentException", EXCEPTION);
+        made.put("ArgumentOutOfRangeException", "ArgumentException");
+        made.put("FormatException", EXCEPTION);
+        made.put("IOException", EXCEPTION);
+        made.put("FileNotFoundException", "IOException");
+        made.put("NetworkException", EXCEPTION);
+        made.put("AccessViolationException", EXCEPTION);
+        return Collections.unmodifiableMap(made);
+    }
+
+    /* Where each type of the language lives that is not one of the system's declared types. */
+    private static Map<String, String> homes() {
+        final Map<String, String> made = new HashMap<>(Map.ofEntries(
+                Map.entry("IScript", SYSTEM), Map.entry("Script", SUBSET_LIBRARY),
+                Map.entry("ISystem", SystemApi.OS), Map.entry("IDesktop", SystemApi.OS),
+                Map.entry(KERNEL_BASE, SystemApi.KERNEL),
+                Map.entry("Action", SYSTEM), Map.entry("Func", SYSTEM),
+                Map.entry("List", COLLECTIONS), Map.entry("Map", COLLECTIONS), Map.entry("Queue", COLLECTIONS),
+                Map.entry("Stack", COLLECTIONS), Map.entry("Set", COLLECTIONS)));
+        // The exceptions live under System itself, as C#'s do.
+        EXCEPTIONS.keySet().forEach(name -> made.put(name, SYSTEM));
+        return Collections.unmodifiableMap(made);
     }
 
     private NamedType declare(final String name, final NamedType.Kind kind, final String... parameters) {
@@ -324,6 +446,43 @@ public final class BuiltIns {
         this.method(this.listType, "Get", item, PUBLIC, integer);
         this.method(this.listType, "Set", nothing, PUBLIC, integer, item);
         this.method(this.listType, "Sort", nothing, PUBLIC);
+        /*
+         * The third version's, each taking a function the compiler writes the walk around (ListLambdas): the first
+         * element a test says yes to, or the type's empty value; and a sort by a comparison of two elements, below zero
+         * when the first comes first.
+         */
+        this.method(this.listType, "Find", item, PUBLIC,
+                new ITypeSymbol.GenericType(this.funcType, List.of(item, flag)));
+        this.method(this.listType, "Sort", nothing, PUBLIC,
+                new ITypeSymbol.GenericType(this.funcOfTwoType, List.of(item, item, integer)));
+    }
+
+    /** A queue takes from the front what it was given first; a stack takes from the top what it was given last. */
+    private void fillQueueAndStack() {
+        final ITypeSymbol item = new ITypeSymbol.TypeParameter("T", 0);
+        final ITypeSymbol nothing = ITypeSymbol.Primitive.VOID;
+        for (final NamedType type : List.of(this.queueType, this.stackType)) {
+            this.property(type, "Count", ITypeSymbol.Primitive.INT, PUBLIC);
+            this.method(type, "Peek", item, PUBLIC);
+            this.method(type, "Clear", nothing, PUBLIC);
+            this.method(type, "Contains", ITypeSymbol.Primitive.BOOL, PUBLIC, item);
+        }
+        this.method(this.queueType, "Enqueue", nothing, PUBLIC, item);
+        this.method(this.queueType, "Dequeue", item, PUBLIC);
+        this.method(this.stackType, "Push", nothing, PUBLIC, item);
+        this.method(this.stackType, "Pop", item, PUBLIC);
+    }
+
+    /** A set holds each value once: adding one it holds changes nothing, and says so. */
+    private void fillSet() {
+        final ITypeSymbol item = new ITypeSymbol.TypeParameter("T", 0);
+        final ITypeSymbol flag = ITypeSymbol.Primitive.BOOL;
+        this.property(this.setType, "Count", ITypeSymbol.Primitive.INT, PUBLIC);
+        this.method(this.setType, "Add", flag, PUBLIC, item);
+        this.method(this.setType, "Remove", flag, PUBLIC, item);
+        this.method(this.setType, "Contains", flag, PUBLIC, item);
+        this.method(this.setType, "Clear", ITypeSymbol.Primitive.VOID, PUBLIC);
+        this.method(this.setType, "Items", new ITypeSymbol.GenericType(this.listType, List.of(item)), PUBLIC);
     }
 
     private void fillMap() {
@@ -356,6 +515,10 @@ public final class BuiltIns {
         this.funcType.setInvoke(new IMemberSymbol.MethodSymbol(this.funcType, "Invoke",
                 new ITypeSymbol.TypeParameter("R", 1),
                 List.of(IMemberSymbol.ParameterSymbol.of("value", new ITypeSymbol.TypeParameter("T", 0))), PUBLIC));
+        this.funcOfTwoType.setInvoke(new IMemberSymbol.MethodSymbol(this.funcOfTwoType, "Invoke",
+                new ITypeSymbol.TypeParameter("R", 2),
+                List.of(IMemberSymbol.ParameterSymbol.of("first", new ITypeSymbol.TypeParameter("T1", 0)),
+                        IMemberSymbol.ParameterSymbol.of("second", new ITypeSymbol.TypeParameter("T2", 1))), PUBLIC));
     }
 
     /**
@@ -377,6 +540,40 @@ public final class BuiltIns {
         this.method(this.scriptBase, "OnInit", ITypeSymbol.Primitive.VOID, PUBLIC_VIRTUAL);
         this.method(this.scriptBase, "OnTick", ITypeSymbol.Primitive.VOID, PUBLIC_VIRTUAL);
         this.method(this.scriptBase, "OnDestroy", ITypeSymbol.Primitive.VOID, PUBLIC_VIRTUAL);
+    }
+
+    /* The calls the machine makes on a kernel the player wrote in the new Σ, each nothing until it writes its own. */
+    private void fillKernelBase() {
+        final ITypeSymbol whole = ITypeSymbol.Primitive.INT;
+        this.method(this.kernelBase, "OnBoot", ITypeSymbol.Primitive.VOID, PUBLIC_VIRTUAL);
+        this.method(this.kernelBase, "OnSlice", whole, PUBLIC_VIRTUAL, whole);
+        this.method(this.kernelBase, "OnKey", ITypeSymbol.Primitive.VOID, PUBLIC_VIRTUAL);
+        this.method(this.kernelBase, "OnSyscall", whole, PUBLIC_VIRTUAL, whole, whole, whole, whole);
+    }
+
+    /*
+     * What a player's system and desktop declare and answer to. Filled after the library, whose eras, instruction
+     * sets, kernels and input events they speak of. The values are properties written with an arrow, which the build
+     * reads; the system's methods are what the machine calls on it.
+     */
+    private void fillSystem() {
+        final ITypeSymbol text = this.stringType;
+        for (final String name : SYSTEM_TEXTS) {
+            this.property(this.systemType, name, text, PUBLIC);
+            this.property(this.desktopType, name, text, PUBLIC);
+        }
+        this.property(this.systemType, "Era", this.types.get(key("Era", 0)), PUBLIC);
+        this.property(this.systemType, "Isa", this.types.get(key("Isa", 0)), PUBLIC);
+        this.property(this.systemType, "MemoryMb", ITypeSymbol.Primitive.INT, PUBLIC);
+        this.property(this.systemType, "Kernel", this.types.get(key("Kernel", 0)), PUBLIC);
+        this.method(this.systemType, "OnBoot", ITypeSymbol.Primitive.VOID, PUBLIC);
+        this.method(this.systemType, "OnTick", ITypeSymbol.Primitive.VOID, PUBLIC);
+        this.method(this.systemType, "OnInput", ITypeSymbol.Primitive.VOID, PUBLIC,
+                this.types.get(key("InputEvent", 0)));
+        this.method(this.systemType, "OnShutdown", ITypeSymbol.Primitive.VOID, PUBLIC);
+        for (final String name : DESKTOP_TEXTS) {
+            this.property(this.desktopType, name, text, PUBLIC);
+        }
     }
 
     /**
@@ -436,6 +633,9 @@ public final class BuiltIns {
      */
     private ITypeSymbol resolve(final String written) {
         final String text = written.strip();
+        if (text.endsWith("*")) {
+            return new ITypeSymbol.PointerType(this.resolve(text.substring(0, text.length() - 1)));
+        }
         final int open = text.indexOf('<');
         if (open > 0 && text.endsWith(">")) {
             final List<ITypeSymbol> arguments = new ArrayList<>();

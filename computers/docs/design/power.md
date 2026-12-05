@@ -29,9 +29,7 @@ On a Mainframe, the network's index lives in memory: it is cleared when the Main
 Operations: they are saved on the Mainframe and resume when it loads again, unless they outlive the time an orphaned
 Operation is kept ([Operations](operations.md)).
 
-## To build
-
-### Energy
+## Energy
 
 Computers draw **J's Energy**, J's Core's energy, which is measured in real units: a computer draws, in watts, what its
 parts draw, through its power supply.
@@ -52,9 +50,7 @@ watts drawn from the grid = watts of the parts / efficiency of the power supply
   they give out); the efficiency only weighs on what is drawn from the grid.
 - Without energy a computer doesn't start; losing the energy while it runs is a power loss (below).
 
-Today computers draw no energy, and the efficiency is only shown in the tooltip.
-
-### Power supply failure
+## Power supply failure
 
 A power supply wears out and in the end fails. Failure is a consequence of the player's choices (a power supply too
 small, a hot rack), not bad luck: whoever sizes power supplies well almost never sees it.
@@ -90,7 +86,67 @@ small, a hot rack), not bad luck: whoever sizes power supplies well almost never
 - **Cost:** wear is worked out from the time on and the load when the machine changes state, or once a game minute;
   nothing per tick.
 
-Today power supplies don't wear or fail, and the 3000P is an ordinary power supply named "(Redundant)".
+## Shutting down suddenly
+
+A computer also shuts down **suddenly**: on a **power loss** (the energy source goes away, a generator runs out of fuel,
+an energy cable breaks) or a **power supply failure**. The Operations running stop and their locks are released as on a
+clean shutdown, but the items they were carrying (in the memory buffer, on their way to a disk or to an inventory) **are
+lost**, and the log says how many and of what. Windows close and Σ# programs stop.
+
+At the next boot, the system checks the partitions that were in use, each in its own way: ScanDisk on Frames 95,
+chkdsk from Frames XP on, fsck on Linux, FreeBSD, OpenBSD and UNIX. MC-DOS checks nothing, as the real one
+didn't: its CHKDSK is run by hand. How long depends on the file system: a long check
+without a journal (FAT, exFAT, ext2, UFS), seconds with one (NTFS, ext3, ext4, XFS), none on copy-on-write (btrfs, ZFS)
+([Storage devices](storage-devices.md)). It erases nothing. A clean shutdown skips the check.
+
+## Items lost when the network fails
+
+A player who lets the network fail pays for it. When the network goes down in the middle of work, the items in transit
+are lost, in each situation the settings turn on:
+
+- a power loss or a power supply failure (above);
+- the network splitting in the middle of an Operation (a cable pulled between the Mainframe and a server, a router that
+  disappears);
+- a network conflict (two active Mainframes, [The network](network.md));
+- storage corruption ([Storage](storage.md)).
+
+There is one key per situation (`jscomputers-server.toml`, `[item_loss]`: `power_loss`, `network_split`,
+`network_conflict`, `corruption`), all on by default. With a key off, that situation gives the items back like a clean
+shutdown. What protects against the loss is what real life uses: the UPS, the redundant power supply and failover
+between Mainframes ([Computers](computers.md)).
+
+## The UPS
+
+A UPS block per era, the MF PowerGuard, and the Rack UPS (1U) for a whole rack. The PowerGuard is a whole block, as
+real tower UPSes are: the energy cable plugs into the inlet in the middle of its back or of either side, its outlets
+are on top, and its front shows the battery, with its screen, its button and its lamps.
+
+- It stands against the computer it protects: the energy cable goes into the UPS, the computer draws from it through
+  the face they share, and it charges its battery while energy flows. Whether FE reaches a computer directly stays J's
+  Core's setting (above); no machine has a switch of its own.
+- On a power loss, the machine keeps running from the battery, and the system shows it in its own way (the battery icon
+  and "On battery" on Frames, a notification on Linux, a line on MC-DOS).
+- At 10% battery, the system shuts itself down cleanly, as real UPS software does: no item is lost, and the next boot
+  doesn't check the disk.
+- The battery holds joules, J's Energy's unit; how long it lasts is the battery divided by the draw. Estimates:
+
+  | UPS | Battery | Most it carries | Lasts |
+  | --- | ---: | ---: | --- |
+  | MF PowerGuard 300 (Vintage, Legacy) | 90 kJ | 300 W | 5 game minutes at 300 W |
+  | MF PowerGuard 500 (Transition) | 240 kJ | 500 W | 8 minutes at 500 W |
+  | MF PowerGuard 800 (Standard) | 480 kJ | 800 W | 10 minutes at 800 W |
+  | MF PowerGuard 1500 (Advanced) | 1.35 MJ | 1,500 W | 15 minutes at 1,500 W |
+  | Rack UPS | 2.7 MJ | 3 kW | 15 minutes at 3 kW |
+
+- Every UPS Battery Expansion in the rack adds another 2.7 MJ, as real battery packs do; only the rack's room limits
+  them ([Servers and racks](servers-and-racks.md)).
+- An empty battery charges in 10 game minutes, and what it takes is drawn on top of the load.
+- Above what it carries, the UPS goes into **bypass**, as a real one does: the computer runs straight from the line,
+  unprotected. The beep comes with the sound pass.
+- Its red "replace battery" lamp lights when the battery is near its end.
+- A supply of the wrong voltage class reaching the UPS is its to take, as below.
+
+## To build
 
 ### Overvoltage
 
@@ -113,58 +169,7 @@ Two things protect a computer, as in real life:
 
 The overvoltage setting of J's Core turns all of this off: a computer on a higher class then just doesn't start.
 
-### Shutting down suddenly
+Today only the UPS takes a supply of the wrong class; a computer has no fuse slot, and nothing of it burns.
 
-A computer also shuts down **suddenly**: on a **power loss** (the energy source goes away, a generator runs out of fuel,
-an energy cable breaks) or a **power supply failure**. The Operations running stop and their locks are released as on a
-clean shutdown, but the items they were carrying (in the memory buffer, on their way to a disk or to an inventory) **are
-lost**, and the log says how many and of what. Windows close and Σ# programs stop.
+- **The bypass beep and a power supply's coil whine**, with the sound pass.
 
-At the next boot, the system checks its disk in its own way: ScanDisk on Frames 95, chkdsk from Frames XP on, fsck on
-Linux, FreeBSD and UNIX. It takes a few seconds and erases nothing. A clean shutdown skips the check.
-
-Today shutting down only exists in its clean form, and there are no disk checks.
-
-### Items lost when the network fails
-
-A player who lets the network fail pays for it. When the network goes down in the middle of work, the items in transit
-are lost, in each situation the settings turn on:
-
-- a power loss or a power supply failure (above);
-- the network splitting in the middle of an Operation (a cable pulled between the Mainframe and a server, a router that
-  disappears);
-- a network conflict (two active Mainframes, [The network](network.md));
-- storage corruption ([Storage](storage.md)).
-
-There is one key per situation (`jscomputers-server.toml`, `[item_loss]`: `power_loss`, `network_split`,
-`network_conflict`, `corruption`), all on by default. With a key off, that situation gives the items back like a clean
-shutdown. What protects against the loss is what real life uses: the UPS, the redundant power supply and failover
-between Mainframes ([Computers](computers.md)).
-
-### The UPS
-
-A UPS block per era, like the other peripherals, and the Rack UPS (1U) for a whole rack.
-
-- It sits between the energy and the computer: energy goes into the UPS, the computer draws from it, and it charges its
-  battery while energy flows.
-- On a power loss, the machine keeps running from the battery, and the system shows it in its own way (the battery icon
-  and "On battery" on Frames, a notification on Linux, a line on MC-DOS).
-- At 10% battery, the system shuts itself down cleanly, as real UPS software does: no item is lost, and the next boot
-  doesn't check the disk.
-- The battery holds joules, J's Energy's unit; how long it lasts is the battery divided by the draw. Estimates:
-
-  | UPS | Battery | Most it carries | Lasts |
-  | --- | ---: | ---: | --- |
-  | Vintage, Legacy | 90 kJ | 300 W | 5 game minutes at 300 W |
-  | Transition | 240 kJ | 500 W | 8 minutes at 500 W |
-  | Standard | 480 kJ | 800 W | 10 minutes at 800 W |
-  | Advanced | 1.35 MJ | 1,500 W | 15 minutes at 1,500 W |
-  | Rack UPS | 2.7 MJ | 3 kW | 15 minutes at 3 kW |
-
-- Every UPS Battery Expansion in the rack adds another 2.7 MJ, as real battery packs do; only the rack's room limits
-  them ([Servers and racks](servers-and-racks.md)).
-- An empty battery charges in 10 game minutes, and what it takes is drawn on top of the load.
-- Above what it carries, the UPS goes into **bypass**, as a real one does: the computer runs straight from the line,
-  unprotected, and the UPS beeps.
-
-Today there are no UPS blocks, and the Rack UPS takes 1U with no effect.

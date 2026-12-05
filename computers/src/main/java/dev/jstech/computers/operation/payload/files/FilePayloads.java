@@ -11,7 +11,10 @@ import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.CodeFileReplies;
 import dev.jstech.computers.client.os.FilesApps;
 import dev.jstech.computers.gui.help.HelpViews;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.machine.DiskTools;
+import dev.jstech.computers.machine.DriveTable;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
 import dev.jstech.computers.operation.payload.files.FileAccess.DatIndex;
@@ -23,11 +26,18 @@ import dev.jstech.computers.operation.payload.RequestFileContentPayload;
 import dev.jstech.computers.operation.payload.RequestFolderContentPayload;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.VolumeLabel;
+import dev.jstech.computers.os.defrag.DefragRunner;
+import dev.jstech.computers.os.defrag.DefragState;
+import dev.jstech.computers.os.disk.DiskCommand;
+import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.InstallerLayout;
 import dev.jstech.computers.os.fs.ProgramFilesProjection;
+import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.IMediaDrive;
 import dev.jstech.computers.os.media.InstallerProjection;
 import dev.jstech.computers.os.media.MachineMedia;
@@ -40,14 +50,22 @@ import dev.jstech.computers.program.cli.menushell.MenuShellListing;
 import dev.jstech.computers.program.cli.menushell.MenuShellView;
 import dev.jstech.computers.program.cli.msd.MsdState;
 import dev.jstech.computers.program.cli.msd.MsdView;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.core.persistence.NetworkNames;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.ShortId;
+import dev.jstech.core.uuid.NetworkUuid;
+import io.netty.buffer.ByteBufUtil;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -55,8 +73,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import org.jetbrains.annotations.Nullable;
 
 import static dev.jstech.computers.operation.payload.files.FileAccess.NET_ROOT;
 import static dev.jstech.computers.operation.payload.files.FileAccess.datIndexOf;
@@ -71,6 +91,8 @@ import static dev.jstech.computers.operation.payload.files.FileAccess.volumeOf;
  * The payloads that list a computer's drives and folders and read the contents of a file.
  */
 public final class FilePayloads {
+
+    private static final long BYTES_A_MEGABYTE = 1_048_576L;
 
     private FilePayloads() {
     }
@@ -96,29 +118,15 @@ public final class FilePayloads {
                                                final ServerLevel level) {
         final List<DiskFilesPayload.WireFile> wire = new ArrayList<>();
         final List<DiskFilesPayload.WireVolume> volumes = new ArrayList<>();
+        long diskMb = 0L;
+        long freeMb = 0L;
         if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
-            // The mountable volumes (drive tree): the system disk, then each linked drive with a medium.
-            if (!computer.systemDisk().isEmpty()
-                    && filesystemKindOf(computer)
-                            != FilesystemKind.NONE) {
-                volumes.add(new DiskFilesPayload.WireVolume("",
-                        VolumeLabel.of(computer.systemDisk(), DiskFilesPayload.LOCAL_DISK.text())));
+            final DiskSpec system = HardwareRegistry.disk(computer.systemDisk());
+            if (system != null) {
+                diskMb = system.capacityMb();
+                freeMb = computer.systemDiskFreeMb();
             }
-            for (final IMediaDrive drive : MachineMedia.of(computer, level).drives()) {
-                final ItemStack medium = drive.medium();
-                if (medium.isEmpty()) {
-                    continue;
-                }
-                /*
-                 * An installer's drive is named for what it installs ("Frames 11 Setup"), so the tree says what is
-                 * in the drive before it is opened. A docked disk is named as the disk is.
-                 */
-                final Text fallback = drive.volume().docked() ? GameText.of(medium.getHoverName())
-                        : InstallerProjection.facts(medium)
-                                .map(f -> DiskFilesPayload.SETUP.with(f.name()))
-                                .orElse(DiskFilesPayload.REMOVABLE_DRIVE.text());
-                volumes.add(new DiskFilesPayload.WireVolume(drive.volume().key(), VolumeLabel.of(medium, fallback)));
-            }
+            volumes.addAll(driveVolumes(computer, level));
             // The other machines' shared folders, reached through this machine's own shell.
             if (netShell(level, computer) != null) {
                 volumes.add(new DiskFilesPayload.WireVolume(NET_ROOT, DiskFilesPayload.NETWORK.text()));
@@ -154,8 +162,11 @@ public final class FilePayloads {
                     for (final InstallerLayout.Entry e
                             : ProgramFilesProjection.list(computer, reqDir)) {
                         if (seen.add(e.path())) {
+                            // A generated folder stays; a generated file is the player's to delete, warned first.
                             wire.add(new DiskFilesPayload.WireFile(e.path(),
-                                    e.directory() ? "" : e.type().extension(), 0L, true, e.directory()));
+                                    e.directory() ? "" : e.type().extension(),
+                                    e.directory() ? 0L : ProgramFilesProjection.weightOf(computer, e.path()),
+                                    e.directory(), e.directory(), "", 0L, !e.directory()));
                         }
                     }
                 }
@@ -169,7 +180,108 @@ public final class FilePayloads {
         // The packet's list codec refuses more than MAX_FILES rows, so a crowded folder is clipped.
         final List<DiskFilesPayload.WireFile> sent = wire.size() > DiskFilesPayload.MAX_FILES
                 ? wire.subList(0, DiskFilesPayload.MAX_FILES) : wire;
-        PacketDistributor.sendToPlayer(player, new DiskFilesPayload(payload.dir(), sent, volumes));
+        PacketDistributor.sendToPlayer(player, new DiskFilesPayload(payload.dir(), sent, volumes, diskMb, freeMb,
+                networkName(level, level.getBlockEntity(payload.hostPos()))));
+    }
+
+    /* The machine's network by the name it was given, or its short id while it has none; empty off any network. */
+    private static String networkName(final ServerLevel level, @Nullable final BlockEntity block) {
+        final NetworkUuid network = block instanceof IOsHost computer ? computer.networkUuid() : null;
+        return network == null ? "" : NetworkNames.of(level.getServer(), network)
+                .orElse(ShortId.of(network.asString()));
+    }
+
+    /**
+     * The volumes a computer mounts, as its drive tree lists them: the system disk, when it has a filesystem, then
+     * each linked drive with a medium in it, keyed {@code ""} and {@code media:<readerPos>}. The order gives the drive
+     * letters, so every window that names a drive counts them from this list.
+     */
+    public static List<DiskFilesPayload.WireVolume> driveVolumes(final IOsHost computer, final ServerLevel level) {
+        final List<DiskFilesPayload.WireVolume> volumes = new ArrayList<>();
+        final Set<Character> taken = new HashSet<>();
+        if (!computer.systemDisk().isEmpty() && filesystemKindOf(computer) != FilesystemKind.NONE) {
+            // Quince's systems call the disk they start from Quince HD until the player names it.
+            final OsDef os = computer.installedOs();
+            final TextKey unnamed = os != null && os.platform() == Platform.QUINCE ? DiskFilesPayload.QUINCE_DISK
+                    : DiskFilesPayload.LOCAL_DISK;
+            // Frames 95 calls a disk nobody named by its letter alone, (C:), as the real one did.
+            final boolean bare = os != null && os.platform() == Platform.FRAMES && os.familyRank() == 1;
+            final long[] figures = figuresOf(computer.systemDisk());
+            volumes.add(new DiskFilesPayload.WireVolume("", VolumeLabel.of(computer.systemDisk(),
+                    bare ? Text.EMPTY : unnamed.text()), "C", figures[0], figures[1],
+                    DiskFilesPayload.WireVolume.SYSTEM));
+            taken.add('C');
+        }
+        /*
+         * The machine's other volumes, at the letters it keeps for them: the other partitions of its disks and the
+         * other disks themselves, each reached by a key as a removable one is.
+         */
+        final Map<String, Character> letters = DriveTable.volumeLetters(computer);
+        final long here = ((BlockEntity) computer).getBlockPos().asLong();
+        for (int slot = 0; slot < computer.diskSlots(); slot++) {
+            final ItemStack disk = computer.diskInSlot(slot);
+            if (disk.isEmpty() || !DriveVolumes.isDisk(disk)) {
+                continue;
+            }
+            for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+                final int number = volume.partition() == null ? 0 : volume.partition().number();
+                final Character letter = letters.get(DriveTable.placeOf(slot, number));
+                if (letter == null) {
+                    continue;
+                }
+                final long[] figures = figuresOf(volume.stack());
+                volumes.add(new DiskFilesPayload.WireVolume(MediaVolume.internal(here, slot, number).key(),
+                        VolumeLabel.of(volume.stack(), DiskFilesPayload.NEW_VOLUME.text()), String.valueOf(letter),
+                        figures[0], figures[1], DiskFilesPayload.WireVolume.DISK));
+                taken.add(letter);
+            }
+        }
+        char next = 'D';
+        for (final IMediaDrive drive : MachineMedia.of(computer, level).drives()) {
+            while (next <= 'Z' && taken.contains(next)) {
+                next++;
+            }
+            final String letter = next <= 'Z' ? String.valueOf(next) : "";
+            taken.add(next);
+            final ItemStack medium = drive.medium();
+            if (medium.isEmpty()) {
+                // A drive with nothing in it is still listed, by what it is and with no size (WireVolume.noMedium).
+                volumes.add(new DiskFilesPayload.WireVolume(drive.volume().key(), drive.type().driveName(), letter,
+                        0L, 0L, drive.type().serializedName()));
+                continue;
+            }
+            /*
+             * An installer's drive is named for what it installs ("Frames 11 Setup"), so the tree says what is in the
+             * drive before it is opened. A docked disk is named as the disk is.
+             */
+            final Text fallback = drive.volume().docked() ? GameText.of(medium.getHoverName())
+                    : InstallerProjection.facts(medium)
+                            .map(f -> DiskFilesPayload.SETUP.with(f.name()))
+                            .orElse(DiskFilesPayload.REMOVABLE_DRIVE.text());
+            final long[] figures = figuresOf(medium);
+            volumes.add(new DiskFilesPayload.WireVolume(drive.volume().key(), VolumeLabel.of(medium, fallback),
+                    letter, figures[0], figures[1], drive.type().serializedName()));
+        }
+        return volumes;
+    }
+
+    /* How large a volume is and how much of it is free, in megabytes: what its bar under This PC is drawn from. */
+    private static long[] figuresOf(final ItemStack stack) {
+        final long capacityWeight;
+        final long totalMb;
+        if (HardwareRegistry.disk(stack) != null) {
+            final long items = DiskPartitions.capacityItems(stack);
+            capacityWeight = DriveVolumes.usableCapacity(stack, items) * StorageKey.MB_EQ_PER_ITEM;
+            totalMb = items * EraStorage.mbPerItem(DiskFilesystem.eraOf(stack));
+        } else if (stack.getItem() instanceof FormattedMediaItem medium) {
+            capacityWeight = medium.capacityWeight();
+            totalMb = medium.format().capacityBytes() / BYTES_A_MEGABYTE;
+        } else {
+            return new long[] {0L, 0L};
+        }
+        final long free = capacityWeight <= 0L ? 0L
+                : Math.min(totalMb, totalMb * DriveTable.freeWeightOf(stack) / capacityWeight);
+        return new long[] {totalMb, Math.max(0L, free)};
     }
 
     /** Lists what a network path holds into {@code wire}: hosts, a host's shares, or a shared folder. */
@@ -236,7 +348,7 @@ public final class FilePayloads {
         for (final DiskFilesystem.FileEntry e : entries) {
             String itemId = "";
             long count = 0L;
-            if (e.type() == FileType.DAT && volume.getItem() instanceof DiskItem) {
+            if (e.type() == FileType.DAT && DriveVolumes.isDisk(volume)) {
                 if (datIndex == null) {
                     datIndex = datIndexOf(volume);
                 }
@@ -269,6 +381,7 @@ public final class FilePayloads {
     private static void handleRequestFolderContent(final RequestFolderContentPayload payload, final ServerPlayer player,
                                                    final ServerLevel level) {
         final List<FolderContentPayload.WireFile> files = new ArrayList<>();
+        long bytes = 0L;
         if (level.getBlockEntity(payload.hostPos()) instanceof IOsHost computer) {
             final ItemStack disk = computer.systemDisk();
             final FilesystemKind kind = filesystemKindOf(computer);
@@ -288,8 +401,14 @@ public final class FilePayloads {
                      * A file too long for one reply is left out rather than cut: half a program
                      * would compile to complaints that are the payload's fault, not the player's.
                      */
+                    // The reply stops before it would pass what one packet may carry, however wide its letters.
+                    final int size = ByteBufUtil.utf8Bytes(text) + ByteBufUtil.utf8Bytes(entry.path());
+                    if (bytes + size > FolderContentPayload.MOST_BYTES) {
+                        break;
+                    }
                     if (text.length() <= FolderContentPayload.MAX_TEXT) {
                         files.add(new FolderContentPayload.WireFile(entry.path(), text));
+                        bytes += size;
                     }
                 }
             }
@@ -309,8 +428,14 @@ public final class FilePayloads {
             final Optional<String> interac = interacScreen(level, computer, player, payload.path());
             final Optional<String> msd = interac.isPresent() ? interac
                     : msdScreen(level, computer, player, payload.path());
-            final Optional<String> drawn = msd.isPresent() ? msd
+            final Optional<String> listed = msd.isPresent() ? msd
                     : menuShellListing(level, computer, player, payload.path());
+            // The Defrag's state, after whatever the request asks of it, for its screen, its windows and fsck.
+            final Optional<String> defrag = listed.isPresent() ? listed : DefragState.names(payload.path())
+                    ? Optional.of(DefragRunner.reply(computer, level, payload.path())) : Optional.empty();
+            // The disks, after whatever change a disk tool asks of them, for Disk Management and its kin.
+            final Optional<String> drawn = defrag.isPresent() ? defrag : DiskCommand.names(payload.path())
+                    ? Optional.of(DiskTools.reply(computer, level, payload.path())) : Optional.empty();
             // A help viewer draws from the player's manuals; what it was opened on is all it needs, and no disk has it.
             final Optional<String> help = drawn.isPresent() ? drawn
                     : HelpViews.names(payload.path()) ? Optional.of("") : Optional.empty();

@@ -7,7 +7,11 @@
  */
 package dev.jstech.core.menu;
 
+import dev.jstech.core.moving.MovingStructures;
+import dev.jstech.core.multipart.IFacePart;
+import dev.jstech.core.multipart.ISpaceHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -39,11 +43,24 @@ public final class MenuValidity {
 
     /**
      * Valid while the player stands within {@code blocks} of the centre of {@code pos} in the same level, for a menu
-     * that reaches further than the hand does, such as one shown on a monitor read from across a room.
+     * that reaches further than the hand does, such as one shown on a monitor read from across a room. A block aboard
+     * a moving structure is measured from where the structure has it in the world now.
      */
     public static Predicate<Player> near(final Level level, final BlockPos pos, final double blocks) {
         final Vec3 centre = Vec3.atCenterOf(pos);
-        return player -> player.level() == level && player.distanceToSqr(centre) <= blocks * blocks;
+        return player -> player.level() == level
+                && player.distanceToSqr(MovingStructures.inWorld(level, centre)) <= blocks * blocks;
+    }
+
+    /**
+     * Valid while {@code part} is still mounted on {@code face} of the block space at {@code pos}, a cable or a space
+     * of parts alone, and the player can reach it, for a menu opened on a part: a part taken off, or swapped, under an
+     * open menu closes it.
+     */
+    public static Predicate<Player> part(final Level level, final BlockPos pos, final Direction face,
+                                         final IFacePart part) {
+        return player -> player.level() == level && level.getBlockEntity(pos) instanceof ISpaceHolder holder
+                && holder.parts().get(face) == part && player.canInteractWithBlock(pos, REACH_MARGIN);
     }
 
     /** Valid while {@code blockEntity} still stands where it was and the player can reach it. */

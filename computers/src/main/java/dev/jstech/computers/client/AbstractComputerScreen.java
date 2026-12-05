@@ -7,26 +7,32 @@
  */
 package dev.jstech.computers.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.jstech.computers.client.monitor.ITouchGlass;
 import dev.jstech.computers.client.monitor.MonitorTubes;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
 import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.core.client.live.TubeFilter;
 import dev.jstech.core.client.gui.theme.EraTheme;
-import dev.jstech.core.client.gui.theme.EraThemes;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.EraThemes;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.client.recipeview.IKeepsViewersClear;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.client.gui.screen.CoreContainerScreen;
+import dev.jstech.core.client.gui.screen.IPanelScreen;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,7 +44,7 @@ import org.jetbrains.annotations.Nullable;
  * J's Core's container screen.
  */
 public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> extends CoreContainerScreen<T>
-        implements IKeepsViewersClear {
+        implements IKeepsViewersClear, ITouchGlass, IPanelScreen {
 
     /** The skin this screen paints with for the current render pass; STANDARD until {@link #init} resolves it. */
     protected EraTheme theme = EraThemes.STANDARD;
@@ -125,6 +131,46 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
         containerTick();
     }
 
+    /**
+     * Draws this screen held on a touch monitor's glass, with the finger as the mouse: what it draws when it is open,
+     * its slots included, without the game's dimming behind it or anything the rest of the game draws over a screen.
+     */
+    @Override
+    public final void paintTouched(final GuiGraphics g, final int fingerX, final int fingerY, final float partialTick) {
+        beforeFrame();
+        JsTechTheme.bind(theme);
+        try {
+            renderBg(g, partialTick, fingerX, fingerY);
+            for (final Renderable widget : renderables) {
+                widget.render(g, fingerX, fingerY, partialTick);
+            }
+            RenderSystem.disableDepthTest();
+            g.pose().pushPose();
+            g.pose().translate(leftPos, topPos, 0);
+            hoveredSlot = null;
+            for (final Slot slot : menu.slots) {
+                if (slot.isActive()) {
+                    renderSlot(g, slot);
+                    if (isHovering(slot.x, slot.y, 16, 16, fingerX, fingerY)) {
+                        hoveredSlot = slot;
+                    }
+                }
+            }
+            renderLabels(g, fingerX, fingerY);
+            g.pose().popPose();
+            RenderSystem.enableDepthTest();
+        } finally {
+            JsTechTheme.unbind();
+        }
+        renderOver(g, fingerX, fingerY, partialTick);
+    }
+
+    /** A machine's screen is typed at: its prompt, its setup, its menus all take the keyboard. */
+    @Override
+    public boolean takesTyping() {
+        return true;
+    }
+
     /** Never sees itself out while it draws a face: nobody is at it to leave. */
     @Override
     public void onClose() {
@@ -184,6 +230,34 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
         return TextWall.clip(font, line, room);
     }
 
+    /** That line broken at its spaces into rows no wider than the room they have, at wall size. */
+    protected List<String> wallWrap(final String line, final int room) {
+        final List<String> rows = new ArrayList<>();
+        String row = "";
+        for (final String word : line.split(" ")) {
+            final String longer = row.isEmpty() ? word : row + " " + word;
+            if (!row.isEmpty() && wallWidth(longer) > room) {
+                rows.add(row);
+                row = word;
+            } else {
+                row = longer;
+            }
+        }
+        if (!row.isEmpty()) {
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    /**
+     * The block this screen is shown on, so the frame round it is that block's: a monitor's, or the face of one of
+     * Quince's all-in-ones, which is its own screen. Null for a screen shown on no block.
+     */
+    @Nullable
+    protected BlockPos screenPos() {
+        return this.menu instanceof IMonitorMenu monitor ? monitor.monitorPos() : null;
+    }
+
     /**
      * The hardware era whose skin this screen should wear, or {@code null} to use the STANDARD default. The base
      * returns {@code null}; a screen running on a host computer overrides this to report its host's era so the GUI
@@ -191,7 +265,7 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
      * the GUI in the new era live.
      */
     @Nullable
-    protected HardwareEra screenEra() {
+    protected Era screenEra() {
         return null;
     }
 
@@ -201,10 +275,7 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
      * bezel rather than over it.
      */
     public MonitorFrameStyle.Geometry frameBounds() {
-        final HardwareEra era = screenEra();
-        return MonitorFrameStyle
-                .forEra(era == null ? HardwareEra.STANDARD : era)
-                .geometry(leftPos, topPos, imageWidth, imageHeight);
+        return MonitorFrame.boundsOf(leftPos, topPos, imageWidth, imageHeight, screenEra(), screenPos());
     }
 
     /** The monitor body: the recipe viewers' lists sit beside it rather than over its bezel. */
@@ -212,6 +283,29 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
     public List<Rect2i> areasKeptClear() {
         final MonitorFrameStyle.Geometry body = frameBounds();
         return List.of(new Rect2i(body.x(), body.y(), body.w(), body.h()));
+    }
+
+    /*
+     * What has to fit the window: on a monitor, the glass and the monitor round it, kept centred as the glass is, so a
+     * small window lowers the interface's scale far enough for the frame's top and its chin too; the glass alone left
+     * them out of the window. A screen on no monitor draws its image alone.
+     */
+    @Override
+    public int panelWidth() {
+        if (!(menu instanceof IMonitorMenu)) {
+            return imageWidth;
+        }
+        final MonitorFrameStyle.Geometry frame = frameBounds();
+        return imageWidth + 2 * Math.max(0, Math.max(leftPos - frame.x(), frame.right() - leftPos - imageWidth));
+    }
+
+    @Override
+    public int panelHeight() {
+        if (!(menu instanceof IMonitorMenu)) {
+            return imageHeight;
+        }
+        final MonitorFrameStyle.Geometry frame = frameBounds();
+        return imageHeight + 2 * Math.max(0, Math.max(topPos - frame.y(), frame.bottom() - topPos - imageHeight));
     }
 
     @Override
@@ -229,6 +323,7 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
 
     @Override
     public void render(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
+        beforeFrame();
         /*
          * Bind this screen's era skin for the render pass (background, widgets, labels) and always restore the
          * default afterwards, so any unthemed draw stays on the frozen STANDARD look. A subclass that overrides
@@ -250,5 +345,17 @@ public abstract class AbstractComputerScreen<T extends AbstractContainerMenu> ex
             TubeFilter.filterScreen(graphics, leftPos, topPos, imageWidth, imageHeight,
                     MonitorTubes.tubeAt(at.monitorPos()));
         }
+        renderOver(graphics, mouseX, mouseY, partialTick);
+    }
+
+    /** Readies what this screen shows for a frame, before any of it is drawn; nothing by default. */
+    protected void beforeFrame() {
+    }
+
+    /**
+     * Draws what goes over the finished screen (a question it has up, a tooltip of its own), whether it is open or held
+     * on a touch monitor's glass; nothing by default.
+     */
+    protected void renderOver(final GuiGraphics g, final int mouseX, final int mouseY, final float partialTick) {
     }
 }

@@ -71,10 +71,29 @@ class PackedTest {
     }
 
     @Test
+    void read_takesAPackageWhoseLinesEndWithACarriageReturnToo() {
+        final Packed before = built();
+        final String pasted = before.write().replace("\n", "\r\n");
+
+        final Packed after = Packed.read(pasted);
+        assertEquals(before.manifest(), after.manifest());
+        assertEquals(before.files().keySet(), after.files().keySet(), "the files keep their names");
+    }
+
+    @Test
     void read_refusesTextThatIsNotAPackage() {
         assertNull(Packed.read("just some notes"));
         assertNull(Packed.read(""));
         assertNull(Packed.read(null));
+    }
+
+    @Test
+    void read_refusesAFileThatSaysItHasNoLastNewlineAndHasNoLineAtAll() {
+        final String written = built().write();
+        final int header = written.indexOf("\n--- ") + 1;
+        // Written by hand, as no package is: a file with the mark and nothing under it, then the next file.
+        final String broken = written.substring(0, header) + "--- broken.txt \\\n" + written.substring(header);
+        assertNull(Packed.read(broken), "refused as no package, never a failure of the reader");
     }
 
     @Test

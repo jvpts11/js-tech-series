@@ -7,10 +7,12 @@
  */
 package dev.jstech.computers.hardware;
 
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 
 import java.util.Objects;
 import java.util.Set;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -24,8 +26,9 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param olderBus the older bus the board also has slots of, or null when it has only {@code pcieGeneration}'s
  */
+@ApiStatus.Experimental
 public record MotherboardSpec(FormFactor formFactor,
-                              HardwareEra era,
+                              Era era,
                               CpuSocketId socket,
                               int cpuSlots,
                               Set<RamGeneration> acceptedRam,
@@ -36,7 +39,7 @@ public record MotherboardSpec(FormFactor formFactor,
                               @Nullable PcieGeneration olderBus) {
 
     /** A board with slots of one bus. */
-    public MotherboardSpec(final FormFactor formFactor, final HardwareEra era, final CpuSocketId socket,
+    public MotherboardSpec(final FormFactor formFactor, final Era era, final CpuSocketId socket,
                            final int cpuSlots, final Set<RamGeneration> acceptedRam, final int ramSlots,
                            final PcieGeneration pcieGeneration, final int pcieSlots, final int diskSlots) {
         this(formFactor, era, socket, cpuSlots, acceptedRam, ramSlots, pcieGeneration, pcieSlots, diskSlots, null);
@@ -75,11 +78,19 @@ public record MotherboardSpec(FormFactor formFactor,
 
     /**
      * Whether the board drives a screen by itself: a server board carries a management controller with a plain screen
-     * output for its console. Any other board shows a picture only through a graphics card, or through a processor
-     * with graphics on its die.
+     * output for its console, and an all-in-one's board its graphics. Any other board shows a picture only through a
+     * graphics card, or through a processor with graphics on its die.
      */
     public boolean hasOwnVideo() {
-        return formFactor == FormFactor.EEB;
+        return formFactor.drivesAScreen();
+    }
+
+    /**
+     * Whether the board carries its Wi-Fi, speaking its era's, so its machine joins a Wi-Fi with no card: an
+     * all-in-one's board does, from the first era that had Wi-Fi on (computers/docs/design/wireless.md).
+     */
+    public boolean hasBuiltInWifi() {
+        return formFactor.carriesWifi() && era.isAtLeast(HardwareEra.LEGACY);
     }
 
     /** Whether {@code card} goes in one of the board's slots: of the board's own bus, or of the older one beside it. */

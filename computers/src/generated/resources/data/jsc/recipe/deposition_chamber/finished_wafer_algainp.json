@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:deposition_chamber",
+  "energy_per_tick": 150,
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jscore:refined_copper_nugget"
+    },
+    {
+      "count": 1,
+      "item": "jsc:doped_wafer_algainp"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:finished_wafer_algainp"
+    }
+  ]
+}

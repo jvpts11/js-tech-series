@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "jsc:block/logistics_uplink_down"
+    },
+    "facing=east": {
+      "model": "jsc:block/logistics_uplink_east"
+    },
+    "facing=north": {
+      "model": "jsc:block/logistics_uplink_north"
+    },
+    "facing=south": {
+      "model": "jsc:block/logistics_uplink_south"
+    },
+    "facing=up": {
+      "model": "jsc:block/logistics_uplink_up"
+    },
+    "facing=west": {
+      "model": "jsc:block/logistics_uplink_west"
+    }
+  }
+}

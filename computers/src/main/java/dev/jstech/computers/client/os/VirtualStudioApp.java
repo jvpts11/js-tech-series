@@ -12,23 +12,18 @@ import static dev.jstech.computers.client.os.VirtualStudioLoader.shortName;
 import static dev.jstech.computers.client.os.VirtualStudioLoader.sourceSuffix;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.operation.payload.DeleteFilePayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
-import dev.jstech.computers.gui.layout.StudioPropertiesLayout;
-import dev.jstech.computers.hardware.IsaSpec;
-import dev.jstech.computers.hardware.Isas;
-import dev.jstech.computers.os.ProgramVersions;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.os.edit.ProblemReport;
 import dev.jstech.computers.os.edit.project.ProjectFile;
 import dev.jstech.computers.os.edit.project.ProjectTemplate;
 import dev.jstech.computers.os.edit.project.SolutionFile;
 import dev.jstech.computers.sigma.LanguageLevel;
-import dev.jstech.computers.sigma.SigmaError;
-import dev.jstech.computers.sigma.SigmaVersions;
-import dev.jstech.computers.vm.listing.AsmProgram;
-import dev.jstech.core.JsCore;
+import dev.jstech.computers.program.cli.CliStyle;
+import dev.jstech.computers.program.cli.Stamps;
 import dev.jstech.core.client.gui.component.AmountStepper;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
@@ -43,7 +38,7 @@ import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
-import dev.jstech.core.language.IProgrammingLanguage;
+import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -59,8 +54,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -95,16 +92,16 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private static final int MIN_CODE_H = 36;
     /** The key the studio's window goes by, which is the program's id. */
     private static final String KEY = "jsc:virtual_studio";
-    /** Where the example under the version buttons says the refused call is, inside the template's Main. */
-    private static final int EXAMPLE_LINE = 4;
-    private static final int EXAMPLE_COLUMN = 5;
+    /** The bar Start raises over an Empty Project: two lines of words and a row of buttons. */
+    private static final int EMPTY_BAR_H = 35;
+    private static final int BAR_BUTTON_H = 11;
 
     /**
-     * The studio's own colours, {@code jsc:editor/virtual_studio}: a platform the project builds for and one it
-     * does not, a complaint's code, and a build that succeeded or failed.
+     * The studio's own colours, {@code jsc:editor/virtual_studio}: a complaint's code, a build that succeeded,
+     * failed or warns, and the bar over the editor that says why Start has nothing to start.
      */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "editor/virtual_studio",
-            new Colours(0xFF2E7D32, 0xFFB35C00, 0xFFC0392B, 0xFF1E8449, 0xFFC0392B));
+            new Colours(0xFFC0392B, 0xFF1E8449, 0xFFC0392B, 0xFFB35900, 0xFFFFF4CE, 0xFFE0C96D, 0xFF1E1E1E));
 
     private static final int DOCK_ERRORS = 0;
     private static final int DOCK_OUTPUT = 1;
@@ -166,6 +163,9 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private final ListView<ProblemReport.Row> errors;
     private final ListView<VirtualStudioBuild.OutputLine> outputList;
     private final Button start;
+    /** The debugger: what it holds and asks the machine, and how this window shows it. */
+    private final StudioDebug debug;
+    private final VirtualStudioDebug debugging;
     private final CodeCompletions completions = new CodeCompletions().withCosts(true);
     private final CommandPalette palette = new CommandPalette();
     /** The system's file window, for everything the studio opens or saves by choosing on the disk. */
@@ -198,20 +198,11 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     private final Button askOk;
     private String askTitle = "";
     private Consumer<String> askAction = value -> { };
-    private final Popup properties = new Popup(GameText.resolve(VirtualStudioTexts.PROPERTIES_TITLE),
-            StudioPropertiesLayout.WIDTH, StudioPropertiesLayout.HEIGHT).setLayouter(this::layoutProperties);
-    private final List<Label> propertyLines = new ArrayList<>();
-    private final Label platformLabel;
-    /** One button per instruction set there is, in the order the series was built. */
-    private final List<Button> platformButtons = new ArrayList<>();
-    private final Label platformHint;
-    private final Label versionLabel;
-    /** Default, which follows the installed compiler, then one button for each version of the language. */
-    private final List<Button> versionButtons = new ArrayList<>();
-    /** What Default follows, what a lower version refuses, an example of it, and the line a choice writes. */
-    private final List<Label> versionHints = new ArrayList<>();
-    private final Button propertiesClose;
-    private String propertiesOf = "";
+    private final VirtualStudioProperties properties;
+    /** The Empty Project Start found with nothing to start, which the bar over the editor names; empty for none. */
+    private String emptyBar = "";
+    private final Button makeConsole;
+    private final Button emptyProperties;
     private final Popup options = new Popup(GameText.resolve(VirtualStudioTexts.OPTIONS_TITLE), 170, 60)
             .setLayouter(this::layoutOptions);
     private final AmountStepper tabStepper = new AmountStepper();
@@ -239,45 +230,36 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         this.terminal.setOnIdle(this::typeNext);
         this.tabs.setCloseable(this::closeTab);
         buildPrompts();
-        this.start = this.root.add(new Button(GameText.resolve(StudioTexts.START), this::startProgram)
+        this.start = this.root.add(new Button(GameText.resolve(StudioTexts.START), this::startDebugging)
                 .setPrimary(true));
+        this.debug = new StudioDebug(host);
+        this.debugging = new VirtualStudioDebug(this.root, this.debug, this.workspace, () -> this.skin,
+                this::pathOfSource);
+        /*
+         * Start runs the program under the debugger, and what it prints lands in the Terminal, as Visual Studio shows
+         * a console program its own console: the dock is turned to it, and it is what shows once the program ends.
+         */
+        this.debug.setOnPrinted(line -> this.terminal.say(line, CliStyle.PLAIN));
+        this.build.withDebugger(() -> !this.debugging.release(), (listing, name) -> {
+            showDock(DOCK_TERMINAL);
+            this.debug.start(listing, name);
+        });
         this.root.add(this.menuBar);
         buildMenuBar();
+        this.loader.readRecent();
 
         this.ask.add(this.askField);
         this.askOk = this.ask.add(new Button(GameText.resolve(StudioTexts.OK), () -> {
             this.ask.close();
             this.askAction.accept(this.askField.edit().trim());
         }).setPrimary(true));
-        for (int i = 0; i < StudioPropertiesLayout.LINES; i++) {
-            final int line = i;
-            this.propertyLines.add(this.properties.add(new Label(() -> GameText.resolve(propertyText(line)))));
-        }
-        this.platformLabel = this.properties.add(new Label(GameText.resolve(VirtualStudioTexts.PLATFORM_TARGET),
-                Label.Tone.DIM));
-        for (final IsaSpec isa : Isas.all()) {
-            this.platformButtons.add(this.properties.add(new Button(isa.name(),
-                    () -> setPlatform(isa.id())).setLabelScale(0.75f)));
-        }
-        this.platformHint = this.properties.add(new Label(() -> GameText.resolve(platformHintText()))
-                .setColor(this::platformHintColor));
-        this.versionLabel = this.properties.add(new Label(GameText.resolve(VirtualStudioTexts.LANGUAGE_VERSION),
-                Label.Tone.DIM));
-        for (int version = 0; version <= SigmaVersions.NEWEST; version++) {
-            final int chosen = version;
-            this.versionButtons.add(this.properties.add(new Button(() -> versionButtonText(chosen),
-                    () -> setLanguageVersion(chosen)).setLabelScale(StudioPropertiesLayout.SMALL)));
-        }
-        for (int line = 0; line < StudioPropertiesLayout.VERSION_HINTS; line++) {
-            final int shown = line;
-            final Label hint = this.properties.add(new Label(() -> GameText.resolve(versionHintText(shown)))
-                    .setScale(StudioPropertiesLayout.SMALL));
-            // The example of what a lower version refuses is an error, in the colour of a decision that costs.
-            this.versionHints.add(shown == 2 ? hint.setColor(() -> PALETTE.get().platformOff())
-                    : hint.setTone(Label.Tone.DIM));
-        }
-        this.propertiesClose = this.properties.add(new Button(GameText.resolve(StudioTexts.CLOSE),
-                this.properties::close).setPrimary(true));
+        this.properties = new VirtualStudioProperties(this.loader, this.debugging::release);
+        // The bar Start raises over an Empty Project with a Main: make it a program, or look at its Properties.
+        this.makeConsole = this.root.add(new Button(GameText.resolve(VirtualStudioTexts.MAKE_CONSOLE_APP),
+                this::makeEmptyAConsoleApp).setPrimary(true));
+        this.emptyProperties = this.root.add(new Button(GameText.resolve(VirtualStudioTexts.PROPERTIES),
+                () -> this.properties.show(this.emptyBar)));
+        this.build.onEmptyStarted(name -> this.emptyBar = name);
         this.options.add(new Label(GameText.resolve(StudioTexts.TAB_SIZE), Label.Tone.DIM));
         this.options.add(this.tabStepper.setRange(2, 8).setAmount(4).setOnChange(v -> setTabSize((int) v)));
         this.completionsBox = this.options.add(new Checkbox(() -> GameText.resolve(VirtualStudioTexts.SUGGEST),
@@ -407,9 +389,22 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         this.build.buildSolution();
     }
 
-    /** Start: builds the startup project and, when it built, runs it at the terminal. */
+    /** Start Without Debugging: builds the startup project and, when it built, runs it at the terminal. */
     public void startProgram() {
         this.build.startProgram();
+    }
+
+    /**
+     * Start Debugging: builds the startup project in the configuration chosen and, when it built, starts it under the
+     * debugger, stopping at the breakpoints set in the editor.
+     */
+    public void startDebugging() {
+        this.build.startDebugging();
+    }
+
+    /** The debugger, for what a test asks of it. */
+    public StudioDebug debugger() {
+        return this.debug;
     }
 
     /**
@@ -522,9 +517,30 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         return out;
     }
 
-    private String languageName(final String id) {
+    /*
+     * Where on the disk the source a listing names is: an open file first, then a source of a project of the
+     * solution. A build names each source by its project and its path in it, which ends the path on the disk.
+     */
+    private String pathOfSource(final String file) {
+        for (final CodeWorkspace.Doc doc : this.workspace.docs()) {
+            if (StudioDebug.sameFile(doc.path(), file)) {
+                return doc.path();
+            }
+        }
+        for (final ProjectFile project : this.loader.projects().values()) {
+            for (final String source : project.sources()) {
+                final String path = VirtualStudioLoader.join(this.loader.projectDir(project.name()), source);
+                if (StudioDebug.sameFile(path, file)) {
+                    return path;
+                }
+            }
+        }
+        return null;
+    }
+
+    static String languageName(final String id) {
         final IProgrammingLanguage language = id.contains(":")
-                ? JsCore.languages().get(ResourceLocation.tryParse(id)) : null;
+                ? JsComputersApi.languages().get(ResourceLocation.tryParse(id)) : null;
         return language == null ? id : language.displayName();
     }
 
@@ -666,6 +682,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         final int ink = switch (line.tone()) {
             case SUCCEEDED -> PALETTE.get().succeeded();
             case FAILED -> PALETTE.get().failed();
+            case WARNING -> PALETTE.get().warning();
             case PLAIN -> ctx.skin().text();
         };
         Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(GameText.resolve(line.text()), width - 4), x + 2,
@@ -695,198 +712,41 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     /* Properties, options, and the one-thing windows */
 
     private void showProperties(final String name) {
-        this.propertiesOf = name;
-        refreshPlatformButtons();
-        refreshVersionButtons();
-        this.properties.open();
+        this.properties.show(name);
     }
 
-    private Text propertyText(final int line) {
-        final ProjectFile project = this.loader.projects().get(this.propertiesOf);
-        if (project == null) {
-            return Text.EMPTY;
+    /* Whether the bar over the editor is up: Start found an Empty Project, and it is still one. */
+    private boolean emptyBarShown() {
+        final ProjectFile project = this.loader.projects().get(this.emptyBar);
+        if (project == null || project.kind() != ProjectFile.Kind.EMPTY) {
+            this.emptyBar = "";
+            return false;
         }
-        return switch (line) {
-            case 0 -> VirtualStudioTexts.NAME_LINE.with(project.name());
-            case 1 -> VirtualStudioTexts.KIND_LINE.with(project.kind().key());
-            case 2 -> VirtualStudioTexts.LANGUAGE_LINE.with(languageName(project.language()));
-            case 3 -> VirtualStudioTexts.ENTRY_LINE.with(project.entry().isEmpty()
-                    ? VirtualStudioTexts.NO_ENTRY.text() : project.entry());
-            default -> VirtualStudioTexts.SOURCES_LINE.with(project.sources().size(), project.references().size());
-        };
+        return true;
     }
 
-    private void layoutProperties(final Popup p) {
-        final int x = p.x() + StudioPropertiesLayout.PAD;
-        final int wide = p.width() - StudioPropertiesLayout.PAD * 2;
-        for (int i = 0; i < this.propertyLines.size(); i++) {
-            this.propertyLines.get(i).setBounds(x, p.y() + StudioPropertiesLayout.LINES_Y
-                    + i * StudioPropertiesLayout.LINE_H, wide, StudioPropertiesLayout.LINE_H);
-        }
-        /*
-         * A library has no platform of its own: it is compiled into whatever program references it, and that
-         * program's target is the one that counts. So the row is not there rather than there and doing nothing.
-         */
-        final boolean shown = buildsForAPlatform();
-        this.platformLabel.setVisible(shown);
-        this.platformLabel.setBounds(x, p.y() + StudioPropertiesLayout.PLATFORM_LABEL_Y, wide,
-                StudioPropertiesLayout.LINE_H);
-        /*
-         * The buttons take the row on their own rather than sitting beside the words, so that the row still holds
-         * every instruction set when a mod has brought two of its own.
-         */
-        for (int i = 0; i < this.platformButtons.size(); i++) {
-            this.platformButtons.get(i).setVisible(shown);
-            this.platformButtons.get(i).setBounds(p.x() + StudioPropertiesLayout.platformButtonX(i),
-                    p.y() + StudioPropertiesLayout.PLATFORM_BUTTONS_Y, StudioPropertiesLayout.PLATFORM_BUTTON_W,
-                    StudioPropertiesLayout.BUTTON_H);
-        }
-        this.platformHint.setVisible(shown);
-        this.platformHint.setBounds(x, p.y() + StudioPropertiesLayout.PLATFORM_HINT_Y, wide,
-                StudioPropertiesLayout.LINE_H);
-        // Only the languages that have versions have a version to hold a project to.
-        final boolean versioned = shown && versionedLevel() != null;
-        this.versionLabel.setVisible(versioned);
-        this.versionLabel.setBounds(x, p.y() + StudioPropertiesLayout.VERSION_LABEL_Y, wide,
-                StudioPropertiesLayout.LINE_H);
-        for (int i = 0; i < this.versionButtons.size(); i++) {
-            this.versionButtons.get(i).setVisible(versioned);
-            this.versionButtons.get(i).setBounds(p.x() + StudioPropertiesLayout.versionButtonX(i),
-                    p.y() + StudioPropertiesLayout.VERSION_BUTTONS_Y, StudioPropertiesLayout.versionButtonW(i),
-                    StudioPropertiesLayout.BUTTON_H);
-        }
-        for (int i = 0; i < this.versionHints.size(); i++) {
-            this.versionHints.get(i).setVisible(versioned);
-            this.versionHints.get(i).setBounds(x, p.y() + StudioPropertiesLayout.versionHintY(i), wide,
-                    StudioPropertiesLayout.SMALL_LINE_H);
-        }
-        // From the corner the popup really has, since a narrow studio window gives it less than it asked for.
-        this.propertiesClose.setBounds(p.right() - (StudioPropertiesLayout.WIDTH - StudioPropertiesLayout.closeX()),
-                p.bottom() - (StudioPropertiesLayout.HEIGHT - StudioPropertiesLayout.CLOSE_Y),
-                StudioPropertiesLayout.CLOSE_W, StudioPropertiesLayout.BUTTON_H);
+    /* The bar: what is the matter in two lines, and the two ways out under them. */
+    private void drawEmptyBar(final GuiGraphics g, final Font font, final int x, final int y, final int width) {
+        final Colours colours = PALETTE.get();
+        g.fill(x + 2, y + 1, x + width - 2, y + EMPTY_BAR_H - 1, colours.barEdge());
+        g.fill(x + 3, y + 2, x + width - 3, y + EMPTY_BAR_H - 2, colours.barGround());
+        Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(VirtualStudioTexts.EMPTY_BAR.with(this.emptyBar)),
+                width - 12), x + 6, y + 3, colours.barText());
+        Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(VirtualStudioTexts.EMPTY_BAR_ASK), width - 12),
+                x + 6, y + 12, colours.barText());
+        final int makeW = font.width(GameText.resolve(VirtualStudioTexts.MAKE_CONSOLE_APP)) + 8;
+        this.makeConsole.setBounds(x + 6, y + 21, makeW, BAR_BUTTON_H);
+        this.emptyProperties.setBounds(x + 10 + makeW, y + 21,
+                font.width(GameText.resolve(VirtualStudioTexts.PROPERTIES)) + 8, BAR_BUTTON_H);
     }
 
-    /** The language the open project is written in when it is one with versions, or null. */
-    private LanguageLevel versionedLevel() {
-        final ProjectFile project = this.loader.projects().get(this.propertiesOf);
-        return project == null ? null : LanguageLevel.ofId(project.language());
-    }
-
-    /** What a version's button says: Default, with the version it follows, then each version by its number. */
-    private String versionButtonText(final int version) {
-        final LanguageLevel level = versionedLevel();
-        final String mark = level == null ? "" : level.mark();
-        if (version == 0) {
-            return GameText.resolve(VirtualStudioTexts.DEFAULT_VERSION.with(mark,
-                    level == null ? SigmaVersions.NEWEST : InstalledCompilers.version(level)));
+    /* "Make it a Console App" on the bar over the editor: the Empty Project becomes a program Start runs. */
+    private void makeEmptyAConsoleApp() {
+        final ProjectFile project = this.loader.projects().get(this.emptyBar);
+        if (project != null) {
+            this.loader.saveProject(project.withKind(ProjectFile.Kind.CONSOLE));
         }
-        return mark + " " + version;
-    }
-
-    /**
-     * The lines under the version buttons: what Default follows, the installed compiler named with its version;
-     * that a lower version refuses what came after it, with the error it gives; and the line a choice writes.
-     */
-    private Text versionHintText(final int line) {
-        final LanguageLevel level = versionedLevel();
-        final ProjectFile project = this.loader.projects().get(this.propertiesOf);
-        if (level == null || project == null) {
-            return Text.EMPTY;
-        }
-        return switch (line) {
-            case 0 -> VirtualStudioTexts.VERSION_FOLLOWS.with(level.compiler(),
-                    installedPackageVersion(level));
-            case 1 -> VirtualStudioTexts.VERSION_REFUSES.text();
-            // Where a call would sit in the template's program, in the project's own source, as the build prints it.
-            case 2 -> VirtualStudioTexts.VERSION_EXAMPLE.with(project.name() + "." + level.sourceExtension(),
-                    EXAMPLE_LINE, EXAMPLE_COLUMN, SigmaError.NEEDS_A_LATER_VERSION.code(),
-                    SigmaError.NEEDS_A_LATER_VERSION.message("puts", level.mark(), SigmaVersions.NEWEST,
-                            level.mark(), SigmaVersions.FIRST));
-            default -> VirtualStudioTexts.VERSION_WRITTEN.with(project.languageVersion() > 0
-                    ? project.languageVersion() : SigmaVersions.FIRST);
-        };
-    }
-
-    /** The version the machine's compiler of that language is installed at, or the one it ships at. */
-    private static String installedPackageVersion(final LanguageLevel level) {
-        final String installed = ActiveDesktop.installedVersion(level.compilerPackage());
-        return installed == null || installed.isBlank() ? ProgramVersions.of(level.compilerPackage()) : installed;
-    }
-
-    /** Holds the project to that version of its language from now on; 0 lets it follow the compiler again. */
-    private void setLanguageVersion(final int version) {
-        final ProjectFile project = this.loader.projects().get(this.propertiesOf);
-        if (project == null) {
-            return;
-        }
-        this.loader.saveProject(project.withLanguageVersion(version));
-        refreshVersionButtons();
-    }
-
-    /** Lights the version the open project is held to, Default when it names none, and unlights the rest. */
-    private void refreshVersionButtons() {
-        final ProjectFile project = this.loader.projects().get(this.propertiesOf);
-        final int current = project == null ? 0 : project.languageVersion();
-        for (int i = 0; i < this.versionButtons.size(); i++) {
-            this.versionButtons.get(i).setPrimary(i == current);
-        }
-    }
-
-    /** Whether the project the popup is open on builds something of its own, and so has a platform to pick. */
-    private boolean buildsForAPlatform() {
-        final ProjectFile project = this.loader.projects().get(this.propertiesOf);
-        return project != null && project.buildsAListing();
-    }
-
-    /** Builds the project for that instruction set from now on, and lights the button that says so. */
-    private void setPlatform(final String isa) {
-        final ProjectFile project = this.loader.projects().get(this.propertiesOf);
-        if (project == null) {
-            return;
-        }
-        this.loader.saveProject(project.withPlatform(isa));
-        refreshPlatformButtons();
-    }
-
-    /** Lights the instruction set the open project is built for, and unlights the rest. */
-    private void refreshPlatformButtons() {
-        final ProjectFile project = this.loader.projects().get(this.propertiesOf);
-        final String current = project == null ? AsmProgram.DEFAULT_ISA : project.platform();
-        final List<IsaSpec> all = Isas.all();
-        for (int i = 0; i < this.platformButtons.size() && i < all.size(); i++) {
-            this.platformButtons.get(i).setPrimary(all.get(i).id().equals(current));
-        }
-    }
-
-    /** What the line under the buttons says: which machines the program will run on once it is built. */
-    private Text platformHintText() {
-        final ProjectFile project = this.loader.projects().get(this.propertiesOf);
-        if (project == null) {
-            return Text.EMPTY;
-        }
-        final IsaSpec built = Isas.byId(project.platform()).orElse(null);
-        if (built == null) {
-            return VirtualStudioTexts.NOTHING_ANSWERS.with(project.platform());
-        }
-        final List<String> runners = new ArrayList<>();
-        for (final IsaSpec machine : Isas.all()) {
-            if (machine.runs(built)) {
-                runners.add(machine.name());
-            }
-        }
-        return runners.isEmpty() ? VirtualStudioTexts.NO_MACHINE.text()
-                : VirtualStudioTexts.RUNS_ON.with(String.join(GameText.resolve(VirtualStudioTexts.AND), runners));
-    }
-
-    /*
-     * Green while the project is built for the instruction set a program gets when nobody asks, which is the one
-     * that reaches every machine it could reach. Anything else is a decision to leave machines behind, and the line
-     * goes amber so that it is a decision somebody sees themselves making.
-     */
-    private int platformHintColor() {
-        final ProjectFile project = this.loader.projects().get(this.propertiesOf);
-        return project != null && AsmProgram.DEFAULT_ISA.equals(project.platform())
-                ? PALETTE.get().platformOn() : PALETTE.get().platformOff();
+        this.emptyBar = "";
     }
 
     private void layoutOptions(final Popup p) {
@@ -1006,8 +866,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                 item(VirtualStudioTexts.OPEN_SOLUTION_ITEM, true, this::openSolutionByPicker),
                 item(StudioTexts.OPEN_FOLDER_ITEM, true, this::openFolderByPicker),
                 item(StudioTexts.OPEN_FILE_ITEM, this.page == Page.SOLUTION, this::goToFile)));
-        for (final String dir : this.loader.recent()) {
-            items.add(item(StudioTexts.RECENT.with(shortName(dir)), true, () -> openSolutionFolder(dir)));
+        for (final VirtualStudioLoader.Recent one : this.loader.recent()) {
+            items.add(item(StudioTexts.RECENT.with(shortName(one.dir())), true, () -> openSolutionFolder(one.dir())));
         }
         items.add(ContextMenu.Item.separator());
         items.add(item(StudioTexts.SAVE, hasDoc(), this.workspace::save));
@@ -1019,7 +879,18 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     }
 
     private List<ContextMenu.Item> editMenu() {
+        // Visual Studio's Edit menu: the history and the clipboard first, then finding and the code's own.
+        final CodeWorkspace.Doc doc = this.workspace.current();
+        final CodeArea area = doc == null ? null : doc.area();
         return List.of(
+                item(StudioTexts.UNDO, area != null, () -> area.undo()),
+                item(StudioTexts.REDO, area != null, () -> area.redo()),
+                ContextMenu.Item.separator(),
+                item(StudioTexts.CUT, area != null, () -> area.cut()),
+                item(StudioTexts.COPY, area != null, () -> area.copy()),
+                item(StudioTexts.PASTE, area != null, () -> area.paste()),
+                item(StudioTexts.SELECT_ALL, area != null, () -> area.selectAll()),
+                ContextMenu.Item.separator(),
                 item(StudioTexts.FIND_ITEM, hasDoc(), this::find),
                 item(StudioTexts.GO_TO_LINE_ITEM, hasDoc(), this::goToLine),
                 item(StudioTexts.TOGGLE_LINE_COMMENT, hasDoc(), this::toggleComment));
@@ -1063,10 +934,14 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                 item(StudioTexts.GO_TO_LINE_ITEM, hasDoc(), this::goToLine));
     }
 
-    /** Sends a Ctrl key to the code area, which is where the clipboard commands live. */
+    /**
+     * Sends a Ctrl key to the code area, which is where the clipboard commands live. The code's own menu asked for it,
+     * so the code takes the keyboard too: what is typed next goes where the selection was made, not to the terminal.
+     */
     private void pressInEditor(final int key) {
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc != null) {
+            this.typingInTerminal = false;
             doc.area().keyPressed(key, 0, GLFW.GLFW_MOD_CONTROL);
         }
     }
@@ -1151,9 +1026,25 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     }
 
     private List<ContextMenu.Item> debugMenu() {
+        final boolean solution = this.page == Page.SOLUTION;
+        final boolean live = this.debug.active();
+        final boolean paused = this.debug.paused();
         return List.of(
-                item(StudioTexts.START, this.page == Page.SOLUTION, this::startProgram),
-                item(StudioTexts.STOP, this.terminal.busy(), this.terminal::interrupt));
+                live ? item(DebugTexts.CONTINUE, paused, this.debug::resume)
+                        : item(DebugTexts.START_DEBUGGING, solution, this::startDebugging),
+                item(DebugTexts.START_WITHOUT, solution && !live, this::startProgram),
+                item(DebugTexts.PAUSE, live && !paused, this.debug::pause),
+                item(DebugTexts.STOP, live, this.debug::stop),
+                item(DebugTexts.RESTART, live, this.debug::restart),
+                item(StudioTexts.STOP, this.terminal.busy(), this.terminal::interrupt),
+                ContextMenu.Item.separator(),
+                item(DebugTexts.STEP_INTO, paused, this.debug::stepInto),
+                item(DebugTexts.STEP_OVER, paused, this.debug::stepOver),
+                item(DebugTexts.STEP_OUT, paused, this.debug::stepOut),
+                ContextMenu.Item.separator(),
+                item(DebugTexts.TOGGLE_BREAKPOINT, this.workspace.current() != null, this.debugging::toggleAtCaret),
+                item(DebugTexts.DELETE_BREAKPOINTS, !this.debug.allBreakpoints().isEmpty(), this.debug::deleteAll),
+                item(DebugTexts.ADD_WATCH, solution, () -> ask(DebugTexts.ADD_WATCH, "", this.debug::addWatch)));
     }
 
     private List<ContextMenu.Item> toolsMenu() {
@@ -1279,7 +1170,10 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         }
         final List<CommandPalette.Entry> entries = new ArrayList<>();
         for (final String other : this.loader.projects().keySet()) {
-            if (!other.equals(name) && !project.references().contains(other)) {
+            // Each compiler builds its own language, so a project references only projects written in it.
+            final ProjectFile candidate = this.loader.projects().get(other);
+            if (!other.equals(name) && !project.references().contains(other)
+                    && candidate.language().equals(project.language())) {
                 entries.add(new CommandPalette.Entry(other, "",
                         () -> this.loader.saveProject(project.withReference(other))));
             }
@@ -1465,36 +1359,24 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         return this.properties.isOpen();
     }
 
-    /** What the version buttons say, Default first, while the open project's language has versions. */
+    /** What the version buttons say, Default first, while the Build page shows them. */
     public List<String> versionButtonLabels() {
-        final List<String> out = new ArrayList<>();
-        for (final Button button : this.versionButtons) {
-            if (button.visible()) {
-                out.add(button.label());
-            }
-        }
-        return out;
+        return this.properties.versionButtonLabels();
     }
 
     /** Where the version button that says {@code label} is drawn, for a test to click it, or null. */
     public int[] versionButtonPoint(final String label) {
-        for (final Button button : this.versionButtons) {
-            if (button.visible() && button.label().equals(label)) {
-                return new int[] {button.x() + button.width() / 2, button.y() + button.height() / 2};
-            }
-        }
-        return null;
+        return this.properties.versionButtonPoint(label);
     }
 
-    /** The lines under the version buttons, as the window shows them. */
+    /** The lines under the version buttons, as the Build page shows them. */
     public List<String> versionHintLines() {
-        final List<String> out = new ArrayList<>();
-        for (final Label hint : this.versionHints) {
-            if (hint.visible()) {
-                out.add(hint.text());
-            }
-        }
-        return out;
+        return this.properties.versionHintLines();
+    }
+
+    /** Turns the open Properties window to its page at {@code index}: Application, Build, Memory, Debug, References. */
+    public void showPropertiesPage(final int index) {
+        this.properties.showPage(index);
     }
 
     private void openAssembly() {
@@ -1592,6 +1474,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
 
     @Override
     public void onClosed() {
+        // A program being debugged ends with the studio that was debugging it.
+        this.debug.close();
         this.workspace.release();
         this.dialog.release();
         this.terminal.release();
@@ -1631,17 +1515,20 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         final boolean start = this.page == Page.START;
         for (final UiComponent part
                 : List.of(this.start, this.explorer, this.tabs, this.dockTabs, this.errors, this.outputList,
-                        this.terminal)) {
+                        this.terminal, this.makeConsole, this.emptyProperties)) {
             part.setVisible(!start);
         }
+        this.debugging.setVisible(!start);
+        final boolean debugging = !start && this.debugging.shows();
         if (start) {
             drawStartWindow(g, font, x, top, width, height - MenuBar.HEIGHT - STATUS_H);
         } else {
+            this.debugging.follow();
             this.skin.panel(g, x, top, width, TOOLBAR_H);
+            // While a program is being debugged, Continue stands where Start was.
+            this.start.setVisible(!debugging);
             this.start.setBounds(x + 3, top + 2, 34, TOOLBAR_H - 4);
-            final String config = GameText.resolve(VirtualStudioTexts.RELEASE);
-            this.skin.field(g, x + 42, top + 2, 40, TOOLBAR_H - 4, false);
-            Draw.text(g, font, font.plainSubstrByWidth(config, 36), x + 45, top + 3, this.skin.text());
+            this.debugging.layoutToolbar(x + 3, top + 2, TOOLBAR_H - 4);
             final int bodyY = top + TOOLBAR_H;
             final int bodyH = height - MenuBar.HEIGHT - TOOLBAR_H - STATUS_H;
             final int codeX = x;
@@ -1649,23 +1536,40 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             this.sideW = Math.max(60, Math.min(width - 120, this.sideW));
             final int codeW = width - this.sideW;
             final int sideX = x + codeW;
-            this.skin.panel(g, sideX, bodyY, this.sideW, bodyH);
-            Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(VirtualStudioTexts.SOLUTION_EXPLORER),
-                    this.sideW - 6), sideX + 3, bodyY + 1, this.skin.dim());
+            // The Diagnostic Tools stand where the Solution Explorer was, as long as a program is being debugged.
+            this.explorer.setVisible(!debugging);
+            if (debugging) {
+                this.debugging.drawDiagnostics(g, font, sideX, bodyY, this.sideW, bodyH);
+            } else {
+                this.skin.panel(g, sideX, bodyY, this.sideW, bodyH);
+                Draw.text(g, font, font.plainSubstrByWidth(GameText.resolve(VirtualStudioTexts.SOLUTION_EXPLORER),
+                        this.sideW - 6), sideX + 3, bodyY + 1, this.skin.dim());
+            }
             this.explorer.setBounds(sideX, bodyY + CAPTION_H, this.sideW, bodyH - CAPTION_H);
-            this.skin.panel(g, codeX, bodyY, codeW, TAB_H);
-            this.tabs.setBounds(codeX, bodyY, codeW, TAB_H);
+            // The bar over the editor pushes the code down under it, as the studio it imitates does.
+            final int barH = emptyBarShown() && !debugging ? EMPTY_BAR_H : 0;
+            this.makeConsole.setVisible(barH > 0);
+            this.emptyProperties.setVisible(barH > 0);
+            if (barH > 0) {
+                drawEmptyBar(g, font, codeX, bodyY, codeW);
+            }
+            this.skin.panel(g, codeX, bodyY + barH, codeW, TAB_H);
+            this.tabs.setBounds(codeX, bodyY + barH, codeW, TAB_H);
             this.tabs.setSelected(this.workspace.currentIndex());
-            final int paneY = bodyY + TAB_H;
-            final int paneH = bodyH - TAB_H;
+            final int paneY = bodyY + barH + TAB_H;
+            final int paneH = bodyH - barH - TAB_H;
             this.dockH = Math.max(TAB_H + ROW_H * 2, Math.min(paneH - MIN_CODE_H, this.dockH));
             final boolean dockShown = paneH - this.dockH >= MIN_CODE_H;
             final int codeH = dockShown ? paneH - this.dockH : paneH;
             if (doc != null) {
                 doc.area().setBounds(codeX, paneY, codeW, codeH);
             }
-            layoutDock(codeX, paneY + codeH, codeW, dockShown ? this.dockH : 0);
-            if (dockShown && this.dockTabs.selected() == DOCK_ERRORS) {
+            // While debugging, the dock holds the debugger's panes in place of the build's.
+            layoutDock(codeX, paneY + codeH, codeW, dockShown && !debugging ? this.dockH : 0);
+            this.debugging.layoutDock(codeX, paneY + codeH, codeW, dockShown && debugging ? this.dockH : 0);
+            if (dockShown && debugging) {
+                this.debugging.drawDockHeadings(g, font, codeX, paneY + codeH, codeW);
+            } else if (dockShown && this.dockTabs.selected() == DOCK_ERRORS) {
                 drawErrorHeader(g, font, codeX, paneY + codeH + TAB_H, codeW);
             }
             if (doc == null) {
@@ -1680,7 +1584,14 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         if (doc != null && this.page == Page.SOLUTION) {
             doc.area().render(g, ctx);
         }
-        drawStatus(g, font, x, y + height - STATUS_H, width, doc);
+        if (debugging) {
+            final String where = doc == null ? "" : GameText.resolve(EditorTexts.LINE_AND_COLUMN.with(
+                    doc.area().document().cursorLine() + 1, doc.area().document().cursorCol() + 1));
+            this.debugging.drawStatus(g, font, x, y + height - STATUS_H, width, STATUS_H, where,
+                    this.loader.solution() == null ? this.debug.name() : this.loader.solution().name());
+        } else {
+            drawStatus(g, font, x, y + height - STATUS_H, width, doc);
+        }
         this.completions.render(g, ctx);
         this.palette.render(g, ctx, x, top, width);
         for (final Popup popup : popups()) {
@@ -1739,13 +1650,27 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         int ly = y + 6;
         Draw.text(g, font, GameText.resolve(VirtualStudioTexts.OPEN_RECENT), x + 6, ly, this.skin.text());
         ly += 12;
-        final List<String> recent = this.loader.recent();
+        final List<VirtualStudioLoader.Recent> recent = this.loader.recent();
         if (recent.isEmpty()) {
             Draw.text(g, font, GameText.resolve(StudioTexts.NOTHING_YET), x + 6, ly, this.skin.dim());
         }
-        for (final String dir : recent) {
+        // Grouped by how long ago each was opened, the way the studio it imitates lists them, each with its hour.
+        final ClientLevel level = Minecraft.getInstance().level;
+        final long today = Stamps.day(level == null ? 0L : level.getGameTime());
+        TextKey heading = null;
+        for (final VirtualStudioLoader.Recent one : recent) {
+            final TextKey group = recentGroup(today - Stamps.day(one.ticks()));
+            if (group != heading) {
+                heading = group;
+                Draw.text(g, font, GameText.resolve(group), x + 6, ly, this.skin.dim());
+                ly += 10;
+            }
+            final String dir = one.dir();
             final String label = SolutionFile.fileName(shortName(dir));
-            Draw.text(g, font, label, x + 6, ly, this.skin.accent());
+            final String when = Stamps.of(one.ticks());
+            Draw.text(g, font, font.plainSubstrByWidth(label, half - 18 - font.width(when)), x + 6, ly,
+                    this.skin.accent());
+            Draw.text(g, font, when, x + half - 6 - font.width(when), ly, this.skin.dim());
             Draw.text(g, font, font.plainSubstrByWidth("C:\\" + dir.replace('/', '\\'), half - 12), x + 6, ly + 9,
                     this.skin.dim());
             this.links.add(new Link(label, x + 6, ly - 1, half - 12, 18, () -> openSolutionFolder(dir)));
@@ -1765,6 +1690,17 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         card(g, font, rx, ry, cardW, VirtualStudioTexts.CREATE_PROJECT, VirtualStudioTexts.CREATE_PROJECT_HINT,
                 () -> this.wizard.open(false), palette);
         Draw.popScissor(g);
+    }
+
+    /* The heading a solution opened that many days ago is listed under. */
+    private static TextKey recentGroup(final long daysAgo) {
+        if (daysAgo <= 0) {
+            return VirtualStudioTexts.TODAY;
+        }
+        if (daysAgo == 1) {
+            return VirtualStudioTexts.YESTERDAY;
+        }
+        return daysAgo < 7 ? VirtualStudioTexts.THIS_WEEK : VirtualStudioTexts.OLDER;
     }
 
     private int card(final GuiGraphics g, final Font font, final int x, final int y, final int width,
@@ -1876,7 +1812,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
 
     /** Every popup the window can show, in the order they are drawn. */
     private List<Popup> popups() {
-        return List.of(this.wizard.templates(), this.wizard.configure(), this.ask, this.properties, this.options,
+        return List.of(this.wizard.templates(), this.wizard.configure(), this.ask, this.properties.popup(),
+                this.options,
                 this.askClose, this.askDelete);
     }
 
@@ -1987,6 +1924,17 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
                 && this.terminal.keyReleased(key, scanCode, modifiers);
     }
 
+    /** A question it has up, its command palette, its terminal, or a document open on its Solution page. */
+    @Override
+    public boolean takesTyping() {
+        final Popup popup = openPopup();
+        if (popup != null) {
+            return IDesktopApp.typingIn(popup);
+        }
+        return this.palette.isOpen() || this.typingInTerminal && this.terminal.visible()
+                || this.page == Page.SOLUTION && this.workspace.current() != null;
+    }
+
     @Override
     public boolean charTyped(final char c) {
         final Popup popup = openPopup();
@@ -2050,8 +1998,8 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
             goToLine();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_F5) {
-            startProgram();
+        if (this.page == Page.SOLUTION
+                && this.debugging.keyPressed(key, modifiers, this::startDebugging, this::startProgram)) {
             return true;
         }
         if (ctrl && key == GLFW.GLFW_KEY_W) {
@@ -2167,6 +2115,7 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
     }
 
     /** The studio's colours, as the palette above names them. */
-    private record Colours(int platformOn, int platformOff, int complaint, int succeeded, int failed) {
+    private record Colours(int complaint, int succeeded, int failed, int warning, int barGround, int barEdge,
+                           int barText) {
     }
 }

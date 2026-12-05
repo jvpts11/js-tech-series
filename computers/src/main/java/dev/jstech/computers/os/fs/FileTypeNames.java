@@ -26,6 +26,7 @@ final class FileTypeNames {
     static final TextKey CRAFT = TextKey.of("jsc.file_type.craft", "Craft pattern");
     static final TextKey DAT = TextKey.of("jsc.file_type.dat", "Stored item");
     static final TextKey EXE = TextKey.of("jsc.file_type.exe", "Installer");
+    static final TextKey DLL = TextKey.of("jsc.file_type.dll", "Library");
     static final TextKey SH = TextKey.of("jsc.file_type.sh", "Install script");
     static final TextKey PKG = TextKey.of("jsc.file_type.pkg", "Package manifest");
     static final TextKey INF = TextKey.of("jsc.file_type.inf", "Setup information");
@@ -37,6 +38,11 @@ final class FileTypeNames {
     static final TextKey OGG = TextKey.of("jsc.file_type.ogg", "Ogg Vorbis audio");
     static final TextKey WAV = TextKey.of("jsc.file_type.wav", "Wave audio");
     static final TextKey PIX = TextKey.of("jsc.file_type.pix", "Picture");
+    static final TextKey PNG = TextKey.of("jsc.file_type.png", "PNG picture");
+    static final TextKey BAK = TextKey.of("jsc.file_type.bak", "Backup");
+    static final TextKey BOOK = TextKey.of("jsc.file_type.book", "Book");
+    static final TextKey ENCH = TextKey.of("jsc.file_type.ench", "Enchanted book");
+    static final TextKey MAP = TextKey.of("jsc.file_type.map", "Map");
 
     private FileTypeNames() {
     }

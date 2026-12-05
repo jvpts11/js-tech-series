@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.api.JsComputersApi;
 import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
@@ -21,9 +22,8 @@ import dev.jstech.computers.sigma.SigmaError;
 import dev.jstech.computers.sigma.SigmaFrontEnd;
 import dev.jstech.computers.sigma.SourceFile;
 import dev.jstech.computers.sigma.ast.IDecl;
-import dev.jstech.core.JsCore;
 import dev.jstech.core.client.gui.logic.TextDocument;
-import dev.jstech.core.language.IProgrammingLanguage;
+import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import java.util.ArrayDeque;
@@ -40,6 +40,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -55,6 +56,10 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
 
     /** Where a machine keeps what the player writes; the folder the prompt starts in. */
     public static final String HOME = "progs";
+    /* The parts of a system a player writes that its build links into one kernel (sigma build --os). */
+    private static final List<String> KERNEL_PARTS = List.of("kernel", "drivers", "fs", "init");
+    /** The mode a file is read in when it is picked to be read as no language at all. */
+    public static final String PLAIN_TEXT = "plaintext";
 
     /** One file the player has open. */
     public static final class Doc {
@@ -105,6 +110,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     private int current = -1;
     private String status = "";
     private Supplier<InkPalette> palette = InkPalette.LIGHT;
+    /** The language each file was picked to be read in by hand, by its path: an id, or plain text. */
+    private final Map<String, String> modes = new LinkedHashMap<>();
     /**
      * The version of its language the project a file sits in names, by the file's path, 0 for none; an editor
      * without projects leaves it at none, and a file is then checked at what the machine's compiler knows.
@@ -352,6 +359,15 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         }
     }
 
+    /* A file too large to open is said so, and the files after it in the list are opened all the same. */
+    @Override
+    public void onContentTooLarge(final String path) {
+        this.status = GameText.resolve(EditorTexts.TOO_LARGE.with(ProblemReport.nameOf(path)));
+        if (!this.toOpen.isEmpty() || !this.endOn.isEmpty()) {
+            openNext();
+        }
+    }
+
     /**
      * What is open here, as a window remembers it for the machine: the folder, then every file on a
      * tab, then the one in front, a line each.
@@ -414,21 +430,22 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
             this.status = GameText.resolve(FileSaves.tooLong(text));
             return;
         }
+        if (!FileSaves.send(this.host, doc.path, text)) {
+            // A path longer than a disk's paths go: nothing was sent, so no answer is waited for.
+            this.status = GameText.resolve(FileSaves.tooLong(doc.path, text));
+            return;
+        }
         this.status = GameText.resolve(EditorTexts.SAVING);
         this.pendingSaves.add(new PendingSave(doc, text, closeAfter));
         CodeFileReplies.expectSaved(this);
-        FileSaves.send(this.host, doc.path, text);
         FilesApps.diskChanged();
     }
 
     @Override
     public void onSaved(final boolean ok, final Text message) {
         this.status = GameText.resolve(message);
+        // Each save waits for its own answer, so the saves after this one are still waited for.
         final PendingSave pending = this.pendingSaves.poll();
-        if (!this.pendingSaves.isEmpty()) {
-            // A reply hands over the waiter, so the next one has to be waited for again.
-            CodeFileReplies.expectSaved(this);
-        }
         if (ok && pending != null) {
             final Doc doc = pending.doc();
             // Text edited after the save was sent is not on the disk, so the tab stays marked as changed.
@@ -452,6 +469,10 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
             return;
         }
         this.docs.remove(index);
+        // The file in front stays in front: one closed before it moves it a place along.
+        if (index < this.current) {
+            this.current--;
+        }
         this.current = Math.min(this.current, this.docs.size() - 1);
     }
 
@@ -481,10 +502,44 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         this.status = message == null ? "" : message;
     }
 
-    /** The language of the open file, or null when nothing claims it. */
+    /** The language of the open file, or null when nothing claims it or it is read as plain text. */
     public IProgrammingLanguage language() {
         final Doc doc = current();
-        return doc == null ? null : languageOf(doc.path);
+        return doc == null ? null : languageFor(doc.path);
+    }
+
+    /**
+     * The language a file is read in: the one picked for it by hand, else the one its extension says; null for none,
+     * or for a file picked to be read as plain text.
+     */
+    public IProgrammingLanguage languageFor(final String path) {
+        final String mode = this.modes.get(path);
+        if (mode == null) {
+            return languageOf(path);
+        }
+        return PLAIN_TEXT.equals(mode) ? null : JsComputersApi.languages().get(ResourceLocation.tryParse(mode));
+    }
+
+    /** The language picked for a file by hand, by id, or {@link #PLAIN_TEXT}; empty when none was. */
+    public String languageMode(final String path) {
+        return this.modes.getOrDefault(path, "");
+    }
+
+    /**
+     * Reads a file in that language from now on, by its id, or as plain text; an empty mode goes back to what its
+     * extension says. The open copy is coloured again at once.
+     */
+    public void setLanguageMode(final String path, final String mode) {
+        if (mode == null || mode.isEmpty()) {
+            this.modes.remove(path);
+        } else {
+            this.modes.put(path, mode);
+        }
+        for (final Doc doc : this.docs) {
+            if (doc.path.equals(path)) {
+                doc.area.setColouring(lines -> colour(path, lines));
+            }
+        }
     }
 
     /** The language that claims a file, or null when nothing in the registry does. */
@@ -493,7 +548,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         if (dot < 0 || dot == path.length() - 1) {
             return null;
         }
-        return JsCore.languages().byExtension(path.substring(dot + 1).toLowerCase(Locale.ROOT));
+        return JsComputersApi.languages().byExtension(path.substring(dot + 1).toLowerCase(Locale.ROOT));
     }
 
     /** The language that compiles {@code path}: the one claiming it as a source, not as its output. */
@@ -503,7 +558,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
             return null;
         }
         final String ext = path.substring(dot + 1).toLowerCase(Locale.ROOT);
-        final IProgrammingLanguage language = JsCore.languages().byExtension(ext);
+        final IProgrammingLanguage language = JsComputersApi.languages().byExtension(ext);
         return language != null && language.sourceExtensions().contains(ext) ? language : null;
     }
 
@@ -515,15 +570,16 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
     }
 
     /** The rows of a file, coloured as a listing or by whichever language owns it. */
-    private static List<List<CodeRuns.Run>> colour(final String path, final List<String> lines) {
-        if (isListing(path)) {
+    private List<List<CodeRuns.Run>> colour(final String path, final List<String> lines) {
+        final boolean picked = this.modes.containsKey(path);
+        if (!picked && isListing(path)) {
             return colourListing(lines);
         }
-        final IProgrammingLanguage language = languageOf(path);
+        final IProgrammingLanguage language = languageFor(path);
         if (language == null) {
             return List.of();
         }
-        if (sourceLanguageOf(path) == null) {
+        if (!picked && sourceLanguageOf(path) == null) {
             return colourListing(lines);
         }
         final List<CodeRuns.Span> spans = new ArrayList<>();
@@ -649,18 +705,18 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
      * disk had it when the folder was last read.
      */
     private List<IProgrammingLanguage.SourceText> siblingsOf(final Doc doc, final IProgrammingLanguage language) {
-        final String dir = dirOf(doc.path);
+        final List<String> dirs = foldersReadWith(dirOf(doc.path));
         final List<IProgrammingLanguage.SourceText> out = new ArrayList<>();
         final Set<String> seen = new HashSet<>();
         seen.add(doc.path);
         for (final Doc other : this.docs) {
-            if (other != doc && dirOf(other.path).equals(dir) && sourceLanguageOf(other.path) == language
+            if (other != doc && dirs.contains(dirOf(other.path)) && sourceLanguageOf(other.path) == language
                     && seen.add(other.path)) {
                 out.add(new IProgrammingLanguage.SourceText(other.name(), other.area.text()));
             }
         }
         for (final Map.Entry<String, String> entry : this.folderTexts.entrySet()) {
-            if (dirOf(entry.getKey()).equals(dir) && sourceLanguageOf(entry.getKey()) == language
+            if (dirs.contains(dirOf(entry.getKey())) && sourceLanguageOf(entry.getKey()) == language
                     && seen.add(entry.getKey())) {
                 out.add(new IProgrammingLanguage.SourceText(ProblemReport.nameOf(entry.getKey()), entry.getValue()));
             }
@@ -673,10 +729,30 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         return slash >= 0 ? path.substring(0, slash) : "";
     }
 
+    /*
+     * The folders a file is read together with: its own, and, for a part of a system's kernel, every part the kernel
+     * is built from, since the build links them into one kernel and a function of the drivers is the kernel's too.
+     */
+    private static List<String> foldersReadWith(final String dir) {
+        final int slash = dir.lastIndexOf('/');
+        final String leaf = slash >= 0 ? dir.substring(slash + 1) : dir;
+        if (!KERNEL_PARTS.contains(leaf)) {
+            return List.of(dir);
+        }
+        final String parent = slash >= 0 ? dir.substring(0, slash) : "";
+        final List<String> out = new ArrayList<>(KERNEL_PARTS.size());
+        for (final String part : KERNEL_PARTS) {
+            out.add(parent.isEmpty() ? part : parent + "/" + part);
+        }
+        return out;
+    }
+
     /** Reads a folder's sources once, so the file opened from it can be compiled beside them. */
     public void ensureSurveyed(final String dir) {
-        if (this.surveyed.add(dir)) {
-            surveyFolder(dir);
+        for (final String folder : foldersReadWith(dir)) {
+            if (this.surveyed.add(folder)) {
+                surveyFolder(folder);
+            }
         }
     }
 
@@ -792,7 +868,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         }
         final String body = switch (returnType) {
             case "void" -> "";
-            case "int", "long", "float", "double" -> "return 0;";
+            case "int", "long", "float", "double", "byte" -> "return 0;";
             case "bool" -> "return false;";
             case "string" -> "return \"\";";
             default -> "return null;";
@@ -925,7 +1001,8 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
 
     @Override
     public void onFolder(final FolderContentPayload folder) {
-        this.folderComplaints.clear();
+        // A survey answers for its own folder: what other folders' surveys found stands.
+        this.folderComplaints.keySet().removeIf(path -> dirOf(path).equals(folder.dir()));
         this.folderTexts.keySet().removeIf(path -> dirOf(path).equals(folder.dir()));
         for (final var file : folder.files()) {
             this.folderTexts.put(file.path(), file.text());

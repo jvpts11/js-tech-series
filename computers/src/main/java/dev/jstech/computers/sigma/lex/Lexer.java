@@ -12,6 +12,7 @@ import dev.jstech.computers.sigma.DiagnosticBag;
 import dev.jstech.computers.sigma.SourceFile;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Turns source text into tokens.
@@ -25,13 +26,33 @@ public final class Lexer {
 
     private final SourceFile source;
     private final DiagnosticBag diagnostics;
+    /** The directives, with the symbols the build defined, which decide which lines are read at all. */
+    private final Preprocessor preprocessor;
 
     private int index;
     private int line;
     private int column;
+    /** Whether something other than spaces came on this line yet: a directive is the first thing on its line. */
+    private boolean lineStarted;
+
+    /*
+     * The digits of the smallest int and long without their minus, one past the largest of each. Read alone they
+     * fit no type; the parser takes them only straight after a minus, as -2147483648, and refuses them anywhere
+     * else, which is the one way to write those two numbers.
+     */
+    private static final String INT_MIN_DIGITS = "2147483648";
+    private static final String LONG_MIN_DIGITS = "9223372036854775808";
+    /* Hexadecimal's base, and the most an int written in it holds: its 32 bits all set, as C# reads 0xFFFFFFFF. */
+    private static final int HEX = 16;
+    private static final long MOST_HEX_INT = 0xFFFFFFFFL;
 
     public Lexer(final SourceFile source, final DiagnosticBag diagnostics) {
         this(source, diagnostics, 1, 1);
+    }
+
+    /** A lexer for a whole file, with the symbols the build defines for its directives. */
+    public Lexer(final SourceFile source, final DiagnosticBag diagnostics, final Set<String> defined) {
+        this(source, diagnostics, 1, 1, defined);
     }
 
     /**
@@ -40,8 +61,14 @@ public final class Lexer {
      */
     public Lexer(final SourceFile source, final DiagnosticBag diagnostics, final int startLine,
                  final int startColumn) {
+        this(source, diagnostics, startLine, startColumn, Set.of());
+    }
+
+    private Lexer(final SourceFile source, final DiagnosticBag diagnostics, final int startLine,
+                  final int startColumn, final Set<String> defined) {
         this.source = source;
         this.diagnostics = diagnostics;
+        this.preprocessor = new Preprocessor(diagnostics, defined);
         this.line = startLine;
         this.column = startColumn;
     }
@@ -57,17 +84,29 @@ public final class Lexer {
             final Token token = this.scanToken();
             if (token != null) {
                 tokens.add(token);
+                this.lineStarted = true;
             }
         }
+        this.preprocessor.finish();
         tokens.add(Token.of(TokenKind.END_OF_FILE, "", this.line, this.column));
         return tokens;
+    }
+
+    /** The directives of the file and the lines they left out, once it has been read. */
+    public Preprocessor preprocessor() {
+        return this.preprocessor;
     }
 
     // Whitespace and both comment forms carry no meaning, so they are consumed between tokens.
     private void skipTrivia() {
         while (this.index < this.source.length()) {
             final char c = this.peek();
-            if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f' || c == 0x0B) {
+            if (c == '\n') {
+                this.advance();
+                this.lineStarted = false;
+            } else if (c == '#' && !this.lineStarted) {
+                this.directiveLine();
+            } else if (c == ' ' || c == '\t' || c == '\r' || c == '\f' || c == 0x0B) {
                 this.advance();
             } else if (c == '/' && this.peek(1) == '/') {
                 while (this.index < this.source.length() && this.peek() != '\n') {
@@ -79,6 +118,48 @@ public final class Lexer {
                 return;
             }
         }
+    }
+
+    /*
+     * A directive, read to the end of its line, and then every line it leaves out passed over whole, but for the
+     * directives among them, which still open and close conditions.
+     */
+    private void directiveLine() {
+        this.readDirective();
+        while (!this.preprocessor.active() && this.index < this.source.length()) {
+            // Past the end of the line just read, onto the next, whose first character decides what it is.
+            this.advance();
+            int ahead = this.index;
+            while (ahead < this.source.length() && (this.source.text().charAt(ahead) == ' '
+                    || this.source.text().charAt(ahead) == '\t')) {
+                ahead++;
+            }
+            if (ahead < this.source.length() && this.source.text().charAt(ahead) == '#') {
+                while (this.index < ahead) {
+                    this.advance();
+                }
+                this.readDirective();
+            } else {
+                this.preprocessor.leftOut(this.line);
+                this.restOfLine();
+            }
+        }
+    }
+
+    /* The directive that starts here, read where it starts. */
+    private void readDirective() {
+        final int startLine = this.line;
+        final int startColumn = this.column;
+        this.preprocessor.directive(this.restOfLine(), startLine, startColumn);
+    }
+
+    /* The text from here to the end of the line, the line break left for whoever comes next. */
+    private String restOfLine() {
+        final int start = this.index;
+        while (this.index < this.source.length() && this.peek() != '\n') {
+            this.advance();
+        }
+        return this.source.text().substring(start, this.index);
     }
 
     private void skipBlockComment() {
@@ -109,7 +190,8 @@ public final class Lexer {
         if (Character.isLetter(c) || c == '_') {
             return this.scanWord(startIndex, startLine, startColumn);
         }
-        if (Character.isDigit(c)) {
+        // A real may start at its point, as .5 does in C#.
+        if (Character.isDigit(c) || (c == '.' && Character.isDigit(this.peek(1)))) {
             return this.scanNumber(startIndex, startLine, startColumn);
         }
         if (c == '"') {
@@ -237,6 +319,11 @@ public final class Lexer {
      * the whole run is quoted back: "12abc" reads better than "12" followed by a stray name.
      */
     private Token scanNumber(final int startIndex, final int startLine, final int startColumn) {
+        // 0x60: a whole number written in hexadecimal, as the ports and the keyboard's codes are.
+        if (this.peek() == '0' && (this.peek(1) == 'x' || this.peek(1) == 'X')
+                && Character.digit(this.peek(2), HEX) >= 0) {
+            return this.scanHex(startIndex, startLine, startColumn);
+        }
         while (this.index < this.source.length() && Character.isDigit(this.peek())) {
             this.advance();
         }
@@ -254,9 +341,15 @@ public final class Lexer {
             suffix = this.peek();
             this.advance();
         }
-        if (Character.isLetterOrDigit(this.peek()) || this.peek() == '_' || (this.peek() == '.' && !real)) {
+        /*
+         * A point after a whole number is a mistake only when no member's name follows it: 10.ToString() is a
+         * call on the number, and 1.2.3 is a number nobody can read.
+         */
+        if (Character.isLetterOrDigit(this.peek()) || this.peek() == '_'
+                || (this.peek() == '.' && !real && !startsAName(this.peek(1)))) {
             while (this.index < this.source.length()
-                    && (Character.isLetterOrDigit(this.peek()) || this.peek() == '_' || this.peek() == '.')) {
+                    && (Character.isLetterOrDigit(this.peek()) || this.peek() == '_'
+                    || (this.peek() == '.' && !startsAName(this.peek(1))))) {
                 this.advance();
             }
             this.diagnostics.error(startLine, startColumn, SigmaError.MALFORMED_NUMBER, this.textFrom(startIndex));
@@ -264,6 +357,34 @@ public final class Lexer {
         }
         final String text = this.textFrom(startIndex);
         return this.numberToken(digits, suffix, real, text, startLine, startColumn);
+    }
+
+    /* "0x1F", "0xFFL": hexadecimal digits after 0x, an int unless an L makes it a long. */
+    private Token scanHex(final int startIndex, final int startLine, final int startColumn) {
+        this.advance();
+        this.advance();
+        while (this.index < this.source.length() && Character.digit(this.peek(), HEX) >= 0) {
+            this.advance();
+        }
+        final String digits = this.textFrom(startIndex).substring(2);
+        final boolean wide = this.peek() == 'L' || this.peek() == 'l';
+        if (wide) {
+            this.advance();
+        }
+        final String text = this.textFrom(startIndex);
+        try {
+            final long value = Long.parseUnsignedLong(digits, HEX);
+            if (wide) {
+                return new Token(TokenKind.LONG_LITERAL, text, value, startLine, startColumn);
+            }
+            if (value <= MOST_HEX_INT) {
+                return new Token(TokenKind.INT_LITERAL, text, (int) value, startLine, startColumn);
+            }
+        } catch (final NumberFormatException tooLong) {
+            // Reported below, as a number too big for its type is.
+        }
+        this.diagnostics.error(startLine, startColumn, SigmaError.MALFORMED_NUMBER, text);
+        return new Token(TokenKind.INT_LITERAL, text, 0, startLine, startColumn);
     }
 
     private Token numberToken(final String digits, final char suffix, final boolean real,
@@ -281,8 +402,14 @@ public final class Lexer {
                     if (real) {
                         break;
                     }
+                    if (digits.equals(LONG_MIN_DIGITS)) {
+                        return new Token(TokenKind.LONG_LITERAL, text, Long.MIN_VALUE, startLine, startColumn);
+                    }
                     return new Token(TokenKind.LONG_LITERAL, text, Long.parseLong(digits), startLine, startColumn);
                 case '\0':
+                    if (!real && digits.equals(INT_MIN_DIGITS)) {
+                        return new Token(TokenKind.INT_LITERAL, text, Integer.MIN_VALUE, startLine, startColumn);
+                    }
                     return real
                             ? new Token(TokenKind.DOUBLE_LITERAL, text, doubleOf(digits), startLine, startColumn)
                             : new Token(TokenKind.INT_LITERAL, text, Integer.parseInt(digits),
@@ -318,7 +445,16 @@ public final class Lexer {
         return digits.chars().anyMatch(digit -> digit >= '1' && digit <= '9');
     }
 
+    private static boolean startsAName(final char c) {
+        return Character.isLetter(c) || c == '_';
+    }
+
+    /*
+     * A string's token holds what it means and, as its text, what was typed, quotes and escapes and all, which is
+     * what a mistake quotes back and what an editor paints the width of.
+     */
     private Token scanString(final int startLine, final int startColumn) {
+        final int startIndex = this.index;
         this.advance();
         final StringBuilder value = new StringBuilder();
         while (true) {
@@ -333,18 +469,19 @@ public final class Lexer {
             }
             value.append(c == '\\' ? this.scanEscape() : this.advance());
         }
-        final String text = value.toString();
-        return new Token(TokenKind.STRING_LITERAL, text, text, startLine, startColumn);
+        return new Token(TokenKind.STRING_LITERAL, this.textFrom(startIndex), value.toString(), startLine,
+                startColumn);
     }
 
     private Token scanChar(final int startLine, final int startColumn) {
+        final int startIndex = this.index;
         this.advance();
         if (this.index >= this.source.length() || this.peek() == '\'' || this.peek() == '\n') {
             if (this.peek() == '\'') {
                 this.advance();
             }
             this.diagnostics.error(startLine, startColumn, SigmaError.INVALID_CHARACTER_LITERAL);
-            return new Token(TokenKind.CHAR_LITERAL, "", '\0', startLine, startColumn);
+            return new Token(TokenKind.CHAR_LITERAL, this.textFrom(startIndex), '\0', startLine, startColumn);
         }
         final char value = this.peek() == '\\' ? this.scanEscape() : this.advance();
         if (this.peek() == '\'') {
@@ -358,7 +495,7 @@ public final class Lexer {
             }
             this.diagnostics.error(startLine, startColumn, SigmaError.INVALID_CHARACTER_LITERAL);
         }
-        return new Token(TokenKind.CHAR_LITERAL, String.valueOf(value), value, startLine, startColumn);
+        return new Token(TokenKind.CHAR_LITERAL, this.textFrom(startIndex), value, startLine, startColumn);
     }
 
     private char scanEscape() {
@@ -368,6 +505,10 @@ public final class Lexer {
         // A backslash that is the last thing in the file escapes nothing; reading on would step past the text's end.
         if (this.index >= this.source.length()) {
             this.diagnostics.error(escapeLine, escapeColumn, SigmaError.UNTERMINATED_STRING);
+            return '\0';
+        }
+        // Nor does one at the end of a line: the line still ends there, and the string with it, unclosed.
+        if (this.peek() == '\n') {
             return '\0';
         }
         final char c = this.advance();
@@ -415,7 +556,8 @@ public final class Lexer {
             case '+': kind = this.take('+') ? TokenKind.PLUS_PLUS
                     : this.take('=') ? TokenKind.PLUS_ASSIGN : TokenKind.PLUS; break;
             case '-': kind = this.take('-') ? TokenKind.MINUS_MINUS
-                    : this.take('=') ? TokenKind.MINUS_ASSIGN : TokenKind.MINUS; break;
+                    : this.take('=') ? TokenKind.MINUS_ASSIGN
+                    : this.take('>') ? TokenKind.POINTER_ARROW : TokenKind.MINUS; break;
             case '*': kind = this.take('=') ? TokenKind.STAR_ASSIGN : TokenKind.STAR; break;
             case '/': kind = this.take('=') ? TokenKind.SLASH_ASSIGN : TokenKind.SLASH; break;
             case '%': kind = this.take('=') ? TokenKind.PERCENT_ASSIGN : TokenKind.PERCENT; break;

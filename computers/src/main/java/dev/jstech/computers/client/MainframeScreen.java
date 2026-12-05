@@ -14,24 +14,22 @@ import dev.jstech.computers.gui.layout.AssemblyGeometry.Seat;
 import dev.jstech.computers.gui.layout.AssemblyGeometry.SeatKind;
 import dev.jstech.computers.gui.layout.MainframeLayout;
 import dev.jstech.computers.menu.MainframeMenu;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
-import dev.jstech.core.network.FailoverRole;
+import dev.jstech.core.jstechseries.network.FailoverRole;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.text.GameText;
-import dev.jstech.core.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 
 /**
  * The Mainframe's assembly screen: its cabinet with its cards in two I/O cages and its disks at the front, the
  * operations it has queued, running and done under the case, and on its front panel what it moves a tick, its parallel
  * queues (each queue's speed in the tooltip), its RAM buffer and its network; its switches are auto start and failover.
  */
-public class MainframeScreen extends AbstractMachineAssemblyScreen<MainframeMenu> {
+public class MainframeScreen extends AbstractCabinetScreen<MainframeMenu> {
 
     public MainframeScreen(final MainframeMenu menu, final Inventory inventory, final Component title) {
         super(menu, inventory, title);
@@ -46,12 +44,6 @@ public class MainframeScreen extends AbstractMachineAssemblyScreen<MainframeMenu
     public static int powerButtonY() {
         final Box power = MainframeLayout.geometry().power();
         return power.y() + power.h() / 2;
-    }
-
-    @Override
-    protected HardwareEra caseEra() {
-        final HardwareEra era = menu.hardwareEra();
-        return era == null ? HardwareEra.STANDARD : era;
     }
 
     @Override
@@ -72,6 +64,9 @@ public class MainframeScreen extends AbstractMachineAssemblyScreen<MainframeMenu
         if (!menu.buildValid()) {
             return GameText.resolve(AssemblyTexts.OFFLINE);
         }
+        if (menu.isRunning() && menu.thermal().throttled()) {
+            return GameText.resolve(AssemblyTexts.THROTTLED);
+        }
         if (menu.isRunning()) {
             // A Passive Failover member is powered and synced, not orchestrating.
             return GameText.resolve(menu.failoverRole() == FailoverRole.PASSIVE ? AssemblyTexts.STANDBY
@@ -85,7 +80,7 @@ public class MainframeScreen extends AbstractMachineAssemblyScreen<MainframeMenu
         if (menu.networkState() == MainframeBlockEntity.NET_STATE_CONFLICT || !menu.buildValid()) {
             return JsTechTheme.red();
         }
-        if (menu.isRunning()) {
+        if (menu.isRunning() && !menu.thermal().throttled()) {
             return menu.failoverRole() == FailoverRole.PASSIVE ? JsTechTheme.amber() : JsTechTheme.green();
         }
         return JsTechTheme.amber();
@@ -108,7 +103,8 @@ public class MainframeScreen extends AbstractMachineAssemblyScreen<MainframeMenu
                 new Readout(GameText.resolve(AssemblyTexts.RAM_BUFFER),
                         JsTechTheme.fmt(menu.ramBuffer()) + " " + GameText.resolve(AssemblyTexts.ITEMS),
                         JsTechTheme.text()),
-                new Readout(GameText.resolve(AssemblyTexts.NETWORK), network, networkColour));
+                new Readout(GameText.resolve(AssemblyTexts.NETWORK), network, networkColour),
+                drawReadout(menu.powerShown(), menu.psu()), tempReadout(menu.thermal()));
     }
 
     @Override
@@ -119,9 +115,7 @@ public class MainframeScreen extends AbstractMachineAssemblyScreen<MainframeMenu
 
     @Override
     protected List<ServiceSwitch> serviceSwitches() {
-        return List.of(
-                new ServiceSwitch(GameText.resolve(AssemblyTexts.AUTO_START), menu.isAutoStart(),
-                        MainframeMenu.BUTTON_AUTOSTART),
+        return List.of(autoStartSwitch(),
                 new ServiceSwitch(GameText.resolve(AssemblyTexts.FAILOVER), menu.failoverEnabled(),
                         MainframeMenu.BUTTON_FAILOVER));
     }
@@ -131,44 +125,6 @@ public class MainframeScreen extends AbstractMachineAssemblyScreen<MainframeMenu
         // The disk lamp shows the Mainframe working its disks, which it does while operations run.
         return new boolean[] {menu.isRunning(), menu.runningOps() > 0,
                 menu.networkState() == MainframeBlockEntity.NET_STATE_LINKED};
-    }
-
-    @Override
-    protected boolean boardIn() {
-        return menu.hasBoard();
-    }
-
-    @Override
-    protected int powerButton() {
-        return MainframeMenu.BUTTON_POWER;
-    }
-
-    @Override
-    protected boolean powerActive() {
-        return !menu.isAutoStart();
-    }
-
-    @Override
-    protected int powerLamp() {
-        return menu.isRunning() ? JsTechTheme.green() : JsTechTheme.red();
-    }
-
-    @Override
-    protected Component refusal(final Slot slot, final ItemStack carried) {
-        return menu.refusal(slot, carried);
-    }
-
-    @Override
-    protected List<Component> powerTooltip() {
-        if (!menu.buildValid()) {
-            return List.of(GameText.component(AssemblyTexts.NOT_A_COMPUTER),
-                    GameText.component(AssemblyTexts.NEEDS_PARTS).withStyle(ChatFormatting.GOLD),
-                    GameText.component(AssemblyTexts.THEN_SWITCH_ON).withStyle(ChatFormatting.GRAY));
-        }
-        if (menu.isAutoStart()) {
-            return List.of(GameText.component(AssemblyTexts.AUTO_KEEPS_ON).withStyle(ChatFormatting.GRAY));
-        }
-        return List.of();
     }
 
     /* Each queue's speed: the processor's, then each card's in its cage, a card that holds its queue in amber. */

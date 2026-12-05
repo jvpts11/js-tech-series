@@ -11,8 +11,10 @@ package dev.jstech.computers.program.cli;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
  * The DOS family's file commands, in the words MC-DOS and the Frames editions use.
@@ -119,15 +121,33 @@ final class DosFileCommands {
         @Override public Text usage() { return USAGE.text(); }
 
         @Override public void run(final CliContext ctx) {
-            final String dir = ctx.hasArgs() ? ctx.rest(0) : "";
-            final ICliComputer.FsResult result = ctx.computer().listDisk(dir);
+            final String asked = ctx.hasArgs() ? ctx.rest(0) : "";
+            /*
+             * What follows the last backslash may be a wildcard (dir *.txt) or the name of one file (dir C:\b.ark):
+             * either way the listing is of the folder it is in, of what matches it alone, as DIR has always done.
+             */
+            final int cut = Math.max(asked.lastIndexOf('\\'), asked.lastIndexOf('/'));
+            final String last = asked.substring(cut + 1);
+            String dir = asked;
+            String pattern = "";
+            if (last.contains("*") || last.contains("?")) {
+                dir = asked.substring(0, cut + 1);
+                pattern = last;
+            }
+            ICliComputer.FsResult result = ctx.computer().listDisk(dir);
+            if (pattern.isEmpty() && !last.isEmpty() && (!result.ok() || result.entries().isEmpty())
+                    && ctx.computer().readFile(asked).ok()) {
+                dir = asked.substring(0, cut + 1);
+                pattern = last;
+                result = ctx.computer().listDisk(dir);
+            }
             if (!result.ok()) {
                 ctx.out().error(result.message());
                 return;
             }
             ctx.out().accent(DIRECTORY_OF.with(DosPath.resolve(ctx.computer().currentLocation(), dir).dosPath()));
             ctx.out().blank();
-            final List<ICliComputer.FsEntry> entries = result.entries();
+            final List<ICliComputer.FsEntry> entries = matching(result.entries(), pattern);
             if (entries.isEmpty()) {
                 ctx.out().dim(NOT_FOUND);
                 return;
@@ -159,6 +179,26 @@ final class DosFileCommands {
             }
             ctx.out().blank();
             ctx.out().dim(TOTALS.with(CliText.group(files), CliText.group(dirs), CliText.group(bytes)));
+        }
+
+        /* The entries whose names match {@code pattern}, * any letters and ? one, whatever their case; all for none. */
+        private static List<ICliComputer.FsEntry> matching(final List<ICliComputer.FsEntry> entries,
+                                                           final String pattern) {
+            if (pattern.isEmpty()) {
+                return entries;
+            }
+            final StringBuilder regex = new StringBuilder();
+            for (final char c : pattern.toCharArray()) {
+                regex.append(c == '*' ? ".*" : c == '?' ? "." : Pattern.quote(String.valueOf(c)));
+            }
+            final Pattern wanted = Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE);
+            final List<ICliComputer.FsEntry> out = new ArrayList<>();
+            for (final ICliComputer.FsEntry entry : entries) {
+                if (wanted.matcher(entry.name()).matches()) {
+                    out.add(entry);
+                }
+            }
+            return out;
         }
     }
 
@@ -404,7 +444,9 @@ final class DosFileCommands {
     static final class Rmdir implements ICliCommand {
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.dos.rmdir.summary", "remove an empty directory");
-        private static final TextKey USAGE = TextKey.of("jsc.cli.dos.rmdir.usage", "<directory>");
+        private static final TextKey USAGE = TextKey.of("jsc.cli.dos.rmdir.usage", "[/s] [/q] <directory>");
+        /* How deep a tree /s goes into, folders inside folders, so a loop in a broken disk ends. */
+        private static final int DEEPEST = 64;
 
         @Override public CommandScope scope() {
             return DOS_FILES;
@@ -421,14 +463,43 @@ final class DosFileCommands {
         @Override public Text usage() { return USAGE.text(); }
 
         @Override public void run(final CliContext ctx) {
-            if (!ctx.hasArgs()) {
+            boolean tree = false;
+            final List<String> named = new ArrayList<>();
+            for (int i = 0; i < ctx.argCount(); i++) {
+                final String word = ctx.arg(i);
+                if (word.equalsIgnoreCase("/s")) {
+                    tree = true;
+                } else if (!word.equalsIgnoreCase("/q")) {
+                    named.add(word);
+                }
+            }
+            if (named.isEmpty()) {
                 ctx.out().error(CliTexts.USAGE.with(name(), usage()));
                 return;
             }
-            final ICliComputer.FsResult result = ctx.computer().removeDir(ctx.rest(0));
+            final String path = String.join(" ", named);
+            // /s takes the folder with everything in it; /q is taken, as there is nothing here it would ask first.
+            final ICliComputer.FsResult result = tree ? removeTree(ctx, path, 0) : ctx.computer().removeDir(path);
             if (!result.ok()) {
                 ctx.out().error(result.message());
             }
+        }
+
+        /* Removes the folder at {@code path} with every file and folder in it, the deepest first. */
+        private static ICliComputer.FsResult removeTree(final CliContext ctx, final String path, final int depth) {
+            final ICliComputer.FsResult listed = ctx.computer().listDisk(path);
+            if (!listed.ok() || depth > DEEPEST) {
+                return listed;
+            }
+            for (final ICliComputer.FsEntry entry : listed.entries()) {
+                final String inside = path + "\\" + entry.name();
+                final ICliComputer.FsResult gone = entry.isDir() ? removeTree(ctx, inside, depth + 1)
+                        : ctx.computer().deleteFile(inside);
+                if (!gone.ok()) {
+                    return gone;
+                }
+            }
+            return ctx.computer().removeDir(path);
         }
     }
 

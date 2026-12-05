@@ -42,6 +42,9 @@ public record SoftwareHouse(String name, String legalName) {
     public static final SoftwareHouse GENTOO_FOUNDRY = new SoftwareHouse("Gentoo Foundry", "the Gentoo Foundry");
     public static final SoftwareHouse DAEMON_FOUNDATION =
             new SoftwareHouse("Daemon Foundation", "the Daemon Foundation");
+    /** OpenBSD's house, named after the cipher the real project made. */
+    public static final SoftwareHouse BLOWFISH_PROJECT =
+            new SoftwareHouse("Blowfish Project", "the Blowfish Project");
     public static final SoftwareHouse BELLWETHER_LABS = new SoftwareHouse("Bellwether Labs", "Bellwether Labs");
     public static final SoftwareHouse OPEN_DESK_CONSORTIUM =
             new SoftwareHouse("Open Desk Consortium", "the Open Desk Consortium");
@@ -66,8 +69,14 @@ public record SoftwareHouse(String name, String legalName) {
     /** NextgreIQL's house: an open group that writes the engine in the open, the next thing after the last. */
     public static final SoftwareHouse NEXTGRE =
             new SoftwareHouse("Nextgre", "the Nextgre Global Development Group");
+    /** The house that makes its machines and its systems both, from the Quince System on. */
+    public static final SoftwareHouse QUINCE = new SoftwareHouse("Quince", "Quince Inc.");
     /** Prophet YourIQL's house, which sees what a network will need before it needs it. */
     public static final SoftwareHouse PROPHET = new SoftwareHouse("Prophet", "Prophet Corporation");
+    /** Easy Disc Creator's house, which copies discs onto blanks. */
+    public static final SoftwareHouse ROXA = new SoftwareHouse("Roxa", "Roxa Inc.");
+    /** Teracoin's house, whose mark is a block being cut true: the wallet, the miner, the pool and the ASICs. */
+    public static final SoftwareHouse BLOCKWRIGHT = new SoftwareHouse("Blockwright", "Blockwright Inc.");
 
     /** Not a house: the program is credited to the system or desktop that ships it. */
     public static final SoftwareHouse BUNDLED = new SoftwareHouse("", "");

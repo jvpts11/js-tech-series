@@ -6,11 +6,11 @@ Blocks and Chisels and Bits.
 
 ## What exists today
 
-Inside the cable block only: thin **parts** on the block's faces (a bus, a cover, a sensor), each a kind registered by
-any mod, saving, ticking and answering a player on its own, beside the bundle of wires running through the block's
-middle; a part on a face closes that face to wires ([Cables](../CABLES.md#parts-on-the-cable)).
+Everything this page designs is built, as of October 2026: block spaces with many occupants, microblocks of any block,
+the saw, facades over any face, parts that move and act on their own faces, the game's small blocks in a space, and
+sensors among the parts. How a mod uses it, with code: [Block spaces and microblocks](../MULTIPART.md).
 
-## To build
+## The design
 
 ### A block space with many occupants
 
@@ -25,7 +25,8 @@ middle; a part on a face closes that face to wires ([Cables](../CABLES.md#parts-
 - **Microblocks of the material of any full block, from any mod**: covers (an eighth thick), panels (a quarter), slabs
   (a half) and the thicknesses between; corners and posts; and **hollow covers**, with a hole for a cable to pass.
 - **Facades**: a cover that **hides the cable behind it** and looks like a whole block, while the cable keeps working,
-  as AE2's do, so cables run inside the walls of a handsome base.
+  as AE2's do, so cables run inside the walls of a handsome base. A facade stands over any face of a space, not only
+  where a cable runs, so a microblock's look covers any face.
 - **The saw** cuts microblocks: a tool of the Core's shared content, with a recipe of vanilla materials.
 
 ### What a part can do

@@ -1,0 +1,15 @@
+{
+  "type": "jsc:vintage_electronics",
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jsc:blank_film"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:phototool_vintage"
+    }
+  ]
+}

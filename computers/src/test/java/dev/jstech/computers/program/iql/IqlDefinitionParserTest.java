@@ -56,6 +56,18 @@ class IqlDefinitionParserTest {
     }
 
     @Test
+    void parse_createJob_aTriggerWordInsideANameIsNotTheTrigger() {
+        final IqlDefinition def = IqlDefinitionParser.tryParse(
+                "CREATE JOB on_rain AS restock WHEN EVENT weather:every");
+        assertEquals(IqlDefinition.TriggerKind.WHEN, def.triggerKind());
+        assertEquals("restock", def.body());
+        assertEquals("EVENT weather:every", def.triggerSpec());
+
+        final IqlDefinition tidy = IqlDefinitionParser.tryParse("CREATE JOB tidy AS { CALL sort }EVERY 5m");
+        assertEquals(IqlDefinition.TriggerKind.EVERY, tidy.triggerKind(), "a closed block may touch the word");
+    }
+
+    @Test
     void parse_dropView_isDefinition() {
         final IqlDefinition def = IqlDefinitionParser.tryParse("DROP VIEW low_stock");
         assertEquals(IqlDefinition.Verb.DROP, def.verb());
@@ -136,6 +148,17 @@ class IqlDefinitionParserTest {
         assertTrue(drop.ok());
         assertFalse(drop.isDefinition());
         assertEquals(IqlVerb.DROP, drop.operation().verb());
+    }
+
+    @Test
+    void splitBody_aProcedureCraftingByPatternReadsEachStatement() {
+        final List<String> statements = IqlDefinitionParser.splitBody(
+                "{ CRAFT 2 PATTERN 'rk_firmware_server'; CRAFT 10 disk_nvme_8t; CRAFT 1 advanced_server_rack }");
+        assertEquals(3, statements.size());
+        final IqlOperation first = IqlParser.parse(statements.getFirst());
+        assertTrue(first.byPattern());
+        assertEquals("rk_firmware_server", first.pattern());
+        assertEquals("disk_nvme_8t", IqlParser.parse(statements.get(1)).item());
     }
 
     @Test

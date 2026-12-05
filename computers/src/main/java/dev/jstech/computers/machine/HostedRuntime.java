@@ -7,8 +7,8 @@
  */
 package dev.jstech.computers.machine;
 
-import dev.jstech.core.language.ILanguageProcess;
-import dev.jstech.core.language.IProgrammingLanguage;
+import dev.jstech.computers.api.language.ILanguageProcess;
+import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import java.util.Map;
@@ -132,6 +132,11 @@ final class HostedRuntime implements IMachineRuntime {
     public void offerInput(final String line) {
         // Echoed as it is typed, as the machine's own programs echo it: a terminal no longer draws it itself.
         this.view.print(line == null ? "" : line);
+        this.process.offerInput(line);
+    }
+
+    @Override
+    public void offerShownInput(final String line) {
         this.process.offerInput(line);
     }
 

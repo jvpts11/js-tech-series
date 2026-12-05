@@ -10,30 +10,27 @@ package dev.jstech.computers.blockentity;
 import dev.jstech.computers.block.IEraChassisBlock;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.CasePorts;
-import dev.jstech.computers.os.media.DiscTray;
+import dev.jstech.computers.hardware.IExpansionCardSpec;
+import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.blockentity.BoolField;
+import dev.jstech.core.cable.IPlugged;
 import dev.jstech.core.blockentity.DerivedInt;
-import dev.jstech.core.blockentity.ValueField;
+import dev.jstech.core.model.network.ModelAnimations;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * A small computer, one block: the Personal Computer, the Crafting Computer and the Cluster Management Computer. Its
@@ -41,34 +38,36 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * one of three cases it comes in; with the parts put in it, its lamps lit as it runs and works its disk, and its
  * fans turning while it runs.
  */
-public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerBlockEntity implements GeoBlockEntity {
+public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerBlockEntity implements IPlugged {
 
-    private final AnimatableInstanceCache geckoCache = GeckoLibUtil.createInstanceCache(this);
     /** The left side taken off the case, showing what the player put inside; the world and the screen both show it. */
     private final BoolField sidePanelOff = fields().flag("SidePanelOff", false).save().toClient().toMenu();
-    /**
-     * The item in each hardware slot, air where there is none, told to the players who see the machine so they see
-     * each part inside it. It is the hardware's own record, worked out again whenever the hardware changes or is read.
+    /*
+     * The lamps on the front, worked out on the server: the power lamp's, lit while it is switched on with its fans
+     * turning, a blank board's too, and the disk lamp's.
      */
-    private final ValueField<List<ResourceLocation>> installed =
-            fields().value("Installed", ResourceLocation.CODEC.listOf(), List.of()).toClient();
-    /** The lamps on the front, worked out on the server: the power lamp's and the disk lamp's. */
     private final DerivedInt lamps =
-            fields().derived("Lamps", () -> (isRunning() ? POWER_LAMP : 0) | (diskBusy() ? DISK_LAMP : 0)).toClient();
+            fields().derived("Lamps", () -> (poweredUp() ? POWER_LAMP : 0) | (diskBusy() ? DISK_LAMP : 0)).toClient();
+    /* What its assembly window shows of a board with no firmware: switched on, its fans turn and nothing more. */
+    private final DerivedInt assemblyPoweredUp = fields().derived("AssemblyPoweredUp", this::poweredUp).toMenu();
+    private final DerivedInt assemblyFirmwareMissing =
+            fields().derived("AssemblyFirmwareMissing", this::firmwareMissing).toMenu();
+    /* Made by a machine and never started since: its first start runs its self-test. */
+    private final BoolField neverStarted = fields().flag("NeverStarted", false).save();
     /** What the case's bays and front ports hold, and the trays of the drives in its bays. */
     private final CaseFront front = new CaseFront(this, fields());
+    /** The plug its control cables were last drawn ending in, on the client, so a card changed redraws them. */
+    private String drawnPlug = "";
 
+    /** The controller the power button's press plays on, and the press. */
+    public static final String POWER = "power";
+    public static final String PRESS = "animation.computer.press_power";
     private static final int POWER_LAMP = 1;
     private static final int DISK_LAMP = 2;
-    private static final RawAnimation WORK = RawAnimation.begin().thenLoop("animation.computer.work");
-    /** The controller the power button's press plays on, and the press. */
-    private static final String POWER = "power";
-    private static final String PRESS = "press_power";
-    private static final RawAnimation PRESS_POWER = RawAnimation.begin().thenPlay("animation.computer.press_power");
 
     protected AbstractSmallComputerBlockEntity(final BlockEntityType<?> type, final BlockPos pos,
-                                               final BlockState state, final ComputerHardwareLayout layout) {
-        super(type, pos, state, layout);
+                                               final BlockState state) {
+        super(type, pos, state);
     }
 
     /** The front of the case: its bays, its USB ports and what they hold. */
@@ -86,9 +85,72 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
         front.spill(level, pos);
     }
 
+    /**
+     * The whole computer as an item, as it is given back when it breaks (computers/docs/design/survival.md): its case
+     * with its parts inside, its name, and whether it was never started.
+     */
+    public ItemStack asItem() {
+        final ItemStack whole = new ItemStack(getBlockState().getBlock());
+        whole.applyComponents(collectComponents());
+        return whole;
+    }
+
+    /** Whether it was made by a machine and never started since. */
+    public boolean neverStarted() {
+        return neverStarted.get();
+    }
+
+    /* Its first start is its self-test: from then on it is no longer a machine that never started. */
+    @Override
+    protected void tickBootPhases(final ServerLevel level) {
+        super.tickBootPhases(level);
+        if (neverStarted.get() && isRunning()) {
+            neverStarted.set(false);
+        }
+    }
+
+    /* Placed from an assembled computer, it stands with the parts, the name and the mark the item carries. */
+    @Override
+    protected void applyImplicitComponents(final DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        final ItemContainerContents parts = input.getOrDefault(ComputingComponents.ASSEMBLED_HARDWARE.get(),
+                ItemContainerContents.EMPTY);
+        final ItemStackHandler hardware = getHardware();
+        for (int slot = 0; slot < parts.getSlots() && slot < hardware.getSlots(); slot++) {
+            hardware.setStackInSlot(slot, parts.getStackInSlot(slot).copy());
+        }
+        final String name = input.get(ComputingComponents.COMPUTER_NAME.get());
+        if (name != null && !name.isBlank()) {
+            setCustomName(name);
+        }
+        neverStarted.set(input.get(ComputingComponents.NEVER_STARTED.get()) != null);
+    }
+
+    /* As an item, it carries its parts, its name and whether it was never started. */
+    @Override
+    protected void collectImplicitComponents(final DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        final ItemStackHandler hardware = getHardware();
+        final List<ItemStack> parts = new ArrayList<>();
+        boolean any = false;
+        for (int slot = 0; slot < hardware.getSlots(); slot++) {
+            parts.add(hardware.getStackInSlot(slot).copy());
+            any |= !hardware.getStackInSlot(slot).isEmpty();
+        }
+        if (any) {
+            components.set(ComputingComponents.ASSEMBLED_HARDWARE.get(), ItemContainerContents.fromItems(parts));
+        }
+        if (!customName().isEmpty()) {
+            components.set(ComputingComponents.COMPUTER_NAME.get(), customName());
+        }
+        if (neverStarted.get()) {
+            components.set(ComputingComponents.NEVER_STARTED.get(), Unit.INSTANCE);
+        }
+    }
+
     /** The power button pressed on the front: the button goes in for whoever sees the case. */
     public void showPowerPressed() {
-        triggerAnim(POWER, PRESS);
+        ModelAnimations.replay(this, POWER, PRESS);
     }
 
     /** Whether the left side is off the case. */
@@ -106,45 +168,40 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
         return layout();
     }
 
-    /** The id of the item in hardware slot {@code slot}, as the players who see the machine know it, or null. */
-    public @Nullable ResourceLocation installedPart(final int slot) {
-        final List<ResourceLocation> parts = installed.get();
-        if (slot < 0 || slot >= parts.size()) {
-            return null;
+    /**
+     * The port a control cable plugs into on it: the connector of its first card that reads machines, as a PROFIBUS
+     * card's violet D-sub; read off the parts the players who see it are told of, so it is the same on both sides.
+     * Every other cable ends at it in its own plug.
+     */
+    @Override
+    public String plugKind() {
+        for (final ResourceLocation part : installedParts()) {
+            final IExpansionCardSpec card = HardwareRegistry.card(new ItemStack(BuiltInRegistries.ITEM.get(part)));
+            if (card != null && !card.controlPlug().isEmpty()) {
+                return card.controlPlug();
+            }
         }
-        final ResourceLocation part = parts.get(slot);
-        return part.equals(BuiltInRegistries.ITEM.getKey(Items.AIR)) ? null : part;
+        return "";
     }
 
-    /** Whether the machine runs, as its power lamp shows it on every side. */
+    /** Whether the machine is switched on with its fans turning, as its power lamp shows it on every side. */
     public boolean visualRunning() {
         return (lamps.getAsInt() & POWER_LAMP) != 0;
+    }
+
+    /** Whether the assembly window shows the machine switched on with its fans turning; mirrored while it is open. */
+    public boolean assemblyPoweredUp() {
+        return assemblyPoweredUp.isSet();
+    }
+
+    /** Whether the assembly window shows a board with no firmware: NO FIRMWARE, its readings blank. */
+    public boolean assemblyFirmwareMissing() {
+        return assemblyFirmwareMissing.isSet();
     }
 
     /** Whether the machine worked its disk a moment ago, as its disk lamp shows it, blinking, on every side. */
     public boolean visualDiskBusy() {
         return (lamps.getAsInt() & DISK_LAMP) != 0;
-    }
-
-    @Override
-    public void registerControllers(final AnimatableManager.ControllerRegistrar controllers) {
-        // The case's fans turn while the machine runs; its lamps and the parts inside are the renderer's to draw.
-        controllers.add(new AnimationController<>(this, "work", 0,
-                state -> visualRunning() ? state.setAndContinue(WORK) : PlayState.STOP));
-        // The power button goes in when pressed, a clip the server sets off for whoever sees the case.
-        controllers.add(new AnimationController<>(this, POWER, 0, state -> PlayState.STOP)
-                .triggerableAnim(PRESS, PRESS_POWER));
-        // Each bay's tray rides out and in with the clips of the drive in it.
-        for (int bay = 0; bay < CaseFront.BAYS; bay++) {
-            final int which = bay;
-            controllers.add(front.tray(bay).controller(this, "tray_" + bay, () -> front.trayClips(which)));
-            controllers.add(new AnimationController<>(this, "caddy_" + bay, 0, state -> caddy(state, which)));
-        }
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return geckoCache;
     }
 
     /*
@@ -195,34 +252,24 @@ public abstract class AbstractSmallComputerBlockEntity extends AbstractComputerB
         front.beforeClientUpdate();
     }
 
+    /*
+     * A card that reads machines put in or taken out changes the plug its control cables end in, which they choose as
+     * they are drawn: its block is drawn again, and the cable blocks around it with it.
+     */
     @Override
     protected void afterClientUpdate() {
         super.afterClientUpdate();
         front.afterClientUpdate();
+        final String plug = plugKind();
+        if (!plug.equals(drawnPlug) && level != null) {
+            drawnPlug = plug;
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     @Override
-    protected void partsChanged() {
-        final ItemStackHandler slots = getHardware();
-        final List<ResourceLocation> parts = new ArrayList<>(slots.getSlots());
-        for (int slot = 0; slot < slots.getSlots(); slot++) {
-            parts.add(BuiltInRegistries.ITEM.getKey(slots.getStackInSlot(slot).getItem()));
-        }
-        final List<ResourceLocation> before = installed.get();
-        installed.set(List.copyOf(parts));
+    protected void partsChanged(final List<ResourceLocation> before) {
         // A part taken out of a bay, or swapped for another, lets fall what it held.
-        front.partsChanged(before, installed.get());
-    }
-
-    /*
-     * The hot-swap bay's caddy: riding in as its disk goes in, riding out as the disk comes out, and at rest in the bay
-     * otherwise, where the model draws it.
-     */
-    private PlayState caddy(final AnimationState<AbstractSmallComputerBlockEntity> state, final int bay) {
-        final DiscTray.Clips clips = front.caddyClips(bay);
-        if (clips == null || !front.caddyMoving(bay, getLevel())) {
-            return PlayState.STOP;
-        }
-        return state.setAndContinue(front.caddyWentIn(bay) ? clips.closing() : clips.opening());
+        front.partsChanged(before, installedParts());
     }
 }

@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.fml.loading.FMLConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
@@ -28,7 +29,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 final class KeptConfigFiles {
 
     /** The folder beside a world its settings live in, the one NeoForge keeps a world's own settings in. */
-    private static final String WORLD_FOLDER = "serverconfig";
+    static final String WORLD_FOLDER = "serverconfig";
 
     private KeptConfigFiles() {
     }
@@ -43,7 +44,7 @@ final class KeptConfigFiles {
             }
             case COMMON -> load(file, FMLPaths.CONFIGDIR.get());
             case SERVER -> {
-                NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, event -> load(file,
+                NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, event -> ConfigFiles.loadWorldFile(file,
                         event.getServer().getWorldPath(LevelResource.ROOT).resolve(WORLD_FOLDER)));
                 NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
                     file.onSave(() -> { });
@@ -77,13 +78,36 @@ final class KeptConfigFiles {
             try {
                 Files.move(path, kept);
             } catch (final IOException e) {
-                JsCore.LOGGER.warn("{} could not be kept aside", path, e);
+                JsCore.LOGGER.warn("{} could not be kept aside; it is left as it is and nothing is saved over it",
+                        path, e);
+                file.onSave(() -> { });
                 return;
             }
             file.reset();
             write(file, path);
         } catch (final IOException e) {
-            JsCore.LOGGER.warn("{} could not be read; the defaults are used", path, e);
+            // A file that could not be read is not written over with the defaults either: it may be read next time.
+            JsCore.LOGGER.warn("{} could not be read; the defaults are used and nothing is saved over it until the "
+                    + "game starts again", path, e);
+            file.onSave(() -> { });
+        }
+    }
+
+    /**
+     * A world's file that does not exist yet starts as the modpack's copy, when the game's {@code defaultconfigs}
+     * folder has one, as NeoForge starts its own world settings; it is then read as any other.
+     */
+    static void startFromModpack(final ConfigFile file, final Path folder) {
+        final Path path = folder.resolve(file.fileName());
+        final Path modpack = FMLPaths.GAMEDIR.get().resolve(FMLConfig.defaultConfigPath()).resolve(file.fileName());
+        if (Files.isRegularFile(path) || !Files.isRegularFile(modpack)) {
+            return;
+        }
+        try {
+            writeWhole(path, Files.readAllBytes(modpack));
+            JsCore.LOGGER.info("{} starts as the modpack's copy, {}", path, modpack);
+        } catch (final IOException e) {
+            JsCore.LOGGER.warn("the modpack's {} could not be copied for the world", modpack, e);
         }
     }
 

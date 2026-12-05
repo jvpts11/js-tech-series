@@ -143,6 +143,9 @@ class InstallerFlowTest {
         final InstallerFlow flow = framesXp(List.of(EMPTY_500));
         assertEquals(0, flow.ticksUnlocked());
         flow.next();
+        assertEquals(InstallerPage.FORMAT, flow.page());
+        assertEquals(0, flow.ticksUnlocked());
+        flow.next();
         assertEquals(25, flow.ticksUnlocked());
         flow.advance(25);
         assertEquals(InstallerPage.NAME, flow.page());
@@ -163,6 +166,7 @@ class InstallerFlowTest {
     @Test
     void advance_aPageThatAsks_waitsForTheAnswer() {
         final InstallerFlow flow = framesXp(List.of(EMPTY_500));
+        flow.next();
         flow.next();
         flow.advance(25);
         assertEquals(InstallerPage.NAME, flow.page());
@@ -188,6 +192,9 @@ class InstallerFlowTest {
         final InstallerFlow flow = framesXp(List.of(EMPTY_500));
         assertTrue(flow.quittable());
         flow.next();
+        // How the partition is formatted is still a question: nothing is written yet.
+        assertTrue(flow.quittable());
+        flow.next();
         assertFalse(flow.quittable());
         assertTrue(flow.started());
     }
@@ -195,6 +202,7 @@ class InstallerFlowTest {
     @Test
     void back_afterTheCopyHasStarted_goesNowhere() {
         final InstallerFlow flow = framesXp(List.of(EMPTY_500));
+        flow.next();
         flow.next();
         final int was = flow.stageIndex();
         flow.back();
@@ -346,6 +354,18 @@ class InstallerFlowTest {
     }
 
     @Test
+    void spotsOn_aDiskSetToBeErasedListsOneStretchOfFreeSpace() {
+        final InstallerFlow flow = frames11(List.of(FULL_WITH_UBUNTU));
+        assertEquals(FULL_WITH_UBUNTU.spots(), flow.spotsOn(FULL_WITH_UBUNTU), "before an erase, its partitions");
+        flow.askErase(FULL_WITH_UBUNTU.slot());
+        flow.confirmErase();
+        final List<DiskSpot> spots = flow.spotsOn(FULL_WITH_UBUNTU);
+        assertEquals(1, spots.size(), "the disk to be erased counts as empty");
+        assertTrue(spots.getFirst().isFree() && spots.getFirst().sizeMb() == FULL_WITH_UBUNTU.sizeMb(),
+                "one stretch of free space across it");
+    }
+
+    @Test
     void select_anotherDiskAfterConfirmingAnErase_takesTheEraseBack() {
         final InstallerFlow flow = frames11(List.of(EMPTY_500, FULL_WITH_UBUNTU));
         flow.askErase(FULL_WITH_UBUNTU.slot());
@@ -360,11 +380,30 @@ class InstallerFlowTest {
     void restored_carriesThePortsMirrorCronAndSshdAnswersThrough() {
         final InstallerFlow flow = InstallerFlow.restored(InstallerStyle.BSD_INSTALL, "jsc:freebsd", "FreeBSD",
                 2_048, 100, List.of(EMPTY_500), List.of(GNOME), "CORE", 0, 0, "desk", "", InstallerFlow.NO_DISK,
-                false, true, false, true);
+                false, true, false, true, 0);
         assertFalse(flow.portsSelected());
         assertTrue(flow.useMirror());
         assertFalse(flow.cronEnabled());
         assertTrue(flow.sshdEnabled());
+    }
+
+    @Test
+    void restored_carriesOpenBsdsOptionsThrough() {
+        final InstallerFlow flow = InstallerFlow.restored(InstallerStyle.OPENBSD, "jsc:openbsd", "OpenBSD",
+                1_024, 100, List.of(EMPTY_500), List.of(), "", 0, 0, "harbour", "", InstallerFlow.NO_DISK,
+                false, false, true, false, InstallerFlow.NO_MAN | InstallerFlow.XENODM);
+        assertTrue(flow.has(InstallerFlow.NO_MAN));
+        assertTrue(flow.has(InstallerFlow.XENODM));
+        assertFalse(flow.has(InstallerFlow.NO_COMP));
+    }
+
+    @Test
+    void setOptions_noXTakesXenodmWithIt() {
+        final InstallerFlow flow = InstallerFlow.quoted(InstallerStyle.OPENBSD, "jsc:openbsd", "OpenBSD", 1_024, 100,
+                List.of(EMPTY_500), "harbour", List.of(), "");
+        flow.setOptions(InstallerFlow.NO_X | InstallerFlow.XENODM);
+        assertTrue(flow.has(InstallerFlow.NO_X));
+        assertFalse(flow.has(InstallerFlow.XENODM), "a desktop xenodm starts needs X");
     }
 
     private static InstallerFlow bsdInstall(final List<InstallerFlow.Disk> disks) {

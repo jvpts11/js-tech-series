@@ -36,6 +36,13 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
+modId = "jstestkit"
+type = "required"
+versionRange = "[${mod_version}]"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
 modId = "jsc"
 type = "required"
 versionRange = "[${mod_version}]"
@@ -44,6 +51,13 @@ side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "jsindustrial"
+type = "required"
+versionRange = "[${mod_version}]"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "jsspace"
 type = "required"
 versionRange = "[${mod_version}]"
 ordering = "AFTER"

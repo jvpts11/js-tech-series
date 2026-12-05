@@ -17,22 +17,30 @@ import dev.jstech.computers.bus.BusFeature;
 import dev.jstech.computers.bus.BusSettings;
 import dev.jstech.computers.menu.AbstractBusMenu;
 import dev.jstech.computers.operation.NetworkStorage;
+import dev.jstech.computers.operation.payload.BusStatePayload;
+import dev.jstech.computers.storage.DataContainers;
 import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.cable.CableBlockEntity;
+import dev.jstech.core.cable.Cables;
 import dev.jstech.core.cable.Wire;
-import dev.jstech.core.chemical.ChemicalBridges;
+import dev.jstech.core.grid.CoreGrids;
+import dev.jstech.core.grid.Grid;
+import dev.jstech.core.grid.GridKind;
 import dev.jstech.core.id.StableIds;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.multipart.IFacePart;
 import dev.jstech.core.multipart.IPartHost;
-import dev.jstech.core.network.DataLink;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
+import dev.jstech.core.text.GameText;
 import dev.jstech.core.util.Utf8Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.WeakHashMap;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -51,7 +59,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -72,7 +79,7 @@ public abstract sealed class AbstractBusPart implements IFacePart
 
     protected CableBlockEntity host;
     protected Direction face = Direction.NORTH;
-    private final HardwareEra era;
+    private final Era era;
     private final BusAbilities abilities;
     protected final ItemStackHandler filter = new ItemStackHandler(BusAbilities.FILTER_SLOTS) {
         @Override
@@ -127,12 +134,12 @@ public abstract sealed class AbstractBusPart implements IFacePart
     /* Each level's wants of its buses, which say which bus goes first. */
     private static final Map<ServerLevel, BusClaims> CLAIMS = new WeakHashMap<>();
 
-    protected AbstractBusPart(final HardwareEra era) {
+    protected AbstractBusPart(final Era era) {
         this(era, BusAbilities.of(era));
     }
 
     /** A bus of {@code era} that can be set to what {@code abilities} say, which its kind decides. */
-    protected AbstractBusPart(final HardwareEra era, final BusAbilities abilities) {
+    protected AbstractBusPart(final Era era, final BusAbilities abilities) {
         this.era = era;
         this.abilities = abilities;
     }
@@ -168,7 +175,7 @@ public abstract sealed class AbstractBusPart implements IFacePart
                                                      CableBlockEntity cable, Direction mountedFace);
 
     /** The era the bus belongs to. */
-    public HardwareEra era() {
+    public Era era() {
         return era;
     }
 
@@ -254,6 +261,24 @@ public abstract sealed class AbstractBusPart implements IFacePart
         return network() != null;
     }
 
+    /**
+     * How long the run of data cable the bus is on is, and how far its cable reaches, when the run is longer and so
+     * carries nothing across; {@link BusStatePayload.Reach#NONE} when it is not, or the bus is on no data cable. A bus
+     * past its cable's reach only said OFFLINE.
+     */
+    public BusStatePayload.Reach reachPast() {
+        final ServerLevel level = serverLevel();
+        final Wire wire = level == null ? null : DataWires.networkWire(host);
+        final OptionalLong number = wire == null ? OptionalLong.empty()
+                : Cables.number(level, host.getBlockPos(), wire.type());
+        if (number.isEmpty()) {
+            return BusStatePayload.Reach.NONE;
+        }
+        final Grid grid = CoreGrids.of(level, GridKind.DATA);
+        return grid.runTooLong(number.getAsLong()) ? new BusStatePayload.Reach(grid.runLength(number.getAsLong()),
+                wire.type().range(), GameText.of(wire.type().stack().getHoverName())) : BusStatePayload.Reach.NONE;
+    }
+
     public String name() {
         return name;
     }
@@ -301,6 +326,11 @@ public abstract sealed class AbstractBusPart implements IFacePart
         return keys;
     }
 
+    /** The filter slot listing {@code key}, as the bus matches it (a container by what it holds), or -1. */
+    public int slotListing(final StorageKey key) {
+        return listedSlot(key);
+    }
+
     /** The first filter slot that lists nothing, or -1 when every one lists something. */
     public int firstEmptyFilterSlot() {
         for (int slot = 0; slot < filter.getSlots(); slot++) {
@@ -325,12 +355,12 @@ public abstract sealed class AbstractBusPart implements IFacePart
      * The era whose skin the bus's window wears: its own; a crafting bus, which is one design for every era, wears
      * the skin of the Mainframe that commands it, the Standard's when it reaches none.
      */
-    public HardwareEra skin() {
+    public Era skin() {
         if (!ComputingParts.isCrafting(type())) {
             return era;
         }
         final MainframeBlockEntity mainframe = mainframe();
-        return mainframe == null ? HardwareEra.STANDARD : mainframe.mainframeEra();
+        return mainframe == null ? HardwareEra.STANDARD : mainframe.cabinetEra();
     }
 
     /** Sets the bus name, trimmed and cut to fit; an empty name means the bus is unaddressable by query. */
@@ -345,6 +375,7 @@ public abstract sealed class AbstractBusPart implements IFacePart
             filter.setStackInSlot(slot, ItemStack.EMPTY);
         }
         filter.setStackInSlot(0, stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
+        filterChanged();
         markHostChanged();
     }
 
@@ -389,9 +420,18 @@ public abstract sealed class AbstractBusPart implements IFacePart
         if (!can(BusFeature.ITEM_QUANTITIES) || slot < 0 || slot >= itemKeep.length) {
             return false;
         }
-        itemKeep[slot] = Math.max(0, keepCount);
-        itemMax[slot] = Math.max(0, maxCount);
-        return changed(BusSettings.KEEP, by);
+        final int newKeep = Math.max(0, keepCount);
+        final int newMax = Math.max(0, maxCount);
+        // Each is marked as set by whoever changed it, so the window says who set which.
+        if (newKeep != itemKeep[slot]) {
+            itemKeep[slot] = newKeep;
+            changed(BusSettings.KEEP, by);
+        }
+        if (newMax != itemMax[slot]) {
+            itemMax[slot] = newMax;
+            changed(BusSettings.MAX, by);
+        }
+        return true;
     }
 
     public boolean setPriority(final int value, final String by) {
@@ -734,13 +774,20 @@ public abstract sealed class AbstractBusPart implements IFacePart
         } else {
             setBy.put(setting, Utf8Text.field(by, MAX_NAME_LENGTH));
         }
+        if (BusSettings.FILTER.equals(setting) || BusSettings.MATCH.equals(setting)) {
+            filterChanged();
+        }
         markHostChanged();
         return true;
     }
 
+    /* Told when what the bus lets through has changed, so a bus that keeps a list of what it lets through drops it. */
+    protected void filterChanged() {
+    }
+
     /**
-     * The storage key filter slot {@code slot} selects, or null for an empty slot. A fluid container selects its fluid
-     * and an item carrying a chemical its chemical.
+     * The storage key filter slot {@code slot} selects, or null for an empty slot. A container selects what it holds,
+     * as a bucket its fluid and a Gas Cylinder its gas ({@link DataContainers#named}); any other stack its item.
      */
     @Nullable
     protected StorageKey keyIn(final int slot) {
@@ -748,12 +795,7 @@ public abstract sealed class AbstractBusPart implements IFacePart
         if (stack.isEmpty()) {
             return null;
         }
-        return FluidUtil.getFluidContained(stack)
-                .filter(f -> !f.isEmpty())
-                .map(StorageKey::of)
-                .or(() -> ChemicalBridges.chemicalOf(stack)
-                        .map(StorageKey::chemical))
-                .orElseGet(() -> StorageKey.of(stack));
+        return DataContainers.named(stack).orElseGet(() -> StorageKey.of(stack));
     }
 
     /* The filter slot listing {@code key}, or -1. */

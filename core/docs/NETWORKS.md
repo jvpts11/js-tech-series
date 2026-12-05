@@ -72,6 +72,155 @@ newer one. The block implements `IFaceConnector` and answers these ports; the ca
 question, so they never disagree about a face. A block that implements `INetworkBridge` joins the runs it touches
 into one, as a router does.
 
+### Machines of any mod on the network
+
+*Added 2026-10-16.*
+
+A machine of any mod becomes a member of the network it touches through the Core, with no tie to J's Computers' own
+classes: its block entity implements `INetworkMember` and keeps itself on the network from its constructor. It says
+what the network may do with it, the kinds of Operation it carries out, and what the network may read of it:
+
+```java
+public class AcceleratorBlockEntity extends SyncedBlockEntity implements INetworkMember {
+
+    private final NetworkMembership membership = NetworkMembers.keep(this);
+
+    @Override
+    public NetworkCategory category() {
+        return NetworkCategory.C;                   // read, and given work
+    }
+
+    @Override
+    public List<OperationType<?>> carriesOut() {
+        return List.of(MyOperations.ACCELERATE);    // registered from RegisterOperationTypesEvent, open to C
+    }
+}
+```
+
+From then on the machine is on the network of a data wire crossing into it from a cable block beside it: worked out
+as it loads, as the blocks beside it change, and once a second besides, as networks form and part around it; off it
+once it is broken or unloaded. `membership.node()` is its identity on the network, kept with it in the world, and
+`membership.network()` the network it is on now.
+
+A cable joins only a block that takes it on that face, so the machine's block says which faces take the data lines,
+as an `IFaceConnector`. A block made with the Core's `Device` gets its ports from it (changed 2026-10-25; before, a
+machine joined only a network whose cables were indexed by where they stand, which real cables never are):
+
+```java
+public static final BlockEntry<DeviceBlock> ACCELERATOR = CONTENT.block("accelerator",
+        Device.of(() -> MyBlocks.ACCELERATOR_ENTITY.get())
+                .ports(FacePorts.everyFace(DataLines.upTo(HardwareEra.SINGULARITY, DataLine.ACCESS,
+                        DataLine.BACKBONE)))::block)
+        .register();
+```
+
+The crafting line, which runs from a Crafting Computer to its interfaces, never joins a member to a network.
+
+The network gives a machine more; it never makes it work: a member works through its own screens with no network at
+all, and a world without J's Computers simply has no network for it to join.
+
+What a member declares is checked as it is made, so one that could never be what it says stops at once, saying why:
+a block that only carries the network (category A) is no member; a member only read (B) carries out no kinds of
+Operation; and each kind it carries out must be registered and open to its category.
+
+Whatever runs the network reads its members through `NetworkSystem`: `membersOf(network)`, `memberAt(pos)`, and
+`membersCarryingOut(network, kind)`, the machines that can be given a kind of Operation. The work itself reaches the
+machine as a request its kind's handler is handed, with the machine in it
+([Operations](OPERATIONS.md#doing-the-work-the-request)).
+
+A machine is called on the network by the name a player gave it on its own screen, when its block entity is a
+vanilla `Nameable` with a custom name; otherwise by its block's name and the first six characters of its identity on
+the network (`Accelerator-3fa2c1`). J's Computers' network language names it that way, or by where it stands.
+
+### State as tables
+
+*Added 2026-10-16.*
+
+A mod declares the state of its machines as **tables**: a row for each machine on a network, a column for each value
+it shows. Declare each table once, while the game loads, and keep it in a constant:
+
+```java
+public static final StateTable REACTORS = StateTables.declare(StateTable.builder(
+                ResourceLocation.fromNamespaceAndPath("mymod", "reactors"), MyTexts.REACTORS)
+        .number("temperature", MyTexts.TEMPERATURE, "°C")   // a number, in its unit
+        .number("power", MyTexts.POWER, "W")
+        .flag("running", MyTexts.RUNNING)                   // a yes or a no
+        .text("name", MyTexts.NAME)                         // a piece of text
+        .build());
+```
+
+A member says which tables it has a row in, and writes its row when asked, as it is at that moment:
+
+```java
+@Override
+public List<StateTable> tables() {
+    return List.of(MyTables.REACTORS);
+}
+
+@Override
+public void fill(StateTable table, StateRow.Writer row) {
+    row.set("temperature", temperature).set("power", power).set("running", running).set("name", name);
+}
+```
+
+`NetworkTables.rows(level, network, table)` reads a table across a network, and `NetworkTables.tablesOf(level,
+network)` lists the tables a network has rows in. A row says whose it is (`member()`, `pos()`) and gives each value
+by its column's name (`number`, `text`, `flag`), or nothing where the machine had nothing to say. J's Computers'
+QUERY reads them this way (`QUERY mymod:reactors WHERE temperature > 90`), so a player asks the network about a
+reactor or a satellite the same way as about storage, and no mod depends on another to be read. A member whose chunk
+is not in memory has no row, and reading the table never loads its chunk.
+
+A column is named in lower case; its name is kept in saved queries, so it never changes once released. A row refuses
+a value its column does not hold, and a column the table has not. After the game has loaded, the list of tables is
+closed: a table declared later stops the game, and so does a name declared twice.
+
+*Added 2026-10-25.* A member that reads other machines, as an industrial controller reads the machines on its cable,
+writes a row for each, each where that machine stands, so the table's `at` says where each one is:
+
+```java
+@Override
+public void fillRows(StateTable table, StateRows rows) {
+    for (BlockPos machine : machinesRead) {
+        rows.at(machine).set("temperature", temperatureOf(machine));
+    }
+}
+```
+
+The default writes one row, of the member itself, with `fill`.
+
+### Requests a member will not take
+
+*Added 2026-10-25.*
+
+A member that carries out a kind of Operation can still refuse one request of it, saying why: a controller asked to
+set a machine it does not read. The network then gives the request to a member that takes it, and a request that
+names a member that will not take it is refused with the member's reason.
+
+```java
+@Override
+public @Nullable Text refuses(OperationType<?> type, IOperationArgs args) {
+    return args instanceof SetArgs set && !reads(set.machine()) ? MyTexts.NOT_MINE.with(set.machine()) : null;
+}
+```
+
+### Instruments of world events
+
+*Added 2026-10-25.*
+
+A member can be the **instrument** of kinds of world event ([World](WORLD.md)), as a seismograph is of earthquakes or a
+ground station of solar storms: a network with it on sees those events coming, as a player carrying the event's
+instrument is warned of it.
+
+```java
+@Override
+public List<ResourceLocation> instrumentOf() {
+    return List.of(MyEvents.SOLAR_STORM);
+}
+```
+
+`NetworkTables.hasInstrument(level, network, kind)` answers whether a network has one, and
+`NetworkSystem.networks()` lists the networks of a level that run.
+
 ## Peripheral links
 
 *Added 2026-05-05.*
@@ -108,6 +257,30 @@ several of its own; the range starts over after it.
 The peripheral cable's range is 8 blocks in the Vintage, 12 in the Legacy, 14 in the Transition, 16 in the
 Standard and 20 in the Advanced. A device placed right against its owner needs no cable.
 
+An owner may own endpoints on more than one cable system (`linksOver(type)`, its own system unless it says more): a
+controller owns its screens on the peripheral cable and its machines on the industrial control cable.
+
+### The industrial control cable
+
+*Added 2026-10-25.*
+
+The **industrial control cable** runs from a controller to the machines it reads and commands, point to point, over at
+most eight cables. The Core declares its line and its grid (`ControlLinks.LINE`, `ControlLinks.GRID`), so every mod's
+controllers and machines meet on one cable; a mod declares the cable itself on them, in its lane, with its plugs:
+
+```java
+CableType.builder(ControlLinks.LINE).grid(ControlLinks.GRID).lane(Lane.BOTTOM_LEFT).carries(0L, 8)
+        .jacket(...).plug(...)
+```
+
+Its wires plug into any block that offers `IMachineParameters`, whatever ports the block declares: every machine of the
+Core, and a valve or a tank that offers its values. The machines keep nothing: the **controller** keeps its links. It is
+an owner whose `linksOver(INDUSTRIAL_CONTROL)` is true, with ports of `PortKind.CONTROL`, and every
+`ControlLinks.KEEP_EVERY` ticks or so it calls `ControlLinks.keep(level, pos, this)`: that links what its cables reach,
+nearest first, while a port is free, and lets go of what they no longer reach and of what is past its ports. A machine
+has one controller, the first to reach it; `ControlLinks.controllerOf(level, pos)` says which. A controller broken calls
+`ControlLinks.release`.
+
 ## What can go wrong
 
 - **Two networks join into one, and one Mainframe is left out.** A cable touched runs of two networks; they are
@@ -116,3 +289,8 @@ Standard and 20 in the Advanced. A device placed right against its owner needs n
   repeater on the way.
 - **A device will not link.** Read the reason: its owner is out of ports of that kind (a monitor needs a video
   output), the cable is too long, or it already has another owner.
+- **A machine is not on the network.** No data cable of a network touches it, the face the cable touches takes no
+  such cable, or the run between it and the Mainframe is too long. A machine joins within a second of a network
+  reaching it.
+- **The game stops as a machine is placed, saying it "is no member" or "is only read".** Its `category()` and
+  `carriesOut()` disagree: answer C for a machine given work, and carry out kinds of Operation open to C.

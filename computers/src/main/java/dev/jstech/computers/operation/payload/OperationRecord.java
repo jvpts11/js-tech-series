@@ -10,9 +10,11 @@ package dev.jstech.computers.operation.payload;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.operation.OperationTypeId;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.operation.OperationFailure;
-import dev.jstech.core.operation.OperationPriority;
+import dev.jstech.core.JsCore;
+import dev.jstech.core.jstechseries.operation.OperationFailure;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.persistence.SavedValue;
+import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -46,10 +48,26 @@ import java.util.UUID;
  * is the level it was scheduled at. {@code waitedTicks} counts the ticks it sat queued or waiting before it
  * could run and {@code ranTicks} the ticks it was actually running: together they are how long it took.
  * {@code cause} is why it failed, where it did, so the row says more than the word {@code failed}.
+ *
+ * <p>An Operation of another mod's kind, given to a machine of the network ({@link #TYPE_RUN}), moves no items: its
+ * {@code key} is the machine's block, for the row's icon, and in place of an item it says the kind ({@code kind}, the
+ * id it is registered under), the machine that did it ({@code machine}, the name it answers to on the network) and
+ * what was asked of it ({@code asked}, as the network's language writes it: {@code seconds 3}). All three are empty
+ * for an Operation of the network's own.
+ *
+ * <p>{@code settledAt} is the world's tick it was written down on and {@code settledDayTime} the time of day then, for
+ * the log's period filter and its clock; both are 0 for a record written before the log kept them. {@code by} is who
+ * asked for it, the name the asker gave (a terminal's machine, a job), empty where none did.
+ *
+ * <p>{@code hold} is why a live Operation is held, beside its status: paused by a player ({@link #HOLD_PAUSED}), or a
+ * craft restored after a restart waiting for its machine steps before it plans again ({@link #HOLD_RESUMING}); none
+ * ({@link #HOLD_NONE}) for every other, and for every settled one.
  */
+@TextHolder
 public record OperationRecord(UUID id, byte type, StorageKey key, long requested, long moved, byte status,
                               OperationPriority priority, List<MoveRow> moves, List<SubRow> subs,
-                              long waitedTicks, long ranTicks, OperationFailure cause) {
+                              long waitedTicks, long ranTicks, OperationFailure cause, String kind, String machine,
+                              String asked, long settledAt, long settledDayTime, String by, byte hold) {
 
     /*
      * The lists and the reason are copied on the way in, because a record that hands out the very list it was
@@ -61,10 +79,49 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
         moves = List.copyOf(moves.size() > MAX_MOVES ? moves.subList(0, MAX_MOVES) : moves);
         subs = List.copyOf(subs.size() > MAX_SUBS ? subs.subList(0, MAX_SUBS) : subs);
         cause = cause == null ? OperationFailure.NONE : cause;
+        // Cut to what travels here too, so a record and the one read back from the wire or a save are the same.
+        kind = Utf8Text.clamp(kind == null ? "" : kind, MAX_KIND_BYTES);
+        machine = Utf8Text.clamp(machine == null ? "" : machine, MAX_MACHINE_BYTES);
+        asked = Utf8Text.clamp(asked == null ? "" : asked, MAX_ASKED_BYTES);
+        by = Utf8Text.clamp(by == null ? "" : by, MAX_MACHINE_BYTES);
+    }
+
+    /** A record that is held for nothing, as every settled one is. */
+    public OperationRecord(final UUID id, final byte type, final StorageKey key, final long requested,
+                           final long moved, final byte status, final OperationPriority priority,
+                           final List<MoveRow> moves, final List<SubRow> subs, final long waitedTicks,
+                           final long ranTicks, final OperationFailure cause, final String kind, final String machine,
+                           final String asked, final long settledAt, final long settledDayTime, final String by) {
+        this(id, type, key, requested, moved, status, priority, moves, subs, waitedTicks, ranTicks, cause, kind,
+                machine, asked, settledAt, settledDayTime, by, HOLD_NONE);
+    }
+
+    /** A record not yet written down in the log: no time, and nobody named as asking. */
+    public OperationRecord(final UUID id, final byte type, final StorageKey key, final long requested,
+                           final long moved, final byte status, final OperationPriority priority,
+                           final List<MoveRow> moves, final List<SubRow> subs, final long waitedTicks,
+                           final long ranTicks, final OperationFailure cause, final String kind, final String machine,
+                           final String asked) {
+        this(id, type, key, requested, moved, status, priority, moves, subs, waitedTicks, ranTicks, cause, kind,
+                machine, asked, 0L, 0L, "");
+    }
+
+    /** A record of an Operation of the network's own, whose kind is said by its {@code type} alone. */
+    public OperationRecord(final UUID id, final byte type, final StorageKey key, final long requested,
+                           final long moved, final byte status, final OperationPriority priority,
+                           final List<MoveRow> moves, final List<SubRow> subs, final long waitedTicks,
+                           final long ranTicks, final OperationFailure cause) {
+        this(id, type, key, requested, moved, status, priority, moves, subs, waitedTicks, ranTicks, cause, "", "",
+                "");
     }
 
     /** The id of a record that never had a live Operation behind it (an instant maintenance record). */
     public static final UUID NO_ID = new UUID(0L, 0L);
+
+    /** Why a live Operation is held: for nothing, paused by a player, or restored and waiting to plan again. */
+    public static final byte HOLD_NONE = 0;
+    public static final byte HOLD_PAUSED = 1;
+    public static final byte HOLD_RESUMING = 2;
 
     /*
      * The numbers the kinds themselves carry, written out here because a switch needs a label the compiler
@@ -82,6 +139,9 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
     public static final byte TYPE_VACUUM = 8;
     public static final byte TYPE_DROP = 9;
     public static final byte TYPE_UPDATE = 10;
+    public static final byte TYPE_RUN = 11;
+    public static final byte TYPE_FETCH = 12;
+    public static final byte TYPE_STORE = 13;
 
     /*
      * The same eight states a state carries a number for, written here as the numbers themselves because a
@@ -99,7 +159,17 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
     public static final byte STATUS_DISCARDED = 8;
 
     public static final int MAX_MOVES = 32;
-    public static final int MAX_SUBS = 32;
+    /* As many steps as a craft is planned deep, so a chip's whole route shows. */
+    public static final int MAX_SUBS = 64;
+
+    /* As much of each of another mod's Operation's words as a row keeps: an id, a name, a line of arguments. */
+    public static final int MAX_KIND_BYTES = 128;
+    public static final int MAX_MACHINE_BYTES = 128;
+    public static final int MAX_ASKED_BYTES = 256;
+
+    /** What another mod's Operation reads as in place of an item: its kind, the machine, and what was asked. */
+    public static final TextKey RUN_BY = TextKey.of("jsc.operation.run_by", "%s by %s");
+    public static final TextKey RUN_BY_WITH = TextKey.of("jsc.operation.run_by_with", "%s by %s: %s");
 
     /**
      * The verb a record's type reads by, as the prompt, the terminal and a program's queries all show it, or
@@ -161,23 +231,58 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
 
     public OperationRecord withStatus(final byte newStatus) {
         return new OperationRecord(id, type, key, requested, moved, newStatus, priority, moves, subs,
-                waitedTicks, ranTicks, cause);
+                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, by, hold);
     }
 
     public OperationRecord withPriority(final OperationPriority newPriority) {
         return new OperationRecord(id, type, key, requested, moved, status, newPriority, moves, subs,
-                waitedTicks, ranTicks, cause);
+                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, by, hold);
     }
 
     public OperationRecord withTiming(final long waited, final long ran) {
         return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs, waited, ran,
-                cause);
+                cause, kind, machine, asked, settledAt, settledDayTime, by, hold);
     }
 
     /** The same record with the reason it failed, which only a failed one has any use for. */
     public OperationRecord withCause(final OperationFailure newCause) {
         return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs,
-                waitedTicks, ranTicks, newCause);
+                waitedTicks, ranTicks, newCause, kind, machine, asked, settledAt, settledDayTime, by, hold);
+    }
+
+    /** The same record naming who asked for it. */
+    public OperationRecord withBy(final String asker) {
+        return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs,
+                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, asker, hold);
+    }
+
+    /** The same record stamped with the tick it was written down on and the time of day then, held for nothing. */
+    public OperationRecord withSettled(final long tick, final long dayTime) {
+        return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs,
+                waitedTicks, ranTicks, cause, kind, machine, asked, tick, dayTime, by, HOLD_NONE);
+    }
+
+    /** The same record held as {@code why}: {@link #HOLD_PAUSED}, {@link #HOLD_RESUMING} or {@link #HOLD_NONE}. */
+    public OperationRecord withHold(final byte why) {
+        return new OperationRecord(id, type, key, requested, moved, status, priority, moves, subs,
+                waitedTicks, ranTicks, cause, kind, machine, asked, settledAt, settledDayTime, by, why);
+    }
+
+    /** Whether it is of another mod's kind, given to a machine of the network, rather than the network's own. */
+    public boolean ofAnotherMod() {
+        return !kind.isEmpty();
+    }
+
+    /**
+     * What the kind is called, as a player reads it: another mod's kind by the name it was registered with, or its id
+     * where this side does not have it; the network's own by the word of its {@link #type}.
+     */
+    public Text kindName() {
+        if (!ofAnotherMod()) {
+            return Text.literal(typeName(type));
+        }
+        return JsCore.operations().get(kind).<Text>map(registered -> registered.name().text())
+                .orElse(Text.literal(kind));
     }
 
     /**
@@ -208,8 +313,13 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
         return key.stack(1);
     }
 
+    /** What it was about: the item for the network's own; the kind, the machine and what was asked otherwise. */
     public Component name() {
-        return key.displayName();
+        if (!ofAnotherMod()) {
+            return key.displayName();
+        }
+        return GameText.component(asked.isEmpty() ? RUN_BY.with(kindName(), machine)
+                : RUN_BY_WITH.with(kindName(), machine, asked));
     }
 
     public boolean isFluid() {
@@ -230,14 +340,20 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
     }
 
     /**
-     * One live SubOperation row: a server's share of the Operation and how far along it is.
+     * One live SubOperation row: a server's share of the Operation, or a step of it, how far along it is, and the kind
+     * of Operation it is ({@code TYPE_*}, 0 where it has none of its own), shown beside it as the Operations list shows
+     * an Operation's.
      */
-    public record SubRow(String server, long planned, long moved, byte state) {
+    public record SubRow(String server, long planned, long moved, byte state, byte type) {
 
         public static final byte SUB_PENDING = 0;
         public static final byte SUB_READING = 1;
         public static final byte SUB_STREAMING = 2;
         public static final byte SUB_COMPLETED = 3;
+        /* A craft's step that settled short: its machine stopped taking, or no interface held it. */
+        public static final byte SUB_FAILED = 4;
+        /* A craft's step that was running when its order was paused: its machine is fed nothing new. */
+        public static final byte SUB_PAUSED = 5;
 
         public static final StreamCodec<RegistryFriendlyByteBuf, SubRow> STREAM_CODEC =
                 StreamCodec.composite(
@@ -245,7 +361,13 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
                         ByteBufCodecs.VAR_LONG, SubRow::planned,
                         ByteBufCodecs.VAR_LONG, SubRow::moved,
                         ByteBufCodecs.BYTE, SubRow::state,
+                        ByteBufCodecs.BYTE, SubRow::type,
                         SubRow::new);
+
+        /** A row with no kind of its own, a server's share of the Operation it is part of. */
+        public SubRow(final String server, final long planned, final long moved, final byte state) {
+            this(server, planned, moved, state, (byte) 0);
+        }
     }
 
     private static final StreamCodec<RegistryFriendlyByteBuf, List<MoveRow>> MOVES_CODEC =
@@ -297,6 +419,13 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
                         buf.writeVarLong(rec.waitedTicks());
                         buf.writeVarLong(rec.ranTicks());
                         CAUSE_CODEC.encode(buf, rec.cause());
+                        buf.writeUtf(rec.kind(), MAX_KIND_BYTES);
+                        buf.writeUtf(rec.machine(), MAX_MACHINE_BYTES);
+                        buf.writeUtf(rec.asked(), MAX_ASKED_BYTES);
+                        buf.writeVarLong(rec.settledAt());
+                        buf.writeVarLong(rec.settledDayTime());
+                        buf.writeUtf(rec.by(), MAX_MACHINE_BYTES);
+                        buf.writeByte(rec.hold());
                     },
                     buf -> new OperationRecord(
                             UUIDUtil.STREAM_CODEC.decode(buf),
@@ -310,7 +439,14 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
                             SUBS_CODEC.decode(buf),
                             buf.readVarLong(),
                             buf.readVarLong(),
-                            CAUSE_CODEC.decode(buf)));
+                            CAUSE_CODEC.decode(buf),
+                            buf.readUtf(MAX_KIND_BYTES),
+                            buf.readUtf(MAX_MACHINE_BYTES),
+                            buf.readUtf(MAX_ASKED_BYTES),
+                            buf.readVarLong(),
+                            buf.readVarLong(),
+                            buf.readUtf(MAX_MACHINE_BYTES),
+                            buf.readByte()));
 
     public CompoundTag toNbt(final HolderLookup.Provider registries) {
         final CompoundTag tag = new CompoundTag();
@@ -342,6 +478,9 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
             s.putLong("planned", row.planned());
             s.putLong("moved", row.moved());
             s.putByte("state", row.state());
+            if (row.type() != 0) {
+                s.putByte("type", row.type());
+            }
             subList.add(s);
         }
         tag.put("subs", subList);
@@ -355,6 +494,18 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
             }
             why.put("args", argumentList);
             tag.put("cause", why);
+        }
+        if (ofAnotherMod()) {
+            tag.putString("kind", kind);
+            tag.putString("machine", machine);
+            tag.putString("asked", asked);
+        }
+        if (settledAt != 0L) {
+            tag.putLong("settled", settledAt);
+            tag.putLong("dayTime", settledDayTime);
+        }
+        if (!by.isEmpty()) {
+            tag.putString("by", by);
         }
         return tag;
     }
@@ -377,7 +528,8 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
         final ListTag subList = tag.getList("subs", Tag.TAG_COMPOUND);
         for (int i = 0; i < subList.size(); i++) {
             final CompoundTag s = subList.getCompound(i);
-            subs.add(new SubRow(s.getString("server"), s.getLong("planned"), s.getLong("moved"), s.getByte("state")));
+            subs.add(new SubRow(s.getString("server"), s.getLong("planned"), s.getLong("moved"), s.getByte("state"),
+                    s.getByte("type")));
         }
         final UUID id = tag.hasUUID("id") ? tag.getUUID("id") : NO_ID;
         final OperationPriority priority = tag.contains("priority")
@@ -394,7 +546,8 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
         }
         return new OperationRecord(id, tag.getByte("type"), key, tag.getLong("requested"),
                 tag.getLong("moved"), tag.getByte("status"), priority, List.copyOf(moves), List.copyOf(subs),
-                tag.getLong("waited"), tag.getLong("ran"), cause);
+                tag.getLong("waited"), tag.getLong("ran"), cause, tag.getString("kind"), tag.getString("machine"),
+                tag.getString("asked"), tag.getLong("settled"), tag.getLong("dayTime"), tag.getString("by"));
     }
 
     /** The displayed words of the Operation states. */

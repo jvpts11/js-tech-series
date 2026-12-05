@@ -5,33 +5,26 @@ reached without depending on it.
 
 ## What exists today
 
-Progress is counted along **axes**: named ladders of steps, each kept per player and saved with the world
-([Progression](../PROGRESSION.md)).
+Everything this page designs is built, as of November 2026: the axes and the eras as a registry, with J's Computers'
+hardware reading the same eras since Carbon, axes that move by playing, progression kept per team, milestones, knowledge
+and the knowledge gate, the knowledge seal of structures, research with its discoveries and its kinds of data,
+advancements, and naming what is discovered. How a mod uses it, with code: [Progression](../PROGRESSION.md).
 
-- **The two axes of the series**: the **hardware eras** (`jscore:hardware_era`: Vintage, Legacy, Transition, Standard,
-  Advanced, Exa, Singularity), the generation of the computers a player builds, and the **industrial tiers**
-  (`jscore:industrial_tier`: T0 to T9), how far a player's industry has come. They are two ladders on purpose: a player
-  can run an Advanced computer on a T2 industry, and the other way round; nothing derives one from the other.
-- Any mod registers **axes of its own**. A player only moves forward on an axis, and the Core says once when they arrive
-  at a step; an operator can put a player on any step (`/jstech progress`).
-- **Gates in data**: a data file can ask for a step of an axis before something is allowed.
-- **Advancements**: two triggers (something happened, a step was reached), and tabs of advancements written from code,
-  with advancements that only exist when another mod is installed.
-
-Today no mod moves the two axes by playing: only an operator does.
-
-## To build
+## The design
 
 ### Eras as a registry
 
-The eras stop being a closed list. Each era has an **id**, a name, a colour and a **position in the order**, and is
-saved by its id; an add-on's era goes after Singularity or between two eras, and every rule that asks for "this era or
-later" follows the order. It touches what blocks have saved, so it is done in one go, together with J's Computers'
-registries of hardware and computers, when the first mod that needs them starts. Breaking alpha worlds is acceptable.
+The eras are a registry, not a closed list. Each era has an **id**, a name, a colour and a **position in the order**,
+and is saved by its id and sent by its name; an add-on's era goes after Singularity or between two eras, and every rule
+that asks for "this era or later" follows the order. A value kept per era falls back to the nearest earlier era that
+has one. J's Computers' hardware, computers and the seven eras they are made in are on it, so there is one kind of era
+in the series.
 
 ### The axes move by playing
 
-- The **hardware era** moves forward the first time a player builds a computer of that era (J's Computers).
+- The **hardware era** moves forward the first time a player builds a computer of that era (J's Computers): a valid
+  assembly of that era, put together or linked, takes its operator and their team to the era, forward only, with the
+  era's advancement.
 - The **industrial tier** moves forward the first time a player makes that tier's circuit (J's Industrial).
 
 ### Progression kept per team
@@ -58,6 +51,25 @@ Written once for every mod: a **recipe may ask for a piece of knowledge**.
 - A **machine refuses to run** a locked recipe until its **owner's team** has the knowledge.
 - A **structure** can keep a door or a chamber shut behind a piece of knowledge, such as J's Space's sealed chambers
   ([The world](world.md)).
+
+### Research
+
+Research is written once in the Core, so J's Industrial's Computational Research Centre and J's Space's own research
+computer stand on the same thing and neither mod needs the other.
+
+- **A discovery** is declared in code by its mod, with a builder: its name and its date, the research it costs, the
+  data it asks for and its prerequisites. It is a piece of knowledge a team holds **in part** while its research goes,
+  its share the progress made, and whole once it is done; only then does it open what it unlocks.
+- **Research is counted in points a second**, which research computers make; what each discovery costs is content,
+  set in data, so a modpack changes it.
+- **Data come in kinds**, an open list any mod adds to: sample, crystal, spectral and particle data now, astronomical
+  data with J's Space, singularity data with the Aleph. Data are items, spent as the research goes, each one covering
+  an equal share of it.
+- **Prerequisites**: other discoveries, knowledge the team has, milestones. A discovery starts only once they are all
+  known, and one that asks for what a mod not installed gives does not exist.
+- **The whole tree shows**, every discovery with what it needs, so a player can plan.
+- **A mod may open the gate**: with its setting off, none of its discoveries locks anything and none is granted;
+  research can still be done, for its advancements.
 
 ### Naming what is discovered
 

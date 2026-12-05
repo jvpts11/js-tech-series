@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "jsc:block/me_computational_interface_down"
+    },
+    "facing=east": {
+      "model": "jsc:block/me_computational_interface_east"
+    },
+    "facing=north": {
+      "model": "jsc:block/me_computational_interface_north"
+    },
+    "facing=south": {
+      "model": "jsc:block/me_computational_interface_south"
+    },
+    "facing=up": {
+      "model": "jsc:block/me_computational_interface_up"
+    },
+    "facing=west": {
+      "model": "jsc:block/me_computational_interface_west"
+    }
+  }
+}

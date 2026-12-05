@@ -207,7 +207,7 @@ final class MainframeServices {
      */
     boolean installEngine(final ResourceLocation program) {
         final EngineDef def = NetworkEngines.def(program);
-        final String version = def == null ? null : def.versionFor(mainframe.mainframeEra());
+        final String version = def == null ? null : def.versionFor(mainframe.cabinetEra());
         if (version == null || engines.containsKey(program)) {
             return false;
         }
@@ -418,6 +418,11 @@ final class MainframeServices {
         return removed;
     }
 
+    /** Hands the job agent a step the network's team reached. */
+    void stepReached(final String axis, final String step) {
+        jobAgent.reached(axis, step);
+    }
+
     /** Restarts a job: resumes it if paused and re-arms its trigger so it reschedules from now. */
     void restartJob(final String jobName) {
         pausedJobs.remove(jobName.toLowerCase(Locale.ROOT));
@@ -458,8 +463,9 @@ final class MainframeServices {
         tag.putBoolean("AutomationEngineInstalled", automationEngineInstalled);
         tag.putBoolean("MirrorInstalled", mirrorInstalled);
         if (!shelved.isEmpty()) {
+            // A package holds every file of it, so its text may run past what a string of a save holds.
             final CompoundTag shelf = new CompoundTag();
-            shelved.forEach(shelf::putString);
+            shelved.forEach((name, text) -> LongText.put(shelf, name, text));
             tag.put("MirrorShelf", shelf);
         }
         if (!catalog.isEmpty()) {
@@ -533,7 +539,7 @@ final class MainframeServices {
         shelved.clear();
         final CompoundTag shelf = tag.getCompound("MirrorShelf");
         for (final String name : shelf.getAllKeys()) {
-            shelved.put(name, shelf.getString(name));
+            shelved.put(name, LongText.get(shelf, name));
         }
         catalog.clear();
         final ListTag objects = tag.getList("IqlCatalog", Tag.TAG_COMPOUND);
@@ -558,7 +564,7 @@ final class MainframeServices {
      */
     private void shipFactoryEngine() {
         final EngineDef midsoft = NetworkEngines.MIDSOFT_IQL_SERVER;
-        final String version = midsoft.versionFor(mainframe.mainframeEra());
+        final String version = midsoft.versionFor(mainframe.cabinetEra());
         if (version != null) {
             engines.put(midsoft.program(), version);
             activeEngine = midsoft.program();

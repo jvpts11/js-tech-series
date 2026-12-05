@@ -9,20 +9,27 @@ package dev.jstech.computers.program;
 
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
+import dev.jstech.computers.eventlog.NetworkWorldEvents;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.program.iql.IIqlCondition;
 import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlConditionParser;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlDuration;
+import dev.jstech.computers.program.iql.IqlEventTrigger;
+import dev.jstech.computers.program.iql.IqlReachedTrigger;
 import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.time.GameCalendar;
 import dev.jstech.core.uuid.NetworkUuid;
+import dev.jstech.core.world.event.WorldEvent;
+import dev.jstech.core.world.event.WorldEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -32,32 +39,50 @@ import java.util.Map;
  * The IQL Engine's job agent, the "SQL Server Agent". Each Mainframe owns one; it runs on the Mainframe
  * tick (only while the Engine is installed and running) and fires the catalog's jobs by their trigger:
  * {@code EVERY <duration>} on a schedule, {@code WHEN <condition>} on the rising edge of the condition
- * (so it fires once when the condition becomes true, not every tick it stays true). Firing runs the job's
+ * (so it fires once when the condition becomes true, not every tick it stays true), and
+ * {@code WHEN EVENT <kind> COMING | UNDER WAY | ENDED} at that step of a world event the network sees
+ * ({@link IqlEventTrigger}), and {@code WHEN ERA <era> REACHED} or {@code WHEN TIER <tier> REACHED} as the team
+ * that owns the network reaches that step ({@link IqlReachedTrigger}). Firing runs the job's
  * body through the {@link IqlEngine}, producing ordinary network Operations, and there is no special per-job
  * cost beyond those Operations. The agent evaluates every {@value #EVAL_INTERVAL} ticks to keep the
  * condition checks cheap; its scheduling state is transient (a reload reschedules from the next tick).
  */
 public final class IqlJobAgent {
 
-    private static final int EVAL_INTERVAL = 10;
-    private static final int QUERY_ROW_LIMIT = 64;
-
     private long clock;
     private final Map<String, Long> lastFired = new HashMap<>();
     private final Map<String, Boolean> lastCondition = new HashMap<>();
+    /* The steps the network's team reached since the agent last looked, each heard once by the jobs waiting on it. */
+    private final List<Reached> reached = new ArrayList<>();
+
+    private static final int EVAL_INTERVAL = 10;
+    private static final int QUERY_ROW_LIMIT = 64;
+    /** The WHEN field of the world's clock, read as {@code 'HH:MM'}. */
+    public static final String CLOCK = "clock";
+    /** The WHEN field of the day of the week, read as its English name. */
+    public static final String WEEKDAY = "weekday";
+    /** The days of the week a WHEN on {@value #WEEKDAY} names, in the order the world's calendar counts them. */
+    public static final String[] WEEKDAYS = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+            "Sunday"};
 
     public void tick(final MainframeBlockEntity mainframe, final ServerLevel level) {
         clock++;
+        if (clock % EVAL_INTERVAL != 0) {
+            return;
+        }
         /*
          * Jobs are the Automation Engine's: "at this time, or when this happens, do that", the same whichever
          * Network Operations Engine plans the network's work. A job's body is the network's language, so it still
-         * needs an engine running to be answered.
+         * needs an engine running to be answered. A step reached while no engine runs goes unheard, as a world event
+         * that passes while the network is not watching.
          */
-        if (!mainframe.isAutomationEngineActive() || clock % EVAL_INTERVAL != 0) {
+        if (!mainframe.isAutomationEngineActive()) {
+            reached.clear();
             return;
         }
         final List<IqlSavedObject> jobs = mainframe.iqlCatalog().ofType(IqlDefinition.ObjectType.JOB);
         if (jobs.isEmpty()) {
+            reached.clear();
             return;
         }
         IIqlView machine = null;
@@ -76,12 +101,21 @@ public final class IqlJobAgent {
                 JscEvents.awardOperator(mainframe, JscEvents.IQL_JOB);
             }
         }
+        reached.clear();
+    }
+
+    /**
+     * Tells the agent that the team owning its network reached {@code step} along the axis {@code axis}, both by the
+     * ids the progress saves them by; the jobs waiting on it fire at the agent's next look.
+     */
+    public void reached(final String axis, final String step) {
+        reached.add(new Reached(axis, step));
     }
 
     /** Re-arms a job's trigger so it reschedules from now (EVERY) or resets its edge detector (WHEN). */
     public void rearm(final String jobName) {
-        lastFired.remove(jobName);
-        lastCondition.remove(jobName);
+        lastFired.remove(keyOf(jobName));
+        lastCondition.remove(keyOf(jobName));
     }
 
     private boolean shouldFire(final IqlSavedObject job, final MainframeBlockEntity mainframe,
@@ -103,13 +137,13 @@ public final class IqlJobAgent {
         if (interval <= 0) {
             return false;
         }
-        final Long last = lastFired.get(job.name());
+        final Long last = lastFired.get(keyOf(job.name()));
         if (last == null) {
-            lastFired.put(job.name(), clock); // schedule from now rather than firing immediately
+            lastFired.put(keyOf(job.name()), clock); // schedule from now rather than firing immediately
             return false;
         }
         if (clock - last >= interval) {
-            lastFired.put(job.name(), clock);
+            lastFired.put(keyOf(job.name()), clock);
             return true;
         }
         return false;
@@ -117,6 +151,19 @@ public final class IqlJobAgent {
 
     private boolean shouldFireWhen(final IqlSavedObject job, final MainframeBlockEntity mainframe,
                                    final ServerLevel level) {
+        final IqlReachedTrigger step = IqlReachedTrigger.parse(job.triggerSpec());
+        if (step != null) {
+            for (final Reached heard : reached) {
+                if (step.names(heard.axis(), heard.step())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        final IqlEventTrigger event = IqlEventTrigger.parse(job.triggerSpec());
+        if (event != null) {
+            return shouldFireOnEvent(job, event, mainframe, level);
+        }
         final IIqlCondition condition;
         try {
             condition = IqlConditionParser.parse(job.triggerSpec());
@@ -124,18 +171,55 @@ public final class IqlJobAgent {
             return false;
         }
         final boolean now = condition.matches(field -> resolveField(field, mainframe, level));
-        final boolean was = lastCondition.getOrDefault(job.name(), false);
-        lastCondition.put(job.name(), now);
+        final boolean was = lastCondition.getOrDefault(keyOf(job.name()), false);
+        lastCondition.put(keyOf(job.name()), now);
         return now && !was; // rising edge: fire once when the condition turns true
     }
 
-    /** Resolves the fields a WHEN condition can test today: {@code qty(<item>)} against the live network. */
+    /*
+     * A trigger on a world event: COMING and UNDER WAY fire as the network first sees the event so, ENDED as it stops
+     * seeing it under way. What the network sees is read off the world's calendar at each evaluation.
+     */
+    private boolean shouldFireOnEvent(final IqlSavedObject job, final IqlEventTrigger trigger,
+                                      final MainframeBlockEntity mainframe, final ServerLevel level) {
+        final NetworkUuid network = mainframe.networkUuid();
+        if (network == null) {
+            return false;
+        }
+        final long now = level.getGameTime();
+        boolean seen = false;
+        for (final WorldEvent event : WorldEvents.planned(level)) {
+            if (trigger.names(event.type().toString())) {
+                seen |= trigger.stage() == IqlEventTrigger.Stage.COMING
+                        ? NetworkWorldEvents.coming(level, network, event, now)
+                        : NetworkWorldEvents.underWay(level, network, event, now);
+            }
+        }
+        final boolean was = lastCondition.getOrDefault(keyOf(job.name()), false);
+        lastCondition.put(keyOf(job.name()), seen);
+        return trigger.stage() == IqlEventTrigger.Stage.ENDED ? was && !seen : seen && !was;
+    }
+
+    /**
+     * Resolves the fields a WHEN condition can test: {@code qty(<item>)} against the live network, and the world's
+     * clock, {@code clock} as {@code 'HH:MM'} and {@code weekday} as its English name, so a job can run every night at
+     * two or on Sundays, as a timed backup does. An equality on the clock holds for that minute only, so its rising
+     * edge fires the job once a day.
+     */
     private static String resolveField(final String field, final MainframeBlockEntity mainframe,
                                        final ServerLevel level) {
         final String lower = field.toLowerCase(Locale.ROOT);
         if (lower.startsWith("qty(") && lower.endsWith(")")) {
             final String itemName = field.substring(4, field.length() - 1).strip();
             return Long.toString(networkQuantity(mainframe, level, itemName));
+        }
+        final long dayTime = level.getDayTime();
+        if (lower.equals(CLOCK)) {
+            return String.format(Locale.ROOT, "%02d:%02d", GameCalendar.hourOf(dayTime),
+                    GameCalendar.minuteOf(dayTime));
+        }
+        if (lower.equals(WEEKDAY)) {
+            return WEEKDAYS[GameCalendar.dayOfWeek(dayTime)];
         }
         return null; // an unknown field makes the comparison false, so the job stays idle
     }
@@ -154,5 +238,14 @@ public final class IqlJobAgent {
         final String id = name.contains(":") ? name : "minecraft:" + name;
         final ResourceLocation location = ResourceLocation.tryParse(id.toLowerCase(Locale.ROOT));
         return location == null ? null : BuiltInRegistries.ITEM.getOptional(location).orElse(null);
+    }
+
+    /* A job's trigger is kept by its name as the catalogue keeps the job, whatever its letters' case. */
+    private static String keyOf(final String jobName) {
+        return jobName.toLowerCase(Locale.ROOT);
+    }
+
+    /* A step the team reached, by the ids of its axis and of the step. */
+    private record Reached(String axis, String step) {
     }
 }

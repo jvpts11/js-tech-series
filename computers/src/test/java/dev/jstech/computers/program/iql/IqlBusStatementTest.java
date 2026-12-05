@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.jstech.computers.bus.BusCondition;
 import dev.jstech.computers.bus.BusScript;
 import dev.jstech.computers.bus.BusSettings;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -75,7 +75,16 @@ class IqlBusStatementTest {
         assertThrows(IqlError.class, () -> IqlBusStatement.parse("SET BUS x COLOUR red"));
         assertThrows(IqlError.class, () -> IqlBusStatement.parse("SET BUS x"));
         assertThrows(IqlError.class, () -> IqlBusStatement.parse("SET BUS x WHEN TIME BETWEEN 25:00 AND 06:00"));
+        // A bus keeps whole hours: minutes are refused rather than dropped.
+        assertThrows(IqlError.class, () -> IqlBusStatement.parse("SET BUS x WHEN TIME BETWEEN 18:30 AND 06:00"));
+        assertThrows(IqlError.class, () -> IqlBusStatement.parse("SET BUS x WHEN TIME BETWEEN 18:zz AND 06:00"));
         assertThrows(IqlError.class, () -> IqlBusStatement.parse("SET BUS x KEEP 16 trailing"));
+    }
+
+    @Test
+    void parse_aSecondSettingAfterAFilterListIsRefusedRatherThanFiledAsItems() {
+        assertThrows(IqlError.class, () -> IqlBusStatement.parse("SET BUS x FILTER ONLY iron_ore MATCH FUZZY"));
+        assertThrows(IqlError.class, () -> IqlBusStatement.parse("SET BUS x FILTER TAG c:ores KEEP 16"));
     }
 
     @Test

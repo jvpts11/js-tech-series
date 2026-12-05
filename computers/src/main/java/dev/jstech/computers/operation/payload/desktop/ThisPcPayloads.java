@@ -14,14 +14,20 @@ import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
+import dev.jstech.computers.blockentity.MiningComputerBlockEntity;
+import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.client.os.ActiveDesktop;
+import dev.jstech.computers.client.os.FilesApps;
+import dev.jstech.computers.client.os.SettingsApp;
+import dev.jstech.computers.client.os.SystemPropertiesApp;
 import dev.jstech.computers.client.os.ThisPcApp;
-import dev.jstech.computers.item.CpuItem;
-import dev.jstech.computers.item.DiskItem;
-import dev.jstech.computers.item.GpuItem;
+import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.GpuSpec;
+import dev.jstech.computers.hardware.MotherboardSpec;
+import dev.jstech.computers.hardware.PsuSpec;
 import dev.jstech.computers.item.HardwareTooltip;
-import dev.jstech.computers.item.MotherboardItem;
-import dev.jstech.computers.item.PsuItem;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.operation.payload.CancelSetupPayload;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
@@ -48,6 +54,7 @@ import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaReaderBlockEntity;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -108,8 +115,9 @@ public final class ThisPcPayloads {
             final ItemStack sys = computer.systemDisk();
             int slot = 0;
             for (final ItemStack stack : computer.diskStacks()) {
-                if (stack.getItem() instanceof DiskItem diskItem) {
-                    final long cap = diskItem.spec().capacityItems();
+                final DiskSpec spec = HardwareRegistry.disk(stack);
+                if (spec != null) {
+                    final long cap = spec.capacityItems();
                     final ResourceLocation osId = OsDisks.systemOn(stack);
                     final DiskShares shares = DiskShares.of(stack);
                     /*
@@ -118,7 +126,8 @@ public final class ThisPcPayloads {
                      */
                     disks.add(new ThisPcPayload.WireDisk(slot, GameText.of(stack.getHoverName()),
                             cap, shares.usedItems(), stack == sys, osId != null ? osId.getPath() : "",
-                            shares.systemItems(), shares.storageItems(), shares.fileItems()));
+                            shares.systemItems(), shares.storageItems(), shares.fileItems(),
+                            DriveVolumes.health(stack)));
                 }
                 slot++;
             }
@@ -139,7 +148,8 @@ public final class ThisPcPayloads {
     /** A disk in a Dock Station's tray, as This PC lists it: an external drive, its name, size and use. */
     private static ThisPcPayload.WireMedia dockedRow(final BlockPos host, final IMediaDrive drive) {
         final ItemStack disk = drive.medium();
-        final long capItems = disk.getItem() instanceof DiskItem item ? item.spec().capacityItems() : 0L;
+        final DiskSpec spec = HardwareRegistry.disk(disk);
+        final long capItems = spec != null ? spec.capacityItems() : 0L;
         final long usedItems = Math.max(0L, capItems - DriveTable.freeWeightOf(disk) / StorageKey.MB_EQ_PER_ITEM);
         final int blocksAway = drive.pos().distManhattan(host);
         return new ThisPcPayload.WireMedia(drive.volume().readerPos(), drive.type().serializedName(),
@@ -200,6 +210,10 @@ public final class ThisPcPayloads {
             kind = ThisPcPayload.CLUSTER_MANAGEMENT_COMPUTER;
         } else if (computer instanceof ServerRackBlockEntity) {
             kind = ThisPcPayload.SERVER;
+        } else if (computer instanceof WanGatewayBlockEntity) {
+            kind = ThisPcPayload.WAN_GATEWAY_COMPUTER;
+        } else if (computer instanceof MiningComputerBlockEntity) {
+            kind = ThisPcPayload.MINING_COMPUTER;
         } else {
             kind = ThisPcPayload.PERSONAL_COMPUTER;
         }
@@ -226,19 +240,21 @@ public final class ThisPcPayloads {
                 if (part.isEmpty()) {
                     continue;
                 }
-                if (part.getItem() instanceof MotherboardItem) {
-                    board = GameText.of(part.getHoverName());
-                } else if (part.getItem() instanceof CpuItem chip) {
-                    cpus++;
-                    if (cpu.isEmpty()) {
-                        cpu = GameText.of(part.getHoverName());
-                        // A machine has one instruction set, so the first chip answers for all of them.
-                        isa = HardwareTooltip.isa(chip.spec());
+                final HardwareRegistry.Part seated = HardwareRegistry.part(part.getItem());
+                switch (seated == null ? null : seated.spec()) {
+                    case MotherboardSpec ignored -> board = GameText.of(part.getHoverName());
+                    case CpuSpec chip -> {
+                        cpus++;
+                        if (cpu.isEmpty()) {
+                            cpu = GameText.of(part.getHoverName());
+                            // A machine has one instruction set, so the first chip answers for all of them.
+                            isa = HardwareTooltip.isa(chip);
+                        }
                     }
-                } else if (part.getItem() instanceof GpuItem) {
-                    gpus++;
-                } else if (part.getItem() instanceof PsuItem) {
-                    psu = GameText.of(part.getHoverName());
+                    case GpuSpec ignored -> gpus++;
+                    case PsuSpec ignored -> psu = GameText.of(part.getHoverName());
+                    case null, default -> {
+                    }
                 }
             }
             valid = be.buildValid();
@@ -268,7 +284,7 @@ public final class ThisPcPayloads {
     public static ThisPcPayload.AboutFacts aboutFactsOf(final IOsHost computer) {
         final OsDef os = computer.installedOs();
         final Platform platform = os == null ? Platform.FRAMES : os.platform();
-        if (platform != Platform.FREEBSD && platform != Platform.LINUX) {
+        if (!platform.bsd() && platform != Platform.LINUX) {
             return ThisPcPayload.AboutFacts.EMPTY;
         }
         final ItemStack disk = computer.systemDisk();
@@ -280,12 +296,12 @@ public final class ThisPcPayloads {
         final String operatingSystem = platform == Platform.LINUX ? os.displayName()
                 : WorkstationInfoPayloads.systemOf(os);
         return new ThisPcPayload.AboutFacts(Text.literal(operatingSystem),
-                Text.literal(KernelNames.architecture(platform, computer.processorBits())),
+                Text.literal(KernelNames.architecture(platform, computer.processorBits(), computer.processorIsa())),
                 Text.literal(KernelNames.kernelLine(platform)),
                 Text.literal(WorkstationInfoPayloads.desktopName(computer)),
                 Text.literal(Installers.hostName(computer)),
                 WorkstationFacts.processorClock(WelcomePayloads.cpuText(computer), computer.maxCpuMhz()),
-                computer.ramTotalMb(), diskMb, SettingsSnapshots.usedMb(disk), platform == Platform.FREEBSD,
+                computer.ramTotalMb(), diskMb, SettingsSnapshots.usedMb(disk), platform,
                 computer.processorBits() >= 64);
     }
 
@@ -350,6 +366,9 @@ public final class ThisPcPayloads {
 
     private static void handleThisPc(final ThisPcPayload payload, final Player player) {
         ThisPcApp.accept(payload);
+        SettingsApp.acceptMachine(payload);
+        FilesApps.acceptMachine(payload);
+        SystemPropertiesApp.accept(payload);
     }
 
     private static void handleInstallFromMedia(final InstallFromMediaPayload payload, final ServerPlayer player,

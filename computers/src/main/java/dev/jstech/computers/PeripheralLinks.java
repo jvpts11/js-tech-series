@@ -7,19 +7,18 @@
  */
 package dev.jstech.computers;
 
-import dev.jstech.computers.blockentity.MainframePartBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackPartBlockEntity;
+import dev.jstech.computers.blockentity.IPeripheralPassage;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.Wire;
 import dev.jstech.core.grid.GridKind;
-import dev.jstech.core.multiblock.MultiblockPartBlockEntity;
-import dev.jstech.core.peripheral.IPeripheralEndpoint;
-import dev.jstech.core.peripheral.IPeripheralHub;
-import dev.jstech.core.peripheral.IPeripheralOwner;
-import dev.jstech.core.peripheral.PeripheralCableType;
-import dev.jstech.core.peripheral.PeripheralLink;
-import dev.jstech.core.peripheral.PeripheralLinkValidator;
-import dev.jstech.core.peripheral.PortKind;
+import dev.jstech.core.bigblock.BigBlockPartBlockEntity;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralHub;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
+import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLinkValidator;
+import dev.jstech.core.jstechseries.peripheral.PortKind;
 import dev.jstech.core.util.Loaded;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -40,8 +39,9 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>A peripheral reaches its computer by standing against it, or along the peripheral wires of the Core's cable
  * blocks. A wire leads only where it crosses: to the cables of its own era it joins and to the blocks it plugs into,
- * and it plugs into a peripheral or a computer only where that block's port takes its era's cable, so an older device
- * never hangs from a newer cable. A run reaches as far as its era's cable does.
+ * and it plugs into a peripheral or a computer only where that block's port takes its era's cable: a device's port takes
+ * every era's, a computer's its own era's and the earlier ones, so a newer cable never reaches an older computer. A run
+ * reaches as far as its era's cable does.
  */
 public final class PeripheralLinks {
 
@@ -101,13 +101,27 @@ public final class PeripheralLinks {
     }
 
     private static Optional<PeripheralCableType> cableTypeAt(final ServerLevel level, final long pos) {
-        return peripheralWire(level, pos) != null ? Optional.of(PeripheralCableType.COMPUTING) : Optional.empty();
+        return peripheralWire(level, pos) != null || passage(level, pos) != null
+                ? Optional.of(PeripheralCableType.COMPUTING) : Optional.empty();
     }
 
-    /* How far a run of the peripheral cable at {@code pos} reaches, its era's reach; 0 where there is none. */
+    /*
+     * How far a run of the peripheral cable at {@code pos} reaches, its era's reach; a block a run passes through as a
+     * cable, the reach of the cable it carries; 0 where there is none.
+     */
     private static int reachAt(final ServerLevel level, final long pos) {
         final Wire wire = peripheralWire(level, pos);
-        return wire == null ? 0 : wire.type().range();
+        if (wire != null) {
+            return wire.type().range();
+        }
+        final IPeripheralPassage passage = passage(level, pos);
+        return passage == null ? 0 : passage.reach();
+    }
+
+    /* The block at {@code pos} a run passes through as a cable, while it carries one; null otherwise. */
+    private static @Nullable IPeripheralPassage passage(final ServerLevel level, final long pos) {
+        return Loaded.blockEntity(level, BlockPos.of(pos)) instanceof IPeripheralPassage passage
+                && !passage.passesTo().isEmpty() ? passage : null;
     }
 
     private static Optional<IPeripheralOwner> ownerAt(final ServerLevel level, final long pos) {
@@ -122,9 +136,14 @@ public final class PeripheralLinks {
 
     /*
      * Where {@code pos} leads: a cable block with a peripheral wire only across the faces that wire crosses, to the
-     * cables it joins and the blocks it plugs into; any other block to the six beside it.
+     * cables it joins and the blocks it plugs into; a block a run passes through, where it leads; any other block to
+     * the six beside it.
      */
     private static List<Long> neighbors(final ServerLevel level, final long pos) {
+        final IPeripheralPassage passage = passage(level, pos);
+        if (passage != null) {
+            return passage.passesTo();
+        }
         final BlockPos at = BlockPos.of(pos);
         if (level.isLoaded(at) && level.getBlockEntity(at) instanceof CableBlockEntity cable) {
             final Wire wire = peripheralWireOf(cable);
@@ -170,16 +189,15 @@ public final class PeripheralLinks {
     private static OptionalLong resolveOwnerPos(final ServerLevel level, final long pos,
                                                 final PeripheralCableType type) {
         final BlockEntity be = Loaded.blockEntity(level, BlockPos.of(pos));
-        if (be instanceof IPeripheralOwner owner && owner.cableType() == type) {
+        if (be instanceof IPeripheralOwner owner && owner.linksOver(type)) {
             return OptionalLong.of(pos);
         }
-        // A mainframe or a rack cabinet spans several blocks; a cable touching any part links to its controller.
-        if ((be instanceof MainframePartBlockEntity || be instanceof ServerRackPartBlockEntity)
-                && be instanceof MultiblockPartBlockEntity part) {
-            final BlockPos controller = part.controllerPos();
-            if (controller != null && Loaded.blockEntity(level, controller) instanceof IPeripheralOwner owner
-                    && owner.cableType() == type) {
-                return OptionalLong.of(controller.asLong());
+        // A cabinet (a Mainframe, a gateway, a rack) spans several blocks; a cable at any part links to its origin.
+        if (be instanceof BigBlockPartBlockEntity part) {
+            final BlockPos origin = part.originPos();
+            if (origin != null && Loaded.blockEntity(level, origin) instanceof IPeripheralOwner owner
+                    && owner.linksOver(type)) {
+                return OptionalLong.of(origin.asLong());
             }
         }
         return OptionalLong.empty();
@@ -214,20 +232,27 @@ public final class PeripheralLinks {
                                              final List<Long> seeds) {
         final PortKind kind = endpointAt(level, endpointPos).map(IPeripheralEndpoint::portKind)
                 .orElse(PortKind.DEVICE);
-        final Set<Long> visited = new HashSet<>();
+        // The cables entered, and the places looked at for a computer and found none: a cable seen beside one it does
+        // not plug into is not entered there, and may still be entered from one it does.
+        final Set<Long> entered = new HashSet<>();
+        final Set<Long> ownerless = new HashSet<>();
         // Each queued cable: its position, how many cables from the peripheral, and the shortest reach on the way.
         final Deque<long[]> queue = new ArrayDeque<>();
-        visited.add(endpointPos);
+        entered.add(endpointPos);
+        ownerless.add(endpointPos);
         for (final long neighbor : seeds) {
-            if (!visited.add(neighbor)) {
+            if (entered.contains(neighbor)) {
                 continue;
             }
-            final OptionalLong owner = ownerAtOrBehind(level, neighbor, kind);
-            if (owner.isPresent()) {
-                return owner;
+            if (ownerless.add(neighbor)) {
+                final OptionalLong owner = ownerAtOrBehind(level, neighbor, kind);
+                if (owner.isPresent()) {
+                    return owner;
+                }
             }
             final int reach = reachAt(level, neighbor);
             if (reach > 0 && neighbors(level, neighbor).contains(endpointPos)) {
+                entered.add(neighbor);
                 queue.addLast(new long[]{neighbor, 1L, reach});
             }
         }
@@ -236,15 +261,18 @@ public final class PeripheralLinks {
             final int distance = (int) current[1];
             final int limit = (int) current[2];
             for (final long neighbor : neighbors(level, current[0])) {
-                if (!visited.add(neighbor)) {
+                if (entered.contains(neighbor)) {
                     continue;
                 }
-                final OptionalLong owner = ownerAtOrBehind(level, neighbor, kind);
-                if (owner.isPresent()) {
-                    return owner;
+                if (ownerless.add(neighbor)) {
+                    final OptionalLong owner = ownerAtOrBehind(level, neighbor, kind);
+                    if (owner.isPresent()) {
+                        return owner;
+                    }
                 }
                 final int reach = reachAt(level, neighbor);
                 if (distance < limit && reach > 0 && neighbors(level, neighbor).contains(current[0])) {
+                    entered.add(neighbor);
                     queue.addLast(new long[]{neighbor, distance + 1L, Math.min(limit, reach)});
                 }
             }

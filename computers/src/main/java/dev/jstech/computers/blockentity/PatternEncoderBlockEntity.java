@@ -13,8 +13,10 @@ import dev.jstech.computers.PeripheralLinks;
 import dev.jstech.computers.advancement.Acting;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.advancement.MachineOperators;
+import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.audio.MediaBaySounds;
 import dev.jstech.computers.block.PatternEncoderBlock;
+import dev.jstech.computers.client.audio.MachineSoundSources;
 import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
@@ -25,7 +27,8 @@ import dev.jstech.computers.os.media.FormattedMediaItem;
 import dev.jstech.computers.os.media.ITrayBlock;
 import dev.jstech.computers.os.media.MediaBay;
 import dev.jstech.computers.os.media.MediaFormat;
-import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.audio.IAudible;
+import dev.jstech.core.audio.LoopRequest;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.FieldItemHandler;
 import dev.jstech.core.blockentity.IFieldPart;
@@ -36,15 +39,17 @@ import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.id.IStableId;
 import dev.jstech.core.id.StableIds;
-import dev.jstech.core.peripheral.IPeripheralEndpoint;
-import dev.jstech.core.peripheral.PeripheralCableType;
-import dev.jstech.core.peripheral.PeripheralLink;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
+import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraTable;
 import dev.jstech.core.text.LongText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.text.TextTags;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -56,10 +61,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -67,6 +68,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The Pattern Encoder: the burner that puts recipe files onto removable media. It is a peripheral of a computer,
@@ -84,9 +86,8 @@ import java.util.Optional;
  * written, the link and how many jobs wait; the waiting jobs themselves stay on the server.
  */
 @TextHolder
-public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint, GeoBlockEntity {
+public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPeripheralEndpoint, IAudible {
 
-    private final AnimatableInstanceCache geckoCache = GeckoLibUtil.createInstanceCache(this);
     /** What the bay sounds like taking a disc or a USB drive in and giving it back. */
     private final MediaBaySounds baySounds = new MediaBaySounds();
     /** On the client, the medium drawn in the bay, kept a moment after it is taken so its way out is seen. */
@@ -146,6 +147,17 @@ public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPer
     private static final TextKey MEDIUM_FULL = TextKey.of("jsc.pattern_encoder.medium_full", "medium full");
     private static final TextKey NO_MEDIUM = TextKey.of("jsc.pattern_encoder.no_medium", "no medium");
     private static final TextKey VERIFY_FAILED = TextKey.of("jsc.pattern_encoder.verify_failed", "Verify failed: %s");
+    /*
+     * What each era's encoder writes. The Transition's is a DVD burner, which writes CDs too; the stick comes with the
+     * Standard's; the Advanced's is a Blu-ray writer with a port for the sticks, the older discs left to the older
+     * encoders.
+     */
+    private static final EraTable<Set<MediaFormat>> WRITES = EraTable.ofFive(
+            Set.of(MediaFormat.FLOPPY),
+            Set.of(MediaFormat.CD),
+            Set.of(MediaFormat.DVD, MediaFormat.CD),
+            Set.of(MediaFormat.DVD, MediaFormat.CD, MediaFormat.USB),
+            Set.of(MediaFormat.BLU_RAY, MediaFormat.USB));
 
     public PatternEncoderBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.PATTERN_ENCODER_BE.get(), pos, state);
@@ -153,16 +165,8 @@ public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPer
     }
 
     /** Whether an encoder of {@code era} writes media of {@code format}. */
-    public static boolean eraAccepts(final HardwareEra era, final MediaFormat format) {
-        return switch (era) {
-            case VINTAGE -> format == MediaFormat.FLOPPY;
-            case LEGACY -> format == MediaFormat.CD;
-            // A DVD burner, which writes CDs too; the stick comes with the Standard era's encoder.
-            case TRANSITION -> format == MediaFormat.DVD || format == MediaFormat.CD;
-            case STANDARD -> format == MediaFormat.DVD || format == MediaFormat.CD || format == MediaFormat.USB;
-            // A Blu-ray writer with a port for the sticks; the older discs are left to the older encoders.
-            case ADVANCED, EXA, SINGULARITY -> format == MediaFormat.BLU_RAY || format == MediaFormat.USB;
-        };
+    public static boolean eraAccepts(final Era era, final MediaFormat format) {
+        return WRITES.get(era).contains(format);
     }
 
     /**
@@ -222,7 +226,7 @@ public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPer
     }
 
     /** The era of this encoder's chassis, which decides the media it writes. */
-    public HardwareEra era() {
+    public Era era() {
         return getBlockState().getBlock() instanceof PatternEncoderBlock block ? block.era() : HardwareEra.STANDARD;
     }
 
@@ -297,6 +301,44 @@ public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPer
 
     public Phase phase() {
         return phase.get();
+    }
+
+    /* On the player's game its drive is heard while the head is on the medium. */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && level.isClientSide()) {
+            MachineSoundSources.track(this);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && level.isClientSide()) {
+            MachineSoundSources.untrack(this);
+        }
+    }
+
+    @Override
+    public double audioX() {
+        return worldPosition.getX() + 0.5;
+    }
+
+    @Override
+    public double audioY() {
+        return worldPosition.getY() + 0.5;
+    }
+
+    @Override
+    public double audioZ() {
+        return worldPosition.getZ() + 0.5;
+    }
+
+    /** Its drive turning the disc while it seeks, writes and verifies: a drive writing sounds as one reading. */
+    @Override
+    public List<LoopRequest> loops() {
+        return busy() ? List.of(LoopRequest.of(ComputingSounds.OPTICAL_READ)) : List.of();
     }
 
     /** Whether the head is on the medium (seeking, writing or verifying). */
@@ -420,22 +462,6 @@ public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPer
         return link.ownerPos();
     }
 
-    /*
-     * The body moves in two ways. A floppy sliding through its slot or a stick going into its port plays once, triggered
-     * by the server when the bay's slot fills or empties; the tray rides out and in as its button is pressed, and stands
-     * where it was left. The lamps are bone visibility set by the renderer, which blinks them.
-     */
-    @Override
-    public void registerControllers(final AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(MediaBay.controller(this, "pattern_encoder"));
-        controllers.add(tray.controller(this, "pattern_encoder"));
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return geckoCache;
-    }
-
     @Override
     protected void beforeClientUpdate() {
         beforeUpdate = mediaStack().copy();
@@ -460,12 +486,7 @@ public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPer
 
     /** What the medium has left for files, in the filesystem's weight units. */
     private static long mediaFreeWeight(final ItemStack mediaStack) {
-        if (!(mediaStack.getItem() instanceof FormattedMediaItem item)) {
-            return 0L;
-        }
-        final long capacity = (long) item.format().capacityItems() * StorageKey.MB_EQ_PER_ITEM;
-        final long used = DiskFilesystem.filesWeight(mediaStack);
-        return Math.max(0L, capacity - used);
+        return mediaStack.getItem() instanceof FormattedMediaItem ? FormattedMediaItem.freeWeight(mediaStack) : 0L;
     }
 
     /** The format in the bay, or null with the bay empty. */
@@ -483,7 +504,7 @@ public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPer
         final MediaBaySounds.Move move = baySounds.changed(level, worldPosition, mediaStack());
         final String clip = move == null || move.format() == null ? null : MediaBay.clip(move.format(), move.in());
         if (clip != null) {
-            triggerAnim(MediaBay.CONTROLLER, clip);
+            MediaBay.play(this, clip);
         }
     }
 
@@ -587,7 +608,7 @@ public class PatternEncoderBlockEntity extends SyncedBlockEntity implements IPer
         final long freeWeight = mediaFreeWeight(mediaStack);
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(
                 mediaStack, path, FileType.CRAFT, job.content(), freeWeight, FilesystemKind.HIERARCHICAL,
-                level.getGameTime());
+                level.getDayTime());
         if (result != DiskFilesystem.WriteResult.OK) {
             return null;
         }

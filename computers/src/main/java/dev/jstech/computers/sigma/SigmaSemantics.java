@@ -14,11 +14,16 @@ import dev.jstech.computers.sigma.sem.BuiltIns;
 import dev.jstech.computers.sigma.sem.Declarations;
 import dev.jstech.computers.sigma.sem.SemanticModel;
 import dev.jstech.computers.sigma.sem.SubsetRules;
+import dev.jstech.computers.sigma.sem.SystemDeclarations;
 import dev.jstech.computers.sigma.sem.TypeRules;
+import dev.jstech.computers.sigma.sem.VersionRules;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Reads a set of files and works out what they mean: the door into the middle of the compiler.
@@ -118,7 +123,7 @@ public final class SigmaSemantics {
      * source in the order the sources were given, for an editor asking where in a file a caret is.
      */
     record Analysis(SemanticModel model, BuiltIns builtIns, TypeRules rules, Declarations declarations,
-                    List<CompilationUnit> units, Lowerer lowered) {
+                    List<CompilationUnit> units, Lowerer lowered, SystemDeclarations systems) {
     }
 
     /**
@@ -128,21 +133,48 @@ public final class SigmaSemantics {
      * over a tree the parser had to guess at; the level and the version say how much of the language a
      * source may use.
      */
-    record Options(boolean wholeProgram, boolean tolerant, LanguageLevel level, int version) {
+    record Options(boolean wholeProgram, boolean tolerant, LanguageLevel level, int version, String entry,
+                   Set<String> defined) {
+
+        Options {
+            defined = defined == null ? Set.of() : Set.copyOf(defined);
+        }
 
         /** Every type, member and body, but no entry point, in the whole language. */
         static Options check() {
-            return new Options(false, false, LanguageLevel.SIGMA_SHARP, SigmaVersions.NEWEST);
+            return check(LanguageLevel.SIGMA_SHARP);
+        }
+
+        /** The same, held to that language. */
+        static Options check(final LanguageLevel level) {
+            return new Options(false, false, level, SigmaVersions.NEWEST, null,
+                    SigmaVersions.defined(SigmaVersions.NEWEST));
         }
 
         /** A whole program held to this level and version. */
         static Options program(final LanguageLevel level, final int version) {
-            return new Options(true, false, level, version);
+            return new Options(true, false, level, version, null, SigmaVersions.defined(version));
+        }
+
+        /**
+         * The same, started at the class called {@code entry} rather than at the one the program would start at: a
+         * service a system's build makes out of the system's own sources.
+         */
+        static Options startingAt(final LanguageLevel level, final int version, final String entry) {
+            return new Options(true, false, level, version, entry, SigmaVersions.defined(version));
         }
 
         /** What an editor asks for while a file is being typed. */
         static Options whileTyping() {
-            return new Options(false, true, LanguageLevel.SIGMA_SHARP, SigmaVersions.NEWEST);
+            return new Options(false, true, LanguageLevel.SIGMA_SHARP, SigmaVersions.NEWEST, null,
+                    SigmaVersions.defined(SigmaVersions.NEWEST));
+        }
+
+        /** The same, with more symbols defined for the directives: the instruction set, the era, a project's. */
+        Options defining(final Collection<String> more) {
+            final Set<String> all = new LinkedHashSet<>(this.defined);
+            all.addAll(more);
+            return new Options(this.wholeProgram, this.tolerant, this.level, this.version, this.entry, all);
         }
     }
 
@@ -153,9 +185,10 @@ public final class SigmaSemantics {
         final LanguageLevel level = options.level();
         final int version = options.version();
         final List<CompilationUnit> units = new ArrayList<>();
-        for (final SourceFile source : sources) {
+        // A program of the new Σ that brings the kernel in is built with the kernel library's own source beside it.
+        for (final SourceFile source : KernelPrelude.with(sources)) {
             bag.setFile(source.name());
-            units.add(SigmaFrontEnd.parse(source, bag));
+            units.add(SigmaFrontEnd.parse(source, bag, options.defined()));
         }
         /*
          * Before anything is resolved, so a source that reached for something the subset does not have is told
@@ -163,10 +196,12 @@ public final class SigmaSemantics {
          * about a type that was never going to be found.
          */
         new SubsetRules(bag).check(units, level);
+        new VersionRules(bag).check(units, level, SigmaVersions.held(version));
 
         final SemanticModel model = new SemanticModel();
         final BuiltIns builtIns = new BuiltIns();
-        final TypeRules rules = new TypeRules(builtIns);
+        // Sigma takes C's void* where any pointer is wanted, as malloc's answer is taken in C.
+        final TypeRules rules = new TypeRules(builtIns, level == LanguageLevel.SIGMA);
         final Declarations declarations = new Declarations(builtIns, rules, bag, model);
         declarations.holdTo(level, version);
         /*
@@ -175,13 +210,16 @@ public final class SigmaSemantics {
          * An editor asks anyway, since a file being typed is that tree most of the time.
          */
         if (bag.hasErrors() && !tolerant) {
-            return new Analysis(model, builtIns, rules, declarations, units, null);
+            return new Analysis(model, builtIns, rules, declarations, units, null, null);
         }
         declarations.declare(units);
         declarations.fill();
         declarations.checkInterfaces();
         declarations.checkOverrides();
         new BodyChecker(builtIns, rules, declarations, bag, model).check(model.declaredTypes());
+        // A system's and a desktop's declarations, read once their values are known to be ones the compiler knows.
+        final SystemDeclarations systems = new SystemDeclarations(declarations, builtIns, bag);
+        systems.read(model.declaredTypes());
         /*
          * After the checking and before anything is written: every question about what the player wrote has
          * been asked by now, and the stage that writes the assembly has fewer shapes to know.
@@ -190,8 +228,8 @@ public final class SigmaSemantics {
         lowered.lower(units);
         if (wholeProgram) {
             bag.setFile(sources.isEmpty() ? "" : sources.getFirst().name());
-            declarations.checkEntryPoint(1, 1);
+            declarations.checkEntryPoint(1, 1, options.entry());
         }
-        return new Analysis(model, builtIns, rules, declarations, units, lowered);
+        return new Analysis(model, builtIns, rules, declarations, units, lowered, systems);
     }
 }

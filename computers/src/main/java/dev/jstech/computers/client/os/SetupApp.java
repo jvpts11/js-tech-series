@@ -54,6 +54,9 @@ public final class SetupApp implements IDesktopApp {
     private static final int BUTTON_W = 44;
     private static final int BUTTON_H = 12;
     private static final int BAR_H = 9;
+    /* Where the publisher's line and the body start on a window with neither a strip nor a header band. */
+    private static final int PUBLISHER_Y = 18;
+    private static final int BODY_TOP = 30;
     /** How long a finished setup keeps its window up before going on its own, in milliseconds. */
     private static final long LINGER_MS = 2500;
 
@@ -242,7 +245,7 @@ public final class SetupApp implements IDesktopApp {
                     ProgramIcons.draw(g, x + 6, y + 6, 16, 16, icon, this.os);
                 }
                 textX = x + 6;
-                rowY = y + 26;
+                rowY = y + BODY_TOP;
             }
         }
         final int right = x + width - 6;
@@ -256,9 +259,10 @@ public final class SetupApp implements IDesktopApp {
             this.headline.setBounds(textX, rowY, textW, 10);
             rowY += 12;
         } else {
+            // The publisher's line a whole line under the headline, which it overlapped by a row of pixels.
             this.headline.setBounds(x + 26, y + 6, width - 32, 10);
-            Draw.text(g, font, font.plainSubstrByWidth(subtitle(), width - 32), x + 26, y + 15, this.skin.isDark()
-                    ? PALETTE.get().publisherOnDark() : PALETTE.get().publisher());
+            Draw.text(g, font, font.plainSubstrByWidth(subtitle(), width - 32), x + 26, y + PUBLISHER_Y,
+                    this.skin.isDark() ? PALETTE.get().publisherOnDark() : PALETTE.get().publisher());
         }
         this.line.setBounds(textX, rowY, textW, 10);
         rowY += 11;

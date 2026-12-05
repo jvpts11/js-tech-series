@@ -12,9 +12,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -38,6 +40,10 @@ public class TextField extends UiComponent {
     @Nullable
     private Runnable onBlur;
     private boolean revertOnEscape = true;
+    private BooleanSupplier masked = () -> false;
+
+    /* What a masked field shows for each character of its text. */
+    private static final char MASK = '•';
 
     public TextField(final int maxLength) {
         state = new TextEditState(maxLength);
@@ -113,6 +119,15 @@ public class TextField extends UiComponent {
         return this;
     }
 
+    /**
+     * Shows a dot for each character while {@code when} holds, as a password field does: the text is neither shown,
+     * read aloud nor copied, and a Show box beside the field can lift the mask.
+     */
+    public TextField setMasked(final BooleanSupplier when) {
+        masked = when;
+        return this;
+    }
+
     /** Whether a character may be typed; a file name refuses path separators. */
     protected boolean accepts(final char c) {
         return c >= 32 && c != 127;
@@ -124,15 +139,30 @@ public class TextField extends UiComponent {
     }
 
     @Override
+    public boolean takesTyping() {
+        return true;
+    }
+
+    @Override
+    public Component narration() {
+        final String hint = placeholder.get();
+        return Narration.field(spoken() != null ? spoken() : hint.isEmpty() ? null : Component.literal(hint),
+                Component.literal(shown(edit())));
+    }
+
+    @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
         final boolean focused = isFocused();
+        if (hovered(ctx)) {
+            PointerShape.ask(PointerShape.TEXT);
+        }
         // Recorded unfocused too, so the click that gives the field the keyboard can place the caret.
         this.font = ctx.font();
         if (!focused) {
             this.offset = 0;
         }
         ctx.skin().field(g, x(), y(), width(), height(), focused);
-        final String shown = focused ? state.edit() : state.value();
+        final String shown = shown(focused ? state.edit() : state.value());
         final int textY = y() + (height() - 7) / 2;
         final int ground = ctx.skin().fieldBg();
         if (focused) {
@@ -159,9 +189,9 @@ public class TextField extends UiComponent {
                     g.fill(sx, textY - 1, ex, textY + 8, ComponentPalette.get().selection());
                 }
             }
-            Draw.text(g, ctx.font(), visible, x() + 3, textY, ctx.skin().text(), ground);
+            Draw.text(g, ctx.font(), visible, x() + 3, textY, ctx.skin().fieldText(), ground);
             final int caretX = x() + 3 + ctx.font().width(shown.substring(offset, caret));
-            g.fill(caretX, textY - 1, caretX + 1, textY + 8, ctx.skin().text());
+            g.fill(caretX, textY - 1, caretX + 1, textY + 8, ctx.skin().fieldText());
             if (!tail.isEmpty()) {
                 Draw.text(g, ctx.font(), tail, x() + 3 + ctx.font().width(visible) + 1, textY, ctx.skin().dim(),
                         ground);
@@ -173,8 +203,13 @@ public class TextField extends UiComponent {
                     ctx.skin().dim(), ground);
         } else {
             Draw.text(g, ctx.font(), Texts.clip(ctx.font(), shown, width() - 6), x() + 3, textY,
-                    ctx.skin().text(), ground);
+                    ctx.skin().fieldText(), ground);
         }
+    }
+
+    /* The text as the field shows it: a dot for each character while it is masked, the same length as the text. */
+    private String shown(final String text) {
+        return masked.getAsBoolean() ? String.valueOf(MASK).repeat(text.length()) : text;
     }
 
     /** Puts the caret at {@code index}: before the extension of a file name, say. */
@@ -227,7 +262,7 @@ public class TextField extends UiComponent {
 
     /** The place in the edit a horizontal position on the field means: between the two nearest characters. */
     private int indexAt(final double mx) {
-        final String shown = state.edit();
+        final String shown = shown(state.edit());
         final int left = x() + 3;
         for (int i = this.offset; i < shown.length(); i++) {
             final int before = this.font.width(shown.substring(this.offset, i));
@@ -263,15 +298,26 @@ public class TextField extends UiComponent {
              * selection, or the whole text when nothing is selected, which is what a path in an
              * address bar or a name in a rename box is used for.
              */
+            // A masked field keeps its text off the clipboard, as a password field does.
+            final boolean copies = !masked.getAsBoolean();
             switch (key) {
-                case GLFW.GLFW_KEY_C -> Minecraft.getInstance().keyboardHandler.setClipboard(
-                        state.hasSelection() ? state.selectedText() : state.edit());
+                case GLFW.GLFW_KEY_C -> {
+                    if (copies) {
+                        Minecraft.getInstance().keyboardHandler.setClipboard(
+                                state.hasSelection() ? state.selectedText() : state.edit());
+                    }
+                }
                 case GLFW.GLFW_KEY_X -> {
+                    if (!copies) {
+                        return true;
+                    }
                     Minecraft.getInstance().keyboardHandler.setClipboard(
                             state.hasSelection() ? state.selectedText() : state.edit());
-                    if (!state.deleteSelection()) {
-                        state.sync("");
+                    if (!state.hasSelection()) {
+                        // The whole text goes as an edit, which Enter or leaving the field then commits.
+                        state.selectAll();
                     }
+                    state.deleteSelection();
                     edited();
                 }
                 case GLFW.GLFW_KEY_V -> {

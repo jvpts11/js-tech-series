@@ -36,6 +36,11 @@ final class BareFunctionChecker {
 
     /** How the forms of a function are declared: all of them belong to no object, like the calls they stand for. */
     private static final Set<IDecl.Modifier> OF_NO_OBJECT = Set.of(IDecl.Modifier.PUBLIC, IDecl.Modifier.STATIC);
+    /** The fields bus_items fills, by name, and the network's call it reads them from. */
+    private static final String STOCK_NAME = "name";
+    private static final String STOCK_AMOUNT = "amount";
+    private static final String NETWORK = "Network";
+    private static final String STOCK = "Stock";
 
     BareFunctionChecker(final BodyScope scope, final ExpressionChecker expressions, final CallChecker calls) {
         this.scope = scope;
@@ -54,7 +59,8 @@ final class BareFunctionChecker {
         if (!(call.callee() instanceof IExpr.Name name) || this.scope.scope().lookup(name.identifier()) != null) {
             return null;
         }
-        final BareFunctions.Function function = BareFunctions.named(name.identifier());
+        final BareFunctions.Function function = BareFunctions.named(name.identifier(),
+                this.scope.declarations().level());
         if (function == null || !function.in(this.scope.declarations().level())) {
             return null;
         }
@@ -73,9 +79,108 @@ final class BareFunctionChecker {
             case FILE_PRINTED -> this.filePrinted(call, function);
             case FILE_SCANNED -> this.fileScanned(call, function);
             case FORMATTED -> this.printf.check(call, function.name(), false);
+            case FORMATTED_INTO -> this.formattedInto(call, function);
+            case STOCK_INTO -> this.stockInto(call, function);
             case SAME_VALUES, ON_THE_FIRST, ON_THE_FIRST_FIXED, ON_THE_LAST, READ_OFF_THE_FIRST, FIXED_VALUE ->
                     this.called(call, function);
         };
+    }
+
+    /*
+     * The new Σ's sprintf(buf, format, ...): printf's format and values, read while the program is compiled, and what
+     * they come to written into the characters handed first; it gives back how many characters it wrote.
+     */
+    private ITypeSymbol formattedInto(final IExpr.Call call, final BareFunctions.Function function) {
+        final List<IExpr> arguments = call.arguments();
+        if (arguments.isEmpty()) {
+            this.scope.report(call.line(), call.column(), SigmaError.NO_MATCHING_OVERLOAD, function.name());
+            return ITypeSymbol.Primitive.INT;
+        }
+        final ITypeSymbol chars = new ITypeSymbol.PointerType(ITypeSymbol.Primitive.CHAR);
+        final IExpr into = arguments.getFirst();
+        this.scope.expect(this.expressions.check(into, chars), chars, into);
+        final IExpr.Call text = new IExpr.Call(call.callee(), List.copyOf(arguments.subList(1, arguments.size())),
+                call.line(), call.column());
+        this.scope.model().setType(text, this.printf.check(text, function.name(), false));
+        if (this.scope.model().formattedOf(text) != null) {
+            this.libraryCall(call, function, List.of(into, text), List.of(chars, this.scope.builtIns().stringType()));
+        }
+        return ITypeSymbol.Primitive.INT;
+    }
+
+    /*
+     * bus_items(list, most): the network's stock written into the player's array of a struct, by the names of its
+     * fields. Where each field lies is worked out here, from the struct, and handed to the library as numbers.
+     */
+    private ITypeSymbol stockInto(final IExpr.Call call, final BareFunctions.Function function) {
+        final List<IExpr> arguments = call.arguments();
+        if (arguments.size() != 2) {
+            this.scope.report(call.line(), call.column(), SigmaError.NO_MATCHING_OVERLOAD, function.name());
+            return ITypeSymbol.Primitive.INT;
+        }
+        final IExpr list = arguments.getFirst();
+        final IExpr most = arguments.get(1);
+        final ITypeSymbol given = this.expressions.check(list, null);
+        this.scope.expect(this.expressions.check(most, ITypeSymbol.Primitive.INT), ITypeSymbol.Primitive.INT, most);
+        if (this.scope.rules().isError(given)) {
+            return ITypeSymbol.Primitive.INT;
+        }
+        final Layout layout = this.scope.declarations().layout();
+        final ITypeSymbol row = given instanceof ITypeSymbol.PointerType pointer ? pointer.pointee() : null;
+        final NamedType struct = row == null ? null : this.scope.rules().named(row);
+        final IMemberSymbol name = struct == null ? null : fieldNamed(layout, struct, STOCK_NAME);
+        final IMemberSymbol amount = struct == null ? null : fieldNamed(layout, struct, STOCK_AMOUNT);
+        final boolean fits = name != null && layout.fixedLength(name) > 0
+                && Layout.typeOf(name) instanceof ITypeSymbol.PointerType text
+                && text.pointee() == ITypeSymbol.Primitive.CHAR && amount != null
+                && (Layout.typeOf(amount) == ITypeSymbol.Primitive.INT
+                || Layout.typeOf(amount) == ITypeSymbol.Primitive.LONG);
+        if (!fits) {
+            this.scope.report(list.line(), list.column(), SigmaError.STOCK_STRUCT, function.name());
+            return ITypeSymbol.Primitive.INT;
+        }
+        final List<IExpr> values = new ArrayList<>(List.of(list, most));
+        final List<ITypeSymbol> takes = new ArrayList<>(List.of(given, ITypeSymbol.Primitive.INT));
+        for (final int number : new int[] {layout.sizeOf(row), layout.offsetOf(struct, STOCK_NAME),
+                layout.fixedLength(name), layout.offsetOf(struct, STOCK_AMOUNT),
+                layout.sizeOf(Layout.typeOf(amount))}) {
+            final IExpr literal = new IExpr.Literal(TokenKind.INT_LITERAL, number, call.line(), call.column());
+            this.scope.model().setType(literal, ITypeSymbol.Primitive.INT);
+            values.add(literal);
+            takes.add(ITypeSymbol.Primitive.INT);
+        }
+        final IExpr.Call stock = new IExpr.Call(new IExpr.Name(STOCK, call.line(), call.column()), List.of(),
+                call.line(), call.column());
+        final IMemberSymbol.MethodSymbol read = this.longCall(this.scope.builtIns().type(NETWORK, 0), STOCK,
+                List.of(), List.of());
+        this.scope.model().setCall(stock, read);
+        this.scope.model().setType(stock, read.returnType());
+        values.add(stock);
+        takes.add(read.returnType());
+        this.libraryCall(call, function, values, takes);
+        return ITypeSymbol.Primitive.INT;
+    }
+
+    /* The struct's own field of that name, or null when it has none. */
+    private static IMemberSymbol fieldNamed(final Layout layout, final NamedType struct, final String name) {
+        for (final IMemberSymbol field : layout.fieldsOf(struct)) {
+            if (field.name().equals(name)) {
+                return field;
+            }
+        }
+        return null;
+    }
+
+    /* The long way of a call: the library's own call on its type, handed those values of those types. */
+    private void libraryCall(final IExpr.Call call, final BareFunctions.Function function, final List<IExpr> values,
+                             final List<ITypeSymbol> takes) {
+        final NamedType owner = this.scope.builtIns().type(function.owner(), 0);
+        final IExpr.Call made = new IExpr.Call(new IExpr.Name(function.member(), call.line(), call.column()),
+                List.copyOf(values), call.line(), call.column());
+        final IMemberSymbol.MethodSymbol target = this.longCall(owner, function.member(), takes, made.arguments());
+        this.scope.model().setCall(made, target);
+        this.scope.model().setType(made, target.returnType());
+        this.scope.model().setLongWay(call, made);
     }
 
     private ITypeSymbol called(final IExpr.Call call, final BareFunctions.Function function) {
@@ -97,7 +202,8 @@ final class BareFunctionChecker {
             case ON_THE_FIRST_FIXED -> this.onTheFirstFixed(call, function, owner);
             case ON_THE_LAST -> this.onTheLast(call, function, owner, takes);
             case READ_OFF_THE_FIRST -> this.readOffTheFirst(call, function, owner);
-            case PRINTED, FORMATTED, SCANNED, COPIED_INTO, JOINED_ONTO, FILE_PRINTED, FILE_SCANNED ->
+            case PRINTED, FORMATTED, SCANNED, COPIED_INTO, JOINED_ONTO, FILE_PRINTED, FILE_SCANNED, FORMATTED_INTO,
+                 STOCK_INTO ->
                     throw new IllegalStateException("not a call of the library");
         }
         return chosen.returnType();
@@ -307,8 +413,14 @@ final class BareFunctionChecker {
         return forms;
     }
 
-    /** The type a form writes by name: a number, a truth or nothing by its keyword, anything else by its name. */
+    /**
+     * The type a form writes by name: a number, a truth or nothing by its keyword, a pointer by what it points at and
+     * a star, anything else by its name.
+     */
     private ITypeSymbol typeNamed(final String name) {
+        if (name.endsWith("*")) {
+            return new ITypeSymbol.PointerType(this.typeNamed(name.substring(0, name.length() - 1)));
+        }
         final ITypeSymbol.Primitive primitive = ITypeSymbol.Primitive.written(name);
         return primitive != null ? primitive : this.scope.builtIns().type(name, 0);
     }

@@ -1,0 +1,7 @@
+{
+  "model": "jsspace:jsmodels/rocket/tank_5_top.gltf",
+  "textures": [
+    "jsspace:textures/models/rocket/tank_5_top.png"
+  ],
+  "triangles": 28000
+}

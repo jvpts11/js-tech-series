@@ -10,6 +10,10 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.client.FramesEmblem;
 import dev.jstech.computers.os.PanelStyle;
+import dev.jstech.computers.power.UpsRating;
+import dev.jstech.computers.power.UpsReading;
+import dev.jstech.computers.power.UpsTexts;
+import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -57,6 +61,11 @@ final class PanelTray {
     /** A program's tray picture, drawn at its own size. */
     private static final int PROGRAM_ICON = 16;
     private static final String FURNACE_CARD = "furnace_card";
+    /** The Update Manager's shield, and how big it is drawn. */
+    private static final ResourceLocation UPDATE_SHIELD =
+            ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "textures/gui/tray/update_shield.png");
+    private static final int SHIELD_W = 16;
+    private static final int SHIELD_H = 18;
 
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "panel/tray",
             new Colours(0xFF101318, 0xFFF2F4F8, 0xFF202430, 0xFF505868, 0xFF2A2F3A, 0xFF11151E, 0xFF5FE07A,
@@ -75,11 +84,22 @@ final class PanelTray {
     }
 
     /**
-     * How wide the status group runs: the network icon, the speaker and the memory bar, and after them the Furnace
-     * Card's own picture while it is smelting.
+     * How wide the status group runs: the battery of the machine's UPS while it has one, the network icon, the speaker
+     * and the memory bar, and after them the Furnace Card's own picture while it is smelting.
      */
     int statusWidth() {
-        return ICON + GAP + ICON + GAP + RAM_BAR_W + (desktop.furnaceSmelting() ? GAP + PROGRAM_ICON : 0);
+        return batteryRoom() + ICON + GAP + ICON + GAP + RAM_BAR_W
+                + (desktop.furnaceSmelting() ? GAP + PROGRAM_ICON : 0)
+                + (desktop.showsUpdateShield() ? GAP + SHIELD_W : 0);
+    }
+
+    /** Whether a desktop-local point is on the Update Manager's shield, which opens it. */
+    boolean onUpdateShield(final double mx, final double my, final int sw, final int panelY) {
+        if (!desktop.showsUpdateShield()) {
+            return false;
+        }
+        final int x = left(sw) + PAD + lead() + statusWidth() - SHIELD_W;
+        return mx >= x && mx < x + SHIELD_W && my >= panelY && my < panelY + DesktopScreen.TASKBAR_H;
     }
 
     /** How wide the whole notification area runs: the status group, the clock, and the padding around them. */
@@ -198,19 +218,56 @@ final class PanelTray {
     /** The status group alone, for a panel that puts its clock somewhere else of its own. */
     void drawStatus(final GuiGraphics g, final int x, final int panelY, final int textColor) {
         final int iconY = panelY + (DesktopScreen.TASKBAR_H - ICON) / 2;
-        drawNetworkIcon(g, x, iconY, desktop.onNetwork(), textColor);
-        speaker(g, x + ICON + GAP, iconY, textColor, desktop.soundMuted());
-        drawRamBar(g, x + 2 * (ICON + GAP), panelY + (DesktopScreen.TASKBAR_H - RAM_BAR_H) / 2);
+        final UpsReading ups = desktop.ups();
+        if (ups.present()) {
+            drawBattery(g, x, iconY, ups, textColor);
+        }
+        final int at = x + batteryRoom();
+        if (desktop.hasWifiCard() && (desktop.wifiSignal() >= 0 || !desktop.onNetwork())) {
+            drawWifiIcon(g, at, iconY, desktop.wifiSignal(), textColor);
+        } else {
+            drawNetworkIcon(g, at, iconY, desktop.onNetwork(), textColor);
+        }
+        speaker(g, at + ICON + GAP, iconY, textColor, desktop.soundMuted());
+        drawRamBar(g, at + 2 * (ICON + GAP), panelY + (DesktopScreen.TASKBAR_H - RAM_BAR_H) / 2);
+        int next = at + 2 * (ICON + GAP) + RAM_BAR_W + GAP;
         if (desktop.furnaceSmelting()) {
             // A program's picture rather than a status mask: the card at work, in its own colours.
             final ResourceLocation furnace = SkinSprites.find("device", FURNACE_CARD, FURNACE_CARD,
                     desktop.iconSet());
             if (SkinSprites.exists(furnace)) {
-                SkinSprites.draw(g, furnace, x + 2 * (ICON + GAP) + RAM_BAR_W + GAP,
-                        panelY + (DesktopScreen.TASKBAR_H - PROGRAM_ICON) / 2, PROGRAM_ICON, PROGRAM_ICON,
-                        PROGRAM_ICON);
+                SkinSprites.draw(g, furnace, next, panelY + (DesktopScreen.TASKBAR_H - PROGRAM_ICON) / 2,
+                        PROGRAM_ICON, PROGRAM_ICON, PROGRAM_ICON);
             }
+            next += PROGRAM_ICON + GAP;
         }
+        if (desktop.showsUpdateShield()) {
+            // Linux Mint's Update Manager, only while there are updates: its shield with the orange dot.
+            final int shieldX = next;
+            final int shieldY = panelY + (DesktopScreen.TASKBAR_H - SHIELD_H) / 2;
+            Draw.blended(() -> g.blit(UPDATE_SHIELD, shieldX, shieldY, 0.0F, 0.0F, SHIELD_W, SHIELD_H, SHIELD_W,
+                    SHIELD_H));
+        }
+    }
+
+    /*
+     * The battery of the machine's UPS, in the panel's own tone, filled as far as it is charged: green on the line,
+     * amber on the battery, red once the system is about to shut itself down or while the UPS is in bypass.
+     */
+    private void drawBattery(final GuiGraphics g, final int x, final int y, final UpsReading ups,
+                             final int textColor) {
+        final Colours c = PALETTE.get();
+        final int fill = switch (ups.mode()) {
+            case ON_BATTERY -> ups.permille() <= UpsRating.SHUTDOWN_PERMILLE ? c.barFull() : c.barHigh();
+            case BYPASS -> c.barFull();
+            default -> c.barLow();
+        };
+        BatteryGlyph.draw(g, x, y + 2, ICON, ICON - 4, ups.percent(), textColor, fill);
+    }
+
+    /* The room the battery takes at the start of the status group: none without a UPS. */
+    private int batteryRoom() {
+        return desktop.ups().present() ? ICON + GAP : 0;
     }
 
     /**
@@ -233,8 +290,13 @@ final class PanelTray {
     }
 
     /** How far into the status group the speaker stands, for a panel that places the group itself. */
-    static int speakerOffset() {
-        return ICON + GAP;
+    int speakerOffset() {
+        return batteryRoom() + ICON + GAP;
+    }
+
+    /** How far into the status group the network icon stands: after the UPS's battery, when there is one. */
+    int networkOffset() {
+        return batteryRoom();
     }
 
     /** How wide the speaker is. */
@@ -244,7 +306,7 @@ final class PanelTray {
 
     /** Where the speaker stands on a panel {@code sw} wide: in the notification area, or at the top bar's end. */
     int speakerX(final int sw, final boolean topBar) {
-        return (topBar ? sw - PAD - statusWidth() : left(sw) + PAD + lead()) + ICON + GAP;
+        return (topBar ? sw - PAD - statusWidth() : left(sw) + PAD + lead()) + speakerOffset();
     }
 
     /** Whether a desktop-local point is on the speaker of the panel whose band starts at {@code panelY}. */
@@ -253,7 +315,18 @@ final class PanelTray {
         return mx >= x - 2 && mx < x + ICON + 2 && my >= panelY && my < panelY + DesktopScreen.TASKBAR_H;
     }
 
-    /** The figures behind the tray, shown while the cursor rests on it: the link and the memory. */
+    /** Where the network icon stands: just before the speaker. */
+    int networkX(final int sw, final boolean topBar) {
+        return speakerX(sw, topBar) - speakerOffset() + networkOffset();
+    }
+
+    /** Whether a desktop-local point is on the network icon of the panel whose band starts at {@code panelY}. */
+    boolean onNetwork(final double mx, final double my, final int sw, final int panelY, final boolean topBar) {
+        final int x = networkX(sw, topBar);
+        return mx >= x - 2 && mx < x + ICON + 2 && my >= panelY && my < panelY + DesktopScreen.TASKBAR_H;
+    }
+
+    /** The figures behind the tray, shown while the cursor rests on it: the link, the memory and the UPS. */
     void drawTip(final GuiGraphics g, final int panelY, final int sw) {
         if (!desktop.hoverBeyond(left(sw), panelY)) {
             return;
@@ -273,8 +346,12 @@ final class PanelTray {
         final String link =
                 GameText.resolve(desktop.onNetwork() ? PanelTexts.NETWORK_CONNECTED : PanelTexts.NO_NETWORK);
         final String mem = GameText.resolve(PanelTexts.RAM.with(desktop.memory().meterText()));
-        final int w = Math.max(desktop.textFont().width(link), desktop.textFont().width(mem)) + 8;
-        final int h = 22;
+        final UpsReading ups = desktop.ups();
+        final String battery = ups.present()
+                ? GameText.resolve(UpsTexts.TIP.with(UpsTexts.mode(ups.mode()), ups.percent())) : "";
+        final int w = Math.max(Math.max(desktop.textFont().width(link), desktop.textFont().width(mem)),
+                desktop.textFont().width(battery)) + 8;
+        final int h = ups.present() ? 31 : 22;
         final int x = Math.max(2, sw - w - 2);
         final int y = panelY - h - 2;
         final Colours c = PALETTE.get();
@@ -282,6 +359,9 @@ final class PanelTray {
         g.fill(x, y, x + w, y + h, c.tip());
         Draw.text(g, desktop.textFont(), link, x + 4, y + 3, c.tipInk());
         Draw.text(g, desktop.textFont(), mem, x + 4, y + 12, c.tipDim());
+        if (ups.present()) {
+            Draw.text(g, desktop.textFont(), battery, x + 4, y + 21, c.tipDim());
+        }
     }
 
     /**
@@ -291,6 +371,25 @@ final class PanelTray {
     private static void drawNetworkIcon(final GuiGraphics g, final int x, final int y, final boolean up,
                                         final int textColor) {
         tinted(g, NETWORK, x, y, up ? textColor : faded(textColor));
+        if (!up) {
+            Draw.blended(() -> g.blit(OFFLINE, x + ICON - BADGE, y + ICON - BADGE, 0.0F, 0.0F, BADGE, BADGE, BADGE,
+                    BADGE));
+        }
+    }
+
+    /**
+     * The network icon of a machine off a cable with a Wi-Fi card (computers/docs/design/wireless.md): four bars
+     * rising, as many lit as its signal reaches; faded and badged while it is on no Wi-Fi, which a click on it lets it
+     * pick.
+     */
+    private static void drawWifiIcon(final GuiGraphics g, final int x, final int y, final int signal,
+                                     final int textColor) {
+        final boolean up = signal >= 0;
+        final int lit = up ? WifiInReach.barsOf(signal) : 0;
+        for (int i = 0; i < 4; i++) {
+            final int h = 3 + i * 2;
+            g.fill(x + 1 + i * 2, y + ICON - h, x + 2 + i * 2, y + ICON, i < lit ? textColor : faded(textColor));
+        }
         if (!up) {
             Draw.blended(() -> g.blit(OFFLINE, x + ICON - BADGE, y + ICON - BADGE, 0.0F, 0.0F, BADGE, BADGE, BADGE,
                     BADGE));
@@ -322,7 +421,7 @@ final class PanelTray {
         g.fill(x, y, x + RAM_BAR_W, y + RAM_BAR_H, c.barEdge());
         g.fill(x + 1, y + 1, x + RAM_BAR_W - 1, y + RAM_BAR_H - 1, c.barTrough());
         final int innerW = RAM_BAR_W - 2;
-        final int used = desktop.memory().usedMb();
+        final int used = desktop.memory().shownUsedMb();
         final int total = desktop.memory().totalMb();
         if (total <= 0 || used <= 0) {
             return;

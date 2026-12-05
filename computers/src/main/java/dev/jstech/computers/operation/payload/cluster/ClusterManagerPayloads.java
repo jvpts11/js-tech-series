@@ -125,7 +125,8 @@ public final class ClusterManagerPayloads {
                 case ClusterManagerActionPayload.ACTION_CANCEL_JOB ->
                         cmc.cancelJob() ? ClusterManagerStateBuilder.JOB_CANCELLED.text() : Text.EMPTY;
                 case ClusterManagerActionPayload.ACTION_CYCLE_BALANCE -> {
-                    if (ref.face() != null && level.getBlockEntity(ref.anchor()) instanceof ServerRouterBlockEntity router) {
+                    if (ref.face() != null
+                            && Loaded.blockEntity(level, ref.anchor()) instanceof ServerRouterBlockEntity router) {
                         router.cycleLoadBalanceMode(ref.face());
                     }
                     yield Text.EMPTY;
@@ -154,11 +155,13 @@ public final class ClusterManagerPayloads {
             return;
         }
         final var ref = clusterRef(cmc, payload.kind(), payload.index());
-        Text status = ClusterManagerStateBuilder.SELECT_FIRST.text();
+        // Nothing chosen is said; a cluster chosen whose router or hub is gone just keeps its name.
+        Text status = ref == null ? ClusterManagerStateBuilder.SELECT_FIRST.text() : Text.EMPTY;
         if (ref != null) {
             final String typed = payload.name().strip().replaceAll("\\p{Cntrl}", "");
             final String name = TextBounds.clip(typed, ClusterRenamePayload.MAX_NAME);
-            if (ref.face() != null && level.getBlockEntity(ref.anchor()) instanceof ServerRouterBlockEntity router) {
+            if (ref.face() != null
+                    && Loaded.blockEntity(level, ref.anchor()) instanceof ServerRouterBlockEntity router) {
                 router.setSectionName(ref.face(), name);
                 status = name.isEmpty() ? ClusterManagerStateBuilder.SECTION_CLEARED.text()
                         : ClusterManagerStateBuilder.SECTION_RENAMED.with(name);
@@ -202,8 +205,10 @@ public final class ClusterManagerPayloads {
             op.onSettle(() -> PacketDistributor.sendToPlayer(player, buildClusterManagerState(cmc, level,
                     ClusterManagerStatePayload.KIND_DATACENTER, payload.index(), Text.EMPTY)));
         }
+        // Moving is said only of a move that started.
         PacketDistributor.sendToPlayer(player, buildClusterManagerState(cmc, level,
-                ClusterManagerStatePayload.KIND_DATACENTER, payload.index(), ClusterManagerStateBuilder.MOVING.text()));
+                ClusterManagerStatePayload.KIND_DATACENTER, payload.index(),
+                op != null ? ClusterManagerStateBuilder.MOVING.text() : Text.EMPTY));
     }
 
     /** The cluster a (kind, index) pair names in the state's own order, or null. */
@@ -246,7 +251,7 @@ public final class ClusterManagerPayloads {
             return ClusterManagerStateBuilder.NO_SERVERS.text();
         }
         final ServerRouterBlockEntity router =
-                level.getBlockEntity(ref.anchor()) instanceof ServerRouterBlockEntity r ? r : null;
+                Loaded.blockEntity(level, ref.anchor()) instanceof ServerRouterBlockEntity r ? r : null;
         final LoadBalanceMode mode = router != null
                 ? router.loadBalanceMode(ref.face())
                 : LoadBalanceMode.ROUND_ROBIN;

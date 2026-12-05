@@ -10,8 +10,9 @@ package dev.jstech.computers.client;
 import dev.jstech.computers.gui.layout.ComputerTerminalLayout;
 import dev.jstech.computers.menu.ComputerTerminalMenu;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.program.OperationPalette;
 import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.text.GameText;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Nullable;
@@ -175,7 +176,8 @@ final class TerminalOperationPopup {
     }
 
     private void subRow(final GuiGraphics g, final int px, final int my, final OperationRecord.SubRow sub) {
-        Draw.text(g, screen.tabFont(), screen.tabFont().plainSubstrByWidth(sub.server(), 62), px + 6, my,
+        final String name = screen.tabFont().plainSubstrByWidth(OperationPalette.rowText(sub), 62);
+        Draw.text(g, screen.tabFont(), name, px + 6, my,
                 JsTechTheme.dim());
         Draw.text(g, screen.tabFont(), ComputerTerminalScreen.fmt(sub.moved()) + " / "
                 + ComputerTerminalScreen.fmt(sub.planned()), px + 72, my, JsTechTheme.text());
@@ -183,12 +185,14 @@ final class TerminalOperationPopup {
             case OperationRecord.SubRow.SUB_READING -> TerminalUpkeepTexts.READING;
             case OperationRecord.SubRow.SUB_STREAMING -> TerminalUpkeepTexts.STREAMING;
             case OperationRecord.SubRow.SUB_COMPLETED -> TerminalUpkeepTexts.SUB_DONE;
+            case OperationRecord.SubRow.SUB_FAILED -> TerminalUpkeepTexts.SUB_FAILED;
             default -> TerminalUpkeepTexts.QUEUED;
         });
         final int color = switch (sub.state()) {
             case OperationRecord.SubRow.SUB_READING -> JsTechTheme.amber();
             case OperationRecord.SubRow.SUB_STREAMING -> JsTechTheme.accent2();
             case OperationRecord.SubRow.SUB_COMPLETED -> JsTechTheme.green();
+            case OperationRecord.SubRow.SUB_FAILED -> JsTechTheme.red();
             default -> JsTechTheme.dim();
         };
         Draw.text(g, screen.tabFont(), state, px + POPUP_W - screen.tabFont().width(state) - 6, my,

@@ -37,6 +37,11 @@ public final class ProphetStates {
 
     /** How many samples of a state's level are kept for its graph. */
     public static final int SAMPLES = 48;
+    /*
+     * How many times a state that keeps failing waits twice as long before it tries again: a craft nothing can make
+     * asked every half minute for good filled the Mainframe's log with its failures and hid everything else.
+     */
+    private static final int MOST_DOUBLINGS = 4;
 
     /** What the network holds of an item, by its id. */
     @FunctionalInterface
@@ -168,36 +173,57 @@ public final class ProphetStates {
         }
     }
 
-    /**
-     * Work for {@code item}'s state settled when the catalog stood at {@code version}: {@code amount} is no longer on
-     * its way. What it made is counted as arriving until the catalog changes, since the network's count of what it
-     * holds catches up a little after the work hands its items over; without that, a state would ask again for what
-     * just came.
-     */
-    public void settled(final String item, final long amount, final long version) {
+    /** Work of {@code amount} read back from the save is still on its way for {@code item}'s state, as it was. */
+    public void resumed(final String item, final long amount) {
         final KeepState state = keepOf(item);
         if (state != null) {
-            final long settled = Math.min(amount, state.inFlight);
-            state.inFlight -= settled;
-            state.arriving += settled;
-            state.arrivedAt = version;
+            state.inFlight += amount;
             dirty = true;
         }
     }
 
-    /** Nothing could be set going for {@code item}'s state: it cannot hold until something changes. */
-    public void cannotHold(final String item) {
+    /**
+     * Work for {@code item}'s state settled when the catalog stood at {@code version}: the {@code asked} it was set
+     * going for is no longer on its way, and the {@code made} of it is counted as arriving until the catalog changes,
+     * since the network's count of what it holds catches up a little after the work hands its items over; without
+     * that, a state would ask again for what just came. What it did not make is not counted at all, so the state asks
+     * for it again.
+     */
+    public void settled(final String item, final long asked, final long made, final long version) {
+        final KeepState state = keepOf(item);
+        if (state != null) {
+            final long settled = Math.min(asked, state.inFlight);
+            state.inFlight -= settled;
+            state.arriving += Math.min(Math.max(0L, made), settled);
+            state.arrivedAt = version;
+            if (made > 0L) {
+                state.failedInARow = 0;
+            }
+            dirty = true;
+        }
+    }
+
+    /**
+     * Nothing could be set going for {@code item}'s state at {@code now}: it cannot hold until something changes, and
+     * tries again {@code every} ticks on, twice as long on for each time in a row it failed, up to a few doublings.
+     */
+    public void cannotHold(final String item, final long now, final long every) {
         final KeepState state = keepOf(item);
         if (state != null) {
             state.cannotHold = true;
             state.status = Status.CANNOT_HOLD;
+            state.failedInARow++;
+            state.retryAt = now + (every << Math.min(state.failedInARow - 1, MOST_DOUBLINGS));
         }
     }
 
-    /** Has every state that could not hold try again at the next evaluation, as something may have changed since. */
-    public void retry() {
+    /**
+     * Has every state that could not hold and whose wait is over at {@code now} try again at the next evaluation, as
+     * something may have changed since.
+     */
+    public void retry(final long now) {
         for (final KeepState state : keeps) {
-            if (state.cannotHold) {
+            if (state.cannotHold && now >= state.retryAt) {
                 state.cannotHold = false;
                 state.evaluated = false;
                 dirty = true;
@@ -283,6 +309,9 @@ public final class ProphetStates {
         private long arrivedAt;
         private boolean evaluated;
         private boolean cannotHold;
+        /* How many times in a row its craft made nothing, and the tick it may try again at. */
+        private int failedInARow;
+        private long retryAt;
         private int reactions;
         private Status status = Status.NEW;
 

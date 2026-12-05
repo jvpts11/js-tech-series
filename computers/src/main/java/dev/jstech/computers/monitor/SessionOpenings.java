@@ -20,6 +20,8 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.QuincePost;
+import dev.jstech.computers.os.QuinceStart;
 import dev.jstech.computers.os.boot.BootIdentity;
 import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.boot.BootSplash;
@@ -29,8 +31,9 @@ import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.OsInstallRunner;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.Text;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -52,7 +55,7 @@ public final class SessionOpenings {
     public static OpenPostPayload post(final Level level, final BlockPos monitorPos, final BlockPos owner,
                                        @Nullable final IOsHost machine) {
         final String name = level.getBlockState(owner).getBlock().getName().getString();
-        final HardwareEra era = machine == null ? null : machine.displayEra();
+        final Era era = machine == null ? null : machine.displayEra();
         final FirmwareKind kind = FirmwareKind.forEra(era != null ? era : HardwareEra.STANDARD);
         final int remaining = machine == null ? 0 : machine.postRemaining();
         // A machine standing at a failed self-test opens at the end of it, not at the start of another one.
@@ -62,7 +65,19 @@ public final class SessionOpenings {
          * deleted is found and will not start, and the screen says which file it wanted.
          */
         final Text complaint = machine == null ? Text.EMPTY : SystemIntegrity.check(machine).complaint();
-        return new OpenPostPayload(owner, monitorPos, kind.id(), name, remaining, halted, complaint);
+        final QuincePost quince = quince(machine);
+        // A machine of Quince's switched on with parts that make no computer stands at the Sad Quince, naming why.
+        return quince.fault()
+                ? new OpenPostPayload(owner, monitorPos, kind.id(), name, 0, true, machine.hardwareFault(), quince)
+                : new OpenPostPayload(owner, monitorPos, kind.id(), name, remaining, halted, complaint, quince);
+    }
+
+    /* What a machine of Quince's puts on the glass besides: its start, its start-up choices, its fault. */
+    private static QuincePost quince(@Nullable final IOsHost machine) {
+        if (machine == null || machine.quinceStart() == QuinceStart.NONE) {
+            return QuincePost.NONE;
+        }
+        return new QuincePost(machine.quinceStart(), machine.atStartupChoices(), machine.hardwareFault() != null);
     }
 
     /** The boot manager the machine is standing at, with what is left of its wait. */
@@ -76,7 +91,7 @@ public final class SessionOpenings {
     public static OpenSystemBootPayload systemBoot(final BlockPos monitorPos, final BlockPos owner,
                                                    final IOsHost computer) {
         return new OpenSystemBootPayload(owner, monitorPos, computer.bootRemaining(), computer.bootTotal(),
-                computer.bootSequence(), false, splashOf(computer), identityOf(computer));
+                computer.bootSequence(), false, splashOf(computer), identityOf(computer), computer.diskCheck());
     }
 
     /**
@@ -136,7 +151,7 @@ public final class SessionOpenings {
     public static OpenComputerUiPayload firmware(final Level level, final BlockPos monitorPos, final BlockPos owner,
                                                  @Nullable final IOsHost computer) {
         final String name = level.getBlockState(owner).getBlock().getName().getString();
-        final HardwareEra era = computer == null ? null : computer.displayEra();
+        final Era era = computer == null ? null : computer.displayEra();
         return new OpenComputerUiPayload(owner, monitorPos,
                 FirmwareKind.forEra(era != null ? era : HardwareEra.STANDARD).id(), name);
     }
@@ -159,11 +174,11 @@ public final class SessionOpenings {
     /** The picture that machine's system comes up behind, or the plain one when it has no system. */
     public static BootSplash splashOf(final IOsHost computer) {
         final OsDef system = computer.installedOs();
-        return system == null ? BootSplash.PLAIN : BootSplash.of(system.platform(), system.familyRank());
+        return system == null ? BootSplash.PLAIN : system.bootSplash();
     }
 
     private static FirmwareKind firmwareOf(final IOsHost computer) {
-        final HardwareEra era = computer.displayEra();
+        final Era era = computer.displayEra();
         return FirmwareKind.forEra(era != null ? era : HardwareEra.STANDARD);
     }
 }

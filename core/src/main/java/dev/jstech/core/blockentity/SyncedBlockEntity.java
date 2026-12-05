@@ -7,6 +7,8 @@
  */
 package dev.jstech.core.blockentity;
 
+import dev.jstech.core.moving.BlockMove;
+import dev.jstech.core.moving.IMovesWithStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -14,7 +16,6 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,7 +29,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * own worked-out state) is never overwritten by an update. Updates are batched: however many fields change in a
  * tick, the players who see the block are sent one update at its end.
  */
-public abstract class SyncedBlockEntity extends BlockEntity {
+public abstract class SyncedBlockEntity extends BlockEntity implements IMovesWithStructures {
 
     private final BlockEntityFields fields = new BlockEntityFields(this);
 
@@ -41,29 +42,32 @@ public abstract class SyncedBlockEntity extends BlockEntity {
         return fields;
     }
 
+    /**
+     * Moved with a moving structure: the places its fields hold follow the blocks that moved with it, and what its
+     * fields declared for a move happens.
+     */
+    @Override
+    public void moved(final BlockPos was, final BlockMove move) {
+        fields.moved(was, move);
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel server && fields.polls()) {
-            ClientUpdates.watch(server, this);
-        }
+        fields.attached(level);
     }
 
     @Override
     public void setRemoved() {
         super.setRemoved();
-        if (level instanceof ServerLevel server) {
-            ClientUpdates.forget(server, this);
-        }
+        fields.detached(level);
     }
 
     /* A block entity whose chunk unloads is no longer checked or sent; loaded again, it is watched again. */
     @Override
     public void onChunkUnloaded() {
         super.onChunkUnloaded();
-        if (level instanceof ServerLevel server) {
-            ClientUpdates.forget(server, this);
-        }
+        fields.detached(level);
     }
 
     @Override

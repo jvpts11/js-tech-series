@@ -16,7 +16,10 @@ import dev.jstech.core.font.BdfReader;
 import dev.jstech.core.font.BitmapFont;
 import dev.jstech.core.font.CellFont;
 import dev.jstech.core.font.FontSheet;
+import dev.jstech.core.font.OutlineFontReader;
+import dev.jstech.core.util.DeclarationError;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -78,17 +81,27 @@ public final class FontSheetProvider implements DataProvider {
     /** The font's source, read and checked against what its declaration says of it. */
     private BitmapFont read(final CellFont font) {
         final BitmapFont source;
-        try (Reader reader = files.getResource(font.source(), PackType.CLIENT_RESOURCES).openAsReader()) {
-            source = BdfReader.read(reader);
+        try {
+            if (font.pixels() > 0) {
+                try (InputStream in = files.getResource(font.source(), PackType.CLIENT_RESOURCES).open()) {
+                    source = OutlineFontReader.read(in, font.pixels(), font.id().toString());
+                }
+            } else {
+                try (Reader reader = files.getResource(font.source(), PackType.CLIENT_RESOURCES).openAsReader()) {
+                    source = BdfReader.read(reader);
+                }
+            }
         } catch (final IOException e) {
             throw new UncheckedIOException("the font " + font.id() + " could not read its source " + font.source(), e);
         }
         if (source.cellWidth() != font.cellWidth() || source.cellHeight() != font.cellHeight()
                 || source.baseline() != font.baseline()) {
-            throw new IllegalStateException("the font " + font.id() + " is declared with a cell " + font.cellWidth()
-                    + " by " + font.cellHeight() + " and a baseline " + font.baseline() + " rows down, but its source "
-                    + "has a cell " + source.cellWidth() + " by " + source.cellHeight() + " and a baseline "
-                    + source.baseline() + " rows down");
+            throw DeclarationError.of(font.id().getNamespace(), "the font " + font.id(),
+                    "has a cell " + font.cellWidth() + " by " + font.cellHeight() + " and a baseline "
+                    + font.baseline() + " rows down, but its source has a cell " + source.cellWidth() + " by "
+                    + source.cellHeight() + " and a baseline " + source.baseline() + " rows down",
+                    "declare what its file has: cell(" + source.cellWidth() + ", " + source.cellHeight()
+                    + ").baseline(" + source.baseline() + ")");
         }
         return source;
     }

@@ -35,9 +35,167 @@ second section, on as many sheets as it takes.
 A chapter opens on two facing pages: its number, its title and what it is about on the left, its sections and the
 pages they start on on the right. So it always opens on a left page, a page is left blank before it when it would not.
 
-## Writing a chapter
+## Writing a manual in Markdown
+
+*Added 2026-10-22.*
+
+A manual can be written in files of Markdown, the way a README is, one folder for each language, with no Java at
+all: the Core's own chapter and the series' are. The files go in your mod's assets:
+
+```
+assets/mymod/jstech/manuals/handbook/
+    en_us/
+        manual.md            the book itself
+        chapter.md           the mod's main chapter
+        machines.md          a section
+        machines/kiln.md     an entry
+    pt_br/
+        manual.md
+        ...
+```
+
+`handbook` is the manual's folder: the book `manual.md` declares there is `mymod:handbook`, and any chapter, section
+or entry in the folder may be bound into other books too. A player reads the files of their language, and a file their
+language lacks in English; changing the game's language reads them again. A resource pack replaces any file by
+shipping one at the same place, so a pack rewrites or translates a page with no code. In a development run, saving a
+file reads the manuals again at once, as below.
+
+Each file starts with a header between two lines of three dashes, and its title is its first heading of one `#`:
+
+```markdown
+---
+section: machines
+order: 3
+icon: mymod:kiln
+covers: [mymod:kiln, mymod:kiln_door]
+---
+# Kiln
+
+## What it is
+
+A machine that fires clay into bricks with energy from [a generator](mymod:generator), with no fuel.
+
+![The kiln, from the front](item:mymod:kiln)
+
+Table: Its numbers
+
+| Property | Value |
+| --- | --- |
+| Uses | {{mymod:kiln_use}} |
+| Model | `KX-1` |
+
+## How to use it
+
+1. Place it.
+2. Give it energy.
+
+> [!PROBLEM] It stops halfway.
+> It has run out of energy. Give it a generator.
+
+> [!DEFINE] FE
+> Forge Energy, the energy every NeoForge mod shares.
+```
+
+What the header says depends on what the file is, which its `kind` says (an entry unless it says otherwise):
+
+| Kind | Its header | Its body |
+| --- | --- | --- |
+| entry | `section` (required), `order`, `icon`, `covers` (the items it is the page of), `covers_family` (a family only your code knows, see below), `shows` (the items on the plate under its title, when they are others), `needs` (the knowledge it needs), and `id` when it is not the mod's id and the file's name | Its blocks |
+| `section` | `chapter` (the mod's main chapter unless it says), `order`, `icon`, `code` (the letters a set of drawings numbers it by, or a book numbered by section prints before its folios, below), `tab` (its tab's colour in a book tabbed by section) | Its title alone |
+| `chapter` | `order`, `tab` (a palette's id or a colour written `"#AARRGGBB"`), `own_books_only: true` for a chapter the Technical Reference leaves out; the file named `chapter.md` is the mod's main chapter, any other `mymod:<name>` | What it is about, on its opening page |
+| `manual` | `style` and `chapters` (required; `[*]` for every chapter), `cover` (its cover's lines), `edition`, `part_number`, `priority`, `icon` | The paragraphs of its "About this manual" |
+
+A name with no namespace (`section: machines`) is your mod's. Lists are written `[a, b]`, and an item holding a comma
+is written in double quotes, as a cover's line may be: `cover: ["Frames 95, XP and 7", Second Edition]`. Java still
+registers what a player holds: the `ManualItem` that opens the book, and `GuideGifts.giveOnFirstJoin` if it is handed
+out. A family of items only your code knows, such as every part a mod adds to a machine, is registered once while the
+game loads and named by an entry's `covers_family`:
+
+```java
+GuideFamilies.register("mymod:kiln_parts", () -> MyContent.KILN_PARTS.stream()
+        .map(part -> BuiltInRegistries.ITEM.getKey(part.asItem()).toString()).toList());
+```
+
+### The blocks in Markdown
+
+Each form of Markdown is a block of the manual:
+
+| Markdown | Block |
+| --- | --- |
+| A paragraph; its lines are joined | A paragraph. Links `[words](target)`, keys `[[Ctrl]]` and values `{{mymod:value}}` read as in [Links inside a sentence](#links-inside-a-sentence) and [Figures read from your mod](#figures-read-from-your-mod). Bold, emphasis and code marks are taken off: a manual's styles write every word of a sentence alike. |
+| `## A heading` (any level but the first `#`) | A heading. The five parts are headings like any other, `## What it is` in English and in another language its own words. |
+| `1.` a numbered list | Numbered steps. |
+| `-` a list | A paragraph for each item, after a bullet. |
+| A list whose first item opens with a box, `- [ ] Rocket ... on pad` | A checklist: each line a box to tick, its number, what to look at and, past a row of dots, what it should be. Three dots or more part the two; a line without them has its words alone. `[!]` in place of `[ ]` marks a line the manual's last revision changed, with a bar in the margin. |
+| `Table: caption` on its own line, then a table | A numbered table; its first row is its heads. A cell written as code, `` `KX-1` ``, is kept as it is written. |
+| `![caption](item:mymod:kiln)` alone on its line | The item's figure. |
+| `![caption](mymod:gui/guide/cutaway "120x80")` | A picture of a texture, at that size; `"0x80"` takes the column's width, and `"64x32 frames=8 ticks=2"` is a picture that moves. |
+| `> a quote` | A note. |
+| `> [!WARNING]` (or `IMPORTANT`), `> [!CAUTION]`, `> [!NOTE]` (or `TIP`) | A warning, for what does harm; a caution, in a colour of its own, for what stops a thing from working; a note. |
+| `> [!PROBLEM] what goes wrong` and the fix under it | A problem and its fix; problems one after another are one list. |
+| `> [!DEFINE] a word` and what it means under it | A word explained, which goes into the glossary. |
+| `> [!SEE] mymod:generator, mymod:press` | "See" with those entries. |
+| `<!-- column -->`, `<!-- page -->` | The next column, the next page. Any other comment is left out. |
+| A fence of a language, ```` ```java Kiln.java ```` | A listing of code, under its file's name. |
+| A fence named for a block, its lines a name, a colon and a value | That block, below. |
+| A fence named for any block whose body is JSON | The block as a manual's JSON file writes it, for a scene and anything with no shorter form. |
+
+The fences named for a block:
+
+````markdown
+```recipes
+type: mymod:firing
+making: mymod:brick
+```
+
+```multiblock
+id: mymod:coke_oven
+caption: The coke oven, built
+height: 120
+```
+
+```table
+source: mymod:cable_reach
+caption: How far each cable reaches
+heads: Cable | Reach
+```
+
+```session
+look: mymod:guide/terminal/dos
+title: MC-DOS 6.22
+prompt: C:\>
+> dir
+ Directory of C:\
+```
+
+```scene
+{"height": 120, "caption": "The kiln in place", "blocks": [{"x": 0, "y": 0, "z": 0, "state": "mymod:kiln"}]}
+```
+
+```card
+title: Leaving a world 1/2
+[ ] On the pad: tower beside, hoses on
+[!] Ignition: engines lit, deluge to steam
+```
+````
+
+A `card` is a card bound on rings, as the checklists a crew wore on their cuff were: a bar with its `title`, then a
+step a line, each a box, the step's name, a colon and what it is, ruled one from the next; `[!]` marks a step the
+revision changed, with a clip on the card's edge. A card counts its steps on from the cards before it in the entry,
+so a run of cards reads 1 to 3, then 4 to 6.
+
+`structure` is as `multiblock`, of a structure saved with the structure block; `command` takes the `id` of a command's
+page; `plan` takes a `caption`, then `part: mymod:kiln | The kiln` and `optional: A second one`; `views` takes the
+`item`, then `callout: 1 front 8 4 | The display`; `custom kind height` and `drawing kind height caption` hold their
+data as JSON. In a session a line after `>` is typed at the prompt and any other is the answer; `yaw`, `pitch` and
+`zoom` turn a scene's view. A file that says something wrong is named in the log with its line, and what it says
+right still opens.
+
+## Writing a chapter in Java
 
 *Added 2026-10-05.*
+
+A manual can be declared in Java instead, and the data generation writes its files; J's Industrial is written so.
 
 ```java
 public final class MyGuide {
@@ -197,6 +355,11 @@ A picture is numbered with the figures ("Figure 3-2.") and captioned like them, 
 - `drawing(kind, height, json, caption)`: a drawing a renderer of yours makes as the page is shown, registered like a
   special block's (below). The picture then never falls behind what it shows and reads in the reader's language:
   J's Computers draws its firmware's real screens this way, `drawing("jsc:firmware", 97, "{\"look\":\"uefi\"}", ...)`.
+- `animation(texture, width, height, frames, frameTicks, caption)` (*added 2026-10-21*): a picture that moves, as an
+  animated texture of the game does. The texture holds `frames` pictures one under the other, each `width` by
+  `height` as drawn, and each is shown for `frameTicks` ticks in turn, from the first again after the last. A player
+  who asked for less movement sees its first frame, still. Its file is a `picture` with `"frames"` and
+  `"frame_ticks"`.
 
 ### The other blocks
 
@@ -209,11 +372,15 @@ A picture is numbered with the figures ("Figure 3-2.") and captioned like them, 
 | `tableFrom(source, caption, heads...)` | A numbered table whose rows your mod gives as the manual is laid out. See [Figures read from your mod](#figures-read-from-your-mod). |
 | `command(source)` | A command's page, read from the command as the manual is laid out. See [Commands](#commands). |
 | `scene(caption, height)`, then `place(...)`, `view(...)`, `layers()`, `balloon(...)` | A scene of blocks drawn as the game draws them, which the reader turns and brings nearer, numbered with the figures. See [Scenes](#scenes). |
+| `multiblock(caption, id, height)` | A multiblock drawn as a scene peeled layer by layer, laid out from the multiblock in force. See [A multiblock as a scene](#a-multiblock-as-a-scene). |
 | `listing(name, lines...)`, `listingIn(language, name, lines...)` | A numbered listing of code ("Listing 3-4."), headed by its file's name, its lines numbered and coloured by its language, with a Copy button. See [Listings of code](#listings-of-code). |
 | `session(look, title)`, then `typed(prompt, text)`, `answer(lines...)` | A session at a terminal, in the colours of the terminal's palette, under its name: what was typed after each prompt and what the system answered. See [Sessions at a terminal](#sessions-at-a-terminal). |
 | `recipes(type)`, `recipes(type, making)` | Every recipe of a type the world holds, or those making one item, with the time and energy over the arrow. |
 | `steps(english...)` | Numbered steps of the entry's own. |
 | `warning(english)` | A warning in a box. |
+| `caution(english)` | A caution in a box of its own colour: what stops a thing from working, where a warning is for harm. |
+| `checklist(lines...)` | A checklist, each line `"Rocket ... on pad"` as in Markdown, `"[!] ..."` for a changed one. |
+| `card(title, steps...)` | A card on rings, each step `"Ignition: engines lit"` as in Markdown, counting on from the cards before it. |
 | `seeAlso(entries...)` | "See 3.2.2 and 3.4.3", each number a link. |
 | `note(english)` | A line set apart in the style's accent: what to read next, a hint. |
 | `views(block)`, then `callout(number, view, u, v, english)` | The block from above, the front and the side, with the width of one block under the front. Each callout is a numbered balloon pointing at a place of one face (`u`, `v` in the face's sixteen pixels), and a line of the legend under the views. |
@@ -353,9 +520,10 @@ these; a manual's files never hold one.
 .balloon(2, GuideBlock.ScenePart.of(1, 1, 0), "A chest")
 ```
 
-A scene is a few blocks in a small grid (up to 32 each way), drawn on the page as the game draws them in a world:
-each block's model shaded by the blocks round it, and each block entity through its renderer, GeckoLib's models among
-them, in full light. `place` puts a block at a place of the grid (across, up, and back towards the north), in the
+A scene is blocks in a grid (up to 128 each way, room for a whole building), drawn on the page as the game draws them
+in a world: each block's model shaded by the blocks round it, and each block entity through its renderer, the Core's
+models among them, in full light. The blocks' meshes are built once and kept on the graphics card until another layer
+or step is shown, so a scene of thousands of blocks turns as smoothly as a few. `place` puts a block at a place of the grid (across, up, and back towards the north), in the
 state its properties give, with what its block entity holds written as a compound tag; both may be empty.
 
 The reader drags the scene to turn it (across turns it round, up and down tilts it), turns the wheel over it to bring
@@ -375,6 +543,87 @@ A scene is drawn into a picture of its own only when it is turned, brought neare
 so a page holding one costs nothing frame to frame. Read as text, in a help program, a scene is its numbered caption
 and the list of its balloons. A block's state or data the game cannot read is drawn as air, with a line in the log;
 the test mod checks every scene every mod declares for that.
+
+#### A multiblock as a scene
+
+*Added 2026-10-16.*
+
+A multiblock is not placed block by block: its page names it, and the scene is laid out when the manual is read, from
+the multiblock in force, so a data pack's change to it shows there, and one declared as data has its scene with no
+blocks written:
+
+```java
+.multiblock("The coke oven. Peel it to see its inside.", rl("coke_oven"), 120)
+```
+
+Every place shows its first block (a tag's place, the tag's first block), and the terminal stands in its place
+when its block is known ([Multiblocks](MULTIBLOCKS.md#showing-a-multiblock-before-it-is-built)). The scene may always
+be peeled layer by layer and has no balloons. Where the multiblock is not installed, or is bigger than a scene's grid,
+the figure is left out and the next one takes its number. Its file is
+`{"type": "multiblock", "multiblock": "mymod:coke_oven", "caption": "...", "height": 120}`, with a `view` as a
+scene's.
+
+#### A scene step by step
+
+*Added 2026-10-21.*
+
+```java
+.scene("A furnace and a chest put on grass in three steps.", 90)
+.place(0, 0, 0, () -> Blocks.GRASS_BLOCK)
+.step("Put a furnace on the grass")
+.place(0, 1, 0, () -> Blocks.FURNACE, "facing=south", "")
+.step("Put a chest beside it", 60)
+.place(1, 1, 0, () -> Blocks.CHEST, "facing=south", "")
+.step("Take the furnace away")
+.take(0, 1, 0)
+```
+
+A scene with steps explains how something is built, one step at a time. What is placed before the first `step` is
+what the scene starts with; each `step` begins a step, the blocks placed after it are put in by that step, and `take`
+empties a place in it. The step's sentence stands over the picture ("2 of 3: Put a chest beside it"), and under it
+runs a timeline: the step before, play and pause, the next step, and a mark for each step, which goes there when it is
+clicked. Played, each step shows for two seconds, or the ticks given. Read as text, each step is a numbered line
+under the scene's caption.
+
+Every scene has an **In world** button on its strip, while something shows multiblocks in the world (J's Core's
+Structure Projector does): the step shown, or the whole scene, stands as ghosts in front of the reader, and a second
+click takes it away. In a scene's file, the steps are `"steps": [{"text": "...", "put": [...], "take": [{"x": 0,
+"y": 1, "z": 0}], "ticks": 40}]`, each block put written as a block of `"blocks"` is.
+
+#### A structure saved with the structure block
+
+*Added 2026-10-21.*
+
+```java
+.structure("A hut, saved with the structure block.", rl("hut"), 100)
+```
+
+A building you saved with the game's structure block is a scene of its own: ship the saved file in your mod's assets
+as `assets/<namespace>/jstech/structures/<path>.nbt`, and name it. It is read as the manual is opened, so a resource
+pack can change it, and it may be peeled layer by layer. Where its file is missing, or it is bigger than a scene's
+grid, the figure is left out. Its file is `{"type": "structure", "structure": "mymod:hut", "caption": "...",
+"height": 100}`.
+
+#### A figure drawn more than one way
+
+*Added 2026-10-23.*
+
+```java
+.modes("Diagram", "3D")
+.drawing("mymod:wiring", 100, wiring, "The kiln's wiring")
+.scene("The kiln's wiring, as its blocks", 70)
+.place(0, 0, 0, () -> MyContent.GENERATOR)
+.place(1, 0, 0, () -> MyContent.KILN, "facing=south", "")
+```
+
+One figure can be drawn more than one way: a diagram and the scene of its blocks, a section of the ground in lines
+and in colours. `modes` takes the switch's words, and the next as many figures (a figure, a picture or a drawing, a
+scene, a multiblock or a structure) are its ways, in the same order. The switch stands over the figure, at the
+column's right, the way shown filled in; a click on a word shows that way, and the first is shown first. Every way
+stands where the first does, in the room the tallest takes, and the figure keeps one number whichever is shown.
+Read as text, it is its number, then each way's word and caption; the search finds the words of every way. Its file
+is `{"type": "modes", "labels": ["...", "..."], "ways": [{"type": "picture", ...}, {"type": "scene", ...}]}`, and in
+Markdown a `modes` fence holds that JSON.
 
 ### Commands
 
@@ -408,6 +657,18 @@ under `jsc:command/live/<name>`; `CommandGuidePages.id(Platform.MC_DOS, "dir")` 
 what the command says about itself, the same words `man`, `help` and `/?` print, and name every system that has the
 command, with the package to install first where one is needed. A command an addon registers with `CliCommands`
 gets its page the same way.
+
+### What an entry needs
+
+*Added 2026-10-21.*
+
+```java
+.needs(rl("steam_power"))
+```
+
+An entry about something its reader's team cannot do yet names the knowledge it needs
+([Progression](PROGRESSION.md)). Until the team knows it, the contents say "not yet" beside the entry, and the entry
+is still there to read: a manual hides nothing. Its file has `"needs": "mymod:steam_power"`.
 
 ## Writing a manual
 
@@ -494,15 +755,28 @@ Two helpers make the usual ones in code:
   `colours` sets any of them outright, so a style needs no code at all.
 - `pages`: two at a time or one, their size, the margin, and how many columns the text runs in.
 - `decor`: a binder's `rings`; a drawing's `grid`, `frame` and `title_block`; `upper_headings`; `traced` blocks;
-  `plain_numbers` for steps without a full stop; `small_text` for notes lettered small.
+  `plain_numbers` for steps without a full stop; `small_text` for notes lettered small. Three more dress a book as a
+  mission's documents were (`GuideStyle.Decor.missionDocument()` turns them on with the rings, capitals and plain
+  numbers): `boxed_heads`, a page's head ruled into boxes, the manual and its edition over a left page and the
+  section and the folio over a right one, and the folio and the chapter at its foot; `headed_notices`, a warning or
+  a caution under a bar of its colour with its word in it, on a pale ground; and `short_figures`, "Fig. 1-1".
+- Five roles a palette may leave out are drawn as the role each stands in for when it does: `caution` (the accent),
+  `cautionPaper` and `warningPaper` (the highlight), `card` for a card's bar (the heading) and `mark` for its rule
+  and a changed step's clip (the warning). A style sets them in `colours`.
 - `cover`: a `binder` with its spine, rivets and tabs, or a `folder` with the edges of its sheets showing; on a
   `label` or not; with a `band` or not.
 - `body_font` and `code_font`: the fonts the running text, and the code and figures, are written in; empty for the
   game's own. The code font is drawn at its own size, so it should be a small one with lines no taller than eight
   pixels, as `jscore:fixed_5x8` is.
 - `folios` is `chapter_page` (3-14), `sequential` (1, 2, 3) or `drawing` (JI-102, with `drawing_prefix`). A set of
-  drawings opens with its drawing list in place of contents, the manual's `about` lines as the notes under it, and
-  has no index pages: its search still finds every entry by name.
+  drawings opens with its drawing list in place of contents, each section's drawings under its title, the manual's
+  `about` lines as the notes under it, and has no index pages: its search still finds every entry by name. A section
+  numbers its drawings by its place, in hundreds, unless it has letters of its own, as a real set numbers each
+  discipline's sheets: `GUIDE.section("power").titled("Power").code("EL")` makes its drawings JI-EL-001, JI-EL-002,
+  and the drawing list is sheet zero of the first section (JI-GN-000). A section with no drawing yet is not shown.
+- `folios` may also be `section_page`, as a mission's book numbered its pages: `LO 2-3` is page three of section 2,
+  whose letters are LO. Its sections are then counted through the whole book and its entries by their section
+  alone (2.3); a page of no section with letters is numbered by its chapter.
 - A chapter's tab takes its colour from the chapter's `tab`: a palette's id whose role `tab` it is, or a colour
   written `#AARRGGBB`.
 - `hold_bar` is the bar that fills while the manual key is held over an item this manual opens: `plain` (a thin bar
@@ -533,7 +807,10 @@ it is off, so every style written before it keeps its looks.
   `margin`, down the outer side of each page).
 - `marks`: how the reader finds a chapter. `tabs` stand out past the cover, as a binder's do; `thumb` prints a
   block for each chapter down the right page's edge, the open one widest, as a reference book's thumb index; `flags`
-  are paper flags stuck under the pages' edge, the open one reaching furthest onto the page.
+  are paper flags stuck under the pages' edge, the open one reaching furthest onto the page; `section_tabs` are a
+  binder's tabs, one for each section rather than each chapter, every one lettered with its section's code and in its
+  section's colour, `GUIDE.section("launch").code("LO").tab("#FFD52B23")` or `tab: "#FFD52B23"` in a section's
+  Markdown file.
 - `colours`: the colours of the thumb index's blocks or of the flags, one chapter after another and round again,
   each a role of the palette or a colour written `#AARRGGBB`. Without them each mark takes its chapter's colour; with
   them a chapter bound in several books takes each book's colours.
@@ -566,6 +843,8 @@ wide and as tall as its pages. Its `colour` is a role of the style's palette, or
 - `words`, `bold`, `small`, `small_bold`, `centred`, `centred_small` and `code`: one of the manual's `cover` lines,
   `line` from 1, in the reader's language, wrapped in the part's `width` at its `scale`; the centred ones stand on
   the part's middle, and `code` is written in the style's code font.
+- `centred_code` and `right_code`: a cover line typed in the style's code font on one line, centred in the part's
+  `width` or set against its right edge, as a typed cover lines up its title and its revision.
 - `stamp`: a rubber stamp's frame, turned `turn` degrees, with its line in bold inside it.
 - `cloth`, `kraft`, `wire` and `holes`: a material over the part. A cloth's weave, kraft card's flecks (scattered
   the same way each time, so the cover does not shimmer), a wire coil's loops down a spine, or the holes punched in
@@ -643,14 +922,70 @@ system's help shows for the command in place of the page made of its words alone
   it closes, and its buttons and tabs click as the game's buttons do. The sounds are the game's own, played in the
   Manuals channel of the Sound Mixer, so a player can turn the books down apart from everything else.
 - The magnifier turns the left page into a search of the whole manual that finds as the player types: the titles and
-  explained words of the index first, then every entry whose pages hold the words, with the line they were found on;
-  the right page shows where the first thing found stands.
+  explained words of the index first, then every entry whose pages hold the words, with the line they were found on,
+  then the recipes the pages show that make what was typed ("Recipe") and those it goes into ("Used in"), each with
+  what it makes and what works it; the count says how many are pages, recipes and uses. The right page shows where
+  the first thing found stands.
+- The ribbon button beside the search opens the list of bookmarks: each with its colour, what it marks and its page,
+  a click going there and a right click taking it off; "+ Mark this page" hangs a ribbon of the colour the fewest
+  wear over the page shown, up to eight in a book. A right click on a page writes a note in its margin, on yellow
+  paper, kept as the player typed it (Enter or a click elsewhere keeps it; nothing written takes it off). Bookmarks,
+  notes and the entries seen are the player's own, kept in `jstech/manual_marks.json` in the game's folder, each by
+  where its page stands in its entry, so they stay on their words in another language or resource pack.
+- The contents say "NEW" beside an entry that came into the book since the player last read it (the first time a
+  manual is opened, all it holds is what the player finds there), and "not yet" beside one their team cannot do yet;
+  a chapter's tab holding something new has a gold dot.
+- With JEI or EMI installed, holding the manual key over an item in the viewer's list, its bookmarks or its recipe
+  screen opens the item's page, and a manual opened from the viewer's recipe screen goes back to it when it is
+  closed; a click on a recipe in a page opens it in the viewer (on a slot, the recipes of what is in it), and closing
+  the viewer comes back to the page.
 - Holding **M** (the player can change it, "Open Its Page in the Manual") for a moment over an item in any inventory,
   or with the item in hand, opens the manual at its page. While it is held a bar fills in the item's tooltip, from one
   side to the other, or under the crosshair, in the look of the manual it opens. The key has to be let go before it
   opens a page again.
   An item with a page says so at the foot of its tooltip: "Hold [M] to open its page in the manual".
 - On a computer of J's Computers, every system's help reads the same manuals beside its own commands.
+- The sheet button beside the ribbon tears a copy of the page on the left out of the book: a Torn Sheet goes into the
+  player's inventory, or at their feet, and the manual keeps its page. In an item frame the sheet shows its page,
+  filling the frame as a map does, in the reader's language and as their resource packs lay it out; its tooltip says
+  which manual and which page it came from. A sheet whose page no manual holds any longer is a plain item in the
+  frame, and a scene on a framed page is left out.
+- A manual used on an empty lectern is laid on it, as the game's books are, and anyone who uses the lectern then
+  reads the manual, with a strip under it saying where the lectern is, Take, which puts the manual in their
+  inventory, and Close. Breaking the lectern drops the manual.
+- The first time a player picks up an item a manual explains, a quiet notification says the manual has its page
+  ("In the manual: ..."), and a click on it while the chat is open opens there. Each item is told of once, the game
+  keeping which in `jstech/manual_tips.json`. In the player's own settings (`jstech-manuals.toml`), "Tip when an item
+  is first picked up" turns it off, and "Tips in creative too" brings it in creative as well, where items are taken
+  from the menu rather than picked up (off at first); the tips are a kind of notification of their own that can be
+  silenced like any other.
+
+## Writing while the game runs
+
+*Added 2026-10-21.*
+
+In a development run, saving a file under a namespace's `guide/` or `jstech/manuals/` reads the manuals alone again,
+at once, without every resource ([Developing](DEVELOPING.md)); a manual open lays itself out anew and its reader
+stays on the page they were reading, found by where it stands in its entry, though the pages before it moved. A file
+that cannot be read is named in the log, and the rest of the manuals still open.
+
+## The manual as a website
+
+*Added 2026-10-21.*
+
+`/jstech manual site <manual>`, typed on a player's game, writes the manual as a website of plain files into the
+game's folder, under `jstech/manual_sites/`, and the chat names the folder with a link that opens its front page:
+
+- `index.html`, the front page: the manual's title, a search box and the contents, each entry a link to its page.
+- `entries/<namespace>/<path>.html`, a page an entry: its number and title, its headings, paragraphs, steps, words
+  explained, tables, listings, captions and links, its recipes as lines ("Block of Iron, made from Iron Ingot, Coal
+  (Test Press)"), and the entries before and after it.
+- `style.css`, a plain page like paper that follows the reader's light or dark setting, and `search.js`, every
+  entry's words with its recipes', so the search finds the entries holding every word typed with no server.
+
+It is written in the player's language, with the recipes of the world they are in, so a server's modpack can put its
+manual online as it plays. `GuideSite.files(reader, text, recipes, language)` builds the same files from a
+`ManualReader`, for a tool of your own; a test builds it with no game at all.
 
 ## What can go wrong
 
@@ -668,3 +1003,8 @@ system's help shows for the command in place of the page made of its words alone
   `nextColumn` or `nextPage` so each sheet holds what it was written for. A translation that runs longer simply goes
   on to the next sheet.
 - **The declaration stops on an id named twice.** A section and an entry share an id; rename one.
+- **A Markdown file is left out, or one of its blocks is.** The log names the file and the line: it has no title (a
+  first heading of one `#`), an entry names no `section`, a manual no `style` or `chapters`, two files give the same
+  id, or a fence or an alert does not say what it needs.
+- **A page shows in English in another language.** The language's folder has no file of that page; it is read in
+  English until it has.

@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:deposition_chamber",
+  "energy_per_tick": 450,
+  "inputs": [
+    {
+      "count": 3,
+      "item": "jscore:aluminium_nugget"
+    },
+    {
+      "count": 1,
+      "item": "jsc:doped_wafer_graphics_legacy_celsius"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:finished_wafer_graphics_legacy_celsius"
+    }
+  ]
+}

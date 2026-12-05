@@ -11,7 +11,11 @@ import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
+import dev.jstech.computers.registry.ComputingComponents;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Unit;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -31,9 +35,24 @@ public final class InstallerStacks {
         return os == null ? ItemStack.EMPTY : forSystem(os);
     }
 
-    /** The installer of {@code os}, on the medium of the era it first runs in. */
+    /** The installer of {@code os}, on the medium of the era it first runs in; its first disk, if it comes on several. */
     public static ItemStack forSystem(final OsDef os) {
         return stamped(InstallMedia.forSystem(os.minEra()), MediaKind.OS_INSTALL, os.id());
+    }
+
+    /**
+     * Every disk of the installer of {@code os}, in the order it reads them: the one medium of most systems, or each
+     * of the floppies of one that comes on several, the Quince System's three among them.
+     */
+    public static List<ItemStack> disksOf(final OsDef os) {
+        final int count = Math.max(1, os.installerStyle().disks().size());
+        final List<ItemStack> disks = new ArrayList<>(count);
+        for (int part = 1; part <= count; part++) {
+            final ItemStack disk = forSystem(os);
+            MediaItem.setPart(disk, part);
+            disks.add(disk);
+        }
+        return disks;
     }
 
     /**
@@ -60,6 +79,19 @@ public final class InstallerStacks {
             case USB -> ComputingModule.USB_FLASH_DRIVE.get();
             case BLU_RAY -> ComputingModule.BD_ROM.get();
         };
+    }
+
+    /** The same installer, marked as found in an abandoned building. */
+    public static ItemStack found(final ItemStack installer) {
+        if (!installer.isEmpty()) {
+            installer.set(ComputingComponents.MEDIA_FOUND.get(), Unit.INSTANCE);
+        }
+        return installer;
+    }
+
+    /** Whether an installer was found in an abandoned building. */
+    public static boolean isFound(final ItemStack installer) {
+        return installer.has(ComputingComponents.MEDIA_FOUND.get());
     }
 
     private static ItemStack stamped(final MediaFormat format, final MediaKind kind, final ResourceLocation payload) {

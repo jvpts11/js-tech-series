@@ -45,6 +45,11 @@ final class BusTexts {
     static final TextKey NAME_FIELD = TextKey.of("jsc.bus.screen.name_field", "name");
     static final TextKey LINKED = TextKey.of("jsc.bus.screen.linked", "LINKED");
     static final TextKey OFFLINE = TextKey.of("jsc.bus.screen.offline", "OFFLINE");
+    /* Why it is offline, when its run of cable is longer than its cable reaches. */
+    static final TextKey RUN_PAST = TextKey.of("jsc.bus.screen.run_past",
+            "Its cable runs %s cables past the last router;");
+    static final TextKey CABLE_REACHES = TextKey.of("jsc.bus.screen.cable_reaches", "%s reaches %s");
+    static final TextKey RENEWS = TextKey.of("jsc.bus.screen.renews", "A router or a repeater on the way renews it");
     static final TextKey INVENTORY = TextKey.of("jsc.bus.screen.inventory", "INVENTORY");
 
     static final TextKey TAB_CONFIGURE = TextKey.of("jsc.bus.screen.tab_configure", "CONFIGURE");
@@ -123,6 +128,8 @@ final class BusTexts {
     static final TextKey STATUS_CREDITED = TextKey.of("jsc.bus.screen.status_credited", "CREDITED");
     static final TextKey STATUS_UNEXPECTED = TextKey.of("jsc.bus.screen.status_unexpected", "UNEXPECTED");
     static final TextKey STATUS_LATE = TextKey.of("jsc.bus.screen.status_late", "LATE");
+    static final TextKey STATUS_OUTSIDE = TextKey.of("jsc.bus.screen.status_outside", "NO JOB");
+    static final TextKey OUTSIDE_TO = TextKey.of("jsc.bus.screen.outside_to", "to the network: made outside a job");
     static final TextKey CREDIT_NOTE = TextKey.of("jsc.bus.screen.credit_note",
             "Credit is capped by what each job fed.");
     static final TextKey SET_BY = TextKey.of("jsc.bus.screen.set_by",

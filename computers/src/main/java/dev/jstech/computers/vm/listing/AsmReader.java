@@ -46,32 +46,41 @@ public final class AsmReader {
         this.lines = text.split("\n", -1);
     }
 
-    /** Reads the whole listing. Always gives back a program, even one nothing could be read into. */
+    /**
+     * Reads the whole listing, and gives back its first build: the only one, unless it is a universal build. Always
+     * gives back a program, even one nothing could be read into.
+     */
     public AsmProgram read() {
+        return this.readAll().getFirst();
+    }
+
+    /**
+     * Reads every build the listing carries, in the order it carries them: one, or one for each instruction set of a
+     * universal build, which is the listings of its builds one after another, each from its own {@code .asm} line
+     * ({@link AsmWriter#universal}). Never empty: a listing nothing could be read into gives back one empty program.
+     */
+    public List<AsmProgram> readAll() {
         int at = 0;
         while (at < this.lines.length && code(this.lines[at]).isBlank()) {
             at++;
         }
-        if (at >= this.lines.length || !code(this.lines[at]).trim().startsWith(".asm ")) {
+        if (at >= this.lines.length || !isHead(this.lines[at])) {
             this.report(1, ListingError.MISSING_VERSION_LINE);
-            return new AsmProgram();
+            return List.of(new AsmProgram());
         }
-        final String versionText = code(this.lines[at]).trim().substring(".asm ".length()).trim();
-        final int version = number(versionText, at + 1, -1);
-        if (version > AsmProgram.VERSION) {
-            this.report(at + 1, ListingError.VERSION_TOO_NEW, AsmProgram.VERSION, version);
-            return new AsmProgram(version);
-        }
-        if (version >= 0 && version < AsmProgram.OLDEST_VERSION) {
-            this.report(at + 1, ListingError.VERSION_TOO_OLD, version, AsmProgram.OLDEST_VERSION);
-            return new AsmProgram(version);
-        }
-        final AsmProgram program = new AsmProgram(version < 0 ? AsmProgram.VERSION : version);
-        for (int line = at + 1; line < this.lines.length; line++) {
-            this.readLine(program, this.lines[line], line + 1);
+        final List<AsmProgram> builds = new ArrayList<>();
+        AsmProgram program = this.begin(at, builds);
+        for (int line = at + 1; program != null && line < this.lines.length; line++) {
+            if (isHead(this.lines[line])) {
+                this.closeMethod();
+                this.type = null;
+                program = this.begin(line, builds);
+            } else {
+                this.readLine(program, this.lines[line], line + 1);
+            }
         }
         this.closeMethod();
-        return program;
+        return List.copyOf(builds);
     }
 
     /** Whether the listing read has anything wrong with it; a listing that has does not run. */
@@ -84,6 +93,33 @@ public final class AsmReader {
         final List<ListingProblem> copy = new ArrayList<>(this.problems);
         copy.sort(Comparator.comparingInt(ListingProblem::line).thenComparingInt(ListingProblem::column));
         return Collections.unmodifiableList(copy);
+    }
+
+    /* Whether that line opens a build: the .asm line that names the format it is written in. */
+    private static boolean isHead(final String raw) {
+        return code(raw).trim().startsWith(".asm ");
+    }
+
+    /*
+     * Starts the build whose .asm line is at that index, adding it to the builds: the program to read the lines after
+     * it into, or null when its version is one this reader cannot read, which ends the reading.
+     */
+    private AsmProgram begin(final int at, final List<AsmProgram> builds) {
+        final String versionText = code(this.lines[at]).trim().substring(".asm ".length()).trim();
+        final int version = number(versionText, at + 1, -1);
+        if (version > AsmProgram.VERSION) {
+            this.report(at + 1, ListingError.VERSION_TOO_NEW, AsmProgram.VERSION, version);
+            builds.add(new AsmProgram(version));
+            return null;
+        }
+        if (version >= 0 && version < AsmProgram.OLDEST_VERSION) {
+            this.report(at + 1, ListingError.VERSION_TOO_OLD, version, AsmProgram.OLDEST_VERSION);
+            builds.add(new AsmProgram(version));
+            return null;
+        }
+        final AsmProgram program = new AsmProgram(version < 0 ? AsmProgram.VERSION : version);
+        builds.add(program);
+        return program;
     }
 
     private void report(final int line, final ListingError error, final Object... arguments) {
@@ -102,7 +138,7 @@ public final class AsmReader {
             this.readDirective(program, trimmed, line);
             return;
         }
-        this.readInstruction(trimmed, comment(raw), line);
+        this.readInstruction(program, trimmed, comment(raw), line);
     }
 
     private void readDirective(final AsmProgram program, final String text, final int line) {
@@ -141,12 +177,100 @@ public final class AsmReader {
                 this.type = this.readDelegate(rest, line);
                 program.addType(this.type);
             }
-            case "field" -> this.readField(rest, line);
-            case "event" -> this.readEvent(rest, line);
-            case "value" -> this.readValue(rest, line);
+            /*
+             * A line that belongs to the type ends the method being read: an instruction after it is outside any
+             * method, and said to be, rather than joining the method before it.
+             */
+            case "field" -> {
+                this.closeMethod();
+                this.readField(rest, line);
+            }
+            case "event" -> {
+                this.closeMethod();
+                this.readEvent(rest, line);
+            }
+            case "value" -> {
+                this.closeMethod();
+                this.readValue(rest, line);
+            }
             case "method" -> this.readMethodHead(rest, line);
+            case "source", "try", "line", "local" -> this.readNewerDirective(program, word, rest, line);
             default -> this.report(line, ListingError.UNKNOWN_DIRECTIVE, "." + word);
         }
+    }
+
+    /*
+     * The directives the newest version of the format brought: the file a type was written in, a protected stretch of
+     * the method being read, the line (and, for the debugger, the column) of the source what follows came from, and a
+     * variable the source named, which only a build for the debugger writes.
+     */
+    private void readNewerDirective(final AsmProgram program, final String word, final String rest,
+                                    final int line) {
+        if (program.version() < AsmProgram.VERSION) {
+            this.report(line, ListingError.NEEDS_NEWER_FORMAT, "." + word, AsmProgram.VERSION, program.version());
+            return;
+        }
+        if ("source".equals(word)) {
+            this.closeMethod();
+            if (!this.outsideType(".source", line)) {
+                this.type.setSource(rest);
+            }
+            return;
+        }
+        if (this.method == null || !this.method.hasBody()) {
+            this.report(line, ListingError.DIRECTIVE_OUTSIDE_TYPE, "." + word);
+            return;
+        }
+        if ("line".equals(word)) {
+            // "12", or "12 9" in a build for the debugger, which says the column of the statement too.
+            final String[] parts = rest.split("\\s+");
+            this.method.at(this.number(parts[0], line, 0), parts.length > 1 ? this.number(parts[1], line, 0) : 0);
+            return;
+        }
+        if ("local".equals(word)) {
+            this.readLocal(rest, line);
+            return;
+        }
+        // "L1 L2 catch Type L3 L4" or "L1 L2 finally L3 L4".
+        final String[] parts = rest.split("\\s+");
+        final boolean cleanup = parts.length == 5 && "finally".equals(parts[2]);
+        if (!cleanup && (parts.length != 6 || !"catch".equals(parts[2]))) {
+            this.report(line, ListingError.MALFORMED_OPERAND, rest, ".try");
+            return;
+        }
+        this.method.addHandler(cleanup ? new AsmMethod.Handler(parts[0], parts[1], null, parts[3], parts[4])
+                : new AsmMethod.Handler(parts[0], parts[1], parts[3], parts[4], parts[5]), line);
+    }
+
+    /*
+     * "slot 3 logs long", "kept 2 Field total int" (or "kept this ..." inside a lambda) or "memory 4 cell Cell", each
+     * with "param " before it for a parameter: where a variable the source named lives, as a build for the debugger
+     * writes it. The type comes last, as it may hold spaces.
+     */
+    private void readLocal(final String written, final int line) {
+        final boolean parameter = written.startsWith("param ");
+        final String rest = parameter ? written.substring("param ".length()).trim() : written;
+        final AsmMethod.Where where = switch (rest.split("\\s+", 2)[0]) {
+            case "slot" -> AsmMethod.Where.SLOT;
+            case "kept" -> AsmMethod.Where.KEPT;
+            case "memory" -> AsmMethod.Where.MEMORY;
+            default -> null;
+        };
+        final boolean kept = where == AsmMethod.Where.KEPT;
+        final int words = kept ? 5 : 4;
+        final String[] parts = rest.split("\\s+", words);
+        if (where == null || parts.length < words) {
+            this.report(line, ListingError.MALFORMED_OPERAND, rest, ".local");
+            return;
+        }
+        final boolean own = kept && "this".equals(parts[1]);
+        final int slot = own ? -1 : this.number(parts[1], line, 0);
+        if (!own && (slot < 0 || slot >= this.method.placeCount())) {
+            this.report(line, ListingError.SLOT_OUT_OF_RANGE, slot, this.method.placeCount());
+            return;
+        }
+        this.method.addLocal(new AsmMethod.Local(parameter, where, slot, kept ? parts[2] : "", parts[words - 2],
+                parts[words - 1]));
     }
 
     private AsmType readTypeHead(final AsmType.Kind kind, final String rest) {
@@ -251,7 +375,7 @@ public final class AsmReader {
                 isStatic, slots, hasBody);
     }
 
-    private void readInstruction(final String text, final String comment, final int line) {
+    private void readInstruction(final AsmProgram program, final String text, final String comment, final int line) {
         if (this.method == null) {
             this.report(line, ListingError.INSTRUCTION_OUTSIDE_METHOD);
             return;
@@ -275,6 +399,10 @@ public final class AsmReader {
         final Opcode opcode = Opcode.written(word);
         if (opcode == null) {
             this.report(line, ListingError.UNKNOWN_INSTRUCTION, word);
+            return;
+        }
+        if (opcode.since() > program.version()) {
+            this.report(line, ListingError.NEEDS_NEWER_FORMAT, word, opcode.since(), program.version());
             return;
         }
         if (!opcode.takesOperand() && !operandText.isEmpty()) {
@@ -313,6 +441,14 @@ public final class AsmReader {
                 }
                 case METHOD -> this.readMethodOperand(text, line);
                 case CONSTRUCTOR -> this.readConstructorOperand(text, line);
+                case REGION -> new IOperand.Region(text);
+                case REGION_JUMP -> {
+                    final int space = text.indexOf(' ');
+                    if (space <= 0) {
+                        throw new IllegalArgumentException(text);
+                    }
+                    yield new IOperand.RegionJump(text.substring(0, space), text.substring(space + 1).trim());
+                }
                 default -> new IOperand.Type(text);
             };
         } catch (final IllegalArgumentException notReadable) {
@@ -401,6 +537,19 @@ public final class AsmReader {
             if (instructions.get(i).operand() instanceof IOperand.Label target
                     && !marked.contains(target.name())) {
                 this.report(built.lineOf(i), ListingError.UNKNOWN_LABEL, target.name());
+            }
+            if (instructions.get(i).operand() instanceof IOperand.RegionJump target
+                    && !marked.contains(target.label())) {
+                this.report(built.lineOf(i), ListingError.UNKNOWN_LABEL, target.label());
+            }
+        }
+        final List<AsmMethod.Handler> handlers = built.handlers();
+        for (int i = 0; i < handlers.size(); i++) {
+            final AsmMethod.Handler handler = handlers.get(i);
+            for (final String label : List.of(handler.start(), handler.end(), handler.handler(), handler.through())) {
+                if (!marked.contains(label)) {
+                    this.report(built.handlerLineOf(i), ListingError.UNKNOWN_LABEL, label);
+                }
             }
         }
     }

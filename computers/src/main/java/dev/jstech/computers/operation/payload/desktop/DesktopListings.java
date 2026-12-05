@@ -7,12 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.desktop;
 
-import dev.jstech.computers.blockentity.ClusterManagementComputerBlockEntity;
-import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
-import dev.jstech.computers.blockentity.MainframeBlockEntity;
-import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
-import dev.jstech.computers.blockentity.ServerRackBlockEntity;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.operation.payload.DesktopFilesPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.files.TrashPayloads;
@@ -21,16 +16,21 @@ import dev.jstech.computers.os.FilesystemKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsRegistry;
-import dev.jstech.computers.os.ProgramKind;
 import dev.jstech.computers.os.ProgramLoading;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.DiskTrash;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
+import dev.jstech.computers.os.fs.RemovedFiles;
 import dev.jstech.computers.os.fs.SystemLayout;
+import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.fs.TrashFolder;
+import dev.jstech.computers.os.player.PlayerDesktop;
+import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.computers.program.DesktopLayout;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -52,8 +52,19 @@ final class DesktopListings {
 
     /** A pin for a file on the desktop, as opposed to a program's launcher, which is kept whatever happens. */
     private static final String FILE_PIN = "file:";
+    /* The scale a system without its display driver is drawn at: the largest, its fewest pixels. */
+    private static final int BASIC_SCALE = 100;
 
     private DesktopListings() {
+    }
+
+    /**
+     * The scale the machine's desktop is drawn at: the one its settings chose, or, without its display driver (a
+     * system file of its own the player deleted), the basic one, as large as it is drawn with the fewest pixels. The
+     * desktop and the Settings window both answer with this, so a scale chosen there is the one drawn at once.
+     */
+    static int scaleOf(final IOsHost computer, final ComputerSettings settings) {
+        return computer.missingRoles().contains(SystemTree.Role.VIDEO) ? BASIC_SCALE : settings.guiScale();
     }
 
     /**
@@ -68,7 +79,7 @@ final class DesktopListings {
             return new DesktopFilesPayload(List.of(), "", "", "", List.of(), List.of(), List.of(),
                     new DesktopFilesPayload.Prefs(0, 100, false, true, false, 0, DesktopEffects.ALL_ON), community,
                     List.of(), List.of(), Map.of(),
-                    false, Map.of(), (float) ProgramLoading.REFERENCE_MB_PER_SECOND);
+                    false, Map.of(), (float) ProgramLoading.REFERENCE_MB_PER_SECOND, List.of());
         }
         final ComputerConsoleState console = computer.console();
         final ComputerSettings settings = console.settings();
@@ -76,19 +87,31 @@ final class DesktopListings {
         final TrashFolder trash = TrashPayloads.trashOf(computer);
         final boolean trashFull = trash != null && !disk.isEmpty() && DiskTrash.holdsAnything(disk, trash);
         final List<DiskFilesPayload.WireFile> files = desktopFiles(computer, disk);
+        // What the system goes without, for files of its own the player deleted, and the programs whose file is gone.
+        final Set<SystemTree.Role> missing = computer.missingRoles();
+        final int scale = scaleOf(computer, settings);
         return new DesktopFilesPayload(files, console.desktop().wallpaper(), console.desktop().cdeStyle().encoded(),
                 console.computerName(), installedApps(computer), sourceBuilt(console), iconCells(computer, files),
                 new DesktopFilesPayload.Prefs(settings.accent(), settings.brightness(), settings.clock12h(),
-                        settings.taskbarCentered(), settings.darkMode(), settings.guiScale(),
+                        settings.taskbarCentered(), settings.darkMode(), scale,
                         MachineEffects.of(computer, settings)),
                 community, settings.pinned(), settings.startTiles().encoded(), settings.defaultApps(), trashFull,
                 versions(console),
-                (float) loadRate(computer, disk));
+                (float) loadRate(computer, disk), partitions(settings), RemovedFiles.names(missing),
+                List.copyOf(ProgramFilesProjection.missingPrograms(computer)));
+    }
+
+    /** The memory blocks a classic Quince system was told to open its programs in. */
+    private static List<DesktopFilesPayload.WirePartition> partitions(final ComputerSettings settings) {
+        final List<DesktopFilesPayload.WirePartition> out = new ArrayList<>();
+        settings.partitions().forEach((program, block) ->
+                out.add(new DesktopFilesPayload.WirePartition(program, block.minimumMb(), block.preferredMb())));
+        return out;
     }
 
     /* How fast the machine loads a program: the disk it starts from, at its processor's pace. */
     private static double loadRate(final IOsHost computer, final ItemStack disk) {
-        final int tier = disk.getItem() instanceof DiskItem item ? item.spec().tier().speedMultiplier() : 1;
+        final int tier = HardwareRegistry.disk(disk) instanceof DiskSpec spec ? spec.tier().speedMultiplier() : 1;
         return ProgramLoading.loadRate(tier, computer.cpuCores(), computer.maxCpuMhz());
     }
 
@@ -117,7 +140,7 @@ final class DesktopListings {
         }
         final OsDef os = computer.installedOs();
         final String desktopDir = SystemLayout.desktopDirFor(os,
-                os == null ? null : OsRegistry.getKernel(os.kernelId()));
+                os == null ? null : OsRegistry.kernelOf(os));
         // The packet's list codec refuses more than MAX_FILES entries, so a crowded folder is clipped here
         // (folders first) instead of making the whole desktop packet fail to encode.
         for (final String dir : DiskFilesystem.listDirs(disk, desktopDir, kind)) {
@@ -177,8 +200,9 @@ final class DesktopListings {
     private static List<String> installedApps(final IOsHost computer) {
         final List<String> apps = new ArrayList<>();
         final OsDef os = computer.installedOs();
+        // A package, or a program its system's install put on the machine (Linux Mint's own two).
         for (final ProgramSpec spec : OsRegistry.programs()) {
-            if (spec.installable() && spec.kind() == ProgramKind.APP && os != null
+            if (spec.kind().launchedFromDesktop() && os != null
                     && spec.platforms().contains(os.platform()) && installedAndAllowed(computer, spec)) {
                 apps.add(spec.id().getPath());
             }
@@ -204,6 +228,10 @@ final class DesktopListings {
         final ComputerConsoleState console = terminal == null ? null : terminal.console();
         if (console != null) {
             for (final ComputerConsoleState.Community one : console.community()) {
+                // A desktop is drawn rather than run, so it gets no launcher of its own.
+                if (PlayerSystems.knownDesktop(PlayerDesktop.idOf(one.name())) != null) {
+                    continue;
+                }
                 community.add(new DesktopFilesPayload.WireCommunity(one.name(), one.icon(), one.entry()));
             }
         }
@@ -220,18 +248,11 @@ final class DesktopListings {
 
     /** Whether a program's host scope permits it on this computer. */
     private static boolean hostScopeAllows(final ProgramSpec spec, final IOsHost computer) {
-        return switch (spec.hostScope()) {
-            case ANY -> true;
-            case MAINFRAME -> computer instanceof MainframeBlockEntity;
-            case CRAFTING_COMPUTER -> computer instanceof CraftingComputerBlockEntity;
-            /*
-             * A rack answers as the machine it is showing, so scoping to SERVER means "this session is a rack
-             * server", which is exactly where the headless server services belong.
-             */
-            case SERVER -> computer instanceof ServerRackBlockEntity;
-            case CLUSTER_MANAGEMENT_COMPUTER -> computer instanceof ClusterManagementComputerBlockEntity;
-            case PERSONAL_COMPUTER -> computer instanceof PersonalComputerBlockEntity;
-        };
+        /*
+         * A rack answers as the machine it is showing, so scoping to a server means "this session is a rack
+         * server", which is exactly where the headless server services belong.
+         */
+        return spec.hostScope().admits(computer.machine());
     }
 
     /** The last path segment (after the final {@code /}), or the whole path when it has no slash. */

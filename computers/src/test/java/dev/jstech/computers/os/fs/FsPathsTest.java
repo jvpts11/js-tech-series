@@ -8,7 +8,7 @@
 package dev.jstech.computers.os.fs;
 
 import dev.jstech.computers.os.FilesystemKind;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -40,6 +40,13 @@ class FsPathsTest {
     void isValidPath_hierarchicalAcceptsFolders() {
         assertTrue(FsPaths.isValidPath("scripts/daily.iql", FilesystemKind.HIERARCHICAL));
         assertFalse(FsPaths.isValidPath("scripts//x.iql", FilesystemKind.HIERARCHICAL));
+    }
+
+    @Test
+    void isValidPath_refusesAPathThatReadsAsAMediumsOrAnotherMachines() {
+        assertFalse(FsPaths.isValidPath("media:notes.txt", FilesystemKind.HIERARCHICAL));
+        assertFalse(FsPaths.isValidPath("NET:share/a.txt", FilesystemKind.HIERARCHICAL));
+        assertTrue(FsPaths.isValidPath("docs/media:notes.txt", FilesystemKind.HIERARCHICAL));
     }
 
     @Test

@@ -8,6 +8,9 @@
 package dev.jstech.computers.program;
 
 import dev.jstech.computers.audio.SoundOutput;
+import dev.jstech.computers.os.OsDef;
+import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.QuincePartitions;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
@@ -18,6 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The per-computer settings owned by the Settings app and the MC-DOS {@code config} command: the
@@ -43,6 +47,8 @@ public final class ComputerSettings {
     public static final int MAX_RECIPE_CHOICES = 64;
     /** The most extensions one machine remembers a program for; the oldest choice makes room past that. */
     public static final int MAX_DEFAULT_APPS = 64;
+    /** The most volumes whose letters are remembered: more than the letters there are, for volumes since gone. */
+    public static final int MAX_DRIVE_LETTERS = 64;
     /** The most folders one machine opens to the others on its network. */
     public static final int MAX_SHARES = 16;
     /** The most visual effects one machine keeps switched off, far more than any system has. */
@@ -54,8 +60,16 @@ public final class ComputerSettings {
 
     /** How many names the shell keeps on one machine, which is far more than anybody sets by hand. */
     public static final int MAX_VARIABLES = 64;
+    /** The most programs whose memory block one classic Quince machine remembers. */
+    public static final int MAX_PARTITIONS = 64;
     /** What a fresh machine pins: its file explorer. */
     public static final String DEFAULT_PINNED = "files";
+    /**
+     * The percentage a desktop is drawn at when its machine was told none: three quarters, the size that reads best,
+     * and Quince's at the size its systems were designed at.
+     */
+    public static final int DEFAULT_SCALE = 75;
+    public static final int QUINCE_SCALE = 100;
 
     /*
      * The words of the config listing around its keys and values, which are data a player types back. The listing
@@ -129,6 +143,11 @@ public final class ComputerSettings {
     /** Default program id per lowercase file extension (e.g. {@code "txt" -> "jsc:editor"}). */
     private final Map<String, String> defaultApps = new LinkedHashMap<>();
     /**
+     * The letter each volume was given, by the volume's id, as Frames remembers its mounted devices: a volume keeps
+     * its letter when a partition is made or another disk goes in.
+     */
+    private final Map<String, String> driveLetters = new LinkedHashMap<>();
+    /**
      * The data the Network Interactor keeps starred, by data id ({@code item|minecraft:iron_ingot}), in the
      * order the player starred it. Kept by the machine, so every window on it shows the same stars.
      */
@@ -144,6 +163,11 @@ public final class ComputerSettings {
      * there in a window on the desktop, in a session opened from another machine, and after a restart.
      */
     private final Map<String, String> variables = new LinkedHashMap<>();
+    /**
+     * The memory blocks the classic Quince systems open programs in, by program id path, as their Get Info set them;
+     * a program not here opens in the block its maker suggests.
+     */
+    private final Map<String, QuincePartitions.Partition> partitions = new LinkedHashMap<>();
 
     public int accent() {
         return accent;
@@ -256,6 +280,78 @@ public final class ComputerSettings {
 
     public void setCronEnabled(final boolean value) {
         this.cronEnabled = value;
+    }
+
+    /**
+     * Whether OpenBSD's display manager starts the desktop at boot, its {@code rcctl enable xenodm}. Off by default,
+     * which is OpenBSD secure by default: a desktop installed still comes up at the terminal until this is switched
+     * on (computers/docs/design/operating-systems.md). No other system reads it.
+     */
+    private boolean xenodmEnabled;
+
+    public boolean xenodmEnabled() {
+        return xenodmEnabled;
+    }
+
+    public void setXenodmEnabled(final boolean value) {
+        this.xenodmEnabled = value;
+    }
+
+    /**
+     * The sets OpenBSD's installer left out, as its option bits: what is left out takes no room on the disk, and the
+     * man set and the comp set take their commands with them (computers/docs/design/operating-systems.md). None on
+     * every other system.
+     */
+    private int setsLeftOut;
+
+    public int setsLeftOut() {
+        return setsLeftOut;
+    }
+
+    public void setSetsLeftOut(final int bits) {
+        this.setsLeftOut = bits;
+    }
+
+    /**
+     * How many of OpenBSD's patches {@code syspatch} has installed, in the order the release published them: the
+     * patches are the system's own, the same on every machine of it, so how far along the list a machine is says
+     * which it has. None on a fresh install and on every other system.
+     */
+    private int patchesInstalled;
+
+    public int patchesInstalled() {
+        return patchesInstalled;
+    }
+
+    public void setPatchesInstalled(final int count) {
+        this.patchesInstalled = Math.max(0, count);
+    }
+
+    /**
+     * The services installed on OpenBSD that {@code rcctl enable} switched on, by program id: one installed comes
+     * switched off and starts with the system only once it is here (computers/docs/design/operating-systems.md).
+     */
+    private final Set<String> daemonsEnabled = new TreeSet<>();
+
+    public boolean daemonEnabled(final String programId) {
+        return daemonsEnabled.contains(programId);
+    }
+
+    public void setDaemonEnabled(final String programId, final boolean on) {
+        if (on) {
+            daemonsEnabled.add(programId);
+        } else {
+            daemonsEnabled.remove(programId);
+        }
+    }
+
+    public List<String> daemonsEnabled() {
+        return List.copyOf(daemonsEnabled);
+    }
+
+    public void setDaemonsEnabled(final Iterable<String> programIds) {
+        daemonsEnabled.clear();
+        programIds.forEach(daemonsEnabled::add);
     }
 
     public String themePreset() {
@@ -483,6 +579,36 @@ public final class ComputerSettings {
         return last;
     }
 
+    /** The blocks the classic Quince systems were told to open programs in, by program id path. */
+    public Map<String, QuincePartitions.Partition> partitions() {
+        return Collections.unmodifiableMap(partitions);
+    }
+
+    /**
+     * Sets the block a program opens in on the classic Quince systems; null forgets it, so it opens in its suggested
+     * one again. The oldest past the cap makes room.
+     */
+    public void setPartition(final String program, @Nullable final QuincePartitions.Partition partition) {
+        final String key = program == null ? "" : program.trim();
+        if (key.isEmpty()) {
+            return;
+        }
+        partitions.remove(key);
+        if (partition == null) {
+            return;
+        }
+        while (partitions.size() >= MAX_PARTITIONS) {
+            partitions.remove(partitions.keySet().iterator().next());
+        }
+        partitions.put(key, partition);
+    }
+
+    /** Replaces every block at once, as a saved machine brings them back. */
+    public void putPartitions(final Map<String, QuincePartitions.Partition> all) {
+        partitions.clear();
+        all.forEach(this::setPartition);
+    }
+
     /** The recipe the player picked last for a data id, or {@code -1} when none was picked. */
     public int recipeChoice(final String id) {
         return recipeChoices.getOrDefault(id == null ? "" : id.trim(), -1);
@@ -589,6 +715,38 @@ public final class ComputerSettings {
         }
     }
 
+    /** The letter the volume {@code volume} was given, or 0 when it was never given one. */
+    public char driveLetter(final String volume) {
+        final String letter = driveLetters.get(volume);
+        return letter == null || letter.length() != 1 ? 0 : letter.charAt(0);
+    }
+
+    /** Remembers {@code letter} as the volume's; the volume given one longest ago goes past the cap. */
+    public void rememberDriveLetter(final String volume, final char letter) {
+        driveLetters.remove(volume);
+        while (driveLetters.size() >= MAX_DRIVE_LETTERS) {
+            driveLetters.remove(driveLetters.keySet().iterator().next());
+        }
+        driveLetters.put(volume, String.valueOf(letter));
+    }
+
+    /** An unmodifiable view of the volumes' letters, for saving. */
+    public Map<String, String> driveLetters() {
+        return Collections.unmodifiableMap(driveLetters);
+    }
+
+    /** Replaces the volumes' letters (used on load). */
+    public void putDriveLetters(final Map<String, String> map) {
+        driveLetters.clear();
+        if (map != null) {
+            map.forEach((volume, letter) -> {
+                if (letter.length() == 1) {
+                    rememberDriveLetter(volume, letter.charAt(0));
+                }
+            });
+        }
+    }
+
     /**
      * Applies one {@code key=value} setting, clamping as needed. Returns {@code true} when the key is
      * one this store takes and the value parsed; {@code false} for an unknown key or an unparseable
@@ -603,8 +761,16 @@ public final class ComputerSettings {
         return SettingKey.apply(this, key, value);
     }
 
-    /** Human-readable {@code key   value} lines for the {@code config} command's listing. */
-    public List<String> summaryLines() {
+    /** The percentage a desktop of that system is drawn at when its machine was told none. */
+    public static int defaultScale(@Nullable final OsDef os) {
+        return os != null && os.platform() == Platform.QUINCE ? QUINCE_SCALE : DEFAULT_SCALE;
+    }
+
+    /**
+     * Human-readable {@code key   value} lines for the {@code config} command's listing, the scale's default as
+     * {@code defaultScale} percent.
+     */
+    public List<String> summaryLines(final int defaultScale) {
         final List<String> lines = new ArrayList<>();
         lines.add(pad(SettingKey.CLOCK) + (clock12h ? "12h" : "24h"));
         lines.add(pad(SettingKey.THEME) + (themePreset.isEmpty() ? ThemePreset.SYSTEM.id() : themePreset));
@@ -613,7 +779,8 @@ public final class ComputerSettings {
         lines.add(pad(SettingKey.EFFECT) + (effectsOff.isEmpty() ? EFFECTS_ALL_ON.english()
                 : EFFECTS_OFF.with(String.join(", ", effectsOff)).english()));
         lines.add(pad(SettingKey.EFFECTSPEED) + effectSpeed + "%");
-        lines.add(pad(SettingKey.GUISCALE) + (guiScale == 0 ? DEFAULT_VALUE.with("75%").english() : guiScale + "%"));
+        lines.add(pad(SettingKey.GUISCALE) + (guiScale == 0 ? DEFAULT_VALUE.with(defaultScale + "%").english()
+                : guiScale + "%"));
         lines.add(pad(SettingKey.BRIGHTNESS) + brightness + "%");
         lines.add(pad(SettingKey.VOLUME) + volume + "%");
         lines.add(pad(SettingKey.MUTE) + (muted ? "on" : "off"));
@@ -631,6 +798,7 @@ public final class ComputerSettings {
         lines.add(pad("shares") + (shared.isEmpty() ? "none" : String.join(", ", shared)));
         lines.add(pad(SettingKey.REMOTE) + (remoteAllowed ? REMOTE_ON.with("on").english() : "off"));
         lines.add(pad(SettingKey.CRON) + (cronEnabled ? "on" : "off"));
+        lines.add(pad(SettingKey.XENODM) + (xenodmEnabled ? "on" : "off"));
         return lines;
     }
 

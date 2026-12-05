@@ -10,16 +10,21 @@ package dev.jstech.computers.gui.layout;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.jstech.computers.block.CaseStyle;
 import dev.jstech.computers.bus.BusAbilities;
 import dev.jstech.computers.gui.CdeBackdrop;
 import dev.jstech.computers.gui.CdeScheme;
 import dev.jstech.computers.gui.EffectsPages;
 import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.help.HelpForm;
+import dev.jstech.computers.hardware.CaseCooling;
 import dev.jstech.computers.os.boot.BootMenu;
+import dev.jstech.computers.os.defrag.DefragLook;
 import dev.jstech.computers.printer.PrintLayout;
+import dev.jstech.computers.program.ComputerSettings;
 import dev.jstech.core.gui.layout.GuiLayout;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.io.File;
 import java.lang.reflect.Modifier;
 import java.net.URL;
@@ -47,18 +52,31 @@ class LayoutAuditTest {
     private static final Set<String> COVERED = Set.of(
             "BusLayout", "ClusterManagementComputerLayout", "CraftingComputerLayout", "IsmsLayout",
             "ComputerTerminalLayout", "ServerRouterLayout", "NetworkInteractorLayout",
-            "CraftingInterfaceLayout", "PatternEncoderLayout", "ServerRackLayout", "FilesLayout", "ThisPcLayout",
+            "CraftingInterfaceLayout", "PatternEncoderLayout", "ServerRackLayout", "FilesLayout", "SeekerLayout",
+            "ThisPcLayout",
             "PatternStudioLayout", "NetworkGatewayLayout", "OpenWithLayout", "LoaderMenuLayout",
             "CdeFrontPanelLayout", "CdeWindowIconLayout", "CdeExitLayout", "CdeAppManagerLayout",
             "CdeStyleLayout", "WorkstationInfoLayout", "WorkstationDevicesLayout", "TrashLayout", "HelpViewerLayout", "SpeakerLayout",
             "RedstoneInterfaceLayout", "DeviceManagerLayout", "InfoCenterLayout", "PowerStripLayout",
+            "RotationalInterfaceLayout", "RotationalScannerLayout", "StationMonitorLayout", "LogisticsUplinkLayout",
             "VolumePopupLayout", "SoundfoundryLayout", "SoundfoundryShareLayout", "SoundfoundryStandardLayout",
-            "PersonalComputerLayout", "MainframeLayout", "ServerAssemblyLayout", "KvmChannelLayout",
-            "SystemBootLayout", "CrashLayout", "CommandPromptLayout", "OsInstallLayout", "InstallerLayout",
-            "BootSequenceLayout", "FirmwareLayout", "SettingsLayout", "StudioPropertiesLayout",
-            "NetworkServicesLayout", "NetworkLinksLayout", "PrinterLayout", "DockLayout", "PrintedPaperLayout",
+            "PersonalComputerLayout", "MainframeLayout", "WanGatewayLayout", "ServerAssemblyLayout", "KvmChannelLayout",
+            "SystemBootLayout", "CrashLayout", "DiskCheckLayout", "DefragLayout", "DiskToolLayout",
+            "SectionDiagnosticsLayout",
+            "BorderLinkLayout",
+            "CommandPromptLayout",
+            "OsInstallLayout",
+            "InstallerLayout",
+            "BootSequenceLayout", "QuinceStartLayout", "FirmwareLayout", "SettingsLayout", "StudioPropertiesLayout",
+            "NetworkServicesLayout", "NetworkWirelessLayout", "NetworkLinksLayout", "NetworkEventLogLayout",
+            "WifiPopupLayout",
+            "PrinterLayout", "DockLayout",
+            "PrintedPaperLayout", "ScannerLayout", "ExtendedCdDriveLayout",
             "WorkshopLayout", "UpdateWindowLayout", "NextgreStudioLayout", "ProphetConsoleLayout",
-            "EffectsPageLayout", "TransitionPanelLayout");
+            "EffectsPageLayout", "TransitionPanelLayout", "WorkbenchLayout",
+            "SoftwareManagerLayout", "UpdateManagerLayout", "NetBootLayout", "PlayerPagesLayout",
+            "PlayerPanelLayout", "SettingsProgramsLayout", "MiningComputerLayout", "AsicLayout",
+            "Printer3DLayout");
 
     /**
      * One layout worth auditing, with the budget it is measured against.
@@ -77,6 +95,12 @@ class LayoutAuditTest {
         static AuditCase onTheGlass(final String label, final GuiLayout layout) {
             return new AuditCase(label, layout, true, MonitorGlass.WIDTH, MonitorGlass.HEIGHT);
         }
+
+        /* Drawn on a desktop: held to the desktop as big as the glass shows it at {@code scalePercent}. */
+        static AuditCase onTheDesktop(final String label, final GuiLayout layout, final int scalePercent) {
+            return new AuditCase(label, layout, true, MonitorGlass.WIDTH * 100 / scalePercent,
+                    MonitorGlass.HEIGHT * 100 / scalePercent);
+        }
     }
 
     /** Every layout, at the sizes/states worth auditing (worst cases for the parametrized ones). */
@@ -84,7 +108,7 @@ class LayoutAuditTest {
         final List<AuditCase> c = new ArrayList<>();
         // Each era's window of each kind of bus, and the rows its Configure tab scrolls, laid out flat at their most.
         for (final BusLayout.Window window : BusLayout.Window.values()) {
-            for (final HardwareEra era : HardwareEra.values()) {
+            for (final Era era : HardwareEra.SERIES) {
                 final BusAbilities can = BusLayout.abilities(era, window);
                 c.add(new AuditCase("BusLayout(" + window + " " + era + ")", BusLayout.frame(can, window), true));
                 c.add(new AuditCase("BusLayout.rows(" + window + " " + era + ")",
@@ -134,15 +158,41 @@ class LayoutAuditTest {
         c.add(new AuditCase("PatternEncoderLayout", PatternEncoderLayout.layout(), true));
         c.add(new AuditCase("NetworkGatewayLayout", NetworkGatewayLayout.layout(), true));
         c.add(new AuditCase("OpenWithLayout", OpenWithLayout.layout(), true));
-        // The three towers wear their era's case, whose bays and supply stand differently in each era.
-        for (final HardwareEra era : HardwareEra.values()) {
-            c.add(new AuditCase("ClusterManagementComputerLayout(" + era + ")",
-                    ClusterManagementComputerLayout.layout(era), true));
-            c.add(new AuditCase("CraftingComputerLayout(" + era + ")", CraftingComputerLayout.layout(era), true));
-            c.add(new AuditCase("PersonalComputerLayout(" + era + ")", PersonalComputerLayout.layout(era), true));
+        /*
+         * The three towers wear their era's case, whose bays and supply stand differently in each era, in each style it
+         * comes in, whose fan seats stand differently again: the board's face and the cooling face.
+         */
+        for (final Era era : HardwareEra.SERIES) {
+            for (final CaseStyle style : CaseStyle.values()) {
+                final CaseCooling cooling = style.cooling(era);
+                final String at = "(" + era + ", " + style + ")";
+                c.add(new AuditCase("ClusterManagementComputerLayout" + at,
+                        ClusterManagementComputerLayout.layout(era, cooling), true));
+                c.add(new AuditCase("ClusterManagementComputerLayout.cooling" + at,
+                        ClusterManagementComputerLayout.geometry(era, cooling).coolingLayout(), true));
+                c.add(new AuditCase("CraftingComputerLayout" + at, CraftingComputerLayout.layout(era, cooling),
+                        true));
+                c.add(new AuditCase("CraftingComputerLayout.cooling" + at,
+                        CraftingComputerLayout.geometry(era, cooling).coolingLayout(), true));
+                c.add(new AuditCase("PersonalComputerLayout" + at, PersonalComputerLayout.layout(era, cooling),
+                        true));
+                c.add(new AuditCase("PersonalComputerLayout.cooling" + at,
+                        PersonalComputerLayout.geometry(era, cooling).coolingLayout(), true));
+            }
         }
         c.add(new AuditCase("MainframeLayout", MainframeLayout.layout(), true));
+        c.add(new AuditCase("MainframeLayout.cooling", MainframeLayout.coolingLayout(), true));
+        c.add(new AuditCase("WanGatewayLayout", WanGatewayLayout.layout(), true));
+        c.add(new AuditCase("WanGatewayLayout.cooling", WanGatewayLayout.coolingLayout(), true));
         c.add(new AuditCase("ServerAssemblyLayout", ServerAssemblyLayout.layout(), true));
+        // The Mining Computer of each era: four, six and eight risers on its rail.
+        for (final Era era : List.of(HardwareEra.TRANSITION, HardwareEra.STANDARD, HardwareEra.ADVANCED)) {
+            c.add(new AuditCase("MiningComputerLayout(" + era + ")", MiningComputerLayout.layout(era), true));
+        }
+        // An ASIC's window at the most hashboards a model has.
+        c.add(new AuditCase("AsicLayout", AsicLayout.layout(AsicLayout.MOST_BOARDS), true));
+        // A 3D printer's window: the job, the queue at its longest, the output and the inventory.
+        c.add(new AuditCase("Printer3DLayout", Printer3DLayout.layout(), true));
         // The KVM channel bar grows a row per channel; audit an empty bar and the most a switch reports.
         c.add(new AuditCase("KvmChannelLayout(0)", KvmChannelLayout.layout(0), true));
         c.add(new AuditCase("KvmChannelLayout(most)", KvmChannelLayout.layout(KvmChannelLayout.MOST_CHANNELS), true));
@@ -150,6 +200,26 @@ class LayoutAuditTest {
         // The newer Frames' crash page with its code at the size the line it carries makes, and Frames 95's title.
         c.add(AuditCase.onTheGlass("CrashLayout(stop code)", CrashLayout.layout(29)));
         c.add(AuditCase.onTheGlass("CrashLayout(Frames 95)", CrashLayout.frames95(60)));
+        // Frames 95's ScanDisk after a sudden shutdown, its words over the list of areas and the bar.
+        c.add(AuditCase.onTheGlass("DiskCheckLayout", DiskCheckLayout.layout()));
+        // The Frames' Defrag windows, each edition's at its own size.
+        for (final DefragLook look : DefragLook.values()) {
+            if (look.window()) {
+                c.add(new AuditCase("DefragLayout(" + look.serializedName() + ")", DefragLayout.layout(look), true));
+            }
+        }
+        // The desktops' disk tools: Disk Management, the KDE Partition Manager and GNOME Disks.
+        for (final DiskToolLayout.Tool tool : DiskToolLayout.Tool.values()) {
+            c.add(new AuditCase("DiskToolLayout(" + tool.name() + ")", DiskToolLayout.layout(tool), true));
+        }
+        // Nouvell BorderLink's window on the Frames desktops, with Frames 7's status bar and without.
+        c.add(new AuditCase("BorderLinkLayout", BorderLinkLayout.layout(false), true));
+        c.add(new AuditCase("BorderLinkLayout(status bar)", BorderLinkLayout.layout(true), true));
+        // A section's Diagnostics tab in the Cluster Manager, at the window's own size and at its least.
+        c.add(new AuditCase("SectionDiagnosticsLayout(default)", SectionDiagnosticsLayout.layout(
+                SectionDiagnosticsLayout.DEFAULT_W, SectionDiagnosticsLayout.DEFAULT_H, 4), false));
+        c.add(new AuditCase("SectionDiagnosticsLayout(least)", SectionDiagnosticsLayout.layout(
+                SectionDiagnosticsLayout.MIN_W, SectionDiagnosticsLayout.MIN_H, 4), false));
         /*
          * The Command Prompt window is resizable, so audit it at the full glass size and at a compact one
          * that still leaves the console panel and the input strip room to draw; a bare terminal (MC-DOS, the
@@ -178,10 +248,25 @@ class LayoutAuditTest {
         c.add(AuditCase.onTheGlass("BootSequenceLayout", BootSequenceLayout.layout()));
         c.add(AuditCase.onTheGlass("BootSequenceLayout.noBoot",
                 BootSequenceLayout.noBootLayout(BootSequenceLayout.MOST_LISTED_DEVICES)));
+        // Quince's firmware draws one of its pictures at a time, the face's or the fruit's, the chooser or the page.
+        c.add(AuditCase.onTheGlass("QuinceStartLayout.face", QuinceStartLayout.faceLayout()));
+        c.add(AuditCase.onTheGlass("QuinceStartLayout.fruit", QuinceStartLayout.fruitLayout()));
+        c.add(AuditCase.onTheGlass("QuinceStartLayout.chooser", QuinceStartLayout.chooserLayout()));
+        c.add(AuditCase.onTheGlass("QuinceStartLayout.openFirmware", QuinceStartLayout.openFirmwareLayout()));
         // The firmware setup never shows two of its three eras' shapes together.
         c.add(AuditCase.onTheGlass("FirmwareLayout(cli)", FirmwareLayout.cliLayout()));
         c.add(AuditCase.onTheGlass("FirmwareLayout(bios)", FirmwareLayout.biosLayout()));
         c.add(AuditCase.onTheGlass("FirmwareLayout(uefi)", FirmwareLayout.uefiLayout()));
+        c.add(AuditCase.onTheGlass("NetBootLayout(agent)", NetBootLayout.agent()));
+        c.add(AuditCase.onTheGlass("PlayerPagesLayout(boot)", PlayerPagesLayout.boot()));
+        c.add(AuditCase.onTheGlass("PlayerPagesLayout(panic)", PlayerPagesLayout.panic()));
+        // A player's desktop is as wide as its glass; the smallest one, with the panel along the top and the foot.
+        c.add(AuditCase.onTheGlass("PlayerPanelLayout(top)", PlayerPanelLayout.layout(320, 200, 24, true, 8, 16, 8)));
+        c.add(AuditCase.onTheGlass("PlayerPanelLayout(foot)",
+                PlayerPanelLayout.layout(320, 200, 24, false, 8, 16, 8)));
+        // Settings > Programs in its narrowest window, every program with an update under it.
+        c.add(AuditCase.onTheGlass("SettingsProgramsLayout", SettingsProgramsLayout.layout(143, 48, 96,
+                new boolean[] {true, true, true, true, true, true, true, true, true}, 42, 34, 132)));
         // The studio is a resizable window: its smallest, its default and a large size, then its dialogs.
         c.add(new AuditCase("IsmsLayout(min)", IsmsLayout.layout(IsmsLayout.MIN_W, IsmsLayout.MIN_H,
                 IsmsLayout.EXPLORER_W, IsmsLayout.defaultEditorH(IsmsLayout.MIN_H)), false));
@@ -205,6 +290,7 @@ class LayoutAuditTest {
         c.add(new AuditCase("ProphetConsoleLayout", ProphetConsoleLayout.layout(), false));
         c.add(new AuditCase("ProphetConsoleLayout(large)", ProphetConsoleLayout.layout(640, 420), false));
         c.add(new AuditCase("ServerRackLayout", ServerRackLayout.layout(), true));
+        c.add(new AuditCase("ServerRackLayout(equipment)", ServerRackLayout.equipmentLayout(), true));
         c.add(AuditCase.onTheGlass("ComputerTerminalLayout", ComputerTerminalLayout.layout()));
         /*
          * The explorer and This PC are resizable desktop windows: audit the smallest, the default and a
@@ -220,6 +306,11 @@ class LayoutAuditTest {
                     dev.jstech.computers.gui.layout.FilesLayout.layout(size[0], size[1]), false));
             c.add(new AuditCase("FilesLayout.columns(" + size[0] + ")",
                     dev.jstech.computers.gui.layout.FilesLayout.columns(size[0]), false));
+            // The same window as Quince's Seeker, in each of the shapes its systems gave it.
+            for (final SeekerLayout.Form form : SeekerLayout.Form.values()) {
+                c.add(new AuditCase("SeekerLayout." + form + "(" + size[0] + "x" + size[1] + ")",
+                        SeekerLayout.layout(form, size[0], size[1]), false));
+            }
         }
         for (final int[] size : new int[][]{
                 {dev.jstech.computers.gui.layout.ThisPcLayout.MIN_W,
@@ -248,6 +339,14 @@ class LayoutAuditTest {
         c.add(new AuditCase("PrinterLayout", PrinterLayout.layout(), true));
         // The Dock Station's window: each tray and the port with what it holds, the note, the inventory.
         c.add(new AuditCase("DockLayout", DockLayout.layout(), true));
+        // A scanner's window: the glass and what it makes, where it saves, the page it reads, the inventory.
+        c.add(new AuditCase("ScannerLayout", ScannerLayout.layout(), true));
+        // The Extended CD Drive's window: the reading tray, the seven writing trays, the buttons, the inventory.
+        c.add(new AuditCase("ExtendedCdDriveLayout", ExtendedCdDriveLayout.layout(), true));
+        // Soundfoundry's vinyl plate on its Legacy and Transition looks, under the player.
+        c.add(new AuditCase("SoundfoundryLayout.vinyl", SoundfoundryLayout.vinylLayout(), true));
+        // An Electronics Workbench's window: its plate, nine trays, the groove to the part, its strip, the inventory.
+        c.add(new AuditCase("WorkbenchLayout", WorkbenchLayout.layout(), true));
         // A printed sheet being read, the widest: a fanfold page on its side, which the screen scales to fit.
         c.add(new AuditCase("PrintedPaperLayout", PrintedPaperLayout.layout(PrintedPaperLayout.landscape(true),
                 PrintLayout.LANDSCAPE_COLUMNS, PrintLayout.LANDSCAPE_LINES), false));
@@ -278,6 +377,12 @@ class LayoutAuditTest {
                 TransitionPanelLayout.gnome2Top(512, 60, 40, 40, 2, 220), false));
         c.add(new AuditCase("SpeakerLayout", SpeakerLayout.layout(), true));
         c.add(new AuditCase("RedstoneInterfaceLayout", RedstoneInterfaceLayout.layout(), true));
+        c.add(new AuditCase("RotationalInterfaceLayout", RotationalInterfaceLayout.layout(), true));
+        c.add(new AuditCase("RotationalScannerLayout", RotationalScannerLayout.layout(), true));
+        c.add(new AuditCase("StationMonitorLayout", StationMonitorLayout.layout(), true));
+        for (int tab = 0; tab < LogisticsUplinkLayout.TAB_W.length; tab++) {
+            c.add(new AuditCase("LogisticsUplinkLayout(tab " + tab + ")", LogisticsUplinkLayout.layout(tab), true));
+        }
         c.add(new AuditCase("DeviceManagerLayout(Frames 95)", DeviceManagerLayout.frames95(), true));
         c.add(new AuditCase("DeviceManagerLayout(Frames XP)", DeviceManagerLayout.framesXp(), true));
         c.add(new AuditCase("DeviceManagerLayout(Frames 11)", DeviceManagerLayout.frames11(), true));
@@ -341,6 +446,11 @@ class LayoutAuditTest {
         c.add(new AuditCase("CdeStyleLayout(color)", CdeStyleLayout.colorLayout(CdeScheme.ALL.size()), true));
         c.add(new AuditCase("CdeStyleLayout(backdrop)",
                 CdeStyleLayout.backdropLayout(CdeBackdrop.values().length), true));
+        // Linux Mint's Software Manager on each of its pages, and its Update Manager with its toolbar's widest words.
+        c.add(new AuditCase("SoftwareManagerLayout(front)", SoftwareManagerLayout.front(), true));
+        c.add(new AuditCase("SoftwareManagerLayout(page)", SoftwareManagerLayout.page(), true));
+        c.add(new AuditCase("SoftwareManagerLayout(list)", SoftwareManagerLayout.list(), true));
+        c.add(new AuditCase("UpdateManagerLayout", UpdateManagerLayout.layout(new int[] {36, 72, 54, 90}), true));
         c.add(new AuditCase("WorkstationInfoLayout", WorkstationInfoLayout.layout(), true));
         c.add(new AuditCase("WorkstationDevicesLayout", WorkstationDevicesLayout.layout(), true));
         // Help in every form a desktop gives it.
@@ -350,14 +460,44 @@ class LayoutAuditTest {
         }
         // The Network Manager's Services tab scrolls, so it is held to being clean at its widest and its narrowest.
         c.add(new AuditCase("NetworkServicesLayout(default)", NetworkServicesLayout.layout(
-                NetworkServicesLayout.DEFAULT_CONTENT_W, 16, 32, true, 2, new int[] {84, 44, 72}, 64), false));
+                NetworkServicesLayout.DEFAULT_CONTENT_W, 16, 32, 2, new int[] {84, 44, 72}, 64), false));
         c.add(new AuditCase("NetworkServicesLayout(narrowest)", NetworkServicesLayout.layout(
-                NetworkServicesLayout.MIN_CONTENT_W, 3, 2, true, 2, new int[] {84, 44, 72}, 64), false));
+                NetworkServicesLayout.MIN_CONTENT_W, 3, 2, 2, new int[] {84, 44, 72}, 64), false));
+        // Every system's Wi-Fi picker, on its desktop at the size the system draws it: none listed, the most, a row
+        // opened and the password asked in it.
+        for (final WifiPopupLayout.Look look : WifiPopupLayout.Look.values()) {
+            final int scale = look == WifiPopupLayout.Look.AIRPORT_CLASSIC || look == WifiPopupLayout.Look.MENU_EXTRA
+                    || look == WifiPopupLayout.Look.QUINCEOS ? ComputerSettings.QUINCE_SCALE
+                    : ComputerSettings.DEFAULT_SCALE;
+            for (final int networks : new int[] {0, WifiPopupLayout.MOST_SHOWN}) {
+                c.add(AuditCase.onTheDesktop("WifiPopupLayout(" + look + ", " + networks + ")",
+                        WifiPopupLayout.list(look, networks, -1, false).toGuiLayout(), scale));
+            }
+            c.add(AuditCase.onTheDesktop("WifiPopupLayout(" + look + ", opened)",
+                    WifiPopupLayout.list(look, WifiPopupLayout.MOST_SHOWN, 0, false).toGuiLayout(), scale));
+            c.add(AuditCase.onTheDesktop("WifiPopupLayout(" + look + ", keying)",
+                    WifiPopupLayout.list(look, WifiPopupLayout.MOST_SHOWN, 0, true).toGuiLayout(), scale));
+            if (!look.inlineKey()) {
+                c.add(AuditCase.onTheDesktop("WifiPopupLayout(" + look + ", dialog)",
+                        WifiPopupLayout.dialog(look).toGuiLayout(), scale));
+            }
+        }
+        c.add(AuditCase.onTheDesktop("WifiPopupLayout(system menu)", WifiPopupLayout.systemMenu().toGuiLayout(),
+                ComputerSettings.DEFAULT_SCALE));
+        c.add(new AuditCase("NetworkWirelessLayout(default)", NetworkWirelessLayout.layout(
+                NetworkServicesLayout.DEFAULT_CONTENT_W, 64, 56, 130), false));
+        c.add(new AuditCase("NetworkWirelessLayout(narrowest)", NetworkWirelessLayout.layout(
+                NetworkServicesLayout.MIN_CONTENT_W, 3, 56, 130), false));
         c.add(new AuditCase("NetworkLinksLayout(default)", NetworkLinksLayout.devices(
                 NetworkServicesLayout.DEFAULT_W - NetworkServicesLayout.WINDOW_PAD, NetworkServicesLayout.DEFAULT_H - 38,
                 true), false));
         c.add(new AuditCase("NetworkLinksLayout(narrowest)", NetworkLinksLayout.devices(
                 NetworkServicesLayout.MIN_W - NetworkServicesLayout.WINDOW_PAD, 150 - 38, true), false));
+        c.add(new AuditCase("NetworkEventLogLayout(default)", NetworkEventLogLayout.events(
+                NetworkServicesLayout.DEFAULT_W - NetworkServicesLayout.WINDOW_PAD,
+                NetworkServicesLayout.DEFAULT_H - 38), false));
+        c.add(new AuditCase("NetworkEventLogLayout(narrowest)", NetworkEventLogLayout.events(
+                NetworkServicesLayout.MIN_W - NetworkServicesLayout.WINDOW_PAD, 150 - 38), false));
         // The trash window in each of its three looks, at its smallest and at its first size.
         for (final int[] size : new int[][]{
                 {TrashLayout.MIN_W - TrashLayout.FRAME_W, TrashLayout.MIN_H - TrashLayout.FRAME_H},

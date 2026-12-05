@@ -10,6 +10,8 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.FolderContentPayload;
 import dev.jstech.core.text.Text;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Where a file the server sent back belongs, when more than one window could have asked for it.
@@ -62,10 +64,30 @@ public final class CodeFileReplies {
     private record Waiting(IReader reader, String about) {
     }
 
+    /** A window waiting to hear how its save went, and when it asked. */
+    private record Saving(IReader reader, long askedAt) {
+    }
+
+    /** A window waiting for a whole folder, and when it asked. */
+    private record Reading(IReader reader, String dir, long askedAt) {
+    }
+
+    /* Who stands in for a window that closed while its answer was on its way: the answer still has to be taken. */
+    private static final IReader GONE = new IReader() {
+    };
+    /* How long a save or a folder is waited for before it is taken as never to be answered, in milliseconds. */
+    private static final long ANSWER_WAIT_MS = 30_000L;
+    /* The saves asked for, the oldest first: the server answers them in the order they were asked. */
+    private static final List<Saving> SAVES = new ArrayList<>();
+    /*
+     * The whole folders asked for, the oldest first. Two can be waited on at once, the studio's build reading a
+     * project and its editor reading the same folder again after a save, and the server answers them in the order
+     * they were asked, so each answer goes to the first that asked for that folder and has not heard yet.
+     */
+    private static final List<Reading> FOLDERS = new ArrayList<>();
+
     private static Waiting content;
     private static Waiting listing;
-    private static Waiting folder;
-    private static IReader saved;
 
     private CodeFileReplies() {
     }
@@ -82,17 +104,18 @@ public final class CodeFileReplies {
 
     /** Says a window is about to ask for everything in {@code dir}. */
     public static void expectFolder(final IReader reader, final String dir) {
-        folder = new Waiting(reader, dir);
+        FOLDERS.add(new Reading(reader, dir, System.currentTimeMillis()));
     }
 
     /**
      * Says a window is about to ask for a file to be saved.
      *
-     * <p>The reply says only whether it worked, so there is nothing to match it against; a window that
-     * asked most recently is the one that gets told, which is the whole of what a save reply is for.
+     * <p>The reply says only whether it worked, so there is nothing to match it against; the server answers
+     * the saves in the order they were asked, so each answer goes to the window that asked first and has not
+     * heard yet. Two windows saving at once, a code editor and the desktop packing a file, each hear their own.
      */
     public static void expectSaved(final IReader reader) {
-        saved = reader;
+        SAVES.add(new Saving(reader, System.currentTimeMillis()));
     }
 
     /** Stops a window that is closing from being handed anything it asked for. */
@@ -103,12 +126,10 @@ public final class CodeFileReplies {
         if (listing != null && listing.reader() == reader) {
             listing = null;
         }
-        if (folder != null && folder.reader() == reader) {
-            folder = null;
-        }
-        if (saved == reader) {
-            saved = null;
-        }
+        // Its saves and folders on their way keep their places, so the answers after theirs still reach whoever asked.
+        SAVES.replaceAll(saving -> saving.reader() == reader ? new Saving(GONE, saving.askedAt()) : saving);
+        FOLDERS.replaceAll(reading -> reading.reader() == reader
+                ? new Reading(GONE, reading.dir(), reading.askedAt()) : reading);
     }
 
     /** Delivers a file's content, and says whether it was the one somebody was waiting for. */
@@ -145,20 +166,33 @@ public final class CodeFileReplies {
 
     /** Delivers a whole folder, and says whether it was the one somebody was waiting for. */
     public static boolean folder(final FolderContentPayload payload) {
-        if (folder == null || !folder.about().equals(payload.dir())) {
-            return false;
+        // A folder the server never answered holds no place for long.
+        final long now = System.currentTimeMillis();
+        FOLDERS.removeIf(reading -> now - reading.askedAt() > ANSWER_WAIT_MS);
+        for (int i = 0; i < FOLDERS.size(); i++) {
+            final Reading reading = FOLDERS.get(i);
+            if (reading.dir().equals(payload.dir())) {
+                FOLDERS.remove(i);
+                if (reading.reader() == GONE) {
+                    return false;
+                }
+                reading.reader().onFolder(payload);
+                return true;
+            }
         }
-        final IReader reader = folder.reader();
-        folder = null;
-        reader.onFolder(payload);
-        return true;
+        return false;
     }
 
     /** Delivers the result of a save, and says whether anyone was waiting for it. */
     public static boolean saved(final boolean ok, final Text message) {
-        final IReader reader = saved;
-        saved = null;
-        if (reader == null) {
+        // A save the server never answered, its window gone from the machine's screen, holds no place for long.
+        final long now = System.currentTimeMillis();
+        SAVES.removeIf(saving -> now - saving.askedAt() > ANSWER_WAIT_MS);
+        if (SAVES.isEmpty()) {
+            return false;
+        }
+        final IReader reader = SAVES.removeFirst().reader();
+        if (reader == GONE) {
             return false;
         }
         reader.onSaved(ok, message);

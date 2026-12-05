@@ -7,8 +7,7 @@
  */
 package dev.jstech.computers.engine;
 
-import dev.jstech.core.tier.HardwareEra;
-import java.util.EnumMap;
+import dev.jstech.core.jstechseries.tier.Era;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
@@ -32,25 +31,25 @@ import org.jetbrains.annotations.Nullable;
  * @param extras   what it offers beyond what every engine answers
  */
 @ApiStatus.Experimental
-public record EngineDef(ResourceLocation program, String dialect, Map<HardwareEra, String> versions,
+public record EngineDef(ResourceLocation program, String dialect, Map<Era, String> versions,
                         Set<EngineCapability> extras) {
 
     public EngineDef {
         if (versions.isEmpty()) {
             throw new IllegalArgumentException("an engine is made for at least one age: " + program);
         }
-        versions = Map.copyOf(new EnumMap<>(versions));
+        versions = Map.copyOf(versions);
         extras = extras.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(extras));
     }
 
     /** The version a Mainframe of {@code era} installs, or {@code null} when the engine was not made for it. */
     @Nullable
-    public String versionFor(final HardwareEra era) {
+    public String versionFor(final Era era) {
         return versions.get(era);
     }
 
     /** Whether the engine was made for a Mainframe of {@code era}. */
-    public boolean madeFor(final HardwareEra era) {
+    public boolean madeFor(final Era era) {
         return versions.containsKey(era);
     }
 

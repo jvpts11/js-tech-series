@@ -31,7 +31,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.storage.DataContainers;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
-import dev.jstech.core.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
@@ -138,9 +138,7 @@ public final class NetworkInteractorPayloads {
                 : mainframe.networkOperations().pull(payload.key(), qty, dest.handler(), dest.label(), sources);
         if (op != null) {
             op.setPriority(payload.priority());
-            if (!dest.move()) {
-                op.abortWhen(gone(host)); // the pull lands in this computer: stop once it is gone
-            }
+            op.abortWhen(dest.gone()); // nothing more is taken out once the machine it lands in is gone
         }
         if (op != null) {
             op.onSettle(refresher(player, level, host));
@@ -165,18 +163,18 @@ public final class NetworkInteractorPayloads {
         final NetworkUuid network = computer.networkUuid();
         // The whole network's items (Network Storage tab).
         final List<NetworkItemEntry> networkItems = new ArrayList<>();
-        long usedItems = 0L;
         // Built once: it serves both the item grid and the room figures below.
         final NetworkStorage room = network == null ? null : NetworkStorage.of(level, network);
+        /*
+         * The gauge's used share, counted as the capacity is: a sum of every amount held counted a liquid's or a gas's
+         * millibuckets as items, so a network holding a few tanks read as fuller than full.
+         */
+        final long usedItems = room == null ? 0L : room.used();
         if (room != null) {
             final NetworkSystem system =
                     NetworkSystem.get(level);
             final NetworkStorage storage = room;
             final Map<StorageKey, Long> totals = storage.query();
-            for (final long amount : totals.values()) {
-                // The gauge counts every type, even those past the entry cap below.
-                usedItems += amount;
-            }
             for (final var e : totals.entrySet()) {
                 if (networkItems.size() >= NetworkInteractorPayload.MAX_ENTRIES) {
                     break;
@@ -360,10 +358,12 @@ public final class NetworkInteractorPayloads {
         }
         /*
          * Left click deposits the whole stack as items; a right-click hands over ONE: one item, or what a
-         * held container holds, and a held empty container over a fluid or chemical entry fills from it.
+         * held container holds, and a held empty container over a fluid or chemical entry fills from it. A held
+         * container of a liquid or a gas hands over what it holds on either click: a left click stored the bucket
+         * itself, with its water in it, as an item.
          */
         final DataHandoff.ISource source = DataHandoff.cursor(player);
-        final boolean one = !payload.whole();
+        final boolean one = !payload.whole() || DataContainers.holdsData(source.get());
         final int amount = one ? 1 : source.get().getCount();
         final boolean fill = one && payload.entry().isPresent()
                 && DataContainers.canTake(source.get(), payload.entry().get());
@@ -397,8 +397,7 @@ public final class NetworkInteractorPayloads {
     private static void handleNiCraft(final NiCraftPayload payload, final ServerPlayer player,
                                       final ServerLevel level) {
         final var host = niHost(player, level, payload.host(), payload.monitorPos());
-        if (host == null || host.networkUuid() == null || payload.amount() <= 0L
-                || payload.result().isEmpty()) {
+        if (host == null || host.networkUuid() == null || payload.amount() <= 0L) {
             return;
         }
         final MainframeBlockEntity mainframe = resolveMainframe(level, host.networkUuid());
@@ -412,7 +411,7 @@ public final class NetworkInteractorPayloads {
          * The shared entry point runs a machine or multi-stage recipe directly, else plans a recursive
          * craft; refreshNi resends the Network Interactor now and again when the operation settles.
          */
-        mainframe.networkOperations().craft(CraftRequest.of(StorageKey.of(payload.result()), safeAmount, true,
+        mainframe.networkOperations().craft(CraftRequest.of(payload.result(), safeAmount, true,
                 host.originLabel(MoveLabels.INTERACTOR), refreshNi));
         refreshNi.run();
     }

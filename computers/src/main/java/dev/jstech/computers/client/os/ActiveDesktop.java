@@ -7,12 +7,17 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
+import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.SetupProgressPayload;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
+import dev.jstech.computers.operation.payload.network.ComputerWifiPayload;
+import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.os.DesktopEffects;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.core.text.GameText;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -62,7 +67,11 @@ public final class ActiveDesktop {
      * newline in it is typed as the lines it holds.
      */
     public static void requestTypeAtTerminal(final List<String> lines) {
-        DesktopRequests.open(new OpenRequest.TypeAtTerminal(List.of(String.join("\n", lines).split("\n"))));
+        if (lines.isEmpty()) {
+            return;
+        }
+        // Every line is typed, a blank one at the end too, as Enter alone.
+        DesktopRequests.open(new OpenRequest.TypeAtTerminal(List.of(String.join("\n", lines).split("\n", -1))));
     }
 
     /** Asks for the Properties window of a file on the desktop, which the explorer knows how to show. */
@@ -80,6 +89,12 @@ public final class ActiveDesktop {
         if (desktop != null) {
             desktop.wm().openDialog(owner, dialog);
         }
+    }
+
+    /** The platform of the system on the desktop up, Frames when none is: what a build names its program for. */
+    public static Platform platform() {
+        final DesktopState desktop = DesktopScreen.current();
+        return desktop == null ? Platform.FRAMES : desktop.platform();
     }
 
     /** Closes the window running {@code app}, when it is up, the way its own Close button does. */
@@ -163,6 +178,12 @@ public final class ActiveDesktop {
         return desktop == null ? "" : desktop.packageVersion(programId);
     }
 
+    /** Whether the desktop that is up has a launcher for the program or window {@code key}: it is there to open. */
+    public static boolean launches(final String key) {
+        final DesktopState desktop = DesktopScreen.current();
+        return desktop != null && desktop.catalogue().byKey(key) != null;
+    }
+
     /** What a program is called, for a menu that offers it by id. */
     public static String openerName(final String programId) {
         return ProgramOpener.openerName(programId);
@@ -184,6 +205,7 @@ public final class ActiveDesktop {
      */
     public static void forgetClientState() {
         WindowLayouts.forgetAll();
+        KeptConsoles.forgetAll();
         DesktopRequests.forgetAll();
         ClientDeviceMaps.forgetAll();
     }
@@ -245,9 +267,16 @@ public final class ActiveDesktop {
 
     /** Raises that balloon on whichever desktop is looking at that machine, if one is. */
     public static void raise(final BlockPos host, final String title, final String body, final String opens) {
+        raise(host, title, body, opens, DesktopBalloonPayload.NO_BATTERY, 0L);
+    }
+
+    /** The same, with the UPS's battery under its words when {@code batteryPercent} is not negative. */
+    public static void raise(final BlockPos host, final String title, final String body, final String opens,
+                             final int batteryPercent, final long batteryMinutes) {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null && desktop.host().equals(host)) {
-            desktop.notices().showBalloon(title, body, opens);
+            desktop.notices().showBalloon(title, body, opens, batteryPercent < 0 ? null
+                    : new DesktopNotices.Battery(batteryPercent, batteryMinutes));
         }
     }
 
@@ -271,11 +300,32 @@ public final class ActiveDesktop {
         }
     }
 
+    /** Routes what the machine's Wi-Fi card has in reach to the open desktop's Wi-Fi picker. */
+    public static void acceptWifi(final ComputerWifiPayload payload) {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null && desktop.host().equals(payload.hostPos())) {
+            desktop.wifi().accept(payload);
+        }
+    }
+
     /** Routes the machine's settings to the open desktop, whose panel shows its sound. */
     public static void acceptSettings(final SettingsSnapshotPayload payload) {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null && desktop.host().equals(payload.hostPos())) {
             desktop.volume().accept(payload.sound());
+        }
+    }
+
+    /**
+     * Routes what the Mirror has newer for a machine to the windows that show it, Linux Mint's Update Manager and
+     * Settings, and to the desktop looking at that machine, whose panel carries the Update Manager's shield.
+     */
+    public static void acceptUpdates(final UpdatePayloads.Listing payload) {
+        UpdateManagerApp.accept(payload);
+        SettingsApp.acceptUpdates(payload);
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null && desktop.host().equals(payload.host())) {
+            desktop.takeUpdates(payload);
         }
     }
 
@@ -287,6 +337,17 @@ public final class ActiveDesktop {
         final DesktopState desktop = DesktopScreen.current();
         if (desktop != null && desktop.host().equals(host)) {
             desktop.memoryKilled(windows);
+        }
+    }
+
+    /**
+     * The machine ran out of memory and asks what to force quit, as Quince's later systems ask; an empty list takes the
+     * question down.
+     */
+    public static void memoryAsked(final BlockPos host, final List<MemoryAskPayload.Asked> programs) {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null && desktop.host().equals(host)) {
+            desktop.memoryAsked(programs);
         }
     }
 
@@ -315,6 +376,20 @@ public final class ActiveDesktop {
         if (desktop != null) {
             desktop.notices().ask(title, message, yes);
         }
+    }
+
+    /** Opens this computer's settings on one of their pages, as a panel of Quince's System Preferences does. */
+    static void openSettingsPage(final int page) {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null) {
+            desktop.opener().openSettingsPage(page);
+        }
+    }
+
+    /** The name of the machine whose desktop is up, as its account shows it; empty with no desktop up. */
+    static String machineName() {
+        final DesktopState desktop = DesktopScreen.current();
+        return desktop == null ? "" : desktop.accountLabel();
     }
 
     /** Tells the player something over the whole desktop, in a note they close with OK. */

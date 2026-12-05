@@ -1,0 +1,52 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using System.Network.*;
+using Kernel.*;
+namespace Corpus;
+class KernelCorpus : KernelBase {
+    public override void OnBoot() {
+        Console.PrintLine(Hardware.DiskLabel() + Hardware.NetName() + Hardware.MemoryKb() + Hardware.DiskMb());
+        Hardware.Out(96, Hardware.In(100));
+        Hardware.TtyPush('a');
+        int shell = Hardware.Spawn("C:\\shell.asm");
+        Hardware.Focus(shell);
+        for (int i = 0; i < Hardware.TaskCount(); i++) {
+            Console.PrintLine("" + Hardware.TaskPid(i));
+        }
+        Console.PrintLine("" + Hardware.Syscall(1, 2, 3, 4));
+        Texts();
+        Hardware.BootProgress(100); Hardware.BootDone();
+    }
+
+    public override int OnSlice(int pid) {
+        return pid;
+    }
+
+    public override void OnKey() {
+    }
+
+    public override int OnSyscall(int number, int first, int second, int third) {
+        return number + first + second + third;
+    }
+
+    unsafe static void Texts() {
+        char* name = Memory.PutText("lamp");
+        char* held = (char*) Memory.Alloc(64);
+        Memory.CopyText(held, "oil ", 64);
+        held = Memory.TextJoin(held, name);
+        char* copy = (char*) Memory.Alloc(64);
+        copy = Memory.TextCopy(copy, held);
+        copy = Memory.TextCopyN(copy, name, 2);
+        char* found = Memory.TextFind(held, name);
+        int written = Memory.WriteText(copy, "wick");
+        Console.PrintLine(Memory.ReadText(found) + Memory.TextLength(held) + written);
+        FILE notes = File.Open("notes.txt", "r");
+        if (notes != null && Memory.ReadLineInto(copy, 64, notes) != null) {
+            Console.PrintLine(Memory.ReadText(copy));
+        }
+        void* rows = Memory.Alloc(256);
+        int kept = Memory.PutStock(rows, 4, 40, 0, 32, 32, 8, Network.Stock());
+        Console.PrintLine("" + kept);
+    }
+}

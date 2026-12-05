@@ -14,7 +14,7 @@ import dev.jstech.core.audio.AudioChannels;
 import dev.jstech.core.audio.SoundContext;
 import dev.jstech.core.audio.SoundCue;
 import dev.jstech.core.audio.SoundKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Map;
@@ -101,6 +101,66 @@ public final class ComputingSounds {
     /** Many running servers close together, heard as the room they fill. */
     public static final SoundKey SERVER_ROOM = CONTENT.sound("server/room").loop()
             .channel(AudioChannels.AMBIENCE).range(24).subtitle("Server room hums").register();
+
+    /** A CDU's pumps moving the racks' water through its plate exchanger. */
+    public static final SoundKey CDU_PUMPS = CONTENT.sound("machine/cdu").loop()
+            .range(16).subtitle("CDU pumps hum").register();
+
+    /** An ASIC's fans screaming while it mines. */
+    public static final SoundKey ASIC_FANS = CONTENT.sound("teracoin/asic_fans").loop()
+            .range(16).subtitle("ASIC fans scream").register();
+
+    /** A Mining Computer's graphics cards' fans on their open frame while it mines. */
+    public static final SoundKey MINING_RIG_FANS = CONTENT.sound("teracoin/mining_rig_fans").loop()
+            .range(16).subtitle("Mining rig fans whir").register();
+
+    /** A 3D printer's stepper motors going to and fro while it prints. */
+    public static final SoundKey PRINTER_3D_PRINTING = CONTENT.sound("teracoin/printer_3d").loop()
+            .channel(AudioChannels.DEVICES).range(12).subtitle("3D printer prints").register();
+
+    /** The Prebuilder's press, as its lift brings the empty case up and as the built computer sinks into its base. */
+    public static final SoundKey PREBUILDER_PRESS = CONTENT.sound("prebuilder/press")
+            .range(16).subtitle("Prebuilder press moves").register();
+
+    /** One of the Prebuilder's arms on the move, a servo's whine in six takes. */
+    public static final SoundKey PREBUILDER_ARM = CONTENT.sound("prebuilder/arm").variants(6)
+            .range(12).subtitle("Robot arm moves").register();
+
+    /** A part going into its seat in the computer the Prebuilder builds. */
+    public static final SoundKey PREBUILDER_PART = CONTENT.sound("prebuilder/part")
+            .range(12).subtitle("Part clicks into place").register();
+
+    /** A scanner's head sweeping its glass, for as long as it reads and no longer. */
+    public static final SoundKey SCANNER_SCAN = CONTENT.sound("scanner/scan").loop()
+            .channel(AudioChannels.DEVICES).range(12).subtitle("Scanner scans").register();
+
+    /** A UPS's relay as the line fails and its battery takes over, and as the line comes back. */
+    public static final SoundKey UPS_SWITCH = CONTENT.sound("power/ups_switch")
+            .channel(AudioChannels.DEVICES).subtitle("UPS relay clicks").register();
+
+    /** A UPS's alarm, beeping while it runs on its battery. */
+    public static final SoundKey UPS_BEEP = CONTENT.sound("power/ups_beep").loop()
+            .channel(AudioChannels.ALERTS).range(16).subtitle("UPS beeps on battery").register();
+
+    /** An Electronics Workbench putting a part together: its iron and its small motors. */
+    public static final SoundKey WORKBENCH_ASSEMBLE = CONTENT.sound("workbench/assemble").loop()
+            .channel(AudioChannels.DEVICES).range(12).subtitle("Workbench assembles").register();
+
+    /** A Redstone Interface's relay as its output goes on or off. */
+    public static final SoundKey REDSTONE_RELAY = CONTENT.sound("redstone/relay")
+            .channel(AudioChannels.DEVICES).range(8).subtitle("Relay clicks").register();
+
+    /** A portable set down in a Charging Dock, and its beep. */
+    public static final SoundKey DOCK_PLACE = CONTENT.sound("portable/dock")
+            .channel(AudioChannels.DEVICES).range(8).subtitle("Device docks").register();
+
+    /** An IT technician's cordless screwdriver at the Repair Bench, as the game plays a villager's work. */
+    public static final SoundKey REPAIR_BENCH_WORK = CONTENT.sound("villager/repair_bench")
+            .range(12).subtitle("IT technician works").register();
+
+    /** A programmer typing at the Programmer's Desk, as the game plays a villager's work. */
+    public static final SoundKey PROGRAMMERS_DESK_WORK = CONTENT.sound("villager/programmers_desk")
+            .range(12).subtitle("Programmer types").register();
 
     /** A server's rails taking its weight as it goes into a rack's bay, and the knock at the end. */
     public static final SoundKey RACK_SLIDE_IN = CONTENT.sound("rack/slide_in")
@@ -368,11 +428,11 @@ public final class ComputingSounds {
 
     /* What the context says for that desktop on a Legacy machine. */
     private static Map<String, String> legacy(final String desktop) {
-        return Map.of(DESKTOP, desktop, SoundContext.ERA, HardwareEra.LEGACY.serializedName());
+        return Map.of(DESKTOP, desktop, SoundContext.ERA, HardwareEra.LEGACY.path());
     }
 
     /* What the context says for that desktop on a Standard machine. */
     private static Map<String, String> current(final String desktop) {
-        return Map.of(DESKTOP, desktop, SoundContext.ERA, HardwareEra.STANDARD.serializedName());
+        return Map.of(DESKTOP, desktop, SoundContext.ERA, HardwareEra.STANDARD.path());
     }
 }

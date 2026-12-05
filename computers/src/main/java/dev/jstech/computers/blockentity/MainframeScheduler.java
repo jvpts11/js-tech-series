@@ -14,13 +14,15 @@ import dev.jstech.computers.crafting.NetworkCraftOperation;
 import dev.jstech.computers.crafting.NetworkMultiStageOperation;
 import dev.jstech.computers.crafting.NetworkProcessingOperation;
 import dev.jstech.computers.operation.INetworkOperation;
+import dev.jstech.computers.operation.MemberOperation;
+import dev.jstech.computers.operation.NetworkStatistics;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.core.JsCore;
 import dev.jstech.core.event.IOperationLifecycleEvent;
-import dev.jstech.core.operation.OperationBalance;
-import dev.jstech.core.operation.OperationPriority;
-import dev.jstech.core.operation.OperationStatistics;
-import dev.jstech.core.operation.exec.QueueArbiter;
+import dev.jstech.core.jstechseries.operation.OperationBalance;
+import dev.jstech.core.jstechseries.operation.OperationPriority;
+import dev.jstech.core.jstechseries.operation.exec.QueueArbiter;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -104,7 +106,7 @@ final class MainframeScheduler {
     private final Map<INetworkOperation, UUID> askedBy = new IdentityHashMap<>();
 
     /** The last hour of settled Operations by type, and the day's peak concurrency; RAM only. */
-    private final OperationStatistics statistics = new OperationStatistics();
+    private final NetworkStatistics statistics = new NetworkStatistics();
 
     /** Gives the processing jobs their Crafting Interfaces and credits what their machines give back. */
     private final CraftingDispatch crafting = new CraftingDispatch();
@@ -163,8 +165,8 @@ final class MainframeScheduler {
         deferredWork.add(work);
     }
 
-    /** The rolling statistics of this Mainframe's Operations. */
-    OperationStatistics statistics() {
+    /** The rolling statistics of this Mainframe's Operations, over the last game hour, day and 7 days. */
+    NetworkStatistics statistics() {
         return statistics;
     }
 
@@ -244,6 +246,17 @@ final class MainframeScheduler {
         return false;
     }
 
+    /**
+     * Whether craft work other than {@code besides} is moving now: a machine at work on a step, a craft past its wait,
+     * or something made or fetched on a federated network for one.
+     */
+    boolean craftingAtWork(final INetworkOperation besides) {
+        return anyLive(operation -> operation != besides && !operation.isDone()
+                && (operation instanceof NetworkProcessingOperation step && step.atWork()
+                || operation instanceof NetworkCraftOperation craft && craft.atWork()
+                || operation instanceof FederatedOperation));
+    }
+
     /** The in-flight Operation with this id, or null when it has settled or never existed. */
     @Nullable
     INetworkOperation find(final UUID id) {
@@ -269,10 +282,28 @@ final class MainframeScheduler {
         return true;
     }
 
-    /** What every in-flight Operation looks like right now, as the views read it. */
+    /**
+     * What every in-flight Operation looks like right now, as the views read it: one row an order. A craft's machine
+     * steps are its own stages, shown in its detail, and stood in the list each as a CRAFT of its own.
+     */
     List<OperationRecord> liveRecords() {
+        return liveRecords(false);
+    }
+
+    /**
+     * What every in-flight Operation looks like right now, a craft's machine steps among them: the engine as whoever
+     * inspects it sees it, each share of a step on its own machine.
+     */
+    List<OperationRecord> inFlightRecords() {
+        return liveRecords(true);
+    }
+
+    private List<OperationRecord> liveRecords(final boolean withSteps) {
         final List<OperationRecord> out = new ArrayList<>(inFlight.size());
         for (final INetworkOperation operation : inFlight) {
+            if (!withSteps && operation instanceof NetworkProcessingOperation step && step.isNested()) {
+                continue;
+            }
             final int[] counted = timingOf(operation);
             OperationRecord record = operation.liveRecord().withTiming(counted[WAITED], counted[RAN]);
             /*
@@ -327,6 +358,7 @@ final class MainframeScheduler {
             work.forEach(Runnable::run);
         }
         if (inFlight.isEmpty()) {
+            mainframe.queuesWorked(0.0);
             lastGranted = Set.of();
             deferredTicks.clear();
             timing.clear();
@@ -341,7 +373,6 @@ final class MainframeScheduler {
         }
         // Progress lives in the Operations themselves and is saved with the block entity.
         mainframe.markDirtyOnly();
-        statistics.observeConcurrency(mainframe.gameTime(), inFlight.size());
         /*
          * A queue processes at most the RAM buffer per tick: a buffer smaller than the CPU leaves the CPU idle
          * waiting on RAM, so the effective rate is the lesser of the two. Subframes pool their share of
@@ -349,7 +380,14 @@ final class MainframeScheduler {
          */
         final long effectiveCapacity = Math.min(mainframe.pooledCapacity(), mainframe.ramBuffer());
         final int slots = Math.max(1, mainframe.pooledQueues());
-        dispatchCrafting();
+        /*
+         * The crafting networks are looked at for the machine steps running, and otherwise only as when nothing runs:
+         * a SELECT or a move in flight gives them nothing to do.
+         */
+        if (runsMachineSteps()
+                || !mainframe.resumesOperations() && crafting.wantsIdleTick(mainframe.gameTime())) {
+            dispatchCrafting();
+        }
         feed(effectiveCapacity, slots);
         settle();
     }
@@ -402,6 +440,17 @@ final class MainframeScheduler {
         for (int i = 0; i < grantedInOrder.size(); i++) {
             queueOf.put(grantedInOrder.get(i), i < speeds.length ? speeds[i] : effectiveCapacity);
         }
+        // The capacity given out this tick, of all the queues had, is what the Stats tab's graph draws.
+        long given = 0L;
+        long total = 0L;
+        for (int i = 0; i < slots; i++) {
+            final long speed = i < speeds.length ? speeds[i] : effectiveCapacity;
+            total += speed;
+            given += i < grantedInOrder.size() ? speed : 0L;
+        }
+        statistics.observe(mainframe.gameTime(), inFlight.size(), given, total);
+        // The share of its queues given out is how hard the Mainframe works, which heats it and draws its power.
+        mainframe.queuesWorked(total == 0L ? 0.0 : given / (double) total);
         for (final INetworkOperation operation : snapshot) {
             if (operation.isDone()) {
                 continue;
@@ -451,7 +500,8 @@ final class MainframeScheduler {
              */
             final boolean nested = operation instanceof NetworkProcessingOperation proc && proc.isNested();
             if (!nested && !operation.silent()) {
-                final OperationRecord record = operation.toRecord().withTiming(waited, ran);
+                final OperationRecord record = operation.toRecord().withTiming(waited, ran)
+                        .withBy(operation.askedBy());
                 mainframe.recordOperation(record);
                 statistics.record(mainframe.gameTime(), record.type(), !record.completed(), waited, ran,
                         record.moved());
@@ -466,6 +516,16 @@ final class MainframeScheduler {
             }
             it.remove();
         }
+    }
+
+    /* Whether a processing job (a step run on a machine) is in flight and not done. */
+    private boolean runsMachineSteps() {
+        for (final INetworkOperation operation : inFlight) {
+            if (operation instanceof NetworkProcessingOperation proc && !proc.isDone()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -510,11 +570,16 @@ final class MainframeScheduler {
      * Whether {@code operation} occupies one of the Mainframe's operation queues. A craft's machine stage is
      * orchestrated by its Crafting Computer and gated by that computer's crafting threads, not by the
      * Mainframe, so it never occupies a Mainframe queue: the queues gate distinct operations (a craft, a
-     * SELECT, an INSERT), the crafting threads gate one craft's concurrent stages. Every non-stage operation
-     * occupies a queue.
+     * SELECT, an INSERT), the crafting threads gate one craft's concurrent stages. A request of another mod's
+     * kind holds a queue only until it is given to its machine: from then on the work is the machine's. A craft
+     * made on a federated network holds none either: the far network's queues and computers make it, this side
+     * only follows it, and held here it kept the fetches the far craft itself waits on from ever starting. Every
+     * other operation occupies a queue.
      */
     private static boolean occupiesQueue(final INetworkOperation operation) {
-        return !(operation instanceof NetworkProcessingOperation proc && proc.isNested());
+        return !(operation instanceof NetworkProcessingOperation proc && proc.isNested())
+                && !(operation instanceof MemberOperation member && member.handedOff())
+                && !(operation instanceof FederatedOperation federated && federated.followsFarWork());
     }
 
     private void countTick(final INetworkOperation operation, final int slot) {

@@ -8,6 +8,8 @@
 package dev.jstech.core.region;
 
 import dev.jstech.core.JsCore;
+import dev.jstech.core.text.TextHolder;
+import dev.jstech.core.text.TextKey;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.LinkedHashMap;
@@ -34,15 +36,20 @@ import net.neoforged.neoforge.common.world.chunk.TicketHelper;
 
 /**
  * Chunks kept loaded for somebody: a machine keeps the chunks it works in loaded while nobody is near, under the name
- * of the player or the team that owns it, and each owner may keep only so many loaded across the whole world. A
- * source is the block that asked; breaking it should release what it holds, and a source that no longer holds
- * anything when the world loads again has its chunks let go of.
+ * of the player or the team that owns it; each owner may keep only so many loaded across the whole world, and every
+ * owner together only as many as the server's budget. A source is the block that asked; breaking it should release
+ * what it holds, and a source that no longer holds anything when the world loads again has its chunks let go of. The
+ * chunks each source keeps are a marker on its owner's team's maps ({@link LoadedChunkMarkers}). Every source says
+ * why it keeps them, so no chunk is held open without its owner and its reason to show for it.
  */
+@TextHolder
 public final class ChunkLoaders {
 
     /** What the loaded chunks are kept under in the game's own forced-chunk file. */
     public static final TicketController CONTROLLER = new TicketController(
             ResourceLocation.fromNamespaceAndPath(JsCore.MODID, "owned"), ChunkLoaders::validate);
+    /** The reason of a source saved before sources said theirs. */
+    public static final TextKey UNSAID = TextKey.of("jscore.chunks.reason.unsaid", "For a reason it did not say");
     private static final String FILE = "jstech_chunk_loaders";
 
     private ChunkLoaders() {
@@ -58,7 +65,14 @@ public final class ChunkLoaders {
          * The owner keeps as many chunks loaded as they may; nothing new is loaded. A source that changed owner or
          * ticking with this request has already let go of its old chunks, as it starts again under its new terms.
          */
-        LIMIT_REACHED
+        LIMIT_REACHED,
+        /** Every owner together keeps as many chunks loaded as the server's budget allows; nothing new is loaded. */
+        SERVER_FULL,
+        /**
+         * The owner is away past what the server allows ({@link AwayOwners}): the chunk is noted as theirs, and
+         * loaded as soon as they come back.
+         */
+        OWNER_AWAY
     }
 
     /** Hands the game the controller, on the mod's event bus. */
@@ -68,10 +82,12 @@ public final class ChunkLoaders {
 
     /**
      * Keeps {@code chunk} of {@code level} loaded for {@code owner}, on behalf of the block at {@code source}; with
-     * {@code ticking} its block entities and entities go on working as if a player were near.
+     * {@code ticking} its block entities and entities go on working as if a player were near. {@code reason} says why,
+     * in a sentence of the mod that asks ("A quarry keeps the chunks it digs loaded"): an operator who finds the world
+     * held open reads it beside the owner's name, and a source asking again with another reason keeps the new one.
      */
     public static LoadOutcome load(final ServerLevel level, final BlockPos source, final UUID owner,
-                                   final ChunkPos chunk, final boolean ticking) {
+                                   final TextKey reason, final ChunkPos chunk, final boolean ticking) {
         final Ledger ledger = ledger(level);
         Source held = ledger.sources.get(source);
         // A source handed to another owner, or switched between ticking and not, starts again under its new terms.
@@ -79,16 +95,31 @@ public final class ChunkLoaders {
             releaseAll(level, source);
             held = null;
         }
+        if (held != null && !held.reason.equals(reason)) {
+            held = new Source(owner, reason, ticking, held.chunks);
+            ledger.sources.put(source.immutable(), held);
+            ledger.setDirty();
+            // The team's marker says the new reason too, whatever this ask comes to.
+            LoadedChunkMarkers.changed(level, source, owner, held.reason, held.chunks);
+        }
         if (held != null && held.chunks.contains(chunk.toLong())) {
             return LoadOutcome.ALREADY;
         }
         if (loadedBy(level.getServer(), owner) >= ChunkLoadingBalance.limit()) {
             return LoadOutcome.LIMIT_REACHED;
         }
-        final Source kept = held != null ? held : new Source(owner, ticking, new LongLinkedOpenHashSet());
+        if (loadedOnServer(level.getServer()) >= ChunkLoadingBalance.serverBudget()) {
+            return LoadOutcome.SERVER_FULL;
+        }
+        final Source kept = held != null ? held : new Source(owner, reason, ticking, new LongLinkedOpenHashSet());
         kept.chunks.add(chunk.toLong());
         ledger.sources.put(source.immutable(), kept);
         ledger.setDirty();
+        LoadedChunkMarkers.changed(level, source, owner, kept.reason, kept.chunks);
+        ChunkQuotas.changed(level.getServer(), owner);
+        if (AwayOwners.letGoOf(owner)) {
+            return LoadOutcome.OWNER_AWAY;
+        }
         CONTROLLER.forceChunk(level, source, chunk.x, chunk.z, true, ticking);
         return LoadOutcome.LOADED;
     }
@@ -105,6 +136,8 @@ public final class ChunkLoaders {
             ledger.sources.remove(source);
         }
         ledger.setDirty();
+        LoadedChunkMarkers.changed(level, source, held.owner, held.reason, held.chunks);
+        ChunkQuotas.changed(level.getServer(), held.owner);
     }
 
     /** Lets go of every chunk the source kept loaded, as a broken machine does. */
@@ -118,6 +151,8 @@ public final class ChunkLoaders {
             CONTROLLER.forceChunk(level, source, ChunkPos.getX(chunk), ChunkPos.getZ(chunk), false, held.ticking);
         }
         ledger.setDirty();
+        LoadedChunkMarkers.changed(level, source, held.owner, held.reason, LongSet.of());
+        ChunkQuotas.changed(level.getServer(), held.owner);
     }
 
     /**
@@ -152,6 +187,28 @@ public final class ChunkLoaders {
         return count;
     }
 
+    /** How many chunks every owner together keeps loaded, across every dimension: what the server's budget counts. */
+    public static int loadedOnServer(final MinecraftServer server) {
+        int count = 0;
+        for (final ServerLevel level : server.getAllLevels()) {
+            for (final Source source : ledger(level).sources.values()) {
+                count += source.chunks.size();
+            }
+        }
+        return count;
+    }
+
+    /** How many chunks each owner keeps loaded, across every dimension; an owner who keeps none is not in it. */
+    public static Map<UUID, Integer> loadedPerOwner(final MinecraftServer server) {
+        final Map<UUID, Integer> out = new LinkedHashMap<>();
+        for (final ServerLevel level : server.getAllLevels()) {
+            for (final Source source : ledger(level).sources.values()) {
+                out.merge(source.owner, source.chunks.size(), Integer::sum);
+            }
+        }
+        return out;
+    }
+
     /** The chunks the block at {@code source} keeps loaded. */
     public static Set<ChunkPos> loadedFrom(final ServerLevel level, final BlockPos source) {
         final Source held = ledger(level).sources.get(source);
@@ -164,11 +221,47 @@ public final class ChunkLoaders {
         return out;
     }
 
+    /** Every source of {@code level} keeping chunks loaded, with the chunks it keeps. */
+    public static Map<BlockPos, Set<ChunkPos>> kept(final ServerLevel level) {
+        final Map<BlockPos, Set<ChunkPos>> out = new LinkedHashMap<>();
+        ledger(level).sources.forEach((pos, source) -> {
+            final Set<ChunkPos> chunks = new LinkedHashSet<>();
+            source.chunks.forEach(chunk -> chunks.add(new ChunkPos(chunk)));
+            out.put(pos, chunks);
+        });
+        return out;
+    }
+
     /** Every source of {@code level} keeping chunks loaded, with its owner. */
     public static Map<BlockPos, UUID> sources(final ServerLevel level) {
         final Map<BlockPos, UUID> out = new LinkedHashMap<>();
         ledger(level).sources.forEach((pos, source) -> out.put(pos, source.owner));
         return out;
+    }
+
+    /** Every source of {@code level} keeping chunks loaded, with why it keeps them. */
+    public static Map<BlockPos, TextKey> reasons(final ServerLevel level) {
+        final Map<BlockPos, TextKey> out = new LinkedHashMap<>();
+        ledger(level).sources.forEach((pos, source) -> out.put(pos, source.reason));
+        return out;
+    }
+
+    /*
+     * Keeps every chunk {@code owner}'s sources note loaded, in every dimension, or lets them go while the notes stay:
+     * what an owner away past the server's rule, and back, comes to.
+     */
+    static void forceAllOf(final MinecraftServer server, final UUID owner, final boolean force) {
+        for (final ServerLevel level : server.getAllLevels()) {
+            for (final Map.Entry<BlockPos, Source> source : ledger(level).sources.entrySet()) {
+                if (!source.getValue().owner().equals(owner)) {
+                    continue;
+                }
+                for (final long chunk : source.getValue().chunks()) {
+                    CONTROLLER.forceChunk(level, source.getKey(), ChunkPos.getX(chunk), ChunkPos.getZ(chunk), force,
+                            source.getValue().ticking());
+                }
+            }
+        }
     }
 
     /* When the world loads, a ticket whose source the ledger no longer knows is let go of. */
@@ -181,12 +274,24 @@ public final class ChunkLoaders {
         }
     }
 
+    /*
+     * The reason saved with a source. Its English goes with the key, so a reason still reads when the mod that gave it
+     * is gone; one that is missing or does not read as a key is a reason not said, not a world that will not load.
+     */
+    private static TextKey reasonIn(final CompoundTag source) {
+        try {
+            return TextKey.of(source.getString("reason"), source.getString("reason_english"));
+        } catch (final IllegalArgumentException unreadable) {
+            return UNSAID;
+        }
+    }
+
     private static Ledger ledger(final ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Ledger::new, Ledger::load), FILE);
     }
 
-    /** One source's chunks and whose they are. */
-    private record Source(UUID owner, boolean ticking, LongSet chunks) {
+    /** One source's chunks, whose they are and why it keeps them. */
+    private record Source(UUID owner, TextKey reason, boolean ticking, LongSet chunks) {
     }
 
     /** What every source of one dimension keeps loaded, as its saved data. */
@@ -200,7 +305,7 @@ public final class ChunkLoaders {
                 final CompoundTag source = (CompoundTag) one;
                 final LongSet chunks = new LongLinkedOpenHashSet(source.getLongArray("chunks"));
                 NbtUtils.readBlockPos(source, "pos").ifPresent(pos -> ledger.sources.put(pos,
-                        new Source(source.getUUID("owner"), source.getBoolean("ticking"), chunks)));
+                        new Source(source.getUUID("owner"), reasonIn(source), source.getBoolean("ticking"), chunks)));
             }
             return ledger;
         }
@@ -212,6 +317,8 @@ public final class ChunkLoaders {
                 final CompoundTag one = new CompoundTag();
                 one.put("pos", NbtUtils.writeBlockPos(pos));
                 one.putUUID("owner", source.owner());
+                one.putString("reason", source.reason().key());
+                one.putString("reason_english", source.reason().english());
                 one.putBoolean("ticking", source.ticking());
                 one.put("chunks", new LongArrayTag(source.chunks().toLongArray()));
                 list.add(one);

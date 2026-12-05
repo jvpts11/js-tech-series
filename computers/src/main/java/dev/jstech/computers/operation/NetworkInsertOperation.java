@@ -16,9 +16,9 @@ import dev.jstech.computers.operation.index.StorageAllocator;
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.operation.ILatencyScheduler;
-import dev.jstech.core.operation.OperationFailure;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.operation.ILatencyScheduler;
+import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.Loaded;
@@ -47,11 +47,19 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
 
     private final String sourceLabel;
     private final UUID operationId = UUID.randomUUID();
+    /* Whether what it had not written yet went with a machine that went dark, leaving nothing to give back. */
+    private boolean lost;
+    /* What it had no room for here, kept on a federated network that lets it, while that is under way. */
+    @Nullable
+    private INetworkOperation overflow;
+    private long sentFar;
+    /* How much of what it sent far found no room there either, heard once that is over. */
+    private long backFromFar;
 
     public NetworkInsertOperation(final ServerLevel level, final NetworkUuid network, final StorageKey key,
                                   final long demand, final String sourceLabel, final NetworkIndex index,
                                   @Nullable final ILatencyScheduler scheduler) {
-        this(level, network, key, demand, sourceLabel, index, scheduler, null);
+        this(level, network, key, demand, sourceLabel, index, scheduler, null, null);
     }
 
     /**
@@ -61,6 +69,17 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
     public NetworkInsertOperation(final ServerLevel level, final NetworkUuid network, final StorageKey key,
                                   final long demand, final String sourceLabel, final NetworkIndex index,
                                   @Nullable final ILatencyScheduler scheduler, @Nullable final NodeUuid preferred) {
+        this(level, network, key, demand, sourceLabel, index, scheduler, preferred, null);
+    }
+
+    /**
+     * The same, handing what finds no room on any of the network's storage to {@code overflowTo}, a federated network
+     * that keeps it, when one does; the write is over when that is.
+     */
+    public NetworkInsertOperation(final ServerLevel level, final NetworkUuid network, final StorageKey key,
+                                  final long demand, final String sourceLabel, final NetworkIndex index,
+                                  @Nullable final ILatencyScheduler scheduler, @Nullable final NodeUuid preferred,
+                                  @Nullable final IOverflow overflowTo) {
         super(level, network, key, demand);
         this.sourceLabel = sourceLabel;
 
@@ -86,8 +105,14 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
         plan.perServer().forEach((server, quantity) ->
                 addSource(server, quantity, tiers.getOrDefault(server, StorageTier.HDD),
                         ramLatencies.getOrDefault(server, 0), scheduler));
+        // What no storage of the network has room for goes to a federated network that keeps it, if one does.
+        final long unplaced = demand - plan.allocated();
+        if (unplaced > 0L && overflowTo != null) {
+            overflow = overflowTo.keep(key, unplaced, left -> backFromFar = left);
+            sentFar = overflow == null ? 0L : unplaced;
+        }
         buildProgress();
-        if (sourcesEmpty()) {
+        if (sourcesEmpty() && overflow == null) {
             finish(); // the network is full, nothing written
         }
     }
@@ -97,7 +122,24 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
         if (settled()) {
             return;
         }
+        // With nothing to write here it only waits on what it sent far; with its writes done, finish() waits so too.
+        if (sourcesEmpty()) {
+            finish();
+            return;
+        }
         runTransferTick(throughputBudget);
+    }
+
+    @Override
+    public void cancel() {
+        callBackFromFar();
+        super.cancel();
+    }
+
+    @Override
+    public void abandon() {
+        callBackFromFar();
+        super.abandon();
     }
 
     @Override
@@ -129,6 +171,19 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
         return new Allocation(plan, demand - left + rest.allocated());
     }
 
+    /* What it put away: written here, and kept on the federated network once that is over. */
+    private long stored() {
+        final long far = overflow != null && overflow.isDone() ? Math.max(0L, sentFar - backFromFar) : 0L;
+        return movedTotal + far;
+    }
+
+    /* Calls back what it sent far, which then comes back to it, before it settles early. */
+    private void callBackFromFar() {
+        if (overflow != null && !overflow.isDone()) {
+            overflow.cancel();
+        }
+    }
+
     @Nullable
     private ServerStore storeOf(final NodeUuid server) {
         return NetworkSystem.get(level).locationOf(server)
@@ -139,11 +194,15 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
 
     @Override
     protected void finish() {
-        if (movedTotal >= demand) {
+        if (overflow != null && !overflow.isDone() && !lost) {
+            return; // what it sent far is still on its way: it settles once that is over
+        }
+        final long stored = stored();
+        if (stored >= demand) {
             markSettled(OperationRecord.STATUS_COMPLETED);
             return;
         }
-        markSettled(movedTotal > 0L ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED,
+        markSettled(stored > 0L ? OperationRecord.STATUS_PARTIAL : OperationRecord.STATUS_FAILED,
                 OperationFailure.of(NO_ROOM, key.displayName().getString()));
     }
 
@@ -156,8 +215,27 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
         return movedTotal;
     }
 
+    /**
+     * What it was handed and did not put away, here or on a federated network, which goes back where it came from;
+     * nothing once it was lost.
+     */
     public long leftover() {
-        return Math.max(0L, demand - movedTotal);
+        return lost ? 0L : Math.max(0L, demand - stored());
+    }
+
+    /**
+     * The machine went dark suddenly: what it had not written yet, taken from wherever it came, is lost with it, so
+     * whoever waits on it finds nothing left over to give back.
+     */
+    @Override
+    public Map<StorageKey, Long> lose() {
+        if (settled()) {
+            return Map.of();
+        }
+        final long carried = leftover();
+        lost = true;
+        finish();
+        return carried > 0L ? Map.of(key, carried) : Map.of();
     }
 
     @Override
@@ -168,6 +246,11 @@ public final class NetworkInsertOperation extends AbstractTransferOperation {
     @Override
     public String typeId() {
         return ComputingOperations.INSERT;
+    }
+
+    @Override
+    public String askedBy() {
+        return sourceLabel;
     }
 
     @Override

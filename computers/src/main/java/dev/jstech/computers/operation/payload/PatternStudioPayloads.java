@@ -19,6 +19,8 @@ import static dev.jstech.computers.operation.payload.PatternStudioTexts.EJECTED;
 import static dev.jstech.computers.operation.payload.PatternStudioTexts.ENCODER_BAY_EMPTY;
 import static dev.jstech.computers.operation.payload.PatternStudioTexts.ENCODER_QUEUE_FULL;
 import static dev.jstech.computers.operation.payload.PatternStudioTexts.ENCODER_WRITING;
+import static dev.jstech.computers.operation.payload.PatternStudioTexts.INTERFACE_FULL;
+import static dev.jstech.computers.operation.payload.PatternStudioTexts.INTERFACE_GONE;
 import static dev.jstech.computers.operation.payload.PatternStudioTexts.IN_FOLDER;
 import static dev.jstech.computers.operation.payload.PatternStudioTexts.LOADED;
 import static dev.jstech.computers.operation.payload.PatternStudioTexts.LOADED_INTO;
@@ -45,7 +47,6 @@ import static dev.jstech.computers.operation.payload.PatternStudioTexts.STAGE_AD
 import static dev.jstech.computers.operation.payload.PatternStudioTexts.SYSTEM_DISK;
 import static dev.jstech.computers.operation.payload.PatternStudioTexts.TOO_LARGE_TO_BURN;
 
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.part.CraftingInterfacePart;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
@@ -53,6 +54,7 @@ import dev.jstech.computers.blockentity.PatternEncoderBlockEntity;
 import dev.jstech.computers.client.ComputerTerminalScreen;
 import dev.jstech.computers.client.os.PatternStudioApp;
 import dev.jstech.computers.crafting.AnyTagResolver;
+import dev.jstech.computers.crafting.CraftingFloor;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.MultiStagePattern;
 import dev.jstech.computers.crafting.NetworkRecipe;
@@ -61,6 +63,7 @@ import dev.jstech.computers.crafting.ProcessingPattern;
 import dev.jstech.computers.crafting.RecipeBook;
 import dev.jstech.computers.operation.payload.crafting.CraftFilesOnDisk;
 import dev.jstech.computers.operation.payload.crafting.CraftManagerPayloads;
+import dev.jstech.computers.operation.payload.crafting.InterfaceNames;
 import dev.jstech.computers.operation.payload.files.FileAccess;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.operation.payload.terminal.TerminalHosts;
@@ -85,8 +88,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -104,7 +106,6 @@ import java.util.Optional;
  * crafts folder, or this Crafting Computer's Recipe ROM. Every handler resolves the host through the monitor
  * the player is at, so a far-away computer cannot be edited by sending its position.
  */
-@EventBusSubscriber(modid = JsComputers.MODID)
 public final class PatternStudioPayloads {
 
     /** The system disk drive key in the Studio's file list. */
@@ -114,7 +115,11 @@ public final class PatternStudioPayloads {
     private PatternStudioPayloads() {
     }
 
-    @SubscribeEvent
+    /** Hands the mod's bus the payloads, once, from the mod's constructor. */
+    public static void listen(final IEventBus modBus) {
+        modBus.addListener(RegisterPayloadHandlersEvent.class, PatternStudioPayloads::register);
+    }
+
     public static void register(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar("1");
         ComputerAccess.accept(registrar, RequestPatternStudioPayload.TYPE, RequestPatternStudioPayload.STREAM_CODEC,
@@ -193,8 +198,12 @@ public final class PatternStudioPayloads {
                     studio.setProcAmount(false, payload.index(), payload.value());
             case PatternStudioEditPayload.PROC_SET_OUTPUT_AMOUNT ->
                     studio.setProcAmount(true, payload.index(), payload.value());
-            case PatternStudioEditPayload.PROC_SET_CHANCE -> studio.setOutputChance(payload.index(), (int) payload.value());
-            case PatternStudioEditPayload.PROC_SET_TIMEOUT -> studio.setProcTimeout((int) payload.value());
+            // Held to an int's range before narrowing, so a number past it does not wrap round to another.
+            case PatternStudioEditPayload.PROC_SET_CHANCE ->
+                    studio.setOutputChance(payload.index(), asInt(payload.value()));
+            case PatternStudioEditPayload.PROC_SET_INPUT_LASTS ->
+                    studio.setInputLasts(payload.index(), asInt(payload.value()));
+            case PatternStudioEditPayload.PROC_SET_TIMEOUT -> studio.setProcTimeout(asInt(payload.value()));
             case PatternStudioEditPayload.PROC_SET_NAME -> studio.setProcName(payload.text(), payload.text2());
             case PatternStudioEditPayload.PROC_CLEAR -> studio.clearMachine();
             case PatternStudioEditPayload.PIPE_ADD_BENCH -> {
@@ -222,7 +231,8 @@ public final class PatternStudioPayloads {
                 tab = opened[0];
             }
             case PatternStudioEditPayload.SAVE_TO_DISK -> status = saveToDisk(level, host, PatternWorkbench.Kind.byId(payload.index()));
-            case PatternStudioEditPayload.LOAD_INTO_ROM -> status = loadIntoRom(level, host, PatternWorkbench.Kind.byId(payload.index()));
+            case PatternStudioEditPayload.LOAD_INTO_ROM -> status = loadIntoRom(level, host,
+                    PatternWorkbench.Kind.byId(payload.index()), payload.text());
             case PatternStudioEditPayload.BURN -> status = burn(level, host, PatternWorkbench.Kind.byId(payload.index()));
             case PatternStudioEditPayload.ENCODER_CANCEL -> {
                 final PatternEncoderBlockEntity enc = encoderOf(level, host);
@@ -245,10 +255,12 @@ public final class PatternStudioPayloads {
                     status = (enc.hasMedia() ? EJECTED : BAY_EMPTY).text();
                 } else {
                     final ItemStack out = enc.ejectMedia();
-                    if (!out.isEmpty() && !player.addItem(out)) {
+                    // Asked before the disc goes into the inventory, which empties the stack it was handed.
+                    final boolean had = !out.isEmpty();
+                    if (had && !player.addItem(out)) {
                         player.drop(out, false);
                     }
-                    status = (out.isEmpty() ? BAY_EMPTY : EJECTED).text();
+                    status = (had ? EJECTED : BAY_EMPTY).text();
                 }
             }
             default -> {
@@ -282,16 +294,26 @@ public final class PatternStudioPayloads {
         host.setChanged();
     }
 
-    /** Fills the machine draft from a recipe viewer's transfer: its inputs and outputs, whatever machine made it. */
+    /**
+     * Fills the machine draft from a recipe viewer's transfer: its inputs and outputs, whatever machine made it, each
+     * output coming by its chance in {@code chances}, and the inputs at {@code tools} kept in the machine as the tools
+     * it never uses up.
+     */
     public static void applyProcessingCells(final IOsHost host, final List<PatternWorkbench.DataCell> inputs,
-                                            final List<PatternWorkbench.DataCell> outputs) {
+                                            final List<PatternWorkbench.DataCell> outputs, final List<Integer> chances,
+                                            final List<Integer> tools) {
         final PatternWorkbench studio = host.studio();
         if (studio == null) {
             return;
         }
-        studio.applyProcessingCells(inputs, outputs);
+        studio.applyProcessingCells(inputs, outputs, chances, tools);
         studio.forget(PatternWorkbench.Kind.MACHINE);
         host.setChanged();
+    }
+
+    /* A number the window sent, held to an int's range: the one the workbench then holds to its own. */
+    private static int asInt(final long value) {
+        return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, value));
     }
 
     // files
@@ -415,7 +437,7 @@ public final class PatternStudioPayloads {
         }
         final String path = DiskFilesystem.uniquePath(disk, base, ".craft", content.get());
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, path, FileType.CRAFT, content.get(),
-                host.systemDiskFreeWeight(), fs, level.getGameTime());
+                host.systemDiskFreeWeight(), fs, level.getDayTime());
         if (result != DiskFilesystem.WriteResult.OK) {
             // The filesystem's own word for what went wrong, as it names it.
             return SAVE_FAILED.with(result.name().toLowerCase(Locale.ROOT).replace('_', ' '));
@@ -426,7 +448,15 @@ public final class PatternStudioPayloads {
         return SAVED.with(fileName);
     }
 
-    private static Text loadIntoRom(final ServerLevel level, final IOsHost host, final PatternWorkbench.Kind kind) {
+    /**
+     * Loads the draft of {@code kind}, as the Studio's Load does: a bench recipe into a card's ROM; a machine or
+     * pipeline recipe into the interface whose id {@code into} names, or the first with room when it names none. A
+     * named interface that is full or gone is said so, and the recipe goes nowhere else.
+     *
+     * @return what the Studio's status line says
+     */
+    public static Text loadIntoRom(final ServerLevel level, final IOsHost host, final PatternWorkbench.Kind kind,
+                                    final String into) {
         if (!(host instanceof CraftingComputerBlockEntity cc)) {
             return ONLY_CRAFTING_COMPUTER.text();
         }
@@ -446,7 +476,7 @@ public final class PatternStudioPayloads {
             CraftFilesOnDisk.reconcileCraftsFolder(cc, level);
             return LOADED.with(p.displayName());
         }
-        // A machine or pipeline recipe goes into the first interface this computer drives with room for it.
+        // A machine or pipeline recipe goes into the interface chosen, or the first this computer drives with room.
         final NetworkRecipe recipe;
         if (kind == PatternWorkbench.Kind.MACHINE) {
             if (!studio.machineComplete()) {
@@ -459,12 +489,33 @@ public final class PatternStudioPayloads {
             }
             recipe = NetworkRecipe.ofMultiStage(studio.multiStagePattern());
         }
-        final CraftingInterfacePart into = cc.loadMachineRecipe(recipe);
-        if (into == null) {
-            return NO_INTERFACE_ROOM.text();
+        final InterfaceNames names = InterfaceNames.of(level, cc.floor());
+        if (into.isEmpty()) {
+            final CraftingInterfacePart first = cc.loadMachineRecipe(recipe);
+            final CraftingFloor.Site site = first == null ? null : siteOf(level, cc, first.id().toString());
+            return first == null ? NO_INTERFACE_ROOM.text()
+                    : LOADED_INTO.with(recipe.displayText(), names.title(first, site));
         }
-        return LOADED_INTO.with(recipe.displayText(), into.name().isEmpty() ? into.partItem().getHoverName()
-                .getString() : into.name());
+        final CraftingFloor.Site site = siteOf(level, cc, into);
+        final CraftingInterfacePart chosen = site == null ? null : site.part(level, CraftingInterfacePart.class);
+        if (chosen == null) {
+            return INTERFACE_GONE.text();
+        }
+        return chosen.place(recipe) ? LOADED_INTO.with(recipe.displayText(), names.title(chosen, site))
+                : INTERFACE_FULL.with(names.title(chosen, site));
+    }
+
+    /* Where the interface of id {@code id} this computer drives stands, or null when it drives none such. */
+    @Nullable
+    private static CraftingFloor.Site siteOf(final ServerLevel level, final CraftingComputerBlockEntity cc,
+                                             final String id) {
+        for (final CraftingFloor.Site site : cc.drivenInterfaces()) {
+            final CraftingInterfacePart part = site.part(level, CraftingInterfacePart.class);
+            if (part != null && part.id().toString().equals(id)) {
+                return site;
+            }
+        }
+        return null;
     }
 
     private static Text burn(final ServerLevel level, final IOsHost host, final PatternWorkbench.Kind kind) {
@@ -539,7 +590,7 @@ public final class PatternStudioPayloads {
             final PatternWorkbench.DataCell in = studio.procInput(i);
             if (in != null) {
                 inputs.add(new PatternStudioStatePayload.ProcCell(i, in, ProcessingPattern.FULL_CHANCE,
-                        stock.getOrDefault(in.key(), 0L)));
+                        stock.getOrDefault(in.key(), 0L), studio.inputLasts(i)));
             }
             final PatternWorkbench.DataCell out = studio.procOutput(i);
             if (out != null) {
@@ -650,6 +701,22 @@ public final class PatternStudioPayloads {
                 stages, TextBounds.clip(studio.pipelineName(), PatternStudioStatePayload.MAX_NAME),
                 TextBounds.clip(studio.pipelineNote(), PatternStudioStatePayload.MAX_NOTE),
                 TextBounds.clip(studio.openedFile(PatternWorkbench.Kind.PIPELINE), PatternStudioStatePayload.MAX_NAME),
-                drives, encoder, craftingComputer, hasCard, romBench, romProc, romPipe, status, tabHint);
+                drives, encoder, craftingComputer, hasCard, romBench, romProc, romPipe,
+                host instanceof CraftingComputerBlockEntity cc ? places(level, cc) : List.of(), status, tabHint);
+    }
+
+    /* The interfaces the computer drives, which Load may be pointed at, each named as every window names it. */
+    private static List<PatternStudioStatePayload.Place> places(final ServerLevel level,
+                                                                final CraftingComputerBlockEntity cc) {
+        final InterfaceNames names = InterfaceNames.of(level, cc.floor());
+        final List<PatternStudioStatePayload.Place> places = new ArrayList<>();
+        for (final CraftingFloor.Site site : cc.drivenInterfaces()) {
+            final CraftingInterfacePart part = site.part(level, CraftingInterfacePart.class);
+            if (part != null && places.size() < PatternStudioStatePayload.MAX_PLACES) {
+                places.add(new PatternStudioStatePayload.Place(part.id().toString(), names.title(part, site),
+                        part.patterns().size(), part.capacity()));
+            }
+        }
+        return places;
     }
 }

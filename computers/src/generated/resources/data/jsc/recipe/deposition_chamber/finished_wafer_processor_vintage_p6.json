@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:deposition_chamber",
+  "energy_per_tick": 300,
+  "inputs": [
+    {
+      "count": 2,
+      "item": "jscore:aluminium_nugget"
+    },
+    {
+      "count": 1,
+      "item": "jsc:doped_wafer_processor_vintage_p6"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:finished_wafer_processor_vintage_p6"
+    }
+  ]
+}

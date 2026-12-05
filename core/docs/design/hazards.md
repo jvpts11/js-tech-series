@@ -7,11 +7,32 @@ as any other mod's would be.
 
 ## What exists today
 
-The dimension rules hurt a player in air they can't breathe, or in heat or cold past the limits, once a second, after
-the Core posts a **hazard event** that any mod's suit cancels to protect its wearer ([The world](world.md)). There is no
-radiation, dissonance or pollution yet.
+Everything this page designs is built, as of October 2026: the hazard kit, hazards of carried things and shielded
+containers, the lungs, a body's warmth, treatment, radiation and its kinds, ionizing radiation and contamination,
+dissonance and pollution and its cleaning, with the hazard devices and their maps, and the hazards of materials. How a
+mod uses it, with code: [Hazards](../HAZARDS.md).
 
-## To build
+## The hazards of materials
+
+A material carries its **hazard classes** as real data, as a safety data sheet gives them: the GHS's (explosive,
+flammable, oxidising, corrosive, acutely toxic, harmful, health hazard, hazardous to the environment) and the two a
+sheet marks on their own (an asphyxiant gas, radioactivity). The series' elements and compounds carry theirs; a data pack
+changes any of them.
+
+- **The nine GHS pictograms follow from them**, in the order of their codes, GHS01 to GHS09. The exclamation mark gives
+  way to the skull, as the GHS says. The gas cylinder is no class of a substance but of its container: it shows for a gas
+  held above the open air's pressure, never for one in a room. A material's tooltip lists its pictograms by their
+  meaning, then the hazards outside the GHS.
+- **What a cloud of a gas does** is read off the same classes, for any mod that lets a gas out: it burns (flammable,
+  explosive), it poisons (acutely toxic, harmful), it suffocates (asphyxiant), it feeds a fire (oxidising), it eats metal
+  (corrosive), it irradiates (radioactive). Harm over time, a health hazard or to the environment, is no cloud's.
+- **The clouds are the Core's**: a gas let out into the open is a cloud, kept with the world, that spreads and thins
+  until it is gone, or goes into a sealed room's air. Its limits are real data of its material: the share of the air a
+  flammable gas explodes between (4% to 75% for hydrogen), set off by a flame, lava or a fire in it, and what of a
+  toxic gas is immediately dangerous to life (10 ppm for chlorine), which a gas mask stops; an asphyxiant takes the
+  place of the oxygen.
+
+## The design
 
 ### The hazard kit
 
@@ -57,6 +78,26 @@ Nuclear Tech:
 
 The tooltip shows each hazard and what protects from it.
 
+**Shielded containers**: what a container holds is carried too, and its radiation reaches the carrier through the
+container's walls, weakened by their density and thickness as a block of the same material weakens it, so a box with
+lead walls five centimetres thick lets about a thirtieth through. Which containers shield, and how, is data; one that
+says nothing shields nothing. What touches the hand does not act through a container.
+
+### A body's warmth
+
+A player's core warms and cools in kelvin, as a real body's does: what the place gives a body (the air, the sun, water,
+wind, hot and cold blocks near) reaches it through what it wears, each worn thing's insulation a number in W/(m²·K)
+given as data with whether it keeps the wind and the water out, and the body adds what it makes by working, shivering
+as it cools and sweating as it warms. Past the bands of the hazard kit come **hypothermia** below 35 °C (mild),
+32 °C (moderate) and 28 °C (severe), and **overheating** above 37.5 °C (heat exhaustion) and 40 °C (heatstroke), each
+with its effects and death message, shown on the HUD while the core is out of its normal band, the screen's edge
+frosted or hazed.
+
+- **Acclimation**: a body that stays in a cold or a hot climate moves its bands toward it over an hour of play, up to
+  three quarters of a degree, and loses that away from it.
+- In a dimension of the game's own rules, the air is the biome's climate; a sealed room's air and a biome's own
+  climate stand where they are given.
+
 ### What is breathed
 
 **Damage to the lungs**: dusts (coal dust, silica, asbestos fibres) build up a damage that lasts, and asbestos's hardly
@@ -73,8 +114,22 @@ mod's items.
 
 - **An instrument in hand shows the hazard on the screen**: with a Geiger counter, the rate, and the counter clicks
   faster; with a dosimeter, the dose taken.
-- **A screen of the body**: dose, contamination, lungs and dissonance in one place.
-- **A map of hazards** by chunk (radiation, pollution), through instruments or J's Computers' network.
+- **The hazard devices** are handheld items of the Core's shared content, one family that looks like the real
+  equipment: a yellow case with a black face. The **Geiger counter** shows on its face the needle on a scale of tens,
+  the rate, its range and a light for every click, with range and sound buttons on the case; the **dosimeter** shows
+  the dose taken, its band and the bands reached. In hand, each shows on the HUD as the device itself; the player puts
+  it anywhere on the screen and gives it the size wanted ([The interface](interface.md)); a click holds it up, full
+  size. The game's subtitles name the clicks for those who don't hear them.
+- **A screen of the body**, opened by a key of its own: warmth, dose, contamination, lungs and dissonance in one
+  place: what is worn, how much heat it lets out, whether it keeps the wind and the water out and how much of each kind
+  of harm it stops; the core's warmth on a scale of its bands, with what the place does to it; the dose taken on a
+  scale with the bands painted on it, the rate here (from outside, and from what is on the body) and a word asking for
+  a shower; the lungs; dissonance; and the other mods' hazards. Its look can change: it is a screen declared in a
+  file, which a resource pack lays out again, drawn in the style the player picks ([The interface](interface.md)).
+- **A map of hazards** by chunk (radiation, pollution), in two versions: a **handheld device** of the same family,
+  whose screen shows the land around with the hazard on it, live, and a **screen** with the whole map, opened from the
+  device and shown by J's Computers' network too. The map only knows the chunks that were measured, by an instrument in
+  hand or a sensor on the network, and the age of each reading; what was never read stays grey.
 - **The world shows contamination**: dead grass and withered plants where radiation or pollution is high.
 
 ### Radiation
@@ -108,7 +163,8 @@ the blocks it crosses**, each by its material. The Core gives that family a kit 
 - **sources**: what mods declare (fuel, waste, reactors, cosmic radiation, radiation belts, violent stars), and every
   mineral with uranium or thorium in it, at a low rate ([Materials](materials.md)), with a setting to turn the
   minerals' radioactivity off;
-- **fallout** is a kind of pollution (below) that raises the dose rate of the chunk it lies on.
+- **fallout** is a kind of pollution (below) that raises the dose rate of the chunk it lies on;
+- **the whole radiation system can be turned off** by a server setting: no dose, no contamination, no sources.
 
 ### Dissonance
 
@@ -144,7 +200,9 @@ The series' kinds, each with what it really does:
   server**, shown, with no effect yet; what it does is designed when J's Agriculture and J's Geology are.
 - **Radioactive fallout**: it spreads chunk by chunk and decays over time, and it raises the dose rate where it lies.
 
-Cleaning equipment is each mod's (J's Industrial's scrubbers and filters).
+Cleaning equipment is each mod's (J's Industrial's scrubbers and filters), built on a common helper: a block or a
+device takes up to its rate a second of one kind of pollution from the chunk it stands in, never more than lies there,
+and keeps what it took for its mod to turn into a full filter or a byproduct.
 
 ### What is the series' own
 

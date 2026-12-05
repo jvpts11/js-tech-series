@@ -13,6 +13,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.jstech.core.JsCore;
 import dev.jstech.core.data.DataRegistry;
 import dev.jstech.core.id.StableCodecs;
+import dev.jstech.core.util.DeclarationError;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -22,6 +23,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -36,7 +40,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * The multiblock patterns of every mod, by id, as data: each file under {@code data/<namespace>/multiblock/} is one
@@ -45,55 +49,67 @@ import org.jetbrains.annotations.Nullable;
  * a mod ships is the one a pack overrides.
  *
  * <p>A pattern's file is its layers from the bottom up, each a list of rows from north to south written west to east,
- * a key giving each letter the blocks or tags that fit it, and the letters whose slots are ports:
+ * a key giving each letter the blocks or tags that fit it, the letters whose slots are ports, and the block that stands
+ * at {@code #}, which the views that show a multiblock before it is built draw there:
  *
  * <pre>{@code
  * {"layers": [["AIA", "A#A", "AOA"]],
  *  "key": {"A": {"blocks": ["minecraft:iron_block"]}, "I": {"tags": ["minecraft:logs"]}, ...},
- *  "ports": {"I": "item_input", "O": "item_output"}}
+ *  "ports": {"I": "item_input", "O": "item_output"},
+ *  "terminal": "mymod:smelter"}
  * }</pre>
  *
  * <p>A structure saved with a structure block reads as a pattern too, through {@link #fromStructure}: the block that
- * is the controller is named, air and structure voids are left free, and every other block must be there as saved.
+ * is the terminal is named, air and structure voids are left free, and every other block must be there as saved.
  */
 public final class MultiblockPatterns {
 
-    private static final Codec<BlockMatch> MATCH = RecordCodecBuilder.<RawMatch>create(instance -> instance.group(
-                    Codec.STRING.listOf().optionalFieldOf("blocks", List.of()).forGetter(RawMatch::blocks),
-                    Codec.STRING.listOf().optionalFieldOf("tags", List.of()).forGetter(RawMatch::tags))
-            .apply(instance, RawMatch::new))
-            .flatXmap(raw -> raw.blocks().isEmpty() && raw.tags().isEmpty()
-                            ? DataResult.error(() -> "a slot names at least one block or tag")
-                            : DataResult.success(new BlockMatch(raw.blocks(), raw.tags())).flatMap(match -> {
-                                final String bad = unreadableId(match);
-                                return bad == null ? DataResult.success(match)
-                                        : DataResult.<BlockMatch>error(() -> "a slot names \"" + bad
-                                                + "\", which is not an id");
-                            }),
-                    match -> DataResult.success(new RawMatch(match.blocks(), match.tags())));
-
-    private static final Codec<Character> LETTER = Codec.STRING.flatXmap(
-            text -> text.length() == 1 ? DataResult.success(text.charAt(0))
-                    : DataResult.error(() -> "a key is one letter, not \"" + text + "\""),
-            letter -> DataResult.success(String.valueOf(letter)));
-
+    /* One of the four turns, by the way it brings north round to: north, east, south or west. */
+    private static final List<String> TURN_NAMES = List.of("north", "east", "south", "west");
+    private static final Codec<Orientation> TURN = Codec.STRING.comapFlatMap(name -> TURN_NAMES.contains(name)
+                    ? DataResult.success(Orientation.turns().get(TURN_NAMES.indexOf(name)))
+                    : DataResult.error(() -> "a turn is one of " + TURN_NAMES + ", not " + name),
+            turn -> TURN_NAMES.get(Math.max(0, Orientation.turns().indexOf(turn))));
     /** A pattern as its file holds it. */
     public static final Codec<MultiblockPattern> CODEC = RecordCodecBuilder.<RawPattern>create(instance ->
                     instance.group(
                             Codec.STRING.optionalFieldOf("name", "multiblock").forGetter(RawPattern::name),
                             Codec.STRING.listOf().listOf().fieldOf("layers").forGetter(RawPattern::layers),
-                            Codec.unboundedMap(LETTER, MATCH).fieldOf("key").forGetter(RawPattern::key),
-                            Codec.unboundedMap(LETTER, StableCodecs.byName(PortKind.class))
-                                    .optionalFieldOf("ports", Map.of()).forGetter(RawPattern::ports))
+                            Codec.unboundedMap(ShapeCodecs.LETTER, ShapeCodecs.PLACE).fieldOf("key")
+                                    .forGetter(RawPattern::key),
+                            Codec.unboundedMap(ShapeCodecs.LETTER, StableCodecs.byName(PortKind.class))
+                                    .optionalFieldOf("ports", Map.of()).forGetter(RawPattern::ports),
+                            Codec.unboundedMap(Codec.STRING, ShapeCodecs.LIMIT).optionalFieldOf("limits", Map.of())
+                                    .forGetter(RawPattern::limits),
+                            ShapeCodecs.TOGETHER.listOf().optionalFieldOf("together", List.of())
+                                    .forGetter(RawPattern::together),
+                            Codec.BOOL.optionalFieldOf("mirrors", false).forGetter(RawPattern::mirrors),
+                            Codec.BOOL.optionalFieldOf("lies_down", false).forGetter(RawPattern::liesDown),
+                            Codec.INT.optionalFieldOf("ground", 0).forGetter(RawPattern::ground),
+                            TURN.optionalFieldOf("terminal_faces", Orientation.NORTH)
+                                    .forGetter(RawPattern::terminalFaces),
+                            ShapeCodecs.REPEAT.optionalFieldOf("repeat").forGetter(RawPattern::repeat),
+                            RecordCodecBuilder.<MultiblockPattern.Inside>create(inside -> inside.group(
+                                            ShapeCodecs.LETTER.fieldOf("letter")
+                                                    .forGetter(MultiblockPattern.Inside::letter),
+                                            ShapeCodecs.INSIDE.fieldOf("rule")
+                                                    .forGetter(MultiblockPattern.Inside::rule))
+                                    .apply(inside, MultiblockPattern.Inside::new)).optionalFieldOf("inside")
+                                    .forGetter(RawPattern::inside),
+                            Codec.STRING.optionalFieldOf("terminal").forGetter(RawPattern::terminal))
                             .apply(instance, RawPattern::new))
             .flatXmap(MultiblockPatterns::build, MultiblockPatterns::raw);
 
+    /* Sent to the players too, so what a projector or a recipe viewer shows is the pattern in force. */
     private static final DataRegistry<MultiblockPattern> FILES = DataRegistry.builder(
-            ResourceLocation.fromNamespaceAndPath(JsCore.MODID, "multiblock"), "multiblock", CODEC).register();
+            ResourceLocation.fromNamespaceAndPath(JsCore.MODID, "multiblock"), "multiblock", CODEC).synced()
+            .register();
 
     /** The patterns mods declared in code, which the files of the same id replace. */
     private static final Map<ResourceLocation, MultiblockPattern> DECLARED =
             Collections.synchronizedMap(new LinkedHashMap<>());
+    /* The patterns their mods declared not to be shown before they are built. */
+    private static final Set<ResourceLocation> HIDDEN = ConcurrentHashMap.newKeySet();
 
     private MultiblockPatterns() {
     }
@@ -111,17 +127,51 @@ public final class MultiblockPatterns {
      *                                  which would otherwise leave the structure unable to form with no message
      */
     public static MultiblockPattern declare(final ResourceLocation id, final MultiblockPattern pattern) {
-        for (final IBlockMatcher matcher : pattern.mapping().values()) {
-            final String bad = matcher instanceof BlockMatch match ? unreadableId(match) : null;
+        for (final BlockMatch match : ShapeCodecs.matchesOf(pattern)) {
+            final String bad = ShapeCodecs.unreadableId(match);
             if (bad != null) {
                 throw new IllegalArgumentException("the multiblock pattern " + id + " names \"" + bad
                         + "\", which is not an id");
             }
         }
+        pattern.terminalBlock().filter(block -> ResourceLocation.tryParse(block) == null).ifPresent(block -> {
+            throw new IllegalArgumentException("the multiblock pattern " + id + " names its terminal \"" + block
+                    + "\", which is not an id");
+        });
         if (DECLARED.putIfAbsent(id, pattern) != null) {
-            throw new IllegalStateException("the multiblock pattern " + id + " is declared twice");
+            throw DeclarationError.of(id.getNamespace(), "the multiblock pattern " + id, "is declared twice",
+                    "declare it once; a file of the same id in a data pack replaces it without a second declaration");
         }
         return pattern;
+    }
+
+    /**
+     * Declares a mod's pattern as {@link #declare(ResourceLocation, MultiblockPattern)} does, and whether it may be
+     * shown before it is built: every pattern is, in the Structure Projector, the recipe viewers and the manuals,
+     * unless its mod says {@code projectable} is false.
+     */
+    public static MultiblockPattern declare(final ResourceLocation id, final MultiblockPattern pattern,
+                                            final boolean projectable) {
+        final MultiblockPattern declared = declare(id, pattern);
+        if (!projectable) {
+            HIDDEN.add(id);
+        }
+        return declared;
+    }
+
+    /**
+     * Every pattern that may be shown before it is built, by id: the declared ones and those in files, a file in
+     * place of the declared pattern of its id, on either side.
+     */
+    public static Map<ResourceLocation, IStructureShape> projectable() {
+        final Map<ResourceLocation, IStructureShape> out = new TreeMap<>();
+        synchronized (DECLARED) {
+            out.putAll(DECLARED);
+        }
+        out.putAll(FILES.clientEntries());
+        out.putAll(FILES.entries());
+        out.keySet().removeAll(HIDDEN);
+        return out;
     }
 
     /** The patterns declared in code by the mod of that namespace, for its generator to write. */
@@ -137,28 +187,55 @@ public final class MultiblockPatterns {
         return out;
     }
 
-    /** The pattern of that id: the server's file when there is one, the declared one otherwise. */
+    /**
+     * The pattern of that id: the server's file when there is one, on a player's game the file the server sent, the
+     * declared one otherwise.
+     */
     public static Optional<MultiblockPattern> get(final ResourceLocation id) {
         final Optional<MultiblockPattern> file = FILES.get(id);
-        return file.isPresent() ? file : Optional.ofNullable(DECLARED.get(id));
+        if (file.isPresent()) {
+            return file;
+        }
+        final MultiblockPattern sent = FILES.clientEntries().get(id);
+        return sent != null ? Optional.of(sent) : Optional.ofNullable(DECLARED.get(id));
+    }
+
+    /** The id the pattern {@code pattern} was declared by, for a structure that holds the declared pattern itself. */
+    public static Optional<ResourceLocation> idOf(final MultiblockPattern pattern) {
+        synchronized (DECLARED) {
+            for (final Map.Entry<ResourceLocation, MultiblockPattern> entry : DECLARED.entrySet()) {
+                if (entry.getValue() == pattern) {
+                    return Optional.of(entry.getKey());
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     /**
-     * Matches {@code pattern} against the world with its controller at {@code controller}, in any of the four
+     * Matches {@code pattern} against the world with its terminal at {@code terminal}, in any of the four
      * rotations, block tags included.
      */
     public static IMatchResult match(final MultiblockPattern pattern, final BlockGetter level,
-                                     final BlockPos controller) {
-        return PatternMatcher.match(pattern, provider(level), PatternMatcher.encodePosition(controller.getX(),
-                controller.getY(), controller.getZ()));
+                                     final BlockPos terminal) {
+        return PatternMatcher.match(pattern, provider(level), PatternMatcher.encodePosition(terminal.getX(),
+                terminal.getY(), terminal.getZ()));
     }
 
-    /** The world as the matcher reads it: each place's block id and the block's tags. */
+    /**
+     * The world as the matcher reads it: each place's block id and the block's tags; a block merged into a formed
+     * structure's model read as the block it was, so the structure still stands as it was built.
+     */
     public static IBlockProvider provider(final BlockGetter level) {
         return new IBlockProvider() {
             @Override
             public String blockAt(final long encodedPos) {
-                return BuiltInRegistries.BLOCK.getKey(blockIn(level, encodedPos)).toString();
+                final Block block = blockIn(level, encodedPos);
+                // A cave's air and the void's are air too, and so is the game's invisible light block, which a
+                // building lit through keeps in its empty places: a place that must be left empty is, whichever is
+                // there.
+                return block.defaultBlockState().isAir() || block == Blocks.LIGHT ? Cells.AIR
+                        : BuiltInRegistries.BLOCK.getKey(block).toString();
             }
 
             @Override
@@ -177,15 +254,15 @@ public final class MultiblockPatterns {
     }
 
     /**
-     * Reads a structure block's file as a pattern: the block named {@code controllerBlock} is the controller, the
+     * Reads a structure block's file as a pattern: the block named {@code terminalBlock} is the terminal, the
      * blocks of {@code portBlocks} are ports of their kind, air and structure voids are free, and every other block
      * must be there as it was saved.
      *
-     * @throws IllegalArgumentException when the structure holds no controller, or more than one, or is not a
+     * @throws IllegalArgumentException when the structure holds no terminal, or more than one, or is not a
      *                                  structure file
      */
     public static MultiblockPattern fromStructure(final String name, final CompoundTag structure,
-                                                  final String controllerBlock,
+                                                  final String terminalBlock,
                                                   final Map<String, PortKind> portBlocks) {
         final ListTag size = structure.getList("size", Tag.TAG_INT);
         final ListTag palette = structure.getList("palette", Tag.TAG_COMPOUND);
@@ -226,8 +303,8 @@ public final class MultiblockPatterns {
                 continue;
             }
             final char letter;
-            if (id.equals(controllerBlock)) {
-                letter = MultiblockPattern.CONTROLLER_CHAR;
+            if (id.equals(terminalBlock)) {
+                letter = MultiblockPattern.TERMINAL_CHAR;
             } else {
                 Character known = letters.get(id);
                 if (known == null) {
@@ -239,7 +316,7 @@ public final class MultiblockPatterns {
             }
             grid[pos.getInt(1)][pos.getInt(2)][pos.getInt(0)] = letter;
         }
-        final MultiblockPattern.Builder builder = MultiblockPattern.builder(name);
+        final MultiblockPattern.Builder builder = MultiblockPattern.builder(name).terminal(terminalBlock);
         for (final char[][] layer : grid) {
             final String[] rows = new String[sz];
             for (int z = 0; z < sz; z++) {
@@ -268,43 +345,28 @@ public final class MultiblockPatterns {
      * @throws IOException when the file is missing or unreadable
      */
     public static MultiblockPattern loadStructure(final ResourceManager resources, final ResourceLocation id,
-                                                  final String controllerBlock,
+                                                  final String terminalBlock,
                                                   final Map<String, PortKind> portBlocks) throws IOException {
         final ResourceLocation file = id.withPath(path -> "structure/" + path + ".nbt");
         final Resource resource = resources.getResource(file)
                 .orElseThrow(() -> new IOException("no structure file " + file));
         try (InputStream in = resource.open()) {
             final CompoundTag tag = NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap());
-            return fromStructure(id.toString(), tag, controllerBlock, portBlocks);
+            return fromStructure(id.toString(), tag, terminalBlock, portBlocks);
         } catch (final IllegalArgumentException unreadable) {
             throw new IOException(unreadable.getMessage(), unreadable);
         }
     }
 
-    /* The first block or tag id of the match that cannot be read as an id, or null when all of them can. */
-    @Nullable
-    private static String unreadableId(final BlockMatch match) {
-        for (final String id : match.blocks()) {
-            if (ResourceLocation.tryParse(id) == null) {
-                return id;
-            }
-        }
-        for (final String id : match.tags()) {
-            if (ResourceLocation.tryParse(id) == null) {
-                return id;
-            }
-        }
-        return null;
-    }
-
     private static Block blockIn(final BlockGetter level, final long encodedPos) {
-        return level.getBlockState(decode(encodedPos)).getBlock();
+        final BlockPos at = decode(encodedPos);
+        return FormedPartBlock.originalAt(level, at, level.getBlockState(at)).getBlock();
     }
 
     /* The next letter a structure's block can take, past the two the pattern keeps for itself. */
     private static char nextLetter(final char from) {
         char letter = from;
-        while (letter == MultiblockPattern.CONTROLLER_CHAR || letter == MultiblockPattern.IGNORE_CHAR) {
+        while (letter == MultiblockPattern.TERMINAL_CHAR || letter == MultiblockPattern.IGNORE_CHAR) {
             letter++;
         }
         return letter;
@@ -318,6 +380,19 @@ public final class MultiblockPatterns {
             }
             raw.key().forEach(builder::where);
             raw.ports().forEach(builder::port);
+            raw.limits().forEach((count, limit) -> builder.limit(count, limit.least(), limit.most()));
+            raw.together().forEach(pair -> builder.together(pair.first(), pair.second()));
+            if (raw.mirrors()) {
+                builder.mirrors();
+            }
+            if (raw.liesDown()) {
+                builder.liesDown();
+            }
+            builder.ground(raw.ground());
+            builder.terminalFaces(raw.terminalFaces());
+            raw.repeat().ifPresent(builder::repeat);
+            raw.inside().ifPresent(inside -> builder.inside(inside.letter(), inside.rule()));
+            raw.terminal().ifPresent(builder::terminal);
             return DataResult.success(builder.build());
         } catch (final IllegalArgumentException | IllegalStateException wrong) {
             return DataResult.error(wrong::getMessage);
@@ -325,25 +400,25 @@ public final class MultiblockPatterns {
     }
 
     private static DataResult<RawPattern> raw(final MultiblockPattern pattern) {
-        final Map<Character, BlockMatch> key = new LinkedHashMap<>();
         for (final Map.Entry<Character, IBlockMatcher> slot : pattern.mapping().entrySet()) {
-            if (!(slot.getValue() instanceof BlockMatch match)) {
+            if (!(slot.getValue() instanceof BlockMatch)) {
                 return DataResult.error(() -> "the pattern " + pattern.name() + " fits '" + slot.getKey()
                         + "' with code, which no file can hold; declare it with BlockMatch");
             }
-            key.put(slot.getKey(), match);
         }
         final List<List<String>> layers = new ArrayList<>();
         for (int y = 0; y < pattern.sizeY(); y++) {
             layers.add(List.of(pattern.rows(y)));
         }
-        return DataResult.success(new RawPattern(pattern.name(), layers, key, pattern.ports()));
+        return DataResult.success(new RawPattern(pattern.name(), layers, pattern.places(), pattern.ports(),
+                pattern.limits(), pattern.together(), pattern.mirrors(), pattern.liesDown(), pattern.ground(),
+                pattern.terminalFaces(), pattern.repeat(), pattern.inside(), pattern.terminalBlock()));
     }
 
-    private record RawMatch(List<String> blocks, List<String> tags) {
-    }
-
-    private record RawPattern(String name, List<List<String>> layers, Map<Character, BlockMatch> key,
-                              Map<Character, PortKind> ports) {
+    private record RawPattern(String name, List<List<String>> layers, Map<Character, Place> key,
+                              Map<Character, PortKind> ports, Map<String, Limit> limits,
+                              List<MultiblockPattern.Together> together, boolean mirrors, boolean liesDown, int ground,
+                              Orientation terminalFaces, Optional<MultiblockPattern.Repeat> repeat,
+                              Optional<MultiblockPattern.Inside> inside, Optional<String> terminal) {
     }
 }

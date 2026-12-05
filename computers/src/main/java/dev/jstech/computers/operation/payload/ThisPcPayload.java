@@ -7,8 +7,11 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.storage.DiskHealth;
 import dev.jstech.core.text.Text;
+import dev.jstech.core.text.TextBounds;
 import dev.jstech.core.text.TextCodecs;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -44,6 +47,9 @@ public record ThisPcPayload(BlockPos host, WireMachine machine, List<WireDisk> d
     public static final TextKey CLUSTER_MANAGEMENT_COMPUTER =
             TextKey.of("jsc.this_pc.cluster_management_computer", "Cluster Management Computer");
     public static final TextKey SERVER = TextKey.of("jsc.this_pc.server", "Server");
+    public static final TextKey WAN_GATEWAY_COMPUTER =
+            TextKey.of("jsc.this_pc.wan_gateway_computer", "WAN Gateway Computer");
+    public static final TextKey MINING_COMPUTER = TextKey.of("jsc.this_pc.mining_computer", "Mining Computer");
     public static final TextKey PERSONAL_COMPUTER = TextKey.of("jsc.this_pc.personal_computer", "Personal Computer");
 
     // What is linked to it.
@@ -115,7 +121,8 @@ public record ThisPcPayload(BlockPos host, WireMachine machine, List<WireDisk> d
         // Written by hand: composite() tops out at six pairs, and the card carries seventeen fields.
         public static final StreamCodec<RegistryFriendlyByteBuf, WireMachine> STREAM_CODEC =
                 StreamCodec.of((buf, m) -> {
-                    buf.writeUtf(m.name(), 96);
+                    // A name a world kept from before names were clipped still goes, cut to what the wire carries.
+                    buf.writeUtf(TextBounds.clip(m.name(), 96), 96);
                     TextCodecs.STREAM_CODEC.encode(buf, m.kind());
                     TextCodecs.STREAM_CODEC.encode(buf, m.era());
                     buf.writeUtf(m.osLabel(), 64);
@@ -162,11 +169,24 @@ public record ThisPcPayload(BlockPos host, WireMachine machine, List<WireDisk> d
      *                        guessed from the words {@code architecture} happens to contain
      */
     public record AboutFacts(Text operatingSystem, Text architecture, Text kernel, Text desktop, Text hostName,
-                             Text processor, long ramMb, long diskMb, long diskUsedMb, boolean freeBsd,
+                             Text processor, long ramMb, long diskMb, long diskUsedMb, Platform platform,
                              boolean bits64) {
 
+        /* The longest name a platform goes by on the wire. */
+        private static final int MAX_PLATFORM = 32;
+
         public static final AboutFacts EMPTY = new AboutFacts(Text.EMPTY, Text.EMPTY, Text.EMPTY, Text.EMPTY,
-                Text.EMPTY, Text.EMPTY, 0L, 0L, 0L, false, false);
+                Text.EMPTY, Text.EMPTY, 0L, 0L, 0L, Platform.LINUX, false);
+
+        /** Whether the system is FreeBSD, whose page carries its orb and names its release its own way. */
+        public boolean freeBsd() {
+            return this.platform == Platform.FREEBSD;
+        }
+
+        /** Whether the system is one of the BSDs, whose page carries its mark and names its kernel plainly. */
+        public boolean bsd() {
+            return this.platform.bsd();
+        }
 
         // Written by hand for the same reason as WireMachine's: eleven fields, past composite()'s six pairs.
         public static final StreamCodec<RegistryFriendlyByteBuf, AboutFacts> STREAM_CODEC =
@@ -180,13 +200,18 @@ public record ThisPcPayload(BlockPos host, WireMachine machine, List<WireDisk> d
                     buf.writeVarLong(a.ramMb());
                     buf.writeVarLong(a.diskMb());
                     buf.writeVarLong(a.diskUsedMb());
-                    buf.writeBoolean(a.freeBsd());
+                    buf.writeUtf(a.platform().serializedName(), MAX_PLATFORM);
                     buf.writeBoolean(a.bits64());
                 }, buf -> new AboutFacts(TextCodecs.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf),
                         TextCodecs.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf),
                         TextCodecs.STREAM_CODEC.decode(buf), TextCodecs.STREAM_CODEC.decode(buf),
-                        buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readBoolean(),
-                        buf.readBoolean()));
+                        buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
+                        platformNamed(buf.readUtf(MAX_PLATFORM)), buf.readBoolean()));
+
+        private static Platform platformNamed(final String name) {
+            final Platform found = Platform.byName(name);
+            return found == null ? Platform.LINUX : found;
+        }
     }
 
     /**
@@ -201,11 +226,12 @@ public record ThisPcPayload(BlockPos host, WireMachine machine, List<WireDisk> d
      * @param osItems    the share the installed system occupies
      * @param storeItems the share stored items occupy
      * @param fileItems  the share files and installed programs occupy
+     * @param health     what corruption did to it: corrupted, bad sectors, dead
      */
     public record WireDisk(int slot, Text label, long capItems, long usedItems, boolean system,
-                           String osPath, long osItems, long storeItems, long fileItems) {
+                           String osPath, long osItems, long storeItems, long fileItems, DiskHealth health) {
 
-        // Written by hand: composite() tops out at six pairs, and a disk now carries nine fields.
+        // Written by hand: composite() tops out at six pairs, and a disk now carries ten fields.
         public static final StreamCodec<RegistryFriendlyByteBuf, WireDisk> STREAM_CODEC =
                 StreamCodec.of((buf, d) -> {
                     buf.writeVarInt(d.slot());
@@ -217,9 +243,10 @@ public record ThisPcPayload(BlockPos host, WireMachine machine, List<WireDisk> d
                     buf.writeVarLong(d.osItems());
                     buf.writeVarLong(d.storeItems());
                     buf.writeVarLong(d.fileItems());
+                    DiskHealth.STREAM_CODEC.encode(buf, d.health());
                 }, buf -> new WireDisk(buf.readVarInt(), TextCodecs.STREAM_CODEC.decode(buf), buf.readVarLong(),
                         buf.readVarLong(), buf.readBoolean(), buf.readUtf(64),
-                        buf.readVarLong(), buf.readVarLong(), buf.readVarLong()));
+                        buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), DiskHealth.STREAM_CODEC.decode(buf)));
 
         /** Free space in item-equivalents. */
         public long freeItems() {

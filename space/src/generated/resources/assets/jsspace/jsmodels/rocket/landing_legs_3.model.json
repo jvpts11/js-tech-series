@@ -1,0 +1,7 @@
+{
+  "model": "jsspace:jsmodels/rocket/landing_legs_3.gltf",
+  "textures": [
+    "jsspace:textures/models/rocket/landing_legs_3.png"
+  ],
+  "triangles": 28000
+}

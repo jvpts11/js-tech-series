@@ -3,8 +3,24 @@
 Where the minerals lie, how veins are shaped, the reservoirs of oil, gas and brine, and the rubber trees. The minerals
 themselves are in [Minerals](minerals.md); what a mineral and an ore are is in [Materials](materials.md).
 
-Nothing on this page exists yet. Today the world has vanilla's ores only; J's Core can already declare an ore that
-generates in vanilla's way (a vein size, veins per chunk, a height range, biomes), which the vein system below replaces.
+## What exists today
+
+- J's Core's vein kit, whose veins may be zoned: a mineral only in a vein's upper or lower half, or only in some
+  biomes.
+- The ores of the first minerals ([Minerals](minerals.md)), named by J's Core's rule: the rock, then the mineral,
+  "Deepslate Chalcopyrite Ore", `jscore:deepslate_chalcopyrite_ore`, filed under `c:ores/chalcopyrite`, each dropping
+  its raw mineral, "Raw Chalcopyrite", under `c:raw_materials/chalcopyrite`. A vein of the game's stone is named for
+  the mineral alone, "Chalcopyrite Ore".
+- The deposit types that hold those minerals: porphyry copper, banded iron, sedimentary iron, the oxidised zone,
+  low-sulfidation epithermal gold, tin greisen, volcanogenic massive sulfide and skarn, each with the minerals of the
+  table below that exist so far, and the "X ore" of their elements at a quarter of their weight. They stand in for J's
+  Core's plain veins of iron, copper, gold and tin; the Nether's gold stays the Core's. Each crosses its setting's
+  rocks and stone and deepslate, where the game's own ores lie.
+- Prospecting, in words: the direction and strength of each vein within 48 blocks (traces, a vein, a rich vein), and
+  the reservoirs within 128 with about how deep each lies, in tens of blocks; the scanner's composition, ore held and
+  reservoir left. The tools themselves are still to be built.
+- The well pump's rule: it drains the reservoir straight below it, block by block. Oil, gas and brine and their pumps
+  are still to be built.
 
 ## To build
 

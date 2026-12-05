@@ -8,11 +8,16 @@
 package dev.jstech.computers.gui.layout;
 
 import dev.jstech.computers.hardware.CaseBays;
+import dev.jstech.computers.hardware.CaseCooling;
+import dev.jstech.computers.hardware.FormFactor;
+import dev.jstech.computers.hardware.TowerBoards;
 import dev.jstech.core.gui.layout.GuiLayout;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Where everything stands on an assembly screen, which is drawn as the machine: on the left the case seen from its open
@@ -22,9 +27,13 @@ import java.util.List;
  * the inventory, beside it the service switches and the lamps.
  *
  * <p>The three towers (Personal, Crafting and Cluster Management Computers) share one case, whose bays and supply stand
- * where their era's case has them. The Mainframe and the rack server carry four sockets, eight banks and six cards, which
+ * where their era's case has them. A tower that takes a workstation's two-socket board has a second row under the
+ * first, for its second processor and four more modules, and its cards and a supply at the foot stand a row lower;
+ * the row's seats show only while a two-socket board is in. The Mainframe and the rack server carry four sockets, eight
+ * banks and six cards, which
  * no tower board does: their cards stand in two I/O cages of three risers. The server has no front, its drives being the
- * rack's, but a wall of fans.
+ * rack's, but a wall of fans. The Mining Computer has no case at all: its risers lie along the rail of its open frame,
+ * and its cards are seated on them in the world, never here.
  *
  * <p>Pure: the screens draw from it and the menus seat their slots from it, so the two cannot disagree, and the tests
  * check it without the game.
@@ -41,23 +50,43 @@ public final class AssemblyGeometry {
         MAINFRAME,
 
         /** A rack server's chassis. */
-        SERVER
+        SERVER,
+
+        /**
+         * The Mining Computer's open frame (computers/docs/design/teracoin.md): its risers on the rail, the cards
+         * standing on those the player seated in the world, and under them the mining board with the supply and the
+         * disk at its ends.
+         */
+        RIG
     }
 
     /** What a seat takes. */
     public enum SeatKind {
-        BOARD, CPU, RAM, CARD, PSU, BAY, DISK
+        BOARD, CPU, RAM, CARD, PSU, BAY, DISK, COOLER, FAN, RISER
+    }
+
+    /**
+     * The two faces of a case that cools its machine (computers/docs/design/temperature.md): the board with its parts,
+     * and the cooling, a cooler seat over every processor and the case's fan seats where its fans go.
+     */
+    public enum Face {
+        BOARD, COOLING
     }
 
     /**
      * One seat: a part's slot where the part sits.
      *
      * @param kind  what it takes
-     * @param index which of its kind it is, from 0
+     * @param index which of its kind it is, from 0: a fan seat's number as its case numbers them, rear, top, front
      * @param x     its left, window-relative
      * @param y     its top, window-relative
      */
     public record Seat(SeatKind kind, int index, int x, int y) {
+
+        /** The face it is on: a cooler's or a fan's seat on the cooling face, every other on the board's. */
+        public Face face() {
+            return kind == SeatKind.COOLER || kind == SeatKind.FAN ? Face.COOLING : Face.BOARD;
+        }
     }
 
     /** A box on the screen, window-relative. */
@@ -67,6 +96,9 @@ public final class AssemblyGeometry {
     private final Kind kind;
     private final int bays;
     private final boolean supplyAtTop;
+    private final boolean secondRow;
+    /** How the case cools: its fan seats, and whether it has a cooling face at all. */
+    private final CaseCooling cooling;
     private final int readouts;
     private final boolean operations;
     private final int switches;
@@ -79,6 +111,8 @@ public final class AssemblyGeometry {
     private final int caseRight;
     private final int caseBottom;
     private final int inventoryY;
+    /* The rig's risers, none on any other case. */
+    private final int risers;
     private final List<Seat> seats;
 
     /** Between two seats, a slot and the gap after it. */
@@ -152,58 +186,156 @@ public final class AssemblyGeometry {
     private static final int MAINFRAME_DISKS = 4;
     /** The rack server's wall of fans, five high. */
     private static final int SERVER_FANS = 5;
+    /** The tabs of the case's two faces under the lamps: their height and the gap between them. */
+    private static final int TAB_H = 13;
+    private static final int TAB_GAP = 2;
+    /*
+     * The rig's open frame: where its case ends (the frame's right and bottom), the rail the risers sit on, the row of
+     * the board's seats with the supply and the disk at its ends, and the gap down to the inventory.
+     */
+    private static final int RIG_TRAY_RIGHT = 157;
+    private static final int RIG_CASE_BOTTOM = 156;
+    private static final int RIG_RAIL = 72;
+    private static final int RIG_ROW = 116;
+    private static final int RIG_CPU_X = 62;
+    private static final int RIG_DIMM_X = 88;
+    private static final int RIG_DISK_X = 160;
+    private static final int RIG_PSU_X = 12;
+    private static final int RIG_RAM = 2;
+    private static final int RIG_INVENTORY_GAP = 8;
+    /* The hint under the rig's readouts: its top, its lines and their pitch. */
+    private static final int RIG_HINT_TOP = 112;
+    private static final int RIG_HINT_LINES = 4;
+    private static final int RIG_HINT_PITCH = 8;
+    private static final int RIG_HINT_CHARS = 16;
 
     /**
      * @param kind        which case
      * @param bays        its 5.25-inch bays (the towers only)
      * @param supplyAtTop whether its supply sits at the top of the back panel, as in the old towers
-     * @param readouts    how many readouts its front panel shows
+     * @param secondRow   whether a tower seats a second processor and four more modules under the first row
+     * @param cooling     how its case cools: a cooling face, with a cooler over every processor and its fan seats, for
+     *                    any but {@link CaseCooling#NONE}
+     * @param readouts    how many readouts its front panel shows, on the face that shows the most
      */
-    public AssemblyGeometry(final Kind kind, final int bays, final boolean supplyAtTop, final int readouts) {
+    public AssemblyGeometry(final Kind kind, final int bays, final boolean supplyAtTop, final boolean secondRow,
+                            final CaseCooling cooling, final int readouts) {
+        this(kind, bays, supplyAtTop, secondRow, cooling, readouts, kind == Kind.MAINFRAME, 0);
+    }
+
+    /*
+     * As the public one, with or without the operations strip under the case, which only a Mainframe's cabinet has, and
+     * with the risers of a rig.
+     */
+    private AssemblyGeometry(final Kind kind, final int bays, final boolean supplyAtTop, final boolean secondRow,
+                             final CaseCooling cooling, final int readouts, final boolean operations,
+                             final int risers) {
         this.kind = kind;
         this.bays = kind == Kind.TOWER ? bays : 0;
         this.supplyAtTop = kind == Kind.TOWER && supplyAtTop;
+        this.secondRow = kind == Kind.TOWER && secondRow;
+        // A server is cooled by its rack and a rig stands open in the air: neither has a cooling face.
+        this.cooling = kind == Kind.SERVER || kind == Kind.RIG ? CaseCooling.NONE : cooling;
         this.readouts = readouts;
-        this.operations = kind == Kind.MAINFRAME;
+        this.operations = kind == Kind.MAINFRAME && operations;
+        this.risers = kind == Kind.RIG ? risers : 0;
         // A server has no switches of its own: it is switched on and off in its rack.
         this.switches = kind == Kind.SERVER ? 0 : 2;
         final boolean tower = kind == Kind.TOWER;
-        this.width = tower ? TOWER_W : BIG_W;
-        this.trayRight = tower ? TOWER_TRAY_RIGHT : BIG_TRAY_RIGHT;
-        this.dimmX = tower ? TOWER_DIMM_X : BIG_DIMM_X;
-        this.rightX = tower ? TOWER_RIGHT_X : BIG_RIGHT_X;
+        final boolean narrow = tower || kind == Kind.RIG;
+        this.width = narrow ? TOWER_W : BIG_W;
+        this.trayRight = kind == Kind.RIG ? RIG_TRAY_RIGHT : tower ? TOWER_TRAY_RIGHT : BIG_TRAY_RIGHT;
+        this.dimmX = kind == Kind.RIG ? RIG_DIMM_X : tower ? TOWER_DIMM_X : BIG_DIMM_X;
+        this.rightX = narrow ? TOWER_RIGHT_X : BIG_RIGHT_X;
         this.frontX = trayRight + 2;
         this.caseRight = frontX + 21;
-        this.seats = Collections.unmodifiableList(seatMap());
+        final List<Seat> board = seatMap();
         int bottom = 0;
-        for (final Seat seat : seats) {
+        for (final Seat seat : board) {
             bottom = Math.max(bottom, seat.y() + (seat.kind() == SeatKind.CARD && !tower ? 22 : 18));
         }
         if (kind == Kind.SERVER) {
             bottom = Math.max(bottom, TOP + (SERVER_FANS - 1) * PITCH + 18);
         }
-        this.caseBottom = bottom + 8;
+        this.caseBottom = kind == Kind.RIG ? RIG_CASE_BOTTOM : bottom + 8;
+        board.addAll(coolingSeats(board));
+        this.seats = Collections.unmodifiableList(board);
         final int rightBottom = POWER_Y + POWER_H + 4 + readouts * READOUT_PITCH;
-        this.inventoryY = Math.max(caseBottom + (operations ? OPERATIONS_H + 2 : 0) + 6, rightBottom + 6);
+        this.inventoryY = kind == Kind.RIG ? caseBottom + RIG_INVENTORY_GAP
+                : Math.max(caseBottom + (operations ? OPERATIONS_H + 2 : 0) + 6, rightBottom + 6);
         this.height = inventoryY + 84;
     }
 
     /**
-     * A tower's geometry for its era's case: its bays, and its supply at the top of the back panel in the towers up to
-     * the Transition's, at the foot in the newer ones.
+     * A tower's geometry for its era's case, cooling as {@code cooling} says: its bays, its supply at the top of the
+     * back panel in the towers up to the Transition's, at the foot in the newer ones, and the second row of a tower
+     * that takes {@code boards} when one of them is a workstation's ({@link TowerBoards#secondRow}).
      */
-    public static AssemblyGeometry tower(final HardwareEra era, final int readouts) {
-        return new AssemblyGeometry(Kind.TOWER, CaseBays.of(era), era.isAtMost(HardwareEra.TRANSITION), readouts);
+    public static AssemblyGeometry tower(final Era era, final Set<FormFactor> boards, final CaseCooling cooling,
+                                         final int readouts) {
+        return new AssemblyGeometry(Kind.TOWER, CaseBays.of(era), era.isAtMost(HardwareEra.TRANSITION),
+                TowerBoards.secondRow(boards), cooling, readouts);
     }
 
-    /** The Mainframe's geometry. */
+    /** The Mainframe's geometry: its cabinet cools as {@link CaseCooling#MAINFRAME}, a cooler over each socket. */
     public static AssemblyGeometry mainframe(final int readouts) {
-        return new AssemblyGeometry(Kind.MAINFRAME, 0, false, readouts);
+        return new AssemblyGeometry(Kind.MAINFRAME, 0, false, false, CaseCooling.MAINFRAME, readouts);
     }
 
-    /** A rack server's geometry. */
+    /**
+     * The WAN Gateway Computer's geometry: the Mainframe's cabinet, the same board in it and the same cooling, with no
+     * operations strip, since a gateway runs no Operations of its own.
+     */
+    public static AssemblyGeometry wanGateway(final int readouts) {
+        return new AssemblyGeometry(Kind.MAINFRAME, 0, false, false, CaseCooling.MAINFRAME, readouts, false, 0);
+    }
+
+    /** A rack server's geometry: its rack cools it, so it has no cooling face. */
     public static AssemblyGeometry server(final int readouts) {
-        return new AssemblyGeometry(Kind.SERVER, 0, false, readouts);
+        return new AssemblyGeometry(Kind.SERVER, 0, false, false, CaseCooling.NONE, readouts);
+    }
+
+    /**
+     * A Mining Computer's geometry: its open frame with {@code risers} risers on the rail (four, six or eight, as its
+     * era's), no cooling face, since it stands open in the air, and two switches, auto start and mine at start.
+     */
+    public static AssemblyGeometry rig(final int risers, final int readouts) {
+        return new AssemblyGeometry(Kind.RIG, 0, false, false, CaseCooling.NONE, readouts, false, risers);
+    }
+
+    /** The rig's risers: none on any other case. */
+    public int risers() {
+        return risers;
+    }
+
+    /** The top of the rig's rail, the risers' seats just under it and the cards standing on it. */
+    public int rail() {
+        return RIG_RAIL;
+    }
+
+    /** The top of the row of the rig's board, the supply and the disk; their captions stand over it. */
+    public int rigRow() {
+        return RIG_ROW;
+    }
+
+    /** Where line {@code line} of the hint under the rig's readouts goes, from 0: its left is the readouts'. */
+    public int hintY(final int line) {
+        return RIG_HINT_TOP + line * RIG_HINT_PITCH;
+    }
+
+    /** How many lines the hint under the rig's readouts has room for. */
+    public int hintLines() {
+        return RIG_HINT_LINES;
+    }
+
+    /** Whether the case has a cooling face, and the tabs to turn to it. */
+    public boolean cooled() {
+        return !cooling.equals(CaseCooling.NONE);
+    }
+
+    /** How the case cools. */
+    public CaseCooling cooling() {
+        return cooling;
     }
 
     public Kind kind() {
@@ -224,9 +356,56 @@ public final class AssemblyGeometry {
         return bays;
     }
 
-    /** Every seat, in the order the machine's slots run. */
+    /** Whether the case seats a second row, for a two-socket workstation board. */
+    public boolean secondRow() {
+        return secondRow;
+    }
+
+    /**
+     * Whether {@code seat} is one of the second row's, which shows only while a two-socket board is in: the second
+     * processor, its modules, and the cooler over it.
+     */
+    public boolean inSecondRow(final Seat seat) {
+        return secondRow && ((seat.kind() == SeatKind.CPU || seat.kind() == SeatKind.COOLER) && seat.index() > 0
+                || seat.kind() == SeatKind.RAM && seat.index() >= TOWER_RAM);
+    }
+
+    /** Every seat, in the order the machine's slots run: the board's face's first, then the cooling face's. */
     public List<Seat> seats() {
         return seats;
+    }
+
+    /** The seats of one face, in order. */
+    public List<Seat> seats(final Face face) {
+        final List<Seat> out = new ArrayList<>();
+        for (final Seat seat : seats) {
+            if (seat.face() == face) {
+                out.add(seat);
+            }
+        }
+        return out;
+    }
+
+    /** Where the case's fan seat {@code seat} stands: at the rear, on the top or at the front. */
+    public CaseCooling.Side fanSide(final int seat) {
+        return cooling.side(seat);
+    }
+
+    /** The tab that turns the screen to {@code face}, under the lamps; only a case that cools has them. */
+    public Box tab(final Face face) {
+        final Box lamps = lamps();
+        final int half = (lamps.w() - TAB_GAP) / 2;
+        return new Box(lamps.x() + (face == Face.BOARD ? 0 : half + TAB_GAP), lamps.y() + LAMPS_H + 5, half, TAB_H);
+    }
+
+    /** Where the cooling face's caption of its top fan seats goes: over the first of them; none for a case without. */
+    public int topCaptionX() {
+        for (final Seat seat : seats(SeatKind.FAN)) {
+            if (cooling.side(seat.index()) == CaseCooling.Side.TOP) {
+                return seat.x();
+            }
+        }
+        return -1;
     }
 
     /** The seats of one kind, in order. */
@@ -265,9 +444,9 @@ public final class AssemblyGeometry {
         return dimmX;
     }
 
-    /** Whether the case has a front with drives: every machine but the rack server. */
+    /** Whether the case has a front with drives: every machine but the rack server and the open rig. */
     public boolean hasFront() {
-        return kind != Kind.SERVER;
+        return kind != Kind.SERVER && kind != Kind.RIG;
     }
 
     /** Where the board's bus is printed: between the first two slots of a tower, over the cages otherwise. */
@@ -355,7 +534,7 @@ public final class AssemblyGeometry {
     public GuiLayout layout(final String cardKey) {
         final GuiLayout l = new GuiLayout(width, height);
         final int cpus = seats(SeatKind.CPU).size();
-        for (final Seat seat : seats) {
+        for (final Seat seat : seats(Face.BOARD)) {
             final String key = switch (seat.kind()) {
                 case BOARD -> "mobo";
                 case PSU -> "psu";
@@ -364,9 +543,77 @@ public final class AssemblyGeometry {
                 case CARD -> cardKey + "_" + seat.index();
                 case BAY -> "bay_" + seat.index();
                 case DISK -> "disk_" + seat.index();
+                case RISER -> "riser_" + seat.index();
+                case COOLER, FAN -> throw new IllegalStateException("a cooling seat on the board's face");
             };
             l.slot(key, seat.x(), seat.y());
         }
+        panels(l);
+        if (kind == Kind.RIG) {
+            rigCaptions(l);
+            return l;
+        }
+        l.text("rearCaption", REAR_X, RAIL_Y, 4, 0.75f);
+        l.text("cpuCaption", CPU_X, RAIL_Y, 3, 0.75f);
+        l.text("dimmCaption", dimmX, RAIL_Y, 4, 0.75f);
+        if (hasFront()) {
+            l.text("frontCaption", frontX - 2, RAIL_Y, 5, 0.75f);
+        }
+        return l;
+    }
+
+    /** Where the rig's captions go: the risers' over the frame, and each part's over its seat in the board's row. */
+    public int[] rigCaption(final SeatKind of) {
+        return switch (of) {
+            case RISER -> new int[] {CASE_LEFT + 6, RAIL_Y};
+            case PSU -> new int[] {RIG_PSU_X, RIG_ROW - 8};
+            case CPU -> new int[] {RIG_CPU_X, RIG_ROW - 8};
+            case RAM -> new int[] {RIG_DIMM_X, RIG_ROW - 8};
+            case DISK -> new int[] {RIG_DISK_X, RIG_ROW - 8};
+            default -> throw new IllegalArgumentException("the rig has no caption for " + of);
+        };
+    }
+
+    /* The rig's captions and the lines of its hint, as text the tests check stays inside the screen. */
+    private void rigCaptions(final GuiLayout l) {
+        final SeatKind[] captioned = {SeatKind.RISER, SeatKind.PSU, SeatKind.CPU, SeatKind.RAM, SeatKind.DISK};
+        final String[] names = {"risersCaption", "psuCaption", "cpuCaption", "dimmCaption", "diskCaption"};
+        final int[] chars = {6, 3, 3, 4, 4};
+        for (int i = 0; i < captioned.length; i++) {
+            final int[] at = rigCaption(captioned[i]);
+            l.text(names[i], at[0], at[1], chars[i], 0.75f);
+        }
+        for (int line = 0; line < RIG_HINT_LINES; line++) {
+            l.text("hint_" + line, rightX, hintY(line), RIG_HINT_CHARS, 0.75f);
+        }
+    }
+
+    /**
+     * The cooling face's layout, which the menu seats the cooling slots from and the tests check: a cooler seat over
+     * every processor ({@code cooler_<i>}), the case's fan seats ({@code fan_<i>}, rear, top, front), the panels, the
+     * inventory and the captions. A case that does not cool has none of it.
+     */
+    public GuiLayout coolingLayout() {
+        final GuiLayout l = new GuiLayout(width, height);
+        for (final Seat seat : seats(Face.COOLING)) {
+            l.slot((seat.kind() == SeatKind.COOLER ? "cooler_" : "fan_") + seat.index(), seat.x(), seat.y());
+        }
+        panels(l);
+        if (cooling.rearFans() > 0) {
+            l.text("rearCaption", REAR_X, RAIL_Y, 4, 0.75f);
+        }
+        l.text("coolerCaption", CPU_X, RAIL_Y, 7, 0.75f);
+        if (topCaptionX() >= 0) {
+            l.text("topCaption", topCaptionX(), RAIL_Y, 3, 0.75f);
+        }
+        if (cooling.frontFans() > 0) {
+            l.text("frontCaption", frontX - 2, RAIL_Y, 5, 0.75f);
+        }
+        return l;
+    }
+
+    /* The front panel, the operations strip, the service panel, the tabs and the inventory, on either face. */
+    private void panels(final GuiLayout l) {
         final Box power = power();
         l.box("power", power.x(), power.y(), power.w(), power.h());
         for (int i = 0; i < readouts; i++) {
@@ -383,28 +630,86 @@ public final class AssemblyGeometry {
         }
         final Box lamps = lamps();
         l.box("lamps", lamps.x(), lamps.y(), lamps.w(), lamps.h());
-        l.playerInventory(INVENTORY_X, inventoryY);
-        l.text("rearCaption", REAR_X, RAIL_Y, 4, 0.75f);
-        l.text("cpuCaption", CPU_X, RAIL_Y, 3, 0.75f);
-        l.text("dimmCaption", dimmX, RAIL_Y, 4, 0.75f);
-        if (hasFront()) {
-            l.text("frontCaption", frontX - 2, RAIL_Y, 5, 0.75f);
+        if (cooled()) {
+            for (final Face face : Face.values()) {
+                final Box tab = tab(face);
+                l.box("tab_" + face.name(), tab.x(), tab.y(), tab.w(), tab.h());
+            }
         }
-        return l;
+        l.playerInventory(INVENTORY_X, inventoryY);
+    }
+
+    /*
+     * The cooling face's seats (computers/docs/design/temperature.md): a cooler over every processor, where the
+     * processor sits, and the case's fan seats where its fans go: the rear's at the top of the back panel, under the
+     * supply in the old towers; the top's over the memory; the front's down the front,
+     * the last level with the lowest seat of the board's face.
+     */
+    private List<Seat> coolingSeats(final List<Seat> board) {
+        final List<Seat> out = new ArrayList<>();
+        if (!cooled()) {
+            return out;
+        }
+        for (final Seat cpu : board) {
+            if (cpu.kind() == SeatKind.CPU) {
+                out.add(new Seat(SeatKind.COOLER, cpu.index(), cpu.x(), cpu.y()));
+            }
+        }
+        int seat = 0;
+        for (int i = 0; i < cooling.rearFans(); i++) {
+            out.add(new Seat(SeatKind.FAN, seat++, REAR_X, TOP + (supplyAtTop ? PITCH : 0) + i * PITCH));
+        }
+        for (int i = 0; i < cooling.topFans(); i++) {
+            final int x = cooling.topFans() == 1 ? dimmX + PITCH + PITCH / 2 : dimmX + (i + 1) * PITCH;
+            out.add(new Seat(SeatKind.FAN, seat++, x, TOP));
+        }
+        final int lowest = caseBottom - 8 - 18;
+        for (int i = 0; i < cooling.frontFans(); i++) {
+            out.add(new Seat(SeatKind.FAN, seat++, frontX, lowest - (cooling.frontFans() - 1 - i) * PITCH));
+        }
+        return out;
+    }
+
+    /*
+     * The rig's seats: the risers along the rail, centred in the frame, then the mining board's row under them, the
+     * supply at its left end and the disk at its right, the board, the processor and the two memory slots between.
+     */
+    private List<Seat> rigSeats() {
+        final List<Seat> out = new ArrayList<>();
+        out.add(new Seat(SeatKind.BOARD, 0, BOARD_X + 4, RIG_ROW));
+        out.add(new Seat(SeatKind.CPU, 0, RIG_CPU_X, RIG_ROW));
+        for (int i = 0; i < RIG_RAM; i++) {
+            out.add(new Seat(SeatKind.RAM, i, RIG_DIMM_X + i * PITCH, RIG_ROW));
+        }
+        out.add(new Seat(SeatKind.PSU, 0, RIG_PSU_X, RIG_ROW));
+        out.add(new Seat(SeatKind.DISK, 0, RIG_DISK_X, RIG_ROW));
+        final int first = CASE_LEFT + 6 + (caseRight - CASE_LEFT - 8 - risers * PITCH) / 2;
+        for (int i = 0; i < risers; i++) {
+            out.add(new Seat(SeatKind.RISER, i, first + i * PITCH, RIG_RAIL + 3));
+        }
+        return out;
     }
 
     private List<Seat> seatMap() {
+        if (kind == Kind.RIG) {
+            return rigSeats();
+        }
         final List<Seat> out = new ArrayList<>();
         out.add(new Seat(SeatKind.BOARD, 0, BOARD_X, TOP));
         if (kind == Kind.TOWER) {
-            out.add(new Seat(SeatKind.CPU, 0, CPU_X, TOP));
-            for (int i = 0; i < TOWER_RAM; i++) {
-                out.add(new Seat(SeatKind.RAM, i, dimmX + i * PITCH, TOP));
+            // The second row, under the first, moves the cards and a supply at the foot down by one.
+            final int rows = secondRow ? 2 : 1;
+            for (int row = 0; row < rows; row++) {
+                out.add(new Seat(SeatKind.CPU, row, CPU_X, TOP + row * PITCH));
+                for (int i = 0; i < TOWER_RAM; i++) {
+                    out.add(new Seat(SeatKind.RAM, row * TOWER_RAM + i, dimmX + i * PITCH, TOP + row * PITCH));
+                }
             }
+            final int cardsTop = TOP + (rows - 1) * PITCH;
             for (int k = 0; k < TOWER_CARDS; k++) {
-                out.add(new Seat(SeatKind.CARD, k, BOARD_X, TOP + (k + 1) * PITCH + 4));
+                out.add(new Seat(SeatKind.CARD, k, BOARD_X, cardsTop + (k + 1) * PITCH + 4));
             }
-            final int lastCard = TOP + TOWER_CARDS * PITCH + 4;
+            final int lastCard = cardsTop + TOWER_CARDS * PITCH + 4;
             out.add(new Seat(SeatKind.PSU, 0, REAR_X, supplyAtTop ? TOP : lastCard));
             for (int i = 0; i < bays; i++) {
                 out.add(new Seat(SeatKind.BAY, i, frontX, TOP + i * PITCH));

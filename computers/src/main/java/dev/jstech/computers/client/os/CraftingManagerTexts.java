@@ -21,9 +21,13 @@ final class CraftingManagerTexts {
     static final TextKey INTERFACES_TAB = TextKey.of("jsc.crafting_manager.interfaces_tab", "Interfaces");
     static final TextKey CARD_REQUIRED_TO_MANAGE = TextKey.of("jsc.crafting_manager.card_required_to_manage",
             "A Crafting Card is required to manage recipes.");
-    static final TextKey NO_REMOVABLE_MEDIA =
-            TextKey.of("jsc.crafting_manager.no_removable_media", "Removable media: none");
-    static final TextKey MEDIA = TextKey.of("jsc.crafting_manager.media", "Media: %s");
+    /* The disk recipe files are read from: "From", then a button that names it and opens the choice of disks. */
+    static final TextKey FROM = TextKey.of("jsc.crafting_manager.from", "From");
+    static final TextKey SOURCE = TextKey.of("jsc.crafting_manager.source", "%s ▾");
+    static final TextKey NO_DISK = TextKey.of("jsc.crafting_manager.no_disk", "no disc");
+    static final TextKey PICK_SOURCE = TextKey.of("jsc.crafting_manager.pick_source", "Read recipes from");
+    static final TextKey PICKED_NOTE = TextKey.of("jsc.crafting_manager.picked_note",
+            "%s selected: Shift+click takes a run, Ctrl+click adds or drops one, Ctrl+A takes them all.");
     static final TextKey THIS_COMPUTER = TextKey.of("jsc.crafting_manager.this_computer", "This computer");
     static final TextKey INSERT_A_DISC =
             TextKey.of("jsc.crafting_manager.insert_a_disc", "Insert a disc into a linked drive");
@@ -44,6 +48,9 @@ final class CraftingManagerTexts {
     static final TextKey BENCH_RECIPES = TextKey.of("jsc.crafting_manager.bench_recipes", "%s · bench recipes");
     static final TextKey KIND_NOTE = TextKey.of("jsc.crafting_manager.kind_note",
             "Bench recipes go into a card's ROM; machine and pipeline recipes into an interface.");
+    /* The crafting cable runs on past what the computer follows: the machines beyond drop out of reach. */
+    static final TextKey CABLE_CUT = TextKey.of("jsc.crafting_manager.cable_cut",
+            "Cable past %s blocks: machines beyond it are out of reach");
     static final TextKey CARD_REQUIRED =
             TextKey.of("jsc.crafting_manager.card_required", "A Crafting Card is required.");
     static final TextKey NO_INTERFACES = TextKey.of("jsc.crafting_manager.no_interfaces",
@@ -53,7 +60,7 @@ final class CraftingManagerTexts {
     static final TextKey SUMMARY_ONE = TextKey.of("jsc.crafting_manager.summary_one",
             "Interfaces %s of %s · 1 Crafting Card");
     static final TextKey INTERFACE_COLUMN = TextKey.of("jsc.crafting_manager.interface_column", "INTERFACE");
-    static final TextKey MACHINE_COLUMN = TextKey.of("jsc.crafting_manager.machine_column", "MACHINE");
+    static final TextKey SEARCH_RECIPES = TextKey.of("jsc.crafting_manager.search_recipes", "Search recipes");
     static final TextKey PATTERNS_COLUMN = TextKey.of("jsc.crafting_manager.patterns_column", "PATTERNS");
     static final TextKey MODE_COLUMN = TextKey.of("jsc.crafting_manager.mode_column", "MODE");
     static final TextKey STATE_COLUMN = TextKey.of("jsc.crafting_manager.state_column", "STATE");

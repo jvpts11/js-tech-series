@@ -40,6 +40,19 @@ public final class PosixCommands {
         out.addAll(DeviceCommands.posix());
         // This family's own words for giving a name a value and taking it away again.
         out.addAll(VariableCommands.posix());
+        // What repairs a corrupted disk here, the Defrag of these systems.
+        out.add(new FsckCommand());
+        // Each system's own tools for its disks' partitions: fdisk, lsblk, mkfs, gpart and disklabel.
+        out.addAll(DiskToolCommands.posix());
+        // And the snapshots and mirrors of the copy-on-write ones: btrfs on Linux, zfs and zpool on FreeBSD.
+        out.addAll(SnapshotCommands.posix());
+        // OpenBSD's own tools for keeping the machine: its daemons, its patches, its firewall and doas.
+        out.addAll(OpenBsdCommands.all());
+        // And the Linux distributions' systemd, which keeps their services.
+        out.addAll(SystemdCommands.all());
+        // And the Wi-Fi card's: Linux's of each age, FreeBSD's interfaces and its netif service.
+        out.addAll(WifiLinuxCommands.all());
+        out.addAll(WifiBsdCommands.all());
         return List.copyOf(out);
     }
 
@@ -62,7 +75,6 @@ public final class PosixCommands {
                 new PosixSystemCommands.Uname(),
                 new PosixSystemCommands.Hostname(),
                 new PosixFileCommands.Df(),
-                new PosixFileCommands.Mkfs(),
                 new ScreenfetchCommand(),
                 // One package manager per distribution family; each is only available on the OS that ships it.
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.APT),
@@ -70,8 +82,15 @@ public final class PosixCommands {
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.PACMAN),
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.EMERGE),
                 new PackageCommands.PackageManagerCommand(PackageManagerKind.PKG),
-                // FreeBSD's other way of installing: the ports tree and the builds made from it.
+                // OpenBSD's, which is three tools rather than one word with verbs.
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.PKG_ADD),
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.PKG_ADD, "pkg_delete"),
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.PKG_ADD, "pkg_info"),
+                // Quince's keg, from the Standard on, which brews only what the Mirror serves.
+                new PackageCommands.PackageManagerCommand(PackageManagerKind.KEG),
+                // The BSDs' other way of installing: the ports tree and the builds made from it.
                 new PortsCommands.Portsnap(),
+                new PortsCommands.Cvs(),
                 new PortsCommands.Make());
     }
 

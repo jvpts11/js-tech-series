@@ -9,6 +9,10 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.operation.payload.RequestWallpaperImagePayload;
 import dev.jstech.computers.os.fs.PixImage;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -17,18 +21,22 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A picture a player drew, hanging on the desktop of the machine it was drawn on.
  *
- * <p>Held for as long as it stays chosen and asked for once when it changes, because a wallpaper is drawn
- * every frame and reading a file that often would be absurd. A picture that cannot be found leaves the
- * desktop with the plain wallpaper rather than with nothing.
+ * <p>Held for as long as it stays chosen and asked for once, because a wallpaper is drawn every frame and reading a
+ * file that often would be absurd. Each machine's picture is held apart: the desktop a player has open and the
+ * monitors showing other machines in the world draw at once, and with one picture between them they took it from each
+ * other every frame and the wallpaper blinked. A picture that cannot be found leaves the desktop with the plain
+ * wallpaper rather than with nothing.
  */
 public final class PixWallpaper {
 
     /** What a wallpaper choice looks like when it names a picture rather than one of the built-in styles. */
     public static final String PREFIX = "pix:";
-
-    private static String wanted = "";
-    @Nullable
-    private static PixImage picture;
+    /* The most pictures asked for before every one is forgotten and asked for again: a few desktops' worth. */
+    private static final int MOST = 32;
+    private static final String KEY_JOIN = "|";
+    /* Each machine's picture, by machine and path (keyOf); and every one asked for, held or not yet answered. */
+    private static final Map<String, PixImage> PICTURES = new HashMap<>();
+    private static final Set<String> ASKED = new HashSet<>();
 
     private PixWallpaper() {
     }
@@ -49,40 +57,53 @@ public final class PixWallpaper {
      * <p>Called from the draw, so it has to do nothing at all in the ordinary case, which is the same
      * picture as last frame.
      */
-    public static void want(final BlockPos host, final String choice) {
+    public static void want(@Nullable final BlockPos host, final String choice) {
         final String path = pathOf(choice);
-        if (path.equals(wanted)) {
+        if (path.isEmpty() || host == null) {
             return;
         }
-        wanted = path;
-        picture = null;
-        if (!path.isEmpty() && host != null) {
-            PacketDistributor.sendToServer(new RequestWallpaperImagePayload(host, path));
+        final String key = keyOf(host, path);
+        if (ASKED.contains(key)) {
+            return;
         }
+        if (ASKED.size() >= MOST) {
+            clear();
+        }
+        ASKED.add(key);
+        PacketDistributor.sendToServer(new RequestWallpaperImagePayload(host, path));
     }
 
-    /** Takes the picture the machine sent back, when it is still the one being waited for. */
+    /** Takes the picture a machine sent back, for every machine that asked for that path. */
     public static void accept(final String path, final String content) {
-        if (!path.equals(wanted)) {
-            return;
+        final PixImage image = content.isEmpty() ? null : PixImage.decode(content);
+        for (final String key : ASKED) {
+            if (key.endsWith(KEY_JOIN + path)) {
+                if (image == null) {
+                    PICTURES.remove(key);
+                } else {
+                    PICTURES.put(key, image);
+                }
+            }
         }
-        picture = content.isEmpty() ? null : PixImage.decode(content);
     }
 
     /** Forgets what is held, for a desktop being left. */
     public static void clear() {
-        wanted = "";
-        picture = null;
+        ASKED.clear();
+        PICTURES.clear();
     }
 
     /**
-     * Draws the picture across the glass, or answers false when there is none to draw.
+     * Draws the picture {@code choice} names on {@code host}'s desktop across the glass, or answers false when there
+     * is none to draw.
      *
      * <p>Scaled up by whole pixels and centred, never stretched by a fraction: a drawing made pixel by
      * pixel looks wrong the moment its pixels stop being square.
      */
-    public static boolean paint(final GuiGraphics g, final int width, final int height) {
-        final PixImage image = picture;
+    public static boolean paint(final GuiGraphics g, @Nullable final BlockPos host, final String choice,
+                                final int width, final int height) {
+        final String path = pathOf(choice);
+        final PixImage image = path.isEmpty() || host == null ? null : PICTURES.get(keyOf(host, path));
         if (image == null) {
             return false;
         }
@@ -117,6 +138,11 @@ public final class PixWallpaper {
             }
         }
         return true;
+    }
+
+    /* A machine's picture's key: the machine, then the path, which a reply names alone. */
+    private static String keyOf(final BlockPos host, final String path) {
+        return host.asLong() + KEY_JOIN + path;
     }
 
     /** The colour the wall around the picture is painted, taken from the picture's own corner. */

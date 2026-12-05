@@ -13,6 +13,7 @@ import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.WindowKeys;
 import dev.jstech.computers.os.WorkspaceSet;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.gui.layout.WindowGeometry;
 import dev.jstech.core.motion.Motion;
@@ -72,6 +73,8 @@ public final class DesktopWindow {
     private final IDesktopApp app;
     private final String appKey;
     private final int serial = nextSerial++;
+    /** Where it stands in the opening order: its serial, unless it was brought back to the place it had. */
+    private int openedOrder = serial;
     /**
      * The window this one is a dialog of, or null for a program's own window. A dialog is listed with
      * its owner on the panel, always sits in front of it, and keeps the owner from taking input while
@@ -88,8 +91,8 @@ public final class DesktopWindow {
     private boolean maximized;
     // Which title-bar button is currently held down: 0 none, 1 minimize, 2 maximize, 3 close.
     private int pressedBtn;
-    // Whether the skin last drawn with keeps the way out at the left end of the bar, as Motif does.
-    private boolean menuAtLeft;
+    // Where the skin last drawn with stands the window's buttons, which the hit tests have to agree with.
+    private OsSkin.Controls controls = OsSkin.Controls.RIGHT;
     // Which workspaces the window is on, as a WorkspaceSet: one of them, several, or all.
     private int workspaces = WorkspaceSet.only(0);
     // Geometry saved before maximizing, to restore on un-maximize.
@@ -168,6 +171,19 @@ public final class DesktopWindow {
     /** The order this window was opened in among every window of the session, lowest first. */
     public int serial() {
         return serial;
+    }
+
+    /**
+     * Where the window stands in the order its programs were opened in, which the panel lists them by: its serial,
+     * or, for a window brought back when the monitor was opened again, the place it had when it was left.
+     */
+    public int openedOrder() {
+        return openedOrder;
+    }
+
+    /** Puts the window back at the place in the opening order it had when the machine's desktop was left. */
+    void restoreOpenedOrder(final int order) {
+        this.openedOrder = order;
     }
 
     /** The window this is a dialog of, or null. */
@@ -470,17 +486,21 @@ public final class DesktopWindow {
          * The minimum-size clamp lives in the unit-tested WindowGeometry so it can never silently go missing
          * again (the bug where a stale small geometry squashed the content and clipped the details panel).
          */
+        // A window in its program's own shape keeps that shape, though it may be more than the desktop has room for.
         final WindowGeometry.Rect r = WindowGeometry.resolve(x, y, w, h, app.minWidth(), app.minHeight(),
-                maximized, screenW, screenH, taskbarH, workTop);
+                maximized, screenW, screenH, taskbarH, workTop, !ownFrame());
         curX = r.x();
         curY = r.y();
         curW = r.w();
         curH = r.h();
         /*
-         * Persist the bumped-up floating size so a stale, too-small saved geometry is corrected once and the
-         * resize/drag math (which reads w/h) stays consistent with what is rendered.
+         * Persist the floating geometry as resolved, bumped up to the minimum or brought inside the work area, so a
+         * stale saved geometry is corrected once and the resize/drag math (which reads x/y/w/h) stays consistent with
+         * what is rendered.
          */
         if (!maximized) {
+            this.x = curX;
+            this.y = curY;
             this.w = curW;
             this.h = curH;
         }
@@ -522,7 +542,8 @@ public final class DesktopWindow {
                 x + w, y + h);
         g.enableScissor(clip.x(), clip.y(), clip.x() + clip.w(), clip.y() + clip.h());
         final ProgramSpec program = WindowKeys.program(appKey);
-        final ResourceLocation icon = program != null ? program.iconId() : app.iconId();
+        final ResourceLocation icon = app.placeIconId() != null ? app.placeIconId()
+                : program != null ? program.iconId() : app.iconId();
         final int textLeft;
         if (icon != null) {
             ProgramIcons.draw(g, x + 3, y + 2, ICON, ICON, icon, skin.iconSet());
@@ -543,7 +564,7 @@ public final class DesktopWindow {
         resolveGeometry(screenW, screenH, taskbarH, workTop);
         this.drawn = true;
         // Where the buttons stand is the skin's to say, and the hit tests below have to agree with the drawing.
-        this.menuAtLeft = skin.menuAtLeft();
+        this.controls = skin.controls();
         final int wx = curX;
         final int wy = curY;
         final int ww = curW;
@@ -572,7 +593,8 @@ public final class DesktopWindow {
                 OsRegistry.getDesktop(
                         ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, skin.osPath()));
         final ProgramSpec program = WindowKeys.program(appKey);
-        final ResourceLocation icon = program != null ? program.iconId() : app.iconId();
+        final ResourceLocation icon = app.placeIconId() != null ? app.placeIconId()
+                : program != null ? program.iconId() : app.iconId();
         final boolean titleIcon = icon != null && !skin.titleCentered();
         if (titleIcon) {
             ProgramIcons.draw(g, wx + 3, wy + 2, ICON, ICON, icon, skin.iconSet());
@@ -583,9 +605,9 @@ public final class DesktopWindow {
          */
         final String title = titleOn(desktop);
         final int textLeft = wx + (titleIcon ? 3 + ICON + 3 : 4);
-        final int titleFloor = menuAtLeft ? closeX() + BTN + 5 : wx + 4;
         final int titleX = skin.titleCentered()
-                ? Math.max(titleFloor, Math.min(wx + (ww - font.width(title)) / 2, minX() - font.width(title) - 4))
+                ? Math.max(titleFloor(), Math.min(wx + (ww - font.width(title)) / 2,
+                        titleCeiling() - font.width(title)))
                 : textLeft;
         if (focused) {
             skin.titleGlow(g, titleX, wy + 3, font.width(title));
@@ -593,9 +615,9 @@ public final class DesktopWindow {
         Draw.text(g, font, title, titleX, wy + 3, focused ? skin.titleText() : PALETTE.get().unfocusedTitle());
         /*
          * The focused window also carries an accent outline, so "which one am I typing into" reads
-         * at a glance even when several windows overlap.
+         * at a glance even when several windows overlap; a face that marks it by its title alone draws none.
          */
-        if (focused) {
+        if (focused && skin.focusOutline()) {
             final int accent = skin.accent();
             g.fill(wx, wy, wx + ww, wy + 1, accent);
             g.fill(wx, wy + wh - 1, wx + ww, wy + wh, accent);
@@ -609,7 +631,7 @@ public final class DesktopWindow {
          */
         final int by = wy + 2;
         final int hover = buttonAt(mouseX, mouseY);
-        if (!dialog()) {
+        if (!dialog() && controls.both()) {
             skin.windowControl(g, font, minX(), by, BTN, BTN, OsSkin.Control.MINIMIZE, hover == 1, pressedBtn == 1);
             skin.windowControl(g, font, maxX(), by, BTN, BTN,
                     maximized ? OsSkin.Control.RESTORE : OsSkin.Control.MAXIMIZE, hover == 2, pressedBtn == 2);
@@ -675,34 +697,85 @@ public final class DesktopWindow {
      * {@link #render}, so it must be called after it.
      */
     public void renderTooltip(final GuiGraphics g, final Font font, final int mouseX, final int mouseY) {
+        final int[] content = contentUnder(mouseX, mouseY);
+        if (content != null) {
+            app.renderTooltip(g, font, content[0], content[1], content[2], content[3], mouseX, mouseY);
+        }
+    }
+
+    /**
+     * The stored thing this window's program shows under the cursor, when the cursor is over its content and it is
+     * not minimised; see {@link IDesktopApp#keyAt}. Uses the bounds from the last {@link #render}.
+     */
+    @Nullable
+    public StorageKey keyAt(final int mouseX, final int mouseY) {
+        return contentUnder(mouseX, mouseY) == null ? null : app.keyAt(mouseX, mouseY);
+    }
+
+    /* The content rectangle (x, y, width, height) when the cursor is over it and the window is not minimised. */
+    @Nullable
+    private int[] contentUnder(final int mouseX, final int mouseY) {
         if (minimized) {
-            return;
+            return null;
         }
         final boolean own = ownFrame();
         final int contentX = own ? curX : curX + 4;
         final int contentY = own ? curY : curY + TITLE_H + 4;
         final int contentW = own ? curW : curW - 8;
         final int contentH = own ? curH : curH - TITLE_H - 8;
-        if (mouseX >= contentX && mouseX < contentX + contentW
-                && mouseY >= contentY && mouseY < contentY + contentH) {
-            app.renderTooltip(g, font, contentX, contentY, contentW, contentH, mouseX, mouseY);
-        }
+        final boolean over = mouseX >= contentX && mouseX < contentX + contentW
+                && mouseY >= contentY && mouseY < contentY + contentH;
+        return over ? new int[] {contentX, contentY, contentW, contentH} : null;
     }
 
     /*
-     * Three buttons at the right end, close outermost, on every desktop but Motif's, where the one way out is
-     * the menu button at the LEFT end and minimise and maximise have the right end to themselves.
+     * Three buttons at the right end, close outermost, on most desktops. Motif keeps its one way out, the menu
+     * button, at the LEFT end with minimise and maximise alone at the right; the Quince System has only its close
+     * box at the left, Quince OS 9 its close box there and the zoom and collapse boxes at the right, and Quince OS
+     * X and after their three lights together at the left.
      */
     private int closeX() {
-        return menuAtLeft ? curX + 3 : curX + curW - BTN - 3;
+        return switch (controls) {
+            case RIGHT -> curX + curW - BTN - 3;
+            case MENU_LEFT -> curX + 3;
+            case CLOSE_LEFT -> curX + 7;
+            case CLASSIC -> curX + 5;
+            case LIGHTS -> curX + 2;
+        };
     }
 
     private int maxX() {
-        return menuAtLeft ? curX + curW - BTN - 3 : curX + curW - 2 * BTN - 5;
+        return switch (controls) {
+            case RIGHT -> curX + curW - 2 * BTN - 5;
+            case MENU_LEFT -> curX + curW - BTN - 3;
+            case CLOSE_LEFT, CLASSIC -> curX + curW - 2 * BTN - 5;
+            case LIGHTS -> curX + 2 + 2 * BTN;
+        };
     }
 
     private int minX() {
-        return menuAtLeft ? curX + curW - 2 * BTN - 5 : curX + curW - 3 * BTN - 7;
+        return switch (controls) {
+            case RIGHT -> curX + curW - 3 * BTN - 7;
+            case MENU_LEFT -> curX + curW - 2 * BTN - 5;
+            case CLOSE_LEFT, CLASSIC -> curX + curW - BTN - 3;
+            case LIGHTS -> curX + 2 + BTN;
+        };
+    }
+
+    /* Where the title may start, past the buttons at the left end, and where it must stop short of those at the right. */
+    private int titleFloor() {
+        return switch (controls) {
+            case RIGHT -> curX + 4;
+            case MENU_LEFT, CLOSE_LEFT, CLASSIC -> closeX() + BTN + 5;
+            case LIGHTS -> maxX() + BTN + 5;
+        };
+    }
+
+    private int titleCeiling() {
+        return switch (controls) {
+            case RIGHT, MENU_LEFT, CLASSIC -> minX() - 4;
+            case CLOSE_LEFT, LIGHTS -> curX + curW - 4;
+        };
     }
 
     public boolean closeBoxHit(final double mx, final double my) {
@@ -711,11 +784,12 @@ public final class DesktopWindow {
 
     public boolean maximizeBoxHit(final double mx, final double my) {
         return ownFrame() ? app.ownFrameFills() && ownControlAt(mx, my) == BUTTON_MAXIMIZE
-                : !dialog() && inBtn(mx, my, maxX());
+                : !dialog() && controls.both() && inBtn(mx, my, maxX());
     }
 
     public boolean minimizeBoxHit(final double mx, final double my) {
-        return ownFrame() ? ownControlAt(mx, my) == BUTTON_MINIMIZE : !dialog() && inBtn(mx, my, minX());
+        return ownFrame() ? ownControlAt(mx, my) == BUTTON_MINIMIZE
+                : !dialog() && controls.both() && inBtn(mx, my, minX());
     }
 
     /** The middle of a title-bar button, in desktop pixels, by the numbers {@link #buttonAt} answers with. */

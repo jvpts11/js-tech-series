@@ -17,11 +17,11 @@ import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
 import dev.jstech.core.content.Device;
 import dev.jstech.core.content.DeviceBlock;
-import dev.jstech.core.id.StableCodecs;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -46,17 +46,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * A printer, one for each era, generic: it prints whatever a program of its computer sends it. A click with paper fills
  * its tray; a plain click opens its window, with the tray, the job printing, the queue and the sheets that came out.
- * It links to a computer as a drive does, against it or on a peripheral cable into the port of its era on its back.
+ * It links to a computer as a drive does, against it or on a peripheral cable of any era into the port on its back.
  */
 @TextHolder
 public class PrinterBlock extends DeviceBlock implements IFaceConnector, IEraChassisBlock {
 
-    private final HardwareEra era;
-    private final FacePorts ports;
+    private final Era era;
 
     public static final MapCodec<PrinterBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             propertiesCodec(),
-            StableCodecs.byName(HardwareEra.class).fieldOf("era").forGetter(b -> b.era)
+            EraCodecs.CODEC.fieldOf("era").forGetter(b -> b.era)
     ).apply(i, PrinterBlock::new));
 
     /** The printer's block entity, ticking its link and its pages, with its window as its menu. */
@@ -65,10 +64,9 @@ public class PrinterBlock extends DeviceBlock implements IFaceConnector, IEraCha
             .opensMenu(PrinterMenu::new);
     private static final TextKey TRAY_FULL = TextKey.of("block.jsc.printer.tray_full", "The paper tray is full");
 
-    public PrinterBlock(final Properties properties, final HardwareEra era) {
+    public PrinterBlock(final Properties properties, final Era era) {
         super(properties, DEVICE);
         this.era = era;
-        this.ports = PeripheralSockets.back(era);
     }
 
     /** The printer this block is. */
@@ -76,12 +74,12 @@ public class PrinterBlock extends DeviceBlock implements IFaceConnector, IEraCha
         return PrinterModel.of(era);
     }
 
-    public HardwareEra era() {
+    public Era era() {
         return era;
     }
 
     @Override
-    public HardwareEra chassisEra() {
+    public Era chassisEra() {
         return era;
     }
 
@@ -93,10 +91,10 @@ public class PrinterBlock extends DeviceBlock implements IFaceConnector, IEraCha
         lines.add(GameText.component(model().printsIn()).withStyle(ChatFormatting.GRAY));
     }
 
-    /** The device port of its era, in the middle of its back. */
+    /** The device port in the middle of its back, which takes every era's peripheral cable. */
     @Override
     public FacePorts ports() {
-        return ports;
+        return PeripheralSockets.back();
     }
 
     @Override
@@ -117,12 +115,12 @@ public class PrinterBlock extends DeviceBlock implements IFaceConnector, IEraCha
         return Shapes.block();
     }
 
-    /* Paper in hand goes into the tray, as much as it takes; anything else opens the window. */
+    /* Paper or empty maps in hand go into the tray, as much as it takes; anything else opens the window. */
     @Override
     protected ItemInteractionResult useItemOn(final ItemStack heldStack, final BlockState state, final Level level,
                                               final BlockPos pos, final Player player, final InteractionHand hand,
                                               final BlockHitResult hit) {
-        if (!heldStack.is(Items.PAPER)) {
+        if (!heldStack.is(Items.PAPER) && !heldStack.is(Items.MAP)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (level.isClientSide()) {

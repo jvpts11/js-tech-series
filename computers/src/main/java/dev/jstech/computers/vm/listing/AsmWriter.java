@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.vm.listing;
 
+import java.util.List;
+
 /**
  * Writes a program out as the text a player can open and read.
  *
@@ -26,6 +28,26 @@ public final class AsmWriter {
     private static final int COMMENT_COLUMN = 45;
 
     private AsmWriter() {
+    }
+
+    /**
+     * A universal build of {@code builds}, the listings of one program built for each of several instruction sets:
+     * the listings one after another, each from its own {@code .asm} line, as a real universal binary carries a whole
+     * program for each processor it runs on, and is that much bigger for it. A machine runs the one built for its
+     * processor ({@link AsmReader#readAll}).
+     */
+    public static String universal(final List<String> builds) {
+        final StringBuilder text = new StringBuilder();
+        for (final String build : builds) {
+            if (!text.isEmpty()) {
+                text.append('\n');
+            }
+            text.append(build);
+            if (!build.endsWith("\n")) {
+                text.append('\n');
+            }
+        }
+        return text.toString();
     }
 
     /** The whole program as text. */
@@ -61,6 +83,9 @@ public final class AsmWriter {
             text.append(" : ").append(String.join(", ", type.bases()));
         }
         text.append('\n');
+        if (!type.source().isEmpty()) {
+            text.append(".source ").append(type.source()).append('\n');
+        }
         for (final AsmType.Value value : type.values()) {
             text.append(".value ").append(value.name()).append(" = ").append(value.number()).append('\n');
         }
@@ -86,8 +111,30 @@ public final class AsmWriter {
         if (!method.hasBody()) {
             return;
         }
-        for (final Instruction instruction : method.body()) {
-            writeInstruction(text, instruction);
+        for (final AsmMethod.Local local : method.debug().locals()) {
+            text.append(".local ").append(local.write()).append('\n');
+        }
+        for (final AsmMethod.Handler handler : method.handlers()) {
+            text.append(".try ").append(handler.write()).append('\n');
+        }
+        int position = 0;
+        int column = 0;
+        for (int i = 0; i < method.body().size(); i++) {
+            /*
+             * The source line is said where it changes, so a run of instructions from one line says it once; a build
+             * for the debugger says the column of each statement as well, so two statements on a line say it twice.
+             */
+            final boolean moved = method.positionOf(i) != position || method.columnOf(i) != column;
+            if (moved && method.positionOf(i) > 0) {
+                position = method.positionOf(i);
+                column = method.columnOf(i);
+                text.append(".line ").append(position);
+                if (column > 0) {
+                    text.append(' ').append(column);
+                }
+                text.append('\n');
+            }
+            writeInstruction(text, method.body().get(i));
         }
     }
 

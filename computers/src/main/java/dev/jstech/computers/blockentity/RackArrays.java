@@ -7,23 +7,29 @@
  */
 package dev.jstech.computers.blockentity;
 
+import dev.jstech.computers.backup.LossCause;
+import dev.jstech.computers.backup.NetworkLosses;
 import dev.jstech.computers.registry.ComputingComponents;
+import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.ExpansionCardKind;
-import dev.jstech.computers.item.DiskItem;
 import dev.jstech.computers.item.ServerItem;
-import dev.jstech.computers.item.StorageCardItem;
+import dev.jstech.computers.item.StorageCards;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RaidMode;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.LocalStore;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.storage.StorageVolume;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -77,13 +83,13 @@ final class RackArrays {
 
     /** How much of its drives' read latency the unit's read cache takes away, 0 when it has none. */
     int cacheCutPercent(final int serverSlot) {
-        return StorageCardItem.readCutPercent(ServerItem.card(rack.serverSlot(serverSlot),
+        return StorageCards.readCutPercent(ServerItem.card(rack.serverSlot(serverSlot),
                 ExpansionCardKind.READ_CACHE));
     }
 
     /** The RAID mode the unit at {@code serverSlot} runs, or {@link RaidMode#NONE}. */
     RaidMode modeOf(final int serverSlot) {
-        return StorageCardItem.raidMode(controller(serverSlot));
+        return StorageCards.raidMode(controller(serverSlot));
     }
 
     /**
@@ -101,7 +107,7 @@ final class RackArrays {
         if (mode != RaidMode.NONE && drives < mode.minDrives()) {
             return false; // not enough drives in the bay to form this array
         }
-        StorageCardItem.setRaidMode(controller, mode);
+        StorageCards.setRaidMode(controller, mode);
         controller.set(ComputingComponents.RAID_MEMBERS.get(), mode == RaidMode.NONE ? 0 : drives);
         controller.set(ComputingComponents.RAID_VOLUME.get(),
                 mode == RaidMode.NONE ? 0L : mode.usableCapacity(driveSizes(serverSlot), drives));
@@ -128,8 +134,9 @@ final class RackArrays {
     List<Long> driveSizes(final int serverSlot) {
         final List<Long> sizes = new ArrayList<>();
         for (final ItemStack drive : rack.claimedDriveStacks(serverSlot)) {
-            if (drive.getItem() instanceof DiskItem disk) {
-                sizes.add(disk.spec().capacityItems());
+            final DiskSpec disk = HardwareRegistry.disk(drive);
+            if (disk != null) {
+                sizes.add(disk.capacityItems());
             }
         }
         return sizes;
@@ -171,8 +178,9 @@ final class RackArrays {
      * departing member held is moved onto the drives that stay, and it comes out blank.
      */
     void onMemberRemoved(final int frontSlot) {
+        // A drive shelf's bays are the computer's it extends: their drives are members of that computer's array.
         final RackLayout.Unit unit =
-                RackLayout.unitAt(frontSlot / RackLayout.SLOTS_PER_U, rack.mountedUnits());
+                RackLayout.ownerOfRow(frontSlot / RackLayout.SLOTS_PER_U, rack.mountedUnits());
         if (unit == null) {
             return;
         }
@@ -188,9 +196,22 @@ final class RackArrays {
         }
         if (mode == RaidMode.RAID0) {
             notifyHotPull(top);
-            // The stripe is gone: every member, including the one on its way out, is blanked.
+            /*
+             * The stripe is gone: every member, including the one on its way out, is blanked, and what it held
+             * stopped existing, which the network writes down in its book of losses.
+             */
+            final Map<StorageKey, Long> held = new HashMap<>();
             for (final ItemStack drive : rack.claimedDriveStacks(top)) {
+                final StorageVolume volume = DriveVolumes.peek(drive);
+                volume.items().forEach((key, count) -> held.merge(key, count, Long::sum));
+                volume.corrupted().forEach((key, count) -> held.merge(key, count, Long::sum));
                 DriveVolumes.erase(drive);
+            }
+            if (rack.getLevel() instanceof ServerLevel server) {
+                rack.asUnit(top, () -> {
+                    NetworkLosses.lost(server, rack, held, LossCause.RAID0, -1);
+                    return null;
+                });
             }
             rack.markStorageChanged(top);
             rack.setChanged();

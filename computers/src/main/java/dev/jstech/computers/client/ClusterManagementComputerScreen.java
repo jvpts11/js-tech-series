@@ -10,7 +10,7 @@ package dev.jstech.computers.client;
 import dev.jstech.computers.gui.layout.AssemblyGeometry;
 import dev.jstech.computers.gui.layout.ClusterManagementComputerLayout;
 import dev.jstech.computers.menu.ClusterManagementComputerMenu;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
@@ -31,7 +31,7 @@ public class ClusterManagementComputerScreen extends AbstractTowerAssemblyScreen
 
     @Override
     protected AssemblyGeometry makeGeometry() {
-        return ClusterManagementComputerLayout.geometry(caseEra());
+        return ClusterManagementComputerLayout.geometry(caseEra(), menu.cooling());
     }
 
     @Override
@@ -67,6 +67,7 @@ public class ClusterManagementComputerScreen extends AbstractTowerAssemblyScreen
                 clusters,
                 new Readout(GameText.resolve(AssemblyTexts.MANAGEMENT),
                         GameText.resolve(manager ? AssemblyTexts.INSTALLED : AssemblyTexts.NOT_INSTALLED),
-                        manager ? JsTechTheme.accent() : JsTechTheme.amber()));
+                        manager ? JsTechTheme.accent() : JsTechTheme.amber()),
+                draw(), temp());
     }
 }

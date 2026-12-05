@@ -10,6 +10,7 @@ package dev.jstech.core.config;
 import dev.jstech.core.config.format.ConfigFormats;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.DeclarationError;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,18 +46,24 @@ public final class ConfigTexts {
         return modId + ".configuration." + path;
     }
 
-    /** Every key a settings screen shows for {@code modId}'s files, with its English. */
+    /**
+     * Every key a settings screen shows for {@code modId}'s files, with its English: every setting and section of a
+     * TOML file, which NeoForge's screen shows too, and the named ones of a file in another format, which only the
+     * Core's screen shows.
+     */
     public static Map<String, String> english(final String modId) {
         final Map<String, String> out = new LinkedHashMap<>();
         for (final ConfigFile file : ConfigFiles.of(modId)) {
             if (file.format() != ConfigFormats.TOML) {
+                named(modId, file, out);
                 continue;
             }
             for (final String section : sectionsOf(file)) {
                 final String title = file.sectionTitles().get(section);
                 if (title == null || title.isBlank()) {
-                    throw new IllegalStateException("the section " + section + " of " + file.fileName()
-                            + " is shown on the settings screen and has no name; give it one with sectionNamed");
+                    throw DeclarationError.of(modId, "the section " + section + " of " + file.fileName(),
+                            "is shown on the settings screen and has no name",
+                            "give it its English name with sectionNamed(\"" + section + "\", ...) on the file");
                 }
                 out.put(key(modId, section), title);
                 final List<String> comment = file.sections().getOrDefault(section, List.of());
@@ -66,8 +73,9 @@ public final class ConfigTexts {
             }
             for (final ConfigKey<?> setting : file.keys()) {
                 if (setting.title().isBlank()) {
-                    throw new IllegalStateException("the setting " + setting.dottedPath() + " of " + file.fileName()
-                            + " is shown on the settings screen and has no name; give it one with named");
+                    throw DeclarationError.of(modId, "the setting " + setting.dottedPath() + " of "
+                            + file.fileName(), "is shown on the settings screen and has no name",
+                            "give it its English name with named(...) where it is declared");
                 }
                 out.put(key(modId, setting.dottedPath()), setting.title());
                 if (!setting.comment().isEmpty()) {
@@ -79,6 +87,27 @@ public final class ConfigTexts {
             }
         }
         return out;
+    }
+
+    /* The named settings and sections of a file in a format NeoForge's screen does not show. */
+    private static void named(final String modId, final ConfigFile file, final Map<String, String> out) {
+        file.sectionTitles().forEach((section, title) -> {
+            if (!title.isBlank()) {
+                out.put(key(modId, section), title);
+            }
+        });
+        for (final ConfigKey<?> setting : file.keys()) {
+            if (setting.title().isBlank()) {
+                continue;
+            }
+            out.put(key(modId, setting.dottedPath()), setting.title());
+            if (!setting.comment().isEmpty()) {
+                out.put(key(modId, setting.dottedPath()) + TOOLTIP, String.join("\n", setting.comment()));
+            }
+            if (!setting.unit().isBlank()) {
+                out.put(key(modId, setting.dottedPath()) + UNIT, setting.unit());
+            }
+        }
     }
 
     /** Every section a file's settings sit in, outermost first, each once. */

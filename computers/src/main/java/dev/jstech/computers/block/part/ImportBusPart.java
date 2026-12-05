@@ -13,13 +13,14 @@ import dev.jstech.computers.bus.BusActivity;
 import dev.jstech.computers.menu.ImportBusMenu;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkInsertOperation;
+import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.trace.TracePoints;
 import dev.jstech.core.cable.CableBlockEntity;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.multipart.PartType;
 import dev.jstech.core.persistence.SavedValue;
-import dev.jstech.core.tier.HardwareEra;
 import dev.jstech.core.uuid.NetworkUuid;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -61,7 +62,7 @@ public non-sealed class ImportBusPart extends AbstractBusPart {
     /* What the buses taking turns for the network's room want. */
     private static final String ROOM = "room";
 
-    public ImportBusPart(final HardwareEra era) {
+    public ImportBusPart(final Era era) {
         super(era);
     }
 
@@ -139,7 +140,7 @@ public non-sealed class ImportBusPart extends AbstractBusPart {
          * Push the buffered data into the network as a timed INSERT; whatever does not fit comes back
          * as the Operation's leftover and is re-buffered when it finishes (above).
          */
-        activeOp = mainframe.networkOperations().push(payloadKey, payloadAmount, MoveLabels.bus("Import Bus", name()));
+        activeOp = mainframe.networkOperations().push(payloadKey, payloadAmount, MoveLabels.bus(MoveLabels.IMPORT_BUS, name()));
         flushedKey = payloadKey;
         flushedAmount = payloadAmount;
         if (activeOp == null) {
@@ -161,10 +162,11 @@ public non-sealed class ImportBusPart extends AbstractBusPart {
     @Override
     public void dropContents(final ServerLevel level) {
         /*
-         * Drop a buffered item back into the world; a buffered fluid (rare, transient) is discarded.
-         * If an INSERT operation is in flight, the payload was already extracted from the source but
-         * not yet confirmed by the network, so drop what the network has not taken yet; nothing is silently
-         * lost, and the operation is stopped so it cannot also insert the dropped items.
+         * Drop a buffered item back into the world; a buffered fluid or chemical, which cannot lie on the ground,
+         * goes back into the block it was taken from, as far as that takes it, and the rest into the bus's network
+         * (a tank's face that only gives takes nothing back). If an INSERT operation is in flight, the payload was
+         * already extracted from the source but not yet confirmed by the network, so give back what the network has
+         * not taken yet; the operation is stopped so it cannot also insert what was given back.
          */
         final StorageKey drop = bufferKey != null ? bufferKey : flushedKey;
         final long dropAmount = bufferKey != null ? bufferAmount : unconfirmedAmount();
@@ -174,10 +176,18 @@ public non-sealed class ImportBusPart extends AbstractBusPart {
             }
             activeOp = null;
         }
-        if (drop != null && drop.isItem() && dropAmount > 0L && host != null) {
-            Containers.dropItemStack(level,
-                    host.getBlockPos().getX(), host.getBlockPos().getY(), host.getBlockPos().getZ(),
-                    drop.stack((int) Math.min(dropAmount, Integer.MAX_VALUE)));
+        if (drop != null && dropAmount > 0L && host != null) {
+            if (drop.isItem()) {
+                Containers.dropItemStack(level,
+                        host.getBlockPos().getX(), host.getBlockPos().getY(), host.getBlockPos().getZ(),
+                        drop.stack((int) Math.min(dropAmount, Integer.MAX_VALUE)));
+            } else {
+                final long rest = dropAmount - neighborPort().insert(drop, dropAmount, false);
+                final NetworkUuid network = network();
+                if (rest > 0L && network != null) {
+                    NetworkStorage.of(level, network).insert(drop, rest);
+                }
+            }
         }
         bufferKey = null;
         bufferAmount = 0L;

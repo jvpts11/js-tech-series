@@ -89,6 +89,18 @@ final class SettingsTexts {
     static final TextKey GRAPHICS = TextKey.of("jsc.settings.graphics", "Graphics");
     static final TextKey VRAM = TextKey.of("jsc.settings.vram", "%s MB VRAM");
     static final TextKey PLATFORM = TextKey.of("jsc.settings.platform", "Platform");
+    // The machine's facts, which This PC's window held before This PC became the explorer's.
+    static final TextKey DEVICE_SPECS = TextKey.of("jsc.settings.device_specs", "Device specifications");
+    static final TextKey DEVICE_NAME = TextKey.of("jsc.settings.device_name", "Device name");
+    static final TextKey BOARD = TextKey.of("jsc.settings.board", "Board");
+    static final TextKey SYSTEM_TYPE = TextKey.of("jsc.settings.system_type", "System type");
+    static final TextKey INSTALLED_MEMORY = TextKey.of("jsc.settings.installed_memory", "Installed memory");
+    static final TextKey POWER_SUPPLY = TextKey.of("jsc.settings.power_supply", "Power supply");
+    static final TextKey PERIPHERALS = TextKey.of("jsc.settings.peripherals", "Peripherals");
+    static final TextKey SYSTEM_SPECS = TextKey.of("jsc.settings.system_specs", "%s specifications");
+    static final TextKey EDITION_HEADING = TextKey.of("jsc.settings.edition_heading", "%s edition");
+    static final TextKey EDITION = TextKey.of("jsc.settings.edition", "Edition");
+    static final TextKey BUILD = TextKey.of("jsc.settings.build", "Build");
     static final TextKey RESTART_TO_FIRMWARE = TextKey.of("jsc.settings.restart_to_firmware", "Restart to firmware");
     // Frames 7's rating of the machine, its base score and the five it is the lowest of.
     static final TextKey RATING = TextKey.of("jsc.settings.rating", "Rating");
@@ -126,6 +138,12 @@ final class SettingsTexts {
     static final TextKey MONITOR = TextKey.of("jsc.settings.monitor", "Monitor: linked display");
     static final TextKey NO_PROGRAMS = TextKey.of("jsc.settings.no_programs", "No programs installed");
     static final TextKey UNINSTALL = TextKey.of("jsc.settings.uninstall", "Uninstall");
+    // A program the Mirror has newer: the button that installs it, the line under its name, and the count above.
+    static final TextKey UPDATE = TextKey.of("jsc.settings.update", "Update");
+    static final TextKey UPDATE_AVAILABLE = TextKey.of("jsc.settings.update_available",
+            "update available: %s (installed %s)");
+    static final TextKey UPDATES_ONE = TextKey.of("jsc.settings.updates_one", "%s update on the Mirror");
+    static final TextKey UPDATES_MANY = TextKey.of("jsc.settings.updates_many", "%s updates on the Mirror");
 
     // Sound.
     static final TextKey VOLUME = TextKey.of("jsc.settings.volume", "Volume");

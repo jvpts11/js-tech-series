@@ -8,6 +8,7 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.crafting.CraftingFloor;
 import dev.jstech.computers.operation.payload.CraftManagerStatePayload;
 import dev.jstech.computers.operation.payload.CraftManagerStatePayload.WireInterface;
 import dev.jstech.computers.operation.payload.CraftManagerStatePayload.WirePlace;
@@ -25,6 +26,7 @@ import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.ListView;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.Popup;
+import dev.jstech.core.client.gui.component.SearchField;
 import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
@@ -40,11 +42,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static dev.jstech.computers.client.os.CraftingManagerTexts.BENCH_RECIPES;
+import static dev.jstech.computers.client.os.CraftingManagerTexts.CABLE_CUT;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.CARDS;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.CARD_LINE;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.CARD_REQUIRED;
@@ -54,7 +59,6 @@ import static dev.jstech.computers.client.os.CraftingManagerTexts.EXCLUSIVE;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.FIRST_WITH_ROOM;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.HINT;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.IDLE;
-import static dev.jstech.computers.client.os.CraftingManagerTexts.INSERT_A_DISC;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.INTERFACES_TAB;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.INTERFACE_COLUMN;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.INTO;
@@ -63,26 +67,24 @@ import static dev.jstech.computers.client.os.CraftingManagerTexts.JOBS_COLUMN;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.KIND_NOTE;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.LOAD;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.LOAD_ALL;
-import static dev.jstech.computers.client.os.CraftingManagerTexts.MACHINE_COLUMN;
-import static dev.jstech.computers.client.os.CraftingManagerTexts.MEDIA;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.MODE_COLUMN;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.MOVE_TO;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.NOT_EXCLUSIVE;
-import static dev.jstech.computers.client.os.CraftingManagerTexts.NO_CRAFT_FILES;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.NO_INTERFACES;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.NO_MACHINE;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.NO_RECIPES;
-import static dev.jstech.computers.client.os.CraftingManagerTexts.NO_REMOVABLE_MEDIA;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.PATTERNS;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.PATTERNS_COLUMN;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.PAUSE;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.PAUSED;
+import static dev.jstech.computers.client.os.CraftingManagerTexts.PICKED_NOTE;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.PICK_MOVE;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.PICK_PLACE;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.PLACE_COUNT;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.RECIPES_TAB;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.REMOVE;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.RESUME;
+import static dev.jstech.computers.client.os.CraftingManagerTexts.SEARCH_RECIPES;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.STATE_COLUMN;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.SUMMARY;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.SUMMARY_ONE;
@@ -90,14 +92,15 @@ import static dev.jstech.computers.client.os.CraftingManagerTexts.THIS_COMPUTER;
 import static dev.jstech.computers.client.os.CraftingManagerTexts.WAITING;
 
 /**
- * The Crafting Manager desktop app: moves {@code .craft} recipe files between a removable medium in a linked drive and
- * the places a Crafting Computer keeps recipes in, and sets the interfaces it drives.
+ * The Crafting Manager desktop app: moves {@code .craft} recipe files between a disk the computer reads (its own, or
+ * a removable medium in a linked drive) and the places a Crafting Computer keeps recipes in, and sets the interfaces
+ * it drives.
  *
- * <p>Recipes: the left pane lists the {@code .craft} files on the medium; the right pane lists what the computer
- * keeps, by place: the ROM of each Crafting Card with its bench recipes, then each Crafting Interface it drives with
- * its processing and pipeline recipes. Load puts a selection into the place chosen in "into" (or the first with room
- * of the right kind), Move to takes a recipe to another place, Download writes recipes back onto the medium and
- * Remove takes them out. Interfaces: each interface with its machine, how full it is, its mode, what it is doing and
+ * <p>Recipes: the left pane ({@link CraftSourcePane}) lists a folder of the disk chosen; the right pane lists what the
+ * computer keeps, by place: the ROM of each Crafting Card with its bench recipes, then each Crafting Interface it
+ * drives with its processing and pipeline recipes. Load puts a selection into the place chosen in "into" (or the first
+ * with room of the right kind), Move to takes a recipe to another place, Download writes recipes into the folder
+ * shown and Remove takes them out. Interfaces: each interface with its machine, how full it is, its mode, what it is doing and
  * its most jobs, which can be set there, and the cards with how many interfaces each drives and its ROM. Every action
  * needs a Crafting Card; without one the app shows a banner and disables the buttons.
  */
@@ -106,9 +109,6 @@ public final class CraftingManagerApp implements IDesktopApp {
 
     private final BlockPos host;
     private OsSkin skin = OsSkin.fallback();
-    private String mediaVolumeKey = "";
-    private Text mediaLabel = Text.EMPTY;
-    private List<String> mediaFiles = List.of();
     private List<WirePlace> places = List.of();
     private List<WireInterface> interfaces = List.of();
     private int budget;
@@ -118,17 +118,21 @@ public final class CraftingManagerApp implements IDesktopApp {
     private String status = "";
     /** Whether the status line reports something the player has to act on, which is drawn as a warning. */
     private boolean statusWarns;
+    /* Whether the crafting cable runs on past what the computer follows, which the status line warns of. */
+    private boolean cableCut;
     private int tab;
     /* Where Load puts what it loads: a place's number, or -1 for the first with room. */
     private int into = -1;
     /* Whether the place picker that is open chooses where Load goes or where the selection moves. */
     private boolean pickingMove;
-    private final Set<Integer> selectedMedia = new LinkedHashSet<>();
     /* The refs of the selected recipes. */
     private final Set<Integer> selectedRefs = new LinkedHashSet<>();
     private int lastMouseX;
     private int lastMouseY;
     private int lastW;
+    /* The font the window was last drawn with, which the place picker is sized by; none before the first frame. */
+    @Nullable
+    private Font lastFont;
     /*
      * Frames since the state was last asked for. The window outlives the screen it was opened on (a machine's open
      * windows come back with their program instances when the monitor is entered again), so the state is re-asked for
@@ -139,10 +143,11 @@ public final class CraftingManagerApp implements IDesktopApp {
     private final Panel root = new Panel();
     private final TabStrip tabs;
     private final Label warnLabel;
-    private final Label mediaHeader;
+    /* The disk recipe files come from and go to, and the folder of it shown. */
+    private final CraftSourcePane source;
     private final Label romHeader;
-    private final ListView<String> mediaList;
-    private final Label mediaEmpty;
+    /* Narrows the places list to the recipes whose name, or whose place's name, holds what is typed. */
+    private final SearchField search;
     private final ListView<Row> placeList;
     private final Label placesEmpty;
     private final Label statusLabel;
@@ -176,8 +181,26 @@ public final class CraftingManagerApp implements IDesktopApp {
     private static final int I_ROW_H = 14;
     private static final int MOST_JOBS = 16;
     private static final int REFRESH_EVERY_FRAMES = 40;
-    /* Where each column of the Interfaces tab starts, as a share of the window's width. */
-    private static final double[] COLUMNS = {0.0, 0.16, 0.32, 0.41, 0.60, 0.81, 0.88};
+    /*
+     * Where each column of the Interfaces tab starts, as a share of the window's width: the interface, called by the
+     * machine it feeds, its patterns, mode, state and jobs, then its pause button; each wide enough for its head.
+     */
+    private static final double[] COLUMNS = {0.0, 0.28, 0.42, 0.61, 0.81, 0.88};
+    private static final int MODE_COL = 2;
+    private static final int STATE_COL = 3;
+    private static final int JOBS_COL = 4;
+    private static final int PAUSE_COL = 5;
+    /* The rows a turn of the wheel moves a list by, as each list of the desktop does. */
+    private static final int ROWS_PER_NOTCH = 3;
+    private static final int SEARCH_MAX = 48;
+    /* The place picker: its narrowest, the room round its rows, and the gap between a place and its count. */
+    private static final int PICKER_MIN_W = 180;
+    private static final int PICKER_ROOM = 22;
+    private static final int PICKER_GAP = 12;
+    /* The popup's title over the picker's rows: where its children start below its top. */
+    private static final int PICKER_TITLE_H = 14;
+    /* The "into" button's edges, left clear of its label. */
+    private static final int INTO_EDGES = 6;
 
     private static CraftingManagerApp active;
 
@@ -186,20 +209,16 @@ public final class CraftingManagerApp implements IDesktopApp {
         tabs = root.add(new TabStrip(List.of(GameText.resolve(RECIPES_TAB), GameText.resolve(INTERFACES_TAB)))
                 .setOnSelect(i -> tab = i));
         warnLabel = root.add(new Label(GameText.resolve(CARD_REQUIRED_TO_MANAGE)).setColor(PALETTE.get().warnText()));
-        mediaHeader = root.add(new Label(() -> GameText.resolve(mediaVolumeKey.isEmpty() ? NO_REMOVABLE_MEDIA.text()
-                : MEDIA.with(mediaLabel)), Label.Tone.DIM));
+        source = new CraftSourcePane(root, this::request);
         romHeader = root.add(new Label(GameText.resolve(THIS_COMPUTER), Label.Tone.DIM));
-        mediaList = root.add(new ListView<String>(() -> mediaFiles, ROW_H, this::renderMediaRow)
-                .setPadding(1)
-                .setOnClick((index, button, mx, my) -> toggle(selectedMedia, index)));
-        mediaEmpty = root.add(new Label(
-                () -> GameText.resolve(mediaVolumeKey.isEmpty() ? INSERT_A_DISC : NO_CRAFT_FILES), Label.Tone.DIM));
+        search = root.add(new SearchField(SEARCH_MAX));
+        search.setPlaceholder(GameText.resolve(SEARCH_RECIPES));
         placeList = root.add(new ListView<Row>(this::rows, ROW_H, this::renderPlaceRow)
                 .setPadding(1)
                 .setOnClick(this::placeRowClicked));
         placesEmpty = root.add(new Label(GameText.resolve(NO_RECIPES), Label.Tone.DIM));
-        statusLabel = root.add(new Label(() -> status.isEmpty() ? GameText.resolve(KIND_NOTE) : status)
-                .setColor(() -> statusWarns && !status.isEmpty() ? PALETTE.get().warnText() : skin.dim()));
+        statusLabel = root.add(new Label(this::statusText)
+                .setColor(() -> statusWarnsNow() ? PALETTE.get().warnText() : skin.dim()));
         loadButton = root.add(new Button(GameText.resolve(LOAD), this::loadSelected));
         intoButton = root.add(new Button(this::intoLabel, () -> openPicker(false)));
         loadAllButton = root.add(new Button(GameText.resolve(LOAD_ALL), this::loadAll));
@@ -208,7 +227,7 @@ public final class CraftingManagerApp implements IDesktopApp {
         moveButton = root.add(new Button(GameText.resolve(MOVE_TO), () -> openPicker(true)));
         pickerList = new ListView<Integer>(this::pickerChoices, ROW_H, this::renderPickerRow)
                 .setOnClick(this::pickerClicked);
-        placePicker = new Popup(() -> GameText.resolve(pickingMove ? PICK_MOVE : PICK_PLACE), 180, 120)
+        placePicker = new Popup(() -> GameText.resolve(pickingMove ? PICK_MOVE : PICK_PLACE), PICKER_MIN_W, 120)
                 .setLayouter(this::layoutPicker)
                 .setCloseOnOutsideClick(true);
         placePicker.add(pickerList);
@@ -217,8 +236,8 @@ public final class CraftingManagerApp implements IDesktopApp {
         noInterfacesLabel = root.add(new Label(GameText.resolve(NO_INTERFACES), Label.Tone.DIM));
         summaryLabel = root.add(new Label(this::summaryText, Label.Tone.DIM));
         interfaceColumns = root.add(new ColumnHeader(List.of(GameText.resolve(INTERFACE_COLUMN),
-                GameText.resolve(MACHINE_COLUMN), GameText.resolve(PATTERNS_COLUMN), GameText.resolve(MODE_COLUMN),
-                GameText.resolve(STATE_COLUMN), GameText.resolve(JOBS_COLUMN))).setSortable(false));
+                GameText.resolve(PATTERNS_COLUMN), GameText.resolve(MODE_COLUMN), GameText.resolve(STATE_COLUMN),
+                GameText.resolve(JOBS_COLUMN))).setSortable(false));
         interfaceList = root.add(new ListView<WireInterface>(() -> interfaces, I_ROW_H, this::renderInterfaceRow)
                 .setOnClick(this::interfaceRowClicked));
         cardsHeader = root.add(new Label(GameText.resolve(CARDS), Label.Tone.DIM));
@@ -235,21 +254,19 @@ public final class CraftingManagerApp implements IDesktopApp {
         if (active == null) {
             return;
         }
-        active.mediaVolumeKey = payload.mediaVolumeKey();
-        active.mediaLabel = payload.mediaLabel();
-        active.mediaFiles = payload.mediaFiles();
+        active.source.accept(payload);
         active.places = payload.places();
         active.interfaces = payload.interfaces();
         active.budget = payload.budget();
         active.waiting = payload.waiting();
         active.hasCard = payload.hasCard();
+        active.cableCut = payload.cableCut();
         final String status = GameText.resolve(payload.status());
         if (!status.isEmpty()) {
             active.status = status;
             active.statusWarns = payload.statusWarns();
         }
         active.loaded = true;
-        active.selectedMedia.removeIf(i -> i >= active.mediaFiles.size());
         final Set<Integer> refs = new LinkedHashSet<>();
         payload.entries().forEach(entry -> refs.add(entry.ref()));
         active.selectedRefs.retainAll(refs);
@@ -280,6 +297,7 @@ public final class CraftingManagerApp implements IDesktopApp {
          */
         active = this;
         this.skin = osSkin;
+        source.setSkin(osSkin);
     }
 
     @Override
@@ -314,7 +332,8 @@ public final class CraftingManagerApp implements IDesktopApp {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         lastW = width;
-        if (++refreshFrames >= REFRESH_EVERY_FRAMES) {
+        lastFont = font;
+        if (++refreshFrames >= REFRESH_EVERY_FRAMES && !OffscreenDesktop.drawingFace()) {
             refreshFrames = 0;
             request();
         }
@@ -327,14 +346,11 @@ public final class CraftingManagerApp implements IDesktopApp {
             g.fill(x + 1, y + TAB_H + 1, x + width - 1, y + TAB_H + 1 + HEADER_H, PALETTE.get().warnBand());
         }
         if (tab == 0) {
-            g.fill(mediaHeader.x() - 3, mediaHeader.y() - 2, mediaHeader.right() + 3, mediaHeader.y() - 2 + HEADER_H,
-                    skin.panelBg());
+            source.renderGround(g);
             g.fill(romHeader.x() - 3, romHeader.y() - 2, romHeader.right() + 3, romHeader.y() - 2 + HEADER_H,
                     skin.panelBg());
-            for (final ListView<?> list : List.of(mediaList, placeList)) {
-                g.fill(list.x(), list.y(), list.right(), list.bottom(), skin.fieldBg());
-                Draw.outline(g, list.x(), list.y(), list.width(), list.height(), skin.edge());
-            }
+            g.fill(placeList.x(), placeList.y(), placeList.right(), placeList.bottom(), skin.fieldBg());
+            Draw.outline(g, placeList.x(), placeList.y(), placeList.width(), placeList.height(), skin.edge());
             final int barY = loadButton.y() - PAD;
             g.fill(x + 1, barY - 10, x + width - 1, barY, skin.panelBg());
             g.fill(x + 1, barY, x + width - 1, y + height - 1, skin.panelBg());
@@ -351,14 +367,15 @@ public final class CraftingManagerApp implements IDesktopApp {
 
     @Override
     public boolean modalActive() {
-        return placePicker.isOpen();
+        return shownPicker() != null;
     }
 
     @Override
     public void renderModal(final GuiGraphics g, final Font font, final int x, final int y, final int width,
                             final int height, final int mouseX, final int mouseY) {
-        if (placePicker.isOpen()) {
-            placePicker.renderIn(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
+        final Popup picker = shownPicker();
+        if (picker != null) {
+            picker.renderIn(g, new UiContext(skin, font, mouseX, mouseY, 0f), x, y, width, height);
         }
     }
 
@@ -367,8 +384,9 @@ public final class CraftingManagerApp implements IDesktopApp {
         if (!loaded) {
             return;
         }
-        if (placePicker.isOpen()) {
-            placePicker.mouseClicked(mouseX, mouseY, button);
+        final Popup picker = shownPicker();
+        if (picker != null) {
+            picker.mouseClicked(mouseX, mouseY, button);
             return;
         }
         root.mouseClicked(mouseX, mouseY, button);
@@ -381,29 +399,43 @@ public final class CraftingManagerApp implements IDesktopApp {
 
     @Override
     public boolean mouseScrolled(final double delta) {
-        if (placePicker.isOpen()) {
-            return placePicker.mouseScrolled(lastMouseX, lastMouseY, delta);
+        final Popup picker = shownPicker();
+        if (picker != null) {
+            return picker.mouseScrolled(lastMouseX, lastMouseY, delta);
         }
         if (root.mouseScrolled(lastMouseX, lastMouseY, delta)) {
             return true;
         }
-        final int step = delta > 0 ? -1 : 1;
+        final int step = delta > 0 ? -ROWS_PER_NOTCH : ROWS_PER_NOTCH;
         if (tab == 1) {
             interfaceList.setScroll(interfaceList.scroll() + step);
-        } else if (rows().size() > mediaFiles.size()) {
+        } else if (rows().size() > source.rowCount()) {
             placeList.setScroll(placeList.scroll() + step);
         } else {
-            mediaList.setScroll(mediaList.scroll() + step);
+            source.scroll(step);
         }
         return true;
     }
 
+    /** Ctrl+A takes every file of the folder shown, unless the search has the keyboard. */
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
-        if (placePicker.isOpen()) {
-            return placePicker.keyPressed(key, scanCode, modifiers);
+        final Popup picker = shownPicker();
+        if (picker != null) {
+            return picker.keyPressed(key, scanCode, modifiers);
         }
-        return root.keyPressed(key, scanCode, modifiers);
+        return root.keyPressed(key, scanCode, modifiers) || tab == 0 && source.keyPressed(key, modifiers);
+    }
+
+    /** Its search takes typing while it has the keyboard. */
+    @Override
+    public boolean takesTyping() {
+        return shownPicker() == null && IDesktopApp.typingIn(root);
+    }
+
+    @Override
+    public boolean charTyped(final char c) {
+        return shownPicker() == null && root.charTyped(c);
     }
 
     public boolean isLoaded() {
@@ -422,8 +454,44 @@ public final class CraftingManagerApp implements IDesktopApp {
         return status;
     }
 
+    /** The {@code .craft} files of the folder shown. */
     public List<String> mediaFiles() {
-        return mediaFiles;
+        return source.files();
+    }
+
+    /** The folders of the folder shown. */
+    public List<String> folders() {
+        return source.folders();
+    }
+
+    /** The folder shown, {@code ""} for the top of its disk. */
+    public String folder() {
+        return source.folder();
+    }
+
+    /** The disk shown: {@link CraftManagerStatePayload#SYSTEM_DISK}, a medium's key, or {@code ""} for none. */
+    public String sourceKey() {
+        return source.key();
+    }
+
+    /** The files picked in the folder shown. */
+    public List<String> pickedFiles() {
+        return source.picked();
+    }
+
+    /** Centre of the button that opens the choice of disks. */
+    public int[] sourceButtonCenter() {
+        return source.sourceButtonCenter();
+    }
+
+    /** Centre of the {@code index}-th disk the open choice of disks lists. */
+    public int[] sourceRowCenter(final int index) {
+        return source.sourceRowCenter(index);
+    }
+
+    /** Centre of the row of the folder called {@code name} in the folder shown, or of {@code ..}. */
+    public int[] folderRowCenter(final String name) {
+        return source.folderRowCenter(name);
     }
 
     /** What the computer keeps, by place, as received. */
@@ -466,9 +534,9 @@ public final class CraftingManagerApp implements IDesktopApp {
         return buttons[Math.max(0, Math.min(buttons.length - 1, index))].center();
     }
 
-    /** Centre of the {@code index}-th visible row of the media (left) list. */
+    /** Centre of the row of the {@code index}-th {@code .craft} file of the folder shown. */
     public int[] mediaRowCenter(final int index) {
-        return mediaList.rowCenter(index);
+        return source.fileRowCenter(index);
     }
 
     /** Centre of the {@code index}-th visible row of the places (right) list, headers counted. */
@@ -495,12 +563,39 @@ public final class CraftingManagerApp implements IDesktopApp {
     /** Centre of the Interfaces tab's pause button on row {@code index}. */
     public int[] pauseButtonCenter(final int index) {
         final int[] rect = interfaceList.rowRect(index);
-        final int bx = columnX(rect[0], lastW, 6);
+        final int bx = columnX(rect[0], lastW, PAUSE_COL);
         return new int[] {bx + (rect[0] + lastW - PAD - bx) / 2, rect[1] + I_ROW_H / 2};
     }
 
     private void request() {
-        PacketDistributor.sendToServer(new RequestCraftManagerPayload(host));
+        PacketDistributor.sendToServer(new RequestCraftManagerPayload(host, source.askedSource(),
+                source.askedFolder(), source.view()));
+    }
+
+    /* The picker that is open, of disks or of places, or none. */
+    @Nullable
+    private Popup shownPicker() {
+        return source.pickerOpen() ? source.picker() : placePicker.isOpen() ? placePicker : null;
+    }
+
+    /* While files are picked, how to pick more; else what the last action came to, or which recipe goes where. */
+    private String statusText() {
+        final int picked = source.picked().size();
+        if (picked > 0) {
+            return GameText.resolve(PICKED_NOTE.with(picked));
+        }
+        if (!status.isEmpty()) {
+            return status;
+        }
+        return cableCut ? GameText.resolve(CABLE_CUT.with(CraftingFloor.MOST_BLOCKS)) : GameText.resolve(KIND_NOTE);
+    }
+
+    /* Whether the line warns now: the status, when it warns; with none, a crafting cable cut short. */
+    private boolean statusWarnsNow() {
+        if (!source.picked().isEmpty()) {
+            return false;
+        }
+        return status.isEmpty() ? cableCut : statusWarns;
     }
 
     /** Places the tab's components from the content rectangle; the other tab's are hidden. */
@@ -520,14 +615,14 @@ public final class CraftingManagerApp implements IDesktopApp {
         final int rightW = width - PAD * 3 - leftW;
         final int leftX = x + PAD;
         final int rightX = leftX + leftW + PAD;
-        mediaHeader.setVisible(recipes);
-        mediaHeader.setBounds(leftX + 3, top + 2, leftW - 6, 8);
+        if (lastFont != null) {
+            source.layout(lastFont, recipes, leftX, top, leftW, listTop, listH);
+        }
+        // "This computer" on the left of its band, the search on its right half.
         romHeader.setVisible(recipes);
-        romHeader.setBounds(rightX + 3, top + 2, rightW - 6, 8);
-        mediaList.setVisible(recipes);
-        mediaList.setBounds(leftX, listTop, leftW, listH);
-        mediaEmpty.setVisible(recipes && mediaFiles.isEmpty());
-        mediaEmpty.setBounds(leftX + 4, listTop + 4, leftW - 8, 8);
+        romHeader.setBounds(rightX + 3, top + 2, rightW / 2 - 6, 8);
+        search.setVisible(recipes);
+        search.setBounds(rightX + rightW / 2, top, rightW - rightW / 2, HEADER_H);
         placeList.setVisible(recipes);
         placeList.setBounds(rightX, listTop, rightW, listH);
         placesEmpty.setVisible(recipes && places.isEmpty());
@@ -536,9 +631,10 @@ public final class CraftingManagerApp implements IDesktopApp {
         statusLabel.setBounds(x + 4, barY - 9, width - 8, 8);
         final boolean anySelected = !selectedRefs.isEmpty();
         final Button[] bar = {loadButton, intoButton, loadAllButton, downloadButton, removeButton, moveButton};
+        final boolean disk = !source.key().isEmpty();
         final boolean[] enabled = {
-                hasCard && !selectedMedia.isEmpty(), hasCard && !places.isEmpty(),
-                hasCard && !mediaVolumeKey.isEmpty(), hasCard && anySelected && !mediaVolumeKey.isEmpty(),
+                hasCard && !source.picked().isEmpty(), hasCard && !places.isEmpty(),
+                hasCard && disk, hasCard && anySelected && disk,
                 hasCard && anySelected, hasCard && anySelected,
         };
         // The "into" button takes twice a plain one: it names the place.
@@ -567,7 +663,7 @@ public final class CraftingManagerApp implements IDesktopApp {
         interfaceColumns.setVisible(show && !interfaces.isEmpty());
         interfaceColumns.setBounds(x + 1, cy + 14, width - 2, 12);
         interfaceColumns.setColumnX(columnX(x, width, 0), columnX(x, width, 1), columnX(x, width, 2),
-                columnX(x, width, 3), columnX(x, width, 4), columnX(x, width, 5));
+                columnX(x, width, 3), columnX(x, width, 4));
         interfaceList.setVisible(show && !interfaces.isEmpty());
         interfaceList.setBounds(x + PAD, listY, width - PAD * 2, Math.max(I_ROW_H, cardsY - 12 - listY));
         cardsHeader.setVisible(show);
@@ -580,16 +676,33 @@ public final class CraftingManagerApp implements IDesktopApp {
         hintLabel.setBounds(x + PAD, cy + ch - PAD - 8, width - PAD * 2, 8);
     }
 
-    /* The places list as rows: each place's header, then what it holds. */
+    /*
+     * The places list as rows: each place's header, then what it holds. A search keeps a place whose name holds it
+     * whole, and of the others the recipes whose names hold it, under their place's header; a place with none of
+     * them goes.
+     */
     private List<Row> rows() {
+        final String query = search.query();
         final List<Row> out = new ArrayList<>();
         for (int p = 0; p < places.size(); p++) {
-            out.add(new Row(p, null));
-            for (final WireRomEntry entry : places.get(p).entries()) {
-                out.add(new Row(p, entry));
+            final WirePlace place = places.get(p);
+            final boolean wholePlace = query.isEmpty() || matches(place.title(), query);
+            final List<Row> held = new ArrayList<>();
+            for (final WireRomEntry entry : place.entries()) {
+                if (wholePlace || matches(entry.name(), query)) {
+                    held.add(new Row(p, entry));
+                }
+            }
+            if (wholePlace || !held.isEmpty()) {
+                out.add(new Row(p, null));
+                out.addAll(held);
             }
         }
         return out;
+    }
+
+    private static boolean matches(final Text text, final String query) {
+        return GameText.resolve(text).toLowerCase(Locale.ROOT).contains(query);
     }
 
     private List<WirePlace> cards() {
@@ -607,15 +720,15 @@ public final class CraftingManagerApp implements IDesktopApp {
         return GameText.resolve((cards == 1 ? SUMMARY_ONE : SUMMARY).with(interfaces.size(), budget, cards));
     }
 
+    /* "into" and the place, its name cut to the button rather than the caret after it: it stays a chooser. */
     private String intoLabel() {
-        final Text where = into < 0 || into >= places.size() ? FIRST_WITH_ROOM.text() : places.get(into).title();
-        return GameText.resolve(INTO.with(where));
-    }
-
-    private void renderMediaRow(final GuiGraphics g, final UiContext ctx, final String file, final int index,
-                                final int x, final int y, final int w, final int h, final boolean hovered,
-                                final boolean selected) {
-        renderSelectableRow(g, ctx, file, selectedMedia.contains(index), x, y, w, h, hovered, 3);
+        final String where = GameText.resolve(into < 0 || into >= places.size() ? FIRST_WITH_ROOM.text()
+                : places.get(into).title());
+        if (lastFont == null) {
+            return GameText.resolve(INTO.with(Text.literal(where)));
+        }
+        final int room = intoButton.width() - INTO_EDGES - lastFont.width(GameText.resolve(INTO.with(Text.EMPTY)));
+        return GameText.resolve(INTO.with(Text.literal(Texts.clip(lastFont, where, room))));
     }
 
     private void renderPlaceRow(final GuiGraphics g, final UiContext ctx, final Row row, final int index, final int x,
@@ -632,7 +745,9 @@ public final class CraftingManagerApp implements IDesktopApp {
             Draw.text(g, ctx.font(), count, x + w - countW - 3, y + 2, ctx.skin().dim());
             return;
         }
-        final String name = (row.entry().inMedia() ? "= " : "") + GameText.resolve(row.entry().name());
+        // Marked when the folder shown holds a file of its name.
+        final String name = (source.files().contains(row.entry().fileName()) ? "= " : "")
+                + GameText.resolve(row.entry().name());
         renderSelectableRow(g, ctx, name, selectedRefs.contains(row.entry().ref()), x, y, w, h, hovered, 10);
     }
 
@@ -673,10 +788,32 @@ public final class CraftingManagerApp implements IDesktopApp {
                                  final boolean selected) {
         final boolean current = !pickingMove && place == into;
         ctx.skin().listRow(g, x, y, w, h, hovered, current);
-        final String label = place < 0 ? GameText.resolve(FIRST_WITH_ROOM)
-                : GameText.resolve(places.get(place).title()) + "  " + GameText.resolve(PLACE_COUNT.with(
-                        places.get(place).used(), places.get(place).capacity()));
-        Draw.text(g, ctx.font(), Texts.clip(ctx.font(), label, w - 6), x + 3, y + 2, ctx.skin().listRowText(current));
+        // The place on the left, how full it is on the right in the dim ink, as the places list's headers show it.
+        final String count = place < 0 ? "" : pickerCount(place);
+        final int countW = count.isEmpty() ? 0 : ctx.font().width(count) + PICKER_GAP;
+        Draw.text(g, ctx.font(), Texts.clip(ctx.font(), pickerName(place), w - 6 - countW), x + 3, y + 2,
+                ctx.skin().listRowText(current));
+        if (!count.isEmpty()) {
+            Draw.text(g, ctx.font(), count, x + w - 3 - ctx.font().width(count), y + 2, ctx.skin().dim());
+        }
+    }
+
+    private String pickerName(final int place) {
+        return place < 0 ? GameText.resolve(FIRST_WITH_ROOM) : GameText.resolve(places.get(place).title());
+    }
+
+    private String pickerCount(final int place) {
+        return GameText.resolve(PLACE_COUNT.with(places.get(place).used(), places.get(place).capacity()));
+    }
+
+    /* As wide as its longest place and count, so no name is cut; never narrower than it was, nor wider than room. */
+    private int pickerWidth(final Font font) {
+        int widest = 0;
+        for (final int place : pickerChoices()) {
+            final int count = place < 0 ? 0 : font.width(pickerCount(place)) + PICKER_GAP;
+            widest = Math.max(widest, font.width(pickerName(place)) + count);
+        }
+        return Math.max(PICKER_MIN_W, widest + PICKER_ROOM);
     }
 
     private void pickerClicked(final int index, final int button, final double mx, final double my) {
@@ -699,6 +836,10 @@ public final class CraftingManagerApp implements IDesktopApp {
     private void openPicker(final boolean move) {
         pickingMove = move;
         pickerList.setScroll(0);
+        if (lastFont != null) {
+            // Room for every choice under the title; the window cuts it shorter and narrower when it is small.
+            placePicker.setPreferredSize(pickerWidth(lastFont), PICKER_TITLE_H + pickerChoices().size() * ROW_H + PAD);
+        }
         placePicker.open();
         placePicker.placeIn(intoButton.x() - 20, intoButton.y() - 130, lastW, 130);
     }
@@ -714,18 +855,17 @@ public final class CraftingManagerApp implements IDesktopApp {
         ctx.skin().listRow(g, x, y, w, h, hovered, false);
         final int ty = y + 3;
         final String[] cells = {
-                GameText.resolve(row.name()), GameText.resolve(row.machine()),
-                GameText.resolve(PATTERNS.with(row.patterns(), row.capacity())),
+                GameText.resolve(row.name()), GameText.resolve(PATTERNS.with(row.patterns(), row.capacity())),
                 GameText.resolve(row.exclusive() ? EXCLUSIVE : NOT_EXCLUSIVE), stateText(row),
                 row.maxJobs() == 0 ? GameText.resolve(JOBS_AUTO) : Integer.toString(row.maxJobs()),
         };
         for (int c = 0; c < cells.length; c++) {
             final int cx = columnX(x - PAD, lastW, c);
             final int room = columnX(x - PAD, lastW, c + 1) - cx - 3;
-            final int colour = c == 4 ? stateColour(row) : c == 0 ? ctx.skin().text() : ctx.skin().dim();
+            final int colour = c == STATE_COL ? stateColour(row) : c == 0 ? ctx.skin().text() : ctx.skin().dim();
             Texts.small(g, font, Texts.clip(font, cells[c], Texts.smallFits(room)), cx, ty, colour);
         }
-        final int bx = columnX(x - PAD, lastW, 6);
+        final int bx = columnX(x - PAD, lastW, PAUSE_COL);
         final int bw = x + w - bx - 2;
         final boolean paused = row.state() == CraftManagerStatePayload.PAUSED;
         ctx.skin().button(g, font, bx, y + 1, bw, h - 2, Texts.clip(font, GameText.resolve(paused ? RESUME : PAUSE),
@@ -757,13 +897,13 @@ public final class CraftingManagerApp implements IDesktopApp {
         final WireInterface row = interfaces.get(index);
         final int[] rect = interfaceList.rowRect(index);
         final int left = rect[0] - PAD;
-        if (mx >= columnX(left, lastW, 6)) {
+        if (mx >= columnX(left, lastW, PAUSE_COL)) {
             send(row, SetCraftInterfacePayload.PAUSED, row.state() == CraftManagerStatePayload.PAUSED ? 0 : 1);
-        } else if (mx >= columnX(left, lastW, 5)) {
+        } else if (mx >= columnX(left, lastW, JOBS_COL)) {
             final int jobs = button == 1 ? Math.max(0, row.maxJobs() - 1)
                     : row.maxJobs() >= MOST_JOBS ? 0 : row.maxJobs() + 1;
             send(row, SetCraftInterfacePayload.MAX_JOBS, jobs);
-        } else if (mx >= columnX(left, lastW, 3) && mx < columnX(left, lastW, 4)) {
+        } else if (mx >= columnX(left, lastW, MODE_COL) && mx < columnX(left, lastW, STATE_COL)) {
             send(row, SetCraftInterfacePayload.EXCLUSIVE, row.exclusive() ? 0 : 1);
         }
     }
@@ -780,34 +920,52 @@ public final class CraftingManagerApp implements IDesktopApp {
         Draw.text(g, ctx.font(), Texts.clip(ctx.font(), line, w - 6), x + 3, y + 2, ctx.skin().text());
     }
 
+    /*
+     * Each action is answered with what the computer keeps, not with a folder; the folder shown is asked for again
+     * after it, so a file the action wrote or took away shows at once.
+     */
     private void loadSelected() {
-        final List<String> files = new ArrayList<>();
-        for (final int i : selectedMedia) {
-            if (i < mediaFiles.size()) {
-                files.add(mediaFiles.get(i));
-            }
-        }
+        final List<String> files = source.picked();
         if (!files.isEmpty()) {
-            PacketDistributor.sendToServer(new LoadFromMediaPayload(host, mediaVolumeKey, files, false, into));
+            PacketDistributor.sendToServer(new LoadFromMediaPayload(host, source.key(), source.folder(), files, false,
+                    into));
+            source.clearPicked();
+            request();
         }
     }
 
     private void loadAll() {
-        PacketDistributor.sendToServer(new LoadFromMediaPayload(host, mediaVolumeKey, List.of(), true, into));
+        PacketDistributor.sendToServer(new LoadFromMediaPayload(host, source.key(), source.folder(), List.of(), true,
+                into));
+        request();
     }
 
     private void downloadSelected() {
-        if (!selectedRefs.isEmpty()) {
-            PacketDistributor.sendToServer(new DownloadToMediaPayload(host, mediaVolumeKey,
-                    List.copyOf(selectedRefs)));
+        for (final List<Integer> batch : batches(List.copyOf(selectedRefs), DownloadToMediaPayload.MAX_INDICES)) {
+            PacketDistributor.sendToServer(new DownloadToMediaPayload(host, source.key(), source.folder(), batch));
         }
+        request();
     }
 
+    /* The highest first, a batch at a time: removing them in that order never moves one still to go. */
     private void removeSelected() {
-        if (!selectedRefs.isEmpty()) {
-            PacketDistributor.sendToServer(new RemoveRomCraftPayload(host, List.copyOf(selectedRefs)));
-            selectedRefs.clear();
+        final List<Integer> highestFirst = new ArrayList<>(selectedRefs);
+        highestFirst.sort(Comparator.reverseOrder());
+        for (final List<Integer> batch : batches(highestFirst, RemoveRomCraftPayload.MAX_INDICES)) {
+            PacketDistributor.sendToServer(new RemoveRomCraftPayload(host, batch));
         }
+        selectedRefs.clear();
+        // A bench recipe taken away takes its copy under crafts/ on the computer's disk with it.
+        request();
+    }
+
+    /* What is picked, cut into batches no larger than a payload carries. */
+    private static List<List<Integer>> batches(final List<Integer> refs, final int most) {
+        final List<List<Integer>> out = new ArrayList<>();
+        for (int from = 0; from < refs.size(); from += most) {
+            out.add(List.copyOf(refs.subList(from, Math.min(refs.size(), from + most))));
+        }
+        return out;
     }
 
     private static void toggle(final Set<Integer> set, final int value) {

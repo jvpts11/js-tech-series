@@ -165,7 +165,7 @@ public final class ArchivePayloads {
          */
         final long free = computer.systemDiskFreeWeight();
         final DiskFilesystem.WriteResult result = DiskFilesystem.write(
-                disk, payload.archivePath(), FileType.ARK, packed, free, kind, level.getGameTime());
+                disk, payload.archivePath(), FileType.ARK, packed, free, kind, level.getDayTime());
         switch (result) {
             case OK -> { }
             case DISK_FULL -> {
@@ -301,7 +301,7 @@ public final class ArchivePayloads {
         for (final StoredFile file : going) {
             final String target = into(payload.intoDir(), file.path(), kind);
             final DiskFilesystem.WriteResult result = DiskFilesystem.write(disk, target, file.type(),
-                    file.content(), computer.systemDiskFreeWeight(), kind, level.getGameTime());
+                    file.content(), computer.systemDiskFreeWeight(), kind, level.getDayTime());
             if (result == DiskFilesystem.WriteResult.OK) {
                 written++;
             }

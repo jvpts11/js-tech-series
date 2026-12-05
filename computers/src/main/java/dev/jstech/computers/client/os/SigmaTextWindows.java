@@ -42,10 +42,16 @@ public final class SigmaTextWindows {
     private final SigmaUiState ui = new SigmaUiState();
     /** Where each widget of the window in front was drawn, in cells, at the last frame. */
     private final Map<Long, UiLayout.Rect> where = new HashMap<>();
-    /** The dialog the window in front has up, typed into on the terminal, and what is typed in it. */
+    /**
+     * The dialog a window has up, typed into on the terminal, the window that has it, by program and window, and what
+     * is typed in it. The window need not be in front: its program still hears the answer.
+     */
     private long dialog;
+    private String dialogOf = "";
     private String dialogPath = "";
     private UiLayout.Rect menuRect;
+    /* The first entry the open popup shows, which rolls to keep the one picked in view. */
+    private int popupTop;
 
     /** The terminal's sixteen colours, by what each part of a window is drawn in. */
     private static final int DESK = TextScreen.BLUE;
@@ -121,6 +127,7 @@ public final class SigmaTextWindows {
             if (fileDialog && widget.epoch() != this.ui.dialogsShown.getOrDefault(widget.id(), 0)) {
                 this.ui.dialogsShown.put(widget.id(), widget.epoch());
                 this.dialog = widget.id();
+                this.dialogOf = key;
                 final String start = widget.row(0);
                 final String name = widget.row(2);
                 this.dialogPath = name.isEmpty() ? start : start.isEmpty() || start.endsWith("\\")
@@ -190,7 +197,7 @@ public final class SigmaTextWindows {
         }
         this.popup(screen, window);
         if (this.dialog != 0) {
-            this.fileDialog(screen, window);
+            this.fileDialog(screen, this.open.get(this.dialogOf));
         }
     }
 
@@ -239,8 +246,18 @@ public final class SigmaTextWindows {
             case "TabView" -> tabsWide(widget);
             case "GroupBox" -> widget.text().length() + 4;
             case "ScrollView", "ListBox", "TreeView" -> 20;
+            case "ToolBar" -> toolBarWide(widget);
             default -> 0;
         };
+    }
+
+    /* A tool bar's room on a screen of letters: each button's words between brackets, a space after each. */
+    private static int toolBarWide(final UiWindowPayload.Widget widget) {
+        int wide = 0;
+        for (final String button : widget.rows()) {
+            wide += button.length() + 3;
+        }
+        return wide;
     }
 
     private static int tallOf(final UiWindowPayload.Widget widget) {
@@ -331,6 +348,14 @@ public final class SigmaTextWindows {
             case "ListBox", "LogView" -> this.lines(s, widget, r, focused, widget.rows());
             case "Table" -> this.table(s, widget, r, focused);
             case "TreeView" -> this.tree(s, widget, r, focused);
+            // A tool bar on a screen of letters: each button its words between brackets, its picture left out.
+            case "ToolBar" -> {
+                final StringBuilder bar = new StringBuilder();
+                for (final String button : widget.rows()) {
+                    bar.append('[').append(button).append("] ");
+                }
+                s.put(r.x(), r.y(), clip(bar.toString(), r.w()), ink, face);
+            }
             default -> {
                 // A row or a column is only where its widgets are.
             }
@@ -410,7 +435,8 @@ public final class SigmaTextWindows {
         final int first = this.scrolledTo(widget, widget.rows().size(), shown);
         for (int i = 0; i < shown && first + i < widget.rows().size(); i++) {
             final boolean picked = first + i == widget.number(4) - 1;
-            final String[] cells = widget.rows().get(first + i).split("\t", -1);
+            // A text screen has no pictures: a row given an item shows its own cells alone.
+            final String[] cells = UiWidgets.cellsOf(widget.rows().get(first + i));
             int x = r.x() + 1;
             for (int c = 0; c < widths.length; c++) {
                 final int ground = TextScreen.cga(picked ? PICKED : FACE);
@@ -428,7 +454,7 @@ public final class SigmaTextWindows {
         for (int c = 0; c < columns; c++) {
             wants[c] = (c < widget.details().size() ? widget.details().get(c).length() : 0) + 2;
             for (int r = 0; r < Math.min(widget.rows().size(), 64); r++) {
-                final String[] cells = widget.rows().get(r).split("\t", -1);
+                final String[] cells = UiWidgets.cellsOf(widget.rows().get(r));
                 wants[c] = Math.max(wants[c], (c < cells.length ? cells[c].length() : 0) + 2);
             }
             total += wants[c];
@@ -535,9 +561,13 @@ public final class SigmaTextWindows {
         x = Math.clamp(x, 0, Math.max(0, s.columns() - w));
         y = Math.clamp(y, 0, Math.max(0, s.rows() - h));
         s.box(x, y, w, h, TextScreen.cga(INK), TextScreen.cga(FACE), false);
-        for (int i = 0; i < h - 2 && i < entries.size(); i++) {
-            final String said = owner.row(entries.get(i));
-            final boolean lit = i == this.ui.popupScroll;
+        // A list longer than the box rolls to keep the entry picked in it.
+        final int visible = h - 2;
+        this.popupTop = Math.clamp(this.popupTop, this.ui.popupScroll - visible + 1, this.ui.popupScroll);
+        this.popupTop = Math.clamp(this.popupTop, 0, Math.max(0, entries.size() - visible));
+        for (int i = 0; i < visible && this.popupTop + i < entries.size(); i++) {
+            final String said = owner.row(entries.get(this.popupTop + i));
+            final boolean lit = this.popupTop + i == this.ui.popupScroll;
             if (SigmaMenus.SEPARATOR.equals(said)) {
                 s.put(x, y + 1 + i, "├" + "─".repeat(w - 2) + "┤", TextScreen.cga(INK), TextScreen.cga(FACE));
             } else {
@@ -572,8 +602,9 @@ public final class SigmaTextWindows {
     }
 
     /* A file dialog on a terminal is the line its path is typed on, with its two answers under it. */
-    private void fileDialog(final TextScreen s, final UiWindowPayload window) {
-        final UiWindowPayload.Widget shown = this.widget(window, this.dialog);
+    private void fileDialog(final TextScreen s, @Nullable final UiWindowPayload window) {
+        // Looked for in the window that has it, in front or not; gone with its window, nobody waits for its answer.
+        final UiWindowPayload.Widget shown = window == null ? null : this.widget(window, this.dialog);
         if (shown == null) {
             this.dialog = 0;
             return;
@@ -710,6 +741,18 @@ public final class SigmaTextWindows {
                     return;
                 }
                 at += menu.length() + 3;
+            }
+            return;
+        }
+        if ("ToolBar".equals(hit.kind())) {
+            int at = r.x();
+            for (int i = 0; i < hit.rows().size(); i++) {
+                final int wide = hit.row(i).length() + 2;
+                if (column >= at && column < at + wide) {
+                    this.send(window, "pick", hit.id(), "", i + 1);
+                    return;
+                }
+                at += wide + 1;
             }
             return;
         }
@@ -890,7 +933,11 @@ public final class SigmaTextWindows {
     }
 
     private boolean dialogKey(final int key) {
-        final UiWindowPayload window = this.front();
+        final UiWindowPayload window = this.open.get(this.dialogOf);
+        if (window == null) {
+            this.dialog = 0;
+            return true;
+        }
         switch (key) {
             case GLFW.GLFW_KEY_ESCAPE -> {
                 this.send(window, "cancel", this.dialog, "", 0);
@@ -917,7 +964,7 @@ public final class SigmaTextWindows {
             this.ui.closePopup();
             return;
         }
-        this.choose(window, row - rect.y() - 1);
+        this.choose(window, this.popupTop + row - rect.y() - 1);
     }
 
     /* Picks the entry of the open popup at that place in what it lists. */
@@ -941,12 +988,14 @@ public final class SigmaTextWindows {
         this.ui.popupOwner = bar.id();
         this.ui.popupMenu = menu;
         this.ui.popupScroll = 0;
+        this.popupTop = 0;
     }
 
     private void openCombo(final UiWindowPayload.Widget combo) {
         this.ui.popup = SigmaUiState.PopupKind.COMBO;
         this.ui.popupOwner = combo.id();
         this.ui.popupScroll = Math.max(0, combo.number(4) - 1);
+        this.popupTop = 0;
     }
 
     private void press(final UiWindowPayload window, final UiWindowPayload.Widget widget) {

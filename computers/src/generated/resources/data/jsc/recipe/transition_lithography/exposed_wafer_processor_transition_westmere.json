@@ -1,0 +1,45 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:transition_lithography",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:mask_processor_transition_westmere"
+    }
+  ],
+  "energy_per_tick": 800,
+  "fluid_inputs": [
+    {
+      "amount": 400,
+      "fluid": "jscore:photoresist"
+    },
+    {
+      "amount": 400,
+      "fluid": "jscore:ultrapure_water"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jscore:silicon_wafer"
+    }
+  ],
+  "matter_inputs": [
+    {
+      "amount": 40,
+      "material": "jscore:argon"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exposed_wafer_processor_transition_westmere"
+    }
+  ]
+}

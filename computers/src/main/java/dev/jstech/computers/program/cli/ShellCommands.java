@@ -16,6 +16,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The commands about the shell itself: what it knows, what it says and how it is left.
@@ -51,9 +52,9 @@ final class ShellCommands {
         private static final TextKey DETAILS =
                 TextKey.of("jsc.cli.shell.help.details", "'help <command>' for details");
 
-        // FreeBSD's sh has no help builtin; its welcome and its not-found line point to apropos and man instead.
+        // The BSDs' shells have no help builtin; their welcome and their not-found line point to apropos and man.
         @Override public CommandScope scope() {
-            return CommandScope.on(EnumSet.complementOf(EnumSet.of(Platform.FREEBSD)));
+            return CommandScope.on(EnumSet.complementOf(EnumSet.of(Platform.FREEBSD, Platform.OPENBSD)));
         }
 
         @Override public String name() {
@@ -97,7 +98,7 @@ final class ShellCommands {
                 return;
             }
             if (ctx.hasArgs()) {
-                final ICliCommand command = ctx.shell().find(ctx.arg(0));
+                final ICliCommand command = ctx.shell().find(ctx.arg(0), ctx.computer());
                 if (command == null || !command.available(ctx.computer())) {
                     ctx.out().error(NO_SUCH.with(ctx.arg(0)));
                     return;
@@ -280,6 +281,9 @@ final class ShellCommands {
         private static final TextKey TYPE = TextKey.of("jsc.cli.shell.whoami.type", "type");
         private static final TextKey NODE = TextKey.of("jsc.cli.shell.whoami.node", "node");
         private static final TextKey UNNAMED = TextKey.of("jsc.cli.shell.whoami.unnamed", "(unnamed)");
+        /* The accounts a real system is used as, until there are accounts of their own. */
+        private static final String PLAYER = "player";
+        private static final String ROOT = "root";
 
         @Override public CommandScope scope() {
             return CommandScope.everywhere();
@@ -299,6 +303,24 @@ final class ShellCommands {
 
         @Override public void run(final CliContext ctx) {
             final ICliComputer c = ctx.computer();
+            /*
+             * A real system's whoami names the user: player on the Linux and UNIX systems and on Quince, root on the
+             * BSDs, which are met as root, and the machine and the user on a Frames. The mod's own shells keep their
+             * sheet of the machine.
+             */
+            final Platform platform = c.platform();
+            if (platform == Platform.FREEBSD || platform == Platform.OPENBSD) {
+                ctx.out().line(Text.literal(ROOT));
+                return;
+            }
+            if (platform == Platform.LINUX || platform == Platform.UNIX || platform == Platform.QUINCE) {
+                ctx.out().line(Text.literal(PLAYER));
+                return;
+            }
+            if (platform == Platform.FRAMES) {
+                ctx.out().line(Text.literal(c.hostname().toLowerCase(Locale.ROOT) + "\\" + PLAYER));
+                return;
+            }
             ctx.out().row(NAME.text(), c.name().isEmpty() ? UNNAMED.text() : Text.literal(c.name()));
             ctx.out().row(TYPE, c.type());
             ctx.out().row(NODE, c.nodeId());

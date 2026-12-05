@@ -9,11 +9,13 @@ package dev.jstech.computers.menu;
 
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.blockentity.IWatchedConsole;
-import dev.jstech.computers.blockentity.MonitorBlockEntity;
 import dev.jstech.computers.gui.layout.NetworkInteractorLayout;
+import dev.jstech.computers.monitor.IScreen;
+import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.menu.CoreMenu;
 import dev.jstech.core.menu.MenuValidity;
-import dev.jstech.core.tier.HardwareEra;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -45,8 +47,6 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
     public static final int INVENTORY_SLOTS = 36;
     /** How far the desktop's screen reaches, at the monitor showing the host. */
     private static final double REACH = 8.0;
-    /** What the open buffer says for a machine with no era. */
-    private static final int NO_ERA = -1;
 
     /** The vanilla inventory index for a menu slot: menu slots 0-26 are main (inv 9-35), 27-35 the hotbar (inv 0-8). */
     private static int inventoryIndexFor(final int menuSlot) {
@@ -63,7 +63,10 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
     private final int ramReservedMb;
     /** The host's era, which says what each window it opens holds; null when the machine has none to tell. */
     @Nullable
-    private final HardwareEra era;
+    private final Era era;
+    /* The machine's open windows as the desktop opened, read from the open buffer on the player's game. */
+    @Nullable
+    private DesktopWindowsPayload openingWindows;
 
     /** Whether the 36 inventory slots are live this frame (true only while a Network Interactor window is focused). */
     private boolean slotsActive;
@@ -93,7 +96,7 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
     public DesktopMenu(final int containerId, final Inventory playerInventory, final BlockPos monitorPos,
                        final BlockPos hostPos, final ResourceLocation osId, final ResourceLocation desktopId,
                        final String name, final int ramTotalMb, final int ramReservedMb,
-                       @Nullable final HardwareEra era) {
+                       @Nullable final Era era) {
         super(ComputingMenus.DESKTOP_MENU.get(), containerId, playerInventory,
                 validity(playerInventory.player.level(), monitorPos, hostPos));
         this.playerInventory = playerInventory;
@@ -196,20 +199,31 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         final String machineName = buf.readUtf();
         final int ramTotalMb = buf.readVarInt();
         final int ramReservedMb = buf.readVarInt();
-        final HardwareEra era = HardwareEra.find(buf.readVarInt());
-        return new DesktopMenu(containerId, playerInventory, monitor, host, os, desktop, machineName,
-                ramTotalMb, ramReservedMb, era);
+        final Era era = EraCodecs.orNone(buf.readVarInt());
+        final DesktopMenu menu = new DesktopMenu(containerId, playerInventory, monitor, host, os, desktop,
+                machineName, ramTotalMb, ramReservedMb, era);
+        menu.openingWindows = DesktopWindowsPayload.STREAM_CODEC.decode(buf);
+        return menu;
     }
 
     /**
-     * The full open buffer: positions, OS id, desktop environment id, name, the RAM, what is already held of it, and
-     * the machine's era, which says what each window holds.
+     * The machine's open windows as the desktop opened, on the player's game: laid out before the first frame, which
+     * showed the bare wallpaper until the machine answered. Null on the server.
+     */
+    @Nullable
+    public DesktopWindowsPayload openingWindows() {
+        return openingWindows;
+    }
+
+    /**
+     * The full open buffer: positions, OS id, desktop environment id, name, the RAM, what is already held of it, the
+     * machine's era, which says what each window holds, and the windows it has open.
      */
     public static void writeOpenBuffer(final RegistryFriendlyByteBuf buf, final BlockPos monitorPos,
                                        final BlockPos hostPos, final ResourceLocation osId,
                                        final ResourceLocation desktopId, final String name,
                                        final int ramTotalMb, final int ramReservedMb,
-                                       @Nullable final HardwareEra era) {
+                                       @Nullable final Era era, final DesktopWindowsPayload windows) {
         buf.writeBlockPos(monitorPos);
         buf.writeBlockPos(hostPos);
         buf.writeResourceLocation(osId);
@@ -217,7 +231,8 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         buf.writeUtf(name);
         buf.writeVarInt(ramTotalMb);
         buf.writeVarInt(ramReservedMb);
-        buf.writeVarInt(era == null ? NO_ERA : era.id());
+        buf.writeVarInt(EraCodecs.placeOf(era));
+        DesktopWindowsPayload.STREAM_CODEC.encode(buf, windows);
     }
 
     /** The desktop environment the screen draws (equals the OS id for the Frames editions). */
@@ -225,7 +240,7 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
         return desktopId;
     }
 
-    /** The host computer's RAM in megabytes. */
+    /** What the host computer may promise in megabytes: its RAM and the swap behind it. */
     public int ramTotalMb() {
         return ramTotalMb;
     }
@@ -237,7 +252,7 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
 
     /** The host's era, which says what each window it opens holds; null when the machine has none to tell. */
     @Nullable
-    public HardwareEra era() {
+    public Era era() {
         return era;
     }
 
@@ -265,13 +280,14 @@ public class DesktopMenu extends CoreMenu implements IMonitorMenu {
     }
 
     /**
-     * Valid while the monitor still exists and shows this computer (the screen may be showing it because it is
-     * cabled to it, or because a Remote Control session put it there), the player can still reach that monitor, and
-     * the machine has not died under it: powering off or pulling the system disk closes the desktop.
+     * Valid while the screen still exists and shows this computer (a monitor may be showing it because it is cabled
+     * to it, or because a Remote Control session put it there; an all-in-one shows itself on its own glass), the
+     * player can still reach that screen, and the machine has not died under it: powering off or pulling the system
+     * disk closes the desktop.
      */
     private static Predicate<Player> validity(final Level level, final BlockPos monitorPos, final BlockPos hostPos) {
         final Predicate<Player> monitorShowsHost = player -> level.getBlockEntity(monitorPos)
-                instanceof MonitorBlockEntity monitor && monitor.shows(hostPos);
+                instanceof IScreen monitor && monitor.shows(hostPos);
         return monitorShowsHost.and(MenuValidity.near(level, monitorPos, REACH))
                 .and(player -> CommandPromptMenu.sessionAlive(level, hostPos));
     }

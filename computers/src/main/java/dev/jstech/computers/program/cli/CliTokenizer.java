@@ -61,6 +61,24 @@ public final class CliTokenizer {
                     inToken = false;
                     quoted = false;
                 }
+            } else if (c == '|') {
+                // A bare pipe stands on its own, written against its words or not: dir|more is two commands.
+                if (inToken) {
+                    tokens.add(new Token(current.toString(), quoted));
+                    current.setLength(0);
+                    quoted = false;
+                }
+                tokens.add(new Token("|", false));
+                inToken = false;
+            } else if ((c == '>' || c == '<') && inToken && !arrowSoFar(current)) {
+                /*
+                 * A bare arrow ends the word before it and starts its own, so echo text> file.txt writes the file as
+                 * a shell does. A descriptor's number before it (2>&1) keeps the arrow, as it always read.
+                 */
+                tokens.add(new Token(current.toString(), quoted));
+                current.setLength(0);
+                quoted = false;
+                current.append(c);
             } else {
                 current.append(c);
                 inToken = true;
@@ -70,6 +88,18 @@ public final class CliTokenizer {
             tokens.add(new Token(current.toString(), quoted));
         }
         return tokens;
+    }
+
+    /* Whether the word so far is only arrows, the start of >> or <<, or a descriptor's number such as the 2 of 2>. */
+    private static boolean arrowSoFar(final CharSequence word) {
+        boolean digits = true;
+        boolean arrows = true;
+        for (int i = 0; i < word.length(); i++) {
+            final char c = word.charAt(i);
+            digits &= Character.isDigit(c);
+            arrows &= c == '>' || c == '<';
+        }
+        return word.length() > 0 && (digits || arrows);
     }
 
     /**

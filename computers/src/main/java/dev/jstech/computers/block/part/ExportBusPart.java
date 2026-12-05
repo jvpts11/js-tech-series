@@ -18,8 +18,8 @@ import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.trace.TracePoints;
 import dev.jstech.core.cable.CableBlockEntity;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.multipart.PartType;
-import dev.jstech.core.tier.HardwareEra;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +55,7 @@ public non-sealed class ExportBusPart extends AbstractBusPart {
     private static final int SECOND = 20;
     private static final long CANDIDATES_EVERY = 20L;
 
-    public ExportBusPart(final HardwareEra era) {
+    public ExportBusPart(final Era era) {
         super(era);
     }
 
@@ -115,7 +115,7 @@ public non-sealed class ExportBusPart extends AbstractBusPart {
             if (want <= 0L || !firstFor(level, network, key.id()) || storage.count(key) <= 0L) {
                 continue;
             }
-            activeOp = mainframe.networkOperations().export(key, want, dest, MoveLabels.bus("Export Bus", name()));
+            activeOp = mainframe.networkOperations().export(key, want, dest, MoveLabels.bus(MoveLabels.EXPORT_BUS, name()));
             if (activeOp != null) {
                 TracePoints.exported(level, network, name(), key, want);
                 sentKey = key;
@@ -130,6 +130,12 @@ public non-sealed class ExportBusPart extends AbstractBusPart {
     @Override
     public ItemStack partItem() {
         return ComputingParts.exportBusItem(era());
+    }
+
+    /* A filter just changed sends what it now lets through from the next send, not a second later. */
+    @Override
+    protected void filterChanged() {
+        candidatesAt = Long.MIN_VALUE;
     }
 
     /* A finished send, written to the activity as the move it made. */

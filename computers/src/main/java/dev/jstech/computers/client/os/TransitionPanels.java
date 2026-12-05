@@ -13,7 +13,6 @@ import dev.jstech.computers.gui.layout.TransitionPanelLayout;
 import dev.jstech.computers.os.WorkspaceSet;
 import dev.jstech.core.client.gui.component.ContextMenu;
 import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -189,6 +188,12 @@ final class TransitionPanels {
         return new int[] {menu[0] + menu[1] / 2, TransitionPanelLayout.BAR_H / 2};
     }
 
+    /** The desktop-local middle of nm-applet's icon on GNOME 2's top panel, just before the speaker. */
+    int[] networkPoint() {
+        final int x = gnome2StatusX(desktop.view().width()) + desktop.tray().networkOffset();
+        return new int[] {x + PanelTray.speakerWidth() / 2, TransitionPanelLayout.BAR_H / 2};
+    }
+
     /** The desktop-local middle of KDE 4's cashew. */
     int[] cashewPoint() {
         final int[] box = cashewBox(desktop.view().width());
@@ -217,7 +222,7 @@ final class TransitionPanels {
 
     /** Where GNOME 2's speaker stands on its top panel, which the volume control opens from. */
     int gnome2SpeakerX(final int sw) {
-        return gnome2StatusX(sw) + PanelTray.speakerOffset();
+        return gnome2StatusX(sw) + desktop.tray().speakerOffset();
     }
 
     private boolean clickKde4(final double mx, final double my, final int button, final int tbY, final int sw) {
@@ -274,7 +279,14 @@ final class TransitionPanels {
             }
         }
         final int speaker = gnome2SpeakerX(sw);
+        // nm-applet's icon stands just before the speaker, and drops its menu of the networks in reach.
+        final int network = gnome2StatusX(sw) + desktop.tray().networkOffset();
+        if (desktop.wifi().offered() && mx >= network - 2 && mx < network + PanelTray.speakerWidth() + 2) {
+            desktop.wifi().toggle(network);
+            return;
+        }
         if (mx >= speaker - 2 && mx < speaker + PanelTray.speakerWidth() + 2) {
+            desktop.wifi().close();
             desktop.volume().toggle();
             return;
         }
@@ -608,7 +620,7 @@ final class TransitionPanels {
             out.put(id, TransitionTexts.GRAPHICS);
         }
         for (final String id : List.of("network_manager", "messenger", "remote_control", "gateway_manager",
-                "knothub", "mirror")) {
+                "borderlink", "knothub", "mirror", "crypto_wallet", "mining_panel")) {
             out.put(id, TransitionTexts.INTERNET);
         }
         for (final String id : List.of("virtual_studio", "virtual_studio_code", "sigma", "sigma_program", "emacs",

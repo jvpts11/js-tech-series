@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.content;
 
+import dev.jstech.core.util.DeclarationError;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -38,6 +39,7 @@ public final class EntityBuilder<E extends Entity> {
     private int updateInterval = 3;
     private boolean fireImmune;
     private boolean holdsEnergy;
+    private boolean noSummon;
     private @Nullable String english;
     private @Nullable Supplier<AttributeSupplier.Builder> attributes;
 
@@ -74,6 +76,12 @@ public final class EntityBuilder<E extends Entity> {
         return this;
     }
 
+    /** The {@code /summon} command does not make it: an entity made only by its mod, as the mod's rules say. */
+    public EntityBuilder<E> noSummon() {
+        this.noSummon = true;
+        return this;
+    }
+
     /** A living entity's attributes: health, speed, and the rest it starts with. */
     public EntityBuilder<E> attributes(final Supplier<AttributeSupplier.Builder> start) {
         this.attributes = start;
@@ -89,11 +97,12 @@ public final class EntityBuilder<E extends Entity> {
     /**
      * Registers the entity type and keeps the declaration.
      *
-     * @throws IllegalStateException when it was not named
+     * @throws DeclarationError when it was not named
      */
     public EntityEntry<E> register() {
         if (english == null) {
-            throw new IllegalStateException("the entity " + content.modid() + ":" + id + " is named in English");
+            throw DeclarationError.of(content.modid(), "the entity " + content.modid() + ":" + id, "has no name",
+                    "give it its English name with named(...) before register()");
         }
         final ResourceLocation key = ResourceLocation.fromNamespaceAndPath(content.modid(), id);
         final EntityEntry<E> entry = new EntityEntry<>(key, english, attributes, holdsEnergy);
@@ -102,10 +111,17 @@ public final class EntityBuilder<E extends Entity> {
         final int range = trackingRange;
         final int interval = updateInterval;
         final boolean immune = fireImmune;
+        final boolean unsummoned = noSummon;
         content.entityRegister().register(id, () -> {
-            final EntityType.Builder<E> builder = EntityType.Builder.of(factory, category).sized(wide, tall)
+            EntityType.Builder<E> builder = EntityType.Builder.of(factory, category).sized(wide, tall)
                     .clientTrackingRange(range).updateInterval(interval);
-            return (immune ? builder.fireImmune() : builder).build(key.toString());
+            if (immune) {
+                builder = builder.fireImmune();
+            }
+            if (unsummoned) {
+                builder = builder.noSummon();
+            }
+            return builder.build(key.toString());
         });
         content.declare(entry);
         return entry;

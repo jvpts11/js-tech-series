@@ -136,6 +136,11 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         this.find = new EditorFindBar(() -> {
             final IsmsDocument doc = current();
             return doc == null ? null : doc.code.document();
+        }, () -> {
+            final IsmsDocument doc = current();
+            if (doc != null) {
+                doc.dirty = true;
+            }
         });
         this.processes.setOnPick((operation, button) -> pickOperation(operation));
         this.searchPanel.add(search);
@@ -456,6 +461,16 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         }
         final IsmsDocument doc = current();
         return doc != null && doc.isQuery() && doc.code.keyPressed(key, scanCode, modifiers);
+    }
+
+    /** A dialog, the find strip, the search, or a query open in its editor. */
+    @Override
+    public boolean takesTyping() {
+        if (dialogs.isOpen() || find.isOpen() && find.hasFocus() || focus == Focus.SEARCH) {
+            return true;
+        }
+        final IsmsDocument doc = current();
+        return !context.isOpen() && !menuBar.isOpen() && doc != null && doc.isQuery();
     }
 
     @Override
@@ -1283,7 +1298,12 @@ public final class IsmsApp implements IDesktopApp, CodeFileReplies.IReader {
         if (doc.running()) {
             queries.cancel(doc);
         }
+        // The tab in front stays in front: one closed before it moves it a place along.
+        final int index = docs.indexOf(doc);
         docs.remove(doc);
+        if (index >= 0 && index < active) {
+            active--;
+        }
         active = Math.max(0, Math.min(active, docs.size() - 1));
     }
 

@@ -63,7 +63,9 @@ final class StudioTexts {
     static final TextKey ZOOM_OUT = TextKey.of("jsc.studio.zoom_out", "Zoom Out");
     static final TextKey RESET_ZOOM = TextKey.of("jsc.studio.reset_zoom", "Reset Zoom");
 
-    // The menu on the code.
+    // The menu on the code, and the Edit menu's history.
+    static final TextKey UNDO = TextKey.of("jsc.studio.undo", "Undo");
+    static final TextKey REDO = TextKey.of("jsc.studio.redo", "Redo");
     static final TextKey CUT = TextKey.of("jsc.studio.cut", "Cut");
     static final TextKey COPY = TextKey.of("jsc.studio.copy", "Copy");
     static final TextKey PASTE = TextKey.of("jsc.studio.paste", "Paste");

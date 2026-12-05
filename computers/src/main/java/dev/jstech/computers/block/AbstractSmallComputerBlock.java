@@ -9,13 +9,16 @@ package dev.jstech.computers.block;
 
 import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.CaseFront;
+import dev.jstech.computers.blockentity.ChunkAnchor;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.hardware.CaseFrontLayout;
+import dev.jstech.computers.hardware.CaseGlass;
+import dev.jstech.computers.hardware.FrontArea;
+import dev.jstech.computers.monitor.IScreen;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.IFaceConnector;
 import dev.jstech.core.content.IStandingParts;
-import dev.jstech.core.tier.HardwareEra;
-import dev.jstech.core.util.BlockDrops;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.util.BlockEntityTickers;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +66,7 @@ import org.jetbrains.annotations.Nullable;
 public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputerBlockEntity>
         extends HorizontalDirectionalBlock implements EntityBlock, IFaceConnector, IComputerCase, IStandingParts {
 
-    private final HardwareEra era;
+    private final Era era;
     private final CaseStyle caseStyle;
     private final FacePorts ports;
     /** Where the case's front carries its power button, its bays and its USB ports. */
@@ -72,21 +75,31 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
     private final Supplier<BlockEntityType<E>> entityType;
     private final BlockEntityTicker<E> serverTicker;
     /*
-     * The computers a player is breaking right now, whose hardware fell as the player broke them, or was forgone by a
-     * player in creative: the removal that follows gives nothing back a second time. A removal with no player first
-     * finds its computer missing here and gives the hardware back then.
+     * The computers a player is breaking right now, given back whole as the player broke them, or forgone by a player
+     * in creative: the removal that follows gives nothing back a second time. A removal with no player first finds its
+     * computer missing here and gives it back then.
      */
     private final Set<BlockPos> settled = ConcurrentHashMap.newKeySet();
 
-    protected AbstractSmallComputerBlock(final Properties properties, final HardwareEra era,
+    protected AbstractSmallComputerBlock(final Properties properties, final Era era,
                                          final CaseStyle caseStyle, final FacePorts ports,
                                          final Class<E> entityClass, final Supplier<BlockEntityType<E>> entityType,
+                                         final BlockEntityTicker<E> serverTicker) {
+        this(properties, era, caseStyle, CaseFrontLayout.of(era, caseStyle), ports, entityClass, entityType,
+                serverTicker);
+    }
+
+    /** A computer whose front is its own rather than its age's case's. */
+    protected AbstractSmallComputerBlock(final Properties properties, final Era era,
+                                         final CaseStyle caseStyle, final CaseFrontLayout front,
+                                         final FacePorts ports, final Class<E> entityClass,
+                                         final Supplier<BlockEntityType<E>> entityType,
                                          final BlockEntityTicker<E> serverTicker) {
         super(properties);
         this.era = era;
         this.caseStyle = caseStyle;
         this.ports = ports;
-        this.front = CaseFrontLayout.of(era, caseStyle);
+        this.front = front;
         this.entityClass = entityClass;
         this.entityType = entityType;
         this.serverTicker = serverTicker;
@@ -97,12 +110,12 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
      * The hardware era this computer belongs to. It selects the block's skin and gates which board the machine
      * accepts: only a board of this era (and of the era's form factor) installs.
      */
-    public HardwareEra era() {
+    public Era era() {
         return era;
     }
 
     @Override
-    public HardwareEra chassisEra() {
+    public Era chassisEra() {
         return era();
     }
 
@@ -121,6 +134,11 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
         return front;
     }
 
+    /** The kind of block entity the computer keeps. */
+    public BlockEntityType<E> blockEntityType() {
+        return entityType.get();
+    }
+
     @Override
     public BlockState getStateForPlacement(final BlockPlaceContext context) {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
@@ -129,11 +147,11 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
     @Override
     public BlockState playerWillDestroy(final Level level, final BlockPos pos, final BlockState state,
                                         final Player player) {
-        // A player in creative takes the computer and leaves nothing; any other player gets its hardware back now.
+        // A player in creative takes the computer and leaves nothing; any other player gets it back whole now.
         final E computer = computerAt(level, pos);
         if (level instanceof ServerLevel serverLevel && computer != null && settled.add(pos.immutable())
                 && !player.getAbilities().instabuild) {
-            spillHardware(serverLevel, pos, computer);
+            giveBack(serverLevel, pos, computer);
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
@@ -174,6 +192,17 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
                 return ItemInteractionResult.sidedSuccess(level.isClientSide());
             }
         }
+        // A machine with its power button behind it answers a click there, whatever the hand holds.
+        final FrontArea behind = powerBehind();
+        if (computer != null && behind != null) {
+            final double[] back = DeviceFront.point(facing.getOpposite(), pos, hit, player.getEyePosition(), 0);
+            if (back != null && behind.contains(back[0], back[1])) {
+                if (!level.isClientSide()) {
+                    pressPower(computer, player);
+                }
+                return ItemInteractionResult.sidedSuccess(level.isClientSide());
+            }
+        }
         final double[] at = DeviceFront.point(facing, pos, hit, player.getEyePosition(), 0);
         if (computer == null || at == null) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -181,8 +210,7 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
         // The power button answers whatever the hand holds, as the one on the assembly screen does.
         if (front.power().contains(at[0], at[1])) {
             if (!level.isClientSide()) {
-                computer.togglePower();
-                computer.showPowerPressed();
+                pressPower(computer, player);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
@@ -209,9 +237,19 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
         final E computer = computerAt(level, pos);
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer && computer != null) {
             // Sneaking takes the left side off the case, or puts it back, to see what is inside.
-            if (player.isShiftKeyDown()) {
+            if (player.isShiftKeyDown() && sideComesOff()) {
                 computer.toggleSidePanel();
                 return InteractionResult.sidedSuccess(false);
+            }
+            // A computer that is its own screen sits the player down at a click on its glass, as a monitor does.
+            final CaseGlass glass = glass();
+            if (glass != null && computer instanceof IScreen screen) {
+                final double[] at = DeviceFront.point(state.getValue(FACING), pos, hit, player.getEyePosition(),
+                        glass.depth());
+                if (at != null && glass.area().contains(at[0], at[1])) {
+                    MonitorBlock.sitDown(serverPlayer, level, screen, pos);
+                    return InteractionResult.sidedSuccess(false);
+                }
             }
             serverPlayer.openMenu(new SimpleMenuProvider(
                     (id, inventory, p) -> createMenu(id, inventory, computer), menuTitle()),
@@ -225,12 +263,13 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
                             final BlockState newState, final boolean movedByPiston) {
         final E computer = computerAt(level, pos);
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel && computer != null) {
-            // Taken without a player (an explosion, a command, another mod's machine), it gives its hardware back here.
+            // Taken without a player (an explosion, a command, another mod's machine), it is given back whole here.
             if (!settled.remove(pos)) {
-                spillHardware(serverLevel, pos, computer);
+                giveBack(serverLevel, pos, computer);
             }
-            // Drops this computer's network-node registration.
+            // Drops this computer's network-node registration, and the chunks its anchor card kept.
             computer.onBroken(serverLevel);
+            ChunkAnchor.letGo(serverLevel, pos);
             dropWhenRemoved(serverLevel, pos, computer);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
@@ -246,10 +285,37 @@ public abstract class AbstractSmallComputerBlock<E extends AbstractSmallComputer
     protected void dropWhenRemoved(final ServerLevel level, final BlockPos pos, final E computer) {
     }
 
-    /* What the case holds falls on the ground: the installed hardware, and what its front's bays and ports hold. */
-    private void spillHardware(final ServerLevel level, final BlockPos pos, final E computer) {
+    /**
+     * Its power button when it is behind the machine rather than on its front, in sixty-fourths of the back from its
+     * top left as the back is seen; null when the button is on the front, as a PC's is.
+     */
+    @Nullable
+    protected FrontArea powerBehind() {
+        return null;
+    }
+
+    /** Whether its left side comes off to show what is inside, as a tower's does; an all-in-one's does not. */
+    protected boolean sideComesOff() {
+        return true;
+    }
+
+    /**
+     * What a press of its power button does, on the server: the machine switches on or off, and switched on while the
+     * player sneaks, a machine whose firmware has start-up choices opens them.
+     */
+    protected void pressPower(final E computer, final Player player) {
+        computer.askStartupChoices(!computer.isManualOn() && player.isShiftKeyDown());
+        computer.togglePower();
+        computer.showPowerPressed();
+    }
+
+    /*
+     * The computer is given back whole, its parts inside, as a rack server is (computers/docs/design/survival.md); what
+     * its front's bays and ports hold falls beside it. Its block has no loot of its own, so nothing comes twice.
+     */
+    private void giveBack(final ServerLevel level, final BlockPos pos, final E computer) {
         computer.spillFront(level, pos);
-        BlockDrops.spill(level, pos, computer.getHardware());
+        Block.popResource(level, pos, computer.asItem());
     }
 
     @Nullable

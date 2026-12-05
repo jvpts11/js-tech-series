@@ -51,6 +51,8 @@ public final class MotionKinds {
     public static final String POINTER_LAUNCH = "pointer_launch";
     /** A file copy's own animation, the paper flying from folder to folder. */
     public static final String COPY = "copy";
+    /** A program's icon in a dock leaping, one leap a pass, while the program starts and until its window is up. */
+    public static final String DOCK_BOUNCE = "dock_bounce";
 
     private MotionKinds() {
     }

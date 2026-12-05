@@ -11,6 +11,7 @@ import dev.jstech.computers.blockentity.AbstractSmallComputerBlockEntity;
 import dev.jstech.computers.blockentity.CaseFront;
 import dev.jstech.computers.hardware.BayDriveSpec;
 import dev.jstech.computers.os.IOsHost;
+import dev.jstech.computers.os.fs.SystemTree;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -67,7 +68,24 @@ public final class MachineMedia {
                 }
             }
         }
+        // Without its driver a kind of drive is not there for the system: the USB ones, or the optical ones.
+        final boolean usb = !machine.lacks(SystemTree.Role.USB);
+        final boolean optical = !machine.lacks(SystemTree.Role.CDROM);
+        if (!usb || !optical) {
+            drives.removeIf(drive -> !usb && usbDrive(drive.type()) || !optical && opticalDrive(drive.type()));
+        }
         return new MachineMedia(List.copyOf(drives), complete);
+    }
+
+    /* Whether a drive of {@code type} is reached over USB, which the USB driver gives the system. */
+    private static boolean usbDrive(final MediaDriveType type) {
+        return type == MediaDriveType.DOCK_STATION || type == MediaDriveType.USB_PORT;
+    }
+
+    /* Whether a drive of {@code type} reads discs, which the optical drive's driver gives the system. */
+    private static boolean opticalDrive(final MediaDriveType type) {
+        return type == MediaDriveType.CD_DRIVE || type == MediaDriveType.DVD_DRIVE
+                || type == MediaDriveType.BLU_RAY_DRIVE;
     }
 
     /** Every drive, in the machine's order. */

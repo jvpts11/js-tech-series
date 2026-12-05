@@ -21,12 +21,14 @@ final class DesktopNames {
     static final TextKey MEGASHELL = TextKey.of("jsc.desktop.frames_11.command_prompt", "Megashell");
     static final TextKey FRAMES_95_SYSTEM = TextKey.of("jsc.desktop.frames_95.device_manager", "System");
     static final TextKey FRAMES_7_COMPUTER = TextKey.of("jsc.desktop.frames_7.this_pc", "Computer");
+    static final TextKey MY_COMPUTER = TextKey.of("jsc.desktop.frames_classic.this_pc", "My Computer");
     static final TextKey FRAMES_7_CONTROL_PANEL = TextKey.of("jsc.desktop.frames_7.settings", "Control Panel");
     static final TextKey FILE_EXPLORER = TextKey.of("jsc.desktop.frames_10.files", "File Explorer");
     static final TextKey FRAMES_95_HELP = TextKey.of("jsc.desktop.frames_95.help_viewer", "Help");
     static final TextKey FRAMES_XP_HELP = TextKey.of("jsc.desktop.frames_xp.help_viewer", "Help and Support");
     static final TextKey FRAMES_7_HELP = TextKey.of("jsc.desktop.frames_7.help_viewer", "Help and Support");
     static final TextKey GET_HELP = TextKey.of("jsc.desktop.frames_10.help_viewer", "Get Help");
+    static final TextKey OPTIMIZE_DRIVES = TextKey.of("jsc.desktop.frames_10.defrag", "Optimize Drives");
     static final TextKey KDE_HELP = TextKey.of("jsc.desktop.kde_plasma.help_viewer", "Help Center");
     static final TextKey CDE_HELP = TextKey.of("jsc.desktop.cde.help_viewer", "Help Viewer");
 
@@ -37,6 +39,7 @@ final class DesktopNames {
     static final TextKey KDE_MONITOR = TextKey.of("jsc.desktop.kde_plasma.system_monitor", "System Monitor");
     static final TextKey KDE_SETTINGS = TextKey.of("jsc.desktop.kde_plasma.settings", "System Settings");
     static final TextKey KDE_THIS_PC = TextKey.of("jsc.desktop.kde_plasma.this_pc", "Info Center");
+    static final TextKey KDE_DISKS = TextKey.of("jsc.desktop.kde_plasma.disks", "KDE Partition Manager");
 
     static final TextKey GNOME_FILES = TextKey.of("jsc.desktop.gnome.files", "Files");
     static final TextKey GNOME_EDITOR = TextKey.of("jsc.desktop.gnome.editor", "Text Editor");
@@ -60,6 +63,30 @@ final class DesktopNames {
     static final TextKey CDE_CALCULATOR = TextKey.of("jsc.desktop.cde.calculator", "Calculator");
     static final TextKey CDE_MONITOR = TextKey.of("jsc.desktop.cde.system_monitor", "Performance Meter");
     static final TextKey CDE_SETTINGS = TextKey.of("jsc.desktop.cde.settings", "Style Manager");
+
+    /*
+     * Quince's names, the same on each of its systems where the program is there at all: the Seeker and TextPad on
+     * every one, Control Panels on the classic two and System Preferences from Quince OS X on.
+     */
+    static final TextKey QUINCE_FILES = TextKey.of("jsc.desktop.quince.files", "Seeker");
+    static final TextKey QUINCE_EDITOR = TextKey.of("jsc.desktop.quince.editor", "TextPad");
+    static final TextKey QUINCE_TERMINAL = TextKey.of("jsc.desktop.quince.command_prompt", "Terminal");
+    static final TextKey QUINCE_CONTROL_PANELS = TextKey.of("jsc.desktop.quince.control_panels", "Control Panels");
+    static final TextKey QUINCE_PREFERENCES = TextKey.of("jsc.desktop.quince.settings", "System Preferences");
+    static final TextKey QUINCE_ABOUT = TextKey.of("jsc.desktop.quince.this_pc", "About This Computer");
+    static final TextKey QUINCE_MONITOR = TextKey.of("jsc.desktop.quince.system_monitor", "Activity Monitor");
+    static final TextKey QUINCE_FORCE_QUIT = TextKey.of("jsc.desktop.quince.task_manager", "Force Quit");
+    static final TextKey QUINCE_HELP_CENTER = TextKey.of("jsc.desktop.quince.help_center", "Help Center");
+    static final TextKey QUINCE_HELP_VIEWER = TextKey.of("jsc.desktop.quince.help_viewer", "Help Viewer");
+    static final TextKey QUINCE_DISK_FIRST_AID = TextKey.of("jsc.desktop.quince.disk_first_aid", "Disk First Aid");
+    static final TextKey QUINCE_DISK_UTILITY = TextKey.of("jsc.desktop.quince.defrag", "Disk Utility");
+    // The Media Player under each desktop's own name for it; Frames 95 and 11 call it plain Media Player.
+    static final TextKey FRAMES_MEDIA_PLAYER = TextKey.of("jsc.desktop.frames.media_player", "Frames Media Player");
+    static final TextKey KDE_MEDIA_PLAYER = TextKey.of("jsc.desktop.kde_plasma.media_player", "Dragon Player");
+    static final TextKey GNOME_MEDIA_PLAYER = TextKey.of("jsc.desktop.gnome.media_player", "Videos");
+    static final TextKey CINNAMON_MEDIA_PLAYER = TextKey.of("jsc.desktop.cinnamon.media_player", "Celluloid");
+    static final TextKey CDE_MEDIA_PLAYER = TextKey.of("jsc.desktop.cde.media_player", "Audio");
+    static final TextKey QUINCE_MEDIA_PLAYER = TextKey.of("jsc.desktop.quince.media_player", "QuinceTime Player");
 
     private DesktopNames() {
     }

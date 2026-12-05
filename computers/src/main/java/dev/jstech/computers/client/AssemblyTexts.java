@@ -27,10 +27,25 @@ final class AssemblyTexts {
 
     // Which computer the screen is.
     static final TextKey TITLE_PC = TextKey.of("jsc.assembly.title_pc", "PC");
+    /** Quince's own computers, which are no PCs: the Russet line, from the 128K to the Studio. */
+    static final TextKey TITLE_RUSSET = TextKey.of("jsc.assembly.title_russet", "RUSSET");
     static final TextKey TITLE_CRAFTING = TextKey.of("jsc.assembly.title_crafting", "CC");
     static final TextKey TITLE_CLUSTER_MANAGEMENT = TextKey.of("jsc.assembly.title_cluster_management", "CMC");
     static final TextKey TITLE_MAINFRAME = TextKey.of("jsc.assembly.title_mainframe", "MAINFRAME");
+    static final TextKey TITLE_WAN_GATEWAY = TextKey.of("jsc.assembly.title_wan_gateway", "WAN GATEWAY");
     static final TextKey TITLE_SERVER = TextKey.of("jsc.assembly.title_server", "SERVER");
+    static final TextKey TITLE_RIG = TextKey.of("jsc.assembly.title_rig", "RIG");
+    static final TextKey NAME_THIS_RIG = TextKey.of("jsc.assembly.name_this_rig", "Name this rig");
+    // The Mining Computer's frame and what its front panel shows.
+    static final TextKey RISERS = TextKey.of("jsc.assembly.risers", "RISERS");
+    static final TextKey PSU = TextKey.of("jsc.assembly.psu", "PSU");
+    static final TextKey MINING = TextKey.of("jsc.assembly.mining", "MINING");
+    static final TextKey HASHRATE = TextKey.of("jsc.assembly.hashrate", "HASHRATE");
+    static final TextKey CARDS = TextKey.of("jsc.assembly.cards", "CARDS");
+    static final TextKey CARDS_ON_RISERS = TextKey.of("jsc.assembly.cards_on_risers", "%s on %s risers");
+    static final TextKey MINE_AT_START = TextKey.of("jsc.assembly.mine_at_start", "MINE AT START");
+    static final TextKey SEAT_IN_WORLD = TextKey.of("jsc.assembly.seat_in_world",
+            "Seat the cards on the risers in the world, the rig off.");
     static final TextKey TITLE_SUPERCOMPUTER_NODE = TextKey.of("jsc.assembly.title_supercomputer_node",
             "SUPERCOMPUTER NODE");
 
@@ -38,6 +53,8 @@ final class AssemblyTexts {
     static final TextKey OFFLINE = TextKey.of("jsc.assembly.offline", "OFFLINE");
     static final TextKey ONLINE = TextKey.of("jsc.assembly.online", "ONLINE");
     static final TextKey READY = TextKey.of("jsc.assembly.ready", "READY");
+    /* Its board came out of the chain blank: switched on, only its fans turn. */
+    static final TextKey NO_FIRMWARE = TextKey.of("jsc.assembly.no_firmware", "NO FIRMWARE");
     static final TextKey CONFLICT = TextKey.of("jsc.assembly.conflict", "CONFLICT");
     /* A passive failover member: powered and synced, not orchestrating. */
     static final TextKey STANDBY = TextKey.of("jsc.assembly.standby", "STANDBY");
@@ -66,6 +83,15 @@ final class AssemblyTexts {
     static final TextKey ITEMS = TextKey.of("jsc.assembly.items", "it");
     static final TextKey NETWORK = TextKey.of("jsc.assembly.network", "NETWORK");
     static final TextKey LINKED = TextKey.of("jsc.assembly.linked", "LINKED");
+    // What the power draws (DRAW, below): the parts against the supply's rating, and what that takes from the line.
+    static final TextKey NO_POWER = TextKey.of("jsc.assembly.no_power", "NO POWER");
+    /** The DRAW readout of a machine whose supply has failed. */
+    static final TextKey DRAW_FAILED = TextKey.of("jsc.assembly.draw_failed", "FAILED");
+    static final TextKey DRAW_PARTS = TextKey.of("jsc.assembly.draw_parts", "Parts: %s W of %s W (%s%%)");
+    static final TextKey DRAW_LINE = TextKey.of("jsc.assembly.draw_line", "From the line: %s W = %s FE/t");
+    static final TextKey DRAW_SUPPLY = TextKey.of("jsc.assembly.draw_supply", "%s, %s%% efficient");
+    static final TextKey DRAW_NONE = TextKey.of("jsc.assembly.draw_none",
+            "No energy reaches it: J's Energy or FE, by cable");
     static final TextKey ONE_SERVER = TextKey.of("jsc.assembly.one_server", "%s server");
     static final TextKey SERVERS = TextKey.of("jsc.assembly.servers", "%s servers");
     static final TextKey CRAFT = TextKey.of("jsc.assembly.craft", "CRAFT");
@@ -82,7 +108,7 @@ final class AssemblyTexts {
     static final TextKey ORCHESTRATION = TextKey.of("jsc.assembly.orchestration", "ORCHESTRATION");
     static final TextKey RAM_BUFFER_SHORT = TextKey.of("jsc.assembly.ram_buffer_short", "RAM BUF");
     static final TextKey DRAW = TextKey.of("jsc.assembly.draw", "DRAW");
-    static final TextKey DRAW_OF = TextKey.of("jsc.assembly.draw_of", "%s/%sW");
+    static final TextKey DRAW_OF = TextKey.of("jsc.assembly.draw_of", "%s / %s W");
     static final TextKey NO_WATTS = TextKey.of("jsc.assembly.no_watts", "-- W");
     static final TextKey POWER = TextKey.of("jsc.assembly.power", "POWER");
     static final TextKey STORAGE = TextKey.of("jsc.assembly.storage", "STORAGE");
@@ -103,6 +129,8 @@ final class AssemblyTexts {
     static final TextKey AUTO_START = TextKey.of("jsc.assembly.auto_start", "AUTO START");
     static final TextKey SIDE_PANEL = TextKey.of("jsc.assembly.side_panel", "SIDE PANEL");
     static final TextKey FAILOVER = TextKey.of("jsc.assembly.failover", "FAILOVER");
+    static final TextKey LINES = TextKey.of("jsc.assembly.lines", "LINES");
+    static final TextKey LINES_UP = TextKey.of("jsc.assembly.lines_up", "%s / %s UP");
     static final TextKey OPERATIONS = TextKey.of("jsc.assembly.operations", "OPERATIONS");
     static final TextKey LAMP_POWER = TextKey.of("jsc.assembly.lamp_power", "PWR");
     static final TextKey LAMP_DISK = TextKey.of("jsc.assembly.lamp_disk", "DISK");
@@ -124,6 +152,48 @@ final class AssemblyTexts {
     static final TextKey NONE = TextKey.of("jsc.assembly.none", "none");
     static final TextKey INSTALLED = TextKey.of("jsc.assembly.installed", "installed");
     static final TextKey NOT_INSTALLED = TextKey.of("jsc.assembly.not_installed", "not installed");
+
+    // The case's two faces, and what the cooling face reads (computers/docs/design/temperature.md).
+    static final TextKey FACE_BOARD = TextKey.of("jsc.assembly.face_board", "BOARD");
+    static final TextKey FACE_COOLING = TextKey.of("jsc.assembly.face_cooling", "COOLING");
+    static final TextKey COOLER = TextKey.of("jsc.assembly.cooler", "COOLER");
+    static final TextKey COOLERS = TextKey.of("jsc.assembly.coolers", "COOLERS");
+    static final TextKey TOP = TextKey.of("jsc.assembly.top", "TOP");
+    static final TextKey TEMP = TextKey.of("jsc.assembly.temp", "TEMP");
+    static final TextKey HEAT = TextKey.of("jsc.assembly.heat", "HEAT");
+    static final TextKey BUDGET = TextKey.of("jsc.assembly.budget", "BUDGET");
+    static final TextKey CABINET = TextKey.of("jsc.assembly.cabinet", "CABINET");
+    static final TextKey AMBIENT = TextKey.of("jsc.assembly.ambient", "AMBIENT");
+    static final TextKey CLOCK = TextKey.of("jsc.assembly.clock", "CLOCK");
+    static final TextKey THROTTLED = TextKey.of("jsc.assembly.throttled", "THROTTLED");
+    static final TextKey DEGREES = TextKey.of("jsc.assembly.degrees", "%s °C");
+    static final TextKey WATTS = TextKey.of("jsc.assembly.watts", "%s W");
+    static final TextKey PERCENT = TextKey.of("jsc.assembly.percent", "%s%%");
+    static final TextKey TEMP_FULL = TextKey.of("jsc.assembly.temp_full", "%s °C: full speed");
+    static final TextKey TEMP_FADING = TextKey.of("jsc.assembly.temp_fading", "%s °C: its boost fades, %s%% clock");
+    static final TextKey TEMP_THROTTLED = TextKey.of("jsc.assembly.temp_throttled", "%s °C: throttled to %s%%");
+    static final TextKey TEMP_LOAD = TextKey.of("jsc.assembly.temp_load", "Heat: %s W of a %s W budget");
+    static final TextKey NO_COOLER = TextKey.of("jsc.assembly.no_cooler", "No cooler on the processor");
+    static final TextKey NO_COOLERS = TextKey.of("jsc.assembly.no_coolers", "No cooler on %s processors");
+    static final TextKey NO_FANS = TextKey.of("jsc.assembly.no_fans", "No case fans");
+    static final TextKey OPEN_COOLING = TextKey.of("jsc.assembly.open_cooling", "Open COOLING to fit them");
+    /* What an empty cooler seat over a processor says: it heats by itself, whatever the case takes away. */
+    static final TextKey BARE_SEAT = TextKey.of("jsc.assembly.bare_seat", "No cooler on processor %s");
+    static final TextKey BARE_HEATS = TextKey.of("jsc.assembly.bare_heats", "Under load it heats by itself,");
+    static final TextKey BARE_WHATEVER = TextKey.of("jsc.assembly.bare_whatever", "whatever the case takes away:");
+    static final TextKey BARE_LIMITS = TextKey.of("jsc.assembly.bare_limits", "from 90 °C it slows, at 100 °C");
+    static final TextKey BARE_STOPS = TextKey.of("jsc.assembly.bare_stops", "the machine stops.");
+    static final TextKey SEAT_COOLER = TextKey.of("jsc.assembly.seat_cooler", "Seat a cooler here.");
+    static final TextKey TOO_HOT = TextKey.of("jsc.assembly.too_hot", "Too hot to start after a thermal trip");
+    static final TextKey COOLS_TO = TextKey.of("jsc.assembly.cools_to", "It starts again below %s °C: now %s °C");
+    static final TextKey RADIATOR_TOP = TextKey.of("jsc.assembly.radiator_top", "Radiator: top, two fan seats");
+    static final TextKey RADIATOR_FRONT = TextKey.of("jsc.assembly.radiator_front", "Radiator: front, two fan seats");
+    static final TextKey SEAT_REAR = TextKey.of("jsc.assembly.seat_rear", "Rear fan seat");
+    static final TextKey SEAT_TOP = TextKey.of("jsc.assembly.seat_top", "Top fan seat");
+    static final TextKey SEAT_FRONT = TextKey.of("jsc.assembly.seat_front", "Front fan seat");
+    static final TextKey TAKES_AWAY = TextKey.of("jsc.assembly.takes_away", "Takes away %s W");
+    static final TextKey CABINET_TIP = TextKey.of("jsc.assembly.cabinet_tip",
+            "The cabinet takes away %s W on its own, beside its coolers");
 
     // The Cluster Management Computer's readouts.
     static final TextKey NO_INTERFACE_CARD = TextKey.of("jsc.assembly.no_interface_card", "no interface card");

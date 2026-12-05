@@ -7,37 +7,43 @@
  */
 package dev.jstech.computers.menu;
 
+import dev.jstech.computers.backup.TapeDrive;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.block.ServerRackBlock;
+import dev.jstech.computers.blockentity.PartRefusals;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.gui.layout.ServerRackLayout;
+import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.ExpansionCardKind;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerItem;
-import dev.jstech.computers.item.StorageCardItem;
+import dev.jstech.computers.item.StorageCards;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.power.UpsRating;
+import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.rack.IMountableRackUnit;
 import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
+import dev.jstech.computers.rack.RackThermals;
 import dev.jstech.computers.rack.RaidMode;
+import dev.jstech.computers.rack.ServerConsoles;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.gui.layout.GuiLayout;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.menu.CoreMenu;
 import dev.jstech.core.menu.MenuOpening;
 import dev.jstech.core.menu.MenuValidity;
 import dev.jstech.core.menu.PlayerSlots;
 import dev.jstech.core.menu.SlotGroup;
-import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -113,7 +119,7 @@ public class ServerRackMenu extends CoreMenu {
     }
 
     /** The cabinet's era, so its screen wears that decade's materials rather than one look for all three. */
-    public HardwareEra rackEra() {
+    public Era rackEra() {
         return rack.rackEra();
     }
 
@@ -130,6 +136,42 @@ public class ServerRackMenu extends CoreMenu {
     public int throttlePercent() {
         final int percent = rack.throttleShown();
         return percent <= 0 ? 100 : percent;
+    }
+
+    /** The cabinet's one temperature, in whole °C, as the server last told the screen. */
+    public int temperature() {
+        return rack.temperatureShown();
+    }
+
+    /** The watts a liquid-cooled rack's water carried in the last second. */
+    public int coolingWatts() {
+        return rack.coolingShown();
+    }
+
+    /** The watts a liquid-cooled rack asked of its water in the last second; more than it carried when short. */
+    public int coolingAskedWatts() {
+        return rack.coolingAskedShown();
+    }
+
+    /** The heat the machines switched on in the cabinet make, in watts: what they draw, from the synced slots. */
+    public int thermalLoadWatts() {
+        int watts = 0;
+        for (int row = 0; row < RACK_SLOTS; row++) {
+            final ComputerBuild build = ServerItem.build(serverInBay(row));
+            if (build != null && bayPowerOn(row)) {
+                watts += build.powerDraw();
+            }
+        }
+        return watts;
+    }
+
+    /** What the cabinet takes away: its own, its Cooling Units' and its Vent Panels', from the synced slots. */
+    public int thermalBudgetWatts() {
+        int cooling = 0;
+        for (int row = 0; row < RACK_SLOTS; row++) {
+            cooling += RackUnitItem.coolingWattsOf(serverInBay(row));
+        }
+        return RackThermals.budgetWatts(cooling);
     }
 
     /** Rebuild progress of the unit's array in permille, or 0 when it is not rebuilding. */
@@ -156,17 +198,16 @@ public class ServerRackMenu extends CoreMenu {
     }
 
     /**
-     * Why {@code stack} stays out of {@code slot}, when it is one of the rack's rows or front bays; null otherwise,
-     * and for a blocked bay, which the screen says in its own words.
+     * Why {@code stack} stays out of {@code slot}, when it is one of the rack's rows or front bays; nothing otherwise,
+     * and for a blocked bay, which the screen says in its own words. A bay judges a disk by the servers' era.
      */
-    @Nullable
-    public Component refusal(final Slot slot, final ItemStack stack) {
+    public List<Component> refusal(final Slot slot, final ItemStack stack) {
         if (stack.isEmpty() || slot.mayPlace(stack) || !(slot instanceof SlotItemHandler part)) {
-            return null;
+            return List.of();
         }
         final TextKey why = part.getItemHandler() == rack.getServers() ? rack.rowRefusal(part.getSlotIndex(), stack)
                 : part.getItemHandler() == rack.getFrontSlots() ? rack.bayRefusal(part.getSlotIndex(), stack) : null;
-        return why == null ? null : GameText.component(why);
+        return why == null ? List.of() : PartRefusals.lines(why, stack, true);
     }
 
     /**
@@ -201,6 +242,88 @@ public class ServerRackMenu extends CoreMenu {
         return rack.screenShown();
     }
 
+    /** How the rack's UPS stands, as the cabinet last told the players who see it: none without a Rack UPS. */
+    public UpsReading upsReading() {
+        return rack.upsReading();
+    }
+
+    /** The UPS the mounted units make up, or null without a Rack UPS. */
+    @Nullable
+    public UpsRating upsRating() {
+        return RackUnitItem.rackUps(RACK_SLOTS, this::serverInBay);
+    }
+
+    /** What the machine topped at {@code topRow} takes from the line now, in whole watts: nothing while it is off. */
+    public int bayWatts(final int topRow) {
+        return (int) Math.ceil(ServerRackBlockEntity.bayWatts(ServerItem.build(serverInBay(topRow)),
+                bayPowerOn(topRow)));
+    }
+
+    /** What every machine in the rack takes from the line now, in whole watts. */
+    public int drawnWatts() {
+        double drawn = 0.0;
+        for (int row = 0; row < RACK_SLOTS; row++) {
+            drawn += ServerRackBlockEntity.bayWatts(ServerItem.build(serverInBay(row)), bayPowerOn(row));
+        }
+        return (int) Math.ceil(drawn);
+    }
+
+    /** The top row of the server the drive shelf topped at {@code shelfTop} extends, or -1 when it extends none. */
+    public int extendedBy(final int shelfTop) {
+        final List<RackLayout.Unit> mounted = mountedUnits();
+        final RackLayout.Unit server = RackLayout.extendedBy(RackLayout.unitAt(shelfTop, mounted), mounted);
+        return server == null ? -1 : server.topU();
+    }
+
+    /** The top row of the drive shelf right under the server topped at {@code topRow}, or -1 when it has none. */
+    public int shelfUnder(final int topRow) {
+        final List<RackLayout.Unit> mounted = mountedUnits();
+        final RackLayout.Unit shelf = RackLayout.shelfUnder(RackLayout.unitAt(topRow, mounted), mounted);
+        return shelf == null ? -1 : shelf.topU();
+    }
+
+    /** What the drive of the Tape Library topped at {@code topRow} is doing, as the rack last told the screen. */
+    public TapeDrive.State tapeDrive(final int topRow) {
+        return rack.tapeDriveShown(topRow);
+    }
+
+    /** One figure of the Mining Pool the server topped at {@code topRow} runs, as the rack last told the screen. */
+    public int poolFigure(final int topRow, final int figure) {
+        return rack.poolShown(topRow, figure);
+    }
+
+    /** The tapes in the slots of the Tape Library topped at {@code topRow}, in slot order, empty for a free slot. */
+    public List<ItemStack> tapesIn(final int topRow) {
+        final List<RackLayout.Unit> mounted = mountedUnits();
+        final RackLayout.Unit unit = RackLayout.unitAt(topRow, mounted);
+        final List<ItemStack> tapes = new ArrayList<>();
+        for (int row = topRow; unit != null && row < topRow + unit.heightU(); row++) {
+            for (int column = 0; column < RackLayout.SLOTS_PER_U; column++) {
+                if (LAYOUT.roleAt(row, column, mounted) == RackLayout.SlotRole.TAPE) {
+                    tapes.add(frontSlotStack(row * RackLayout.SLOTS_PER_U + column));
+                }
+            }
+        }
+        return tapes;
+    }
+
+    /** How many drives the drive bays of the unit topped at {@code topRow} hold, its own rows only. */
+    public int drivesIn(final int topRow) {
+        final List<RackLayout.Unit> mounted = mountedUnits();
+        final RackLayout.Unit unit = RackLayout.unitAt(topRow, mounted);
+        int drives = 0;
+        for (int row = topRow; unit != null && row < topRow + unit.heightU(); row++) {
+            for (int column = 0; column < RackLayout.SLOTS_PER_U; column++) {
+                final int index = row * RackLayout.SLOTS_PER_U + column;
+                if (LAYOUT.roleAt(row, column, mounted) == RackLayout.SlotRole.DRIVE
+                        && !frontSlotStack(index).isEmpty()) {
+                    drives++;
+                }
+            }
+        }
+        return drives;
+    }
+
     /**
      * The disk the machine topped at {@code topRow} boots from, counted among its drive bays from 0, or -1 when none
      * of its disks carries a system: the one it prefers when that one carries a system, else the first that does.
@@ -227,16 +350,14 @@ public class ServerRackMenu extends CoreMenu {
 
     // RAID readout, derived from the synced slots so the client can draw it
 
-    /** The front-slot indices the unit topped at {@code topRow} claims with the given role. */
+    /** The front-slot indices the unit topped at {@code topRow} claims with the given role, a shelf's under it too. */
     private List<Integer> claimedSlots(final int topRow, final RackLayout.SlotRole role) {
-        final RackChassis chassis =
-                ServerItem.chassisOf(serverInBay(topRow));
         final List<Integer> out = new ArrayList<>();
-        if (chassis == null) {
+        if (ServerItem.chassisOf(serverInBay(topRow)) == null) {
             return out;
         }
         final List<RackLayout.Unit> mounted = mountedUnits();
-        for (int row = topRow; row < topRow + chassis.heightU() && row < RACK_SLOTS; row++) {
+        for (final int row : RackLayout.rowsServing(RackLayout.unitAt(topRow, mounted), mounted)) {
             for (int column = 0; column < RackLayout.SLOTS_PER_U; column++) {
                 if (LAYOUT.roleAt(row, column, mounted) == role) {
                     out.add(row * RackLayout.SLOTS_PER_U + column);
@@ -248,7 +369,7 @@ public class ServerRackMenu extends CoreMenu {
 
     /** The RAID mode the unit topped at {@code topRow} runs, as its RAID controller card keeps it. */
     public RaidMode raidModeAt(final int topRow) {
-        return StorageCardItem.raidMode(controllerAt(topRow));
+        return StorageCards.raidMode(controllerAt(topRow));
     }
 
     /* A copy of the RAID controller card in the server topped at {@code topRow}, or an empty stack. */
@@ -282,8 +403,7 @@ public class ServerRackMenu extends CoreMenu {
         final int members = stored == null ? 0 : stored;
         int present = 0;
         for (final int index : claimedSlots(topRow, RackLayout.SlotRole.DRIVE)) {
-            if (frontSlotStack(index).getItem()
-                    instanceof DiskItem) {
+            if (DriveVolumes.isDisk(frontSlotStack(index))) {
                 present++;
             }
         }
@@ -314,8 +434,7 @@ public class ServerRackMenu extends CoreMenu {
      * missing choice only means the first disk with a system answers, which is what the firmware does too.
      */
     private int preferredBootDisk(final int topRow) {
-        final CompoundTag console = serverInBay(topRow).get(ComputingComponents.SERVER_CONSOLE.get());
-        return console != null && console.contains("BootDiskSlot") ? console.getInt("BootDiskSlot") : -1;
+        return ServerConsoles.bootDisk(serverInBay(topRow));
     }
 
     /** A row's server slot: hidden while the unit mounted above takes its row, which leaves it nothing to hold. */
@@ -329,6 +448,15 @@ public class ServerRackMenu extends CoreMenu {
         public boolean isActive() {
             final int top = unitTopOf(getSlotIndex());
             return hasItem() || top < 0 || top == getSlotIndex();
+        }
+
+        /*
+         * A bay takes one unit. The handler's own answer is found by emptying the bay and putting its unit back, which
+         * here takes a running server out and in again, its session lost, on any click that only asked.
+         */
+        @Override
+        public int getMaxStackSize(final ItemStack stack) {
+            return 1;
         }
     }
 
@@ -345,7 +473,7 @@ public class ServerRackMenu extends CoreMenu {
         @Override
         public boolean isActive() {
             final RackLayout.SlotRole role = frontSlotRole(getSlotIndex());
-            return hasItem() || role == RackLayout.SlotRole.DRIVE;
+            return hasItem() || role == RackLayout.SlotRole.DRIVE || role == RackLayout.SlotRole.TAPE;
         }
     }
 }

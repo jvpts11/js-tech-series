@@ -92,20 +92,94 @@ A disk copied in creative mode shares its volume with the original.
 | USB stick | Standard | a Dock Station |
 | Blu-ray | Advanced | a Blu-ray Drive |
 
+USB sticks come in four models: the Vaultis Pocket 8G and 16G (USB 2.0) and 32G (USB 3.0) of the Standard, and the
+64G (USB-C) of the Advanced. The stick of today becomes the 32G.
+
 A medium holds a system's installer, a program's installer, or data (files, crafting patterns). Optical discs come
 **pressed** (CD-ROM, DVD-ROM, BD-ROM), which nothing can write, or **rewritable** (CD-RW, DVD-RW, BD-RE); floppy disks
 and USB sticks can always be written. The drives are peripherals ([Peripherals](peripherals.md)).
 
-Today a medium's room is counted in items of 4 MB: a floppy disk holds 1,024, a CD 8,192, a DVD 65,536, a USB stick
-262,144 and a Blu-ray 1,048,576.
+A medium's room is counted in bytes, as the real ones were: a floppy disk 1,474,560 bytes (1.44 MB), a CD 700 MB, a
+DVD 4.7 GB, a Blu-ray 25 GB, and the Vaultis Pocket sticks 8G, 16G and 32G of the Standard and 64G of the Advanced.
+Files weigh what they weigh. Installation media are pressed images that project their files: what a system takes once
+installed counts on the disk it goes to, not on the medium, so an installer always fits on its medium. Capacity only
+limits writable media, with files and patterns, and a copy asks for a blank medium of at least the source's bytes. A
+tooltip's "Free:" counts in units of 1,024. A machine takes only the disks of its era or older ([Eras](eras.md)).
 
 The media of the AI are designed with it ([Artificial intelligence](ai.md)). Disk corruption is in
 [Storage](storage.md).
 
+### Partitions and file systems
+
+A disk is a **partition table**, and every partition has a **file system**, chosen when it is formatted: by the
+firmware's F, by `format` or `mkfs`, by a disk tool or by an installer. The file system is a real property of the
+partition, and it decides who reads it, how it gets back on its feet after a power loss, the limits of its era and what
+only the modern ones do.
+
+| File system | From | Read and written by | After a power loss | Limits and extras |
+| --- | --- | --- | --- | --- |
+| FAT12 | Vintage | every system | a long check | floppy disks |
+| FAT16 | Vintage | every system | a long check | no partition over 2 GB |
+| UFS | Vintage | UNIX, FreeBSD, OpenBSD | a long check | |
+| FAT32 | Legacy | every system | a long check | no file over 4 GB (a system image doesn't fit) |
+| NTFS | Legacy | Frames; Linux from the Transition | seconds (a journal) | owners of files |
+| ext2 | Legacy | Linux | a long check | |
+| ext3 | Legacy | Linux | seconds (a journal) | |
+| ext4 | Transition | Linux | seconds (a journal) | |
+| XFS | Transition | Linux | seconds (a journal) | grows, never shrinks |
+| exFAT | Transition | Frames; Linux from the Advanced | a long check | large USB sticks |
+| ZFS | Transition | FreeBSD | none (copy-on-write) | snapshots, mirrors that repair themselves |
+| btrfs | Standard | Linux | none (copy-on-write) | snapshots |
+| HFS | Vintage | Quince | a long check | |
+| HFS+ | Legacy | Quince | a long check; seconds from Quince OS X (a journal) | |
+| APFS | Advanced | Quince | none (copy-on-write) | snapshots |
+
+- A system that can't read a partition still sees it, and offers to format it: Frames with a Linux partition is the
+  classic trap of a dual boot.
+- Each installer formats as its real one did: FAT16 on MC-DOS (FAT32 from the Legacy), FAT32 on Frames 95, NTFS on
+  Frames XP to 11, ext3 on the Legacy distributions and ext4 later, btrfs on Fedora from the Standard, UFS on UNIX,
+  FreeBSD (ZFS offered from the Transition) and OpenBSD, ext4 on Linux Mint, and whatever the player types on Arch and
+  Gentoo. MC-NET keeps its flat store on FAT. Quince formats HFS on the Quince System, HFS+ on Quince OS 9 and Quince
+  OS X, and APFS on quinceOS ([Quince](quince.md)).
+- A long check takes about a second for every 64 items' weight in use, at least 5 seconds and at most a minute; a
+  journal takes 2 seconds; copy-on-write takes none. Estimates.
+- **Snapshots** (btrfs, ZFS and APFS): `btrfs subvolume snapshot` and `zfs snapshot` keep the partition as it is, items
+  and files, and rolling back returns it there, the cure for a corruption or, with security, a ransomware: btrfs at the
+  next start after `btrfs subvolume set-default`, ZFS at once with `zfs rollback`. A snapshot weighs what changed
+  since it was taken.
+- **Mirrors** (ZFS): two disks hold the same pool; when corruption hits one, ZFS repairs it from the other as it reads
+  the damaged part and when it scrubs (`zpool scrub`), and `zpool status` counts what it repaired
+  ([Storage](storage.md)).
+- **Owners of files**, once accounts come ([Security](security.md)): FAT and exFAT keep none, the others do.
+
+**Partitions:**
+
+- **MBR or GPT:** an installer writes MBR under a BIOS (Vintage to Transition) and GPT under UEFI (Standard and
+  Advanced). MBR keeps four partitions at most and sees at most 2 TB of a disk, so a 4 TB disk on MBR shows 2 TB, as a
+  real one does. A disk tool turns an empty disk from one into the other: Disk Management and `diskpart` only convert
+  an empty disk, and GNOME Disks' Format Disk and the KDE Partition Manager's New Partition Table erase the disk and
+  write the new table. Under UEFI the installers also make a small EFI system partition (512 MB, FAT32), where the
+  boot entries live; it is never a volume of the network.
+- **Several systems on one disk**, each on its own partition: GRUB lists them all, the Frames among them as the Frames
+  Boot Manager on the EFI partition, and the Midsoft Boot Manager lists each Frames with its disk and partition;
+  FreeBSD's loader lists none but its own, which GRUB or the firmware's F12 menu reaches, and the F12 menu has a line
+  for every system on a disk. MC-DOS and UNIX System V have no boot manager: on their disk the active partition is the
+  one that starts, switched by MC-DOS's FDISK and UNIX's `fdisk`. This replaces the one shared tree: two systems on
+  a disk see each other's files only when they read each other's file system.
+- **A FAT partition** both systems read carries files between them.
+- **A data partition:** reinstalling or formatting the system's partition leaves the others as they are, with their
+  items and files. Formatting a whole disk still erases everything on it.
+- **Resizing** follows the real limits: NTFS and btrfs shrink and grow while the system runs; ext4 grows while mounted
+  and shrinks only unmounted (from a live medium or another system); XFS and ZFS only grow; FAT and UFS resize only
+  unmounted. A partition never shrinks below what it holds.
+- **Every installer's disk step** lists the partitions and the free space, as its real one did: Frames XP's text phase
+  (the four partitions of an MBR disk respected), the New, Delete, Format and Extend of Frames 7 to 11, Ubuntu and
+  Linux Mint beside another system (shrinking its partition to the size chosen), Debian and Fedora in their own looks,
+  FreeBSD's Auto (ZFS), with its mirror, and Auto (UFS). MC-DOS, UNIX System V and Frames 95 take their disk and format
+  it without asking.
+- **Every partition is a volume of its own** ([Volumes](#volumes), above), and the network counts each partition in a
+  file system it reads as a volume of its storage. A swap partition is never one.
+
 ## To build
 
-- **Real capacities for removable media**, in bytes: a floppy disk 1.44 MB, a CD 700 MB, a DVD 4.7 GB, a USB stick 8 to
-  64 GB by model, a Blu-ray 25 GB. Files weigh what they weigh. Installation media are pressed images that project their
-  files: what a system takes once installed counts on the disk it goes to, not on the medium, so an installer always
-  fits on its medium. Capacity only limits writable media, with files and patterns.
-- **Disks only in machines of their era or newer**: see [Eras](eras.md).
+- **Owners of files**, once accounts come ([Security](security.md)): FAT and exFAT keep none, the others do.

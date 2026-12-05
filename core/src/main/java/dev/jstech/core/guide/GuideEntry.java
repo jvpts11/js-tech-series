@@ -10,6 +10,7 @@ package dev.jstech.core.guide;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Predicate;
 
 /**
  * One entry of a manual: a thing a player can look up, such as a machine, a part or an idea, with its blocks.
@@ -27,9 +28,11 @@ import java.util.Objects;
  * @param shows    the items shown under its title, when they are others than those it is the page of: the parts an
  *                 entry about an idea talks about; empty to show the items it is the page of
  * @param blocks   what it says, in order
+ * @param needs    the knowledge its reader's team needs before they can do what it says, by id, or empty for none:
+ *                 until then the contents say "not yet" beside it, and it is still there to read, nothing hidden
  */
 public record GuideEntry(String id, String section, int order, String titleKey, String icon, List<String> items,
-                         List<String> shows, List<GuideBlock> blocks) {
+                         List<String> shows, List<GuideBlock> blocks, String needs) {
 
     public GuideEntry {
         Objects.requireNonNull(id, "id");
@@ -39,6 +42,14 @@ public record GuideEntry(String id, String section, int order, String titleKey, 
         items = List.copyOf(items);
         shows = List.copyOf(shows);
         blocks = List.copyOf(blocks);
+        needs = needs == null ? "" : needs;
+    }
+
+    /** An entry anyone can do as soon as they read it. */
+    public GuideEntry(final String id, final String section, final int order, final String titleKey,
+                      final String icon, final List<String> items, final List<String> shows,
+                      final List<GuideBlock> blocks) {
+        this(id, section, order, titleKey, icon, items, shows, blocks, "");
     }
 
     /** An entry that shows the items it is the page of. */
@@ -55,6 +66,17 @@ public record GuideEntry(String id, String section, int order, String titleKey, 
     /** The mod the entry belongs to: the namespace of its id. */
     public String namespace() {
         return GuideIds.namespace(this.id);
+    }
+
+    /**
+     * Whether it is the page of items only, none of them one the game has: the page of what a mod brings with another
+     * mod installed, read in a game without that other mod, which the manuals leave out. An entry that is the page of
+     * no item, an idea, is always kept.
+     *
+     * @param present whether the game has the item of that id
+     */
+    public boolean aboutAbsentItems(final Predicate<String> present) {
+        return !this.items.isEmpty() && this.items.stream().noneMatch(present);
     }
 
     /** The words the entry explains, in the order it explains them, which the index lists as the glossary. */

@@ -37,8 +37,10 @@ class BareFunctionsTest {
     private static final long ROOM = 64L * 1024;
     private static final int PLENTY = 1_000_000;
 
-    private static final String PRELUDE = "using Standard.*; namespace Tests; ";
     private static final String SHARP_PRELUDE = "using System.*; using Standard.*; namespace Tests; ";
+    /** C's calls of raw memory, which came with pointers in the third version. */
+    private static final List<String> RAW_MEMORY =
+            List.of("malloc", "calloc", "realloc", "free", "memcpy", "memset", "memcmp");
 
     /** Each old name beside the call a player would have written the long way, in a method body. */
     private static final List<List<String>> SAME_LISTINGS = List.of(
@@ -86,9 +88,12 @@ class BareFunctionsTest {
 
     private static SigmaCompiler.Result built(final String members, final String body, final LanguageLevel level,
                                               final int version) {
-        final String source = (level.full() ? SHARP_PRELUDE : PRELUDE) + "class Says : Script { " + members
-                + " public override void OnTick() { " + body + " } }";
-        return SigmaCompiler.compile(List.of(new SourceFile(level.full() ? "Says.sgs" : "Says.sg", source)),
+        // The new Σ is written in functions: what a test has run each tick is its on_tick.
+        final String source = level.full()
+                ? SHARP_PRELUDE + "class Says : Script { " + members + " public override void OnTick() { " + body
+                + " } }"
+                : "use standard;\n" + members + "\nvoid on_tick(void) { " + body + " }\n";
+        return SigmaCompiler.compile(List.of(new SourceFile(level.full() ? "Says.sgs" : "says.sg", source)),
                 level.full() ? AsmProgram.DEFAULT_ISA : "jsc:ia_16", level, version);
     }
 
@@ -122,12 +127,13 @@ class BareFunctionsTest {
     }
 
     @Test
-    void all_printfCameWithTheLanguagesAndTheOldNamesInTheSecondVersion() {
+    void all_printfCameWithTheLanguagesTheOldNamesInTheSecondVersionAndRawMemoryInTheThird() {
         for (final BareFunctions.Function function : BareFunctions.all()) {
             assertFalse(function.forms().isEmpty(), function.name());
             assertTrue(function.in(LanguageLevel.SIGMA) && function.in(LanguageLevel.SIGMA_SHARP), function.name());
-            assertEquals("printf".equals(function.name()) ? SigmaVersions.FIRST : 2, function.since(),
-                    function.name());
+            final int since = "printf".equals(function.name()) ? SigmaVersions.FIRST
+                    : RAW_MEMORY.contains(function.name()) ? 3 : 2;
+            assertEquals(since, function.since(), function.name());
         }
     }
 
@@ -142,7 +148,7 @@ class BareFunctionsTest {
             nested = "strstr(\"x\" + " + nested + ", \"y\")";
         }
         final String body = "int i = " + nested + ";";
-        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> listing(body, LanguageLevel.SIGMA));
+        assertTimeoutPreemptively(Duration.ofSeconds(20), () -> listing(body, LanguageLevel.SIGMA_SHARP));
     }
 
     @Test
@@ -153,14 +159,12 @@ class BareFunctionsTest {
                 BareFunctions.startingWith("p").stream().map(BareFunctions.Function::name).toList());
     }
 
-    /** Nothing of the short way is left in what is written down, in either language. */
+    /** Nothing of the short way is left in what Σ# writes down; the new Σ has calls of its own on text. */
     @Test
     void everyOldName_writesTheListingTheLongWayWrites() {
-        for (final LanguageLevel level : LanguageLevel.values()) {
-            for (final List<String> pair : SAME_LISTINGS) {
-                assertEquals(listing(pair.get(1), level), listing(pair.getFirst(), level),
-                        () -> level + ": " + pair.getFirst());
-            }
+        for (final List<String> pair : SAME_LISTINGS) {
+            assertEquals(listing(pair.get(1), LanguageLevel.SIGMA_SHARP),
+                    listing(pair.getFirst(), LanguageLevel.SIGMA_SHARP), pair::getFirst);
         }
     }
 
@@ -168,7 +172,8 @@ class BareFunctionsTest {
     void theOldNames_doWhatTheLongWayDoes() {
         final List<String> out = printed("", "puts(itoa(strlen(\"abcd\") + strstr(\"hello\", \"ll\"))); "
                 + "puts(sprintf(\"%s=%d\", \"n\", abs(-4))); srand(7); int r = rand(); "
-                + "if (r >= 0 && r < 32768) { puts(\"in range\"); }", LanguageLevel.SIGMA, SigmaVersions.NEWEST);
+                + "if (r >= 0 && r < 32768) { puts(\"in range\"); }", LanguageLevel.SIGMA_SHARP,
+                SigmaVersions.NEWEST);
         assertEquals(List.of("6", "n=4", "in range"), out);
     }
 
@@ -180,7 +185,7 @@ class BareFunctionsTest {
                 + "if (isdigit('7') && isalpha('x') && isspace(' ') && !isdigit('x')) { puts(\"tested\"); } "
                 + "puts(itoa(255, 16) + \" \" + itoa(-1, 16) + \" \" + itoa(5, 2) + \" \" + itoa(35, 36)); "
                 + "printf(\"%d %d %d\\n\", atoi(\"12\"), atoi(\" 7 \"), atoi(\"twelve\"));",
-                LanguageLevel.SIGMA, SigmaVersions.NEWEST);
+                LanguageLevel.SIGMA_SHARP, SigmaVersions.NEWEST);
         assertEquals(List.of("-1 0 1", "Ab", "tested", "ff ffffffff 101 z", "12 7 0"), out);
     }
 
@@ -236,34 +241,36 @@ class BareFunctionsTest {
                 .contains("no version of 'abs' takes those arguments"));
         assertTrue(refusal("int r = rand(5);", LanguageLevel.SIGMA, SigmaVersions.NEWEST)
                 .contains("no version of 'rand' takes those arguments"));
-        assertTrue(refusal("string t = sprintf(\"%d\", 1, 2);", LanguageLevel.SIGMA, SigmaVersions.NEWEST)
+        assertTrue(refusal("string t = sprintf(\"%d\", 1, 2);", LanguageLevel.SIGMA_SHARP, SigmaVersions.NEWEST)
                 .contains("sprintf: the format has 1 hole and the call gives 2 values"));
     }
 
     /** strcpy and strcat in C's order: the place first, with out to be written and with ref to be joined onto. */
     @Test
     void strcpyAndStrcat_copyIntoAndJoinOntoThePlaceHandedFirst() {
+        final LanguageLevel sharp = LanguageLevel.SIGMA_SHARP;
         assertEquals(List.of("Iron Ingot", "Iron Ingot"), printed("", "string d = \"Iron\"; "
                 + "strcat(ref d, \" Ingot\"); string c; strcpy(out c, d); puts(c); puts(strcpy(out c, d));",
-                LanguageLevel.SIGMA, SigmaVersions.NEWEST));
-        assertTrue(refusal("int x = -2; int y = abs(ref x);", LanguageLevel.SIGMA, SigmaVersions.NEWEST)
+                sharp, SigmaVersions.NEWEST));
+        assertTrue(refusal("int x = -2; int y = abs(ref x);", sharp, SigmaVersions.NEWEST)
                 .contains("'ref' is written only for strcat"));
-        assertTrue(refusal("string d = \"a\"; strcat(out d, \"b\");", LanguageLevel.SIGMA, SigmaVersions.NEWEST)
+        assertTrue(refusal("string d = \"a\"; strcat(out d, \"b\");", sharp, SigmaVersions.NEWEST)
                 .contains("no version of 'strcat' takes those arguments"));
-        assertEquals(List.of("3"), printed("", "int ref = 3; puts(itoa(ref));", LanguageLevel.SIGMA,
+        assertEquals(List.of("3"), printed("", "int ref = 3; puts(itoa(ref));", sharp,
                 SigmaVersions.NEWEST), "a variable called ref is still a variable");
     }
 
     /** scanf reads one value a call, of a kind its hole names, into a variable handed with out. */
     @Test
     void scanf_readsOneValueACallIntoAVariableHandedWithOut() {
-        assertTrue(refusal("int a; int b; scanf(\"%d %d\", out a, out b);", LanguageLevel.SIGMA,
+        final LanguageLevel sharp = LanguageLevel.SIGMA_SHARP;
+        assertTrue(refusal("int a; int b; scanf(\"%d %d\", out a, out b);", sharp,
                 SigmaVersions.NEWEST).contains("scanf: one value a call"));
-        assertTrue(refusal("int a = 0; scanf(\"%d\", a);", LanguageLevel.SIGMA, SigmaVersions.NEWEST)
+        assertTrue(refusal("int a = 0; scanf(\"%d\", a);", sharp, SigmaVersions.NEWEST)
                 .contains("scanf: one value a call"));
-        assertTrue(refusal("int a; scanf(\"%x\", out a);", LanguageLevel.SIGMA, SigmaVersions.NEWEST)
+        assertTrue(refusal("int a; scanf(\"%x\", out a);", sharp, SigmaVersions.NEWEST)
                 .contains("'%x' is no hole scanf reads"));
-        assertTrue(refusal("string s; scanf(\"%d\", out s);", LanguageLevel.SIGMA, SigmaVersions.NEWEST)
+        assertTrue(refusal("string s; scanf(\"%d\", out s);", sharp, SigmaVersions.NEWEST)
                 .contains("scanf: '%d' takes a whole number, and this is string"));
         assertTrue(refusal("int a; scanf(\"%d\", out a);", LanguageLevel.SIGMA_SHARP, SigmaVersions.FIRST)
                 .contains("'scanf' needs Σ# 2"));

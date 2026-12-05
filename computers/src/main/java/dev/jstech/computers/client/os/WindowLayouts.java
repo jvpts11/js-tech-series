@@ -10,6 +10,7 @@ package dev.jstech.computers.client.os;
 import dev.jstech.computers.operation.payload.DesktopWindowsPayload;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.WorkspaceSet;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -51,13 +52,17 @@ final class WindowLayouts {
     /*
      * The live programs kept per machine while its monitor is left, so going back restores each program's session
      * instead of a fresh window. Access-ordered and bounded, so a long session that visits many machines does not
-     * grow it without limit.
+     * grow it without limit. A program let go is closed, so it waits on no answer and listens for nothing.
      */
-    private static final Map<BlockPos, Map<String, IDesktopApp>> SAVED_APPS =
+    private static final Map<BlockPos, Map<String, List<IDesktopApp>>> SAVED_APPS =
             new LinkedHashMap<>(16, 0.75f, true) {
                 @Override
-                protected boolean removeEldestEntry(final Map.Entry<BlockPos, Map<String, IDesktopApp>> eldest) {
-                    return size() > MAX_SAVED_DESKTOPS;
+                protected boolean removeEldestEntry(final Map.Entry<BlockPos, Map<String, List<IDesktopApp>>> eldest) {
+                    if (size() <= MAX_SAVED_DESKTOPS) {
+                        return false;
+                    }
+                    eldest.getValue().values().forEach(apps -> apps.forEach(IDesktopApp::onClosed));
+                    return true;
                 }
             };
     /*
@@ -124,8 +129,13 @@ final class WindowLayouts {
             }
             return apps;
         }
-        final Map<String, IDesktopApp> kept = SAVED_APPS.get(host);
-        return kept == null ? Map.of() : kept;
+        final Map<String, List<IDesktopApp>> kept = SAVED_APPS.get(host);
+        if (kept == null) {
+            return Map.of();
+        }
+        final Map<String, IDesktopApp> apps = new LinkedHashMap<>();
+        kept.forEach((key, instances) -> apps.put(key, instances.getFirst()));
+        return apps;
     }
 
     /**
@@ -146,10 +156,16 @@ final class WindowLayouts {
         }
         // Only a desktop that has workspaces comes back on another than the first.
         wm.setWorkspace(desktop.hasWorkspaces() ? payload.workspace() : 0);
-        final Map<String, IDesktopApp> savedApps = SAVED_APPS.get(host);
+        // Each window takes a kept instance of its own, in order: a program open twice comes back as two.
+        final Map<String, ArrayDeque<IDesktopApp>> savedApps = new HashMap<>();
+        SAVED_APPS.getOrDefault(host, Map.of()).forEach((key, instances) ->
+                savedApps.put(key, new ArrayDeque<>(instances)));
         final DesktopViewport view = desktop.view();
+        // The windows come back as they stacked; each is then put back at its place in the order they were opened.
+        final Map<DesktopWindow, Integer> openedAt = new HashMap<>();
         for (final OpenWindow ow : payload.toOpenWindows()) {
-            IDesktopApp app = savedApps != null ? savedApps.get(ow.key()) : null;
+            final ArrayDeque<IDesktopApp> waiting = savedApps.get(ow.key());
+            IDesktopApp app = waiting != null ? waiting.pollFirst() : null;
             final boolean kept = app != null;
             if (app == null) {
                 app = desktop.opener().factoryFor(ow.key());
@@ -171,12 +187,27 @@ final class WindowLayouts {
             w.setMaximized(ow.maximized());
             w.setWorkspaces(desktop.hasWorkspaces() ? ow.workspaces() : WorkspaceSet.only(0));
             wm.all().add(w);
+            if (ow.opened() != OpenWindow.NO_ORDER) {
+                openedAt.put(w, ow.opened());
+            }
             /*
              * A kept instance still has everything it had; a fresh one, made because the game itself was closed in
              * between, is handed what the machine remembered it having open.
              */
             if (!kept && !ow.state().isEmpty()) {
                 app.restoreState(ow.state());
+            }
+        }
+        // A kept instance no window came back for is closed, as its window would have closed it.
+        savedApps.values().forEach(left -> left.forEach(IDesktopApp::onClosed));
+        if (!openedAt.isEmpty()) {
+            int first = Integer.MAX_VALUE;
+            for (final DesktopWindow w : openedAt.keySet()) {
+                first = Math.min(first, w.serial());
+            }
+            // From the first serial they were given, so a window opened afterwards still comes after all of them.
+            for (final Map.Entry<DesktopWindow, Integer> e : openedAt.entrySet()) {
+                e.getKey().restoreOpenedOrder(first + e.getValue());
             }
         }
     }
@@ -311,12 +342,12 @@ final class WindowLayouts {
         if (!powerCycling && !mirroring) {
             PacketDistributor.sendToServer(DesktopWindowsPayload.of(host, snapshot(), wm.workspace()));
         }
-        final Map<String, IDesktopApp> apps = new LinkedHashMap<>();
+        final Map<String, List<IDesktopApp>> apps = new LinkedHashMap<>();
         for (final DesktopWindow w : wm.all()) {
             if (w.dialog()) {
                 w.app().onClosed();
             } else if (!(w.app() instanceof SigmaWindowApp) && !(w.app() instanceof CopyProgressApp)) {
-                apps.put(w.appKey(), w.app());
+                apps.computeIfAbsent(w.appKey(), key -> new ArrayList<>()).add(w.app());
             }
         }
         if (apps.isEmpty()) {
@@ -332,14 +363,23 @@ final class WindowLayouts {
      * in flight, not something a machine has open, and a window of the machine's own program is the program's.
      */
     private List<OpenWindow> snapshot() {
-        final List<DesktopWindow> windows = desktop.wm().all();
-        final List<OpenWindow> out = new ArrayList<>(windows.size());
-        for (final DesktopWindow w : windows) {
+        final List<DesktopWindow> kept = new ArrayList<>();
+        for (final DesktopWindow w : desktop.wm().all()) {
             // A copy window is the desktop's own, shown while a copy runs, and never part of the machine's layout.
             if (!w.dialog() && !(w.app() instanceof SigmaWindowApp) && !(w.app() instanceof CopyProgressApp)) {
-                out.add(new OpenWindow(w.appKey(), w.floatX(), w.floatY(), w.floatW(), w.floatH(), w.minimized(),
-                        w.maximized(), w.app().saveState(), w.workspaces()));
+                kept.add(w);
             }
+        }
+        // Front-most last, as they stack; each with its place in the order they were opened, which the panel keeps.
+        final List<Integer> opened = new ArrayList<>(kept.size());
+        for (final DesktopWindow w : kept) {
+            opened.add(w.openedOrder());
+        }
+        opened.sort(null);
+        final List<OpenWindow> out = new ArrayList<>(kept.size());
+        for (final DesktopWindow w : kept) {
+            out.add(new OpenWindow(w.appKey(), w.floatX(), w.floatY(), w.floatW(), w.floatH(), w.minimized(),
+                    w.maximized(), w.app().saveState(), w.workspaces(), opened.indexOf(w.openedOrder())));
         }
         return out;
     }

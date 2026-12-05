@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.operation.payload;
 
-import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.operation.payload.automation.AutomationPayloads;
 import dev.jstech.computers.operation.payload.cluster.ClusterManagerPayloads;
 import dev.jstech.computers.operation.payload.crafting.CraftManagerPayloads;
@@ -22,36 +21,57 @@ import dev.jstech.computers.operation.payload.desktop.HelpPayloads;
 import dev.jstech.computers.operation.payload.desktop.WorkstationInfoPayloads;
 import dev.jstech.computers.operation.payload.files.ArchivePayloads;
 import dev.jstech.computers.operation.payload.files.FileEditPayloads;
+import dev.jstech.computers.operation.payload.lithography.LithographyPayloads;
 import dev.jstech.computers.operation.payload.sheet.SheetPayloads;
 import dev.jstech.computers.operation.payload.music.SoundfoundryCoverPayloads;
 import dev.jstech.computers.operation.payload.music.SoundfoundryPagePayloads;
 import dev.jstech.computers.operation.payload.music.SoundfoundryPayloads;
+import dev.jstech.computers.operation.payload.disccopy.DiscCopyPayloads;
+import dev.jstech.computers.operation.payload.vinyl.VinylPayloads;
 import dev.jstech.computers.operation.payload.music.SoundfoundrySharePayloads;
 import dev.jstech.computers.operation.payload.social.SocialPayloads;
+import dev.jstech.computers.operation.payload.teracoin.AsicAddressPayload;
+import dev.jstech.computers.operation.payload.teracoin.MiningPanelPayloads;
+import dev.jstech.computers.operation.payload.teracoin.WalletPayloads;
+import dev.jstech.computers.operation.payload.backup.BackupPayloads;
+import dev.jstech.computers.operation.payload.media.MediaPayloads;
 import dev.jstech.computers.operation.payload.files.FilePayloads;
 import dev.jstech.computers.operation.payload.files.FileTransferPayloads;
 import dev.jstech.computers.operation.payload.files.TrashPayloads;
 import dev.jstech.computers.operation.payload.crash.CrashPayloads;
+import dev.jstech.computers.operation.payload.program.StorePayloads;
+import dev.jstech.computers.operation.payload.program.UpdatePayloads;
 import dev.jstech.computers.operation.payload.firmware.FirmwarePayloads;
+import dev.jstech.computers.operation.payload.firmware.NetBootPayloads;
+import dev.jstech.computers.client.os.PlayerPages;
+import dev.jstech.computers.operation.payload.desktop.PlayerScreenPayloads;
+import dev.jstech.computers.os.player.PlayerBoot;
+import dev.jstech.computers.os.player.PlayerSystems;
+import dev.jstech.computers.os.player.PlayerSystemsPayload;
 import dev.jstech.computers.operation.payload.firmware.InstallerPayloads;
 import dev.jstech.computers.operation.payload.gateway.GatewayManagerPayloads;
 import dev.jstech.computers.operation.payload.interactor.ItemInfoPayloads;
 import dev.jstech.computers.operation.payload.interactor.NetworkInteractorPayloads;
 import dev.jstech.computers.operation.payload.iql.IqlPayloads;
 import dev.jstech.computers.operation.payload.machine.MachinePayloads;
+import dev.jstech.computers.operation.payload.network.ComputerWifiPayloads;
+import dev.jstech.computers.operation.payload.network.NetworkEventPayloads;
 import dev.jstech.computers.operation.payload.network.NetworkPayloads;
 import dev.jstech.computers.operation.payload.network.NetworkServicesPayloads;
+import dev.jstech.computers.operation.payload.network.NetworkWirelessPayloads;
 import dev.jstech.computers.operation.payload.nextgre.NextgrePayloads;
 import dev.jstech.computers.operation.payload.prophet.ProphetPayloads;
 import dev.jstech.computers.operation.payload.operations.OperationsPayloads;
+import dev.jstech.computers.operation.payload.portable.PortablePayloads;
 import dev.jstech.computers.operation.payload.printer.PrintPayloads;
 import dev.jstech.computers.operation.payload.program.ConsolePayloads;
+import dev.jstech.computers.operation.payload.program.DebugPayloads;
 import dev.jstech.computers.operation.payload.program.DesktopShellPayloads;
 import dev.jstech.computers.operation.payload.program.ProgramPayloads;
 import dev.jstech.computers.operation.payload.terminal.TerminalLocalPayloads;
 import dev.jstech.computers.operation.payload.terminal.TerminalPayloads;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import dev.jstech.computers.operation.payload.wan.WanPayloads;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -59,24 +79,36 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * Hands the payload registrar to each feature class, which registers the payloads it handles beside their
  * handlers, so the gate on a payload a client sends is read in the same place as the code it protects.
  */
-@EventBusSubscriber(modid = JsComputers.MODID)
 public final class ComputingPayloads {
 
     private ComputingPayloads() {
     }
 
-    @SubscribeEvent
+    /** Hands the mod's bus the payloads, once, from the mod's constructor. */
+    public static void listen(final IEventBus modBus) {
+        modBus.addListener(RegisterPayloadHandlersEvent.class, ComputingPayloads::register);
+    }
+
     public static void register(final RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar("1");
         ProgramPayloads.register(registrar);
         ConsolePayloads.register(registrar);
+        DebugPayloads.register(registrar);
         DesktopShellPayloads.register(registrar);
         FilePayloads.register(registrar);
         FileEditPayloads.register(registrar);
         ArchivePayloads.register(registrar);
         SheetPayloads.register(registrar);
         SocialPayloads.register(registrar);
+        BackupPayloads.register(registrar);
+        WalletPayloads.register(registrar);
+        MiningPanelPayloads.register(registrar);
+        LithographyPayloads.register(registrar);
+        AsicAddressPayload.register(registrar);
+        MediaPayloads.register(registrar);
         SoundfoundryPayloads.register(registrar);
+        VinylPayloads.register(registrar);
+        DiscCopyPayloads.register(registrar);
         SoundfoundrySharePayloads.register(registrar);
         SoundfoundryPagePayloads.register(registrar);
         SoundfoundryCoverPayloads.register(registrar);
@@ -102,13 +134,28 @@ public final class ComputingPayloads {
         CraftManagerPayloads.register(registrar);
         NetworkPayloads.register(registrar);
         NetworkServicesPayloads.register(registrar);
+        NetworkWirelessPayloads.register(registrar);
+        ComputerWifiPayloads.register(registrar);
+        NetworkEventPayloads.register(registrar);
         MachinePayloads.register(registrar);
         FirmwarePayloads.register(registrar);
+        NetBootPayloads.register(registrar);
+        // The systems and desktops the world's players built, which every lookup of a system falls back to.
+        registrar.playToClient(PlayerSystemsPayload.TYPE, PlayerSystemsPayload.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> PlayerSystems.know(payload)));
+        PlayerScreenPayloads.register(registrar);
+        // A player's system coming up: the picture its own calls set, for the monitor to draw.
+        registrar.playToClient(PlayerBoot.TYPE, PlayerBoot.STREAM_CODEC,
+                ClientPayloadHandlers.onMainThread((payload, player) -> PlayerPages.accept(payload)));
         CrashPayloads.register(registrar);
+        StorePayloads.register(registrar);
+        UpdatePayloads.register(registrar);
         InstallerPayloads.register(registrar);
         AutomationPayloads.register(registrar);
         ClusterManagerPayloads.register(registrar);
         GatewayManagerPayloads.register(registrar);
+        WanPayloads.register(registrar);
         PrintPayloads.register(registrar);
+        PortablePayloads.register(registrar);
     }
 }

@@ -43,7 +43,8 @@ final class TokenCursor {
      *
      * <p>Far past anything written by hand, and low enough that the deepest reading of all, brackets inside
      * brackets, which passes through every level of operator precedence each time, stays well inside a thread's
-     * stack; the stages after this one walk the tree it builds, which is never deeper.
+     * stack; the stages after this one walk the tree it builds, which is never deeper. A run of operators, or of
+     * members and calls read one after another, goes one deeper with each it joins on, as the tree does.
      */
     static final int MAX_DEPTH = 128;
 
@@ -103,9 +104,14 @@ final class TokenCursor {
         return this.tokens.get(Math.min(this.position, this.tokens.size() - 1));
     }
 
+    /** The token at that place in the file, or the end when the place is past it. */
+    Token tokenAt(final int index) {
+        return this.tokens.get(Math.min(Math.max(index, 0), this.tokens.size() - 1));
+    }
+
     /** The kind of the token at that place in the file, or the end when the place is past it. */
     TokenKind kindAt(final int index) {
-        return this.tokens.get(Math.min(Math.max(index, 0), this.tokens.size() - 1)).kind();
+        return this.tokenAt(index).kind();
     }
 
     /** The kind of the token that many places past the one being read. */

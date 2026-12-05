@@ -6,24 +6,12 @@ adds and what they do; this page is the system they share.
 
 ## What exists today
 
-**One cable block for every cable**, `jscore:cable` ([Cables](../CABLES.md)):
+Everything this page designs is built, as of October 2026: the one cable block with its nine lanes, grids as a
+registry, the series' lines, lines that group, how each end works, the basic lines and the overhead lines, and
+telemetry as J's Space's own line. How a mod uses it, with code: [Cables](../CABLES.md) and
+[Energy and resources](../ENERGY_AND_RESOURCES.md).
 
-- A block holds up to **nine wires**, each in a **lane** of a 3 by 3 grid seen end on, so a data cable, a peripheral
-  cable and an energy cable run through the same block side by side without ever joining. A cable that must be alone
-  holds the block by itself.
-- A **line** is a job a cable does, with a **generation** that counts eras: a port takes cables of its own generation
-  and every earlier one, never a newer one. One line owns one lane.
-- A mod declares a **cable type**: its line, the **grid** that carries it (power, fluid, heat, gas, motion, data or
-  peripheral), its lane, what it carries a tick and how far, what it loses, the temperatures and marks of the fluids it
-  takes, whether it can turn inside a block, how many neighbours it joins, and its look.
-- **Joining**: two wires join when they are of the same line and generation and their colours agree. A dye colours a
-  wire; two colours never join, and an undyed wire joins every colour. Where a wire changes lane or two would cross, the
-  block becomes a **junction box**. Breaking takes out only the wire or the part looked at.
-- **Parts** sit on the block's faces (a bus, a cover, a sensor), each a registered type that saves, ticks and answers a
-  player on its own; a part closes its face to wires.
-- **Only the data grid carries a network's identity** ([Networks and Operations](networks-and-operations.md)).
-
-## To build
+## The design
 
 ### Every cable is a line of the block
 
@@ -41,9 +29,9 @@ mod's design, never added in passing. The series' lines:
 
 ### Grids are a registry
 
-The seven grids are a closed list today; with a line per state of matter and lines that only group what they join, grids
-become a **registry**, each with an id, and a mod adds the grid its line needs. Each grid has its **policy**: how what
-it carries is shared along a run. The Core's energy and fluid policies are the defaults.
+With a line per state of matter and lines that only group what they join, grids are a **registry**, each with an id,
+and a mod adds the grid its line needs. Each grid has its **policy**: how what it carries is shared along a run. The
+Core's energy and fluid policies are the defaults.
 
 ### Lines that group
 
@@ -75,19 +63,33 @@ input just works); the rest is there when a player wants it.
 
 - **Modes per end**: normal, push, pull or off, set in the world with the wrench.
 - **Priorities on destinations**: the highest fills first, and taking turns happens only among destinations of the same
-  priority, so a lower one never gets what a higher one still wants.
+  priority, so a lower one never gets what a higher one still wants. Destinations of one priority are served first
+  one after another, a tick each, so over time each gets the same share, never more than a tick's worth apart.
 - **Filters per end**: by item, tag, mod or data components, by fluid or tag; allow or deny; and **keep N in the
   destination**, which regulates instead of filling.
 - **A rate** per end.
+- **Redstone per end**: an end works whatever reaches it, only while a redstone signal reaches its cable block, or
+  only while none does, so a lever or a sensor turns one end on or off without touching the rest.
 - **Channels within a line**: one cable carries up to sixteen separate channels, and each end picks its own, so one
   cable does the work of several. Colours still keep whole lines apart.
+
+### What a pipe is made for
+
+- A pipe stands a range of temperatures and takes **marks**, an open list each mod adds to: a mark asks a pipe made
+  for it (a gas, a corrosive), or wears through a pipe declared worn by it, after so long carrying it (hydrogen in
+  plain steel, a slurry in an unlined pipe), how long each pipe has carried it kept with the world. Lines of gas,
+  slurry and plasma keep the marks as pipes of liquid do.
+- What befalls a pipe past what it is made for is its mod's rule; by default it only refuses.
 
 ### Seeing what flows
 
 - **Flow in sight**: items seen moving through transparent tubes, liquids showing their level in glass pipes, and, with
   goggles or the wrench, the direction and amount of what a line carries.
 - **A network probe**: a network's members, what goes through it, **its bottleneck** (the narrowest cable) and its
-  losses.
+  losses. It is a handheld instrument, and its screen is the instrument itself, held up over the darkened world: a click
+  on any line (energy, pipes, tubes, shafts) shows a summary, the members by kind with what each gives or asks, the
+  flow over the last minute against the narrowest cable's ceiling, and the losses; HOLD freezes the reading and SHOW
+  points out in the world the bottleneck or the members chosen.
 
 ### Laying and keeping
 
@@ -108,8 +110,8 @@ towers, as in Immersive Engineering. They are **the only link outside the cable 
   passes it along, and a feedthrough insulator takes a wire through a wall one block thick.
 - Insulators go on poles, towers and the ports of blocks; a consumer that takes high voltage directly has an insulator
   where the line's wire ends.
-- **Any line can be hung**, not only energy (redstone in sixteen channels between connectors, for one). The kit gives
-  the ability; each line that uses it is still a decision of its mod's design.
+- **Any line can be hung**, not only energy. The kit gives the ability; each line that uses it is still a decision of
+  its mod's design.
 - The Core gives the hanging, the spans, the drawing of the wire's sag and the touch of a live wire; J's Industrial
   gives the energy lines, poles, towers and insulators.
 
@@ -121,5 +123,5 @@ bonus to machines.
 
 ### Telemetry leaves the peripheral types
 
-The point-to-point telemetry type the Core has today (256 blocks) gives way to J's Space's **telemetry line**, a line of
-its own that groups antennas, ground-station devices and research computers, and carries data only.
+The point-to-point telemetry type the Core had (256 blocks) gave way to J's Space's **telemetry line**, a line of its
+own that groups antennas, ground-station devices and research computers, and carries data only.

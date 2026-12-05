@@ -9,12 +9,15 @@ package dev.jstech.computers.os.boot;
 
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.hardware.ComputerBuild;
-import dev.jstech.computers.item.DiskItem;
 import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.OsRegistry;
+import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.PartitionEntry;
+import dev.jstech.computers.os.disk.PartitionRole;
 import dev.jstech.computers.os.install.Installers;
+import dev.jstech.core.jstechseries.tier.Era;
 import net.minecraft.resources.ResourceLocation;
 import dev.jstech.computers.machine.NetworkReadService;
 import dev.jstech.computers.os.Branding;
@@ -23,11 +26,14 @@ import dev.jstech.computers.os.PackageManagerKind;
 import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -140,8 +146,8 @@ public final class BootLines {
 
     /**
      * What the kernel of the machine's system logged of itself as it came up, as {@code dmesg} prints it: Linux's
-     * stamped lines naming the kernel, the processor, the memory and the disks, FreeBSD's naming the same in its own
-     * words up to mounting its root, System V's banner and memory. Nothing for a system that keeps no such log.
+     * stamped lines naming the kernel, the processor, the memory and the disks, the BSDs' naming the same in their own
+     * words up to mounting their root, System V's banner and memory. Nothing for a system that keeps no such log.
      */
     public static List<String> kernelLog(final IOsHost machine) {
         final OsDef system = machine.installedOs();
@@ -158,8 +164,9 @@ public final class BootLines {
                 yield out;
             }
             case FREEBSD -> BsdBootLines.kernel(machine, system);
+            case OPENBSD -> OpenBsdBootLines.kernel(machine, system);
             case UNIX -> SysVBootLines.kernel(machine, system);
-            case FRAMES, MC_DOS, MC_NET -> List.of();
+            case FRAMES, MC_DOS, MC_NET, QUINCE -> List.of();
         };
     }
 
@@ -169,7 +176,7 @@ public final class BootLines {
         if (system == null) {
             return BootSequence.NONE;
         }
-        final HardwareEra era = machine.installedEra();
+        final Era era = machine.installedEra();
         final String copyright = Branding.systemCopyright(system.displayName(),
                 era != null ? era : HardwareEra.STANDARD);
         return switch (system.platform()) {
@@ -177,6 +184,7 @@ public final class BootLines {
             case MC_NET -> net(machine, system, copyright, level);
             case LINUX -> linux(machine, system, level);
             case FREEBSD -> BsdBootLines.up(machine, system, level);
+            case OPENBSD -> OpenBsdBootLines.up(machine, system);
             case UNIX -> SysVBootLines.up(machine, system);
             case FRAMES -> frames(machine, system);
             default -> new BootSequence.Builder().title(Text.literal(system.displayName()))
@@ -229,7 +237,8 @@ public final class BootLines {
      */
     public static BootMenu menuFor(final IOsHost machine, final int countdownTicks) {
         final OsDef booting = machine.installedOs();
-        if (booting == null || BootManager.of(booting.platform()) == BootManager.NONE) {
+        // A live medium was chosen in the setup already: it boots what is on it, and nothing is asked on the way.
+        if (booting == null || machine.liveSession() || BootManager.of(booting.platform()) == BootManager.NONE) {
             return BootMenu.NONE;
         }
         final BootManager manager = BootManager.of(booting.platform());
@@ -238,27 +247,52 @@ public final class BootLines {
         }
         final BootMenu.Builder out = new BootMenu.Builder(manager);
         final ResourceLocation runningId = machine.installedOsId();
+        final ItemStack runningDisk = machine.systemDisk();
         int drive = 0;
         for (int slot = 0; slot < machine.diskSlots(); slot++) {
             final ItemStack disk = machine.diskInSlot(slot);
-            if (!(disk.getItem() instanceof DiskItem)) {
+            if (!DriveVolumes.isDisk(disk)) {
                 continue;
             }
-            final String device = "/dev/sd" + (char) ('a' + drive++) + "1";
+            final int diskNumber = drive++;
+            final String device = "/dev/sd" + (char) ('a' + diskNumber);
+            final PartitionEntry efi = efiOf(disk);
+            boolean framesManagerListed = false;
             /*
-             * Every system on every disk, not one per disk. A disk carries several now, and a manager that
-             * listed only the one each disk boots would hide the rest, which is the one thing a boot manager
-             * exists not to do.
+             * Every system on every partition of every disk (computers/docs/design/storage-devices.md), not one per
+             * disk: a manager that listed only the one each disk boots would hide the rest, which is the one thing a
+             * boot manager exists not to do. The Frames manager lists the Frames alone, as the real one lists its own.
              */
-            for (final ResourceLocation id : OsDisks.systemsOn(disk).ids()) {
-                final OsDef system = OsRegistry.getOs(id);
-                if (system == null) {
-                    continue;
-                }
-                if (id.equals(runningId)) {
-                    out.entry(Text.literal(system.displayName()), slot, id.toString()).defaultsToLast();
-                } else {
-                    out.entry(manager.label(system.displayName(), device, slot), slot, id.toString());
+            for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+                final int partition = volume.partition().number();
+                for (final ResourceLocation id : OsDisks.systemsOn(volume.stack()).ids()) {
+                    final OsDef system = OsRegistry.getOs(id);
+                    // One built for another processor is nothing this machine can start, so there is nothing to choose.
+                    if (system == null || !machine.runsSystem(system)
+                            || manager == BootManager.KICKMGR && system.platform() != Platform.FRAMES) {
+                        continue;
+                    }
+                    final boolean running = id.equals(runningId) && volume.stack() == runningDisk;
+                    if (manager == BootManager.KICKMGR) {
+                        out.entry(manager.label(system.displayName(), device + partition, diskNumber, partition),
+                                slot, id.toString(), partition);
+                    } else if (running) {
+                        out.entry(Text.literal(system.displayName()), slot, id.toString(), partition);
+                    } else if (system.platform() == Platform.FRAMES && efi != null) {
+                        // Under UEFI GRUB reaches every Frames through their own manager, listed once.
+                        if (!framesManagerListed) {
+                            framesManagerListed = true;
+                            out.entry(BootManager.framesBootManager(device + efi.number()), slot, id.toString(),
+                                    partition);
+                        }
+                        continue;
+                    } else {
+                        out.entry(manager.label(system.displayName(), device + partition, diskNumber, partition),
+                                slot, id.toString(), partition);
+                    }
+                    if (running) {
+                        out.defaultsToLast();
+                    }
                 }
             }
         }
@@ -285,6 +319,17 @@ public final class BootLines {
         return out.build(countdownTicks);
     }
 
+    /* The disk's EFI system partition, where the boot entries of a UEFI machine live, or null on a BIOS disk. */
+    @Nullable
+    private static PartitionEntry efiOf(final ItemStack disk) {
+        for (final PartitionEntry partition : DiskPartitions.layout(disk).partitions()) {
+            if (partition.role() == PartitionRole.EFI) {
+                return partition;
+            }
+        }
+        return null;
+    }
+
     /**
      * The menu of a manager that boots its own system and chooses between none: the boot, starting over, and
      * the firmware on the machines that reach it this way. Only what the machine can really do is listed.
@@ -299,6 +344,14 @@ public final class BootLines {
                 .entry(LOADER_BOOT.text(), slot, running.toString())
                 .defaultsToLast()
                 .restart(LOADER_REBOOT.text());
+        if (manager == BootManager.BOOT_PROMPT) {
+            /*
+             * OpenBSD's boot reaches no firmware: its page is headed with the memory it probed, below a megabyte and
+             * above.
+             */
+            return out.title(Text.literal("probing: pc0 com0 apm mem[639K " + Math.max(0, machine.ramTotalMb() - 1)
+                    + "M a20=on]")).build(countdownTicks);
+        }
         if (FirmwareKind.forEra(machine.installedEra() != null ? machine.installedEra() : HardwareEra.STANDARD)
                 == FirmwareKind.UEFI) {
             out.firmware(manager.firmwareLabel());
@@ -319,7 +372,7 @@ public final class BootLines {
             return preferred;
         }
         for (int slot = 0; slot < machine.diskSlots(); slot++) {
-            if (machine.diskInSlot(slot).getItem() instanceof DiskItem
+            if (DriveVolumes.isDisk(machine.diskInSlot(slot))
                     && OsDisks.systemsOn(machine.diskInSlot(slot)).ids().contains(system)) {
                 return slot;
             }
@@ -349,6 +402,7 @@ public final class BootLines {
                     .build();
             case LINUX -> linuxDown(system, restarting);
             case FREEBSD -> BsdBootLines.down(machine, restarting);
+            case OPENBSD -> OpenBsdBootLines.down(restarting);
             case UNIX -> SysVBootLines.down(machine, restarting);
             default -> BootSequence.NONE;
         };
@@ -468,7 +522,7 @@ public final class BootLines {
         int drive = 0;
         for (int slot = 0; slot < machine.diskSlots(); slot++) {
             final ItemStack disk = machine.diskInSlot(slot);
-            if (disk.getItem() instanceof DiskItem) {
+            if (DriveVolumes.isDisk(disk)) {
                 out.add("sd" + (char) ('a' + drive++) + ": " + disk.getHoverName().getString());
             }
         }
@@ -542,7 +596,7 @@ public final class BootLines {
         char letter = 'C';
         for (int slot = 0; slot < machine.diskSlots(); slot++) {
             final ItemStack disk = machine.diskInSlot(slot);
-            if (!(disk.getItem() instanceof DiskItem)) {
+            if (!DriveVolumes.isDisk(disk)) {
                 continue;
             }
             out.marked("Drive " + letter + ":", Text.literal(disk.getHoverName().getString()),
@@ -623,11 +677,12 @@ public final class BootLines {
 
     /** How much room a drive still has, in the words the system of that age printed beside its letter. */
     private static String freeOn(final ItemStack disk) {
-        if (!(disk.getItem() instanceof DiskItem drive)) {
+        final DiskSpec drive = HardwareRegistry.disk(disk);
+        if (drive == null) {
             return "";
         }
-        final HardwareEra era = drive.spec().era();
-        final long freeMb = OsDisks.systemDiskFreeWeight(disk) * era.mbPerItem() / StorageKey.MB_EQ_PER_ITEM;
+        final Era era = drive.era();
+        final long freeMb = OsDisks.systemDiskFreeWeight(disk) * EraStorage.mbPerItem(era) / StorageKey.MB_EQ_PER_ITEM;
         return DiskSpec.sizeLabel(freeMb) + " free";
     }
 

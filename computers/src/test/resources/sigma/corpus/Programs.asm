@@ -116,6 +116,8 @@ L2: ldloc   15
     call    string.Concat(string, int) -> string
     ldloc   18
     call    string.Concat(string, bool) -> string
+    call    Program.LastError() -> string
+    call    string.Concat(string, string) -> string
     call    Console.PrintLine(string) -> void
     ldc.i4  0
     call    Program.Exit(int) -> void

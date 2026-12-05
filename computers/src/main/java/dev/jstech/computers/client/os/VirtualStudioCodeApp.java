@@ -8,11 +8,12 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.api.JsComputersApi;
+import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.os.edit.CodeRuns;
 import dev.jstech.computers.os.edit.InkPalette;
 import dev.jstech.computers.sigma.LanguageLevel;
-import dev.jstech.core.JsCore;
 import dev.jstech.core.client.gui.component.AmountStepper;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.ContextMenu;
@@ -26,7 +27,7 @@ import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.TextField;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
-import dev.jstech.core.language.IProgrammingLanguage;
+import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -45,6 +46,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -79,6 +81,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
 
     private static final int PANEL_PROBLEMS = 0;
     private static final int PANEL_TERMINAL = 1;
+    private static final int PANEL_DEBUG = 2;
 
     /** What the rail can show down the side. */
     private enum Side { EXPLORER, SEARCH, RUN, EXTENSIONS }
@@ -86,13 +89,21 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     /** Folders and files opened on each machine lately, kept for the Welcome page while the game runs. */
     private static final Map<BlockPos, Deque<String>> RECENT = new LinkedHashMap<>();
     private static final int RECENT_MAX = 5;
+    /* What follows a folder among the recent entries, telling it from a file. */
+    private static final String FOLDER_MARK = "/";
 
     private final BlockPos host;
     private final CodeWorkspace workspace;
     private OsSkin skin = OsSkin.fallback();
     private boolean folderOpen;
+    /** The program the last Run started, which the status bar names; empty before one. */
+    private String runName = "";
+    /** Where the status bar drew the file's language, which a click turns into a choice: x, y, width, height. */
+    private int[] languageSpan;
     private Side side = Side.EXPLORER;
     private boolean typingInTerminal;
+    /** Whether Ctrl+K was the last key, so the next one finishes a two-key shortcut, as Ctrl+K M does. */
+    private boolean chordStarted;
     private int tabSize = 4;
 
     private final Panel root = new Panel();
@@ -103,6 +114,9 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     private final TabStrip panelTabs;
     private final ListView<IProgrammingLanguage.Complaint> problems;
     private final ShellView terminal;
+    /** The debugger: what it holds and asks the machine, and how this window shows it. */
+    private final StudioDebug debug;
+    private final VsCodeDebug debugging;
 
     /** Where the pointer was last seen over the window, which is where a turn of the wheel happens. */
     private double pointerX;
@@ -149,8 +163,12 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     private record Link(int x, int y, int width, int height, Runnable action) {
     }
 
-    /** A line waiting for the terminal, and whether it is a run that must not follow a line that failed. */
-    private record Queued(String line, boolean skipAfterFailure) {
+    /**
+     * A line waiting for the terminal, and whether it is a run that must not follow a line that failed; or, with no
+     * line, something the studio does itself once the lines before it have run, such as starting the debugger on what
+     * they built.
+     */
+    private record Queued(String line, boolean skipAfterFailure, Runnable then) {
     }
 
     /** One row of the side panel: the folder's name at the top, or an entry of its tree. */
@@ -168,7 +186,8 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         this.dialog = new FileDialog(host, this);
         this.explorer = this.root.add(new ListView<>(this::sideRows, SIDE_ROW_H, this::drawSideRow))
                 .setOnClick(this::onSideRow);
-        this.extensions = this.root.add(new ListView<>(() -> JsCore.languages().all(), ROW_H + 2, this::drawLanguage));
+        this.extensions = this.root.add(new ListView<>(() -> JsComputersApi.languages().all(), ROW_H + 2,
+                this::drawLanguage));
         this.tabs = this.root.add(new TabStrip(this.workspace::tabLabels).fitToLabels(10).setUnderline(false));
         this.tabs.setCloseable(this::closeTab);
         this.askClose.add(new Button(GameText.resolve(StudioTexts.SAVE), () -> {
@@ -184,7 +203,8 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         this.askClose.add(new Button(GameText.resolve(StudioTexts.CANCEL), this.askClose::close));
         this.tabs.setOnSelect(this.workspace::setCurrent);
         this.panelTabs = this.root.add(new TabStrip(List.of(GameText.resolve(VsCodeTexts.PROBLEMS_TAB),
-                GameText.resolve(StudioTexts.TERMINAL_TAB))).fitToLabels(12).setUnderline(true));
+                GameText.resolve(StudioTexts.TERMINAL_TAB), GameText.resolve(DebugTexts.DEBUG_CONSOLE)))
+                .fitToLabels(12).setUnderline(true));
         this.panelTabs.setSelected(PANEL_TERMINAL);
         this.problems = this.root.add(new ListView<>(this::complaints, ROW_H, this::drawProblemRow))
                 .setOnClick(this::onProblemPicked);
@@ -193,6 +213,9 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
          * here shows in the Command Prompt window too, because a computer has one console.
          */
         this.terminal = this.root.add(new ShellView(host, false, "")).setOnIdle(this::runNext);
+        this.debug = new StudioDebug(host);
+        this.debugging = new VsCodeDebug(this.root, this.debug, this.workspace, () -> this.skin, this::pathOfSource,
+                this::startDebugging);
         this.root.add(this.menuBar);
         this.menuBar.add(GameText.resolve(StudioTexts.FILE_MENU), this::fileMenu)
                 .add(GameText.resolve(StudioTexts.EDIT_MENU), this::editMenu)
@@ -257,6 +280,18 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         return this.palette.isOpen();
     }
 
+    /** What the palette offers, top to bottom; empty when it is not up. */
+    public List<String> paletteLabels() {
+        return this.palette.isOpen() ? this.palette.matching().stream().map(CommandPalette.Entry::label).toList()
+                : List.of();
+    }
+
+    /** The middle of the status bar's language, a click on which opens Select Language Mode; null until drawn. */
+    public int[] languagePoint() {
+        final int[] span = this.languageSpan;
+        return span == null ? null : new int[] {span[0] + span[2] / 2, span[1] + span[3] / 2};
+    }
+
     /** Opens a file, as clicking it in the explorer or picking this program with "Open with" does. */
     @Override
     public void openFile(final String path) {
@@ -290,7 +325,9 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         this.folderOpen = true;
         this.side = Side.EXPLORER;
         this.workspace.setFolder(dir);
-        remember(dir);
+        remember(dir + FOLDER_MARK);
+        // The terminal stands in the workspace's folder, as VS Code opens its terminal there.
+        enqueue("cd /" + dir, false);
     }
 
     /** Runs a line at the terminal panel, as typing it and pressing return does. */
@@ -457,7 +494,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
                 item(StudioTexts.OPEN_FILE_ITEM, this.folderOpen, this::openFileByName),
                 item(StudioTexts.OPEN_FOLDER_ITEM, true, this::pickFolder)));
         for (final String path : recent()) {
-            items.add(item(StudioTexts.RECENT.with(shortName(path)), true, () -> openRecent(path)));
+            items.add(item(StudioTexts.RECENT.with(recentName(path)), true, () -> openRecent(path)));
         }
         items.add(ContextMenu.Item.separator());
         items.add(item(StudioTexts.SAVE, hasDoc(), this.workspace::save));
@@ -548,8 +585,23 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
     }
 
     private List<ContextMenu.Item> runMenu() {
+        final boolean live = this.debug.active();
+        final boolean paused = this.debug.paused();
         return List.of(
-                item(VsCodeTexts.RUN_FILE, hasDoc(), this::runFile),
+                live ? item(DebugTexts.CONTINUE, paused, this.debug::resume)
+                        : item(DebugTexts.START_DEBUGGING, hasDoc(), this::startDebugging),
+                item(VsCodeTexts.RUN_FILE, hasDoc() && !live, this::runFile),
+                item(DebugTexts.STOP, live, this.debug::stop),
+                item(DebugTexts.RESTART, live, this.debug::restart),
+                ContextMenu.Item.separator(),
+                item(DebugTexts.STEP_OVER, paused, this.debug::stepOver),
+                item(DebugTexts.STEP_INTO, paused, this.debug::stepInto),
+                item(DebugTexts.STEP_OUT, paused, this.debug::stepOut),
+                ContextMenu.Item.separator(),
+                item(DebugTexts.TOGGLE_BREAKPOINT, hasDoc(), this.debugging::toggleAtCaret),
+                item(DebugTexts.DELETE_BREAKPOINTS, !this.debug.allBreakpoints().isEmpty(), this.debug::deleteAll),
+                item(DebugTexts.ADD_WATCH, true, () -> ask(DebugTexts.ADD_WATCH, "", this.debug::addWatch)),
+                ContextMenu.Item.separator(),
                 item(VsCodeTexts.BUILD_FILE, hasDoc(), this::buildFile),
                 item(VsCodeTexts.BUILD_FOLDER, this.folderOpen && !this.workspace.files().isEmpty(), this::buildFolder),
                 item(StudioTexts.STOP, true, () -> this.terminal.run("sigma stop")));
@@ -577,7 +629,9 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         final Text view = StudioTexts.VIEW_MENU.text();
         final Text help = StudioTexts.HELP_MENU.text();
         return List.of(
-                command(sigma, VsCodeTexts.RUN_FILE, "F5", this::runFile),
+                command(sigma, DebugTexts.START_DEBUGGING, "F5", this::startDebugging),
+                command(sigma, VsCodeTexts.RUN_FILE, "Ctrl+F5", this::runFile),
+                command(sigma, DebugTexts.TOGGLE_BREAKPOINT, "F9", this.debugging::toggleAtCaret),
                 command(sigma, VsCodeTexts.BUILD_FILE, "Ctrl+Shift+B", this::buildFile),
                 command(sigma, VsCodeTexts.BUILD_FOLDER, "", this::buildFolder),
                 command(sigma, StudioTexts.STOP, "", () -> this.terminal.run("sigma stop")),
@@ -597,6 +651,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
                         this.panelTabs.selected() == PANEL_PROBLEMS ? PANEL_TERMINAL : PANEL_PROBLEMS)),
                 command(view, VsCodeTexts.EXPLORER, "", () -> this.side = Side.EXPLORER),
                 command(view, VsCodeTexts.EXTENSIONS, "", () -> this.side = Side.EXTENSIONS),
+                command(view, VsCodeTexts.SELECT_LANGUAGE, "Ctrl+K M", this::selectLanguageMode),
                 new CommandPalette.Entry(GameText.resolve(VsCodeTexts.GO_TO_FILE_ITEM), "Ctrl+P", this::goToFile),
                 new CommandPalette.Entry(GameText.resolve(VsCodeTexts.GO_TO_LINE_ITEM), "Ctrl+G", this::goToLine),
                 command(VsCodeTexts.PREFERENCES.text(), VsCodeTexts.OPEN_SETTINGS, "Ctrl+,", this::openSettings),
@@ -610,18 +665,60 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         return new CommandPalette.Entry(GameText.resolve(VsCodeTexts.COMMAND.with(category, name)), keys, action);
     }
 
+    /*
+     * Select Language Mode, as a click on the status bar's language opens it: Auto Detect, each language with the
+     * extensions it claims and the one this file's extension is configured to, then plain text.
+     */
+    private void selectLanguageMode() {
+        final CodeWorkspace.Doc doc = this.workspace.current();
+        if (doc == null) {
+            return;
+        }
+        final String path = doc.path();
+        final IProgrammingLanguage configured = CodeWorkspace.languageOf(path);
+        final int dot = path.lastIndexOf('.');
+        final String extension = dot < 0 ? "" : path.substring(dot);
+        final List<CommandPalette.Entry> entries = new ArrayList<>();
+        entries.add(new CommandPalette.Entry(GameText.resolve(VsCodeTexts.AUTO_DETECT), "",
+                () -> this.workspace.setLanguageMode(path, "")));
+        for (final IProgrammingLanguage language : JsComputersApi.languages().all()) {
+            final String claims = "." + String.join(" .", language.sourceExtensions());
+            final String detail = "(" + language.id().getPath() + ")  " + (language == configured
+                    ? GameText.resolve(VsCodeTexts.CONFIGURED.with(extension)) : claims);
+            entries.add(new CommandPalette.Entry(language.displayName(), detail,
+                    () -> this.workspace.setLanguageMode(path, language.id().toString())));
+        }
+        entries.add(new CommandPalette.Entry(GameText.resolve(VsCodeTexts.PLAIN_TEXT),
+                "(" + CodeWorkspace.PLAIN_TEXT + ")  .txt",
+                () -> this.workspace.setLanguageMode(path, CodeWorkspace.PLAIN_TEXT)));
+        this.palette.open(entries, "");
+    }
+
     private void openPalette() {
         this.palette.open(commands(), ">");
     }
 
     /* What the commands do */
 
-    private void openRecent(final String path) {
-        final int dot = shortName(path).lastIndexOf('.');
-        if (dot > 0) {
-            openFile(path);
+    /* The name a recent entry is listed by: a folder's without the slash it is kept with. */
+    private static String recentName(final String entry) {
+        return shortName(entry.endsWith(FOLDER_MARK) ? entry.substring(0, entry.length() - FOLDER_MARK.length())
+                : entry);
+    }
+
+    /* A key that only changes another, which a two-key shortcut waits through. */
+    private static boolean modifierKey(final int key) {
+        return key == GLFW.GLFW_KEY_LEFT_CONTROL || key == GLFW.GLFW_KEY_RIGHT_CONTROL
+                || key == GLFW.GLFW_KEY_LEFT_SHIFT || key == GLFW.GLFW_KEY_RIGHT_SHIFT
+                || key == GLFW.GLFW_KEY_LEFT_ALT || key == GLFW.GLFW_KEY_RIGHT_ALT;
+    }
+
+    /* A recent folder is kept with a slash after it, so a folder named with a dot opens as the folder it is. */
+    private void openRecent(final String entry) {
+        if (entry.endsWith(FOLDER_MARK)) {
+            openFolder(entry.substring(0, entry.length() - FOLDER_MARK.length()));
         } else {
-            openFolder(path);
+            openFile(entry);
         }
     }
 
@@ -754,17 +851,94 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             return;
         }
         focusTerminal();
-        // Each language is built by its own compiler, so a Σ source is held to what Σ has.
-        enqueue(level.compiler() + " " + doc.path() + " -o " + outputFor(doc.path()), false);
+        /*
+         * Each language is built by its own compiler, so a Σ source is held to what Σ has. The paths are from the
+         * disk's root, so the line means the same wherever the terminal stands: in the workspace's folder, as it does.
+         */
+        enqueue(level.compiler() + " /" + doc.path() + " -o /" + outputFor(doc.path()), false);
     }
 
     private void runFile() {
+        if (this.folderOpen) {
+            runFolder();
+            return;
+        }
         final CodeWorkspace.Doc doc = this.workspace.current();
         if (doc == null || LanguageLevel.ofSource(doc.path()) == null) {
             return;
         }
         buildFile();
-        enqueue("sigma run " + outputFor(doc.path()), true);
+        enqueue("sigma run /" + outputFor(doc.path()), true);
+    }
+
+    /*
+     * Run with a folder open: the folder is the program, built the way the machine builds one, into its bin, and
+     * started once it built.
+     */
+    private void runFolder() {
+        for (final CodeWorkspace.Doc each : this.workspace.docs()) {
+            if (each.dirty()) {
+                this.workspace.setCurrent(this.workspace.docs().indexOf(each));
+                this.workspace.save();
+            }
+        }
+        final String folder = this.workspace.folder();
+        this.runName = shortName(folder);
+        focusTerminal();
+        this.terminal.say(GameText.resolve(VsCodeTexts.RUN_LINE.with(this.runName)), CliStyle.ACCENT);
+        enqueue("sigma build \"\\" + folder.replace('/', '\\') + "\" --start", false);
+    }
+
+    /**
+     * Start Debugging: builds the open file for the debugger, which defines DEBUG and writes the lines the debugger
+     * reads, and when it built starts it under the debugger, with the Run and Debug view on show.
+     */
+    public void startDebugging() {
+        final CodeWorkspace.Doc doc = this.workspace.current();
+        if (doc == null) {
+            return;
+        }
+        final LanguageLevel level = LanguageLevel.ofSource(doc.path());
+        if (level == null) {
+            this.workspace.say(GameText.resolve(VsCodeTexts.NOT_A_PROGRAM.with(doc.name())));
+            return;
+        }
+        if (doc.dirty()) {
+            this.workspace.save();
+        }
+        final String listing = outputFor(doc.path());
+        final String name = shortName(listing).replaceAll("\\.[^.]+$", "");
+        focusTerminal();
+        this.typingInTerminal = false;
+        enqueue(level.compiler() + " --debug /" + doc.path() + " -o /" + listing, false);
+        enqueue(() -> {
+            this.side = Side.RUN;
+            this.panelTabs.setSelected(PANEL_DEBUG);
+            this.debug.start(listing, name);
+        });
+    }
+
+    /** The debugger, for what a test asks of it. */
+    public StudioDebug debugger() {
+        return this.debug;
+    }
+
+    /*
+     * Where on the disk the source a listing names is: an open file first, then a file of the folder. A build at the
+     * prompt names a source by its file name, which ends its path on the disk.
+     */
+    private String pathOfSource(final String file) {
+        for (final CodeWorkspace.Doc doc : this.workspace.docs()) {
+            if (StudioDebug.sameFile(doc.path(), file)) {
+                return doc.path();
+            }
+        }
+        for (final DiskFilesPayload.WireFile each : this.workspace.files()) {
+            if (StudioDebug.sameFile(each.path(), file)) {
+                return each.path();
+            }
+        }
+        return null;
     }
 
     private void buildFolder() {
@@ -773,26 +947,27 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             return;
         }
         /*
-         * A folder builds all of its sources into one program. One written wholly in the smaller language is
-         * built by that language's compiler and so held to it; with a single Σ# source among them the full
-         * compiler builds the lot, since everything Σ has is Σ# as well.
+         * A folder builds its sources of one language into one program, by that language's own compiler: Σ by scc
+         * and Σ# by sgsc. The language is the open file's, or the first source's when the open file is none.
          */
-        final StringBuilder sources = new StringBuilder();
-        LanguageLevel level = null;
+        final CodeWorkspace.Doc open = this.workspace.current();
+        LanguageLevel level = open == null ? null : LanguageLevel.ofSource(open.path());
         for (final DiskFilesPayload.WireFile file : files) {
-            final LanguageLevel written = LanguageLevel.ofSource(file.path());
-            if (written != null) {
-                sources.append(' ').append(file.path());
-                level = level == null || written.full() ? written : level;
-            }
+            level = level == null ? LanguageLevel.ofSource(file.path()) : level;
         }
         if (level == null) {
             return;
         }
+        final StringBuilder sources = new StringBuilder();
+        for (final DiskFilesPayload.WireFile file : files) {
+            if (LanguageLevel.ofSource(file.path()) == level) {
+                sources.append(" /").append(file.path());
+            }
+        }
         final StringBuilder line = new StringBuilder(level.compiler()).append(sources);
         final String folder = this.workspace.folder();
         final String stem = folder.isEmpty() ? "programs" : shortName(folder);
-        line.append(" -o ").append(folder.isEmpty() ? "" : folder + "/").append("build/").append(stem).append(".asm");
+        line.append(" -o /").append(folder.isEmpty() ? "" : folder + "/").append("build/").append(stem).append(".asm");
         focusTerminal();
         enqueue(line.toString(), false);
     }
@@ -802,7 +977,15 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
      * one before, since the console runs one command at a time and the run needs the build to be done.
      */
     private void enqueue(final String line, final boolean skipAfterFailure) {
-        this.queue.add(new Queued(line, skipAfterFailure));
+        this.queue.add(new Queued(line, skipAfterFailure, null));
+        if (!this.terminal.busy() && this.queue.size() == 1) {
+            runNext();
+        }
+    }
+
+    /** Does something once the lines queued before it have run, and only when the last of them did not fail. */
+    private void enqueue(final Runnable then) {
+        this.queue.add(new Queued("", true, then));
         if (!this.terminal.busy() && this.queue.size() == 1) {
             runNext();
         }
@@ -814,7 +997,10 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         while (next != null && next.skipAfterFailure() && this.terminal.failedLastRun()) {
             next = this.queue.poll();
         }
-        if (next != null) {
+        if (next != null && next.then() != null) {
+            next.then().run();
+            runNext();
+        } else if (next != null) {
             this.terminal.run(next.line());
         }
     }
@@ -919,6 +1105,8 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
 
     @Override
     public void onClosed() {
+        // A program being debugged ends with the studio that was debugging it.
+        this.debug.close();
         this.workspace.release();
         this.terminal.release();
         this.dialog.release();
@@ -939,7 +1127,8 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         final int bodyTotal = height - MenuBar.HEIGHT - STATUS_H;
 
         drawRail(g, x, top, bodyTotal);
-        final boolean sideShown = this.folderOpen || this.side == Side.EXTENSIONS;
+        this.debugging.follow();
+        final boolean sideShown = this.folderOpen || this.side == Side.EXTENSIONS || this.side == Side.RUN;
         // The dividers hold their places between frames, within what the window can afford.
         this.sideW = Math.max(50, Math.min(width - RAIL_W - 100, this.sideW));
         final int sideW = sideShown ? this.sideW : 0;
@@ -953,8 +1142,9 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             }
         }
         // A list that is not on show is hidden outright: one with no room still has rows to draw.
-        this.explorer.setVisible(sideShown && this.side != Side.EXTENSIONS);
+        this.explorer.setVisible(sideShown && this.side != Side.EXTENSIONS && this.side != Side.RUN);
         this.extensions.setVisible(sideShown && this.side == Side.EXTENSIONS);
+        this.debugging.layoutView(sideShown && this.side == Side.RUN, x + RAIL_W, top, sideW, bodyTotal);
         this.explorer.setBounds(x + RAIL_W, top, sideW, bodyTotal);
         this.extensions.setBounds(x + RAIL_W, top + CAPTION_H, sideW, bodyTotal - CAPTION_H);
         this.dividerX = sideShown ? x + RAIL_W + sideW : -1000;
@@ -970,6 +1160,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         this.problems.setVisible(!welcome);
         this.terminal.setVisible(!welcome);
         if (welcome) {
+            this.debugging.hideEditorParts();
             drawWelcome(g, font, codeX, top, codeW, bodyTotal);
         } else {
             this.skin.panel(g, codeX, top, codeW, TAB_H);
@@ -984,6 +1175,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
                 doc.area().setBounds(codeX, bodyY, codeW, codeH);
             }
             layoutPanel(codeX, bodyY + codeH, codeW, panelShown ? this.panelH : 0);
+            this.debugging.layoutSteps(codeX + codeW, bodyY);
             this.dividerY = panelShown ? bodyY + codeH : -1000;
             if (doc == null) {
                 drawEmpty(g, font, codeX, bodyY, codeW, codeH);
@@ -993,7 +1185,11 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         if (doc != null) {
             doc.area().render(g, ctx);
         }
-        drawStatus(g, font, x, y + height - STATUS_H, width, doc);
+        if (this.debugging.shows()) {
+            this.debugging.drawStatus(g, font, x, y + height - STATUS_H, width, STATUS_H, statusPieces(doc));
+        } else {
+            drawStatus(g, font, x, y + height - STATUS_H, width, doc);
+        }
         // Whatever floats belongs over everything the window drew, the menus last of all.
         this.completions.render(g, ctx);
         this.palette.render(g, ctx, x, top, width);
@@ -1012,14 +1208,33 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
 
     private void layoutPanel(final int x, final int y, final int width, final int height) {
         final boolean shown = height > 0;
-        final boolean terminalShown = this.panelTabs.selected() == PANEL_TERMINAL;
+        final int tab = this.panelTabs.selected();
         this.panelTabs.setVisible(shown);
-        this.terminal.setVisible(shown && terminalShown);
-        this.problems.setVisible(shown && !terminalShown);
+        this.terminal.setVisible(shown && tab == PANEL_TERMINAL);
+        this.problems.setVisible(shown && tab == PANEL_PROBLEMS);
         this.panelTabs.setBounds(x, y, width, TAB_H);
         final int inner = Math.max(0, height - TAB_H);
         this.terminal.setBounds(x, y + TAB_H, width, inner);
         this.problems.setBounds(x, y + TAB_H, width, inner);
+        this.debugging.layoutConsole(shown && tab == PANEL_DEBUG, x, y + TAB_H, width, inner);
+    }
+
+    /*
+     * What the status bar keeps on its right while debugging, from the right edge in: the language, the tab size and
+     * the caret's place.
+     */
+    private List<String> statusPieces(final CodeWorkspace.Doc doc) {
+        final List<String> pieces = new ArrayList<>();
+        final IProgrammingLanguage language = this.workspace.language();
+        if (language != null) {
+            pieces.add(language.displayName());
+        }
+        if (doc != null) {
+            pieces.add(GameText.resolve(VsCodeTexts.SPACES.with(this.tabSize)));
+            pieces.add(GameText.resolve(EditorTexts.LINE_AND_COLUMN.with(
+                    doc.area().document().cursorLine() + 1, doc.area().document().cursorCol() + 1)));
+        }
+        return pieces;
     }
 
     /** The rail: Explorer, Search, Run and Extensions, the one showing lit. */
@@ -1087,21 +1302,34 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             ly += 9;
         }
         for (final String path : recent) {
-            ly = link(g, font, left, ly, shortName(path), () -> openRecent(path), palette);
+            ly = link(g, font, left, ly, recentName(path), () -> openRecent(path), palette);
         }
         final int rightX = x + width / 2 + 6;
+        // The right column's words are laid in its width, a line under another, not run past the page's edge.
+        final int rightW = Math.max(20, x + width - 8 - rightX);
         int ry = y + 32;
         Draw.text(g, font, GameText.resolve(VsCodeTexts.WALKTHROUGHS), rightX, ry, palette.plain());
         ry += 10;
-        Draw.text(g, font, GameText.resolve(VsCodeTexts.GET_STARTED), rightX, ry, palette.gutterText());
-        ry += 9;
-        Draw.text(g, font, GameText.resolve(VsCodeTexts.WALKTHROUGH_STEPS), rightX, ry, palette.gutterText());
-        ry += 14;
+        ry = paragraph(g, font, GameText.resolve(VsCodeTexts.GET_STARTED), rightX, ry, rightW, palette.gutterText());
+        ry = paragraph(g, font, GameText.resolve(VsCodeTexts.WALKTHROUGH_STEPS), rightX, ry, rightW,
+                palette.gutterText());
+        ry += 5;
         Draw.text(g, font, GameText.resolve(StudioTexts.HELP_MENU), rightX, ry, palette.plain());
         ry += 10;
         ry = link(g, font, rightX, ry, GameText.resolve(VsCodeTexts.SHORTCUTS_LINK), this::showShortcuts, palette);
         link(g, font, rightX, ry, GameText.resolve(VsCodeTexts.PALETTE_LINK), this::openPalette, palette);
         Draw.popScissor(g);
+    }
+
+    /* Draws text in lines no wider than {@code width}, broken between words; answers the y under the last line. */
+    private static int paragraph(final GuiGraphics g, final Font font, final String text, final int x, final int y,
+                                 final int width, final int color) {
+        int line = y;
+        for (final FormattedCharSequence part : font.split(Component.literal(text), width)) {
+            Draw.text(g, font, part, x, line, color);
+            line += 9;
+        }
+        return line;
     }
 
     private int link(final GuiGraphics g, final Font font, final int x, final int y, final String label,
@@ -1124,13 +1352,18 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
                             final int width, final CodeWorkspace.Doc doc) {
         this.skin.statusBar(g, x, y, width, STATUS_H);
         final String where = this.folderOpen ? "[+] " + shortName(this.workspace.folder())
+                + (this.runName.isEmpty() ? "" : "   " + GameText.resolve(VsCodeTexts.RUN_STATUS.with(this.runName)))
                 : GameText.resolve(VsCodeTexts.NO_FOLDER);
         Draw.text(g, font, where, x + 3, y + 1, this.skin.dim());
         int right = x + width - 3;
         final IProgrammingLanguage language = this.workspace.language();
-        if (language != null) {
-            right -= font.width(language.displayName());
-            Draw.text(g, font, language.displayName(), right, y + 1, this.skin.dim());
+        this.languageSpan = null;
+        if (doc != null) {
+            // The language is a button: a click on it picks the language the file is read in.
+            final String named = language != null ? language.displayName() : GameText.resolve(VsCodeTexts.PLAIN_TEXT);
+            right -= font.width(named);
+            Draw.text(g, font, named, right, y + 1, this.skin.dim());
+            this.languageSpan = new int[] {right, y, font.width(named), STATUS_H};
             right -= 8;
         }
         if (doc != null) {
@@ -1198,13 +1431,19 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             return;
         }
         this.completions.close();
+        final int[] span = this.languageSpan;
+        if (span != null && mouseX >= span[0] && mouseX < span[0] + span[2] && mouseY >= span[1]
+                && mouseY < span[1] + span[3]) {
+            selectLanguageMode();
+            return;
+        }
         // The rail.
         if (mouseX >= this.root.x() && mouseX < this.root.x() + RAIL_W && mouseY >= this.root.y() + MenuBar.HEIGHT) {
             final int slot = (int) ((mouseY - (this.root.y() + MenuBar.HEIGHT + 3)) / 13);
             switch (slot) {
                 case 0 -> this.side = Side.EXPLORER;
                 case 1 -> this.workspace.say(GameText.resolve(VsCodeTexts.NO_SEARCH));
-                case 2 -> runFile();
+                case 2 -> this.side = Side.RUN;
                 case 3 -> this.side = Side.EXTENSIONS;
                 default -> { }
             }
@@ -1263,6 +1502,15 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         }
     }
 
+    /** A question it has up, its command palette, its terminal, or a document open in its editor. */
+    @Override
+    public boolean takesTyping() {
+        if (this.ask.isOpen() || this.palette.isOpen() || this.typingInTerminal) {
+            return true;
+        }
+        return !this.settings.isOpen() && !this.askClose.isOpen() && this.workspace.current() != null;
+    }
+
     @Override
     public boolean charTyped(final char c) {
         if (this.ask.isOpen()) {
@@ -1313,6 +1561,18 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
         if (this.menuBar.keyPressed(key, scanCode, modifiers)) {
             return true;
         }
+        if (this.chordStarted && !modifierKey(key)) {
+            // The key after Ctrl+K finishes the shortcut; any other than M ends it with nothing done.
+            this.chordStarted = false;
+            if (key == GLFW.GLFW_KEY_M) {
+                selectLanguageMode();
+            }
+            return true;
+        }
+        if (ctrl && !shift && key == GLFW.GLFW_KEY_K) {
+            this.chordStarted = true;
+            return true;
+        }
         if (ctrl && shift && key == GLFW.GLFW_KEY_P) {
             openPalette();
             return true;
@@ -1361,8 +1621,7 @@ public final class VirtualStudioCodeApp implements IDesktopApp {
             focusTerminal();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_F5) {
-            runFile();
+        if (this.debug.keyPressed(key, modifiers, this::startDebugging, this::runFile, this.debugging::toggleAtCaret)) {
             return true;
         }
         if (this.typingInTerminal) {

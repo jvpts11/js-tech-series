@@ -27,6 +27,10 @@ catalogueImageIcon = "${mod_id}_icon.png"
 [[mixins]]
 config = "${mod_id}.mixins.json"
 
+# The access transformer: each line says why it is there.
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
@@ -41,14 +45,6 @@ versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
 
-# GeckoLib is optional for the Core: only a mod that draws with it, and requires it, loads the Core's model for it.
-[[dependencies.${mod_id}]]
-modId = "geckolib"
-type = "optional"
-versionRange = "[4.7,)"
-ordering = "AFTER"
-side = "BOTH"
-
 # Mekanism is optional: when it is present, its chemicals move and store like fluids through the Core.
 [[dependencies.${mod_id}]]
 modId = "mekanism"
@@ -57,10 +53,36 @@ versionRange = "*"
 ordering = "AFTER"
 side = "BOTH"
 
-# KubeJS is optional: when it is present, its scripts reach what the series' mods hand them, by the names they gave.
+# KubeJS is optional: when it is present, its scripts reach what the series' mods hand them, by the names they gave,
+# and the Core's events. The Core is made first, so its bindings are there when the startup scripts run.
 [[dependencies.${mod_id}]]
 modId = "kubejs"
 type = "optional"
 versionRange = "[2101.7.2,)"
+ordering = "BEFORE"
+side = "BOTH"
+
+# CraftTweaker is optional: when it is present, its scripts reach the Core's recipes of processing machines, its
+# progress and its events, under mods.jscore.
+[[dependencies.${mod_id}]]
+modId = "crafttweaker"
+type = "optional"
+versionRange = "[21.0.39,)"
+ordering = "NONE"
+side = "BOTH"
+
+# FTB Quests is optional: when it is present, its quests have tasks of the Core's knowledge, milestones and steps.
+[[dependencies.${mod_id}]]
+modId = "ftbquests"
+type = "optional"
+versionRange = "[2101.1.36,)"
+ordering = "NONE"
+side = "BOTH"
+
+# Simple Voice Chat is optional: when it is present, voices go through walls, thin air and a vacuum as sounds do.
+[[dependencies.${mod_id}]]
+modId = "voicechat"
+type = "optional"
+versionRange = "*"
 ordering = "NONE"
 side = "BOTH"

@@ -74,6 +74,12 @@ public final class MotionStyles {
      */
     public static final String ZOOM = "zoom";
     /**
+     * As {@link #ZOOM}, but the thing pours into the place that stands for it rather than shrinking whole: its foot
+     * goes first, narrowing to the place's width, and the rest follows, its rows spreading out on the way, as a window
+     * minimised into a dock does; {@code out} set to 1 goes there, otherwise it pours back out the way it went.
+     */
+    public static final String GENIE = "genie";
+    /**
      * As {@link #ZOOM}, but only the outline of the thing travels, the thing itself already gone or not yet back,
      * which is how the oldest window managers drew a window going down to its button: {@code out} set to 1 goes
      * there, and {@code trail} is how many outlines are drawn behind the leading one, none by default.

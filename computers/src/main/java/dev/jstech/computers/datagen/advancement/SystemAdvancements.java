@@ -31,11 +31,12 @@ public final class SystemAdvancements extends JscAdvancementTab {
     private static final List<String> FRAMES_EDITIONS = List.of("frames_95", "frames_xp", "frames_7", "frames_10",
             "frames_11");
     /*
-     * Where screenfetch installs: every distribution, FreeBSD and the five Frames. UNIX has no package for it. Built
-     * from the lists above so a distribution or an edition added to one cannot be left out of the challenge.
+     * Where screenfetch installs: every distribution, Linux Mint, FreeBSD, OpenBSD and the five Frames. UNIX has no
+     * package for it. Built from the lists above so a distribution or an edition added to one cannot be left out of
+     * the challenge.
      */
-    private static final List<String> SCREENFETCH_SYSTEMS = Stream.of(DISTRIBUTIONS, List.of("freebsd"),
-            FRAMES_EDITIONS).flatMap(List::stream).toList();
+    private static final List<String> SCREENFETCH_SYSTEMS = Stream.of(DISTRIBUTIONS,
+            List.of("linux_mint", "freebsd", "openbsd"), FRAMES_EDITIONS).flatMap(List::stream).toList();
 
     public SystemAdvancements() {
         super("systems", ResourceLocation.withDefaultNamespace("textures/block/deepslate_tiles.png"));
@@ -108,5 +109,25 @@ public final class SystemAdvancements extends JscAdvancementTab {
                 "Win Minesweeper on the Expert board", on(JscEvents.MINESWEEPER_EXPERT));
         this.task("im_in", "root", Items.ENDER_EYE, "I'm In",
                 "Take control of another computer through Remote Control", on(JscEvents.REMOTE_CONTROL));
+
+        this.task("hello", "root", item("jsc:russet_128k"), "hello", "Start Quince System on a Russet 128K",
+                booted("quince_system"));
+        this.task("good_enough_to_lick", "hello", Items.PRISMARINE_CRYSTALS, "Good Enough to Lick",
+                "Install Quince OS X", booted("quince_os_x"));
+        this.task("only_two_remote_holes", "not_linux", Items.PUFFERFISH, "Only Two Remote Holes",
+                "Install OpenBSD", booted("openbsd"));
+        this.task("mint_condition", "universal", item("jsc:dvd_rw"), "Mint Condition", "Install Linux Mint",
+                booted("linux_mint"));
+        this.task("slide_to_unlock", "root", item("jsc:qphone"), "Slide to Unlock",
+                "Unlock a portable for the first time", on(JscEvents.PORTABLE_UNLOCKED));
+        this.secret("not_properly_shut_down", "press_del", HardwareItems.DISK_TRENCH_20M.get(),
+                "Not Properly Shut Down",
+                "Watch a system check its disk after a sudden shutdown", on(JscEvents.DISK_CHECKED));
+        this.task("abandonware", "root", Items.COBWEB, "Abandonware",
+                "Install a system found in an abandoned building", on(JscEvents.FOUND_SYSTEM));
+        this.task("shrink_wrapped", "root", Items.EMERALD, "Shrink-Wrapped",
+                "Buy a system or a program from a Programmer", on(JscEvents.PROGRAMMER_TRADE));
+        this.task("just_a_backup", "shrink_wrapped", item("jsc:cd_rw"), "Just a Backup",
+                "Copy an installer disc onto a blank one", on(JscEvents.INSTALLER_COPIED));
     }
 }

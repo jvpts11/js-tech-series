@@ -7,21 +7,39 @@
  */
 package dev.jstech.computers.os;
 
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.registry.ComputingComponents;
-import dev.jstech.computers.item.DiskItem;
+import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.computers.os.boot.SystemIntegrity;
 import dev.jstech.computers.os.boot.SystemWelcome;
+import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.DiskSnapshots;
+import dev.jstech.computers.os.disk.PartitionEntry;
+import dev.jstech.computers.os.disk.PartitionScheme;
+import dev.jstech.computers.os.disk.PartitionTable;
+import dev.jstech.computers.os.fs.DiskFiles;
 import dev.jstech.computers.os.fs.DiskFilesystem;
 import dev.jstech.computers.os.fs.FileType;
 import dev.jstech.computers.os.fs.FilesystemContents;
+import dev.jstech.computers.os.fs.RemovedFiles;
+import dev.jstech.computers.os.fs.StoredFile;
 import dev.jstech.computers.os.fs.SystemLayout;
+import dev.jstech.computers.os.fs.SystemTree;
+import dev.jstech.computers.os.player.PlayerDesktop;
+import dev.jstech.computers.os.player.PlayerSystem;
+import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.core.jstechseries.tier.Era;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.IntFunction;
 import java.util.function.ObjIntConsumer;
 import org.jetbrains.annotations.Nullable;
@@ -96,13 +114,13 @@ public final class OsDisks {
                                      final int preferredSlot) {
         if (preferredSlot >= 0 && preferredSlot < diskCount) {
             final ItemStack preferred = diskInSlot.apply(preferredSlot);
-            if (preferred.getItem() instanceof DiskItem && hasSystem(preferred)) {
+            if (DriveVolumes.isDisk(preferred) && hasSystem(preferred)) {
                 return preferredSlot;
             }
         }
         for (int i = 0; i < diskCount; i++) {
             final ItemStack stack = diskInSlot.apply(i);
-            if (stack.getItem() instanceof DiskItem && hasSystem(stack)) {
+            if (DriveVolumes.isDisk(stack) && hasSystem(stack)) {
                 return i;
             }
         }
@@ -127,7 +145,7 @@ public final class OsDisks {
         int firstDisk = -1;
         for (int i = 0; i < diskCount; i++) {
             final ItemStack stack = diskInSlot.apply(i);
-            if (!(stack.getItem() instanceof DiskItem)) {
+            if (!DriveVolumes.isDisk(stack)) {
                 continue;
             }
             if (!hasSystem(stack)) {
@@ -167,9 +185,10 @@ public final class OsDisks {
         if (systemsOn(disk).count() >= DiskSystems.MOST_SYSTEMS) {
             return false;
         }
-        final DiskItem target = (DiskItem) disk.getItem();
+        final DiskSpec target = HardwareRegistry.disk(disk);
         // The room left already accounts for the systems the disk carries, so a second one cannot overfill it.
-        return def.footprintItemsOn(target.spec().era()) * StorageKey.MB_EQ_PER_ITEM <= systemDiskFreeWeight(disk);
+        return target != null
+                && def.footprintItemsOn(target.era()) * StorageKey.MB_EQ_PER_ITEM <= systemDiskFreeWeight(disk);
     }
 
     /**
@@ -179,12 +198,12 @@ public final class OsDisks {
     private static int targetFor(final int diskCount, final IntFunction<ItemStack> diskInSlot,
                                  final ResourceLocation osId, final int preferredSlot) {
         if (preferredSlot >= 0 && preferredSlot < diskCount
-                && diskInSlot.apply(preferredSlot).getItem() instanceof DiskItem) {
+                && DriveVolumes.isDisk(diskInSlot.apply(preferredSlot))) {
             return preferredSlot;
         }
         for (int i = 0; i < diskCount; i++) {
             final ItemStack stack = diskInSlot.apply(i);
-            if (stack.getItem() instanceof DiskItem && systemsOn(stack).has(osId)) {
+            if (DriveVolumes.isDisk(stack) && systemsOn(stack).has(osId)) {
                 return ALREADY_THERE;
             }
         }
@@ -236,21 +255,78 @@ public final class OsDisks {
         final ItemStack updated = disk.copy();
         updated.set(ComputingComponents.DISK_SYSTEMS.get(), systemsOn(disk).with(osId));
         /*
-         * A graphical desktop OS lays down the Windows-like system folder skeleton on first install
-         * (Program Files, Windows, Users\Public\Desktop, ...). Terminal/network OSes get nothing.
+         * A graphical desktop OS lays down its edition's system folder skeleton on first install (Program Files,
+         * Frames, My Documents on Frames 95, Users\Public\Desktop from Frames 7 on, ...) and the files it keeps at
+         * the root of its disk, which on Frames 95 are the two it reads as it starts. Terminal/network OSes get
+         * nothing.
          */
-        final List<String> systemDirs = SystemLayout.directoriesFor(def, OsRegistry.getKernel(def.kernelId()));
-        if (!systemDirs.isEmpty()) {
-            FilesystemContents fs = updated.getOrDefault(
-                    ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        final KernelDef kernel = OsRegistry.kernelOf(def);
+        final List<String> systemDirs = SystemLayout.directoriesFor(def, kernel);
+        final Map<String, String> rootFiles = SystemLayout.rootFilesFor(def, kernel);
+        if (!systemDirs.isEmpty() || !rootFiles.isEmpty()) {
+            FilesystemContents fs = DiskFiles.of(updated);
             for (final String d : systemDirs) {
                 fs = fs.withDir(d);
             }
-            updated.set(ComputingComponents.FILESYSTEM.get(), fs);
+            for (final Map.Entry<String, String> file : new TreeMap<>(rootFiles).entrySet()) {
+                // A root file a player changed since is theirs: a second install leaves it as it is.
+                if (!fs.files().containsKey(file.getKey())) {
+                    fs = fs.with(new StoredFile(file.getKey(), FileType.ofPath(file.getKey()), file.getValue()));
+                }
+            }
+            DiskFiles.set(updated, fs);
         }
         writeLoader(updated, def);
+        shipPackages(updated, def);
+        layPlayerFiles(updated, def);
         setDiskInSlot.accept(updated, targetSlot);
         return true;
+    }
+
+    /*
+     * A system a player wrote brings its own files (computers/docs/design/player-systems.md), put in the folder it
+     * was built from, so every path it names, its listing and its pictures, is where it says. Nothing for the mod's.
+     */
+    private static void layPlayerFiles(final ItemStack disk, final OsDef def) {
+        final PlayerSystem system = PlayerSystems.withFiles(def.id());
+        if (system == null) {
+            return;
+        }
+        FilesystemContents fs = DiskFiles.of(disk).withDir(system.folder());
+        for (final Map.Entry<String, String> file : system.files().entrySet()) {
+            final String path = system.folder() + "/" + file.getKey();
+            for (int slash = path.indexOf('/'); slash > 0; slash = path.indexOf('/', slash + 1)) {
+                fs = fs.withDir(path.substring(0, slash));
+            }
+            // A boot sector or a setup's file is kept as what it holds, as the build that made it kept it.
+            fs = fs.with(new StoredFile(path, FileType.madeAs(path, file.getValue()), file.getValue()));
+        }
+        DiskFiles.set(disk, fs);
+    }
+
+    /**
+     * Records on the disk the packages the system's install lays down with it (Linux Mint's Cinnamon and its own
+     * two programs), each at its version, onto the disk the system went on whichever disk the machine was started
+     * from; one the disk already has is left at the version it was installed at.
+     */
+    private static void shipPackages(final ItemStack disk, final OsDef def) {
+        if (def.packages().isEmpty()) {
+            return;
+        }
+        final ComputerConsoleState console = new ComputerConsoleState();
+        final CompoundTag saved = disk.get(ComputingComponents.DISK_CONSOLE.get());
+        if (saved != null) {
+            console.load(saved);
+        }
+        for (final ResourceLocation shipped : def.packages()) {
+            final String id = shipped.toString();
+            if (OsRegistry.getProgram(shipped) != null && console.install(id)) {
+                console.setInstalledVersion(id, ProgramVersions.of(id));
+            }
+        }
+        final CompoundTag written = new CompoundTag();
+        console.save(written);
+        disk.set(ComputingComponents.DISK_CONSOLE.get(), written);
     }
 
     /**
@@ -261,21 +337,27 @@ public final class OsDisks {
      * nothing at all. Installing again writes this back, which is how such a machine is repaired.
      */
     private static void writeLoader(final ItemStack disk, final OsDef def) {
+        // Whatever the player deleted of the system and its programs comes back with it, as a repair does.
+        RemovedFiles.restoreAll(disk);
         final String loader = SystemIntegrity.loaderOf(def);
         final String folder = SystemIntegrity.folderOf(def);
         if (loader.isEmpty()) {
             return;
         }
-        FilesystemContents fs = disk.getOrDefault(ComputingComponents.FILESYSTEM.get(), FilesystemContents.EMPTY);
+        FilesystemContents fs = DiskFiles.of(disk);
         if (!folder.isEmpty()) {
             fs = fs.withDir(folder);
         }
-        disk.set(ComputingComponents.FILESYSTEM.get(), fs);
+        DiskFiles.set(disk, fs);
+        // A family with a tree of its own has its loader in it (SystemTree), generated and deletable as the rest.
+        if (!SystemTree.essential(def.platform(), QuinceFamily.classic(def.familyRank())).isEmpty()) {
+            return;
+        }
         /*
          * Written in the kind of filesystem the system's own kernel gives it, not in the one every system
          * used to have. A flat disk keeps its loader at the root because it has no folder to keep it in.
          */
-        final KernelDef kernel = OsRegistry.getKernel(def.kernelId());
+        final KernelDef kernel = OsRegistry.kernelOf(def);
         DiskFilesystem.write(disk, loader, FileType.SYS, def.displayName() + " loader",
                 Long.MAX_VALUE,
                 kernel != null ? kernel.filesystem() : FilesystemKind.HIERARCHICAL);
@@ -292,17 +374,19 @@ public final class OsDisks {
             return FormatResult.NOTHING;
         }
         final ItemStack disk = diskInSlot.apply(slot);
-        if (!(disk.getItem() instanceof DiskItem)) {
+        if (!DriveVolumes.isDisk(disk)) {
             return FormatResult.NOTHING;
         }
-        final boolean hadSystem = hasSystem(disk);
+        final boolean hadSystem = hasSystem(disk) || anyPartitionHasSystem(disk);
         final ItemStack updated = disk.copy();
+        // Every partition goes with the whole disk, what each held and the table with them.
+        DiskPartitions.unpartition(updated);
         /*
          * Every system on it, and with them every greeting each of them remembered: installing again on this
          * disk is a first meeting again, which is what a format means.
          */
         updated.remove(ComputingComponents.DISK_SYSTEMS.get());
-        updated.remove(ComputingComponents.FILESYSTEM.get());
+        DiskFiles.clear(updated);
         DriveVolumes.erase(updated);
         updated.remove(ComputingComponents.DISK_PUBLIC_PERMILLE.get());
         // The console (history, installed programs, a setup half done) lived on the systems just erased; left on
@@ -315,7 +399,8 @@ public final class OsDisks {
     /**
      * The desktop environment a machine boots into: the OS's bundled one (the Frames editions), else
      * the first desktop-environment package installed on it (a Linux distribution after its desktop
-     * package went in), else null (a TTY-only or network OS).
+     * package went in), else a desktop a player wrote and installed from the Mirror, else null (a TTY-only or
+     * network OS).
      */
     @Nullable
     public static ResourceLocation installedDesktopId(
@@ -339,6 +424,12 @@ public final class OsDisks {
                 return rl;
             }
         }
+        for (final ComputerConsoleState.Community theirs : console.community()) {
+            final ResourceLocation desktop = PlayerDesktop.idOf(theirs.name());
+            if (PlayerSystems.knownDesktop(desktop) != null) {
+                return desktop;
+            }
+        }
         return null;
     }
 
@@ -357,15 +448,28 @@ public final class OsDisks {
         if (os == null || os.capability() != OsCapability.NETWORK_GUI || console == null) {
             return null;
         }
+        /*
+         * A space made for this kind of machine (BorderLink, a WAN Gateway Computer's) is what the machine is for, so
+         * it draws before one any machine takes. A program installs only on the machine it is made for, so one
+         * installed here that names a machine names this one. A program with a panel of its own counts as a space when
+         * it has one.
+         */
+        ResourceLocation any = null;
         for (final String id : console.installed()) {
             final ResourceLocation rl = ResourceLocation.tryParse(id);
             final ProgramSpec spec = rl == null ? null : OsRegistry.getProgram(rl);
-            if (spec != null && spec.kind() == ProgramKind.OPERATING_SPACE
-                    && OsRegistry.getSpace(rl) != null) {
+            if (spec == null || OsRegistry.getSpace(rl) == null
+                    || spec.kind() != ProgramKind.OPERATING_SPACE && spec.kind() != ProgramKind.HYBRID) {
+                continue;
+            }
+            if (spec.hostScope() != HostScope.ANY) {
                 return rl;
             }
+            if (any == null) {
+                any = rl;
+            }
         }
-        return null;
+        return any;
     }
 
     /**
@@ -401,16 +505,18 @@ public final class OsDisks {
     }
 
     /**
-     * Free weight in mB-equivalents available on a system disk for user files: the disk capacity
-     * minus the stored items, the existing files, and the installed OS footprint.
+     * Free weight in mB-equivalents available on a system volume for user files: its capacity (its partition's, or the
+     * whole disk's) minus the stored items, the existing files, and the installed OS footprint.
      */
     public static long systemDiskFreeWeight(final ItemStack disk) {
-        if (!(disk.getItem() instanceof DiskItem diskItem)) {
+        final DiskSpec spec = HardwareRegistry.disk(disk);
+        if (spec == null) {
             return 0L;
         }
-        final long capacity = diskItem.spec().capacityItems() * StorageKey.MB_EQ_PER_ITEM;
+        final long capacity = DiskPartitions.capacityItems(disk) * StorageKey.MB_EQ_PER_ITEM;
         final long storageUsed = DriveVolumes.usedWeight(disk);
-        final long fsUsed = DiskFilesystem.filesWeight(disk);
+        // The files a snapshot keeps that were since changed or deleted weigh as files do.
+        final long fsUsed = DiskFilesystem.filesWeight(disk) + DiskSnapshots.filesWeight(disk);
         /*
          * Every system on the disk takes its own room. A disk carrying two used to be charged for one of them,
          * so it read as having space it did not have and a third install could be accepted onto nothing.
@@ -419,10 +525,85 @@ public final class OsDisks {
         for (final ResourceLocation osId : systemsOn(disk).ids()) {
             final OsDef os = OsRegistry.getOs(osId);
             if (os != null) {
-                osReserved += os.footprintItemsOn(diskItem.spec().era()) * StorageKey.MB_EQ_PER_ITEM;
+                // Its page file weighs on the disk as files do (computers/docs/design/hardware.md).
+                osReserved += (footprintItemsOn(disk, os, spec.era()) + pageItemsOn(disk, osId, spec.era()))
+                        * StorageKey.MB_EQ_PER_ITEM;
             }
         }
         return Math.max(0L, capacity - storageUsed - fsUsed - osReserved);
+    }
+
+    /**
+     * How many items that system really takes on that disk, at the cost per item of {@code diskEra}: its footprint,
+     * less whatever its installer left off this disk.
+     */
+    public static long footprintItemsOn(final ItemStack disk, final OsDef os, final Era diskEra) {
+        final int left = Math.max(0, os.footprintMb() - systemsOn(disk).savedMbOf(os.id()));
+        return EraStorage.itemsFor(diskEra, left);
+    }
+
+    /** How many items the page file that system keeps on that disk takes, at the cost per item of {@code diskEra}. */
+    public static long pageItemsOn(final ItemStack disk, final ResourceLocation osId, final Era diskEra) {
+        final int pageMb = systemsOn(disk).pageMbOf(osId);
+        return pageMb <= 0 ? 0L : EraStorage.itemsFor(diskEra, pageMb);
+    }
+
+    /** Writes onto that disk the page file of {@code mb} that system keeps on it, as Frames sizes it coming up. */
+    public static void keepPageFile(final ItemStack disk, final ResourceLocation osId, final int mb) {
+        disk.set(ComputingComponents.DISK_SYSTEMS.get(), systemsOn(disk).paging(osId, mb));
+    }
+
+    /** Writes onto that disk that {@code mb} of that system stays off it, as its installer was told to leave out. */
+    public static void keepOff(final ItemStack disk, final ResourceLocation osId, final int mb) {
+        disk.set(ComputingComponents.DISK_SYSTEMS.get(), systemsOn(disk).saving(osId, mb));
+    }
+
+    /**
+     * Opens the partition a disk starts by itself (computers/docs/design/storage-devices.md): on a Master Boot Record
+     * the active one when it carries a system, which is how MC-DOS and UNIX System V share a disk with no boot manager;
+     * otherwise the one it has open when that carries a system, and the first that does when it does not.
+     *
+     * @return whether another partition was opened
+     */
+    public static boolean openForBoot(final ItemStack disk) {
+        if (!DiskPartitions.written(disk)) {
+            return false;
+        }
+        final PartitionTable table = DiskPartitions.table(disk);
+        if (table.layout().scheme() == PartitionScheme.MBR) {
+            final PartitionEntry active = table.layout().active();
+            if (active != null && hasSystem(DiskPartitions.view(disk, active.number()))) {
+                return opened(disk, table, active.number());
+            }
+        }
+        if (table.open() != 0 && hasSystem(disk)) {
+            return false;
+        }
+        for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+            if (hasSystem(volume.stack())) {
+                return opened(disk, table, volume.partition().number());
+            }
+        }
+        return false;
+    }
+
+    /* Opens partition {@code number} when it is not the open one already; whether it opened it. */
+    private static boolean opened(final ItemStack disk, final PartitionTable table, final int number) {
+        if (table.open() == number) {
+            return false;
+        }
+        DiskPartitions.open(disk, number);
+        return true;
+    }
+
+    /* Whether a partition of that disk other than its open one carries a system. */
+    private static boolean anyPartitionHasSystem(final ItemStack disk) {
+        for (final DiskPartitions.Volume volume : DiskPartitions.volumes(disk)) {
+            if (volume.stack() != disk && hasSystem(volume.stack())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** What a format actually erased. */

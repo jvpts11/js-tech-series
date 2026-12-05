@@ -1,0 +1,44 @@
+using System.*;
+using System.IO.*;
+using System.Collections.*;
+using External.Create.*;
+using External.ComputerCraft.*;
+using External.AE2.*;
+using External.RefinedStorage.*;
+namespace Corpus;
+class StorageCorpus {
+    static void Main() {
+        Console.PrintLine("" + Create.Present + ComputerCraft.Present + MeNetwork.Present + RsNetwork.Present);
+        MeNetwork me = MeNetwork.Nearest();
+        if (me != null) {
+            long held = me.Count("minecraft:iron_ingot");
+            int added = me.Insert("minecraft:iron_ingot", 16);
+            int taken = me.Extract("minecraft:iron_ingot", 8);
+            Console.PrintLine("" + held + added + taken + me.Energy);
+            foreach (MeStack stack in me.Items()) {
+                Console.PrintLine(stack.Item + stack.Amount);
+            }
+            foreach (MeCpu cpu in me.CraftingCpus()) {
+                Console.PrintLine(cpu.Name + cpu.Busy + cpu.Bytes);
+            }
+            CraftJob job = me.Craft("minecraft:iron_block", 2);
+            if (job != null) {
+                Console.PrintLine("" + job.Id + job.Item + job.Amount + job.Done + job.Brought + job.Failure);
+            }
+        }
+        RsNetwork rs = RsNetwork.Nearest();
+        if (rs != null) {
+            long held = rs.Count("minecraft:gold_ingot");
+            int added = rs.Insert("minecraft:gold_ingot", 4);
+            int taken = rs.Extract("minecraft:gold_ingot", 2);
+            Console.PrintLine("" + held + added + taken + rs.Energy);
+            foreach (RsStack stack in rs.Items()) {
+                Console.PrintLine(stack.Item + stack.Amount);
+            }
+            RsCraftJob job = rs.Craft("minecraft:gold_block", 1);
+            if (job != null) {
+                Console.PrintLine("" + job.Id + job.Item + job.Amount + job.Done + job.Brought + job.Failure);
+            }
+        }
+    }
+}

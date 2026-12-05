@@ -1,0 +1,41 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "jscore:setting",
+      "file": "jscomputers-server",
+      "setting": "survival.own_chain"
+    }
+  ],
+  "type": "jsc:legacy_lithography",
+  "catalysts": [
+    {
+      "count": 1,
+      "item": "jsc:mask_laser_diode"
+    }
+  ],
+  "energy_per_tick": 150,
+  "fluid_inputs": [
+    {
+      "amount": 100,
+      "fluid": "jscore:photoresist"
+    }
+  ],
+  "inputs": [
+    {
+      "count": 1,
+      "item": "jscore:gallium_arsenide_wafer"
+    }
+  ],
+  "matter_inputs": [
+    {
+      "amount": 10,
+      "material": "jscore:krypton"
+    }
+  ],
+  "outputs": [
+    {
+      "count": 1,
+      "id": "jsc:exposed_wafer_gallium_arsenide"
+    }
+  ]
+}

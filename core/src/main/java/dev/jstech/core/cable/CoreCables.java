@@ -12,7 +12,10 @@ import dev.jstech.core.content.BlockEntry;
 import dev.jstech.core.content.Drops;
 import dev.jstech.core.content.IBlockLook;
 import dev.jstech.core.content.IBlockModel;
+import dev.jstech.core.multipart.PartCapabilities;
+import dev.jstech.core.multipart.PartStates;
 import dev.jstech.core.registry.CoreItems;
+import dev.jstech.core.util.DeclarationError;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.Registry;
@@ -21,8 +24,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.MapColor;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 import net.neoforged.neoforge.registries.RegistryBuilder;
@@ -42,7 +45,6 @@ import net.neoforged.neoforge.registries.RegistryBuilder;
  * <p>The registry is synced, so a player's game knows the same cables as the server and reads a block's wires by the
  * cables' ids.
  */
-@EventBusSubscriber(modid = JsCore.MODID)
 public final class CoreCables {
 
     /** The registry's key. */
@@ -54,7 +56,7 @@ public final class CoreCables {
     /** The block every cable is laid in. */
     public static final BlockEntry<CableBlock> BLOCK = CoreItems.CONTENT.block("cable", CableBlock::new)
             .properties(properties -> properties.mapColor(MapColor.COLOR_GRAY).strength(0.3F)
-                    .sound(SoundType.WOOL).noOcclusion().dynamicShape())
+                    .sound(SoundType.WOOL).noOcclusion().dynamicShape().lightLevel(PartStates::lightOf))
             .named("Cable")
             .look(IBlockLook.fixed(new IBlockModel.ParticleOnly("cable", "block/cable/housing")))
             .drops(Drops.NONE)
@@ -63,8 +65,9 @@ public final class CoreCables {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CableBlockEntity>> BLOCK_ENTITY =
             CoreItems.CONTENT.blockEntity("cable", CableBlockEntity::new, BLOCK);
 
-    /* The line each lane was found to belong to, checked as cables are first looked at. */
+    /* The line each lane was found to belong to, checked as cables are first looked at; the pipes' lanes apart. */
     private static final Map<Lane, ResourceLocation> LANE_LINES = new HashMap<>();
+    private static final Map<Lane, ResourceLocation> PIPE_LANE_LINES = new HashMap<>();
     private static volatile boolean checked;
 
     private CoreCables() {
@@ -77,7 +80,8 @@ public final class CoreCables {
 
     /**
      * Makes sure no two lines were given one lane: a lane belongs to a line in every block, so two lines in one lane
-     * would take each other's place. Run once, the first time a cable is laid or read.
+     * would take each other's place. Pipes, which never share a block with cables, have lanes of their own. Run once,
+     * the first time a cable is laid or read.
      *
      * @throws IllegalStateException when two lines share a lane
      */
@@ -92,10 +96,12 @@ public final class CoreCables {
             for (final CableType type : REGISTRY) {
                 type.lane().ifPresent(lane -> {
                     final ResourceLocation line = type.line().line();
-                    final ResourceLocation before = LANE_LINES.putIfAbsent(lane, line);
+                    final ResourceLocation before = (type.amongPipes() ? PIPE_LANE_LINES : LANE_LINES)
+                            .putIfAbsent(lane, line);
                     if (before != null && !before.equals(line)) {
-                        throw new IllegalStateException("the lines " + before + " and " + line
-                                + " were both given the lane " + lane);
+                        throw DeclarationError.of(line.getNamespace(), "the line " + line,
+                                "takes the lane " + lane + ", which the line " + before + " already has",
+                                "give one of the two lines another lane where its cables are declared");
                     }
                 });
             }
@@ -103,7 +109,14 @@ public final class CoreCables {
         }
     }
 
-    @SubscribeEvent
+    /** Hands the mod's bus what this answers, once, from the mod's constructor. */
+    public static void listen(final IEventBus modBus) {
+        modBus.addListener(NewRegistryEvent.class, CoreCables::onNewRegistry);
+        // A cable block answers on each face with what the part mounted there offers.
+        modBus.addListener(RegisterCapabilitiesEvent.class,
+                event -> PartCapabilities.register(event, BLOCK_ENTITY.get(), CableBlockEntity::parts));
+    }
+
     public static void onNewRegistry(final NewRegistryEvent event) {
         event.register(REGISTRY);
     }

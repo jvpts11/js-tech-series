@@ -9,11 +9,15 @@ package dev.jstech.computers.program;
 
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.os.PackageManagerKind;
+import dev.jstech.computers.os.defrag.MachineDefrag;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.SetupJob;
 import dev.jstech.computers.program.install.LiveInstallState;
 import dev.jstech.computers.program.job.JobStorage;
 import dev.jstech.computers.program.job.MachineJobs;
+import dev.jstech.computers.teracoin.AutoPrints;
+import dev.jstech.computers.teracoin.MinerSettings;
+import dev.jstech.computers.teracoin.TeracoinNbt;
 import dev.jstech.core.id.StableNames;
 import dev.jstech.core.text.LongText;
 import dev.jstech.core.text.TextTags;
@@ -88,6 +92,12 @@ public final class ComputerConsoleState {
      */
     @Nullable
     private SetupJob setup;
+    /* The machine's Defrag: the pass under way, the last one's end and the weekly schedule. Saved. */
+    private final MachineDefrag defrag = new MachineDefrag();
+    /* The machine's Teracoin miner: the address it pays, its pool and whether it runs in the background. Saved. */
+    private final MinerSettings miner = new MinerSettings();
+    /* Its wallets that print by themselves on a 3D printer, each one item, a printer and what it keeps. Saved. */
+    private final AutoPrints autoPrints = new AutoPrints();
     /*
      * A live installation medium booted on this computer (the manual Arch / Gentoo install), until it reboots
      * into the installed system. Persisted so a half-done install survives a reload.
@@ -126,6 +136,18 @@ public final class ComputerConsoleState {
         return settings;
     }
 
+    /** The settings alone, written down, as a backup keeps them. */
+    public CompoundTag settingsTag() {
+        final CompoundTag tag = new CompoundTag();
+        SettingsStorage.save(settings, tag);
+        return tag;
+    }
+
+    /** Puts back settings written down by {@link #settingsTag}, the rest of the console as it is. */
+    public void loadSettings(final CompoundTag tag) {
+        SettingsStorage.load(settings, tag);
+    }
+
     /** What Soundfoundry plays on this machine. */
     public SoundfoundryState soundfoundry() {
         return soundfoundry;
@@ -134,6 +156,16 @@ public final class ComputerConsoleState {
     /** The work this machine does with nobody at it. */
     public MachineJobs jobs() {
         return this.jobs;
+    }
+
+    /** The machine's Teracoin miner. */
+    public MinerSettings miner() {
+        return this.miner;
+    }
+
+    /** Its wallets' Auto prints. */
+    public AutoPrints autoPrints() {
+        return this.autoPrints;
     }
 
     /** Where this machine's shells stand. */
@@ -249,6 +281,11 @@ public final class ComputerConsoleState {
         this.setup = null;
     }
 
+    /** The machine's Defrag: the pass under way, the last one's end and the weekly schedule. */
+    public MachineDefrag defrag() {
+        return defrag;
+    }
+
     /** The live installation in progress, or null when the computer is not booted from a live medium. */
     @Nullable
     public LiveInstallState liveInstall() {
@@ -257,7 +294,12 @@ public final class ComputerConsoleState {
 
     /** Boots a live medium: starts a fresh manual installation of the given distribution. */
     public void startLiveInstall(final LiveInstallState.Distro distro) {
-        this.liveInstall = new LiveInstallState(distro);
+        startLiveInstall(distro, false);
+    }
+
+    /** The same, from the medium or, with {@code overNetwork}, from the Mirror through the network boot. */
+    public void startLiveInstall(final LiveInstallState.Distro distro, final boolean overNetwork) {
+        this.liveInstall = new LiveInstallState(distro, overNetwork);
     }
 
     /** Ends the live session (the install completed, or the medium was abandoned). */
@@ -388,6 +430,9 @@ public final class ComputerConsoleState {
             tag.put("Setup", job);
         }
         programs.save(tag);
+        defrag.save(tag);
+        TeracoinNbt.save(miner, tag);
+        TeracoinNbt.save(autoPrints, tag);
         if (liveInstall != null) {
             LongText.put(tag, "LiveInstall", liveInstall.serialize());
         }
@@ -410,6 +455,9 @@ public final class ComputerConsoleState {
      */
     public void clear() {
         load(new CompoundTag());
+        // Neither is saved with a disk, so a disk swapped in finds the shell at the top and talking to no machine.
+        locations.clear();
+        setSshTarget(null);
     }
 
     public void load(final CompoundTag tag) {
@@ -423,6 +471,9 @@ public final class ComputerConsoleState {
             history.removeFirst();
         }
         programs.load(tag);
+        defrag.load(tag);
+        TeracoinNbt.load(miner, tag);
+        TeracoinNbt.load(autoPrints, tag);
         setup = null;
         if (tag.contains("Setup")) {
             final CompoundTag job = tag.getCompound("Setup");

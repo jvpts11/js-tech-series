@@ -44,11 +44,20 @@ public record NetworkRecipe(Optional<CraftingPattern> bench, Optional<Processing
         return proc.isPresent() || multi.isPresent();
     }
 
-    public static final Codec<NetworkRecipe> CODEC = RecordCodecBuilder.create(i -> i.group(
+    /** The name its author gave it; empty when it has none and goes by its result. */
+    public String name() {
+        return bench.map(CraftingPattern::name)
+                .or(() -> proc.map(ProcessingPattern::name))
+                .or(() -> multi.map(MultiStagePattern::name))
+                .orElse("");
+    }
+
+    /* Read whole: a pattern that cannot be read is no recipe at all, never one with nothing in it. */
+    public static final Codec<NetworkRecipe> CODEC = WholeReads.of(RecordCodecBuilder.create(i -> i.group(
             CraftingPattern.CODEC.optionalFieldOf("bench").forGetter(NetworkRecipe::bench),
             ProcessingPattern.CODEC.optionalFieldOf("proc").forGetter(NetworkRecipe::proc),
             MultiStagePattern.CODEC.optionalFieldOf("multi").forGetter(NetworkRecipe::multi)
-    ).apply(i, NetworkRecipe::new));
+    ).apply(i, NetworkRecipe::new)));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, NetworkRecipe> STREAM_CODEC =
             StreamCodec.composite(
@@ -101,7 +110,7 @@ public record NetworkRecipe(Optional<CraftingPattern> bench, Optional<Processing
         return RecipeTexts.UNNAMED_RECIPE.text();
     }
 
-    /** Same recipe = same kind producing the same result, used to dedupe loads into the ROM. */
+    /** Same recipe = same kind made the same way, whatever it is called; used to dedupe loads into the ROM. */
     public boolean sameRecipe(final NetworkRecipe other) {
         if (bench.isPresent() && other.bench.isPresent()) {
             return bench.get().sameRecipe(other.bench.get());
@@ -110,9 +119,7 @@ public record NetworkRecipe(Optional<CraftingPattern> bench, Optional<Processing
             return proc.get().sameRecipe(other.proc.get());
         }
         if (multi.isPresent() && other.multi.isPresent()) {
-            final StorageKey a = resultKey();
-            final StorageKey b = other.resultKey();
-            return a != null && a.equals(b);
+            return multi.get().sameRecipe(other.multi.get());
         }
         return false;
     }

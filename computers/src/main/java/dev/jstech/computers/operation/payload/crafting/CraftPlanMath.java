@@ -10,6 +10,7 @@ package dev.jstech.computers.operation.payload.crafting;
 import dev.jstech.computers.blockentity.CraftingComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.CraftPlanner;
+import dev.jstech.computers.crafting.CraftPlanning;
 import dev.jstech.computers.crafting.CraftingPattern;
 import dev.jstech.computers.crafting.MultiStagePattern;
 import dev.jstech.computers.crafting.NetworkRecipe;
@@ -28,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -64,6 +64,13 @@ public final class CraftPlanMath {
             if (recipe.usesMachine()) {
                 final MachinePlan plan = planMachineRecipe(recipe, quantity, stock);
                 if (plan == null) {
+                    /*
+                     * Still a card, one that cannot deliver: a card left out would shift every card after it, and the
+                     * one the player picks would run another recipe than the one it shows.
+                     */
+                    out.add(new RecipeChoice(recipe.displayText(), recipe.proc().isPresent()
+                            ? RecipeChoice.KIND_PROCESSING : RecipeChoice.KIND_MULTI_STAGE, List.of(), 1, 0,
+                            List.of(), false));
                     continue;
                 }
                 rows = plan.rows();
@@ -87,11 +94,13 @@ public final class CraftPlanMath {
                 rows = new ArrayList<>();
                 for (final var in : bench.ingredientTotals().entrySet()) {
                     final long need = Sizes.times(in.getValue(), runs);
-                    rows.add(new CraftPlanPayload.Row(in.getKey().stack(1), need,
+                    rows.add(new CraftPlanPayload.Row(in.getKey(), need,
                             Math.min(stock.getOrDefault(in.getKey(), 0L), need)));
                 }
-                final var patterns = mainframe.patternsPreferring(bench);
-                final var plan = planner.plan(key, quantity, patterns, machines, stock);
+                // Planned the way a craft of this card is, with this pattern the only one making the result.
+                final var plan = planner.plan(key, quantity,
+                        CraftPlanning.benchesFor(key, bench, null, mainframe.networkPatterns()),
+                        CraftPlanning.machinesFor(key, bench, null, machines), stock);
                 estimate = estimateTicks(level, mainframe, plan);
                 stages = Math.max(1, plan.steps().size());
                 feasible = plan.feasible();
@@ -102,17 +111,20 @@ public final class CraftPlanMath {
                 if (inputs.size() >= CraftPlanPayload.MAX_INPUTS) {
                     break;
                 }
-                final StorageKey inputKey = StorageKey.of(row.item());
+                final StorageKey inputKey = row.key();
                 final boolean craftable = mainframe.anythingMakes(inputKey);
                 if (!row.satisfied() && !craftable) {
                     shortCraftable = false;
                 }
-                inputs.add(new RecipeChoice.Input(GameText.of(row.item().getHoverName()), row.need(),
+                inputs.add(new RecipeChoice.Input(GameText.of(row.name()), row.need(),
                         stock.getOrDefault(inputKey, 0L), craftable));
             }
             // A processing run whose short inputs something makes runs as one tree, so it is feasible after all.
             if (!feasible && recipe.proc().isPresent() && shortCraftable) {
-                feasible = planner.plan(key, quantity, mainframe.networkPatterns(), machines, stock).feasible();
+                final ProcessingPattern proc = recipe.proc().get();
+                feasible = planner.plan(key, quantity,
+                        CraftPlanning.benchesFor(key, null, proc, mainframe.networkPatterns()),
+                        CraftPlanning.machinesFor(key, null, proc, machines), stock).feasible();
             }
             out.add(new RecipeChoice(recipe.displayText(), kind, machineNames, stages,
                     estimate, inputs, feasible));
@@ -139,11 +151,9 @@ public final class CraftPlanMath {
             if (rows.size() >= CraftPlanPayload.MAX_ROWS) {
                 break;
             }
-            final ItemStack icon = entry.getKey().stack(1);
-            if (!icon.isEmpty()) {
-                rows.add(new CraftPlanPayload.Row(icon, entry.getValue(),
-                        Math.min(stock.getOrDefault(entry.getKey(), 0L), entry.getValue())));
-            }
+            // A fluid, a chemical or matter is a row as an item is: the key names it and counts its stock.
+            rows.add(new CraftPlanPayload.Row(entry.getKey(), entry.getValue(),
+                    Math.min(stock.getOrDefault(entry.getKey(), 0L), entry.getValue())));
         }
         final boolean feasible = plan.feasible();
         final long maxFeasible = feasible ? quantity
@@ -222,7 +232,7 @@ public final class CraftPlanMath {
                     final long need = Sizes.times(in.getValue(), runs);
                     final long have = stock.getOrDefault(in.getKey(), 0L);
                     maxRuns = Math.min(maxRuns, have / Math.max(1, in.getValue()));
-                    rows.add(new CraftPlanPayload.Row(in.getKey().stack(1), need, Math.min(have, need)));
+                    rows.add(new CraftPlanPayload.Row(in.getKey(), need, Math.min(have, need)));
                 }
                 final long maxFirst = maxRuns == Long.MAX_VALUE ? 0 : maxRuns * bench.result().getCount();
                 return new MachinePlan(List.copyOf(rows), maxFirst >= firstDemand,
@@ -237,11 +247,11 @@ public final class CraftPlanMath {
         final List<CraftPlanPayload.Row> rows = new ArrayList<>();
         long maxRuns = Long.MAX_VALUE;
         for (final var in : first.inputs()) {
-            final long need = Sizes.times(in.amount(), runs);
+            final long need = in.need(runs);
             final long have = stock.getOrDefault(in.key(), 0L);
-            maxRuns = Math.min(maxRuns, have / Math.max(1, in.amount()));
-            final ItemStack icon = in.key().stack(1);
-            rows.add(new CraftPlanPayload.Row(icon, need, Math.min(have, need)));
+            // A kept input lasts several runs, so what is held covers that many more of them.
+            maxRuns = Math.min(maxRuns, Sizes.times(have / Math.max(1, in.amount()), in.lasts()));
+            rows.add(new CraftPlanPayload.Row(in.key(), need, Math.min(have, need)));
         }
         final long maxFirst = maxRuns == Long.MAX_VALUE ? 0 : maxRuns * perRun;
         final long maxFinal = recipe.multi().isPresent()

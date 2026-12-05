@@ -7,6 +7,8 @@
  */
 package dev.jstech.computers.vm.program;
 
+import dev.jstech.computers.vm.listing.AsmMethod;
+import dev.jstech.computers.vm.listing.Instruction;
 import dev.jstech.computers.vm.listing.Shape;
 import dev.jstech.computers.vm.system.MemberId;
 import dev.jstech.computers.vm.system.SigmaCosts;
@@ -15,8 +17,10 @@ import dev.jstech.core.id.StableNames;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -64,11 +68,18 @@ public final class Process {
 
     /** The most instructions one thread runs before another of the same process has its turn. */
     public static final int SLICE = 64;
+    /**
+     * What a watch on a file watches stands under: these words, then the file's path. No item of the network has a
+     * name with a space in it, so the two kinds of watch never meet.
+     */
+    public static final String WATCHED_FILE = "@file ";
 
     /** What starting a thread costs beyond the call itself: a stack of its own is not a small thing. */
     private static final int START_COST = SigmaCosts.THREAD_START;
     /** Where a program that runs at a terminal starts. */
     private static final String MAIN = "Main";
+    /* The number of the thread a question the machine asks runs on, which no thread a program starts is given. */
+    private static final int ANSWERING = 0;
     /** The machine's close of a file a program opened, which a program that ends with one open is given. */
     private static final MemberId CLOSE_FILE = new MemberId(OpenFile.TYPE, "Close", List.of());
     /** Text, as a listing names its type. */
@@ -87,9 +98,18 @@ public final class Process {
     private static final TextKey NO_THREAD = TextKey.of("jsc.vm.process.no_thread", "there is no thread here");
     private static final TextKey NO_WATCH_HANDLER = TextKey.of("jsc.vm.process.no_watch_handler",
             "there is no handler to call for %s");
+    private static final TextKey TOO_MANY_WATCHED = TextKey.of("jsc.vm.process.too_many_watched",
+            "a program watches at most %s things at once");
+    /*
+     * The things a program may watch at once: a watch costs nothing to set, and the machine looks each thing up on
+     * every tick, so the count is what bounds that work.
+     */
+    private static final int MOST_WATCHED = 64;
 
     private final ProgramImage program;
     private final Heap heap;
+    /** The blocks of raw memory the program reaches through pointers, held on the heap. */
+    private final RawMemory memory;
     /** What the program has written to its console, within the limits of what the console keeps. */
     private final ProgramConsole console = new ProgramConsole();
     /** The program's own random numbers. */
@@ -126,6 +146,11 @@ public final class Process {
     };
     /** The locks the threads hold, and the threads waiting for each. */
     private final MonitorTable locks = new MonitorTable();
+    /**
+     * The regions INTERCAL's abstain has switched off, each by its method and its label: the process's, so every
+     * thread sees the same, and a call of the method later finds its region as it was left.
+     */
+    private final Set<String> switchedOff = new LinkedHashSet<>();
     private final CallbackQueue waiting = new CallbackQueue();
     /** An object's fields and the fields each type keeps for itself. */
     private final FieldAccess fieldAccess;
@@ -135,6 +160,8 @@ public final class Process {
     private final ObjectMaking objects;
     /** What each instruction does, carried out on the thread whose turn it is. */
     private final InstructionExecutor executor;
+    /** Exceptions thrown, caught and unwound through the finally blocks they leave. */
+    private final Unwinder unwinder;
     /** What the world says to the program, turned into calls waiting their turn. */
     private final ProgramEvents events;
     private Values.Obj script;
@@ -145,8 +172,16 @@ public final class Process {
     private final WorldCalls worldCalls;
     /** Whether the host has been told the program ended, so it is told once. */
     private boolean told;
+    /** Why the last call of the library that answered no did so, which a program in the new Σ reads back. */
+    private String lastError = "";
+    /** Whether a thread gave up its turn since the machine last asked, which a cooperative system waits for. */
+    private boolean gaveUpTurn;
+    /** Whether one of its threads is running instructions now, when it cannot be asked anything. */
+    private boolean running;
     /** Who the program tells when something is said to it, and the Gateway it chose to reach through. */
     private final ProgramListeners listeners = new ProgramListeners();
+    /** The debugger attached to the program, or null for a program that is not being debugged, as almost none is. */
+    private Debugger debugger;
     private Values.Obj self;
     /** The windows this program has open on the machine's desktop, and the numbers its windows and widgets get. */
     private final ProgramWindows windows;
@@ -158,6 +193,11 @@ public final class Process {
 
     Heap heap0() {
         return this.heap;
+    }
+
+    /** The raw memory the program reaches through pointers. */
+    RawMemory memory() {
+        return this.memory;
     }
 
     ProgramConsole console0() {
@@ -199,6 +239,11 @@ public final class Process {
 
     FieldAccess fieldAccess() {
         return this.fieldAccess;
+    }
+
+    /** The regions switched off, for writing the process down and putting it back. */
+    Set<String> switchedOff() {
+        return this.switchedOff;
     }
 
     ProgramWatches watches() {
@@ -253,12 +298,14 @@ public final class Process {
         this.host = host;
         this.worldCalls = new WorldCalls(this, program, host);
         this.heap = new Heap(heapBytes);
+        this.memory = new RawMemory(this.heap);
         this.windows = new ProgramWindows(this.heap);
         this.fieldAccess = new FieldAccess(this, this.heap, program);
         this.calls = new CallDispatch(this, this.heap, program);
         this.objects = new ObjectMaking(this, this.heap, program, this.calls);
+        this.unwinder = new Unwinder(this, program, this.heap);
         this.executor = new InstructionExecutor(program, this.heap, this.scheduler, this.locks, this.fieldAccess,
-                this.calls, this.objects);
+                this.calls, this.objects, this.switchedOff, this.unwinder, this.memory);
         this.events = new ProgramEvents(this);
         if (!fresh) {
             return;
@@ -336,6 +383,19 @@ public final class Process {
         return this.identity.spent();
     }
 
+    /** Attaches a debugger to the program, or gives the one already attached. */
+    public Debugger debug() {
+        if (this.debugger == null) {
+            this.debugger = new Debugger(this);
+        }
+        return this.debugger;
+    }
+
+    /** The debugger attached to the program, or null when it is not being debugged. */
+    public Debugger debugger() {
+        return this.debugger;
+    }
+
     /** How many threads it has, the main one counted. */
     public int threads() {
         return this.scheduler.threads().size();
@@ -371,6 +431,18 @@ public final class Process {
         this.listeners.chooseGateway(name);
     }
 
+    // why the library last said no
+
+    /** Remembers why a call of the library answered no, as C's errno remembers it. */
+    public void failed(final String why) {
+        this.lastError = why == null ? "" : why;
+    }
+
+    /** Why the last call of the library that answered no did so, or empty when none has. */
+    public String lastError() {
+        return this.lastError;
+    }
+
     /** Who to tell when a ComputerCraft computer says something; null takes the listener away. */
     public void hearGateway(final Values.DelegateValue handler) {
         this.listeners.hearGateway(handler);
@@ -379,6 +451,59 @@ public final class Process {
     /** Who to tell when another program sends this one a line; null takes the listener away. */
     void hearMessages(final Values.DelegateValue handler) {
         this.listeners.hearMessages(handler);
+    }
+
+    /**
+     * Who to tell when an Operation of the network settles: any of them, or with {@code operation} the one with that
+     * short id, once. The machine is told the program waits on its network, so it is told what happens there.
+     */
+    void hearSettled(final String operation, final Values.DelegateValue handler) {
+        if (operation == null) {
+            this.listeners.hearSettled(handler);
+        } else {
+            this.listeners.hearSettled(operation, handler);
+        }
+        this.tellHostListening();
+    }
+
+    /** Who to tell of each entry written to the network's event log; null takes the listener away. */
+    void hearNetworkEvents(final Values.DelegateValue handler) {
+        this.listeners.hearEvents(handler);
+        this.tellHostListening();
+    }
+
+    /** Who to tell of what is sent on the channel {@code name}; null stops hearing it. */
+    void hearChannel(final String name, final Values.DelegateValue handler) {
+        this.listeners.hearChannel(name, handler);
+        this.tellHostListening();
+    }
+
+    /** Hands the program a value sent on a channel it hears; false when it did not hear it. */
+    public boolean deliverChannel(final String channel, final String from, final String value, final long tick) {
+        return this.events.deliverChannel(channel, from, value, tick);
+    }
+
+    /** Whether the program waits on its network: an Operation settling, its event log or a channel. */
+    public boolean listensToNetwork() {
+        return this.listeners.listensToNetwork();
+    }
+
+    /** Hands the program an Operation of its network that settled; false when it was not heard. */
+    public boolean deliverSettled(final SettledOperation operation) {
+        return this.events.deliverSettled(operation);
+    }
+
+    /** Hands the program an entry written to its network's event log; false when it was not heard. */
+    public boolean deliverNetworkEvent(final String level, final String machine, final String text,
+                                       final long tick) {
+        return this.events.deliverNetworkEvent(level, machine, text, tick);
+    }
+
+    /** Tells the machine the program waits on its network, when it does, so what happens there reaches it. */
+    void tellHostListening() {
+        if (this.listeners.listensToNetwork()) {
+            this.host.listensToNetwork();
+        }
     }
 
     /** Hands the program what a ComputerCraft computer said through a Gateway; false when it was not heard. */
@@ -409,7 +534,7 @@ public final class Process {
     /** Ends the program where it stands with that code: every thread stops and nothing is asked again. */
     void exit(final int code) {
         this.identity.exit(code);
-        this.main.frames.clear();
+        this.clearFrames(this.main);
         this.waiting.clear();
         for (final ProgramThread other : List.copyOf(this.scheduler.threads())) {
             if (other != this.main) {
@@ -615,6 +740,59 @@ public final class Process {
     }
 
     /**
+     * Runs that method on that object at once, on a thread of its own, for at most {@code budget} instructions, and
+     * gives back what it returned: for a question the machine asks the system it runs and waits on, as which program
+     * runs next (computers/docs/design/player-systems.md). One that does not return in time, or waits on something,
+     * answers nothing and is ended; one that faults halts the program, as any fault does.
+     */
+    public Answer answer(final Values.Obj target, final String method, final List<Object> arguments,
+                         final int budget) {
+        final MethodImage found = this.methodTaking(target, method, arguments.size());
+        /*
+         * A program in the middle of its own instructions cannot be asked anything until it stops, nor one whose types
+         * have not yet been given their starting values: what it would answer with is not there yet.
+         */
+        if (found == null || budget <= 0 || this.identity.halted() || this.running || this.settingUp()
+                || (this.debugger != null && this.debugger.paused())) {
+            return Answer.NONE;
+        }
+        // A thread kept out of the program's own, so its threads' turns and numbers never see it.
+        final ProgramThread thread = new ProgramThread(ANSWERING);
+        final Frame frame = new Frame(found, target);
+        CallDispatch.fill(frame, arguments);
+        frame.asked = true;
+        thread.frames.push(frame);
+        final ProgramThread before = this.current;
+        final int used;
+        try {
+            used = this.run(thread, budget);
+        } finally {
+            if (!thread.frames.isEmpty()) {
+                this.end(thread);
+            }
+            this.current = before;
+        }
+        return frame.answered ? new Answer(true, frame.answer, used) : new Answer(false, null, used);
+    }
+
+    /** Whether that object's type has a method of that name taking that many arguments, for a question to ask it. */
+    public boolean answers(final Values.Obj target, final String method, final int arguments) {
+        return this.methodTaking(target, method, arguments) != null;
+    }
+
+    /** Whether one of its threads is running instructions now, so it cannot be asked anything until it stops. */
+    public boolean busy() {
+        return this.running;
+    }
+
+    /** Whether a thread gave up its turn since the last time this was asked; asking forgets it. */
+    public boolean takeGaveUpTurn() {
+        final boolean gave = this.gaveUpTurn;
+        this.gaveUpTurn = false;
+        return gave;
+    }
+
+    /**
      * Runs up to {@code budget} instructions and says how many it used.
      *
      * <p>The budget is dealt out between the threads that can run, in turns of a slice each, so that
@@ -624,6 +802,9 @@ public final class Process {
      */
     public int step(final int budget) {
         int used = 0;
+        if (this.debugger != null && this.debugger.paused()) {
+            return 0;
+        }
         try {
             this.wake();
             while (used < budget && !this.identity.halted()) {
@@ -689,17 +870,26 @@ public final class Process {
     private int run(final ProgramThread thread, final int allowance) {
         this.current = thread;
         thread.yielded = false;
+        this.running = true;
         int used = 0;
         try {
             while (used < allowance && !this.identity.halted() && !thread.waiting() && !thread.yielded) {
                 if (thread.frames.isEmpty() && (thread != this.main || !this.take())) {
                     break;
                 }
+                // A program being debugged stops before the line it was told to stop at, and spends nothing stopped.
+                if (this.debugger != null && this.debugger.stops(thread)) {
+                    break;
+                }
+                final Instruction about = this.debugger == null ? null : about(thread);
                 used++;
                 try {
                     this.executor.one(thread);
                 } catch (final Halt halt) {
-                    this.halt(halt);
+                    // A program that carries exceptions is thrown one in the halt's place, which it may catch.
+                    if (!this.unwinder.caught(thread, halt)) {
+                        this.halt(halt);
+                    }
                 } catch (final RuntimeException fault) {
                     final Frame top = thread.frames.peek();
                     this.halt(this.fault(fault, top == null ? 0 : top.at));
@@ -709,6 +899,9 @@ public final class Process {
                  * charged to this tick rather than hidden, so a program that talks to the world all the time
                  * gets through less of itself than one that does its own arithmetic.
                  */
+                if (this.debugger != null) {
+                    this.debugger.charged(about, this.owed);
+                }
                 used += this.owed;
                 this.owed = 0;
                 if (thread.frames.isEmpty()) {
@@ -722,6 +915,7 @@ public final class Process {
              * instruction costs.
              */
             this.identity.spend(used);
+            this.running = false;
         }
         return used;
     }
@@ -738,6 +932,12 @@ public final class Process {
     private Halt fault(final RuntimeException cause, final int line) {
         this.host.fault(this.name(), line, cause);
         return new Halt(Halt.Reason.FAULT, line, FAULT.with(cause.getClass().getSimpleName()));
+    }
+
+    /* The instruction a thread is about to carry out, which a debugger puts what it costs down to; null at the end. */
+    private static Instruction about(final ProgramThread thread) {
+        final Frame top = thread.frames.peek();
+        return top == null || top.at < 0 || top.at >= top.method.length() ? null : top.method.instruction(top.at);
     }
 
     /**
@@ -793,6 +993,14 @@ public final class Process {
      */
     public void offerInput(final String line) {
         this.console.print((line == null ? "" : line) + "\n");
+        offerShownInput(line);
+    }
+
+    /**
+     * Hands the process a line a terminal already showed as it was typed, as a kernel's tty does: the program reads it
+     * as it reads any line, and it is not written into the console a second time.
+     */
+    public void offerShownInput(final String line) {
         this.input.offer(line);
         if (this.waitingForInput()) {
             this.resume();
@@ -815,7 +1023,12 @@ public final class Process {
     void setName(final String value, final int line) {
         this.identity.rename(value);
         if (this.self != null) {
+            // The name it had was the runtime's own text, let go as it is replaced: renames would fill the heap.
+            final Object was = this.self.get("Name");
             this.self.set("Name", this.text(this.identity.name(), line));
+            if (was instanceof String) {
+                this.heap.release(was);
+            }
         }
     }
 
@@ -855,6 +1068,19 @@ public final class Process {
      */
     public boolean post(final Values.DelegateValue handler, final List<Object> arguments) {
         return this.events.post(handler, arguments);
+    }
+
+    /**
+     * Hands an operating system a player wrote what came from the monitor, queued for its {@code OnInput}; false when
+     * it was not taken.
+     */
+    public boolean deliverInput(final InputSent sent) {
+        return this.events.deliverInput(sent);
+    }
+
+    /** Tells a kernel the player wrote that a code waits at its keyboard's port; false when it was not taken. */
+    public boolean deliverKey() {
+        return this.events.deliverKey();
     }
 
     /** How many calls are still waiting their turn, handlers among them. */
@@ -953,7 +1179,7 @@ public final class Process {
 
     /** Ends a thread other than the main one: it lets go of what it locked and wakes whoever joined it. */
     private void end(final ProgramThread thread) {
-        thread.frames.clear();
+        this.clearFrames(thread);
         thread.wait = IWait.NONE;
         if (thread.token != null) {
             thread.token.set("Running", false);
@@ -972,16 +1198,20 @@ public final class Process {
         }
     }
 
-    /** Gives up the rest of the running thread's turn, so another thread has one sooner. */
+    /**
+     * Gives up the rest of the running thread's turn, so another thread has one sooner; on a cooperative system it
+     * gives the machine to the next program as well.
+     */
     void yieldTurn() {
         this.current.yielded = true;
+        this.gaveUpTurn = true;
     }
 
     /** Stops the thread a program holds: stopping the main one ends the program's run, another one simply ends. */
     void stop(final Object token, final int line) {
         final ProgramThread target = this.thread(this.threadId(token, line));
         if (target == this.main) {
-            this.main.frames.clear();
+            this.clearFrames(this.main);
             this.waiting.clear();
             this.ended(this.main);
         } else if (target != null) {
@@ -1089,9 +1319,12 @@ public final class Process {
         if (handler == null || handler.chain().isEmpty()) {
             throw new Halt(Halt.Reason.NO_OBJECT, line, NO_WATCH_HANDLER.with(item));
         }
+        if (!this.watches.watches(item) && this.watches.watching().size() >= MOST_WATCHED) {
+            throw new Halt(Halt.Reason.REFUSED, line, TOO_MANY_WATCHED.with(MOST_WATCHED));
+        }
         final Values.Obj token = new Values.Obj("Subscription");
         token.set("Id", this.watches.nextId());
-        token.set("Item", item);
+        token.set("Item", item.startsWith(WATCHED_FILE) ? item.substring(WATCHED_FILE.length()) : item);
         this.heap.allocate(token, Heap.HEADER + 2L * Heap.REFERENCE, line);
         this.watches.add(item, kind, threshold, handler, token);
         return token;
@@ -1131,19 +1364,59 @@ public final class Process {
         return true;
     }
 
+    /**
+     * Stops the program for an exception nothing caught: it says what it was, as a halt does, and then the calls it was
+     * thrown through.
+     */
+    void uncaught(final Text said, final List<Text> trace) {
+        this.halt(new Halt(Halt.Reason.UNCAUGHT, 0, said));
+        for (final Text call : trace) {
+            this.console.write(call);
+        }
+    }
+
+    /**
+     * Unwinds every thread of a program being stopped politely, by sigma stop, the task manager or a kill with TERM:
+     * the finally blocks each is inside run, and nothing else does. False, and nothing done, for a program that does
+     * not carry exceptions, which has no finally block to run.
+     */
+    public boolean stopping() {
+        if (this.identity.halted() || !this.unwinder.carried()) {
+            return false;
+        }
+        boolean any = false;
+        for (final ProgramThread thread : this.scheduler.threads()) {
+            this.current = thread;
+            this.unwinder.stop(thread);
+            any |= !thread.frames.isEmpty();
+        }
+        return any;
+    }
+
     void halt(final Halt halt) {
-        this.identity.halt(halt.text());
+        // A program that cannot catch a read outside its memory dies with its system's own words for it.
+        final Text said = halt.reason() == Halt.Reason.ACCESS_VIOLATION
+                ? this.host.accessViolation(halt.text()) : halt.text();
+        this.identity.halt(said);
         this.console.close();
-        this.console.write(halt.text());
+        this.console.write(said);
         if (halt.reason() == Halt.Reason.STACK_DEPTH) {
             this.host.reached(ProgramMilestone.STACK_OVERFLOW);
         } else if (halt.reason() == Halt.Reason.DIVIDE_BY_ZERO) {
             this.host.reached(ProgramMilestone.DIVIDE_BY_ZERO);
         }
         for (final ProgramThread thread : this.scheduler.threads()) {
-            thread.frames.clear();
+            this.clearFrames(thread);
         }
         this.locks.clear();
+    }
+
+    /** Ends every call a thread has in progress, letting go of the blocks their stackalloc made. */
+    private void clearFrames(final ProgramThread thread) {
+        for (final Frame frame : thread.frames) {
+            frame.releaseBlocks(this.memory);
+        }
+        thread.frames.clear();
     }
 
     // putting it away and back
@@ -1190,5 +1463,45 @@ public final class Process {
 
     String text(final String value, final int line) {
         return this.heap.text(value, line);
+    }
+
+    /* Whether a type's starting values are still to be put in, waiting their turn or part way through on the main. */
+    private boolean settingUp() {
+        if (this.waiting.holds(AsmMethod.TYPE_SET_UP)) {
+            return true;
+        }
+        for (final Frame frame : this.main.frames) {
+            if (AsmMethod.TYPE_SET_UP.equals(frame.method.name())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /* The method of that name on that object's type taking that many arguments, or null: events go by name. */
+    private MethodImage methodTaking(final Values.Obj target, final String name, final int arguments) {
+        final TypeImage type = this.program.type(target.type());
+        if (type == null) {
+            return null;
+        }
+        for (final MethodImage method : type.methods().values()) {
+            if (method.name().equals(name) && method.parameters().size() == arguments) {
+                return method;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What a question the machine asked came to.
+     *
+     * @param given whether the method returned in time
+     * @param value what it returned, or null for no answer
+     * @param used  the instructions it took
+     */
+    public record Answer(boolean given, Object value, int used) {
+
+        /** No answer, and nothing spent: the method is not there, or the program is down. */
+        public static final Answer NONE = new Answer(false, null, 0);
     }
 }

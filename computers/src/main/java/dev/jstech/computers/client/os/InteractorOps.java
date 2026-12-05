@@ -9,15 +9,20 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.OperationPalette;
+import dev.jstech.computers.wan.FederatedOperation;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 
 /**
  * The Operations tab of the Network Interactor: what the network is doing and what it has just done.
@@ -56,27 +61,36 @@ final class InteractorOps {
     /** The short word a row ends with, which is where an Operation has got to. */
     static String statusShort(final byte status) {
         return GameText.resolve(switch (status) {
-            case 0 -> NetworkInteractorTexts.SHORT_DONE;
-            case 1 -> NetworkInteractorTexts.SHORT_PARTIAL;
-            case 2 -> NetworkInteractorTexts.SHORT_FAILED;
-            case 3 -> NetworkInteractorTexts.SHORT_RUNNING;
-            case 4 -> NetworkInteractorTexts.SHORT_WAITING;
-            case 5 -> NetworkInteractorTexts.SHORT_LOCKED;
-            case 6 -> NetworkInteractorTexts.SHORT_PENDING;
+            case OperationRecord.STATUS_COMPLETED -> NetworkInteractorTexts.SHORT_DONE;
+            case OperationRecord.STATUS_PARTIAL -> NetworkInteractorTexts.SHORT_PARTIAL;
+            case OperationRecord.STATUS_FAILED -> NetworkInteractorTexts.SHORT_FAILED;
+            case OperationRecord.STATUS_PROCESSING -> NetworkInteractorTexts.SHORT_RUNNING;
+            case OperationRecord.STATUS_WAITING -> NetworkInteractorTexts.SHORT_WAITING;
+            case OperationRecord.STATUS_RESOURCE_LOCKED -> NetworkInteractorTexts.SHORT_LOCKED;
+            case OperationRecord.STATUS_PENDING -> NetworkInteractorTexts.SHORT_PENDING;
             default -> NetworkInteractorTexts.SHORT_DROPPED;
         });
+    }
+
+    /**
+     * The word a row of the list ends with: where it has got to, or for a live order paused, that it is held. One
+     * waiting to resume reads as waiting.
+     */
+    static String rowWord(final OperationRecord op, final boolean live) {
+        return live && op.hold() == OperationRecord.HOLD_PAUSED
+                ? GameText.resolve(NetworkInteractorTexts.SHORT_HELD) : statusShort(op.status());
     }
 
     /** The same thing written out, for the detail panel where there is room for it. */
     static String statusLong(final byte status) {
         return GameText.resolve(switch (status) {
-            case 0 -> NetworkInteractorTexts.COMPLETED;
-            case 1 -> NetworkInteractorTexts.COMPLETED_PARTIAL;
-            case 2 -> NetworkInteractorTexts.FAILED;
-            case 3 -> NetworkInteractorTexts.PROCESSING;
-            case 4 -> NetworkInteractorTexts.WAITING;
-            case 5 -> NetworkInteractorTexts.RESOURCE_LOCKED;
-            case 6 -> NetworkInteractorTexts.PENDING;
+            case OperationRecord.STATUS_COMPLETED -> NetworkInteractorTexts.COMPLETED;
+            case OperationRecord.STATUS_PARTIAL -> NetworkInteractorTexts.COMPLETED_PARTIAL;
+            case OperationRecord.STATUS_FAILED -> NetworkInteractorTexts.FAILED;
+            case OperationRecord.STATUS_PROCESSING -> NetworkInteractorTexts.PROCESSING;
+            case OperationRecord.STATUS_WAITING -> NetworkInteractorTexts.WAITING;
+            case OperationRecord.STATUS_RESOURCE_LOCKED -> NetworkInteractorTexts.RESOURCE_LOCKED;
+            case OperationRecord.STATUS_PENDING -> NetworkInteractorTexts.PENDING;
             default -> NetworkInteractorTexts.DISCARDED;
         });
     }
@@ -85,9 +99,11 @@ final class InteractorOps {
     static int statusColor(final byte status) {
         final InteractorPalette.Colours c = InteractorPalette.get();
         return switch (status) {
-            case 0 -> c.online();              // completed
-            case 1, 3, 4, 6 -> c.opPending();  // partial / processing / waiting / pending: amber
-            case 2, 5, 7 -> c.opFailed();      // failed / locked / discarded: red
+            case OperationRecord.STATUS_COMPLETED -> c.online();
+            case OperationRecord.STATUS_PARTIAL, OperationRecord.STATUS_PROCESSING, OperationRecord.STATUS_WAITING,
+                 OperationRecord.STATUS_PENDING -> c.opPending();
+            case OperationRecord.STATUS_FAILED, OperationRecord.STATUS_RESOURCE_LOCKED,
+                 OperationRecord.STATUS_DISCARDED -> c.opFailed();
             default -> c.opOther();
         };
     }
@@ -98,6 +114,7 @@ final class InteractorOps {
             case 1 -> NetworkInteractorTexts.SUB_READING;
             case 2 -> NetworkInteractorTexts.SUB_STREAMING;
             case 3 -> NetworkInteractorTexts.SUB_DONE;
+            case OperationRecord.SubRow.SUB_FAILED -> NetworkInteractorTexts.STEP_FAILED;
             default -> NetworkInteractorTexts.SUB_QUEUED;
         });
     }
@@ -189,10 +206,16 @@ final class InteractorOps {
         final String type = OperationPalette.labelFor(op.type());
         Draw.text(g, font, type, x + 7, y + 2, OperationPalette.colorFor(op.type()));
         final int nameX = x + 8 + font.width(type) + 3;
-        final String st = statusShort(op.status());
+        final String st = rowWord(op, live);
         final int stW = font.width(st);
-        Draw.text(g, font, Texts.trim(font, op.name().getString(), x + w - nameX - stW - 6), nameX, y + 2,
+        // One that crosses to a federated network says where, beside its status.
+        final String where = FederatedOperation.KIND.equals(op.kind()) ? op.machine() : "";
+        final int whereW = where.isEmpty() ? 0 : font.width(where) + 6;
+        Draw.text(g, font, Texts.trim(font, op.name().getString(), x + w - nameX - stW - whereW - 6), nameX, y + 2,
                 ctx.skin().text());
+        if (!where.isEmpty()) {
+            Draw.text(g, font, where, x + w - stW - whereW - 2, y + 2, ctx.skin().dim());
+        }
         Draw.text(g, font, st, x + w - stW - 2, y + 2, statusColor(op.status()));
     }
 
@@ -220,15 +243,62 @@ final class InteractorOps {
                 NetworkInteractorApp.formatCount(op.moved()), NetworkInteractorApp.formatCount(op.requested()))),
                 px, py, app.panelSkin().text());
         py += 10;
-        Texts.small(g, font, statusLong(op.status()), px, py, statusColor(op.status()));
+        final boolean live = selected < active.size();
+        final TextKey held = !live ? null : op.hold() == OperationRecord.HOLD_PAUSED ? NetworkInteractorTexts.PAUSED
+                : op.hold() == OperationRecord.HOLD_RESUMING ? NetworkInteractorTexts.RESUMING : null;
+        Texts.small(g, font, held == null ? statusLong(op.status()) : GameText.resolve(held), px, py,
+                statusColor(op.status()));
         py += 12;
+        if (held != null) {
+            // What being held means for it: what goes on and what does not, and what it does next.
+            final String note = GameText.resolve(held == NetworkInteractorTexts.PAUSED
+                    ? NetworkInteractorTexts.PAUSED_NOTE.text()
+                    : NetworkInteractorTexts.RESUMING_NOTE.with(op.subs().size()));
+            py -= 2;
+            for (final FormattedText line : font.getSplitter().splitLines(note, Texts.smallFits(dw - 10),
+                    Style.EMPTY)) {
+                Texts.small(g, font, line.getString(), px, py, app.panelSkin().dim());
+                py += 9;
+            }
+            py += 3;
+        }
+        if (live) {
+            // Pause (or Resume) and Cancel, between where it has got to and its steps.
+            py += app.placeOpButtons(px, py, dw, op);
+        }
+        if (!FederatedOperation.KIND.equals(op.kind()) && op.failureText().isPresent()) {
+            // Why it ended as it did, in the status's colour, under it: a craft names its step and its machine.
+            for (final FormattedText line : font.getSplitter().splitLines(op.failureText().get().getString(),
+                    Texts.smallFits(dw - 10), Style.EMPTY)) {
+                Texts.small(g, font, line.getString(), px, py, statusColor(op.status()));
+                py += 9;
+            }
+            py += 3;
+        }
+        if (FederatedOperation.KIND.equals(op.kind())) {
+            // Where a crossing has got to: on the line, waiting for the far side, or what became of it.
+            py = app.sectionRuleIn(g, font, px, py, dw, GameText.resolve(NetworkInteractorTexts.CROSSING_TO
+                    .with(op.machine())));
+            final String note = op.failureText().map(Component::getString).orElse("");
+            for (final FormattedText line : font.getSplitter().splitLines(note, Texts.smallFits(dw - 10),
+                    Style.EMPTY)) {
+                Texts.small(g, font, line.getString(), px, py, app.panelSkin().text());
+                py += 9;
+            }
+            return;
+        }
+        if (!op.subs().isEmpty() && op.type() == OperationRecord.TYPE_CRAFT) {
+            py = app.sectionRuleIn(g, font, px, py, dw, GameText.resolve(NetworkInteractorTexts.SUBOPERATIONS));
+            renderCraftSteps(g, font, op.subs(), px, py, dw, dy + dh);
+            return;
+        }
         if (!op.subs().isEmpty()) {
             py = app.sectionRuleIn(g, font, px, py, dw, GameText.resolve(NetworkInteractorTexts.SUBOPERATIONS));
             for (final var sub : op.subs()) {
                 if (py > dy + dh - 9) {
                     break;
                 }
-                final String line = GameText.resolve(NetworkInteractorTexts.SUB_LINE.with(sub.server(),
+                final String line = GameText.resolve(NetworkInteractorTexts.SUB_LINE.with(OperationPalette.rowText(sub),
                         sub.moved(), sub.planned(), subStateLabel(sub.state())));
                 Texts.small(g, font, Texts.trim(font, line, Texts.smallFits(dw - 10)), px, py,
                         app.panelSkin().text());
@@ -247,5 +317,56 @@ final class InteractorOps {
                 py += 9;
             }
         }
+    }
+
+    /*
+     * A craft's steps, one a line from {@code py} down to {@code bottom}: its number and its recipe's name on the
+     * left, its runs and where it has got to on the right, done in green, failed in red, running in amber.
+     */
+    private void renderCraftSteps(final GuiGraphics g, final Font font, final List<OperationRecord.SubRow> steps,
+                                  final int px, final int top, final int dw, final int bottom) {
+        final InteractorPalette.Colours c = InteractorPalette.get();
+        final int numberW = Texts.smallWidth(font, "00 ");
+        int py = top;
+        for (int i = 0; i < steps.size() && py <= bottom - 9; i++) {
+            final OperationRecord.SubRow step = steps.get(i);
+            final String state = GameText.resolve(NetworkInteractorTexts.STEP_STATE.with(step.moved(),
+                    step.planned(), GameText.resolve(stepWord(step.state()))));
+            final int stateW = Texts.smallWidth(font, state);
+            // A paused step is dim, as one that waits its turn.
+            final int colour = switch (step.state()) {
+                case OperationRecord.SubRow.SUB_COMPLETED -> c.online();
+                case OperationRecord.SubRow.SUB_FAILED -> c.opFailed();
+                case OperationRecord.SubRow.SUB_STREAMING -> c.opPending();
+                default -> app.panelSkin().dim();
+            };
+            Texts.small(g, font, String.valueOf(i + 1), px, py, app.panelSkin().dim());
+            // Its kind in its colour before its name, as the Operations list shows an Operation's.
+            int nameX = px + numberW;
+            if (step.type() != 0) {
+                final String kind = OperationPalette.labelFor(step.type());
+                Texts.small(g, font, kind, nameX, py, OperationPalette.colorFor(step.type()));
+                nameX += Texts.smallWidth(font, kind + " ");
+            }
+            Texts.small(g, font, Texts.trim(font, step.server(), Texts.smallFits(dw - 14 - (nameX - px) - stateW)),
+                    nameX, py, step.state() == OperationRecord.SubRow.SUB_FAILED ? c.opFailed()
+                            : app.panelSkin().text());
+            Texts.small(g, font, state, px + dw - 10 - stateW, py, colour);
+            py += 9;
+        }
+    }
+
+    /*
+     * A craft step's word for where it has got to. A craft logged before its steps were told apart marked the ones
+     * not reached as reading: they wait.
+     */
+    private static TextKey stepWord(final byte state) {
+        return switch (state) {
+            case OperationRecord.SubRow.SUB_COMPLETED -> NetworkInteractorTexts.SUB_DONE;
+            case OperationRecord.SubRow.SUB_FAILED -> NetworkInteractorTexts.STEP_FAILED;
+            case OperationRecord.SubRow.SUB_STREAMING -> NetworkInteractorTexts.STEP_RUNNING;
+            case OperationRecord.SubRow.SUB_PAUSED -> NetworkInteractorTexts.STEP_PAUSED;
+            default -> NetworkInteractorTexts.STEP_WAITING;
+        };
     }
 }

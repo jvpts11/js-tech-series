@@ -10,19 +10,25 @@ package dev.jstech.computers.blockentity;
 import com.mojang.serialization.Codec;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.PeripheralLinks;
+import dev.jstech.computers.audio.ComputingSounds;
 import dev.jstech.computers.block.RedstoneInterfaceBlock;
 import dev.jstech.computers.menu.RedstoneInterfaceMenu;
+import dev.jstech.core.audio.Audio;
 import dev.jstech.core.blockentity.BoolField;
 import dev.jstech.core.blockentity.IntField;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
-import dev.jstech.core.peripheral.IPeripheralEndpoint;
-import dev.jstech.core.peripheral.IPeripheralOwner;
-import dev.jstech.core.peripheral.PeripheralCableType;
-import dev.jstech.core.peripheral.PeripheralLink;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralEndpoint;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
+import dev.jstech.core.jstechseries.peripheral.PeripheralCableType;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLink;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.signal.ISignalOutput;
+import dev.jstech.core.signal.Reading;
+import dev.jstech.core.signal.Signals;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.util.Loaded;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,11 +38,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -51,11 +55,10 @@ import java.util.Optional;
  */
 @TextHolder
 public class RedstoneInterfaceBlockEntity extends SyncedBlockEntity
-        implements IPeripheralEndpoint, GeoBlockEntity, INamedDevice {
+        implements IPeripheralEndpoint, INamedDevice, ISignalOutput {
 
     private final PeripheralLink link = new PeripheralLink(fields(), PeripheralCableType.COMPUTING,
             PeripheralLinks.COMPUTING);
-    private final AnimatableInstanceCache geckoCache = GeckoLibUtil.createInstanceCache(this);
     /** The name a player gave it; empty until one is given, when it answers to the word for it. */
     private final ValueField<String> name = fields().value("InterfaceName", Codec.STRING, "").save().toClient();
     /** Whether it emits; it reads otherwise. */
@@ -72,6 +75,8 @@ public class RedstoneInterfaceBlockEntity extends SyncedBlockEntity
     private final BoolField disabled = fields().flag("Disabled", false).toClient();
     /** What it emits at this moment, which the game asks for and its neighbours were last told of. */
     private int output;
+    /** Whether it has settled once since it loaded: what it emits then is how it was, and its relay is not heard. */
+    private boolean settled;
     /** The name being typed on its screen, taken when the screen closes; null while nothing is being typed. */
     @Nullable
     private String asked;
@@ -84,6 +89,8 @@ public class RedstoneInterfaceBlockEntity extends SyncedBlockEntity
     /** What an interface with no name of its own answers to. */
     public static final TextKey DEFAULT_NAME = TextKey.of("jsc.redstone_interface.default_name",
             "Redstone Interface");
+    /** Its one reading, as the Core's signals name it. */
+    public static final TextKey SIGNAL = TextKey.of("jsc.redstone_interface.reading.signal", "Signal");
 
     public RedstoneInterfaceBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.REDSTONE_INTERFACE_BE.get(), pos, state);
@@ -112,6 +119,39 @@ public class RedstoneInterfaceBlockEntity extends SyncedBlockEntity
             }
         }
         return null;
+    }
+
+    /** Every enabled interface linked to {@code owner}, in the order it lists them. */
+    public static List<RedstoneInterfaceBlockEntity> allLinkedTo(final ServerLevel level,
+                                                                 final IPeripheralOwner owner) {
+        final List<RedstoneInterfaceBlockEntity> all = new ArrayList<>();
+        for (final long endpoint : owner.enabledEndpoints()) {
+            final BlockPos at = BlockPos.of(endpoint);
+            if (level.isLoaded(at) && level.getBlockEntity(at) instanceof RedstoneInterfaceBlockEntity sensor) {
+                all.add(sensor);
+            }
+        }
+        return all;
+    }
+
+    /** The place in front of its lens, which it reads or emits into. */
+    public BlockPos front() {
+        return worldPosition.relative(getBlockState().getValue(RedstoneInterfaceBlock.FACING));
+    }
+
+    /**
+     * What the sensor or machine in front of its lens reads, as it says on the face toward the lens through the Core's
+     * signals: how a computer reads every sensor through its peripheral links (computers/docs/design/sigma.md). None
+     * for anything in front that says nothing.
+     */
+    public List<Reading> sensed(final ServerLevel level) {
+        final Direction facing = getBlockState().getValue(RedstoneInterfaceBlock.FACING);
+        final BlockPos front = worldPosition.relative(facing);
+        if (!level.isLoaded(front)) {
+            return List.of();
+        }
+        final ISignalOutput output = level.getCapability(Signals.OUTPUT, front, facing.getOpposite());
+        return output == null ? List.of() : output.readings();
     }
 
     @Override
@@ -219,8 +259,11 @@ public class RedstoneInterfaceBlockEntity extends SyncedBlockEntity
         return emits.get();
     }
 
-    /** The strength it emits while it emits. */
-    public int strength() {
+    /**
+     * The strength it emits while it emits, as it was set; what it says to readers of the Core's signals is
+     * {@link #strength()}, the strength its lens shows.
+     */
+    public int emitStrength() {
         return strength.get();
     }
 
@@ -239,7 +282,16 @@ public class RedstoneInterfaceBlockEntity extends SyncedBlockEntity
         if (!live()) {
             return 0;
         }
-        return emits() ? strength() : reading();
+        return emits() ? emitStrength() : reading();
+    }
+
+    /**
+     * What it says to whatever reads the Core's signals (another computer's interface, a comparator's reader, a
+     * controller): the strength it reads or emits, as its lens shows it.
+     */
+    @Override
+    public List<Reading> readings() {
+        return List.of(new Reading(SIGNAL, shownStrength(), 0, MAX_STRENGTH, null));
     }
 
     /** The program that last set it; empty when a player did, or nothing has. */
@@ -265,19 +317,9 @@ public class RedstoneInterfaceBlockEntity extends SyncedBlockEntity
     }
 
     /** The era of its housing. */
-    public HardwareEra era() {
+    public Era era() {
         return getBlockState().getBlock() instanceof RedstoneInterfaceBlock sensor ? sensor.era()
                 : HardwareEra.STANDARD;
-    }
-
-    /* Nothing on it moves: its lens and lamps are shown and hidden by its renderer. */
-    @Override
-    public void registerControllers(final AnimatableManager.ControllerRegistrar controllers) {
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return geckoCache;
     }
 
     /*
@@ -290,24 +332,31 @@ public class RedstoneInterfaceBlockEntity extends SyncedBlockEntity
                 && linkedTo.isDisabled(pos.asLong()));
         final boolean powered = live();
         reading.set(powered && !emits() ? readFront(level, pos, state) : 0);
-        final int now = powered && emits() ? strength() : 0;
+        final int now = powered && emits() ? emitStrength() : 0;
         if (now != output) {
+            if (settled && now > 0 != output > 0) {
+                // Its relay, as its output goes on or off; a strength changed while it is on moves no relay.
+                Audio.at(level, pos, ComputingSounds.REDSTONE_RELAY);
+            }
             output = now;
             setChanged();
             if (state.getBlock() instanceof RedstoneInterfaceBlock sensor) {
                 sensor.updateFront(level, pos, state);
             }
         }
+        settled = true;
     }
 
     /*
      * The signal coming into its lens's face, read as a repeater reads its input: what the block there emits toward
-     * it, or the power of a redstone wire lying there.
+     * it, or the power of a redstone wire lying there; and what a sensor or a machine there says on that face through
+     * the Core's signals, as a comparator would read it, though it gives no redstone of its own.
      */
     private static int readFront(final ServerLevel level, final BlockPos pos, final BlockState state) {
         final Direction facing = state.getValue(RedstoneInterfaceBlock.FACING);
         final BlockPos front = pos.relative(facing);
-        final int signal = level.getSignal(front, facing);
+        final int signal = Math.max(level.getSignal(front, facing), Signals.strengthAt(level, front,
+                facing.getOpposite()));
         if (signal >= MAX_STRENGTH) {
             return signal;
         }

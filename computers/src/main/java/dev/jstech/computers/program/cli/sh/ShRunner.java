@@ -101,7 +101,7 @@ public final class ShRunner {
          * so it is refused before anything on the line runs.
          */
         for (final ShLine.Stage stage : line.stages()) {
-            final ICliCommand command = shell.find(stage.word());
+            final ICliCommand command = shell.find(stage.word(), computer);
             if (command instanceof CliShell.IHandOver giving && command.available(computer)
                     && giving.fileOf(computer, stage.args()) != null) {
                 out.error(CliTexts.SAID_BY.with(stage.word(), WHOLE_TERMINAL));
@@ -121,7 +121,7 @@ public final class ShRunner {
         ICliCommand last = null;
         for (int i = 0; i < line.stages().size(); i++) {
             final ShLine.Stage stage = line.stages().get(i);
-            final ICliCommand command = shell.find(stage.word());
+            final ICliCommand command = shell.find(stage.word(), computer);
             last = command;
             if (command == null || !command.available(computer)) {
                 out.error(CliTexts.NOT_FOUND.with(stage.word()));
@@ -261,13 +261,7 @@ public final class ShRunner {
     }
 
     private static List<String> linesOf(final String content) {
-        final List<String> lines = new ArrayList<>();
-        for (final String line : content.split("\r?\n", -1)) {
-            if (lines.size() >= MOST_PIPED_LINES) {
-                break;
-            }
-            lines.add(line);
-        }
-        return lines;
+        final List<String> lines = TextFilters.linesOf(content);
+        return new ArrayList<>(lines.size() > MOST_PIPED_LINES ? lines.subList(0, MOST_PIPED_LINES) : lines);
     }
 }

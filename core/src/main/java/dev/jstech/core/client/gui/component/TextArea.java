@@ -61,6 +61,11 @@ public final class TextArea extends UiComponent {
         return true;
     }
 
+    @Override
+    public boolean takesTyping() {
+        return true;
+    }
+
     /** How many lines fit in the bounds. */
     public int visibleLines() {
         return Math.max(1, (height() - 2) / LINE_H);
@@ -125,6 +130,9 @@ public final class TextArea extends UiComponent {
     @Override
     public void render(final GuiGraphics g, final UiContext ctx) {
         lastFont = ctx.font();
+        if (hovered(ctx)) {
+            PointerShape.ask(PointerShape.TEXT);
+        }
         final boolean focused = isFocused();
         ctx.skin().field(g, x(), y(), width(), height(), focused);
         followCaret();
@@ -135,11 +143,11 @@ public final class TextArea extends UiComponent {
         int ry = y() + 1;
         for (int i = scroll; i < doc.lineCount() && i - scroll < visible; i++) {
             final String text = doc.line(i);
-            Draw.text(g, ctx.font(), text, x() + INSET - shift, ry + 1, ctx.skin().text(), ctx.skin().fieldBg());
+            Draw.text(g, ctx.font(), text, x() + INSET - shift, ry + 1, ctx.skin().fieldText(), ctx.skin().fieldBg());
             if (focused && i == doc.cursorLine()) {
                 final int cx = x() + INSET - shift
                         + ctx.font().width(text.substring(0, Math.min(doc.cursorCol(), text.length())));
-                g.fill(cx, ry, cx + 1, ry + LINE_H, ctx.skin().text());
+                g.fill(cx, ry, cx + 1, ry + LINE_H, ctx.skin().fieldText());
             }
             ry += LINE_H;
         }
@@ -208,13 +216,20 @@ public final class TextArea extends UiComponent {
                 doc.newline();
                 onEdit.run();
             }
+            // Told as an edit only when the text changed: a backspace at the very start changes nothing.
             case GLFW.GLFW_KEY_BACKSPACE -> {
+                final String before = doc.text();
                 doc.backspace();
-                onEdit.run();
+                if (!doc.text().equals(before)) {
+                    onEdit.run();
+                }
             }
             case GLFW.GLFW_KEY_DELETE -> {
+                final String before = doc.text();
                 doc.delete();
-                onEdit.run();
+                if (!doc.text().equals(before)) {
+                    onEdit.run();
+                }
             }
             case GLFW.GLFW_KEY_LEFT -> doc.left();
             case GLFW.GLFW_KEY_RIGHT -> doc.right();

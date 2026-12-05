@@ -1,0 +1,21 @@
+{
+  "base": {
+    "parent": "jsindustrial:held/draw_plate"
+  },
+  "gui_light": "front",
+  "loader": "neoforge:separate_transforms",
+  "perspectives": {
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "jsindustrial:item/draw_plate"
+      }
+    },
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "jsindustrial:item/draw_plate"
+      }
+    }
+  }
+}

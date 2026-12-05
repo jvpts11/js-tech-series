@@ -9,6 +9,13 @@ package dev.jstech.computers.blockentity;
 
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.audio.ComputingSounds;
+import dev.jstech.computers.backup.BackupJobs;
+import dev.jstech.computers.backup.BackupService;
+import dev.jstech.computers.backup.LossCause;
+import dev.jstech.computers.backup.NetworkLosses;
+import dev.jstech.computers.backup.TapeDrive;
+import dev.jstech.computers.backup.TapeFormat;
+import dev.jstech.computers.backup.TapeWork;
 import dev.jstech.computers.registry.ComputingComponents;
 import dev.jstech.computers.block.DataWires;
 import dev.jstech.computers.block.FibreReach;
@@ -16,18 +23,37 @@ import dev.jstech.computers.block.ServerRackBlock;
 import dev.jstech.computers.block.ServerRackPartBlock;
 import dev.jstech.computers.block.ServerRackStructure;
 import dev.jstech.computers.crafting.PatternWorkbench;
+import dev.jstech.computers.advancement.JscEvents;
+import dev.jstech.computers.advancement.MachineOperators;
+import dev.jstech.computers.datacenter.RackTraffic;
+import dev.jstech.computers.eventlog.EventLevel;
+import dev.jstech.computers.eventlog.NetworkEvents;
 import dev.jstech.computers.hardware.ComputerBuild;
 import dev.jstech.computers.hardware.CpuSpec;
+import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.MachinePorts;
-import dev.jstech.computers.item.DiskItem;
-import dev.jstech.computers.item.MotherboardItem;
+import dev.jstech.computers.hardware.MotherboardSpec;
+import dev.jstech.computers.hardware.PartFitting;
+import dev.jstech.computers.hardware.PsuConditions;
+import dev.jstech.computers.hardware.PsuTexts;
+import dev.jstech.computers.hardware.ThermalModel;
+import dev.jstech.computers.hardware.ThermalState;
 import dev.jstech.computers.item.RackUnitItem;
 import dev.jstech.computers.item.ServerHardwareHandler;
 import dev.jstech.computers.item.ServerItem;
+import dev.jstech.computers.item.TapeItem;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
+import dev.jstech.computers.os.BoardFirmware;
+import dev.jstech.computers.os.HostScope;
+import dev.jstech.computers.plant.RackCoolant;
+import dev.jstech.computers.portable.AlertKind;
+import dev.jstech.computers.power.UpsRating;
+import dev.jstech.computers.power.UpsReading;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OpenWindow;
+import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.OsDisks;
 import dev.jstech.computers.os.OsRegistry;
@@ -37,6 +63,8 @@ import dev.jstech.computers.os.boot.BootLines;
 import dev.jstech.computers.os.boot.BootPhases;
 import dev.jstech.computers.os.boot.BootRunner;
 import dev.jstech.computers.os.boot.BootSequence;
+import dev.jstech.computers.os.boot.DiskCheck;
+import dev.jstech.computers.os.boot.DiskChecks;
 import dev.jstech.computers.os.crash.CrashCause;
 import dev.jstech.computers.os.crash.CrashPage;
 import dev.jstech.computers.os.crash.CrashPages;
@@ -44,11 +72,13 @@ import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.os.install.OsInstallJob;
 import dev.jstech.computers.os.install.OsInstallRunner;
+import dev.jstech.computers.os.defrag.DefragRunner;
 import dev.jstech.computers.os.install.SetupRunner;
 import dev.jstech.computers.os.media.LiveMedium;
 import dev.jstech.computers.os.media.MachineMedia;
 import dev.jstech.computers.os.media.MediaKind;
 import dev.jstech.computers.os.media.MediaVolume;
+import dev.jstech.computers.os.player.SystemRun;
 import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.KnotRepository;
 import dev.jstech.computers.program.MessengerLog;
@@ -60,30 +90,46 @@ import dev.jstech.computers.rack.RackChassis;
 import dev.jstech.computers.rack.RackLayout;
 import dev.jstech.computers.rack.RackThermals;
 import dev.jstech.computers.rack.RaidMode;
+import dev.jstech.computers.rack.ServerConsoles;
+import dev.jstech.computers.registry.HardwareRegistry;
+import dev.jstech.computers.storage.Corruption;
+import dev.jstech.computers.storage.DiskCorruption;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.ServerStore;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.storage.StorageVolume;
 import dev.jstech.computers.storage.StoreSink;
+import dev.jstech.computers.teracoin.MinerRunner;
+import dev.jstech.computers.teracoin.MiningPool;
+import dev.jstech.computers.teracoin.TeracoinNbt;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.audio.Audio;
 import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.IFieldPart;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
-import dev.jstech.core.network.DataLine;
-import dev.jstech.core.network.DataLink;
-import dev.jstech.core.network.NetworkSystem;
-import dev.jstech.core.network.ServerNode;
-import dev.jstech.core.peripheral.IPeripheralOwnerSupport;
-import dev.jstech.core.peripheral.PeripheralPorts;
-import dev.jstech.core.peripheral.PeripheralReconciler;
-import dev.jstech.core.peripheral.PortKind;
+import dev.jstech.core.energy.IEnergyPort;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.network.NetworkSystem;
+import dev.jstech.core.jstechseries.network.ServerNode;
+import dev.jstech.core.jstechseries.peripheral.IPeripheralOwnerSupport;
+import dev.jstech.core.jstechseries.peripheral.PeripheralPorts;
+import dev.jstech.core.jstechseries.peripheral.PeripheralReconciler;
+import dev.jstech.core.jstechseries.peripheral.PortKind;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraCodecs;
+import dev.jstech.core.jstechseries.tier.EraTable;
+import dev.jstech.core.text.GameText;
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.Arrays;
 import java.util.function.BiFunction;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -94,6 +140,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
@@ -101,8 +148,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -112,13 +162,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * A Server Rack: a passive container (network Category A, no UUID of its own) measured in rack
@@ -137,8 +180,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         IOsHost,
         IKernelHost,
         IComputerTerminalHost,
-        IWatchedConsole,
-        GeoBlockEntity {
+        IWatchedConsole {
 
     // the cabinet as one model: what the renderer needs to know about every row
 
@@ -168,6 +210,35 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     /* The storage and compute servers of the other eras, four in a row each in the same way. */
     public static final int UNIT_STORAGE_2U_VINTAGE = 27;
     public static final int UNIT_COMPUTE_2U_VINTAGE = 31;
+    /* The UPS Battery Expansions and the PDUs, each kind's five in a row from the Vintage's to the Advanced's. */
+    public static final int UNIT_UPS_BATTERY_VINTAGE = 35;
+    public static final int UNIT_PDU_VINTAGE = 40;
+    public static final int UNIT_DRIVE_SHELF = 45;
+    /* The Vent Panel, drawn in its rack's colour: five in a row from the Vintage's to the Advanced's, by the rack. */
+    public static final int UNIT_VENT_PANEL_VINTAGE = 46;
+    /* Quince's qServe, four in a row from the Legacy's to the Advanced's. */
+    public static final int UNIT_QSERVE_LEGACY = 51;
+    public static final int UNIT_QSERVE_ADVANCED = 54;
+    /* The Tape Libraries, five in a row from the Vintage's to the Advanced's. */
+    public static final int UNIT_TAPE_LIBRARY_VINTAGE = 55;
+    /** The most a Tape Library's drive keeps queued for the Backup Service, the one at the drive among them. */
+    public static final int MOST_TAPE_WORK = 8;
+    /* Where a server's Mining Pool rides on its item. */
+    private static final String MINING_POOL_TAG = "MiningPool";
+    /* Where what a player's system said while it ran rides on its server's item. */
+    private static final String PLAYER_SYSTEM_TAG = "PlayerSystem";
+    /** What a Mining Pool's card reads: its miners (0 for no pool), hashrate, fee, blocks and last block's age. */
+    public static final int POOL_MINERS = 0;
+    public static final int POOL_HASHRATE = 1;
+    public static final int POOL_FEE = 2;
+    public static final int POOL_BLOCKS = 3;
+    public static final int POOL_LAST_MINUTES = 4;
+    private static final int POOL_FIGURES = 5;
+    /* The 1U server's face of each era, and the supercomputer node's, which only the Standard and the Advanced make. */
+    private static final EraTable<Integer> SERVER_FACES = EraTable.ofFive(UNIT_SERVER_VINTAGE, UNIT_SERVER_LEGACY,
+            UNIT_SERVER_TRANSITION, UNIT_SERVER_STANDARD, UNIT_SERVER_ADVANCED);
+    private static final EraTable<Integer> NODE_FACES = EraTable.ofFive(UNIT_NODE_2U, UNIT_NODE_2U, UNIT_NODE_2U,
+            UNIT_NODE_2U, UNIT_NODE_2U_ADVANCED);
 
     /** The model bone names, indexed by unit code. */
     public static final String[] UNIT_BONES = {"", "server_1u_standard", "server_1u_legacy", "server_1u_vintage",
@@ -177,13 +248,13 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             "rack_ups_vintage", "rack_ups_legacy", "rack_ups_transition", "rack_ups_advanced",
             "cooling_unit_vintage", "cooling_unit_legacy", "cooling_unit_transition", "cooling_unit_advanced",
             "storage_2u_vintage", "storage_2u_legacy", "storage_2u_transition", "storage_2u_advanced",
-            "compute_2u_vintage", "compute_2u_legacy", "compute_2u_transition", "compute_2u_advanced"};
-
-    private static final RawAnimation FANS =
-            RawAnimation.begin().thenLoop("animation.rack.fans");
-
-    private final AnimatableInstanceCache geckoCache =
-            GeckoLibUtil.createInstanceCache(this);
+            "compute_2u_vintage", "compute_2u_legacy", "compute_2u_transition", "compute_2u_advanced",
+            "ups_battery_vintage", "ups_battery_legacy", "ups_battery_transition", "ups_battery_standard",
+            "ups_battery_advanced", "pdu_vintage", "pdu_legacy", "pdu_transition", "pdu_standard", "pdu_advanced",
+            "drive_shelf", "vent_panel_vintage", "vent_panel_legacy", "vent_panel_transition", "vent_panel_standard",
+            "vent_panel_advanced", "qserve_legacy", "qserve_transition", "qserve_standard", "qserve_advanced",
+            "tape_library_vintage", "tape_library_legacy", "tape_library_transition", "tape_library_standard",
+            "tape_library_advanced"};
 
     /*
      * What the client copy knows about the cabinet: it holds no inventory, so the server sends the unit
@@ -196,25 +267,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     /** Supercomputer Rack only: the livery panel taken off, showing the nodes in the cavity. */
     private boolean servicePanelOff;
 
-    @Override
-    public void registerControllers(
-            final AnimatableManager.ControllerRegistrar controllers) {
-        /*
-         * The roof fans turn while any bay is powered; the light bar and the seated units are bone
-         * visibility set by the renderer, not animation.
-         */
-        controllers.add(new AnimationController<>(this, "fans", 0,
-                state -> anyBayOn() ? state.setAndContinue(FANS)
-                        : PlayState.STOP));
-    }
-
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return geckoCache;
-    }
-
     /** The era of this cabinet, read from its block. */
-    public HardwareEra rackEra() {
+    public Era rackEra() {
         return getBlockState().getBlock()
                 instanceof ServerRackBlock rack
                 ? rack.era() : HardwareEra.STANDARD;
@@ -231,18 +285,14 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         }
         final RackChassis chassis = ServerItem.chassisOf(stack);
         if (chassis != null) {
-            return switch (chassis) {
-                case SERVER -> UNIT_SERVER_STANDARD;
-                case LEGACY_SERVER -> UNIT_SERVER_LEGACY;
-                case VINTAGE_SERVER -> UNIT_SERVER_VINTAGE;
-                case SUPERCOMPUTER_NODE -> UNIT_NODE_2U;
-                case TRANSITION_SERVER -> UNIT_SERVER_TRANSITION;
-                case ADVANCED_SERVER -> UNIT_SERVER_ADVANCED;
-                case ADVANCED_SUPERCOMPUTER_NODE -> UNIT_NODE_2U_ADVANCED;
-                case STORAGE_SERVER, VINTAGE_STORAGE_SERVER, LEGACY_STORAGE_SERVER, TRANSITION_STORAGE_SERVER,
-                     ADVANCED_STORAGE_SERVER -> eraUnit(UNIT_STORAGE_2U, UNIT_STORAGE_2U_VINTAGE, chassis.era());
-                case COMPUTE_SERVER, VINTAGE_COMPUTE_SERVER, LEGACY_COMPUTE_SERVER, TRANSITION_COMPUTE_SERVER,
-                     ADVANCED_COMPUTE_SERVER -> eraUnit(UNIT_COMPUTE_2U, UNIT_COMPUTE_2U_VINTAGE, chassis.era());
+            // A chassis is drawn as the face it names, in its era's version: an era after the Advanced has its own.
+            return switch (chassis.look()) {
+                case SERVER -> SERVER_FACES.get(chassis.era());
+                case NODE -> NODE_FACES.get(chassis.era());
+                case STORAGE -> eraUnit(UNIT_STORAGE_2U, UNIT_STORAGE_2U_VINTAGE, chassis.era());
+                case COMPUTE -> eraUnit(UNIT_COMPUTE_2U, UNIT_COMPUTE_2U_VINTAGE, chassis.era());
+                case QSERVE -> Math.max(UNIT_QSERVE_LEGACY,
+                        UNIT_QSERVE_LEGACY - 1 + HardwareEra.partsIndex(chassis.era()));
             };
         }
         if (!(stack.getItem() instanceof RackUnitItem unit)) {
@@ -254,6 +304,11 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             case COOLING_UNIT -> eraUnit(UNIT_COOLING_UNIT, UNIT_COOLING_UNIT_VINTAGE, unit.era());
             case FIBRE_INTERFACE -> RackUnitItem.fibreReachOf(stack) == FibreReach.ADVANCED
                     ? UNIT_FIBRE_ADVANCED : UNIT_FIBRE_STANDARD;
+            case UPS_BATTERY -> UNIT_UPS_BATTERY_VINTAGE + HardwareEra.partsIndex(unit.era());
+            case PDU -> UNIT_PDU_VINTAGE + HardwareEra.partsIndex(unit.era());
+            case DRIVE_SHELF -> UNIT_DRIVE_SHELF;
+            case VENT_PANEL -> UNIT_VENT_PANEL_VINTAGE + HardwareEra.partsIndex(rackEra());
+            case TAPE_LIBRARY -> UNIT_TAPE_LIBRARY_VINTAGE + HardwareEra.partsIndex(unit.era());
         };
     }
 
@@ -265,7 +320,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     /** Whether a unit code is a computer's, rather than a unit's that serves the cabinet. */
     public static boolean isComputerUnit(final int unitCode) {
         return unitCode > UNIT_NONE && unitCode <= UNIT_NODE_2U_ADVANCED
-                || unitCode >= UNIT_STORAGE_2U_VINTAGE && unitCode < UNIT_BONES.length;
+                || unitCode >= UNIT_STORAGE_2U_VINTAGE && unitCode < UNIT_UPS_BATTERY_VINTAGE
+                || unitCode >= UNIT_QSERVE_LEGACY && unitCode <= UNIT_QSERVE_ADVANCED;
     }
 
     /** Whether the bay at {@code slot} is switched on, on either side. */
@@ -363,14 +419,35 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     private boolean quiet;
     /** Whether the cabinet's rear cable (or fabric uplink) sits on a network; set once each server tick. */
     private boolean linked;
+    /*
+     * The network the cabinet's rear cable sits on, set once each server tick: what a machine that just went dark, and
+     * so left the network, is still told of under.
+     */
+    @Nullable
+    private NetworkUuid cableNetwork;
 
     // Values the rack's screen shows, worked out on the server and mirrored to the client while it is open.
     private final DerivedInt linkedShown = fields().derived("Linked", () -> linked).toMenu();
     // Qualified with "this." because bayPowerOff is declared later in the file; a plain name would not compile.
     private final DerivedInt bayPowerShown = fields().derived("BayPower", () -> ~this.bayPowerOff & 0xFF).toMenu();
     private final DerivedInt throttleShown = fields().derived("Throttle", this::thermalThrottlePercent).toMenu();
+    private final DerivedInt temperatureShown = fields().derived("RackTemp", () -> thermal().celsius()).toMenu();
+    private final DerivedInt coolingShown = fields().derived("Cooling", this::liquidCooledWatts).toMenu();
+    private final DerivedInt coolingAskedShown = fields().derived("CoolingAsked",
+            () -> liquidCooled() ? this.coolant.askedWatts() : 0).toMenu();
     /** Rebuild progress in permille, one handle per unit, filled in the constructor. */
     private final DerivedInt[] rebuildShown = new DerivedInt[CAPACITY_U];
+    /* The drive of each Tape Library, by the row it is topped at: what it winds and what it does there. */
+    private final TapeDrive[] tapeDrives = new TapeDrive[CAPACITY_U];
+    private final DerivedInt[] tapeDriveShown = new DerivedInt[CAPACITY_U];
+    /* What the card of a server running the Mining Pool reads, by figure and by the row it is topped at. */
+    private final DerivedInt[][] poolShown = new DerivedInt[POOL_FIGURES][CAPACITY_U];
+    /*
+     * What the Backup Service queued at each Tape Library's drive, by the row it is topped at, the first at the drive;
+     * kept only while the world runs, as the service writes down a job cut short. The count spares the tick a look.
+     */
+    private final List<ArrayDeque<TapeWork>> tapeQueues = new ArrayList<>();
+    private int tapeJobs;
     /** The row a linked monitor shows, plus one so that nothing shown travels as 0: what the unit card's KVM line reads. */
     private final DerivedInt screenShown = fields().derived("Screen", () -> soleComputerSlot() + 1).toMenu();
 
@@ -398,8 +475,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         public ItemStack extractItem(final int slot, final int amount, final boolean simulate) {
             if (!simulate) {
                 /*
-                 * The software state lives with the item: write the running console back onto the
-                 * stack before it leaves, so the machine's history travels between racks with it. A
+                 * The software state goes with the item: write the running console back as the session the
+                 * item names before it leaves, so the machine's history travels between racks with it. A
                  * server pulled out loses its power, so the programs it was running end first.
                  */
                 final UnitState leaving = unitStates.get(slot);
@@ -428,7 +505,20 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             unitStates.remove(slot);
             buildCached[slot] = false;
             mountedCache = null;
+            /*
+             * A machine mounted with a failed supply sits dark, its switch off, until the supply is replaced; one
+             * mounted in a cabinet still too hot from a trip, until it has cooled and the switch is thrown.
+             */
+            if (psuFailed(slot) || !getStackInSlot(slot).isEmpty() && !heat.mayStart()) {
+                bayPowerOff |= 1 << slot;
+            }
             markStorageChanged(slot);
+            // A drive shelf mounted or taken away right under a server changes that server's bays, so its storage.
+            for (final RackLayout.Unit unit : mountedUnits()) {
+                if (unit.role() == RackLayout.Role.COMPUTER && unit.topU() + unit.heightU() == slot) {
+                    markStorageChanged(unit.topU());
+                }
+            }
             setChanged();
             updateBayVisuals();
             syncDisplayEra(); // a swapped machine can be of another era than the one it replaced
@@ -452,11 +542,13 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         final BootPhases phases = new BootPhases();
         /** What its system does when it runs short, by the rule of that system, as on any computer. */
         final MachineKernel kernel = new MachineKernel(phases);
+        /** What a system a player wrote has said while it runs here, as on any computer. */
+        final SystemRun systemRun = new SystemRun();
         int bootDiskSlot = -1;
         /** The desktop this machine booted into, fixed at POST so later package changes wait for a reboot. */
         @Nullable
         ResourceLocation bootedDesktopId;
-        /** The windows open on this machine's desktop; machine state that rides on the Server item. */
+        /** The windows open on this machine's desktop; machine state that goes with the Server item. */
         final List<OpenWindow> openWindows = new ArrayList<>();
         /*
          * What this machine's own services are keeping. They ride on the Server item with everything else,
@@ -465,6 +557,9 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
          */
         final MessengerLog messenger = new MessengerLog();
         final KnotRepository knot = new KnotRepository("main");
+        final BackupJobs backups = new BackupJobs();
+        /* The Mining Pool this machine runs: its settings, its round's work and the blocks it found. */
+        final MiningPool miningPool = new MiningPool();
         /* The computers streaming from this machine's Soundfoundry Server; held only while they listen. */
         final SoundfoundryListeners listeners = new SoundfoundryListeners();
         /** Which of that desktop's workspaces is up, which goes wherever the windows it sorts go. */
@@ -511,6 +606,14 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
                 knot.clear();
                 return true;
             }
+            if (Programs.BACKUP_SERVICE.equals(program)) {
+                backups.clear();
+                return true;
+            }
+            if (Programs.MINING_POOL.equals(program)) {
+                miningPool.clear();
+                return true;
+            }
             return false;
         }
     }
@@ -536,8 +639,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         final UnitState unit = unitStates.computeIfAbsent(slot, s -> {
             final UnitState state = new UnitState(new ProgramHost(this));
             final ItemStack stack = servers.getStackInSlot(s);
-            final CompoundTag saved =
-                    stack.get(ComputingComponents.SERVER_CONSOLE.get());
+            final CompoundTag saved = ServerConsoles.of(stack);
             if (saved != null) {
                 state.console.load(saved);
                 // One name for the server and its system: the server's own wins, and a system that carries a
@@ -563,11 +665,19 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
                             copying.getString("Os"), copying.getInt("Slot"), copying.getLong("Reader"),
                             copying.contains("ReaderBay") ? copying.getInt("ReaderBay") : MediaVolume.MEDIUM,
                             copying.getInt("Total"), copying.getInt("Left"));
+                    if (copying.getBoolean("Found")) {
+                        state.installing.markFound();
+                    }
                 }
                 state.installerMemo = saved.contains("Installer") ? saved.getCompound("Installer") : null;
                 ServiceStateNbt.loadMessenger(saved, state.messenger);
                 ServiceStateNbt.loadKnot(saved, state.knot);
+                state.backups.load(saved);
+                if (saved.contains(MINING_POOL_TAG)) {
+                    TeracoinNbt.load(state.miningPool, saved.getCompound(MINING_POOL_TAG));
+                }
                 state.kernel.load(saved);
+                state.systemRun.load(saved.getCompound(PLAYER_SYSTEM_TAG));
                 if (saved.contains("Studio") && getLevel() != null) {
                     state.studio.load(saved.getCompound("Studio"), getLevel().registryAccess());
                 }
@@ -651,6 +761,18 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         return consoleOf(slot) == null ? null : unitState(slot).messenger;
     }
 
+    /** The Mining Pool the machine at {@code slot} runs, or null when that row holds no machine. */
+    @Nullable
+    public MiningPool miningPoolAt(final int slot) {
+        return consoleOf(slot) == null ? null : unitState(slot).miningPool;
+    }
+
+    /** The backup jobs the machine at {@code slot} keeps, or null when that row holds no machine. */
+    @Nullable
+    public BackupJobs backupsAt(final int slot) {
+        return consoleOf(slot) == null ? null : unitState(slot).backups;
+    }
+
     /** The source the machine at {@code slot} is keeping, or null when that row holds no machine. */
     @Nullable
     public KnotRepository knotAt(final int slot) {
@@ -691,7 +813,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         serviceUninstalled(soleComputerSlot(), program);
     }
 
-    /** Writes the in-memory console of the unit at {@code slot} back onto its Server item. */
+    /** Writes the in-memory console of the unit at {@code slot} back as its Server item's session (ServerConsoles). */
     private void flushConsole(final int slot) {
         final UnitState state = unitStates.get(slot);
         final ItemStack stack = servers.getStackInSlot(slot);
@@ -729,6 +851,9 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             }
             copying.putInt("Total", state.installing.ticksTotal());
             copying.putInt("Left", state.installing.ticksLeft());
+            if (state.installing.found()) {
+                copying.putBoolean("Found", true);
+            }
             tag.put("Installing", copying);
         }
         final CompoundTag pages = installerPages(state);
@@ -737,14 +862,21 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         }
         ServiceStateNbt.saveMessenger(tag, state.messenger);
         ServiceStateNbt.saveKnot(tag, state.knot);
+        state.backups.save(tag);
+        if (hasService(slot, Programs.MINING_POOL)) {
+            tag.put(MINING_POOL_TAG, TeracoinNbt.save(state.miningPool));
+        }
         state.kernel.save(tag);
+        final CompoundTag playerSystem = new CompoundTag();
+        state.systemRun.save(playerSystem);
+        tag.put(PLAYER_SYSTEM_TAG, playerSystem);
         state.host.save(tag);
         if (getLevel() != null) {
             final CompoundTag studioTag = new CompoundTag();
             state.studio.save(studioTag, getLevel().registryAccess());
             tag.put("Studio", studioTag);
         }
-        stack.set(ComputingComponents.SERVER_CONSOLE.get(), tag);
+        ServerConsoles.write(stack, tag);
     }
 
     private void flushConsoles() {
@@ -783,16 +915,20 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     private final ItemStackHandler frontSlots = new ItemStackHandler(CAPACITY_U * RackLayout.SLOTS_PER_U) {
         @Override
         public boolean isItemValid(final int slot, final ItemStack stack) {
-            // Each front slot takes only what its role cables: a drive in a drive bay, nothing in a blocked one.
+            /*
+             * Each front slot takes only what its role cables: a drive in a drive bay, a tape of the library's era in a
+             * Tape Library's slot, nothing in a blocked one.
+             */
             return switch (roleOfFrontSlot(slot)) {
                 case DRIVE -> fitsBay(stack);
+                case TAPE -> fitsTapeSlot(slot, stack);
                 case BLOCKED_NO_UNIT, BLOCKED_BUDGET -> false;
             };
         }
 
         @Override
         public ItemStack extractItem(final int slot, final int amount, final boolean simulate) {
-            if (!simulate && getStackInSlot(slot).getItem() instanceof DiskItem) {
+            if (!simulate && DriveVolumes.isDisk(getStackInSlot(slot))) {
                 /*
                  * Pulling a member out of an array is the moment the array's promise is tested:
                  * a redundant array keeps its data (and hands back a blank drive), a stripe dies.
@@ -809,9 +945,11 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
 
         @Override
         protected void onContentsChanged(final int slot) {
-            // Storage lives on the drives, so a hotswap is a storage change of the owning unit.
-            final RackLayout.Unit unit = RackLayout.unitAt(
-                    slot / RackLayout.SLOTS_PER_U, mountedUnits());
+            /*
+             * Storage lives on the drives, so a hotswap is a storage change of the owning unit: the row's own, or the
+             * server a drive shelf extends.
+             */
+            final RackLayout.Unit unit = RackLayout.ownerOfRow(slot / RackLayout.SLOTS_PER_U, mountedUnits());
             final int top = unit != null ? unit.topU() : slot / RackLayout.SLOTS_PER_U;
             markStorageChanged(top);
             // A replacement drive completing a degraded array starts the rebuild.
@@ -838,12 +976,17 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         block.setFibre(level, worldPosition, reach);
     }
 
-    /* The code of a unit of {@code era}: the Standard's own, or its era's among the other four kept in a row. */
-    private static int eraUnit(final int standard, final int vintage, final HardwareEra era) {
-        if (era == HardwareEra.STANDARD) {
+    /*
+     * The code of a unit of {@code era}: the Standard's own, or its era's among the other four kept in a row, the
+     * Vintage's first; an era after the Advanced is drawn as the Advanced.
+     */
+    private static int eraUnit(final int standard, final int vintage, final Era era) {
+        final int index = HardwareEra.partsIndex(era);
+        final int standardIndex = HardwareEra.seriesIndex(HardwareEra.STANDARD);
+        if (index == standardIndex) {
             return standard;
         }
-        return vintage + (era.isAtMost(HardwareEra.TRANSITION) ? era.level() : HardwareEra.STANDARD.level());
+        return vintage + (index < standardIndex ? index : index - 1);
     }
 
     private void updateBayVisuals() {
@@ -940,6 +1083,41 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         }
     }
 
+    /**
+     * Corrupts {@code share} of every drive the machine in {@code slot} claimed, its items and its system files, each
+     * drive when {@code chance} draws it (computers/docs/design/storage.md). Returns how many drives were hit.
+     */
+    public int corruptBay(final int slot, final double share, final double chance, final RandomSource random) {
+        int hit = 0;
+        final List<ItemStack> drives = claimedDriveStacks(slot);
+        for (int index = 0; index < drives.size(); index++) {
+            final ItemStack drive = drives.get(index);
+            if (random.nextDouble() >= chance) {
+                continue;
+            }
+            // A drive that dies takes everything on it, sound or corrupted, and the network writes that down.
+            final StorageVolume volume = DriveVolumes.peek(drive);
+            final Map<StorageKey, Long> held = new HashMap<>(volume.items());
+            volume.corrupted().forEach((key, count) -> held.merge(key, count, Long::sum));
+            final boolean alive = !volume.dead();
+            if (DiskCorruption.corrupt(drive, share, null, true, random)) {
+                hit++;
+                if (alive && volume.dead() && level instanceof ServerLevel server) {
+                    final int disk = index + 1;
+                    asUnit(slot, () -> {
+                        NetworkLosses.lost(server, this, held, LossCause.DEAD_DISK, disk);
+                        return null;
+                    });
+                }
+            }
+        }
+        if (hit > 0) {
+            markStorageChanged(slot);
+            setChanged();
+        }
+        return hit;
+    }
+
     public long storageModCount(final int slot) {
         return slot >= 0 && slot < storageModCounts.length ? storageModCounts[slot] : 0L;
     }
@@ -948,6 +1126,35 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
 
     // Per-bay power, stored inverted (bit set = switched OFF) so a fresh rack powers every bay on.
     private int bayPowerOff;
+    /* The tick each bay's server has been up since, zero for one that is not: its uptime in the Network Manager. */
+    private final long[] bayUpSince = new long[CAPACITY_U];
+    /*
+     * What the cabinet draws from the grid for the machines in its powered bays, each through its own supply. Its
+     * store changes every tick, so it only marks the block for saving and wakes no neighbour.
+     */
+    private final ComputerEnergy energy = new ComputerEnergy(this::energyChanged);
+    /* When each bay's power supply is next due to wear while its machine runs. */
+    private final PsuWearing.Clock[] psuClocks = new PsuWearing.Clock[CAPACITY_U];
+    /* The battery of the rack's UPS. */
+    private final UpsBattery ups = new UpsBattery();
+    /* How hot the cabinet is: one temperature for every machine in it (computers/docs/design/temperature.md). */
+    private final ComputerHeat heat = new ComputerHeat();
+    /* A Supercomputer or AI rack's liquid cooling: cold water in at one top port, hot water out at the other. */
+    private final RackCoolant coolant = new RackCoolant();
+    /* The chunks round the cabinet its servers' Network Anchor Cards keep loaded while they run. */
+    private final ChunkAnchor anchor = new ChunkAnchor();
+    /* What its servers moved for the network since its section's router last read it. */
+    private final RackTraffic traffic = new RackTraffic();
+
+    /**
+     * Says the server whose unit tops at {@code slot} worked {@code share} of what it can this tick, as its programs
+     * say of themselves (computers/docs/design/temperature.md): the most said in a tick is how hard it works.
+     */
+    public void reportLoad(final int slot, final double share) {
+        if (slot >= 0 && slot < CAPACITY_U) {
+            unitState(slot).host.load().report(share);
+        }
+    }
 
     /** Whether the bay whose unit tops at {@code slot} has its power switch on. */
     public boolean bayPowerOn(final int slot) {
@@ -957,6 +1164,15 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     /** Flips the power switch of the bay at {@code slot}; a powered-off machine POSTs on power-up. */
     public void toggleBayPower(final int slot) {
         if (slot < 0 || slot >= CAPACITY_U) {
+            return;
+        }
+        /*
+         * A machine the cabinet has no energy for, whose supply has failed, or in a cabinet still too hot from a trip,
+         * does not start: the switch is thrown and nothing comes up.
+         */
+        final ComputerBuild build = buildAt(slot);
+        if (!bayPowerOn(slot) && build != null && build.isPowered() && (psuFailed(slot) || !heat.mayStart()
+                || !startsOn(drawnWatts() + ComputerEnergy.lineWatts(build.powerDraw(), build.psu())))) {
             return;
         }
         bayPowerOff ^= 1 << slot;
@@ -972,16 +1188,141 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         endRun(slot);
         flushConsole(slot);
         setChanged();
+        bayPowerSwitched(slot);
+    }
+
+    /**
+     * Throws the power switch of the bay at {@code slot} to {@code on}, as its PDU does for the network; answers
+     * whether the bay is now as asked, which a machine the cabinet has no energy for, or whose supply failed, does not
+     * come to.
+     */
+    public boolean setBayPower(final int slot, final boolean on) {
+        if (bayPowerOn(slot) != on) {
+            toggleBayPower(slot);
+        }
+        return bayPowerOn(slot) == on;
+    }
+
+    /*
+     * Whether the cabinet has a tick of {@code watts} for its machines: in its store, or from its UPS's battery, which
+     * starts a machine in an outage as the line would, while it has more than a tenth and carries the lot.
+     */
+    private boolean startsOn(final double watts) {
+        if (energy.canRun(watts)) {
+            return true;
+        }
+        final UpsRating rating = upsRating();
+        return rating != null && ups.mode() == UpsReading.Mode.ON_BATTERY && !rating.bypassedBy(watts)
+                && !rating.shutsDownAt(ups.charge());
+    }
+
+    /** Whether a PDU is mounted, which lays the bays' power open to the network's language. */
+    public boolean hasPdu() {
+        for (int slot = 0; slot < CAPACITY_U; slot++) {
+            if (RackUnitItem.is(servers.getStackInSlot(slot), RackUnitItem.Kind.PDU)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public ServerRackBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.SERVER_RACK_BE.get(), pos, state);
+        for (int slot = 0; slot < CAPACITY_U; slot++) {
+            psuClocks[slot] = new PsuWearing.Clock();
+        }
         fields().part("Rack", IFieldPart.of(this::saveRack, this::loadRack)).save();
+        fields().part("Energy", energy.store()).save();
+        fields().part("Heat", IFieldPart.of((tag, registries) -> heat.save(tag),
+                (tag, registries) -> heat.load(tag))).save();
+        fields().part("Coolant", IFieldPart.of(coolant::save, coolant::load)).save();
         fields().part("Cabinet", new CabinetPart()).toClient();
         for (int slot = 0; slot < CAPACITY_U; slot++) {
             final int row = slot;
             rebuildShown[slot] = fields().derived("Rebuild" + row, () -> raidRebuildPermille(row)).toMenu();
+            tapeDrives[slot] = new TapeDrive();
+            tapeDriveShown[slot] = fields().derived("TapeDrive" + row, () -> tapeDrives[row].state().id())
+                    .toMenu();
+            tapeQueues.add(new ArrayDeque<>());
+            for (int figure = 0; figure < POOL_FIGURES; figure++) {
+                final int which = figure;
+                poolShown[figure][slot] = fields().derived("Pool" + which + "_" + row, () -> poolFigure(row, which))
+                        .toMenu();
+            }
         }
+    }
+
+    /**
+     * What the card of the server topped at {@code row} reads of its Mining Pool: one of the {@code POOL_} figures, 0
+     * for every one when it runs no pool. The miners and the last block's minutes count from 1, so 0 says none.
+     */
+    public int poolShown(final int row, final int figure) {
+        return row >= 0 && row < CAPACITY_U && figure >= 0 && figure < POOL_FIGURES
+                ? poolShown[figure][row].getAsInt() : 0;
+    }
+
+    private int poolFigure(final int row, final int figure) {
+        final MiningPool pool = miningPoolAt(row);
+        if (pool == null || level == null || !serviceUp(row, Programs.MINING_POOL) || !unitRunning(row)) {
+            return 0;
+        }
+        final long now = level.getGameTime();
+        return switch (figure) {
+            case POOL_MINERS -> pool.members(now).size() + 1;
+            case POOL_HASHRATE -> (int) Math.min(Integer.MAX_VALUE, pool.hashrate(now));
+            case POOL_FEE -> pool.feePermille();
+            case POOL_BLOCKS -> pool.foundCount();
+            default -> pool.found().isEmpty() ? 0
+                    : (int) Math.min(Integer.MAX_VALUE - 1, (now - pool.found().get(0).tick()) / 1_200L) + 1;
+        };
+    }
+
+    /** The work at the drive of the Tape Library topped at {@code row}, or null when it has none. */
+    @Nullable
+    public TapeWork tapeWork(final int row) {
+        return row >= 0 && row < CAPACITY_U ? tapeQueues.get(row).peekFirst() : null;
+    }
+
+    /** Everything queued at the drive of the Tape Library topped at {@code row}, the one at the drive first. */
+    public List<TapeWork> tapeQueue(final int row) {
+        return row >= 0 && row < CAPACITY_U ? List.copyOf(tapeQueues.get(row)) : List.of();
+    }
+
+    /** Queues {@code work} at the drive of the Tape Library topped at {@code row}; false when its queue is full. */
+    public boolean queueTapeWork(final int row, final TapeWork work) {
+        if (row < 0 || row >= CAPACITY_U || tapeQueues.get(row).size() >= MOST_TAPE_WORK) {
+            return false;
+        }
+        tapeQueues.get(row).addLast(work);
+        tapeJobs++;
+        return true;
+    }
+
+    /**
+     * Puts {@code next} at the drive of the Tape Library topped at {@code row} in place of the work there: the next
+     * part of a backup spanning tapes, which goes on before anything queued behind it.
+     */
+    public void continueTapeWork(final int row, final TapeWork next) {
+        if (row >= 0 && row < CAPACITY_U && tapeQueues.get(row).pollFirst() != null) {
+            tapeQueues.get(row).addFirst(next);
+        }
+    }
+
+    /** Lets the work at the drive of the Tape Library topped at {@code row} go, done or cut short. */
+    public void tapeWorkDone(final int row) {
+        if (row >= 0 && row < CAPACITY_U && tapeQueues.get(row).pollFirst() != null) {
+            tapeJobs--;
+        }
+    }
+
+    /** The drive of the Tape Library topped at {@code row}: idle and holding nothing while no library is there. */
+    public TapeDrive tapeDrive(final int row) {
+        return tapeDrives[Math.max(0, Math.min(CAPACITY_U - 1, row))];
+    }
+
+    /** What the drive of the Tape Library topped at {@code row} is doing, as last shown to the open menu. */
+    public TapeDrive.State tapeDriveShown(final int row) {
+        return TapeDrive.State.byId(row >= 0 && row < CAPACITY_U ? tapeDriveShown[row].getAsInt() : 0);
     }
 
     public ItemStackHandler getServers() {
@@ -1009,6 +1350,21 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     /** The cabinet's thermal throttle in percent, as last shown to the open menu. */
     public int throttleShown() {
         return throttleShown.getAsInt();
+    }
+
+    /** The cabinet's temperature in whole °C, as last shown to the open menu. */
+    /** The watts the rack's water carried in the last second, as the server last told the screen. */
+    public int coolingShown() {
+        return coolingShown.getAsInt();
+    }
+
+    /** The watts the rack asked of its water in the last second, as the server last told the screen. */
+    public int coolingAskedShown() {
+        return coolingAskedShown.getAsInt();
+    }
+
+    public int temperatureShown() {
+        return temperatureShown.getAsInt();
     }
 
     /** Rebuild progress of unit {@code slot}'s array in permille, as last shown to the open menu. */
@@ -1075,23 +1431,23 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     }
 
     /**
-     * The drive stacks the unit mounted at {@code serverSlot} has claimed, in row-major slot order.
-     * The returned stacks are the live front-slot stacks: writing their components writes the bay.
+     * The drive stacks the unit mounted at {@code serverSlot} has claimed, in row-major slot order, a drive shelf's
+     * right under it included. The returned stacks are the live front-slot stacks: writing their components writes
+     * the bay.
      */
     public List<ItemStack> claimedDriveStacks(final int serverSlot) {
-        final RackChassis chassis = ServerItem.chassisOf(servers.getStackInSlot(serverSlot));
-        if (chassis == null) {
+        if (ServerItem.chassisOf(servers.getStackInSlot(serverSlot)) == null) {
             return List.of();
         }
         final List<RackLayout.Unit> mounted = mountedUnits();
         final List<ItemStack> drives = new ArrayList<>();
-        for (int row = serverSlot; row < serverSlot + chassis.heightU() && row < CAPACITY_U; row++) {
+        for (final int row : RackLayout.rowsServing(RackLayout.unitAt(serverSlot, mounted), mounted)) {
             for (int column = 0; column < RackLayout.SLOTS_PER_U; column++) {
                 if (layout.roleAt(row, column, mounted) != RackLayout.SlotRole.DRIVE) {
                     continue;
                 }
                 final ItemStack stack = frontSlots.getStackInSlot(row * RackLayout.SLOTS_PER_U + column);
-                if (stack.getItem() instanceof DiskItem) {
+                if (DriveVolumes.isDisk(stack)) {
                     drives.add(stack);
                 }
             }
@@ -1099,14 +1455,13 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         return drives;
     }
 
-    /** Inserts a drive into the first free claimed drive slot of the unit at {@code serverSlot}. */
+    /** Inserts a drive into the first free claimed drive slot of the unit at {@code serverSlot}, a shelf's included. */
     public boolean insertDrive(final int serverSlot, final ItemStack drive) {
-        final RackChassis chassis = ServerItem.chassisOf(servers.getStackInSlot(serverSlot));
-        if (chassis == null || !fitsBay(drive)) {
+        if (ServerItem.chassisOf(servers.getStackInSlot(serverSlot)) == null || !fitsBay(drive)) {
             return false;
         }
         final List<RackLayout.Unit> mounted = mountedUnits();
-        for (int row = serverSlot; row < serverSlot + chassis.heightU() && row < CAPACITY_U; row++) {
+        for (final int row : RackLayout.rowsServing(RackLayout.unitAt(serverSlot, mounted), mounted)) {
             for (int column = 0; column < RackLayout.SLOTS_PER_U; column++) {
                 if (layout.roleAt(row, column, mounted) != RackLayout.SlotRole.DRIVE) {
                     continue;
@@ -1192,8 +1547,9 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         }
         long items = 0L;
         for (final ItemStack drive : claimedDriveStacks(serverSlot)) {
-            if (drive.getItem() instanceof DiskItem disk) {
-                items += disk.spec().capacityItems();
+            final DiskSpec disk = HardwareRegistry.disk(drive);
+            if (disk != null) {
+                items += DriveVolumes.usableCapacity(drive, disk.capacityItems());
             }
         }
         bayItemsCache[serverSlot] = items;
@@ -1206,8 +1562,9 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     public long bayStorageMb(final int serverSlot) {
         long mb = 0L;
         for (final ItemStack drive : claimedDriveStacks(serverSlot)) {
-            if (drive.getItem() instanceof DiskItem disk) {
-                mb += disk.spec().capacityMb();
+            final DiskSpec disk = HardwareRegistry.disk(drive);
+            if (disk != null) {
+                mb += disk.capacityMb();
             }
         }
         return mb;
@@ -1224,18 +1581,78 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         }
     }
 
+    /** The cabinet's energy port, which the grid's cables fill for its machines: J's Energy at low voltage. */
+    public IEnergyPort energyPort() {
+        return energy.store();
+    }
+
+    /** What the game's FE capability sees of the cabinet: its store, while the series takes FE; nothing otherwise. */
+    @Nullable
+    public IEnergyStorage feEnergy() {
+        return energy.fe();
+    }
+
+    /** How long the server in bay {@code slot} has been up, in ticks; zero for one that is not. */
+    public long upTicks(final int slot, final long now) {
+        return slot < 0 || slot >= CAPACITY_U || bayUpSince[slot] == 0L ? 0L : Math.max(0L, now - bayUpSince[slot]);
+    }
+
+    /**
+     * What the machines in the powered bays take from the line now, in watts, each through its own supply and by how
+     * hard it worked its last tick.
+     */
+    public double drawnWatts() {
+        double drawn = 0.0;
+        for (int slot = 0; slot < CAPACITY_U; slot++) {
+            final ComputerBuild build = buildAt(slot);
+            if (bayWatts(build, bayPowerOn(slot)) > 0.0) {
+                drawn += ComputerEnergy.lineWatts(ComputerLoad.drawn(build.powerDraw(), bayLoad(slot)), build.psu());
+            }
+        }
+        return drawn;
+    }
+
+    /* How hard the machine in {@code slot} worked its last tick; nothing for a bay that has never run one. */
+    private double bayLoad(final int slot) {
+        final UnitState unit = unitStates.get(slot);
+        return unit == null ? 0.0 : unit.host.load().now();
+    }
+
+    /**
+     * What the machine built as {@code build} takes from the line through its own supply, in watts, in a bay whose
+     * switch is {@code powerOn}: nothing for no machine, or one switched off.
+     */
+    public static double bayWatts(@Nullable final ComputerBuild build, final boolean powerOn) {
+        return build != null && build.isPowered() && powerOn
+                ? ComputerEnergy.lineWatts(build.powerDraw(), build.psu()) : 0.0;
+    }
+
     private void tick(final ServerLevel level) {
+        drawEnergy(level);
+        wearPsus(level);
+        tickHeat(level);
         sounds.tick();
         PeripheralReconciler.reconcile(this, level, worldPosition.asLong());
         final NetworkSystem system = NetworkSystem.get(level);
         final NetworkUuid network = adjacentNetwork(level, system);
+        cableNetwork = network;
         // Cached rather than worked out on every menu poll: the network lookup above bridges cable segments.
         linked = network != null || fabricLinked;
         arrays.tick();
+        if (tapeJobs > 0) {
+            BackupService.tick(level, this);
+        }
 
         final Set<UUID> present = new HashSet<>();
+        int anchorReach = -1;
         for (int i = 0; i < CAPACITY_U; i++) {
             final ItemStack stack = servers.getStackInSlot(i);
+            final boolean up = stack.getItem() instanceof ServerItem && bayPowerOn(i);
+            final long since = !up ? 0L : bayUpSince[i] != 0L ? bayUpSince[i] : level.getGameTime();
+            if (since != bayUpSince[i]) {
+                bayUpSince[i] = since;
+                setChanged();
+            }
             if (!(stack.getItem() instanceof ServerItem)) {
                 continue;
             }
@@ -1252,6 +1669,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             if (build == null || !build.isPowered() || !bayPowerOn(i)) {
                 continue;
             }
+            anchorReach = Math.max(anchorReach, ChunkAnchor.reachOf(build));
             final UUID node = ensureNodeUuid(stack);
             present.add(node);
             /*
@@ -1267,6 +1685,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
                 return null;
             });
             SetupRunner.tick(unit, level, worldPosition);
+            DefragRunner.tick(unit, level);
+            MinerRunner.tick(unit, level, worldPosition, false);
             OsInstallRunner.tick(unit, level, worldPosition);
             // And whatever was left running in front of its terminal goes on running, watched or not.
             terminals.tick(level, i);
@@ -1297,6 +1717,19 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             }
             return false;
         });
+        // The farthest anchor card of a running server keeps the chunks round the cabinet loaded.
+        final ChunkAnchor.Refusal refused =
+                anchor.tick(level, worldPosition, MachineOperators.idOf(this).orElse(null), anchorReach);
+        if (refused != null && network != null) {
+            NetworkEvents.record(level, network, EventLevel.WARN, null, "",
+                    NetworkEvents.ANCHOR_SHORT.with(refused.kept(), refused.wanted()));
+            anchor.told();
+        }
+    }
+
+    /** What its servers moved for the network since its section's router last read it. */
+    public RackTraffic traffic() {
+        return traffic;
     }
 
     private UUID ensureNodeUuid(final ItemStack stack) {
@@ -1326,7 +1759,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             if (p.equals(worldPosition)) {
                 inside.add(p.asLong());
             } else if (level.getBlockEntity(p) instanceof ServerRackPartBlockEntity part
-                    && worldPosition.equals(part.controllerPos())) {
+                    && worldPosition.equals(part.originPos())) {
                 inside.add(p.asLong());
             }
         }
@@ -1426,25 +1859,60 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
      * Thermal budget: what a dense cabinet costs you
      *
      * Every mounted machine dumps its power draw into the cabinet as heat. A rack sheds a fixed
-     * amount on its own; past that the machines throttle unless cooling is mounted, which is the
-     * trade-off the rack-unit budget is meant to create, since cooling spends the same U a server
-     * would. The watt figures are balancing estimates.
+     * amount on its own; past that the cabinet heats up and its machines throttle unless cooling is
+     * mounted, which is the trade-off the rack-unit budget is meant to create, since cooling spends
+     * the same U a server would. The watt figures are balancing estimates.
      */
 
-    /** The total power draw of every machine mounted in this rack, in watts. */
+    /** What every machine switched on in this rack draws now, in watts, each by how hard it worked its last tick. */
     public int thermalLoadWatts() {
-        int watts = 0;
+        double watts = 0.0;
         for (int i = 0; i < CAPACITY_U; i++) {
             final ComputerBuild build = buildAt(i);
             if (build != null && bayPowerOn(i)) {
-                watts += build.powerDraw();
+                watts += ComputerLoad.drawn(build.powerDraw(), bayLoad(i));
             }
         }
-        return watts;
+        return (int) Math.round(watts);
     }
 
-    /** The heat this cabinet can shed: its own dissipation plus what every Cooling Unit mounted sheds, by its era. */
+    /**
+     * The heat this cabinet can shed: its own dissipation plus what every Cooling Unit mounted sheds, by its era, and
+     * every Vent Panel; and for a liquid-cooled rack, what its water carried away in the last second.
+     */
     public int thermalBudgetWatts() {
+        return airBudgetWatts() + (liquidCooled() ? coolant.cooledWatts() : 0);
+    }
+
+    /** Whether the cabinet takes cold water at its top, as the Supercomputer Rack and the AI Rack do. */
+    public boolean liquidCooled() {
+        return rackType() != RackChassis.RackType.SERVER;
+    }
+
+    /** The water's part of this rack's budget in the last second, in watts; nothing for a rack cooled by air only. */
+    public int liquidCooledWatts() {
+        return liquidCooled() ? coolant.cooledWatts() : 0;
+    }
+
+    /**
+     * The coolant's port at {@code part}, one of this rack's own blocks, as its roof draws them to one facing its
+     * front: the cold water's inlet in the top block at its back right, the hot water's outlet in the top block at its
+     * front left; none elsewhere or on a rack cooled by air only.
+     */
+    public @Nullable IFluidHandler coolantPort(final BlockPos part) {
+        if (!liquidCooled() || !getBlockState().hasProperty(ServerRackBlock.FACING)) {
+            return null;
+        }
+        final Direction facing = getBlockState().getValue(ServerRackBlock.FACING);
+        final int top = ServerRackStructure.HEIGHT - 1;
+        if (part.equals(ServerRackStructure.at(worldPosition, facing, 0, top, 1))) {
+            return coolant.inlet();
+        }
+        return part.equals(ServerRackStructure.at(worldPosition, facing, 1, top, 0)) ? coolant.outlet() : null;
+    }
+
+    /* What the cabinet sheds by air: its own, its Cooling Units', its Vent Panels'. */
+    private int airBudgetWatts() {
         int cooling = 0;
         for (int i = 0; i < CAPACITY_U; i++) {
             cooling += RackUnitItem.coolingWattsOf(servers.getStackInSlot(i));
@@ -1452,14 +1920,36 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         return RackThermals.budgetWatts(cooling);
     }
 
-    /** How much of its capacity a machine in this rack actually delivers, in percent. */
+    /** How much of its capacity a machine in this rack delivers, in percent: what the cabinet's heat leaves it. */
     public int thermalThrottlePercent() {
-        return RackThermals.throttlePercent(thermalLoadWatts(), thermalBudgetWatts());
+        return heat.reading().clockPercent();
     }
 
-    /** Whether the cabinet is over its thermal budget and holding the machines in it back. */
+    /** Whether the cabinet's heat is holding the machines in it back. */
     public boolean thermalThrottled() {
-        return thermalThrottlePercent() < 100;
+        return heat.reading().slowed();
+    }
+
+    /** How the cabinet's heat stands: one temperature for all its machines; Cooling Units and Vent Panels, no fans. */
+    @Override
+    public ThermalState thermal() {
+        final ThermalModel.Reading reading = heat.reading();
+        return new ThermalState(ThermalModel.shown(reading.celsius(), ThermalState.MOST_SHOWN),
+                reading.clockPercent(), reading.throttled(), thermalLoadWatts(), thermalBudgetWatts(),
+                (int) Math.round(heat.ambient()), 0, 0, 0, !heat.mayStart(), heat.lastTrip());
+    }
+
+    /** The share of their clock the cabinet's heat leaves its machines: what their programs' credits run at. */
+    @Override
+    public double heatClock() {
+        return heat.reading().clock();
+    }
+
+    /** Jumps the cabinet's temperature to where its load leaves it, as if long enough had passed: for a test. */
+    public void settleHeat() {
+        if (level != null) {
+            heat.settle(level.getGameTime());
+        }
     }
 
     /** The kind of cabinet this rack is: which computers it takes. Rack units fit every type. */
@@ -1511,9 +2001,19 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             return null;
         }
         return switch (roleOfFrontSlot(slot)) {
-            case DRIVE -> stack.getItem() instanceof DiskItem ? PartRefusals.DISK_TOO_NEW : PartRefusals.DRIVE_BAY;
+            case DRIVE -> DriveVolumes.isDisk(stack) ? PartRefusals.DISK_TOO_NEW : PartRefusals.DRIVE_BAY;
+            case TAPE -> TapeItem.formatOf(stack) != null ? PartRefusals.TAPE_OF_ITS_ERA : PartRefusals.TAPE_SLOT;
             case BLOCKED_NO_UNIT, BLOCKED_BUDGET -> null;
         };
+    }
+
+    /* A tape of the library's own era, the only one its drive reads. */
+    private boolean fitsTapeSlot(final int slot, final ItemStack stack) {
+        final TapeFormat format = TapeItem.formatOf(stack);
+        final RackLayout.Unit unit = RackLayout.unitAt(slot / RackLayout.SLOTS_PER_U, mountedUnits());
+        return format != null && unit != null
+                && servers.getStackInSlot(unit.topU()).getItem() instanceof RackUnitItem library
+                && format.era().equals(library.era());
     }
 
     /** The rows holding computers, in rack order, the channels a KVM switch can address. */
@@ -1624,13 +2124,12 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
 
     /** The front-slot index of the {@code i}-th DRIVE-role slot of the unit at {@code topRow}, or -1. */
     private int driveSlotIndex(final int topRow, final int i) {
-        final RackChassis chassis = ServerItem.chassisOf(servers.getStackInSlot(topRow));
-        if (chassis == null || i < 0) {
+        if (ServerItem.chassisOf(servers.getStackInSlot(topRow)) == null || i < 0) {
             return -1;
         }
         final List<RackLayout.Unit> mounted = mountedUnits();
         int seen = 0;
-        for (int row = topRow; row < topRow + chassis.heightU() && row < CAPACITY_U; row++) {
+        for (final int row : RackLayout.rowsServing(RackLayout.unitAt(topRow, mounted), mounted)) {
             for (int column = 0; column < RackLayout.SLOTS_PER_U; column++) {
                 if (layout.roleAt(row, column, mounted) != RackLayout.SlotRole.DRIVE) {
                     continue;
@@ -1649,7 +2148,20 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     @Override
     public boolean isRunning() {
         final ComputerBuild build = soleBuild();
-        return build != null && build.isPowered() && bayPowerOn(soleComputerSlot());
+        return build != null && build.isPowered() && bayPowerOn(soleComputerSlot()) && !firmwareMissing();
+    }
+
+    /* A server whose board came out of the chain blank turns its fans and nothing more. */
+    @Override
+    public boolean firmwareMissing() {
+        return BoardFirmware.blank(ServerItem.board(soleServerStack()));
+    }
+
+    /** The machine of the server it hosts, as its chassis' entry names it: a server, for this mod's own. */
+    @Override
+    public HostScope machine() {
+        final RackChassis chassis = ServerItem.chassisOf(soleServerStack());
+        return chassis == null ? HostScope.SERVER : chassis.computer().machine();
     }
 
     @Override
@@ -1752,6 +2264,12 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public DiskCheck diskCheck() {
+        final int slot = soleComputerSlot();
+        return slot < 0 ? DiskCheck.NONE : unitState(slot).phases.diskCheck();
+    }
+
+    @Override
     @Nullable
     public ComputerBuild currentBuild() {
         return soleBuild();
@@ -1821,7 +2339,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
                         system, memo.getInt("Copy"), memo.getInt("Stage"), memo.getInt("Slot"),
                         memo.getString("Name"), memo.getString("Desktop"), memo.getInt("Erase"),
                         memo.getBoolean("Ports"), memo.getBoolean("UseMirror"), memo.getBoolean("Cron"),
-                        memo.getBoolean("Sshd"));
+                        memo.getBoolean("Sshd"), memo.getInt("Options"));
+                Installers.restorePlacement(memo, state.installer);
             }
         }
         return state.installer;
@@ -1874,6 +2393,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         pages.putBoolean("UseMirror", state.installer.useMirror());
         pages.putBoolean("Cron", state.installer.cronEnabled());
         pages.putBoolean("Sshd", state.installer.sshdEnabled());
+        pages.putInt("Options", state.installer.options());
+        Installers.savePlacement(pages, state.installer);
         return pages;
     }
 
@@ -1882,7 +2403,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         final int slot = soleComputerSlot();
         if (slot >= 0) {
             unitState(slot).pendingInstallSlot = value;
-            flushConsole(slot); // rides on the Server item, like the rest of the machine's session
+            flushConsole(slot); // goes with the Server item, like the rest of the machine's session
             setChanged();
         }
     }
@@ -2032,6 +2553,19 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public boolean askingForMemory() {
+        return onKernel(false, (kernel, server) -> kernel.asking());
+    }
+
+    @Override
+    public void forceQuit(final List<String> tokens) {
+        onKernel(null, (kernel, server) -> {
+            kernel.forceQuit(this, server, tokens);
+            return null;
+        });
+    }
+
+    @Override
     public void weighMemory() {
         onKernel(null, (kernel, server) -> {
             kernel.weigh(this, server);
@@ -2061,6 +2595,20 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         return consoleOf(slot) == null ? null : unitState(slot).host.services();
     }
 
+    /** What a system a player wrote has said while running on that machine (computers/docs/design/player-systems.md). */
+    @Override
+    @Nullable
+    public SystemRun systemRun() {
+        final int slot = soleComputerSlot();
+        return consoleOf(slot) == null ? null : unitState(slot).systemRun;
+    }
+
+    /** A server in a rack runs a system a player wrote, as any computer does. */
+    @Override
+    public boolean runsPlayerSystems() {
+        return true;
+    }
+
     @Override
     public boolean serviceEnded(final ResourceLocation service) {
         final int slot = soleComputerSlot();
@@ -2078,11 +2626,23 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public void startService(final ResourceLocation service) {
+        final int slot = soleComputerSlot();
+        if (slot >= 0) {
+            unitState(slot).kernel.startService(service);
+            flushConsole(slot);
+            setChanged();
+        }
+    }
+
+    @Override
     public void systemCameUp() {
         final int slot = soleComputerSlot();
         if (slot >= 0) {
             unitState(slot).kernel.cameUp(this);
         }
+        // The self-test on the way up warned of the cabinet's last trip; once a system is up, that is said.
+        heat.warned();
     }
 
     @Override
@@ -2139,6 +2699,14 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     }
 
     @Override
+    public void memoryAsked(final ServerLevel level, final List<MemoryAskPayload.Asked> programs) {
+        final int slot = soleComputerSlot();
+        if (slot >= 0) {
+            ClientReplication.memoryAsked(terminals.watching(level, slot), worldPosition, programs);
+        }
+    }
+
+    @Override
     public long ramBuffer() {
         final ComputerBuild build = soleBuild();
         return build == null ? 0L : build.ramBuffer();
@@ -2166,7 +2734,13 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     @Override
     public int diskSlots() {
         final RackChassis chassis = ServerItem.chassisOf(soleServerStack());
-        return chassis == null ? 0 : chassis.driveSlots();
+        if (chassis == null) {
+            return 0;
+        }
+        // A drive shelf right under the server adds its bays to the server's own.
+        final List<RackLayout.Unit> mounted = mountedUnits();
+        final RackLayout.Unit shelf = RackLayout.shelfUnder(RackLayout.unitAt(soleComputerSlot(), mounted), mounted);
+        return chassis.driveSlots() + (shelf == null ? 0 : shelf.driveSlots());
     }
 
     @Override
@@ -2247,6 +2821,11 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
 
     @Override
     public boolean installOs(final ResourceLocation osId, final int preferredSlot) {
+        // A system the unit's processor cannot run is put on none of its disks, as on a desk computer.
+        final OsDef system = OsRegistry.getOs(osId);
+        if (system != null && !runsSystem(system)) {
+            return false;
+        }
         final boolean installed = OsDisks.installOs(
                 diskSlots(), this::diskInSlot, this::setDiskInSlot, osId, preferredSlot);
         /* A network system arrives with its interface on, on a rack unit as on a desk computer. */
@@ -2300,14 +2879,14 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         final LiveInstallState live = liveInstall();
         /* Asked, never acted on: see the same method on a personal computer for why that matters. */
         return (live != null
-                && LiveMedium.holding(level, this, live.distro()) != LiveMedium.Answer.GONE)
+                && LiveMedium.holding(level, this, live) != LiveMedium.Answer.GONE)
                 || installedOsId() != null;
     }
 
     @Override
     public boolean settleLiveInstall() {
         final LiveInstallState live = liveInstall();
-        if (live == null || LiveMedium.holding(level, this, live.distro())
+        if (live == null || LiveMedium.holding(level, this, live)
                 != LiveMedium.Answer.GONE) {
             return false;
         }
@@ -2387,7 +2966,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     public long systemDiskFreeMb() {
         final ItemStack disk = systemDisk();
         return OsDisks.systemDiskFreeWeight(disk)
-                * diskEra(disk).mbPerItem()
+                * EraStorage.mbPerItem(diskEra(disk))
                 / StorageKey.MB_EQ_PER_ITEM;
     }
 
@@ -2399,7 +2978,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
                 OsDisks.systemOn(disk);
         final OsDef os =
                 osId != null ? OsRegistry.getOs(osId) : null;
-        return os != null ? os.footprintItemsOn(diskEra(disk)) : 0L;
+        return os != null ? OsDisks.footprintItemsOn(disk, os, diskEra(disk)) : 0L;
     }
 
     /*
@@ -2407,18 +2986,19 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
      * disk slots': a disk of that era or an older one. A disk made for a later machine has nothing to plug into.
      */
     private boolean fitsBay(final ItemStack stack) {
-        return stack.getItem() instanceof DiskItem disk && disk.spec().era().isAtMost(rackEra());
+        final DiskSpec disk = HardwareRegistry.disk(stack);
+        return disk != null && PartFitting.diskFits(disk, rackEra());
     }
 
     /** The era a disk was made for, which sets what an item and a system cost on it; standard for no disk. */
-    private static HardwareEra diskEra(final ItemStack disk) {
-        return disk.getItem() instanceof DiskItem item
-                ? item.spec().era() : HardwareEra.STANDARD;
+    private static Era diskEra(final ItemStack disk) {
+        final DiskSpec spec = HardwareRegistry.disk(disk);
+        return spec != null ? spec.era() : HardwareEra.STANDARD;
     }
 
     @Override
     @Nullable
-    public HardwareEra installedEra() {
+    public Era installedEra() {
         final int mobo = ServerHardwareHandler.MOBO;
         final ItemContainerContents parts =
                 ServerItem.hardware(soleServerStack());
@@ -2429,14 +3009,13 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         if (mobo >= parts.getSlots()) {
             return null;
         }
-        return parts.getStackInSlot(mobo).getItem()
-                instanceof MotherboardItem m
-                ? m.spec().era() : null;
+        final MotherboardSpec board = HardwareRegistry.board(parts.getStackInSlot(mobo));
+        return board != null ? board.era() : null;
     }
 
     @Override
     @Nullable
-    public HardwareEra displayEra() {
+    public Era displayEra() {
         /*
          * The client copy of a rack holds no mounted servers, so the era has to travel to it: screens
          * that dress themselves by era (the boot sequence, the terminal bezel) render client-side.
@@ -2445,7 +3024,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             return clientEra;
         }
         // A server with no board yet is dressed in its chassis's era, as a computer is in its case's.
-        final HardwareEra board = installedEra();
+        final Era board = installedEra();
         if (board != null) {
             return board;
         }
@@ -2479,8 +3058,8 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
 
     /** Applies the cabinet's thermal throttle to a machine's capacity. */
     public long throttled(final long capacity) {
-        final int percent = thermalThrottlePercent();
-        return percent >= 100 ? capacity : capacity * percent / 100;
+        final double clock = heat.reading().clock();
+        return clock >= 1.0 ? capacity : (long) (capacity * clock);
     }
 
     @Override
@@ -2492,6 +3071,33 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     @Override
     public long computerRamBuffer() {
         return ramBuffer();
+    }
+
+    /** What the parts of the machine the monitor shows draw, in watts; nothing without one. */
+    @Override
+    public int partsWatts() {
+        final ComputerBuild build = soleBuild();
+        return build == null ? 0 : build.powerDraw();
+    }
+
+    /** What they take from the line now, in watts: their draw, by how hard the server works, over its supply's. */
+    @Override
+    public int lineWatts() {
+        final ComputerBuild build = soleBuild();
+        return build == null ? 0 : (int) Math.ceil(ComputerEnergy.lineWatts(
+                ComputerLoad.drawn(build.powerDraw(), bayLoad(soleComputerSlot())), build.psu()));
+    }
+
+    @Override
+    public String machineId() {
+        final ItemStack stack = soleServerStack();
+        final UUID node = stack.getItem() instanceof ServerItem ? ServerItem.nodeUuid(stack) : null;
+        if (node == null) {
+            return "";
+        }
+        final RackChassis chassis = ServerItem.chassisOf(stack);
+        return NetworkEvents.machineId(chassis == null ? HostScope.SERVER : chassis.computer().machine(),
+                new NodeUuid(node));
     }
 
     @Override
@@ -2542,7 +3148,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     public int installedDisks() {
         int count = 0;
         for (final ItemStack disk : diskStacks()) {
-            if (disk.getItem() instanceof DiskItem) {
+            if (DriveVolumes.isDisk(disk)) {
                 count++;
             }
         }
@@ -2627,7 +3233,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
 
     @Override
     public Set<Long> occupiedPositions(final long ownerPos) {
-        // A peripheral cable may touch any block of the 2x2x? cabinet, not just the controller.
+        // A peripheral cable may touch any block of the 2x2x? cabinet, not just the origin.
         final BlockState state = getBlockState();
         if (!state.hasProperty(HorizontalDirectionalBlock.FACING)) {
             return Set.of(ownerPos);
@@ -2652,10 +3258,14 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         resizeAfterLoad(frontSlots, CAPACITY_U * RackLayout.SLOTS_PER_U);
         linkedPeripherals.load(tag);
         bayPowerOff = tag.getInt("BayPowerOff");
+        final long[] upSince = tag.getLongArray("BayUpSince");
+        Arrays.fill(bayUpSince, 0L);
+        System.arraycopy(upSince, 0, bayUpSince, 0, Math.min(upSince.length, CAPACITY_U));
         servicePanelOff = tag.getBoolean("ServicePanelOff");
         // The machine the monitor was switched to; activeChannel() still falls back if that row is empty now.
         activeChannel = tag.getInt("ActiveChannel");
         arrays.load(tag);
+        ups.load(tag);
     }
 
     /*
@@ -2679,17 +3289,19 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
 
     private void saveRack(final CompoundTag tag, final HolderLookup.Provider registries) {
         /*
-         * Console state persists WITH each Server item, so flush the live sessions onto their
-         * stacks before the stacks themselves are serialized.
+         * Each Server item names its machine's session in the world's save, so the live sessions are written there
+         * before the stacks themselves are serialized.
          */
         flushConsoles();
         tag.put("Servers", servers.serializeNBT(registries));
         tag.put("FrontSlots", frontSlots.serializeNBT(registries));
         linkedPeripherals.save(tag);
         tag.putInt("BayPowerOff", bayPowerOff);
+        tag.putLongArray("BayUpSince", bayUpSince);
         tag.putBoolean("ServicePanelOff", servicePanelOff);
         tag.putInt("ActiveChannel", activeChannel);
         arrays.save(tag);
+        ups.save(tag);
     }
 
     /*
@@ -2697,7 +3309,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
      * ever written on the client; the server always answers from the mounted hardware itself.
      */
     @Nullable
-    private HardwareEra clientEra;
+    private Era clientEra;
 
     /*
      * The system the machine the monitor is showing boots, as last received from the server: a help program on it
@@ -2719,6 +3331,279 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         fields().syncToClients();
     }
 
+    /*
+     * A tick of what the powered bays draw: the store sized to a second of what every mounted supply can give, and
+     * every powered machine going dark at once when the cabinet runs without the energy for the tick, as a rack whose
+     * feed is cut does.
+     */
+    private void drawEnergy(final ServerLevel level) {
+        // Each server's last tick of work becomes how hard it works, which it draws and heats the cabinet by.
+        unitStates.values().forEach(unit -> unit.host.load().turn());
+        double supplies = 0.0;
+        for (int slot = 0; slot < CAPACITY_U; slot++) {
+            final ComputerBuild build = buildAt(slot);
+            if (build != null) {
+                supplies += ComputerEnergy.lineWatts(build.psu().wattage(), build.psu());
+            }
+        }
+        // A Rack UPS charges its battery from the line too, a tick of it on top of what the machines take.
+        final UpsRating rating = upsRating();
+        energy.sizeFor(supplies, rating == null ? 0L : rating.chargePerTick());
+        final double drawn = drawnWatts();
+        final UpsReading.Mode was = ups.mode();
+        final UpsReading.Mode mode = ups.carry(rating, energy, drawn);
+        if (drawn > 0.0 && !energy.draw(drawn)) {
+            // A battery that ran out took the power with it, which no wavering line did.
+            final boolean wavering = mode != UpsReading.Mode.ON_BATTERY && energy.wavering();
+            for (int slot = 0; slot < CAPACITY_U; slot++) {
+                final ComputerBuild build = buildAt(slot);
+                if (build != null && build.isPowered() && bayPowerOn(slot)) {
+                    bayPowerLost(level, slot, wavering);
+                }
+            }
+        }
+        ups.charge(rating, energy, drawn);
+        energy.settle();
+        if (mode == UpsReading.Mode.ON_BATTERY && was != UpsReading.Mode.ON_BATTERY) {
+            forEachRunningBay(slot -> {
+                UpsNotices.onBattery(worldPosition, unitHost(slot), terminals.watching(level, slot),
+                        ClientReplication.keyboardOf(unitState(slot).console), ups.reading(rating, drawn));
+                logBayAlert(level, slot, EventLevel.WARN, AlertKind.UPS, NetworkEvents.ON_UPS.text());
+                JscEvents.awardOperator(this, JscEvents.UPS_CARRIED);
+            });
+        }
+        if (ups.low(rating)) {
+            // As real UPS software does: the systems shut themselves down cleanly before the battery runs out.
+            forEachRunningBay(slot -> {
+                logBay(level, slot, EventLevel.WARN, UpsNotices.LOG_SHUTDOWN.text());
+                unitHost(slot).shutDown();
+            });
+        }
+        syncUps(rating, drawn);
+    }
+
+    /** The UPS the rack's units make up, or null without a Rack UPS. */
+    @Nullable
+    private UpsRating upsRating() {
+        return RackUnitItem.rackUps(CAPACITY_U, servers::getStackInSlot);
+    }
+
+    /** How the rack's UPS stands, on either side: none without a Rack UPS. */
+    public UpsReading upsReading() {
+        if (level != null && level.isClientSide()) {
+            return ups.shown();
+        }
+        return ups.reading(upsRating(), drawnWatts());
+    }
+
+    /** The rack's UPS by name, the first Rack UPS mounted in it; empty without one. */
+    @Override
+    public Text upsName() {
+        for (int slot = 0; slot < CAPACITY_U; slot++) {
+            final ItemStack unit = servers.getStackInSlot(slot);
+            if (RackUnitItem.is(unit, RackUnitItem.Kind.RACK_UPS)) {
+                return GameText.of(unit.getHoverName());
+            }
+        }
+        return Text.EMPTY;
+    }
+
+    /** The power supply of the server the rack addresses, which carries its wear; empty for none. */
+    @Override
+    public ItemStack psuStack() {
+        return ServerItem.psu(soleServerStack());
+    }
+
+    /** Sets what the rack's UPS battery holds: a working abandoned building's charged, or a test's outage to start. */
+    public void setUpsCharge(final long joules) {
+        ups.setCharge(joules);
+    }
+
+    /*
+     * Tells the players who see the cabinet how its UPS stands when that changes: where the power comes from, a
+     * percent of charge, or a minute of what is left.
+     */
+    private void syncUps(@Nullable final UpsRating rating, final double drawn) {
+        if (ups.shownChanged(ups.reading(rating, drawn))) {
+            fields().syncToClients();
+        }
+    }
+
+    /* Runs {@code body} for every bay whose machine is switched on and runs. */
+    private void forEachRunningBay(final IntConsumer body) {
+        for (int slot = 0; slot < CAPACITY_U; slot++) {
+            final ComputerBuild build = buildAt(slot);
+            if (build != null && build.isPowered() && bayPowerOn(slot)) {
+                body.accept(slot);
+            }
+        }
+    }
+
+    private void energyChanged() {
+        if (level != null) {
+            level.blockEntityChanged(worldPosition);
+        }
+    }
+
+    /*
+     * The power went from under the machine in {@code slot}: a line that still brought something, only too little,
+     * brings its system down on its red page first; either way it goes dark at once, and the network's log says why.
+     */
+    private void bayPowerLost(final ServerLevel level, final int slot, final boolean wavering) {
+        bayStopsSuddenly(slot, wavering ? CrashCause.UNSTABLE_POWER : null, CrashPages.Moment.none());
+        logBay(level, slot, EventLevel.ERROR,
+                (wavering ? NetworkEvents.UNSTABLE_POWER : NetworkEvents.POWER_LOST).text());
+    }
+
+    /*
+     * The machine in {@code slot} goes dark suddenly: its system goes down on the page {@code cause} has first, when it
+     * has one, and the disks it had in use are left to be checked at its next start.
+     */
+    private void bayStopsSuddenly(final int slot, @Nullable final CrashCause cause, final CrashPages.Moment moment) {
+        // Asked before the page, which takes the system down and with it the sign that it was up.
+        final boolean mounted = unitState(slot).phases.systemMounted();
+        if (cause != null) {
+            asUnit(slot, () -> crash(cause, moment));
+        }
+        if (mounted) {
+            DiskChecks.markUnclean(unitHost(slot));
+        }
+        bayDark(slot);
+        // What it stored left the network with it, and the orders that need it wait: the log says so.
+        if (level instanceof ServerLevel server && bayStorageMb(slot) > 0L) {
+            logBay(server, slot, EventLevel.WARN, NetworkEvents.STORAGE_DARK.text());
+        }
+    }
+
+    /* The machine in {@code slot} goes dark at once: its switch off, whatever it ran ended, with no goodbye. */
+    private void bayDark(final int slot) {
+        bayPowerOff |= 1 << slot;
+        unitState(slot).phases.powered(false);
+        endRun(slot);
+        flushConsole(slot);
+        setChanged();
+    }
+
+    /* Writes {@code message} into the network's log under the machine in {@code slot}. */
+    private void logBay(final ServerLevel level, final int slot, final EventLevel what, final Text message) {
+        final ItemStack stack = servers.getStackInSlot(slot);
+        final UUID node = stack.getItem() instanceof ServerItem ? ServerItem.nodeUuid(stack) : null;
+        if (node != null) {
+            // A server gone dark has left the network it ran on, which is the cabinet's: it is written down there.
+            final NetworkUuid network = registered.containsKey(node) ? registered.get(node) : cableNetwork;
+            NetworkEvents.record(level, network, what, new NodeUuid(node), machineNameIn(slot), message);
+        }
+    }
+
+    /* The same, telling the network's portables that take alerts of {@code kind} too. */
+    private void logBayAlert(final ServerLevel level, final int slot, final EventLevel what, final AlertKind kind,
+                             final Text message) {
+        final ItemStack stack = servers.getStackInSlot(slot);
+        final UUID node = stack.getItem() instanceof ServerItem ? ServerItem.nodeUuid(stack) : null;
+        if (node != null) {
+            final NetworkUuid network = registered.containsKey(node) ? registered.get(node) : cableNetwork;
+            NetworkEvents.alert(level, network, what, kind, new NodeUuid(node), machineNameIn(slot), message);
+        }
+    }
+
+    /**
+     * What the network's log calls the machine in {@code slot}: the name it was given, or its kind's mark and its short
+     * id ({@code SRV-96174f}); empty for a bay with no server that has joined a network yet.
+     */
+    public String machineNameIn(final int slot) {
+        final ItemStack stack = servers.getStackInSlot(slot);
+        final UUID node = stack.getItem() instanceof ServerItem ? ServerItem.nodeUuid(stack) : null;
+        if (node == null) {
+            return "";
+        }
+        final RackChassis chassis = ServerItem.chassisOf(stack);
+        return NetworkEvents.machineName(ServerItem.customName(stack),
+                chassis == null ? HostScope.SERVER : chassis.computer().machine(), new NodeUuid(node));
+    }
+
+    /*
+     * Each running machine's supply wears for the time it has been on, once a minute and when it stops, twice as fast
+     * while the cabinet's heat slows its machines. Degraded or short of a unit, the network's log warns; failed,
+     * its system goes down on its red page, the machine goes dark and its switch brings nothing up until the supply is
+     * replaced.
+     */
+    private void wearPsus(final ServerLevel level) {
+        for (int slot = 0; slot < CAPACITY_U; slot++) {
+            final ComputerBuild build = buildAt(slot);
+            final boolean running = build != null && build.isPowered() && bayPowerOn(slot);
+            final long ticks = psuClocks[slot].due(level.getGameTime(), running);
+            if (ticks <= 0L || build == null) {
+                continue;
+            }
+            final ItemStack server = servers.getStackInSlot(slot);
+            final ItemStack psu = ServerItem.psu(server);
+            final PsuWearing.Outcome worn = PsuWearing.wear(psu, build.powerDraw(), ticks,
+                    heat.reading().slowed(), level.random);
+            if (worn == null) {
+                continue;
+            }
+            ServerItem.replacePsu(server, psu);
+            energyChanged();
+            final String supply = psu.getHoverName().getString();
+            if (worn.failedNow()) {
+                bayStopsSuddenly(slot, CrashCause.POWER_SUPPLY, CrashPages.Moment.hardware(supply));
+                logBayAlert(level, slot, EventLevel.ERROR, AlertKind.POWER, PsuTexts.LOG_FAILED.with(supply));
+                JscEvents.awardOperator(this, JscEvents.PSU_FAILED);
+            } else if (worn.unitLost()) {
+                JscEvents.awardOperator(this, JscEvents.PSU_UNIT_LOST);
+                logBayAlert(level, slot, EventLevel.WARN, AlertKind.POWER, PsuTexts.LOG_UNIT_FAILED.with(
+                        worn.after().failedUnits(worn.spec()), worn.spec().units(), supply));
+            } else if (worn.degradedNow()) {
+                logBayAlert(level, slot, EventLevel.WARN, AlertKind.POWER, PsuTexts.LOG_DEGRADED.with(supply,
+                        PsuTexts.percent(worn.after().worst(worn.spec()))));
+            }
+        }
+    }
+
+    /*
+     * The cabinet's heat for the tick: one temperature for every machine in it, from what they draw against what it
+     * takes away. When not even a quarter of their clock holds it, the cabinet trips: every running bay goes down on
+     * its red page at once, and no switch brings one up until it has cooled.
+     */
+    private void tickHeat(final ServerLevel level) {
+        final int load = thermalLoadWatts();
+        if (liquidCooled()) {
+            coolant.tick(load - airBudgetWatts());
+        }
+        if (!heat.tick(level, worldPosition, level.getGameTime(), load > 0, load, thermalBudgetWatts())) {
+            return;
+        }
+        JscEvents.awardOperator(this, JscEvents.THERMAL_TRIP);
+        forEachRunningBay(slot -> {
+            bayStopsSuddenly(slot, CrashCause.THERMAL_TRIP, CrashPages.Moment.none());
+            logBay(level, slot, EventLevel.ERROR, NetworkEvents.THERMAL_TRIP.with(heat.lastTrip(),
+                    heat.restartBelow()));
+            // Each drive it had in use may be corrupted by the trip.
+            final int hit = corruptBay(slot, Corruption.TRIP_SHARE, Corruption.TRIP_CHANCE, level.random);
+            if (hit > 0) {
+                logBay(level, slot, EventLevel.ERROR, NetworkEvents.DISKS_CORRUPTED.with(hit));
+            }
+        });
+    }
+
+    /* Whether the server in {@code slot} has a power supply whose every unit has failed. */
+    private boolean psuFailed(final int slot) {
+        return PsuConditions.failed(ServerItem.psu(servers.getStackInSlot(slot)));
+    }
+
+    /* The bay's switch went on or off: the server seated there is a machine, and its network writes that down. */
+    private void bayPowerSwitched(final int slot) {
+        final ItemStack stack = servers.getStackInSlot(slot);
+        final UUID node = stack.getItem() instanceof ServerItem ? ServerItem.nodeUuid(stack) : null;
+        if (!(level instanceof ServerLevel server) || node == null) {
+            return;
+        }
+        final RackChassis chassis = ServerItem.chassisOf(stack);
+        final NodeUuid machine = new NodeUuid(node);
+        NetworkEvents.switched(server, networkUuid(), machine, NetworkEvents.machineName(ServerItem.customName(stack),
+                chassis == null ? HostScope.SERVER : chassis.computer().machine(), machine), bayPowerOn(slot));
+    }
+
     /**
      * What the players who see the cabinet are sent to draw it and dress its screens; none of it is saved, since the
      * server works all of it out from what the rack holds.
@@ -2737,10 +3622,10 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
         public void writeClient(final CompoundTag tag, final HolderLookup.Provider registries) {
             /*
              * Only the active channel's era travels. Sending the mounted stacks would put every server's
-             * full build on the wire on every block update, for one enum the screens need.
+             * full build on the wire on every block update, for one era the screens need.
              */
-            final HardwareEra era = displayEra();
-            tag.putInt("DisplayEra", era == null ? -1 : era.id());
+            final Era era = displayEra();
+            tag.putString("DisplayEra", era == null ? "" : era.id());
             final ResourceLocation os = installedOsId();
             tag.putString("ClientOs", os == null ? "" : os.toString());
             /*
@@ -2756,12 +3641,14 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             tag.putBoolean("ServicePanelOff", servicePanelOff);
             // Whether the rack is on a data network, for the notification area of a mounted server's desktop.
             tag.putBoolean("Networked", !registered.isEmpty());
+            // And how its UPS stands, for the same area and the rack's screen.
+            UpsBattery.writeShown(tag, upsReading());
             sounds.saveForClient(tag);
         }
 
         @Override
         public void readClient(final CompoundTag tag, final HolderLookup.Provider registries) {
-            clientEra = HardwareEra.find(tag.getInt("DisplayEra"));
+            clientEra = EraCodecs.find(tag.getString("DisplayEra"));
             final String os = tag.getString("ClientOs");
             clientOs = os.isEmpty() ? null : ResourceLocation.tryParse(os);
             final byte[] units = tag.getByteArray("Units");
@@ -2770,6 +3657,7 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
             clientBayPowerOff = tag.getInt("BayPowerOff");
             clientServicePanelOff = tag.getBoolean("ServicePanelOff");
             clientNetworked = tag.getBoolean("Networked");
+            ups.readShown(tag);
             sounds.loadFromClient(tag);
         }
     }

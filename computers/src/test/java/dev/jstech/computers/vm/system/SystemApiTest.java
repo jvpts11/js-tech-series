@@ -40,8 +40,10 @@ class SystemApiTest {
 
     @Test
     void types_liveInTheSystemsNamespaces() {
+        // The system's own, the other mods' under External, and the kernel library's hardware under Kernel.
         for (final TypeSpec type : SystemApi.types()) {
-            assertTrue(type.namespace().startsWith("System."), () -> type.name() + " is in " + type.namespace());
+            assertTrue(type.namespace().startsWith("System.") || type.namespace().startsWith("External.")
+                    || SystemApi.KERNEL.equals(type.namespace()), () -> type.name() + " is in " + type.namespace());
         }
     }
 

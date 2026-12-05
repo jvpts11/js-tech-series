@@ -6,11 +6,13 @@ data, and a Core that steps aside where another mod already does the same job.
 
 ## What exists today
 
-- **Data packs** change recipes, multiblock shapes, the rules of dimensions and the Core's data registries, with no
-  code.
-- **Settings** for every system, with their ranges, in files a pack ships ([Settings](../SETTINGS.md)).
+Everything this page designs is built, as of October 2026: content packs and conditions on data, recipes that ask for
+knowledge, unification and its preview in the studio, the bindings for KubeJS and CraftTweaker with typings for an
+editor, FTB Quests' tasks, the dumps and the reference, ores in other mods' rocks, variants, changes to loot and
+recipes, choosing between recipes, stepping aside, and other mods' world tuned as data
+([The world](world.md)). How a pack uses it: [Modpacks](../MODPACKS.md).
 
-## To build
+## The design
 
 The tools gather what KubeJS, CraftTweaker and ContentTweaker, Almost Unified and FTB Quests do with a library, in one
 place.
@@ -41,7 +43,8 @@ place.
 
 - **Reloading clearly**: `/reload` applies recipes, properties and tables; what needs a restart (registering new
   things) is said in a clear message.
-- **A dump command**: `/jstech dump` writes every material, form, kind of recipe, tag, hazard and id to files.
+- **A dump command**: `/jstech dump` writes every material, form, kind of recipe, tag, hazard and id to files, and the
+  structures of every mod, the scripts' typings for an editor and the page of the MCP server's tools.
 - **A generated reference**: every data format with examples, and every id, taken from the registries themselves, and
   exported to the web.
 - **Server changes reach the players**: recipes and data changed by scripts on the server are sent to the clients.

@@ -16,13 +16,14 @@ import dev.jstech.core.connect.Connection;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.FaceRule;
 import dev.jstech.core.connect.IFaceConnector;
-import dev.jstech.core.multiblock.AbstractMultiblockControllerBlock;
-import dev.jstech.core.network.DataLine;
-import dev.jstech.core.network.DataLines;
-import dev.jstech.core.peripheral.PeripheralLine;
-import dev.jstech.core.tier.HardwareEra;
-import java.util.EnumMap;
-import java.util.Map;
+import dev.jstech.core.bigblock.AbstractBigBlock;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLines;
+import dev.jstech.core.jstechseries.peripheral.PeripheralLine;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -38,7 +39,9 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -51,7 +54,7 @@ import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A structural part of the Server Rack, one of the 11 non-controller blocks of the 2x3x2 cabinet.
+ * A structural part of the Server Rack, one of the 11 non-origin blocks of the 2x3x2 cabinet.
  */
 public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConnector {
 
@@ -62,7 +65,7 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
     public static final BooleanProperty FRONT = BooleanProperty.create("front");
     /**
      * Whether this part belongs to a Supercomputer Rack. The parts are one shared block, and a model
-     * cannot ask the controller what cabinet it is, so the controller stamps the cabinet type on each
+     * cannot ask the origin what cabinet it is, so the origin stamps the cabinet type on each
      * part it raises, and that is what lets the whole cabinet wear one livery, not just its base block.
      */
     public static final BooleanProperty COMPUTE = BooleanProperty.create("compute");
@@ -70,12 +73,8 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
     public static final DirectionProperty FACING =
             BlockStateProperties.HORIZONTAL_FACING;
 
-    /*
-     * The era of the cabinet the part belongs to, as the era's level(), stamped by the controller as it raises the
-     * part: the parts are one shared block, and the cabinet's age is what sets the cables they take.
-     */
-    public static final IntegerProperty ERA = IntegerProperty.create(
-            "era", HardwareEra.VINTAGE.level(), HardwareEra.ADVANCED.level());
+    /** The era of the cabinet the part belongs to, which sets the cables it takes ({@link PartEras}). */
+    public static final IntegerProperty ERA = PartEras.property();
 
     /*
      * The backbone and the compute fabric on the back, and the peripheral line on every face, every era's: what any
@@ -87,8 +86,8 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
             .port(FaceRule.EVERY, PeripheralLine.of(HardwareEra.ADVANCED))
             .build();
     /* What a part takes, as its cabinet does: a server cabinet's of each era, and a compute cabinet's. */
-    private static final Map<HardwareEra, FacePorts> SERVER_PORTS = byEra(false);
-    private static final Map<HardwareEra, FacePorts> COMPUTE_PORTS = byEra(true);
+    private static final List<FacePorts> SERVER_PORTS = byEra(false);
+    private static final List<FacePorts> COMPUTE_PORTS = byEra(true);
 
     public ServerRackPartBlock(final Properties properties) {
         super(properties);
@@ -97,12 +96,12 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
                 .setValue(FRONT, false)
                 .setValue(COMPUTE, false)
                 .setValue(FACING, Direction.NORTH)
-                .setValue(ERA, HardwareEra.STANDARD.level())
+                .setValue(ERA, PartEras.valueFor(HardwareEra.STANDARD))
                 .setValue(ServerRackBlock.BAYS, 0)
                 .setValue(OpticalPort.FIBRE, FibreReach.NONE));
     }
 
-    /** A part is collision and a link back to the controller; the cabinet model is drawn from there. */
+    /** A part is collision and a link back to the origin; the cabinet model is drawn from there. */
     @Override
     protected RenderShape getRenderShape(final BlockState state) {
         return RenderShape.INVISIBLE;
@@ -127,9 +126,8 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
      */
     @Override
     public boolean accepts(final BlockState state, final Direction face, final Connection offered) {
-        final HardwareEra era = HardwareEra.fromLevel(state.getValue(ERA));
-        return (state.getValue(COMPUTE) ? COMPUTE_PORTS : SERVER_PORTS).get(era).accepts(state, face, offered)
-                && OpticalPort.admits(state, offered);
+        return (state.getValue(COMPUTE) ? COMPUTE_PORTS : SERVER_PORTS).get(state.getValue(ERA))
+                .accepts(state, face, offered) && OpticalPort.admits(state, offered);
     }
 
     @Override
@@ -145,10 +143,10 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
             return ItemInteractionResult.sidedSuccess(true);
         }
         if (level.getBlockEntity(pos) instanceof ServerRackPartBlockEntity part
-                && part.controllerPos() != null
-                && level.getBlockEntity(part.controllerPos()) instanceof ServerRackBlockEntity rack) {
-            // The part knows its cabinet; the row under the crosshair is resolved against the controller.
-            return ServerRackBlock.mountFromHand(rack, part.controllerPos(), pos, stack, player, hit);
+                && part.originPos() != null
+                && level.getBlockEntity(part.originPos()) instanceof ServerRackBlockEntity rack) {
+            // The part knows its cabinet; the row under the crosshair is resolved against the origin.
+            return ServerRackBlock.mountFromHand(rack, part.originPos(), pos, stack, player, hit);
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
@@ -158,15 +156,15 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
                                                final Player player, final BlockHitResult hit) {
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof ServerRackPartBlockEntity part
-                && part.controllerPos() != null
-                && level.getBlockEntity(part.controllerPos()) instanceof ServerRackBlockEntity rack) {
-            final BlockPos controllerPos = part.controllerPos();
+                && part.originPos() != null
+                && level.getBlockEntity(part.originPos()) instanceof ServerRackBlockEntity rack) {
+            final BlockPos originPos = part.originPos();
             MachineOperators.note(rack, player);
             serverPlayer.openMenu(new SimpleMenuProvider(
                     (id, inv, p) -> new ServerRackMenu(id, inv, rack),
                     // The cabinet names itself; every era and the compute cabinet have their own.
                     rack.getBlockState().getBlock().getName()),
-                    buf -> buf.writeBlockPos(controllerPos));
+                    buf -> buf.writeBlockPos(originPos));
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
@@ -180,10 +178,10 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
     public ItemStack getCloneItemStack(final BlockState state, final HitResult target,
                                        final LevelReader level, final BlockPos pos,
                                        final Player player) {
-        if (level.getBlockEntity(pos) instanceof ServerRackPartBlockEntity part && part.controllerPos() != null
-                && level.getBlockEntity(part.controllerPos()) instanceof ServerRackBlockEntity rack
+        if (level.getBlockEntity(pos) instanceof ServerRackPartBlockEntity part && part.originPos() != null
+                && level.getBlockEntity(part.originPos()) instanceof ServerRackBlockEntity rack
                 && rack.getBlockState().getBlock() instanceof ServerRackBlock cabinet) {
-            return ServerRackBlock.pickFrom(rack, part.controllerPos(), pos, target, cabinet.asItem());
+            return ServerRackBlock.pickFrom(rack, part.originPos(), pos, target, cabinet.asItem());
         }
         return super.getCloneItemStack(state, target, level, pos, player);
     }
@@ -194,10 +192,10 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
         // The whole cabinet goes with any of its blocks, so a player's break here is a break of the cabinet.
         if (level instanceof ServerLevel serverLevel
                 && level.getBlockEntity(pos) instanceof ServerRackPartBlockEntity part
-                && part.controllerPos() != null
-                && level.getBlockState(part.controllerPos()).getBlock()
-                        instanceof AbstractMultiblockControllerBlock controller) {
-            controller.brokenBy(serverLevel, part.controllerPos(), player);
+                && part.originPos() != null
+                && level.getBlockState(part.originPos()).getBlock()
+                        instanceof AbstractBigBlock origin) {
+            origin.brokenBy(serverLevel, part.originPos(), player);
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
@@ -205,18 +203,19 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
     @Override
     protected void onRemove(final BlockState state, final Level level, final BlockPos pos,
                             final BlockState newState, final boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel
+        /* Lifted whole, as a moving structure or a contraption takes its blocks, the cabinet is moved, not broken. */
+        if (!state.is(newState.getBlock()) && !movedByPiston && level instanceof ServerLevel serverLevel
                 && level.getBlockEntity(pos) instanceof ServerRackPartBlockEntity part
-                && part.controllerPos() != null) {
+                && part.originPos() != null) {
             /*
-             * The controller is still present when a part is broken; read its facing
+             * The origin is still present when a part is broken; read its facing
              * so the whole cabinet dissolves. (Re-entrant calls are guarded.)
              */
-            final BlockState controller = level.getBlockState(part.controllerPos());
-            if (controller.getBlock()
-                    instanceof AbstractMultiblockControllerBlock owner) {
-                owner.dissolve(serverLevel, part.controllerPos(),
-                        controller.getValue(HorizontalDirectionalBlock.FACING));
+            final BlockState origin = level.getBlockState(part.originPos());
+            if (origin.getBlock()
+                    instanceof AbstractBigBlock owner) {
+                owner.dissolve(serverLevel, part.originPos(),
+                        origin.getValue(HorizontalDirectionalBlock.FACING));
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
@@ -228,17 +227,29 @@ public class ServerRackPartBlock extends Block implements EntityBlock, IFaceConn
         return new ServerRackPartBlockEntity(pos, state);
     }
 
-    private static Map<HardwareEra, FacePorts> byEra(final boolean compute) {
-        final Map<HardwareEra, FacePorts> ports = new EnumMap<>(HardwareEra.class);
-        for (int level = HardwareEra.VINTAGE.level(); level <= HardwareEra.ADVANCED.level(); level++) {
-            final HardwareEra era = HardwareEra.fromLevel(level);
-            ports.put(era, compute
+    /* Turned with its cabinet, as a moving structure or a contraption turns its blocks, its back turns too. */
+    @Override
+    protected BlockState rotate(final BlockState state, final Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(final BlockState state, final Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    /* By the value a part keeps for its cabinet's era. */
+    private static List<FacePorts> byEra(final boolean compute) {
+        final List<FacePorts> ports = new ArrayList<>();
+        for (int value = 0; value <= PartEras.LAST; value++) {
+            final Era era = PartEras.eraOf(value);
+            ports.add(compute
                     ? FacePorts.builder().port(FaceRule.BACK, DataLines.upTo(era, DataLine.HPC)).build()
                     : FacePorts.builder()
                             .port(FaceRule.BACK, DataLines.upTo(era, DataLine.BACKBONE))
                             .port(FaceRule.EVERY, PeripheralLine.of(era))
                             .build());
         }
-        return Map.copyOf(ports);
+        return List.copyOf(ports);
     }
 }

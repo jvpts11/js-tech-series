@@ -35,6 +35,19 @@ class InstallerStyleTest {
     }
 
     @Test
+    void heading_noPageBeforeTheLast_saysTheInstallIsOver() {
+        for (final InstallerStyle style : InstallerStyle.values()) {
+            final String done = style.heading(InstallerPage.DONE, "System").english();
+            for (final InstallerStyle.Stage stage : style.stages()) {
+                if (stage.page() != InstallerPage.DONE && !done.isEmpty()) {
+                    assertFalse(done.equals(style.heading(stage.page(), "System").english()),
+                            style.name() + " " + stage.page());
+                }
+            }
+        }
+    }
+
+    @Test
     void stages_everyInstaller_asksBeforeItWorks() {
         for (final InstallerStyle style : InstallerStyle.values()) {
             final List<InstallerStyle.Stage> stages = style.stages();
@@ -184,7 +197,8 @@ class InstallerStyleTest {
         assertEquals("ENTER=Continue  F3=Exit", InstallerStyle.MC_DOS.hint(InstallerPage.WELCOME).english());
         assertEquals("ENTER=Restart", InstallerStyle.MC_DOS.hint(InstallerPage.DONE).english());
         assertEquals("ENTER=Continue  F3=Exit", InstallerStyle.FRAMES_95.hint(InstallerPage.WELCOME).english());
-        assertTrue(InstallerStyle.FRAMES_XP.hint(InstallerPage.DISK).english().contains("E=Erase disk"));
+        assertTrue(InstallerStyle.FRAMES_XP.hint(InstallerPage.DISK).english().contains("D=Delete Partition"));
+        assertEquals("ENTER=Continue  ESC=Cancel", InstallerStyle.FRAMES_XP.hint(InstallerPage.FORMAT).english());
         assertTrue(InstallerStyle.FEDORA.hint(InstallerPage.HUB).english().contains("'b' to begin installation"));
         assertEquals("", InstallerStyle.FRAMES_11.hint(InstallerPage.DISK).english());
     }

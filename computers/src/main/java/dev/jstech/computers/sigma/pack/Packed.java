@@ -7,7 +7,9 @@
  */
 package dev.jstech.computers.sigma.pack;
 
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.os.fs.ProgramFilesProjection;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A built package: what it says about itself, and everything it is made of.
@@ -48,6 +51,11 @@ public record Packed(Manifest manifest, Map<String, String> files) {
 
     /** The extension a built package is written under. */
     public static final String EXTENSION = ".cpk";
+
+    /** The folder a player's packages are installed into on a machine, one folder each. */
+    public static final String INSTALL_DIR = "PROGRAMS";
+    /* Where the Unix systems keep the programs they did not come with. */
+    private static final String OPT = "opt";
 
     /* A file the manifest and the package disagree about, on the manifest's files line, which goes in as data. */
     private static final TextKey NAMED_NOT_PACKED = TextKey.of("jsc.sigma.packed.named_not_packed",
@@ -126,7 +134,11 @@ public record Packed(Manifest manifest, Map<String, String> files) {
                 if (name != null && !finished(files, name, body, noFinalNewline)) {
                     return null;
                 }
-                String header = line.substring(MARK.length());
+                /*
+                 * A package pasted from another system may end its lines with a carriage return as well. The
+                 * package's own lines are read without it; what a file holds is kept as it came.
+                 */
+                String header = withoutReturn(line).substring(MARK.length());
                 noFinalNewline = header.endsWith(NO_FINAL_NEWLINE);
                 if (noFinalNewline) {
                     header = header.substring(0, header.length() - NO_FINAL_NEWLINE.length());
@@ -136,7 +148,7 @@ public record Packed(Manifest manifest, Map<String, String> files) {
                 continue;
             }
             if (name == null) {
-                head.append(line).append('\n');
+                head.append(withoutReturn(line)).append('\n');
             } else {
                 body.append(line.startsWith(ESCAPE) ? line.substring(ESCAPE.length()) : line).append('\n');
             }
@@ -176,6 +188,27 @@ public record Packed(Manifest manifest, Map<String, String> files) {
         return found;
     }
 
+    /** The folder the package of that name is installed into on a machine. */
+    public static String folderOf(final String name) {
+        return INSTALL_DIR + "/" + name;
+    }
+
+    /**
+     * The folder a program package of that name is installed into on a system of {@code platform}, from its disk's
+     * root, where that system keeps the programs it did not come with: {@code Program Files} on Frames, {@code opt} on
+     * the Unix systems, and the packages' own folder on any other.
+     */
+    public static String programFolderOf(@Nullable final Platform platform, final String name) {
+        if (platform == null) {
+            return folderOf(name);
+        }
+        return switch (platform) {
+            case FRAMES -> ProgramFilesProjection.PROGRAM_FILES + "/" + name;
+            case LINUX, UNIX, FREEBSD, OPENBSD -> OPT + "/" + name;
+            default -> folderOf(name);
+        };
+    }
+
     /**
      * Whether a file of a package may be written under the package's own folder: a relative path of plain names
      * that stays inside it. A name that climbs out ({@code ..}), starts at a root, or carries a drive or a
@@ -198,10 +231,20 @@ public record Packed(Manifest manifest, Map<String, String> files) {
         return this.write().length();
     }
 
-    /** Files a finished body under its name, or says false when that name already has one. */
+    /**
+     * Files a finished body under its name, or says false when that name already has one, or when the body says it
+     * has no last newline and has no line at all, which no package is written as.
+     */
     private static boolean finished(final Map<String, String> files, final String name, final StringBuilder body,
                                     final boolean noFinalNewline) {
+        if (noFinalNewline && body.isEmpty()) {
+            return false;
+        }
         final String text = noFinalNewline ? body.substring(0, body.length() - 1) : body.toString();
         return files.putIfAbsent(name, text) == null;
+    }
+
+    private static String withoutReturn(final String line) {
+        return line.endsWith("\r") ? line.substring(0, line.length() - 1) : line;
     }
 }

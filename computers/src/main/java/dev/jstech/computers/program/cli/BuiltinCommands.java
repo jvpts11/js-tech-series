@@ -77,6 +77,8 @@ public final class BuiltinCommands {
         out.addAll(ManCommands.dos());
         // The same small tools, under the names and switches this family writes them with.
         out.addAll(MachineToolCommands.dos());
+        // Frames' diskpart and MC-DOS's FDISK, which change the disks' partitions.
+        out.addAll(DiskToolCommands.dos());
         // And its own way of leaving a machine with work: START and AT.
         out.addAll(JobCommands.dos());
         // PRINT, which prints in the background from a resident part, as this family's own.
@@ -105,9 +107,18 @@ public final class BuiltinCommands {
                 new MachineCommands.Devices(),
                 // The Vintage systems' diagnostics, where they disable a device, having no Device Manager.
                 new MsdCommand(),
+                // MC-DOS's Defrag, which repairs a corrupted disk on a screen of its own.
+                new DefragCommand(),
                 // MC-DOS's menu shell, the desktop a machine of its age had none of.
                 new DosShellCommand(),
                 new NetworkCommands.Ssh(),
+                // Blockwright's Teracoin miner, once its package is installed.
+                new MinerCommand(),
+                new DatacompCommand(),
+                new LithoCommand(),
+                // Vaultis's archiver and Knot, once each is installed: what a program keeping a log packs and shares.
+                new ArkCommand(),
+                new KnotCommand(),
                 new ShellCommands.Exit(),
                 new SoftwareCommands.Pckmgr("pckmgr", Set.of(Platform.FRAMES)),
                 new SoftwareCommands.ProgramsList(),
@@ -115,6 +126,8 @@ public final class BuiltinCommands {
                 new SoftwareCommands.Store(),
                 new SoftwareCommands.IqlEngineCommand(),
                 new SoftwareCommands.Services(),
+                // The Messenger Service's conversations, at the server that keeps them.
+                new MsgsvcCommand(),
                 new SoftwareCommands.Maint("analyze", IqlVerb.ANALYZE),
                 new SoftwareCommands.Maint("reindex", IqlVerb.REINDEX),
                 new SoftwareCommands.Maint("vacuum", IqlVerb.VACUUM),
@@ -122,6 +135,7 @@ public final class BuiltinCommands {
                 new MachineCommands.Reboot(),
                 new ClusterCommand(),
                 new GatewayCommand(),
+                new BorderLinkCommand(),
                 new SoftwareCommands.MirrorCommand(),
                 new SoftwareCommands.Uninstall(CommandScope.everywhere(), List.of()),
                 new DosFileCommands.Format(),
@@ -144,12 +158,12 @@ public final class BuiltinCommands {
                 new TtyEditorCommand("vim", TtyEditorCommand.EDITS_A_FILE, "vim", CommandScope.EVERY_SYSTEM),
                 new TtyEditorCommand("emacs", TtyEditorCommand.EDITS_A_FILE, "emacs", CommandScope.EVERY_SYSTEM),
                 /*
-                 * vi and ee come bundled with the systems that have them (FreeBSD and UNIX, FreeBSD alone
+                 * vi and ee come bundled with the systems that have them (the BSDs and UNIX, FreeBSD alone
                  * for ee), so they need no install step: available() reads that straight off the machine's
                  * own program list, the same way every other bundled program is found there.
                  */
                 new TtyEditorCommand("vi", TtyEditorCommand.EDITS_A_FILE, "vi",
-                        Set.of(Platform.FREEBSD, Platform.UNIX)),
+                        Set.of(Platform.FREEBSD, Platform.OPENBSD, Platform.UNIX)),
                 new TtyEditorCommand("ee", TtyEditorCommand.EDITS_A_FILE, "ee", Set.of(Platform.FREEBSD)));
     }
 

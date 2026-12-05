@@ -18,8 +18,8 @@ import dev.jstech.computers.operation.payload.crafting.CraftingViews;
 import dev.jstech.computers.registry.ComputingMenus;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.cable.CableBlockEntity;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.menu.CoreMenu;
-import dev.jstech.core.tier.HardwareEra;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -49,7 +49,9 @@ public class CraftingInterfaceMenu extends CoreMenu {
     private final Player owner;
     private final BlockPos cablePos;
     private final Direction face;
-    private final HardwareEra era;
+    private final Era era;
+    /* The skin the window opened with, which it wears until its state brings one. */
+    private final Era openingSkin;
     private String interfaceName;
     /* What the window shows: on the client, the last state received; on the server, the last one sent. */
     @Nullable
@@ -73,7 +75,13 @@ public class CraftingInterfaceMenu extends CoreMenu {
         this.cablePos = opening.pos();
         this.face = opening.face();
         this.era = opening.era();
+        this.openingSkin = opening.skin();
         this.interfaceName = opening.name();
+    }
+
+    /** The skin the window opened with, worn until the first state arrives. */
+    public Era openingSkin() {
+        return openingSkin;
     }
 
     /** The menu on the player's game, made from what the server wrote when it opened. */
@@ -87,23 +95,28 @@ public class CraftingInterfaceMenu extends CoreMenu {
         return new CraftingInterfaceMenu(containerId, inventory, part, level, opening);
     }
 
-    /** What an interface's window is opened with, written by the server and read by the client first. */
-    public record Opening(BlockPos pos, Direction face, String name, HardwareEra era) {
+    /**
+     * What an interface's window is opened with, written by the server and read by the client first: the skin among
+     * it, the Crafting Computer's era its state will bring, so the first frame wears it.
+     */
+    public record Opening(BlockPos pos, Direction face, String name, Era era, Era skin) {
 
         public void write(final FriendlyByteBuf buf) {
-            new AbstractBusMenu.Opening(pos, face, name, era).write(buf, CraftingInterfacePart.MAX_NAME_LENGTH);
+            new AbstractBusMenu.Opening(pos, face, name, era, skin).write(buf, CraftingInterfacePart.MAX_NAME_LENGTH);
         }
 
         public static Opening read(final FriendlyByteBuf buf) {
             final AbstractBusMenu.Opening read =
                     AbstractBusMenu.Opening.read(buf, CraftingInterfacePart.MAX_NAME_LENGTH);
-            return new Opening(read.pos(), read.face(), read.name(), read.era());
+            return new Opening(read.pos(), read.face(), read.name(), read.era(), read.skin());
         }
 
         /** The opening of the window on {@code part}, on {@code cable}'s face {@code face}. */
         public static Opening of(final CableBlockEntity cable, final Direction face,
                                  final CraftingInterfacePart part) {
-            return new Opening(cable.getBlockPos(), face, part.name(), part.era());
+            final Era skin = cable.getLevel() instanceof ServerLevel server
+                    ? CraftingViews.skinOf(server, cable.getBlockPos()) : part.era();
+            return new Opening(cable.getBlockPos(), face, part.name(), part.era(), skin);
         }
     }
 
@@ -116,7 +129,7 @@ public class CraftingInterfaceMenu extends CoreMenu {
     }
 
     /** The interface's era, which says how many patterns it holds. */
-    public HardwareEra era() {
+    public Era era() {
         return era;
     }
 
@@ -145,7 +158,10 @@ public class CraftingInterfaceMenu extends CoreMenu {
             }
             case CraftingInterfaceEditPayload.MODE -> part.setExclusive(edit.value() != 0, "");
             case CraftingInterfaceEditPayload.STATE -> part.setPaused(edit.value() != 0, "");
-            case CraftingInterfaceEditPayload.JOBS -> part.setMaxJobs(edit.value(), "");
+            // A step from what the interface holds, so clicks sent before the window heard of the last all count.
+            case CraftingInterfaceEditPayload.JOBS -> part.setMaxJobs(part.maxJobs()
+                    + Math.max(-CraftingInterfaceEditPayload.MOST_JOBS_STEP,
+                    Math.min(CraftingInterfaceEditPayload.MOST_JOBS_STEP, edit.value())), "");
             case CraftingInterfaceEditPayload.ROUTE -> route(player.serverLevel(), edit);
             default -> false;
         };
@@ -181,9 +197,11 @@ public class CraftingInterfaceMenu extends CoreMenu {
         }
         final CraftingFloor.Reach reach = CraftingFloor.through(level, cablePos)
                 .reach(new CraftingFloor.Site(cablePos, face));
+        final int choice = edit.value() == CraftingInterfaceEditPayload.NEXT_ROUTER
+                ? nextRouter(level, reach, held.routes().get(inputs.get(edit.input()).id())) : edit.value();
         UUID router = null;
-        if (edit.value() >= 0 && edit.value() < reach.routers().size()) {
-            final CraftingRouterPart routerPart = reach.routers().get(edit.value()).part(level,
+        if (choice >= 0 && choice < reach.routers().size()) {
+            final CraftingRouterPart routerPart = reach.routers().get(choice).part(level,
                     CraftingRouterPart.class);
             if (routerPart == null) {
                 return false;
@@ -191,6 +209,25 @@ public class CraftingInterfaceMenu extends CoreMenu {
             router = routerPart.id();
         }
         return part.route(edit.pattern(), inputs.get(edit.input()), router, "");
+    }
+
+    /*
+     * The place of the router after {@code now} in the cable's list, the first after the default: worked out from the
+     * route the interface holds, so a second click sent before the window heard of the first goes one router on.
+     */
+    private static int nextRouter(final ServerLevel level, final CraftingFloor.Reach reach,
+                                  @Nullable final UUID now) {
+        if (reach.routers().isEmpty()) {
+            return -1;
+        }
+        int at = -1;
+        for (int i = 0; i < reach.routers().size() && now != null; i++) {
+            final CraftingRouterPart one = reach.routers().get(i).part(level, CraftingRouterPart.class);
+            if (one != null && now.equals(one.id())) {
+                at = i;
+            }
+        }
+        return (at + 1) % reach.routers().size();
     }
 
     private static void addInputs(final ProcessingPattern pattern, final List<StorageKey> into) {

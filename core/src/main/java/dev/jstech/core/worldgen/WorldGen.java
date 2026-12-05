@@ -7,7 +7,12 @@
  */
 package dev.jstech.core.worldgen;
 
+import com.mojang.datafixers.util.Pair;
 import dev.jstech.core.dimension.RuntimeDimensions;
+import dev.jstech.core.worldgen.biome.WorldBiomes;
+import dev.jstech.core.worldgen.landform.Landforms;
+import dev.jstech.core.worldgen.structure.Structures;
+import dev.jstech.core.worldgen.terrain.Terrains;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -24,25 +29,26 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.FixedBiomeSource;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
-import net.minecraft.world.level.levelgen.GenerationStep;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
-import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What a mod adds to the generation of the world: veins of ore and structures built from a saved template, declared
- * once and written by the generator as the datapack files the game reads (the features, the biome modifiers, the
- * template pools, the structures and their sets), so a datapack can change any of them.
+ * What a mod adds to the generation of the world: veins of ore, structures built from a saved template and
+ * dimensions, declared once and written by the generator as the datapack files the game reads (the features, the
+ * biome modifiers, the template pools, the structures and their sets, the dimensions), so a datapack can change any
+ * of them. A dimension's ground is declared beside them ({@link Terrains}), with its biomes ({@link WorldBiomes}) and
+ * the shapes of its land ({@link Landforms}).
  *
  * <pre>{@code
  * WorldGen.ore(id("tin_ore")).stone(TIN_ORE).deepslate(DEEPSLATE_TIN_ORE).vein(9).perChunk(12)
@@ -54,8 +60,13 @@ import org.jetbrains.annotations.Nullable;
 public final class WorldGen {
 
     private static final List<OreVein> ORES = Collections.synchronizedList(new ArrayList<>());
-    private static final List<TemplateStructure> STRUCTURES = Collections.synchronizedList(new ArrayList<>());
     private static final List<DimensionSpec> DIMENSIONS = Collections.synchronizedList(new ArrayList<>());
+    /*
+     * How far apart on the depth axis a dimension's biomes lie, in the game's steps of a ten-thousandth: enough that
+     * the round trip through a dimension's file, which can lose a step, keeps them apart, and so little that its
+     * square moves no zone's edge of a dimension of a dozen or so biomes by more than a block or two.
+     */
+    private static final long TIE_STEP = 5;
 
     private WorldGen() {
     }
@@ -82,9 +93,12 @@ public final class WorldGen {
         return new OreBuilder(id);
     }
 
-    /** Starts declaring a structure of one saved template, its pool, structure and set all named {@code id}. */
-    public static StructureBuilder structure(final ResourceLocation id) {
-        return new StructureBuilder(id);
+    /**
+     * Starts declaring a structure, of one saved template or a layout of many, its pool, processors, structure and set
+     * all named {@code id} ({@link Structures}).
+     */
+    public static Structures.StructureBuilder structure(final ResourceLocation id) {
+        return Structures.structure(id);
     }
 
     /** The veins the mod of that namespace declared. */
@@ -95,17 +109,51 @@ public final class WorldGen {
     }
 
     /** The structures the mod of that namespace declared. */
-    public static List<TemplateStructure> structuresOf(final String namespace) {
-        synchronized (STRUCTURES) {
-            return STRUCTURES.stream().filter(structure -> structure.id().getNamespace().equals(namespace))
-                    .toList();
-        }
+    public static List<Structures.StructureSpec> structuresOf(final String namespace) {
+        return Structures.structuresOf(namespace);
     }
 
     /** Whether the mod of that namespace declared anything for the generation of the world. */
     public static boolean declares(final String namespace) {
         return !oresOf(namespace).isEmpty() || !structuresOf(namespace).isEmpty()
-                || !dimensionsOf(namespace).isEmpty();
+                || !Structures.poolsOf(namespace).isEmpty()
+                || !dimensionsOf(namespace).isEmpty() || !WorldBiomes.biomesOf(namespace).isEmpty()
+                || !Terrains.terrainsOf(namespace).isEmpty() || !Terrains.noisesOf(namespace).isEmpty()
+                || !Terrains.densitiesOf(namespace).isEmpty() || Landforms.declares(namespace);
+    }
+
+    /**
+     * Where a biome lies among a dimension's others: by the warmth and the wetness its terrain's noise gives each
+     * place, each from -1 to 1, and, among the patches of the zone they lay, by the two noises of its terrain's
+     * patches; the biome nearest to a place's lying there.
+     *
+     * @param biome    the biome
+     * @param warmth   how warm the places it lies in are
+     * @param wetness  how wet
+     * @param patchA   where it lies among its zone's patches, by the first patch noise; 0 for the zone's own biome
+     * @param patchB   and by the second
+     */
+    public record BiomePoint(ResourceKey<Biome> biome, float warmth, float wetness, float patchA, float patchB) {
+
+        /**
+         * Where it lies, as the game's biome source reads it: its patches as continentalness and weirdness, and its
+         * {@code order} among its dimension's biomes as a hair of depth, an axis nothing in its ground reads. Two
+         * biomes would otherwise tie over a band of places where a slow map leaves the climate exactly between them,
+         * and the game breaks a tie by whichever biome it read last on that thread, so a zone's edge would come out
+         * one way here and another there; a hair apart, the nearer always wins.
+         */
+        public Climate.ParameterPoint point(final int order) {
+            final long hair = TIE_STEP * order;
+            return new Climate.ParameterPoint(Climate.Parameter.point(this.warmth),
+                    Climate.Parameter.point(this.wetness), Climate.Parameter.point(this.patchA),
+                    Climate.Parameter.point(0F), new Climate.Parameter(hair, hair),
+                    Climate.Parameter.point(this.patchB), 0L);
+        }
+
+        /** Whether it is a patch of its zone, not the zone's own biome. */
+        public boolean patch() {
+            return this.patchA != 0F || this.patchB != 0F;
+        }
     }
 
     /**
@@ -131,7 +179,9 @@ public final class WorldGen {
      * @param ultraWarm    whether water boils away in it
      * @param natural      whether compasses and clocks work, and beds and portals behave as in the overworld
      * @param bedWorks     whether a bed can be slept in
-     * @param biome        the one biome it is all of
+     * @param biome        the one biome it is all of, when its biomes are not spread by {@code biomes}
+     * @param biomes       its biomes, spread by the warmth and wetness of its terrain and its patches; empty for its
+     *                     one biome
      * @param layers       a flat dimension's ground, lowest layer first; empty for ground made by {@code noise}
      * @param noise        the noise settings its ground is made with, when it is not flat
      * @param runtimeOnly  whether only its copies made while the game runs exist, the world loading none of it
@@ -139,10 +189,11 @@ public final class WorldGen {
     public record DimensionSpec(ResourceLocation id, boolean skylight, boolean ceiling, OptionalLong fixedTime,
                                 float ambientLight, int minY, int height, ResourceLocation effects,
                                 boolean ultraWarm, boolean natural, boolean bedWorks, ResourceKey<Biome> biome,
-                                List<Layer> layers, @Nullable ResourceKey<NoiseGeneratorSettings> noise,
-                                boolean runtimeOnly) {
+                                List<BiomePoint> biomes, List<Layer> layers,
+                                @Nullable ResourceKey<NoiseGeneratorSettings> noise, boolean runtimeOnly) {
 
         public DimensionSpec {
+            biomes = List.copyOf(biomes);
             layers = List.copyOf(layers);
         }
 
@@ -156,12 +207,19 @@ public final class WorldGen {
                     new DimensionType.MonsterSettings(false, false, UniformInt.of(0, 7), 0));
         }
 
-        /** How its ground is made: flat layers over its one biome, or noise over it. */
+        /** How its ground is made: flat layers over its one biome, or noise over it or over its spread biomes. */
         public ChunkGenerator generator(final HolderGetter<Biome> biomes,
                                         final HolderGetter<NoiseGeneratorSettings> noiseSettings) {
             final Holder<Biome> only = biomes.getOrThrow(biome);
             if (noise != null) {
-                return new NoiseBasedChunkGenerator(new FixedBiomeSource(only), noiseSettings.getOrThrow(noise));
+                final List<Pair<Climate.ParameterPoint, Holder<Biome>>> points = new ArrayList<>();
+                for (int order = 0; order < this.biomes.size(); order++) {
+                    final BiomePoint one = this.biomes.get(order);
+                    points.add(Pair.of(one.point(order), biomes.getOrThrow(one.biome())));
+                }
+                return new NoiseBasedChunkGenerator(this.biomes.isEmpty() ? new FixedBiomeSource(only)
+                        : MultiNoiseBiomeSource.createFromList(new Climate.ParameterList<>(points)),
+                        noiseSettings.getOrThrow(noise));
             }
             final List<FlatLayerInfo> flat = new ArrayList<>();
             for (final Layer layer : layers) {
@@ -184,6 +242,7 @@ public final class WorldGen {
 
         private final ResourceLocation id;
         private final List<Layer> layers = new ArrayList<>();
+        private final List<BiomePoint> biomes = new ArrayList<>();
         private boolean skylight = true;
         private boolean ceiling;
         private OptionalLong fixedTime = OptionalLong.empty();
@@ -196,6 +255,7 @@ public final class WorldGen {
         private boolean bedWorks = true;
         private ResourceKey<Biome> biome = Biomes.PLAINS;
         private @Nullable ResourceKey<NoiseGeneratorSettings> noise;
+        private @Nullable Terrains.TerrainSpec terrain;
         private boolean runtimeOnly;
 
         private DimensionBuilder(final ResourceLocation id) {
@@ -224,8 +284,78 @@ public final class WorldGen {
             return this;
         }
 
+        /**
+         * Makes its ground as {@code terrain} says, its heights the terrain's, and its biomes spread by the terrain's
+         * warmth and wetness when {@link #biome(ResourceKey, float, float)} names more than one.
+         */
+        public DimensionBuilder terrain(final Terrains.TerrainSpec terrain) {
+            this.noise = terrain.key();
+            this.terrain = terrain;
+            this.minY = terrain.minY();
+            this.height = terrain.height();
+            return this;
+        }
+
         public DimensionBuilder biome(final ResourceKey<Biome> only) {
             this.biome = only;
+            return this;
+        }
+
+        /**
+         * Adds {@code spread} to its biomes, lying where its terrain's noise is {@code warmth} warm and {@code wetness}
+         * wet, each from -1 to 1: every place takes the biome nearest it. Its ground is made by noise.
+         */
+        public DimensionBuilder biome(final ResourceKey<Biome> spread, final float warmth, final float wetness) {
+            this.biomes.add(new BiomePoint(spread, warmth, wetness, 0F, 0F));
+            this.biome = this.biomes.getFirst().biome();
+            return this;
+        }
+
+        /**
+         * Adds {@code patches} to its biomes, in patches inside the zone that lies where its terrain's noise is
+         * {@code warmth} warm and {@code wetness} wet, round the zone's own biome
+         * ({@link #biome(ResourceKey, float, float)}), each about as common as the others: as the overworld's biomes
+         * vary, the patches of a zone come and go every few thousand blocks across it, wherever its maps lay it. Its
+         * terrain has patches ({@link Terrains.TerrainBuilder#patches(int)}).
+         */
+        @SafeVarargs
+        public final DimensionBuilder patches(final float warmth, final float wetness,
+                                              final ResourceKey<Biome>... patches) {
+            if (patches.length == 0) {
+                throw new IllegalArgumentException("a zone of " + id + " is given patches, at least one");
+            }
+            for (int i = 0; i < patches.length; i++) {
+                final double turn = 2 * Math.PI * i / patches.length;
+                this.biomes.add(new BiomePoint(Objects.requireNonNull(patches[i], "patch"), warmth, wetness,
+                        (float) (Terrains.PATCH_RADIUS * Math.cos(turn)),
+                        (float) (Terrains.PATCH_RADIUS * Math.sin(turn))));
+            }
+            this.biome = this.biomes.getFirst().biome();
+            return this;
+        }
+
+        /**
+         * Adds {@code rare} to its biomes, in rare patches inside the zone that lies where its terrain's noise is
+         * {@code warmth} warm and {@code wetness} wet: each about a thirtieth of the zone, far fewer than its common
+         * patches ({@link #patches(float, float, ResourceKey[])}), lying between them. Its terrain has patches.
+         */
+        @SafeVarargs
+        public final DimensionBuilder rarePatches(final float warmth, final float wetness,
+                                                  final ResourceKey<Biome>... rare) {
+            if (rare.length == 0) {
+                throw new IllegalArgumentException("a zone of " + id + " is given rare patches, at least one");
+            }
+            final long common = this.biomes.stream().filter(one -> one.warmth() == warmth && one.wetness() == wetness
+                    && one.patch() && Math.hypot(one.patchA(), one.patchB()) < Terrains.RARE_PATCH_RADIUS).count();
+            // Half a turn on from each common patch, in the gaps between them, or spread evenly if there are more.
+            final long gaps = Math.max(common, rare.length);
+            for (int i = 0; i < rare.length; i++) {
+                final double turn = 2 * Math.PI * (i + 0.5) / gaps;
+                this.biomes.add(new BiomePoint(Objects.requireNonNull(rare[i], "rare"), warmth, wetness,
+                        (float) (Terrains.RARE_PATCH_RADIUS * Math.cos(turn)),
+                        (float) (Terrains.RARE_PATCH_RADIUS * Math.sin(turn))));
+            }
+            this.biome = this.biomes.getFirst().biome();
             return this;
         }
 
@@ -285,6 +415,13 @@ public final class WorldGen {
             if (layers.isEmpty() == (noise == null)) {
                 throw new IllegalStateException("the dimension " + id + " has flat layers or noise, one of them");
             }
+            if (!biomes.isEmpty() && noise == null) {
+                throw new IllegalStateException("the dimension " + id + " spreads its biomes over ground of noise");
+            }
+            if (biomes.stream().anyMatch(BiomePoint::patch) && (terrain == null || terrain.patches() <= 0)) {
+                throw new IllegalStateException("the dimension " + id + " lays biomes in patches over a terrain"
+                        + " with patches");
+            }
             if (height < 16 || height % 16 != 0 || minY % 16 != 0) {
                 throw new IllegalStateException("the dimension " + id + " is a whole number of sections tall");
             }
@@ -295,7 +432,7 @@ public final class WorldGen {
                         + (DimensionType.MAX_Y + 1) + ", at most " + DimensionType.Y_SIZE + " tall");
             }
             final DimensionSpec spec = new DimensionSpec(id, skylight, ceiling, fixedTime, ambientLight, minY, height,
-                    effects, ultraWarm, natural, bedWorks, biome, layers, noise, runtimeOnly);
+                    effects, ultraWarm, natural, bedWorks, biome, biomes, layers, noise, runtimeOnly);
             DIMENSIONS.add(spec);
             return spec;
         }
@@ -317,24 +454,6 @@ public final class WorldGen {
     public record OreVein(ResourceLocation id, Supplier<? extends Block> stone,
                           @Nullable Supplier<? extends Block> deepslate, int veinSize, int perChunk, int minY,
                           int maxY, boolean triangle, TagKey<Biome> biomes) {
-    }
-
-    /**
-     * A structure of one saved template, set down on the surface.
-     *
-     * @param id         what its pool, structure and set are named
-     * @param template   the template it is built from, a file under {@code data/<namespace>/structure/}
-     * @param biomes     where it is placed
-     * @param spacing    the size, in chunks, of the cells the world is cut into, one structure tried in each
-     * @param separation the fewest chunks between two of them
-     * @param salt       what keeps its spread apart from other structures' on the same seed
-     * @param step       when in the generation it is placed
-     * @param terrain    how the ground under and round it is shaped to it
-     * @param heightmap  the surface it is set on
-     */
-    public record TemplateStructure(ResourceLocation id, ResourceLocation template, TagKey<Biome> biomes, int spacing,
-                                    int separation, int salt, GenerationStep.Decoration step,
-                                    TerrainAdjustment terrain, Heightmap.Types heightmap) {
     }
 
     /** A vein of ore being declared. */
@@ -409,78 +528,4 @@ public final class WorldGen {
         }
     }
 
-    /** A structure being declared. */
-    public static final class StructureBuilder {
-
-        private final ResourceLocation id;
-        private @Nullable ResourceLocation template;
-        private @Nullable TagKey<Biome> biomes;
-        private int spacing = 32;
-        private int separation = 8;
-        private int salt;
-        private GenerationStep.Decoration step = GenerationStep.Decoration.SURFACE_STRUCTURES;
-        private TerrainAdjustment terrain = TerrainAdjustment.BEARD_THIN;
-        private Heightmap.Types heightmap = Heightmap.Types.WORLD_SURFACE_WG;
-
-        private StructureBuilder(final ResourceLocation id) {
-            this.id = Objects.requireNonNull(id, "id");
-            this.salt = id.hashCode() & Integer.MAX_VALUE;
-        }
-
-        public StructureBuilder template(final ResourceLocation saved) {
-            this.template = saved;
-            return this;
-        }
-
-        public StructureBuilder biomes(final TagKey<Biome> where) {
-            this.biomes = where;
-            return this;
-        }
-
-        /** One tried in each cell of {@code cells} chunks, never closer than {@code apart} chunks. */
-        public StructureBuilder spacing(final int cells, final int apart) {
-            this.spacing = cells;
-            this.separation = apart;
-            return this;
-        }
-
-        public StructureBuilder salt(final int value) {
-            this.salt = value;
-            return this;
-        }
-
-        public StructureBuilder step(final GenerationStep.Decoration when) {
-            this.step = when;
-            return this;
-        }
-
-        public StructureBuilder terrain(final TerrainAdjustment shaping) {
-            this.terrain = shaping;
-            return this;
-        }
-
-        public StructureBuilder surface(final Heightmap.Types surface) {
-            this.heightmap = surface;
-            return this;
-        }
-
-        /**
-         * Declares the structure.
-         *
-         * @throws IllegalStateException when it names no template or no biomes, or its separation is not less than
-         *                               its spacing
-         */
-        public TemplateStructure declare() {
-            if (template == null || biomes == null) {
-                throw new IllegalStateException("the structure " + id + " names its template and its biomes");
-            }
-            if (separation >= spacing || separation < 0) {
-                throw new IllegalStateException("the structure " + id + " keeps its separation under its spacing");
-            }
-            final TemplateStructure structure = new TemplateStructure(id, template, biomes, spacing, separation,
-                    salt, step, terrain, heightmap);
-            STRUCTURES.add(structure);
-            return structure;
-        }
-    }
 }

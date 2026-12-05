@@ -24,17 +24,20 @@ import dev.jstech.computers.operation.payload.TerminalDiskPrivacyPayload;
 import dev.jstech.computers.operation.payload.TerminalInsertPayload;
 import dev.jstech.computers.operation.payload.TerminalLocalDepositPayload;
 import dev.jstech.computers.operation.payload.TerminalMaintenancePayload;
+import dev.jstech.computers.client.os.ProgramClient;
+import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
+import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.gui.TextScreen;
+import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextKey;
-import dev.jstech.core.tier.HardwareEra;
 import net.minecraft.resources.ResourceLocation;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
@@ -52,6 +55,7 @@ import net.minecraft.client.gui.Font;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -154,10 +158,16 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
      */
     private static final TextKey[] TAB_NAMES = {TerminalTexts.TAB_LOCAL, TerminalTexts.TAB_STORAGE,
             TerminalTexts.TAB_NETWORK, TerminalTexts.TAB_OPS, TerminalTexts.TAB_TASKS, TerminalTexts.TAB_UPKEEP,
-            TerminalTexts.TAB_CRAFT, TerminalTexts.TAB_PROGRAMS, TerminalTexts.TAB_CONSOLE, TerminalTexts.TAB_PATTERNS};
+            TerminalTexts.TAB_CRAFT, TerminalTexts.TAB_PROGRAMS, TerminalTexts.TAB_CONSOLE, TerminalTexts.TAB_PATTERNS,
+            TerminalTexts.TAB_PORTS, TerminalTexts.TAB_LOG, TerminalTexts.TAB_FEDERATED};
+    /* Nouvell BorderLink's space offers its own headings, the gateway's ports and log, and the prompt. */
+    private static final int[] BORDERLINK_RAIL = {ComputerTerminalMenu.TAB_PORTS, ComputerTerminalMenu.TAB_LOG,
+            ComputerTerminalMenu.TAB_CONSOLE};
 
     private int netScrollRow;
-    int selectedOp;
+    /* The operation picked in the list, by its id, so it stays picked as operations start and finish round it. */
+    @Nullable
+    UUID selectedOp;
     private int opScroll;
     int taskSubTab;
 
@@ -311,6 +321,9 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
             new ProcessesTerminalTab(this, menu),
             new ConsoleTerminalTab(this, menu),
             new PatternsTerminalTab(this, menu),
+            new BorderLinkPortsTab(this, menu),
+            new BorderLinkLogTab(this, menu),
+            new FederatedTerminalTab(this, menu),
         };
     }
 
@@ -369,6 +382,9 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
      * last on every one of them, because a machine always has a prompt.
      */
     private int[] railTabs() {
+        if (menu.borderLinkSpace()) {
+            return BORDERLINK_RAIL;
+        }
         final int shape = (menu.craftAvailable() ? 1 : 0)
                 | (menu.patternsAvailable() ? 2 : 0)
                 | (menu.mainframeHost() ? 4 : 0);
@@ -379,6 +395,8 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         rail.add(ComputerTerminalMenu.TAB_LOCAL);
         rail.add(ComputerTerminalMenu.TAB_STORAGE);
         rail.add(ComputerTerminalMenu.TAB_NETWORK);
+        // A network this one is federated with, in a view of its own, after this network's.
+        rail.add(ComputerTerminalMenu.TAB_FEDERATED);
         if (menu.craftAvailable()) {
             rail.add(ComputerTerminalMenu.TAB_CRAFT);
         }
@@ -507,6 +525,27 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
                 ? console.editorScreen() : null;
     }
 
+    /** The ids of the operations the Operations heading lists, the live ones first, for a test to read. */
+    public List<UUID> listedOperations() {
+        return listedOps().stream().map(OperationRecord::id).toList();
+    }
+
+    /** The operation picked in the Operations heading, for a test to read; null when none is. */
+    @Nullable
+    public UUID selectedOperation() {
+        return selectedOp;
+    }
+
+    /** Where to click the {@code index}-th operation listed, relative to the glass; null when it is not shown. */
+    @Nullable
+    public int[] operationRowPoint(final int index) {
+        final int row = index - opScroll;
+        if (row < 0 || row >= OPS_ROWS) {
+            return null;
+        }
+        return new int[]{CONTENT_X + 10, 32 + row * 12 + 5};
+    }
+
     /** Where the glass starts, for a heading that draws in world coordinates of its own. */
     int left() {
         return leftPos;
@@ -536,7 +575,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         final int y = topPos;
 
         // The host computer's hardware-era monitor frame wraps the whole terminal window.
-        MonitorFrame.renderBody(g, x, y, imageWidth, imageHeight, screenEra(), font);
+        MonitorFrame.renderBody(g, x, y, imageWidth, imageHeight, screenEra(), font, screenPos());
 
         g.fill(x - 1, y - 1, x + imageWidth + 1, y + imageHeight + 1, OUTER);
         g.fill(x, y, x + imageWidth, y + imageHeight, SCREEN);
@@ -582,9 +621,11 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
             heading.renderTabBg(g, x, y, cx, cy, cw, mouseX, mouseY, partialTick);
         }
 
-        // The rule that separates the machine's own screen from the player's own rows.
-        g.fill(x + RAIL_X + RAIL_W, y + ComputerTerminalLayout.INV_LINE_Y,
-                x + imageWidth, y + ComputerTerminalLayout.INV_LINE_Y + 1, LINE);
+        // The rule that separates the machine's own screen from the player's own rows, where they are shown.
+        if (!menu.borderLinkSpace()) {
+            g.fill(x + RAIL_X + RAIL_W, y + ComputerTerminalLayout.INV_LINE_Y,
+                    x + imageWidth, y + ComputerTerminalLayout.INV_LINE_Y + 1, LINE);
+        }
         // Every slot this menu holds is a player-inventory slot, drawn at the position the menu itself placed it.
         drawSlotFrames(g, SLOT_EDGE, SLOT_BG);
     }
@@ -762,7 +803,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         }
         CraftCatalogPayload.Entry found = null;
         for (final CraftCatalogPayload.Entry candidate : catalog) {
-            if (StorageKey.of(candidate.result()).equals(entry.key())) {
+            if (candidate.result().equals(entry.key())) {
                 found = candidate;
                 break;
             }
@@ -847,8 +888,10 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         }
 
         // The player's own rows, named so the two halves of the glass are never confused for one another.
-        Draw.text(g, font, GameText.resolve(TerminalTexts.YOUR_INVENTORY), CONTENT_X,
-                ComputerTerminalLayout.INV_LABEL_Y, DIM);
+        if (!menu.borderLinkSpace()) {
+            Draw.text(g, font, GameText.resolve(TerminalTexts.YOUR_INVENTORY), CONTENT_X,
+                    ComputerTerminalLayout.INV_LABEL_Y, DIM);
+        }
     }
 
     /**
@@ -858,6 +901,10 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
      * time they look at the screen and should never have to change headings to ask.
      */
     private void renderStatusBar(final GuiGraphics g) {
+        if (menu.borderLinkSpace()) {
+            renderBorderLinkBar(g);
+            return;
+        }
         Draw.text(g, font, this.title, 6, 4, ACCENT);
         final int netState = menu.networkLinkState();
         int at = 6 + font.width(this.title) + 10;
@@ -893,6 +940,21 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
             stateColor = live == 0 ? DIM : GREEN;
         }
         Draw.text(g, font, state, imageWidth - font.width(state) - 6, 4, stateColor);
+    }
+
+    /* BorderLink's bar: the gateway's name, the service and its version, and how many of its lines are up. */
+    private void renderBorderLinkBar(final GuiGraphics g) {
+        final BorderLinkStatePayload state = menu.borderLink();
+        final String name = state == null ? this.title.getString() : state.name();
+        Draw.text(g, font, name, 6, 4, ACCENT);
+        if (state == null) {
+            return;
+        }
+        Draw.text(g, font, ProgramClient.nameOf(Programs.BORDERLINK) + " " + state.version(),
+                6 + font.width(name) + 10, 4, DIM);
+        final String up = GameText.resolve(state.linesUp() == 1 ? TerminalTexts.ONE_LINE_UP.text()
+                : TerminalTexts.LINES_UP.with(state.linesUp()));
+        Draw.text(g, font, up, imageWidth - font.width(up) - 6, 4, state.linesUp() > 0 ? GREEN : DIM);
     }
 
     // Craft tab: catalog grid + running/recent panels + request popup
@@ -1085,7 +1147,8 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         };
     }
 
-    static String statusLabel(final byte status) {
+    /** The word an Operation's status is shown by: PROCESSING, COMPLETED and the rest. */
+    public static String statusLabel(final byte status) {
         return GameText.resolve(switch (status) {
             case OperationRecord.STATUS_COMPLETED -> TerminalTexts.STATUS_COMPLETED;
             case OperationRecord.STATUS_PARTIAL -> TerminalTexts.STATUS_PARTIAL;
@@ -1108,6 +1171,9 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
             case OperationRecord.TYPE_DROP -> "DROP";
             case OperationRecord.TYPE_CRAFT -> "CRAFT";
             case OperationRecord.TYPE_UPDATE -> "UPDATE";
+            case OperationRecord.TYPE_RUN -> "RUN";
+            case OperationRecord.TYPE_FETCH -> "FETCH";
+            case OperationRecord.TYPE_STORE -> "STORE";
             default -> "SELECT";
         };
     }
@@ -1182,7 +1248,17 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
             return -1;
         }
         final int idx = opScroll + row;
-        return idx < menu.operationsLog().size() ? idx : -1;
+        return idx < listedOps().size() ? idx : -1;
+    }
+
+    /**
+     * The operations the Operations heading lists: the live ones followed by the recent log, so a craft in flight
+     * shows the moment it starts, not only once it has finished. Their status tells them apart.
+     */
+    List<OperationRecord> listedOps() {
+        final List<OperationRecord> out = new ArrayList<>(menu.activeOps());
+        out.addAll(menu.operationsLog());
+        return out;
     }
 
     void tile(final GuiGraphics g, final int x, final int y, final String key,
@@ -1512,8 +1588,9 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         if (menu.activeTab() == ComputerTerminalMenu.TAB_OPS) {
             final int row = opsRowAt((int) mouseX, (int) mouseY);
             if (row >= 0) {
-                selectedOp = row;
-                openOpPopup(menu.operationsLog().get(row)); // click a logged op -> SubOperations popup
+                final OperationRecord op = listedOps().get(row);
+                selectedOp = op.id();
+                openOpPopup(op); // click an op, live or logged -> SubOperations popup
                 return true;
             }
         }
@@ -1644,8 +1721,10 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
             onRail = true;
         }
         if (!onRail) {
-            menu.setActiveTab(ComputerTerminalMenu.TAB_NETWORK);
-            sendButton(ComputerTerminalMenu.TAB_NETWORK);
+            // Network on every space but BorderLink's, which has no such heading and falls back to its ports.
+            final int fallback = ComputerTerminalMenu.forSpace(menu.spaceId(), ComputerTerminalMenu.TAB_NETWORK);
+            menu.setActiveTab(fallback);
+            sendButton(fallback);
             syncSearchBoxVisibility();
         }
         craft.tick();
@@ -1717,7 +1796,9 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
     void drawDataIcon(final GuiGraphics g, final StorageKey key, final long count,
                               final int x, final int y) {
         if (!key.isItem()) {
-            if (key.isChemical()) {
+            if (key.isMatter()) {
+                MatterSprite.draw(g, key, x, y);
+            } else if (key.isChemical()) {
                 ChemicalSprite.draw(g, key, x, y);
             } else {
                 FluidSprite.draw(g, key.fluidPrototype(), x, y);
@@ -1766,8 +1847,8 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
             return true;
         }
         if (menu.activeTab() == ComputerTerminalMenu.TAB_OPS && dy != 0) {
-            final int max = Math.max(0, menu.operationsLog().size() - OPS_ROWS);
-            opScroll = Math.max(0, Math.min(max, opScroll - (int) Math.signum(dy)));
+            opScroll -= (int) Math.signum(dy);
+            clampOpScroll(listedOps().size());
             return true;
         }
         final ITerminalTab heading = showing();
@@ -1777,14 +1858,24 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
         return super.mouseScrolled(mx, my, dx, dy);
     }
 
+    /** The search box shows on the grid tabs alone, and steps aside for a question. */
     @Override
-    public void render(final GuiGraphics g, final int mouseX, final int mouseY, final float partialTick) {
+    protected void beforeFrame() {
         syncSearchBoxVisibility();
-        /*
-         * The base render() binds the era skin, draws the screen, and renders the slot tooltip; the popups and
-         * custom hover tooltips below draw afterward using the palette fields refreshed during renderBg/Labels.
-         */
-        super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    /** The Interactor is typed at through its search box, so a touch opens the typing line only on that. */
+    @Override
+    public boolean takesTyping() {
+        return searchBox != null && searchBox.isFocused();
+    }
+
+    /*
+     * Over the finished screen, after the base has bound the era skin, drawn the screen and its slot tooltip: the popups
+     * and the custom hover tooltips, with the palette fields refreshed during renderBg and renderLabels.
+     */
+    @Override
+    protected void renderOver(final GuiGraphics g, final int mouseX, final int mouseY, final float partialTick) {
         if (drop.isOpen()) {
             drop.render(g, mouseX, mouseY);
         } else if (craft.isOpen()) {
@@ -1848,7 +1939,7 @@ public class ComputerTerminalScreen extends AbstractComputerScreen<ComputerTermi
     }
 
     @Override
-    protected HardwareEra screenEra() {
+    protected Era screenEra() {
         /*
          * Read the host computer's era straight from its block entity on the client, so the very first frame
          * already wears the right era skin. Relying only on the synced era slot lagged one tick and flashed

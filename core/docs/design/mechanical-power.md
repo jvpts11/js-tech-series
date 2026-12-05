@@ -6,9 +6,10 @@ series.
 
 ## What exists today
 
-The cable block knows a motion grid, with no kit behind it yet ([Cables and lines](cables-and-lines.md)).
+Everything this page designs is built, as of October 2026. How a mod uses it, with code:
+[Mechanical power](../MECHANICAL_POWER.md). Nothing of this page is left to build.
 
-## To build
+## The design
 
 ### Real units
 

@@ -9,7 +9,6 @@ package dev.jstech.computers.operation.payload.program;
 
 import dev.jstech.computers.client.CommandPromptScreen;
 import dev.jstech.computers.engine.EngineRequirements;
-import dev.jstech.computers.item.DiskItem;
 import dev.jstech.computers.menu.CommandPromptMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.CommandOutputPayload;
@@ -26,11 +25,15 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsRegistry;
 import dev.jstech.computers.os.ProgramSpec;
 import dev.jstech.computers.os.ShellFamily;
+import dev.jstech.computers.os.disk.DiskPartitions;
+import dev.jstech.computers.os.disk.PartitionEntry;
+import dev.jstech.computers.os.disk.ZfsMirrors;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.program.cli.SshTerminal;
+import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
@@ -38,6 +41,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -117,7 +121,7 @@ public final class ConsolePayloads {
                     TerminalTools.settled(turn.keyboard(), here, here)));
             return;
         }
-        // "run/open <program>" launches another installed program from the prompt.
+        // "run/open <program>" checks another program can run here, and says it opens from the desktop.
         final String[] parts = payload.line().trim().split("\\s+", 2);
         if (parts.length == 2 && (parts[0].equalsIgnoreCase("run") || parts[0].equalsIgnoreCase("open"))) {
             if (host.console() != null && !payload.line().isBlank()) {
@@ -240,7 +244,8 @@ public final class ConsolePayloads {
             sendConsoleLine(player, ConsoleTexts.ISMS_FROM_ICON.text(), -1);
             player.displayClientMessage(GameText.component(ConsoleTexts.ISMS_FROM_ICON_MESSAGE), false);
         } else {
-            sendConsoleLine(player, ConsoleTexts.ALREADY_OPEN.with(program.commandName()), -1);
+            // A program's window opens on the desktop; the prompt says where, rather than that it is open.
+            sendConsoleLine(player, ConsoleTexts.FROM_DESKTOP.with(program.commandName()), -1);
         }
     }
 
@@ -301,8 +306,7 @@ public final class ConsolePayloads {
         final List<String> devices = new ArrayList<>();
         if (live && host instanceof IOsHost computer) {
             for (int i = 0; i < computer.diskSlots(); i++) {
-                if (computer.diskInSlot(i).getItem()
-                        instanceof DiskItem) {
+                if (DriveVolumes.isDisk(computer.diskInSlot(i))) {
                     devices.add("sd" + (char) ('a' + i));
                 }
             }
@@ -316,9 +320,14 @@ public final class ConsolePayloads {
                 }
             }
         }
+        /*
+         * The drives the shell sees, in any family (a DOS machine's A: and C: too), which the banner counts; a ZFS
+         * mirror mounts once over two disks, and its second disk is a drive all the same.
+         */
+        final int drives = live || cli == null ? devices.size() : cli.mounts().size() + mirrorSeconds(host);
         PacketDistributor.sendToPlayer(player, new ConsoleInitPayload(
                 ((BlockEntity) host).getBlockPos(),
-                List.copyOf(history), commands, devices));
+                List.copyOf(history), commands, devices, drives));
         /*
          * A monitor opened while a tool is in front has to be told so, or it would show a prompt the machine
          * is not going to read from: the fetch would go on scrolling past a terminal that looked idle. One
@@ -348,4 +357,24 @@ public final class ConsolePayloads {
         CommandPromptScreen.accept(payload);
     }
 
+    /* How many of the machine's disks carry the second member of a ZFS mirror, which no mount names. */
+    private static int mirrorSeconds(final IComputerTerminalHost host) {
+        if (!(host instanceof IOsHost machine)) {
+            return 0;
+        }
+        int seconds = 0;
+        for (int i = 0; i < machine.diskSlots(); i++) {
+            final ItemStack disk = machine.diskInSlot(i);
+            if (!DriveVolumes.isDisk(disk)) {
+                continue;
+            }
+            for (final PartitionEntry partition : DiskPartitions.layout(disk).partitions()) {
+                if (ZfsMirrors.secondMember(DiskPartitions.view(disk, partition.number()))) {
+                    seconds++;
+                    break;
+                }
+            }
+        }
+        return seconds;
+    }
 }

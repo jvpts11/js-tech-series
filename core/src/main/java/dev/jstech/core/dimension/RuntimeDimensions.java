@@ -7,10 +7,10 @@
  */
 package dev.jstech.core.dimension;
 
-import com.mojang.logging.LogUtils;
-import dev.jstech.core.JsCore;
+import dev.jstech.core.log.CoreLogs;
 import dev.jstech.core.data.DataRegistries;
 import dev.jstech.core.worldgen.WorldGen;
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.progress.ChunkProgressListener;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ForcedChunksSavedData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.border.BorderChangeListener;
@@ -39,10 +40,9 @@ import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.WorldData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.world.chunk.ForcedChunkManager;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import org.jetbrains.annotations.Nullable;
@@ -56,14 +56,17 @@ import org.slf4j.Logger;
  * <p>A dimension made here is a copy of a declared one, its template: of the same kind of place, made the same way,
  * under rules of its own name. What it holds is saved with the world as any dimension's is.
  */
-@EventBusSubscriber(modid = JsCore.MODID)
 public final class RuntimeDimensions {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = CoreLogs.DIMENSIONS.logger();
     private static final String FILE = "jscore_runtime_dimensions";
+    /* The file the game keeps a level's forced chunks in. */
+    private static final String FORCED = "chunks";
 
     /** The template of each dimension made while this server runs, for the rules a copy takes from it. */
     private static final Map<ResourceLocation, ResourceLocation> TEMPLATES = new ConcurrentHashMap<>();
+    /* What has each dimension made follow the overworld's border, to be let go as the dimension is taken away. */
+    private static final Map<ResourceLocation, BorderChangeListener> BORDERS = new ConcurrentHashMap<>();
 
     /* A dimension made while the game runs is not shown being prepared, as the world's own are when it starts. */
     private static final ChunkProgressListener QUIET = new ChunkProgressListener() {
@@ -132,12 +135,23 @@ public final class RuntimeDimensions {
             return true;
         }
         final ServerLevel overworld = server.overworld();
+        // The overworld's border stops being followed by one closed, which would else stay held for good.
+        final BorderChangeListener follows = BORDERS.remove(key.location());
+        if (follows != null) {
+            overworld.getWorldBorder().removeListener(follows);
+        }
         final BlockPos spawn = overworld.getSharedSpawnPos();
         for (final ServerPlayer player : List.copyOf(level.players())) {
             player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, player.getYRot(),
                     player.getXRot());
         }
         level.save(null, true, false);
+        /*
+         * What the game left queued for the level (the point of interest of a block it just set) runs while the level
+         * is open: run after the level is closed, it would wait for ever on the level's closed storage, and the
+         * server with it.
+         */
+        server.managedBlock(() -> server.getPendingTasksCount() == 0);
         NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level));
         server.forgeGetWorldMap().remove(key);
         server.markWorldsDirty();
@@ -182,11 +196,16 @@ public final class RuntimeDimensions {
         return Map.copyOf(TEMPLATES);
     }
 
+    /** Hands the game's bus what this answers, once, from the mod's constructor. */
+    public static void listen() {
+        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, RuntimeDimensions::onServerStarted);
+    }
+
     /** Makes again, as the server starts, every dimension the Core made before. */
-    @SubscribeEvent
     public static void onServerStarted(final ServerStartedEvent event) {
         final MinecraftServer server = event.getServer();
         TEMPLATES.clear();
+        BORDERS.clear();
         for (final Map.Entry<ResourceLocation, ResourceLocation> made : ledger(server).made.entrySet()) {
             final ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, made.getKey());
             final Optional<LevelStem> stem = stemOf(server, made.getValue());
@@ -215,12 +234,31 @@ public final class RuntimeDimensions {
         final ServerLevel level = new ServerLevel(server, executor, storage, new RuledLevelData(world, key), key,
                 stem, QUIET, world.isDebugWorld(), BiomeManager.obfuscateSeed(world.worldGenOptions().seed()),
                 List.of(), false, overworld.getRandomSequences());
-        overworld.getWorldBorder().addListener(new BorderChangeListener.DelegateBorderChangeListener(
-                level.getWorldBorder()));
+        final BorderChangeListener follows = new BorderChangeListener.DelegateBorderChangeListener(
+                level.getWorldBorder());
+        overworld.getWorldBorder().addListener(follows);
+        BORDERS.put(key.location(), follows);
         server.forgeGetWorldMap().put(key, level);
         server.markWorldsDirty();
         NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
+        keepForced(level);
         return level;
+    }
+
+    /*
+     * The chunks kept loaded in the level when it was last saved are kept loaded again, as the server does for the
+     * world's own levels when it starts: a level made after that would otherwise hold them forced and load none.
+     */
+    private static void keepForced(final ServerLevel level) {
+        final ForcedChunksSavedData forced = level.getDataStorage().get(ForcedChunksSavedData.factory(), FORCED);
+        if (forced == null) {
+            return;
+        }
+        final LongIterator chunks = forced.getChunks().iterator();
+        while (chunks.hasNext()) {
+            level.getChunkSource().updateChunkForced(new ChunkPos(chunks.nextLong()), true);
+        }
+        ForcedChunkManager.reinstatePersistentChunks(level, forced);
     }
 
     private static Ledger ledger(final MinecraftServer server) {

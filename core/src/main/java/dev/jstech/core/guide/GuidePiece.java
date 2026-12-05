@@ -148,11 +148,19 @@ public sealed interface GuidePiece {
     /**
      * A picture in the room given: an image the mod ships, drawn to that size, or a drawing a mod's renderer makes.
      *
-     * @param image   the texture, or empty for a drawing
-     * @param drawing the kind of drawing, or empty for an image
+     * @param image      the texture, or empty for a drawing
+     * @param drawing    the kind of drawing, or empty for an image
+     * @param frames     how many pictures the texture holds one under the other, shown in turn; 1 for a still one
+     * @param frameTicks how many ticks each is shown
      */
-    record Picture(int x, int y, int width, int height, String image, String drawing, String data)
-            implements GuidePiece {
+    record Picture(int x, int y, int width, int height, String image, String drawing, String data, int frames,
+                   int frameTicks) implements GuidePiece {
+
+        /** A still picture. */
+        public Picture(final int x, final int y, final int width, final int height, final String image,
+                       final String drawing, final String data) {
+            this(x, y, width, height, image, drawing, data, 1, 1);
+        }
     }
 
     /**
@@ -187,6 +195,41 @@ public sealed interface GuidePiece {
      * @param number the balloon's number
      */
     record SceneKey(int x, int y, int width, int height, String scene, int number) implements GuidePiece {
+    }
+
+    /**
+     * The switch over a figure drawn more than one way ({@link GuideBlock.Modes}): a word for each way, side by side
+     * at the column's right, the way shown filled in.
+     *
+     * @param group  the figure, which its ways' pieces name
+     * @param labels the word for each way, in the reader's language
+     */
+    record Switch(int x, int y, int width, int height, String group, List<String> labels) implements GuidePiece {
+
+        public Switch {
+            labels = List.copyOf(labels);
+        }
+    }
+
+    /**
+     * A piece of one way of drawing a figure drawn more than one way: shown only while the figure's switch stands at
+     * its way.
+     *
+     * @param group the figure's switch
+     * @param way   which of its ways it belongs to, from the first, 0
+     * @param piece the piece itself
+     */
+    record Way(String group, int way, GuidePiece piece) implements GuidePiece {
+
+        @Override
+        public int x() {
+            return this.piece.x();
+        }
+
+        @Override
+        public int y() {
+            return this.piece.y();
+        }
     }
 
     /** Blocks seen from above side by side, each named under it, the optional ones outlined in dots. */

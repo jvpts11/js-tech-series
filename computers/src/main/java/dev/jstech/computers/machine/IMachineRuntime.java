@@ -8,8 +8,8 @@
 package dev.jstech.computers.machine;
 
 import dev.jstech.computers.vm.program.IProgramRuntime;
-import dev.jstech.core.language.ILanguageProcess;
-import dev.jstech.core.language.IProgrammingLanguage;
+import dev.jstech.computers.api.language.ILanguageProcess;
+import dev.jstech.computers.api.language.IProgrammingLanguage;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
@@ -50,8 +50,24 @@ public interface IMachineRuntime extends ILanguageProcess, IProgramRuntime {
         return "";
     }
 
+    /**
+     * Hands the program a line a terminal already showed as it was typed, as the tty of a kernel a player wrote does:
+     * read as any typed line, and not printed a second time. A runtime with no echo of its own reads it as any line.
+     */
+    default void offerShownInput(final String line) {
+        offerInput(line);
+    }
+
     /** How many bytes it may hold at once. */
     long heapBytes();
+
+    /**
+     * Whether a debugger started it. Such a program belongs to its debugger: it is not written down with the world, and
+     * a world brought back has it no more, as a program a debugger was holding does not outlive the debugger.
+     */
+    default boolean debugged() {
+        return false;
+    }
 
     /** The language that runs the program, or null for one the machine runs from a listing itself. */
     @Nullable
@@ -69,11 +85,26 @@ public interface IMachineRuntime extends ILanguageProcess, IProgramRuntime {
     }
 
     /**
+     * Whether the program gave up its turn since it was last asked, answered true once: what a cooperative system waits
+     * for before the next program runs. A runtime that cannot yield never does.
+     */
+    default boolean gaveUpTurn() {
+        return false;
+    }
+
+    /**
      * Whether the program has ended for good without saying so, answered true once. A program of the machine's own
      * language tells the machine the moment it ends; one of another language cannot, so the tick asks when it finds
      * the program over.
      */
     default boolean endedUnannounced() {
         return false;
+    }
+
+    /**
+     * The program has part of itself in swap, and runs at {@code percent} hundredths of its share for it
+     * (computers/docs/design/hardware.md); 100 when none of it is. A runtime that is not paced ignores it.
+     */
+    default void slowedTo(final int percent) {
     }
 }

@@ -8,13 +8,15 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.core.client.gui.component.Draw;
-import dev.jstech.core.client.gui.theme.JsTechTheme;
+import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.operation.payload.CraftCatalogPayload;
 import dev.jstech.computers.operation.payload.CraftPlanPayload;
 import dev.jstech.computers.operation.payload.CraftPlannerPayload;
 import dev.jstech.computers.operation.payload.NiCraftPayload;
 import dev.jstech.computers.operation.payload.RequestCraftPlannerPayload;
+import dev.jstech.computers.printer.PrintLayout;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Label;
 import dev.jstech.core.client.gui.component.ListView;
@@ -26,16 +28,18 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import dev.jstech.core.time.GameCalendar;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import static dev.jstech.computers.client.os.CraftPlannerTexts.BENCH_RUNS;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.CRAFT;
@@ -45,14 +49,25 @@ import static dev.jstech.computers.client.os.CraftPlannerTexts.HAVE;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.INGREDIENTS;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.LOADING;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.MACHINE_RUNS;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.MANY_SHORT;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.MISSING;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.NEED_HAVE;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.NOT_CRAFTABLE;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.NO_MATCH;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.ONE_SHORT;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.PARTIAL;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.PICK_AN_ITEM;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.PLANNING;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.PRINTED_AT;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.PRINTED_FROM;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.PRINT_HAVE;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.PRINT_MISSING;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.PRINT_NEED;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.PRINT_STAGE;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.PRINT_TARGET;
+import static dev.jstech.computers.client.os.CraftPlannerTexts.PRINT_TITLE;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.RAW;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.SEARCH_ITEM;
-import static dev.jstech.computers.client.os.CraftPlannerTexts.SHORT;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.STAGES;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.STEPS;
 import static dev.jstech.computers.client.os.CraftPlannerTexts.SUMMARY;
@@ -71,12 +86,16 @@ import static dev.jstech.computers.client.os.CraftPlannerTexts.WHEEL_TO_SCROLL;
 public final class CraftPlannerApp implements IDesktopApp {
 
     private static final int REFRESH_FRAMES = 60;
+    /* The spaces a printed table leaves between its columns. */
+    private static final int NAME_GAP = 2;
+    /* The program's id, which names it as the desktop does on what it prints. */
+    private static final String PROGRAM = "jsc:craft_planner";
     /**
      * The planner's own colours, {@code jsc:app/craft_planner}: what can be made, what is missing, what wants the
      * eye, and the pill behind a plan that can run and one that cannot.
      */
     private static final Palette<Colours> PALETTE = Palettes.declare(JsComputers.MODID, "app/craft_planner",
-            new Colours(0xFF2EA043, 0xFFD1495B, 0xFFE0A020, 0x2E2EA043, 0x33E0A020));
+            new Colours(0xFF2EA043, 0xFFD1495B, 0xFFE0A020, 0x2E2EA043, 0x33E0A020, 0x40D1495B));
     private static final int CATALOG_ROW_H = 15;
     private static final int STAGE_ROW_H = 10;
     private static final int INGREDIENT_ROW_H = 11;
@@ -89,7 +108,9 @@ public final class CraftPlannerApp implements IDesktopApp {
     private List<CraftCatalogPayload.Entry> catalog = List.of();
     @Nullable
     private CraftPlannerPayload plan;
-    private ItemStack selected = ItemStack.EMPTY;
+    /* The target picked: an item, or a liquid or gas a machine makes; none before one is picked. */
+    @Nullable
+    private StorageKey selected;
     private long qty = 1;
     private boolean treeMode;
     private int frame;
@@ -121,6 +142,8 @@ public final class CraftPlannerApp implements IDesktopApp {
     private final Label treeHint;
     private final ListView<CraftPlannerPayload.TreeNode> treeList;
     private final Button craft;
+    private final Button print;
+    private final PrintDialog printDialog;
 
     public CraftPlannerApp(final BlockPos host, final BlockPos monitorPos) {
         this.host = host;
@@ -135,17 +158,14 @@ public final class CraftPlannerApp implements IDesktopApp {
                 Label.Tone.DIM));
 
         pickLabel = root.add(new Label(GameText.resolve(PICK_AN_ITEM), Label.Tone.DIM));
-        nameLabel = root.add(new Label(() -> selected.getHoverName().getString()));
+        nameLabel = root.add(new Label(() -> selected == null ? "" : selected.displayName().getString()));
         qtyMinus = root.add(new Button("-", () -> setQty(qty - step())));
         qtyLabel = root.add(new Label(() -> String.valueOf(qty)).setAlign(Label.Align.CENTER));
         qtyPlus = root.add(new Button("+", () -> setQty(qty + step())));
         planningLabel = root.add(new Label(GameText.resolve(PLANNING), Label.Tone.DIM));
         notCraftableLabel = root.add(new Label(GameText.resolve(NOT_CRAFTABLE)).setColor(PALETTE.get().missing()));
-        pillLabel = root.add(new Label(() -> GameText.resolve(plan != null && plan.feasible() ? CRAFTABLE : PARTIAL))
-                .setColor(() -> plan != null && plan.feasible() ? PALETTE.get().good() : PALETTE.get().amber()));
-        summaryLabel = root.add(new Label(() -> plan == null ? ""
-                : GameText.resolve(SUMMARY.with(JsTechTheme.fmt(plan.maxFeasible()), plan.stages().size())),
-                Label.Tone.DIM));
+        pillLabel = root.add(new Label(this::pillText).setColor(this::pillInk));
+        summaryLabel = root.add(new Label(this::summaryText, Label.Tone.DIM));
         viewToggle = root.add(new Button(() -> GameText.resolve(treeMode ? STEPS : TREE), () -> treeMode = !treeMode));
         stagesHeader = root.add(new Label(GameText.resolve(STAGES), Label.Tone.DIM));
         stageList = root.add(new ListView<CraftPlannerPayload.Stage>(() -> plan == null ? List.of() : plan.stages(), STAGE_ROW_H,
@@ -158,10 +178,12 @@ public final class CraftPlannerApp implements IDesktopApp {
         treeList = root.add(new ListView<CraftPlannerPayload.TreeNode>(() -> plan == null ? List.of() : plan.tree(), TREE_ROW_H,
                 this::renderTreeRow));
         craft = root.add(new Button(() -> GameText.resolve(CRAFT.with(qty)), this::craft));
+        print = root.add(new Button(GameText.resolve(PrintTexts.PRINT), this::print));
+        printDialog = new PrintDialog(host, this);
 
         root.focus(search);
         active = this;
-        PacketDistributor.sendToServer(new RequestCraftPlannerPayload(host, monitorPos, ItemStack.EMPTY, 0));
+        PacketDistributor.sendToServer(RequestCraftPlannerPayload.catalogue(host, monitorPos));
     }
 
     public static void acceptCatalog(final List<CraftCatalogPayload.Entry> entries) {
@@ -180,7 +202,7 @@ public final class CraftPlannerApp implements IDesktopApp {
     public List<String> catalogNames() {
         final List<String> out = new ArrayList<>();
         for (final CraftCatalogPayload.Entry entry : catalogList.items()) {
-            out.add(entry.result().getHoverName().getString());
+            out.add(entry.result().displayName().getString());
         }
         return out;
     }
@@ -197,6 +219,11 @@ public final class CraftPlannerApp implements IDesktopApp {
         return plan != null && plan.craftable() && plan.feasible();
     }
 
+    /** How many of the plan's ingredients the network holds less of than the plan needs. */
+    public int shortIngredients() {
+        return shortRows().size();
+    }
+
     /** How many stages the plan of the picked target runs, or 0 while there is none. */
     public int planStages() {
         return plan == null ? 0 : plan.stages().size();
@@ -207,9 +234,25 @@ public final class CraftPlannerApp implements IDesktopApp {
         return new int[] {craft.x() + craft.width() / 2, craft.y() + craft.height() / 2};
     }
 
+    /** The desktop point of the quantity's + button as the last frame laid it out. */
+    public int[] plusPoint() {
+        return new int[] {qtyPlus.x() + qtyPlus.width() / 2, qtyPlus.y() + qtyPlus.height() / 2};
+    }
+
+    /** The desktop point of the Print button as the last frame laid it out. */
+    public int[] printPoint() {
+        return new int[] {print.x() + print.width() / 2, print.y() + print.height() / 2};
+    }
+
+    /** The Print window this planner opens over itself. */
+    public PrintDialog printDialog() {
+        return printDialog;
+    }
+
     private void requestPlan() {
-        if (!selected.isEmpty()) {
-            PacketDistributor.sendToServer(new RequestCraftPlannerPayload(host, monitorPos, selected, qty));
+        if (selected != null) {
+            PacketDistributor.sendToServer(new RequestCraftPlannerPayload(host, monitorPos, Optional.of(selected),
+                    qty));
         }
     }
 
@@ -217,7 +260,7 @@ public final class CraftPlannerApp implements IDesktopApp {
     public void onRestored() {
         active = this;
         // The catalog may have grown (recipes loaded meanwhile) and the plan's stock may have moved.
-        PacketDistributor.sendToServer(new RequestCraftPlannerPayload(host, monitorPos, ItemStack.EMPTY, 0));
+        PacketDistributor.sendToServer(RequestCraftPlannerPayload.catalogue(host, monitorPos));
         requestPlan();
     }
 
@@ -261,7 +304,7 @@ public final class CraftPlannerApp implements IDesktopApp {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         frame++;
-        if (frame % REFRESH_FRAMES == 0) {
+        if (frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
             requestPlan();
         }
         final UiContext ctx = new UiContext(skin, font, mouseX, mouseY, partialTick);
@@ -272,13 +315,14 @@ public final class CraftPlannerApp implements IDesktopApp {
         final int leftW = Math.max(96, (int) (width * 0.38));
         layout(font, px, py, width - 12, ph, leftW);
         g.fill(px + leftW - 3, py, px + leftW - 2, py + ph, skin.edge());
-        if (!selected.isEmpty()) {
-            itemIcon(g, selected, px + leftW, py, 16);
+        if (selected != null) {
+            keyIcon(g, font, selected, px + leftW, py, 16);
             if (pillLabel.visible()) {
                 final int pillW = font.width(pillLabel.text()) + 8;
                 g.fill(pillLabel.x() - 4, pillLabel.y() - 2, pillLabel.x() - 4 + pillW, pillLabel.y() + 9,
                         plan != null && plan.feasible() ? PALETTE.get().feasiblePill()
-                                : PALETTE.get().infeasiblePill());
+                                : shortRows().isEmpty() ? PALETTE.get().infeasiblePill()
+                                : PALETTE.get().missingPill());
                 g.fill(px + leftW, pillLabel.y() + 12, px + leftW + width - 12 - leftW, pillLabel.y() + 13, skin.edge());
             }
         }
@@ -296,7 +340,7 @@ public final class CraftPlannerApp implements IDesktopApp {
 
         final int rx = x + leftW;
         final int rw = w - leftW;
-        final boolean picked = !selected.isEmpty();
+        final boolean picked = selected != null;
         pickLabel.setVisible(!picked);
         pickLabel.setBounds(rx + 2, y + 4, rw - 4, 8);
         for (final var c : List.of(nameLabel, qtyMinus, qtyLabel, qtyPlus)) {
@@ -306,9 +350,17 @@ public final class CraftPlannerApp implements IDesktopApp {
         planningLabel.setVisible(picked && plan == null);
         final boolean craftable = planned && plan.craftable();
         notCraftableLabel.setVisible(planned && !plan.craftable());
-        for (final var c : List.of(pillLabel, summaryLabel, viewToggle, craft)) {
+        for (final var c : List.of(pillLabel, summaryLabel, viewToggle, craft, print)) {
             c.setVisible(craftable);
         }
+        /*
+         * Nothing to craft with while an ingredient is short: the button greys until the network has it all, and the
+         * list on paper, what the plan still offers, takes the window's default button.
+         */
+        final boolean ready = craftable && shortRows().isEmpty();
+        craft.setEnabled(ready);
+        craft.setPrimary(ready);
+        print.setPrimary(!ready);
         final boolean steps = craftable && !treeMode;
         final boolean tree = craftable && treeMode;
         for (final var c : List.of(stagesHeader, stageList, ingredientsHeader, ingredientList)) {
@@ -343,7 +395,8 @@ public final class CraftPlannerApp implements IDesktopApp {
         final String cap = craft.label();
         final int cw = font.width(cap) + 14;
         craft.setBounds(rx + rw - cw, y + h - 13, cw, 13);
-        craft.setPrimary(true);
+        final int printW = font.width(print.label()) + 14;
+        print.setBounds(rx + rw - cw - 4 - printW, y + h - 13, printW, 13);
         if (tree) {
             treeHeader.setBounds(rx + 2, row, rw / 2, 8);
             treeHint.setBounds(rx + rw / 2, row, rw / 2, 8);
@@ -361,9 +414,9 @@ public final class CraftPlannerApp implements IDesktopApp {
 
     private void renderCatalogRow(final GuiGraphics g, final UiContext ctx, final CraftCatalogPayload.Entry e, final int index,
                                   final int x, final int y, final int w, final int h, final boolean hovered, final boolean selectedRow) {
-        final boolean sel = ItemStack.isSameItemSameComponents(e.result(), selected);
+        final boolean sel = e.result().equals(selected);
         ctx.skin().listRow(g, x, y, w, h, hovered, sel);
-        itemIcon(g, e.result(), x + 1, y, 12);
+        keyIcon(g, ctx.font(), e.result(), x + 1, y, 12);
         Draw.text(g, ctx.font(), Texts.clip(ctx.font(), e.title(), w - 18), x + 15, y + 3,
                 sel ? ctx.skin().accent() : ctx.skin().text());
     }
@@ -371,7 +424,7 @@ public final class CraftPlannerApp implements IDesktopApp {
     private void catalogClicked(final int index, final int button, final double mx, final double my) {
         final List<CraftCatalogPayload.Entry> shown = filtered();
         if (button == 0 && index >= 0 && index < shown.size()) {
-            select(shown.get(index).result().copy());
+            select(shown.get(index).result());
         }
     }
 
@@ -387,10 +440,11 @@ public final class CraftPlannerApp implements IDesktopApp {
                                      final int x, final int y, final int w, final int h, final boolean hovered, final boolean selectedRow) {
         final Font font = ctx.font();
         final boolean ok = r.have() >= r.need();
-        itemIcon(g, r.item(), x + 1, y - 1, 11);
-        Draw.text(g, font, Texts.clip(font, r.item().getHoverName().getString(), w - 76), x + 15, y, ctx.skin().text());
         final String s = GameText.resolve(ok ? HAVE.with(JsTechTheme.fmt(r.have()))
-                : SHORT.with(JsTechTheme.fmt(r.need() - r.have())));
+                : NEED_HAVE.with(JsTechTheme.fmt(r.need()), JsTechTheme.fmt(r.have())));
+        keyIcon(g, font, r.key(), x + 1, y - 1, 11);
+        Draw.text(g, font, Texts.clip(font, r.name().getString(), w - 21 - font.width(s)), x + 15, y,
+                ctx.skin().text());
         Draw.text(g, font, s, x + w - font.width(s), y, ok ? PALETTE.get().good() : PALETTE.get().missing());
     }
 
@@ -402,9 +456,9 @@ public final class CraftPlannerApp implements IDesktopApp {
         if (n.depth() > 0) {
             g.fill(x + 2 + (n.depth() - 1) * 9 + 3, y + 4, ix - 1, y + 5, ctx.skin().edge());
         }
-        itemIcon(g, n.item(), ix, y - 1, 10);
+        keyIcon(g, font, n.item(), ix, y - 1, 10);
         final String label =
-                GameText.resolve(TREE_NODE.with(JsTechTheme.fmt(n.qty()), n.item().getHoverName().getString()));
+                GameText.resolve(TREE_NODE.with(JsTechTheme.fmt(n.qty()), n.item().displayName().getString()));
         Draw.text(g, font, Texts.clip(font, label, w - (ix - x) - 13 - 40), ix + 12, y, ctx.skin().text());
         if (!n.craftable()) {
             final String raw = GameText.resolve(RAW);
@@ -414,8 +468,8 @@ public final class CraftPlannerApp implements IDesktopApp {
 
     // state
 
-    private void select(final ItemStack stack) {
-        this.selected = stack;
+    private void select(final StorageKey target) {
+        this.selected = target;
         this.qty = 1;
         this.plan = null;
         treeList.setScroll(0);
@@ -433,9 +487,158 @@ public final class CraftPlannerApp implements IDesktopApp {
     }
 
     private void craft() {
-        if (!selected.isEmpty()) {
+        if (selected != null && shortRows().isEmpty()) {
             PacketDistributor.sendToServer(new NiCraftPayload(host, monitorPos, selected, qty));
         }
+    }
+
+    /* The ingredients the network has less of than the plan needs, in the plan's order. */
+    private List<CraftPlanPayload.Row> shortRows() {
+        final List<CraftPlanPayload.Row> out = new ArrayList<>();
+        if (plan != null) {
+            for (final CraftPlanPayload.Row row : plan.ingredients()) {
+                if (row.have() < row.need()) {
+                    out.add(row);
+                }
+            }
+        }
+        return out;
+    }
+
+    /* The pill: the plan can run, it misses ingredients and how many, or it falls short for another reason. */
+    private String pillText() {
+        if (plan != null && plan.feasible()) {
+            return GameText.resolve(CRAFTABLE);
+        }
+        final int missing = shortRows().size();
+        return GameText.resolve(missing > 0 ? MISSING.with(missing) : PARTIAL.text());
+    }
+
+    private int pillInk() {
+        return plan != null && plan.feasible() ? PALETTE.get().good()
+                : shortRows().isEmpty() ? PALETTE.get().amber() : PALETTE.get().missing();
+    }
+
+    /* Beside the pill: what is short, by name, or how much the network can make and in how many stages. */
+    private String summaryText() {
+        if (plan == null) {
+            return "";
+        }
+        final List<CraftPlanPayload.Row> missing = shortRows();
+        if (missing.isEmpty()) {
+            return GameText.resolve(SUMMARY.with(JsTechTheme.fmt(plan.maxFeasible()), plan.stages().size()));
+        }
+        final String first = missing.getFirst().name().getString();
+        return GameText.resolve(missing.size() == 1 ? ONE_SHORT.with(first)
+                : MANY_SHORT.with(first, missing.size() - 1));
+    }
+
+    /*
+     * The plan on paper, the shopping list: the target, the stages, the ingredients with what the network holds, and
+     * what it still lacks, each missing line on a grey band, then where and when it was printed. The three tables share
+     * their first column, so the runs, the needs and the missing counts start at one place down the page, and every
+     * figure stands right-aligned under its head, a missing count under the needs.
+     */
+    private void print() {
+        if (plan == null || selected == null) {
+            return;
+        }
+        final List<CraftPlanPayload.Row> missing = shortRows();
+        final String needWord = GameText.resolve(PRINT_NEED);
+        final String haveWord = GameText.resolve(PRINT_HAVE);
+        int needW = needWord.length();
+        int haveW = haveWord.length();
+        for (final CraftPlanPayload.Row row : plan.ingredients()) {
+            needW = Math.max(needW, JsTechTheme.fmt(row.need()).length());
+            haveW = Math.max(haveW, JsTechTheme.fmt(row.have()).length());
+        }
+        for (final CraftPlanPayload.Row row : missing) {
+            needW = Math.max(needW, JsTechTheme.fmt(row.need() - row.have()).length());
+        }
+        final List<List<String>> stages = new ArrayList<>();
+        for (int i = 0; i < plan.stages().size(); i++) {
+            final CraftPlannerPayload.Stage stage = plan.stages().get(i);
+            stages.add(List.of(GameText.resolve(PRINT_STAGE.with(i + 1, GameText.resolve(stage.name()))),
+                    GameText.resolve((stage.machine() ? MACHINE_RUNS : BENCH_RUNS).with(stage.runs()))));
+        }
+        final List<List<String>> ingredients = new ArrayList<>();
+        final List<Integer> shaded = new ArrayList<>();
+        ingredients.add(List.of(GameText.resolve(INGREDIENTS), figure(needWord, needW), figure(haveWord, haveW)));
+        for (final CraftPlanPayload.Row row : plan.ingredients()) {
+            if (row.have() < row.need()) {
+                shaded.add(ingredients.size());
+            }
+            ingredients.add(List.of(row.name().getString(), figure(JsTechTheme.fmt(row.need()), needW),
+                    figure(JsTechTheme.fmt(row.have()), haveW)));
+        }
+        final List<List<String>> lacking = new ArrayList<>();
+        final List<Integer> every = new ArrayList<>();
+        if (!missing.isEmpty()) {
+            lacking.add(List.of(GameText.resolve(PRINT_MISSING), ""));
+            every.add(0);
+            for (final CraftPlanPayload.Row row : missing) {
+                every.add(lacking.size());
+                lacking.add(List.of(row.name().getString(),
+                        figure(JsTechTheme.fmt(row.need() - row.have()), needW)));
+            }
+        }
+        // The names take what the figures leave of the sheet's width, so a long one is printed whole.
+        final int first = Math.min(PrintLayout.PORTRAIT_COLUMNS - 2 * NAME_GAP - needW - haveW,
+                firstColumn(stages, ingredients, lacking));
+        final List<String> lines = new ArrayList<>();
+        lines.add(GameText.resolve(PRINT_TARGET.with(JsTechTheme.fmt(qty), selected.displayName().getString())));
+        lines.add("");
+        lines.add(GameText.resolve(STAGES));
+        lines.addAll(tableLines(stages, List.of(), first));
+        lines.add("");
+        lines.addAll(tableLines(ingredients, shaded, first));
+        if (!lacking.isEmpty()) {
+            lines.add("");
+            lines.addAll(tableLines(lacking, every, first));
+        }
+        lines.add("");
+        final String program = ActiveDesktop.windowName(PROGRAM);
+        lines.add(GameText.resolve(PRINTED_FROM.with(program, ActiveDesktop.machineName())));
+        final Minecraft mc = Minecraft.getInstance();
+        final long dayTime = mc.level == null ? 0L : mc.level.getDayTime();
+        // The first day is Day 1, as the desktop's clock counts them.
+        lines.add(GameText.resolve(PRINTED_AT.with(GameCalendar.day(dayTime) + 1, String.format(Locale.ROOT,
+                "%02d:%02d", GameCalendar.hourOf(dayTime), GameCalendar.minuteOf(dayTime)))));
+        printDialog.show(PrintDialog.Document.text(GameText.resolve(PRINT_TITLE), program, String.join("\n", lines)));
+    }
+
+    /* A table's lines, its first column {@code first} wide, those of the rows at {@code shaded} on a grey band. */
+    private static List<String> tableLines(final List<List<String>> rows, final List<Integer> shaded,
+                                           final int first) {
+        final List<List<String>> padded = new ArrayList<>();
+        for (final List<String> row : rows) {
+            final List<String> cells = new ArrayList<>(row);
+            cells.set(0, cells.getFirst() + " ".repeat(Math.max(0, first - cells.getFirst().length())));
+            padded.add(cells);
+        }
+        final String[] lines = PrintLayout.table(padded, false, first).split("\n");
+        final List<String> out = new ArrayList<>();
+        for (int i = 0; i < lines.length; i++) {
+            out.add(shaded.contains(i) ? PrintLayout.shaded(lines[i]) : lines[i]);
+        }
+        return out;
+    }
+
+    /* The widest first cell of these tables. */
+    @SafeVarargs
+    private static int firstColumn(final List<List<String>>... tables) {
+        int widest = 0;
+        for (final List<List<String>> table : tables) {
+            for (final List<String> row : table) {
+                widest = Math.max(widest, row.getFirst().length());
+            }
+        }
+        return widest;
+    }
+
+    /* A figure right-aligned in {@code width} characters. */
+    private static String figure(final String value, final int width) {
+        return " ".repeat(Math.max(0, width - value.length())) + value;
     }
 
     private List<CraftCatalogPayload.Entry> filtered() {
@@ -446,23 +649,21 @@ public final class CraftPlannerApp implements IDesktopApp {
         final List<CraftCatalogPayload.Entry> out = new ArrayList<>();
         for (final CraftCatalogPayload.Entry e : catalog) {
             if (e.title().toLowerCase(Locale.ROOT).contains(q)
-                    || e.result().getHoverName().getString().toLowerCase(Locale.ROOT).contains(q)) {
+                    || e.result().displayName().getString().toLowerCase(Locale.ROOT).contains(q)) {
                 out.add(e);
             }
         }
         return out;
     }
 
-    private void itemIcon(final GuiGraphics g, final ItemStack stack, final int x, final int y, final int size) {
-        if (stack.isEmpty()) {
-            g.fill(x + 1, y + 1, x + size - 1, y + size - 1, skin.fieldBg());
-            return;
-        }
+    /* What a key is drawn as at {@code size} pixels: an item's own icon, a liquid's or gas's as the storage shows it. */
+    private void keyIcon(final GuiGraphics g, final Font font, final StorageKey key, final int x, final int y,
+                         final int size) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         final float s = size / 16.0f;
         g.pose().scale(s, s, 1);
-        DesktopItems.item(g, stack, 0, 0);
+        DesktopItems.data(g, font, key, 0, 0, null);
         g.pose().popPose();
     }
 
@@ -498,6 +699,11 @@ public final class CraftPlannerApp implements IDesktopApp {
     }
 
     @Override
+    public boolean takesTyping() {
+        return IDesktopApp.typingIn(root);
+    }
+
+    @Override
     public boolean charTyped(final char c) {
         return root.charTyped(c);
     }
@@ -507,7 +713,7 @@ public final class CraftPlannerApp implements IDesktopApp {
         return root.keyPressed(key, scanCode, modifiers);
     }
 
-    /** The planner's colours, as the palette above names them. */
-    private record Colours(int good, int missing, int amber, int feasiblePill, int infeasiblePill) {
+    /** The planner's colours, as the palette above names them; the last, the pill of a plan missing ingredients. */
+    private record Colours(int good, int missing, int amber, int feasiblePill, int infeasiblePill, int missingPill) {
     }
 }

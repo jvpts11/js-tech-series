@@ -58,6 +58,8 @@ public final class UiWidgets {
     public static final String TABLE = "Table";
     public static final String TREE_VIEW = "TreeView";
     public static final String MENU_BAR = "MenuBar";
+    /** A row of buttons under the menus, each a picture with its words. */
+    public static final String TOOL_BAR = "ToolBar";
     public static final String CONTEXT_MENU = "ContextMenu";
     public static final String STATUS_BAR = "StatusBar";
     public static final String IMAGE = "Image";
@@ -158,6 +160,28 @@ public final class UiWidgets {
     /** The most numbers a chart keeps, and lines a log view; past these the oldest go. */
     public static final int MOST_POINTS = 120;
     public static final int MOST_LOG = 256;
+    /**
+     * What starts a table row's first cell when the row was given an item: the item's id follows it, and the table
+     * draws its picture before the row's own cells. No cell a program writes can start with it.
+     */
+    public static final String ITEM_CELL = "\u0001";
+
+    /** A table row's own cells, the item's marked cell before them left out. */
+    public static String[] cellsOf(final String row) {
+        final String[] cells = row.split("\t", -1);
+        if (cells.length > 0 && cells[0].startsWith(ITEM_CELL)) {
+            final String[] own = new String[cells.length - 1];
+            System.arraycopy(cells, 1, own, 0, own.length);
+            return own;
+        }
+        return cells;
+    }
+
+    /** The id of the item a table row was given, or empty for a row without one. */
+    public static String itemOf(final String row) {
+        return row.startsWith(ITEM_CELL) ? row.substring(ITEM_CELL.length(), Math.max(ITEM_CELL.length(),
+                row.indexOf('\t') < 0 ? row.length() : row.indexOf('\t'))) : "";
+    }
 
     /** How wide and tall a window may be asked to be, in the desktop's own pixels. */
     public static final int LEAST_SIDE = 60;
@@ -168,8 +192,8 @@ public final class UiWidgets {
 
     private static final Set<String> KINDS = Set.of(WINDOW, ROW, COLUMN, LABEL, BUTTON, TEXT_BOX, CHECK_BOX,
             PROGRESS_BAR, LIST_BOX, CANVAS, MESSAGE_BOX, TEXT_AREA, NUMBER_BOX, SLIDER, RADIO_GROUP, COMBO_BOX,
-            TAB_VIEW, GROUP_BOX, SCROLL_VIEW, TABLE, TREE_VIEW, MENU_BAR, CONTEXT_MENU, STATUS_BAR, IMAGE, CHART,
-            LOG_VIEW, OPEN_FILE_DIALOG, SAVE_FILE_DIALOG, ITEM_SLOT, ITEM_PICKER, OPERATION_VIEW, GENERIC);
+            TAB_VIEW, GROUP_BOX, SCROLL_VIEW, TABLE, TREE_VIEW, MENU_BAR, TOOL_BAR, CONTEXT_MENU, STATUS_BAR, IMAGE,
+            CHART, LOG_VIEW, OPEN_FILE_DIALOG, SAVE_FILE_DIALOG, ITEM_SLOT, ITEM_PICKER, OPERATION_VIEW, GENERIC);
     /** What a window does not lay out with the rest: a menu waits for its click, a dialog is a window of its own. */
     private static final Set<String> FLOATING = Set.of(CONTEXT_MENU, OPEN_FILE_DIALOG, SAVE_FILE_DIALOG);
     /**
@@ -299,7 +323,7 @@ public final class UiWidgets {
                 made.set(SELECTED, 0);
                 made.set(COUNT, 0);
             }
-            case MENU_BAR -> {
+            case MENU_BAR, TOOL_BAR -> {
                 made.set(ITEMS, new Values.ListValue());
                 made.set(RIGHTS, new Values.ListValue());
                 made.set(PICKED, nothing());
