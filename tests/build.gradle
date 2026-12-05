@@ -88,6 +88,12 @@ def withAeronautics = providers.gradleProperty('withAeronautics').isPresent()
  */
 def withIris = providers.gradleProperty('withIris').isPresent()
 /*
+ * -PwithPerformanceMods runs the development mods with the performance mods most modpacks carry: Sodium's newer line,
+ * Lithium, FerriteCore, ModernFix, ImmediatelyFast and EntityCulling, to prove the series starts and plays beside them.
+ * Not with -PwithIris, whose Iris needs Sodium's older line.
+ */
+def withPerformanceMods = providers.gradleProperty('withPerformanceMods').isPresent()
+/*
  * -PwithIndustrialUpgrade runs the development mods with Industrial Upgrade and the three mods it needs, a mod the
  * series has no bridge to, to play its ores in the series' recipes and its machines on the series' networks.
  */
@@ -272,6 +278,34 @@ neoForge {
     }
 }
 
+/*
+ * Sodium's newer line is a jar that finds the real mod inside itself (jar-in-jar) as the game starts from its mods
+ * folder, which a development run's own dependencies never do: handed to the run as one, Sodium would not run at all.
+ * With -PwithPerformanceMods it goes where a player puts it, the mods folder of each client run, and without the flag
+ * it is taken out of there again, so no other run starts with it.
+ */
+configurations {
+    performanceSodium {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+def performanceSodiumName = "sodium-${performance_sodium_version}.jar"
+def performanceShards = (providers.gradleProperty('clientShards').getOrElse('4')) as int
+def performanceSodiumFolders = ['run/mods'] + (0..<performanceShards).collect { "run/clienttests/shard-${it}/mods" }
+var placePerformanceSodium = performanceSodiumFolders.withIndex().collect { folder, index ->
+    tasks.register("placePerformanceSodium${index}", Copy) {
+        from configurations.performanceSodium
+        into rootProject.file(folder)
+    }
+}
+var removePerformanceSodium = tasks.register('removePerformanceSodium', Delete) {
+    delete performanceSodiumFolders.collect { rootProject.file("${it}/${performanceSodiumName}") }
+}
+tasks.matching { it.name == 'runClient' || it.name.startsWith('runClientTests') }.configureEach {
+    dependsOn(withPerformanceMods && !withIris ? placePerformanceSodium : removePerformanceSodium)
+}
+
 dependencies {
     implementation project(':core')
     implementation project(':computers')
@@ -355,6 +389,15 @@ dependencies {
     if (withIris) {
         localRuntime("maven.modrinth:sodium:${sodium_version}") { transitive = false }
         localRuntime("maven.modrinth:iris:${iris_version}") { transitive = false }
+    }
+    if (withPerformanceMods && !withIris) {
+        // Sodium goes into the runs' mods folders (placePerformanceSodium), not here.
+        performanceSodium "maven.modrinth:sodium:${performance_sodium_version}"
+        localRuntime("maven.modrinth:lithium:${lithium_version}") { transitive = false }
+        localRuntime("maven.modrinth:ferrite-core:${ferritecore_version}") { transitive = false }
+        localRuntime("maven.modrinth:modernfix:${modernfix_version}") { transitive = false }
+        localRuntime("maven.modrinth:immediatelyfast:${immediatelyfast_version}") { transitive = false }
+        localRuntime("maven.modrinth:entityculling:${entityculling_version}") { transitive = false }
     }
     if (withIndustrialUpgrade) {
         localRuntime("maven.modrinth:industrialupgrade:${industrial_upgrade_version}") { transitive = false }
