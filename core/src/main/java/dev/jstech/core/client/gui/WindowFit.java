@@ -55,6 +55,14 @@ public final class WindowFit {
     /* Lowers the scale until {@code screen} fits, or puts back the chosen one when it fits at it. */
     private static void fit(final Screen screen) {
         final Minecraft game = Minecraft.getInstance();
+        /*
+         * Only the screen the game shows is fitted. A screen laid out to draw a picture elsewhere, as a monitor's face
+         * in the world is, is set up as any screen is; fitted like the game's own, it moved the player's whole
+         * interface for a tick each time one was built, and was laid out on the window instead of round its picture.
+         */
+        if (screen != game.screen) {
+            return;
+        }
         final Window window = game.getWindow();
         final Size size = sizeOf(screen);
         if (fitting || window.getWidth() <= 0 || window.getHeight() <= 0 || size == null && fitted == null) {

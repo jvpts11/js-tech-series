@@ -31,6 +31,7 @@ import dev.jstech.computers.client.os.IDesktopApp;
 import dev.jstech.computers.client.os.OffscreenDesktop;
 import dev.jstech.computers.client.os.WelcomeApp;
 import dev.jstech.computers.client.theme.MonitorFrameStyle;
+import dev.jstech.computers.gui.MonitorGlass;
 import dev.jstech.computers.gui.layout.PowerStripLayout;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
@@ -109,6 +110,13 @@ public final class MonitorClientTests {
     /* A folder made on a Frames desktop, and the program pinned to its panel. */
     private static final String FOLDER = "Users/Public/Desktop/Projects";
     private static final String CALCULATOR_KEY = "calculator";
+    /* The smallest window the game opens, 427 by 240 at scale 2: too small for a monitor's screen with its frame. */
+    private static final int SMALL_WIDTH = 854;
+    private static final int SMALL_HEIGHT = 480;
+    private static final int SMALL_WINDOW_SCALE = 2;
+    private static final int TEST_WIDTH = 960;
+    private static final int TEST_HEIGHT = 640;
+    private static final double SAME_SCALE = 1.0E-3;
 
     private MonitorClientTests() {
     }
@@ -463,6 +471,53 @@ public final class MonitorClientTests {
                         "and the system starting the same way; saw " + seen));
     }
 
+    /**
+     * On a window too small for a monitor's screen at the player's scale, the faces a starting machine shows leave
+     * the scale alone and keep the area round their glass. Fitted as if each were the screen the game shows, they
+     * moved the whole interface for a tick every time one was built, and drew their glass off the picture.
+     */
+    @ClientTest(timeoutTicks = 2400)
+    public static void faces_leaveTheInterfaceScaleAloneOnASmallWindow(final ClientTestContext ctx) {
+        final int[] chosen = new int[1];
+        final boolean[] moved = new boolean[1];
+        final String[] offGlass = new String[1];
+        ctx.afterTest(() -> ctx.mc().execute(() -> {
+            ctx.mc().options.guiScale().set(chosen[0]);
+            GLFW.glfwSetWindowSize(ctx.mc().getWindow().getWindow(), TEST_WIDTH, TEST_HEIGHT);
+            ctx.mc().resizeDisplay();
+        }));
+        ctx.then(0, () -> {
+                    chosen[0] = ctx.mc().options.guiScale().get();
+                    GLFW.glfwSetWindowSize(ctx.mc().getWindow().getWindow(), SMALL_WIDTH, SMALL_HEIGHT);
+                })
+                .thenWaitUntil(() -> ctx.mc().getWindow().getWidth() == SMALL_WIDTH
+                        && ctx.mc().getWindow().getHeight() == SMALL_HEIGHT, LIGHT_WAIT, "the window to be 854 by 480")
+                .then(0, () -> {
+                    ctx.mc().options.guiScale().set(SMALL_WINDOW_SCALE);
+                    ctx.mc().resizeDisplay();
+                })
+                .thenBuild(0, world -> {
+                    world.placeRunningPersonalComputer(COMPUTER);
+                    world.placeMonitor(SCREEN, Direction.WEST);
+                })
+                .thenTeleport(0, AT_SCREEN, Direction.WEST)
+                // Every tick until the machine is at its desktop: the interface's scale, and each face's area.
+                .thenWaitUntil(() -> {
+                    if (Math.abs(ctx.mc().getWindow().getGuiScale() - SMALL_WINDOW_SCALE) >= SAME_SCALE) {
+                        moved[0] = true;
+                    }
+                    final AbstractComputerScreen<?> face = SessionFaces.screenOf(ctx.abs(SCREEN));
+                    if (face != null && (face.width != face.glassWidth() + MonitorGlass.BESIDE
+                            || face.height != face.glassHeight() + MonitorGlass.ABOVE_AND_BELOW)) {
+                        offGlass[0] = face.getClass().getSimpleName() + " on " + face.width + " by " + face.height;
+                    }
+                    return MonitorPictureCache.of(ctx.abs(SCREEN)) instanceof IMonitorPicture.Desktop;
+                }, BOOT_WAIT, "the machine to reach its desktop")
+                .then(0, () -> ctx.assertTrue(!moved[0], "the interface stayed at scale 2 while the faces were built"))
+                .then(0, () -> ctx.assertTrue(offGlass[0] == null,
+                        "every face kept the area round its glass; one was laid out " + offGlass[0]));
+    }
+
     @ClientTest(timeoutTicks = 3000)
     public static void face_drawsTheProgramOpenAtTheMachine(final ClientTestContext ctx) {
         final IDesktopApp[] opened = new IDesktopApp[1];
@@ -561,6 +616,9 @@ public final class MonitorClientTests {
                     return face == null ? "no face"
                             : "items=" + face.desktopItemNames() + " pins=" + face.pinnedLabels();
                 })
+                // The glass the face draws is the picture's middle: risen as on a small window, it lost its top row.
+                .thenAssert(0, () -> MonitorPainter.desktopOf(ctx.abs(SCREEN)).glassTop()
+                        == MonitorGlass.ABOVE_AND_BELOW / 2, "the face draws its desktop on the middle of its picture")
                 .thenRightClick(SETTLE, SCREEN)
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
                 .then(SETTLE, () -> {

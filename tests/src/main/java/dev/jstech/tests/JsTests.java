@@ -227,6 +227,8 @@ public final class JsTests {
             TestDesktopPrograms.register(modEventBus);
             // Any chunk the series' code loads by reading it is reported with the line that read it.
             ChunkLoadWatch.register();
+            // The Core's systems a player's game has off, on, so the tests of each watch it at work.
+            TestedSystems.register(modEventBus);
         }
     }
 }

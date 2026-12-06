@@ -88,11 +88,16 @@ final class DesktopViewport {
     /*
      * The glass is centred, unless its frame would reach down into the window's bottom corners: a recipe viewer keeps
      * a button in each of them whatever room it has, and there they covered the name and the light on the frame's
-     * chin. The glass then rises into what the frame leaves above it, as far as that goes, and stays its size.
+     * chin. The glass then rises into what the frame leaves above it, as far as that goes, and stays its size. Off
+     * the game's window there are no such corners: a monitor in the world shows the area's middle as its glass, and a
+     * desktop risen there lost its top row to the bezel and showed the frame's chin along the bottom of the glass.
      */
     int top() {
         final int height = desktop.surface().surfaceHeight();
         final int centred = (height - glassHeight()) / 2;
+        if (!desktop.surface().fillsGameWindow()) {
+            return centred;
+        }
         final MonitorFrameStyle.Geometry frame = desktop.frameAt(centred);
         final int over = frame.bottom() - (height - CORNER_BUTTONS);
         return centred - Math.max(0, Math.min(over, frame.y() - TOP_EDGE));

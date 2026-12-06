@@ -28,10 +28,10 @@ public final class AudioPrefs {
     private final Map<String, Float> volumes = new TreeMap<>();
     private final Set<String> muted = new TreeSet<>();
     private boolean visualCues;
-    private boolean occlusion = true;
+    private boolean occlusion;
     private boolean ducking = true;
-    private boolean acoustics = true;
-    private boolean ringingEars = true;
+    private boolean acoustics;
+    private boolean ringingEars;
 
     /** How loud a channel plays, from 0 to 1; 1 when the player has not said. */
     public synchronized float volume(final String channel) {

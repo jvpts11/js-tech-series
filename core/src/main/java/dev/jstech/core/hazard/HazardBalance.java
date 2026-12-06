@@ -15,15 +15,15 @@ package dev.jstech.core.hazard;
  */
 public final class HazardBalance {
 
-    private static volatile boolean radiation = true;
-    private static volatile boolean naturalRadioactivity = true;
-    private static volatile boolean mobsSuffer = true;
-    private static volatile boolean lungs = true;
-    private static volatile boolean itemHazards = true;
-    private static volatile boolean withering = true;
-    private static volatile boolean dissonance = true;
-    private static volatile boolean pollution = true;
-    private static volatile boolean bodyTemperature = true;
+    private static volatile boolean radiation;
+    private static volatile boolean naturalRadioactivity;
+    private static volatile boolean mobsSuffer;
+    private static volatile boolean lungs;
+    private static volatile boolean itemHazards;
+    private static volatile boolean withering;
+    private static volatile boolean dissonance;
+    private static volatile boolean pollution;
+    private static volatile boolean bodyTemperature;
 
     private HazardBalance() {
     }

@@ -51,9 +51,11 @@ class AudioPrefsTest {
     }
 
     @Test
-    void flags_startWithWallsMufflingAlertsLoweringTheRestAndNoVisualCues() {
+    void flags_startWithAlertsLoweringTheRestAndNothingElse() {
         final AudioPrefs prefs = new AudioPrefs();
-        assertTrue(prefs.occlusion());
+        assertFalse(prefs.occlusion());
+        assertFalse(prefs.acoustics());
+        assertFalse(prefs.ringingEars());
         assertTrue(prefs.ducking());
         assertFalse(prefs.visualCues());
         prefs.setDucking(false);

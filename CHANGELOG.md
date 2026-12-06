@@ -9,6 +9,35 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+## [0.6.3a] - 2026-12-06
+
+Codename: Carbon.
+
+### Changed
+- (Core) Defaults: the systems of J's Core that change the world and the players in it now come switched off, as they
+  were meant to, until a server's owner, a modpack or the player switches them on in the settings: the hazards
+  (radiation, pollution, body temperature and the rest), what burned staying burned, the wind spreading fire and the
+  smoke of fires, hot blocks starting fires and burning, the air of sealed rooms (fire needing oxygen, mobs and plants
+  needing air, decompression, walls bursting), ores lying in veins, world events, the game's own explosions with the
+  look of the mods' blasts, coloured and dynamic light, heat haze and shockwaves, and, among the sounds, the sound of
+  places, walls muffling what is behind them and ringing ears. A settings file written before has them switched off
+  once, since they were on only because they came that way. In a world made with ores in veins, the chunks made from
+  then on have the game's scattered ores again unless veins are switched back on.
+
+## [0.6.2a] - 2026-12-06
+
+Codename: Carbon.
+
+### Fixed
+- (Computers) Monitors: a monitor in the world shows its machine's desktop whole again, as the open screen shows it.
+  The desktop was drawn higher than the glass, so the top row of icons lost its pictures and the name on the frame
+  of the open screen showed along the bottom of the glass. A desktop held on a touch monitor's glass had the same
+  fault.
+- (Core, Computers) Small windows: a machine starting in sight no longer shrinks the whole interface for an instant
+  each time its monitor changes screen, which made it pulse, and the monitor shows each screen in its place on the
+  glass. On a window too small for a computer's screen at the player's interface scale, such as a laptop's, every
+  screen drawn on a monitor in the world was fitted to the window as if the player had opened it.
+
 ## [0.6.1a] - 2026-12-05
 
 Codename: Carbon.

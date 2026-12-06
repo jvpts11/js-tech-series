@@ -18,8 +18,8 @@ public final class HeatBalance {
     private static volatile boolean pipesFreeze = true;
     private static volatile boolean boilOff = true;
     private static volatile boolean overheatingDamages = true;
-    private static volatile boolean ignites = true;
-    private static volatile boolean hotSurfacesBurn = true;
+    private static volatile boolean ignites;
+    private static volatile boolean hotSurfacesBurn;
 
     private HeatBalance() {
     }

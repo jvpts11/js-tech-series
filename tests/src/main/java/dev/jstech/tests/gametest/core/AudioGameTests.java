@@ -104,7 +104,7 @@ public final class AudioGameTests {
         prefs.setVolume("jscore:machines", 0.5F);
         prefs.setMuted("jsc:computer/fan", true);
         prefs.setVisualCues(true);
-        prefs.setOcclusion(false);
+        prefs.setOcclusion(true);
         prefs.setDucking(false);
         // A file of the test's own, read into preferences of its own: the player's are left as they are.
         final ConfigFile written = AudioSettings.file(new AudioPrefs());
@@ -121,14 +121,14 @@ public final class AudioGameTests {
             return;
         }
         helper.assertTrue(back.volume("jscore:machines") == 0.5F && back.isMuted("jsc:computer/fan")
-                && back.visualCues() && !back.occlusion() && !back.ducking(),
+                && back.visualCues() && back.occlusion() && !back.ducking(),
                 "what the file kept comes back as it was");
         try {
             AudioSettings.file(broken).read("{ this is not json".getBytes(StandardCharsets.UTF_8));
             helper.fail("a file that is not JSON was read");
             return;
         } catch (final ConfigFormatException expected) {
-            helper.assertTrue(broken.volume("jscore:machines") == 1.0F && broken.occlusion() && broken.ducking(),
+            helper.assertTrue(broken.volume("jscore:machines") == 1.0F && !broken.occlusion() && broken.ducking(),
                     "a file that cannot be read gives the defaults");
         }
         helper.assertTrue(odd.volume("jscore:machines") == 1.0F && odd.volume("jscore:music") == 0.25F

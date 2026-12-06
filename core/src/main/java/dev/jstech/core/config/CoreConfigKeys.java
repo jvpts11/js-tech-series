@@ -255,55 +255,55 @@ public final class CoreConfigKeys {
             .named("Longest name").unit("letters").activeWhen(ELEMENTS_DISCOVERERS_NAME);
 
     /** Whether there is radiation at all. */
-    public static final ConfigKey<Boolean> HAZARDS_RADIATION = ConfigKey.flag(HAZARDS + ".radiation", true)
+    public static final ConfigKey<Boolean> HAZARDS_RADIATION = ConfigKey.flag(HAZARDS + ".radiation", false)
             .comment("Whether there is radiation at all: off, no dose builds up, nothing is contaminated, no source "
                     + "gives any off and the instruments read nothing.")
             .named("Radiation");
 
     /** Whether minerals with uranium or thorium in them are naturally radioactive. */
     public static final ConfigKey<Boolean> HAZARDS_NATURAL_RADIOACTIVITY = ConfigKey.flag(
-            HAZARDS + ".natural_radioactivity", true)
+            HAZARDS + ".natural_radioactivity", false)
             .comment("Whether every mineral with uranium or thorium in it is naturally radioactive, at a low rate.")
             .named("Radioactive minerals").activeWhen(HAZARDS_RADIATION);
 
     /** Whether creatures suffer hazards as players do. */
-    public static final ConfigKey<Boolean> HAZARDS_MOBS_SUFFER = ConfigKey.flag(HAZARDS + ".mobs_suffer", true)
+    public static final ConfigKey<Boolean> HAZARDS_MOBS_SUFFER = ConfigKey.flag(HAZARDS + ".mobs_suffer", false)
             .comment("Whether creatures suffer hazards as players do: animals sicken and die in a contaminated place.")
             .named("Creatures suffer hazards");
 
     /** Whether dusts breathed harm the lungs. */
-    public static final ConfigKey<Boolean> HAZARDS_LUNGS = ConfigKey.flag(HAZARDS + ".lungs", true)
+    public static final ConfigKey<Boolean> HAZARDS_LUNGS = ConfigKey.flag(HAZARDS + ".lungs", false)
             .comment("Whether coal dust, silica and asbestos breathed without a mask build up a lasting harm to the "
                     + "lungs.")
             .named("Dust harms the lungs");
 
     /** Whether bodies feel the cold and the heat. */
     public static final ConfigKey<Boolean> HAZARDS_BODY_TEMPERATURE = ConfigKey.flag(HAZARDS + ".body_temperature",
-                    true)
+                    false)
             .comment("Whether a player's core warms and cools by the place (the air, the sun, the wind, water, hot and "
                     + "cold blocks near) through what they wear, bringing hypothermia and heatstroke past its bands.")
             .named("Bodies feel the cold and the heat");
 
     /** Whether what a player carries harms them. */
-    public static final ConfigKey<Boolean> HAZARDS_ITEM_HAZARDS = ConfigKey.flag(HAZARDS + ".item_hazards", true)
+    public static final ConfigKey<Boolean> HAZARDS_ITEM_HAZARDS = ConfigKey.flag(HAZARDS + ".item_hazards", false)
             .comment("Whether what is carried harms its carrier: a hot ingot burns, sodium catches fire in the rain, a "
                     + "radioactive rod doses.")
             .named("Hazards of what is carried");
 
     /** Whether laws of physics that depart from ours build up dissonance. */
-    public static final ConfigKey<Boolean> HAZARDS_DISSONANCE = ConfigKey.flag(HAZARDS + ".dissonance", true)
+    public static final ConfigKey<Boolean> HAZARDS_DISSONANCE = ConfigKey.flag(HAZARDS + ".dissonance", false)
             .comment("Whether laws of physics that depart from ours (time at another pace, a pull that is not down, "
                     + "space that wraps) build up dissonance in a body, from warped sight to coming apart.")
             .named("Dissonance");
 
     /** Whether there is pollution. */
-    public static final ConfigKey<Boolean> HAZARDS_POLLUTION = ConfigKey.flag(HAZARDS + ".pollution", true)
+    public static final ConfigKey<Boolean> HAZARDS_POLLUTION = ConfigKey.flag(HAZARDS + ".pollution", false)
             .comment("Whether there is pollution: soot, acid rain, heavy metals and carbon dioxide given off and doing "
                     + "what they do; radioactive fallout goes with radiation.")
             .named("Pollution");
 
     /** Whether contamination withers the land. */
-    public static final ConfigKey<Boolean> HAZARDS_WITHERING = ConfigKey.flag(HAZARDS + ".withering", true)
+    public static final ConfigKey<Boolean> HAZARDS_WITHERING = ConfigKey.flag(HAZARDS + ".withering", false)
             .comment("Whether the world shows contamination: grass dies, plants wither and crops stop growing where "
                     + "radiation or pollution is high, and come back slowly where it falls.")
             .named("Contamination withers the land");
@@ -333,25 +333,25 @@ public final class CoreConfigKeys {
 
     /** Whether the game's own explosions show the Core's fireball, smoke and scorch marks. */
     public static final ConfigKey<Boolean> EXPLOSIONS_GAME_SHOWN = ConfigKey.flag(EXPLOSIONS + ".show_game_explosions",
-            true)
+            false)
             .comment("Whether the game's own explosions (TNT, creepers, beds in the Nether) show the fireball, the "
                     + "smoke, the sparks and the scorch marks the mods' blasts do. They break what they always did.")
             .named("The game's explosions look the part");
 
     /** Whether what burned stays burned. */
-    public static final ConfigKey<Boolean> FIRE_REMAINS = ConfigKey.flag(FIRE + ".remains", true)
+    public static final ConfigKey<Boolean> FIRE_REMAINS = ConfigKey.flag(FIRE + ".remains", false)
             .comment("Whether what burned stays burned: a log burns to charred wood and wool to ash, as data packs "
                     + "say, instead of vanishing.")
             .named("What burned stays burned");
 
     /** Whether the wind spreads fire. */
-    public static final ConfigKey<Boolean> FIRE_WIND = ConfigKey.flag(FIRE + ".wind", true)
+    public static final ConfigKey<Boolean> FIRE_WIND = ConfigKey.flag(FIRE + ".wind", false)
             .comment("Whether the wind spreads a fire faster downwind and slower upwind, and a strong wind makes it "
                     + "leap a few blocks ahead.")
             .named("The wind spreads fire");
 
     /** Whether fires give off smoke. */
-    public static final ConfigKey<Boolean> FIRE_SMOKE = ConfigKey.flag(FIRE + ".smoke", true)
+    public static final ConfigKey<Boolean> FIRE_SMOKE = ConfigKey.flag(FIRE + ".smoke", false)
             .comment("Whether fires give off smoke that rises and drifts with the wind.")
             .named("Fires give off smoke");
 
@@ -374,12 +374,12 @@ public final class CoreConfigKeys {
             .named("Overheating damages machines");
 
     /** Whether a block past 300 °C sets alight what burns against it. */
-    public static final ConfigKey<Boolean> HEAT_IGNITES = ConfigKey.flag(HEAT + ".ignites", true)
+    public static final ConfigKey<Boolean> HEAT_IGNITES = ConfigKey.flag(HEAT + ".ignites", false)
             .comment("Whether a block hotter than 300 °C sets alight what burns against it, as fire spreads.")
             .named("Hot blocks start fires");
 
     /** Whether a block past 150 °C burns whoever stands against it. */
-    public static final ConfigKey<Boolean> HEAT_HOT_SURFACES_BURN = ConfigKey.flag(HEAT + ".hot_surfaces_burn", true)
+    public static final ConfigKey<Boolean> HEAT_HOT_SURFACES_BURN = ConfigKey.flag(HEAT + ".hot_surfaces_burn", false)
             .comment("Whether a block hotter than 150 °C burns whoever stands against it, unless they resist fire.")
             .named("Hot surfaces burn");
 
@@ -391,38 +391,38 @@ public final class CoreConfigKeys {
 
     /** Whether the air rushing out of a room pulls things towards the hole. */
     public static final ConfigKey<Boolean> ROOMS_DECOMPRESSION_PULL = ConfigKey.flag(
-            ROOMS + ".decompression_pull", true)
+            ROOMS + ".decompression_pull", false)
             .comment("Whether the air rushing out of a sealed room through a hole pulls items, mobs and players "
                     + "towards it.")
             .named("Decompression pulls");
 
     /** Whether fire in air mostly of oxygen spreads at once. */
     public static final ConfigKey<Boolean> ROOMS_FIRE_IN_PURE_OXYGEN = ConfigKey.flag(
-            ROOMS + ".fire_in_pure_oxygen", true)
+            ROOMS + ".fire_in_pure_oxygen", false)
             .comment("Whether any flame in a room whose air is mostly oxygen sets alight at once everything that "
                     + "burns round it, an inferno.")
             .named("Infernos in pure oxygen");
 
     /** Whether fire needs oxygen. */
     public static final ConfigKey<Boolean> ROOMS_FIRE_NEEDS_OXYGEN = ConfigKey.flag(
-            ROOMS + ".fire_needs_oxygen", true)
+            ROOMS + ".fire_needs_oxygen", false)
             .comment("Whether fire goes out, and will not light, where the air has too little oxygen, in a room or "
                     + "out in a dimension without it.")
             .named("Fire needs oxygen");
 
     /** Whether mobs that breathe suffocate in air they cannot breathe. */
-    public static final ConfigKey<Boolean> ROOMS_MOBS_BREATHE = ConfigKey.flag(ROOMS + ".mobs_breathe", true)
+    public static final ConfigKey<Boolean> ROOMS_MOBS_BREATHE = ConfigKey.flag(ROOMS + ".mobs_breathe", false)
             .comment("Whether mobs that breathe, by their kind, suffocate in air they cannot breathe; the undead and "
                     + "golems do not breathe.")
             .named("Mobs breathe");
 
     /** Whether plants need air to grow. */
-    public static final ConfigKey<Boolean> ROOMS_PLANTS_NEED_AIR = ConfigKey.flag(ROOMS + ".plants_need_air", true)
+    public static final ConfigKey<Boolean> ROOMS_PLANTS_NEED_AIR = ConfigKey.flag(ROOMS + ".plants_need_air", false)
             .comment("Whether crops and saplings grow only where there is air.")
             .named("Plants need air");
 
     /** Whether a block facing more pressure than it stands bursts. */
-    public static final ConfigKey<Boolean> ROOMS_BLOCKS_BURST = ConfigKey.flag(ROOMS + ".blocks_burst", true)
+    public static final ConfigKey<Boolean> ROOMS_BLOCKS_BURST = ConfigKey.flag(ROOMS + ".blocks_burst", false)
             .comment("Whether a block of a room's walls facing a greater difference in pressure than it stands "
                     + "bursts, as a weak window does under water.")
             .named("Blocks burst");
@@ -435,7 +435,7 @@ public final class CoreConfigKeys {
             .named("Largest room").unit("blocks");
 
     /** Whether ores lie in veins, the game's scattered iron, copper and gold taken away. */
-    public static final ConfigKey<Boolean> VEINS_ENABLED = ConfigKey.flag(VEINS + ".enabled", true)
+    public static final ConfigKey<Boolean> VEINS_ENABLED = ConfigKey.flag(VEINS + ".enabled", false)
             .comment("Whether ores lie in veins about three chunks wide, dense at the middle and thinning outwards, "
                     + "instead of scattered; the game's scattered iron, copper and gold are taken away while they do. "
                     + "Only chunks made from then on change.")
@@ -488,7 +488,7 @@ public final class CoreConfigKeys {
             .named("Try moving other mods' ores");
 
     /** Whether the world's events happen by themselves. */
-    public static final ConfigKey<Boolean> WORLD_EVENTS_ENABLED = ConfigKey.flag(WORLD_EVENTS + ".enabled", true)
+    public static final ConfigKey<Boolean> WORLD_EVENTS_ENABLED = ConfigKey.flag(WORLD_EVENTS + ".enabled", false)
             .comment("Whether the events the mods declare (storms, showers, quakes) happen by themselves, by their "
                     + "schedules and their chances. An operator's command starts any of them still.")
             .named("World events happen");
@@ -635,8 +635,23 @@ public final class CoreConfigKeys {
             .comment("The most blocks a building tool's copy of a region holds; a larger region is not copied.")
             .named("Blocks copied").unit("blocks");
 
+    /**
+     * The systems that change the world and the players in it, off until a server's owner or a modpack chooses them:
+     * a world with the Core alone, or with mods that use none of them, plays as the game does.
+     */
+    private static final List<ConfigKey<Boolean>> OFF_UNTIL_CHOSEN = List.of(HAZARDS_RADIATION,
+            HAZARDS_NATURAL_RADIOACTIVITY, HAZARDS_MOBS_SUFFER, HAZARDS_LUNGS, HAZARDS_BODY_TEMPERATURE,
+            HAZARDS_ITEM_HAZARDS, HAZARDS_DISSONANCE, HAZARDS_POLLUTION, HAZARDS_WITHERING, EXPLOSIONS_GAME_SHOWN,
+            FIRE_REMAINS, FIRE_WIND, FIRE_SMOKE, HEAT_IGNITES, HEAT_HOT_SURFACES_BURN, ROOMS_DECOMPRESSION_PULL,
+            ROOMS_FIRE_IN_PURE_OXYGEN, ROOMS_FIRE_NEEDS_OXYGEN, ROOMS_MOBS_BREATHE, ROOMS_PLANTS_NEED_AIR,
+            ROOMS_BLOCKS_BURST, VEINS_ENABLED, WORLD_EVENTS_ENABLED);
+
     /** The file, each setting passed into the balance it sets. */
     public static final ConfigFile FILE = ConfigFile.builder("jstech-balance", ConfigSide.SERVER, ConfigFormats.TOML)
+            .version(2)
+            // Layout 1 had those systems on by default, so a file of it has them on with nobody having chosen it.
+            .upgrade(1, values -> OFF_UNTIL_CHOSEN.forEach(key -> ConfigTree.put(values,
+                    ConfigTree.path(key.dottedPath()), false)))
             .comment("Balance of what the Core's systems do in the world.",
                     "Values outside their range are pulled to the nearer end when the file is read.")
             .sectionComment(MEDIA, "The recordings players hear and bring: how much of the connection they take, "
