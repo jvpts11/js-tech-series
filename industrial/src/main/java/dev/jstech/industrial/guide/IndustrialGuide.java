@@ -44,7 +44,7 @@ public final class IndustrialGuide {
     public static final String DRAWINGS_STYLE = "jsindustrial:drawings";
 
     public static final ItemEntry<ManualItem> MANUAL = IndustrialModule.CONTENT.item("plant_drawings",
-            properties -> new ManualItem(properties, PLANT_DRAWINGS)).named("Plant Drawings")
+            properties -> ManualItem.of(properties, PLANT_DRAWINGS)).named("Plant Drawings")
             .tab(IndustrialModule.MANUALS).register();
 
     /* A machine's model: how tall it is drawn, turned so its front faces the reader, and its front and its side. */

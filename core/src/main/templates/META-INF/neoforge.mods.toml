@@ -92,3 +92,11 @@ type = "optional"
 versionRange = "*"
 ordering = "NONE"
 side = "BOTH"
+
+# Akashic Tome is optional: when it is present, every manual of the series goes into the tome.
+[[dependencies.${mod_id}]]
+modId = "akashictome"
+type = "optional"
+versionRange = "*"
+ordering = "NONE"
+side = "BOTH"

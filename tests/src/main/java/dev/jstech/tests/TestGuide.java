@@ -103,7 +103,7 @@ public final class TestGuide {
             .icon(() -> Items.IRON_BARS).register();
 
     public static final ItemEntry<ManualItem> MANUAL_ITEM = TestSounds.CONTENT.item("test_manual",
-            properties -> new ManualItem(properties, MANUAL)).named("Test Manual").look(IItemLook.HANDMADE)
+            properties -> ManualItem.of(properties, MANUAL)).named("Test Manual").look(IItemLook.HANDMADE)
             .tab(TestItems.ITEMS).register();
 
     static {

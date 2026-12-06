@@ -6054,6 +6054,7 @@ stable 4
 10 dev.jstech.core.guide.ManualItem  InteractionResultHolder<ItemStack> use(Level, Player, InteractionHand)
 10 dev.jstech.core.guide.ManualItem  String manual()
 10 dev.jstech.core.guide.ManualItem  new(Properties, String)
+114 dev.jstech.core.guide.ManualItem  static ManualItem of(Properties, String)
 10 dev.jstech.core.guide.ManualLecterns  type final class
 10 dev.jstech.core.guide.ManualLecterns  static boolean takeOff(ServerPlayer, ServerLevel, BlockPos)
 10 dev.jstech.core.guide.ManualLecterns  static void listen(IEventBus)

@@ -6,6 +6,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Added
+- Akashic Tome: every manual of the series, the Technical Reference, the Guide to
+  Operations and its seven books, Plant Drawings and the Mission Handbook among them, goes into an Akashic Tome when
+  crafted with it, as the tome takes other mods' books, so one tome can hold them all.
+
 ## [0.6.3a] - 2026-12-06
 
 Codename: Carbon.

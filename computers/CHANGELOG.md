@@ -6,6 +6,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Added
+- Akashic Tome: every manual of the series, the Technical Reference, the Guide to
+  Operations and its seven books, Plant Drawings and the Mission Handbook among them, goes into an Akashic Tome when
+  crafted with it, as the tome takes other mods' books, so one tome can hold them all.
+
 ### Fixed
 - Miner: a miner left mining at a computer's prompt goes on mining in the background when the world is
   loaded again, instead of stopping; miner stop ends it.

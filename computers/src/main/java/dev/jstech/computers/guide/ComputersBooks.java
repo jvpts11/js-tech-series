@@ -77,7 +77,7 @@ public final class ComputersBooks {
 
     /** A book's item, which opens that manual, among the programs of J's Computers' own tab beside the Guide. */
     private static ItemBuilder<ManualItem> book(final String path, final String manual) {
-        return ComputingContent.CONTENT.item(path, properties -> new ManualItem(properties, manual))
+        return ComputingContent.CONTENT.item(path, properties -> ManualItem.of(properties, manual))
                 .tab(ComputingContent.shelf(ComputingContent.Shelf.PROGRAMS, null));
     }
 

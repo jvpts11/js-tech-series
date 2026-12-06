@@ -9,6 +9,16 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+### API
+- (Core) Manuals: J's Core's API is at version 114. `ManualItem.of(Properties, String)` makes a manual's item, the one
+  to register; with Akashic Tome installed, the item it makes is one the tome takes in, so a mod whose manuals are made
+  with it has them work with the tome without a line of its own.
+
+### Added
+- (Core, Computers, Industrial, Space) Akashic Tome: every manual of the series, the Technical Reference, the Guide to
+  Operations and its seven books, Plant Drawings and the Mission Handbook among them, goes into an Akashic Tome when
+  crafted with it, as the tome takes other mods' books, so one tome can hold them all.
+
 ### Fixed
 - (Core) Lithium: with Lithium installed, a moving structure's blocks fill their places again when the game asks
   whether a place is free (a player sneaking at a deck's edge, a mob looking for room), arrows and every other ray hit

@@ -6,6 +6,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Added
+- Akashic Tome: every manual of the series, the Technical Reference, the Guide to
+  Operations and its seven books, Plant Drawings and the Mission Handbook among them, goes into an Akashic Tome when
+  crafted with it, as the tome takes other mods' books, so one tome can hold them all.
+
 ### Fixed
 - Flight: a ship whose wing reached over land still loading no longer stops dead in the air, as if it had
   flown into a wall, and falls; it waits where it is until the land is loaded, as it already did for the land ahead of

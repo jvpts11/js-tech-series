@@ -42,7 +42,7 @@ public final class ComputersGuide {
     public static final String IQL = "iql";
 
     public static final ItemEntry<ManualItem> MANUAL = ComputingContent.CONTENT.item("guide_to_operations",
-            properties -> new ManualItem(properties, GUIDE_TO_OPERATIONS)).named("Guide to Operations")
+            properties -> ManualItem.of(properties, GUIDE_TO_OPERATIONS)).named("Guide to Operations")
             .tab(ComputingContent.shelf(ComputingContent.Shelf.PROGRAMS, null)).register();
 
     private ComputersGuide() {
