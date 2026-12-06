@@ -6,6 +6,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Fixed
+- EMI: with EMI installed, a processing machine's screen opens again, a crafting multiblock's terminal among
+  them. Opening one dropped the player from the world, alone or on a server: the Core asked EMI for the player's
+  items, EMI asked the Core back, and the two went round until the game gave up. With JEI beside EMI, the screen that
+  says the connection was lost then crashed the game; it no longer asks EMI anything out of a world.
+
 ## [0.6.3a] - 2026-12-06
 
 Codename: Carbon.

@@ -197,6 +197,9 @@ public final class CoreEmiPlugin implements EmiPlugin {
     /* EMI as the Core's screens ask it: what the pointer is over in its own lists and screens, never a game slot. */
     private static final class EmiViewer implements IRecipeViewer {
 
+        /* Whether a failure of EMI's was written to the log already: it would repeat every frame. */
+        private boolean toldFailure;
+
         @Override
         public boolean showRecipesOf(final ItemStack stack) {
             return CoreEmiPlugin.showRecipesOf(stack);
@@ -207,7 +210,12 @@ public final class CoreEmiPlugin implements EmiPlugin {
             return CoreEmiPlugin.showUsesOf(stack);
         }
 
-        /* Where the pointer is now, in the screen's scaled pixels, rather than where EMI last drew it. */
+        /*
+         * Where the pointer is now, in the screen's scaled pixels, rather than where EMI last drew it. EMI asks the
+         * other viewers' bridges too, and its bridge to JEI throws while JEI's runtime is down (as a resource reload
+         * takes it down): this is asked every frame a screen is drawn, so that reads as nothing under the pointer, not
+         * as a crash.
+         */
         @Override
         public ItemStack hovered() {
             final Minecraft minecraft = Minecraft.getInstance();
@@ -215,7 +223,16 @@ public final class CoreEmiPlugin implements EmiPlugin {
             final int x = (int) (minecraft.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth());
             final int y = (int) (minecraft.mouseHandler.ypos() * window.getGuiScaledHeight()
                     / window.getScreenHeight());
-            final EmiStackInteraction under = EmiApi.getHoveredStack(x, y, false);
+            final EmiStackInteraction under;
+            try {
+                under = EmiApi.getHoveredStack(x, y, false);
+            } catch (final RuntimeException failed) {
+                if (!toldFailure) {
+                    toldFailure = true;
+                    JsCore.LOGGER.warn("EMI could not say what is under the pointer; read as nothing", failed);
+                }
+                return ItemStack.EMPTY;
+            }
             if (under.isEmpty()) {
                 return ItemStack.EMPTY;
             }
