@@ -10,6 +10,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### Fixed
+- (Core) Lithium: with Lithium installed, a moving structure's blocks fill their places again when the game asks
+  whether a place is free (a player sneaking at a deck's edge, a mob looking for room), arrows and every other ray hit
+  them again, and a furnace that could not light for want of air lights when the air of its room comes back. The Core
+  asks Lithium to keep off the three optimizations that took the place of the Core's own hooks.
 - (Space) Flight: a ship whose wing reached over land still loading no longer stops dead in the air, as if it had
   flown into a wall, and falls; it waits where it is until the land is loaded, as it already did for the land ahead of
   its nose.
