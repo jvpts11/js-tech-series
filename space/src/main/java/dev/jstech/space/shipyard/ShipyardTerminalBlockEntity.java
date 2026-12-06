@@ -624,9 +624,9 @@ public final class ShipyardTerminalBlockEntity extends MachineBlockEntity {
         this.sendOnClose.set(false);
         setChanged();
         startBuild();
-        if (open()) {
-            this.doors.close(server, told);
-        }
+        // The doors decide whether they stand open, not the dock's shape: that is read again a tick after the doors
+        // open, and a ship seated in that tick left the dock open for good, nothing asking it to close again.
+        this.doors.close(server, told);
         return true;
     }
 
