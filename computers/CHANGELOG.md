@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.2a] - 2026-12-06
+
+Codename: Carbon.
+
 ### Fixed
 - Monitors: a monitor in the world shows its machine's desktop whole again, as the open screen shows it.
   The desktop was drawn higher than the glass, so the top row of icons lost its pictures and the name on the frame

@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.2a] - 2026-12-06
+
+Codename: Carbon.
+
 ## [0.6.1a] - 2026-12-05
 
 Codename: Carbon.

@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.2a] - 2026-12-06
+
+Codename: Carbon.
+
 ### Fixed
 - Small windows: a machine starting in sight no longer shrinks the whole interface for an instant
   each time its monitor changes screen, which made it pulse, and the monitor shows each screen in its place on the
