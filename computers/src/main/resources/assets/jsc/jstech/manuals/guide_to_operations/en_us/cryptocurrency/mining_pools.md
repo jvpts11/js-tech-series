@@ -15,7 +15,7 @@ Mining alone, you find a block now and then. A Mining Pool gathers the miners of
 
 Install the Mining Pool on a server in a rack of the network, from the Transition on ([](jsc:network_services)). A miner chooses it by its name, with miner --pool and the name, or with the pool button of an ASIC's window.
 
-Installed, it works at once, with nothing to set: it takes every miner of the network, at a fee of 1%, and a miner that names no pool mines for the network's first one. Its owner changes that in the Mining Panel's Settings tab, at the pool's own server: its name, its fee, who may join, and the owner's address, which the fee goes to.
+Installed, it works at once, with nothing to set: it takes every miner of the network, and a miner that names no pool mines for the network's first one. Its owner changes that in the Mining Panel's Settings tab, at the pool's own server: its name, its fee, who may join, and the owner's address, which the fee goes to; until that address is set, the pool takes no fee.
 
 When the pool finds a block, it shares the reward by the work each miner gave since its last block, the miner's hashrate times the time it mined, less the pool's fee. The fee goes to the owner's address; the owner sets it from 0 to 5%, and it starts at 1%.
 

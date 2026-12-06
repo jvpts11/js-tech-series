@@ -7,11 +7,19 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ## [Unreleased]
 
 ### Added
+- The Tech Larper Manual: a book of mining Teracoin, a glossy black paperback from Blockwright Press. It
+  walks a player from an empty wallet to a rig that mines for their own pool: the wallet and its address, the miner at
+  a computer's prompt, building a Mining Computer card by card, the ASICs, setting up a Mining Pool and reading the
+  Mining Panel, and what to do when any of them cannot mine. Its pictures are the blocks themselves, a rig and a rack
+  running a pool, to turn and look at from every side. A computer's help prints it at the Large Scale Printer, as the
+  other books, and it is on the creative tab beside them; the Guide to Operations' library has a page on it.
 - Akashic Tome: every manual of the series, the Technical Reference, the Guide to
   Operations and its seven books, Plant Drawings and the Mission Handbook among them, goes into an Akashic Tome when
   crafted with it, as the tome takes other mods' books, so one tome can hold them all.
 
 ### Fixed
+- Manual: the pages on mining pools say that a pool takes no fee until its owner gives the address the fee
+  is paid to.
 - Miner: a miner left mining at a computer's prompt goes on mining in the background when the world is
   loaded again, instead of stopping; miner stop ends it.
 - Miner: run again with no address, the miner says in full that it pays the address given before, so a

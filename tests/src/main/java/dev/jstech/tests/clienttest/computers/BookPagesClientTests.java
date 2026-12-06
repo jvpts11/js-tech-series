@@ -74,6 +74,11 @@ public final class BookPagesClientTests {
         photographed(ctx, ComputersGuide.BOOK_OF_SIGMA);
     }
 
+    @ClientTest(timeoutTicks = TIMEOUT)
+    public static void techLarperManual_isPhotographed(final ClientTestContext ctx) {
+        photographed(ctx, ComputersGuide.TECH_LARPER_MANUAL);
+    }
+
     /* Opens the book at its cover, chooses the spreads worth a picture, and walks them, a picture each. */
     private static void photographed(final ClientTestContext ctx, final String book) {
         final String name = book.substring(book.indexOf(':') + 1);

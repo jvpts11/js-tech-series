@@ -5,9 +5,9 @@ icon: jsc:guide_to_operations
 ---
 # The library
 
-A book is an item you can hold. The Guide to Operations is the first, and six more sit beside it: the Frames Resource Kit, The Linux Desk Reference, Linux by Hand, The Daemon Handbook, Learning IQL and The Book of Sigma. Each book opens its own manual when you use it, and each is written for one family of systems or one language.
+A book is an item you can hold. The Guide to Operations is the first, and seven more sit beside it: the Frames Resource Kit, The Linux Desk Reference, Linux by Hand, The Daemon Handbook, Learning IQL, The Book of Sigma and The Tech Larper Manual. Each book opens its own manual when you use it, and each is written for one family of systems, one language, or mining.
 
-A manual is one of these seven books, read as pages in the game. You turn its pages and find its chapters the same way you read this Guide.
+A manual is one of these eight books, read as pages in the game. You turn its pages and find its chapters the same way you read this Guide.
 
 You make this Guide at the Crafting Table, and a computer's help prints the other books at the Large Scale Printer ([](jsc:large_scale_printer)). In creative, the books are on the tab J's Computers, among the programs, beside this Guide.
 
@@ -27,7 +27,7 @@ Table: The first book of each system
 
 Every Linux install that is not guided opens Linux by Hand, which means Arch Linux and Gentoo.
 
-Table: The six books
+Table: The seven books
 
 | Book | What it covers |
 | --- | --- |
@@ -37,6 +37,7 @@ Table: The six books
 | The Daemon Handbook | FreeBSD and UNIX System V. |
 | Learning IQL | The network's query language, its engines and its tools. |
 | The Book of Sigma | Sigma and Sigma#, their library and their tools. |
+| The Tech Larper Manual | Mining Teracoin: the miner, the rigs, the ASICs and the pools. |
 
 ## If something goes wrong
 
@@ -46,7 +47,7 @@ Table: The six books
 > [!PROBLEM] You cannot find a book.
 > Open the creative tab J's Computers and look among the programs, beside the Guide.
 
-> [!SEE] jsc:book_frames_resource_kit, jsc:book_linux_desk_reference, jsc:book_linux_by_hand, jsc:book_daemon_handbook, jsc:book_learning_iql, jsc:book_of_sigma, jsc:help_on_a_computer
+> [!SEE] jsc:book_frames_resource_kit, jsc:book_linux_desk_reference, jsc:book_linux_by_hand, jsc:book_daemon_handbook, jsc:book_learning_iql, jsc:book_of_sigma, jsc:book_tech_larper_manual, jsc:help_on_a_computer
 
 > [!DEFINE] Manual
-> One of the seven books of J's Computers, read as pages in the game.
+> One of the eight books of J's Computers, read as pages in the game.

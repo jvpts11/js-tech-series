@@ -17,8 +17,9 @@ import dev.jstech.core.palette.Palettes;
  * The colours of the books of the systems and the languages, each in the manner of the manuals of its systems' time:
  * white pages and Midsoft blue for the Frames Resource Kit, graphite and terminal green for the Linux Desk Reference,
  * kraft card and graph paper for Linux by Hand, red cloth and cream pages for the Daemon Handbook, purple for Learning
- * IQL, and black on white with a blue for the Book of Sigma. The band is each book's second colour, which every other
- * block of its thumb index is printed in; listings keep the colours the game's editors give code.
+ * IQL, black on white with a blue for the Book of Sigma, and black and gold for The Tech Larper Manual. The band is
+ * each book's second colour, which every other block of its thumb index is printed in; listings keep the colours the
+ * game's editors give code.
  */
 @PaletteHolder
 public final class BookPalettes {
@@ -74,6 +75,18 @@ public final class BookPalettes {
                     0xFFC3C6CC, 0xFFE8EDF6, 0xFFF3E6C8, 0xFF3A3D44, 0xFFFDFDFB, 0xFF141518, 0xFF1D4FA3, 0xFF141518,
                     0xFF8A4F12, 0xFF1D4FA3, 0xFF141518, 0xFF3A6FC4, 0xFFE8EDF6, 0xFFA3A29C, 0xFF141518,
                     0xFFF3F5F9, 0xFFDDE3EE, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF666A70, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFC49A3A));
+
+    /**
+     * An airport paperback's: black and gold outside, the pages a warm white, its headings in the gold of the coin and
+     * what can go wrong on a pale gold, its links and notes in the green of a chart going up.
+     */
+    public static final Palette<GuidePalettes.Binder> TECH_LARPER_MANUAL = Palettes.declare(JsComputers.MODID,
+            "guide/tech_larper_manual", new GuidePalettes.Binder(
+                    0xFF121216, 0xFF2A2A33, 0xFFFBF8F1, 0xFFECE6D6, 0xFF1C1C21, 0xFF6E6A63, 0xFF8A5E0E, 0xFF1F6E4A,
+                    0xFFC9C1AE, 0xFFEFEADC, 0xFFFFF1C4, 0xFF3A3D44, 0xFFF5C451, 0xFF121216, 0xFFD8A23A, 0xFF121216,
+                    0xFF8A4F12, 0xFF1F8A52, 0xFF121216, 0xFF39D67A, 0xFFE4EBF2, 0xFF0A0A0D, 0xFFF5C451,
+                    0xFFF4F0E6, 0xFFE6DFCC, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6E6A63, 0xFFCFE8CF,
                     0xFFE8B0B0, 0xFFC49A3A));
 
     private BookPalettes() {

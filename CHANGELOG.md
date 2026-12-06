@@ -15,6 +15,12 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   with it has them work with the tome without a line of its own.
 
 ### Added
+- (Computers) The Tech Larper Manual: a book of mining Teracoin, a glossy black paperback from Blockwright Press. It
+  walks a player from an empty wallet to a rig that mines for their own pool: the wallet and its address, the miner at
+  a computer's prompt, building a Mining Computer card by card, the ASICs, setting up a Mining Pool and reading the
+  Mining Panel, and what to do when any of them cannot mine. Its pictures are the blocks themselves, a rig and a rack
+  running a pool, to turn and look at from every side. A computer's help prints it at the Large Scale Printer, as the
+  other books, and it is on the creative tab beside them; the Guide to Operations' library has a page on it.
 - (Core, Computers, Industrial, Space) Akashic Tome: every manual of the series, the Technical Reference, the Guide to
   Operations and its seven books, Plant Drawings and the Mission Handbook among them, goes into an Akashic Tome when
   crafted with it, as the tome takes other mods' books, so one tome can hold them all.
@@ -29,6 +35,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   its nose.
 - (Space) Shipyard: a ship seated in the dock in the tick its doors were opening no longer leaves the dock open for
   good; the doors close behind it, as they do for any other ship.
+- (Computers) Manual: the pages on mining pools say that a pool takes no fee until its owner gives the address the fee
+  is paid to.
 - (Core) EMI: with EMI installed, a processing machine's screen opens again, a crafting multiblock's terminal among
   them. Opening one dropped the player from the world, alone or on a server: the Core asked EMI for the player's
   items, EMI asked the Core back, and the two went round until the game gave up. With JEI beside EMI, the screen that

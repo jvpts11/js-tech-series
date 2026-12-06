@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_tech_larper_manual.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_tech_larper_manual",
+  "priority": -3,
+  "style": "jsc:tech_larper_manual",
+  "title": "jstests.guide.manual.styled_tech_larper_manual.title"
+}

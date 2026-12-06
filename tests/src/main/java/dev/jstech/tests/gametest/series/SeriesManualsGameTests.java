@@ -100,7 +100,7 @@ public final class SeriesManualsGameTests {
     /** The Computers' manuals, a folder of Markdown each. */
     private static final List<String> COMPUTERS_FOLDERS = List.of("jsc/guide_to_operations", "jsc/book_of_sigma",
             "jsc/frames_resource_kit", "jsc/linux_desk_reference", "jsc/linux_by_hand", "jsc/daemon_handbook",
-            "jsc/learning_iql");
+            "jsc/learning_iql", "jsc/tech_larper_manual");
     private static final List<String> SPINE = List.of(GuideTexts.WHAT_IT_IS.key(), GuideTexts.WHAT_IT_IS_FOR.key(),
             GuideTexts.HOW_TO_GET_IT.key(), GuideTexts.HOW_TO_USE_IT.key(), GuideTexts.WHAT_CAN_GO_WRONG.key());
     /** The chapters written as a guide in running text rather than in the five parts. */
@@ -113,7 +113,8 @@ public final class SeriesManualsGameTests {
      */
     private static final List<String> PROSE_RULED = List.of(ComputersGuide.GUIDE_TO_OPERATIONS,
             ComputersGuide.FRAMES_RESOURCE_KIT, ComputersGuide.LINUX_DESK_REFERENCE, ComputersGuide.LINUX_BY_HAND,
-            ComputersGuide.DAEMON_HANDBOOK, ComputersGuide.LEARNING_IQL, ComputersGuide.BOOK_OF_SIGMA);
+            ComputersGuide.DAEMON_HANDBOOK, ComputersGuide.LEARNING_IQL, ComputersGuide.BOOK_OF_SIGMA,
+            ComputersGuide.TECH_LARPER_MANUAL);
     /** An item drawn at its own size, before the scale it is drawn at. */
     private static final int ITEM = 16;
     /** The width of a cell of the code font, and the scales small, big and huge text are drawn at. */
@@ -152,7 +153,7 @@ public final class SeriesManualsGameTests {
         final GuideLibrary library = library();
         final List<ItemEntry<ManualItem>> books = List.of(ComputersBooks.FRAMES_RESOURCE_KIT,
                 ComputersBooks.LINUX_DESK_REFERENCE, ComputersBooks.LINUX_BY_HAND, ComputersBooks.DAEMON_HANDBOOK,
-                ComputersBooks.LEARNING_IQL, ComputersBooks.BOOK_OF_SIGMA);
+                ComputersBooks.LEARNING_IQL, ComputersBooks.BOOK_OF_SIGMA, ComputersBooks.TECH_LARPER_MANUAL);
         final Set<String> looks = new HashSet<>();
         for (final ItemEntry<ManualItem> book : books) {
             final String id = book.get().manual();

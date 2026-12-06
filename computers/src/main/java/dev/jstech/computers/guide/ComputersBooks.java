@@ -47,17 +47,19 @@ public final class ComputersBooks {
             .named("Learning IQL").register();
     public static final ItemEntry<ManualItem> BOOK_OF_SIGMA = book("book_of_sigma", ComputersGuide.BOOK_OF_SIGMA)
             .named("The Book of Sigma").register();
+    public static final ItemEntry<ManualItem> TECH_LARPER_MANUAL = book("tech_larper_manual",
+            ComputersGuide.TECH_LARPER_MANUAL).named("The Tech Larper Manual").register();
 
     private ComputersBooks() {
     }
 
     /**
      * The book whose manual is {@code manual}, which the Large Scale Printer prints from a computer's help; empty for
-     * a manual no book of the systems and the languages is (computers/docs/design/manuals.md).
+     * a manual no book of the systems, the languages or mining is (computers/docs/design/manuals.md).
      */
     public static Optional<ItemEntry<ManualItem>> ofManual(final String manual) {
         for (final ItemEntry<ManualItem> book : List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE, LINUX_BY_HAND,
-                DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA)) {
+                DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL)) {
             if (book.get().manual().equals(manual)) {
                 return Optional.of(book);
             }
@@ -65,7 +67,7 @@ public final class ComputersBooks {
         return Optional.empty();
     }
 
-    /** Declares the six books' styles, the look a book's {@code manual.md} names. */
+    /** Declares the seven books' styles, the look a book's {@code manual.md} names. */
     static void declare(final ModGuide guide) {
         framesResourceKit(guide);
         linuxDeskReference(guide);
@@ -73,6 +75,34 @@ public final class ComputersBooks {
         daemonHandbook(guide);
         learningIql(guide);
         bookOfSigma(guide);
+        techLarperManual(guide);
+    }
+
+    /*
+     * A glossy black paperback of the kind sold at airports: Blockwright's gold block, the title in gold, a green chart
+     * that only goes up across the foot, a yellow sticker promising pictures, and the press at the bottom.
+     */
+    private static void techLarperManual(final ModGuide guide) {
+        final String gold = "#FFD8A23A";
+        final String green = "#FF39D67A";
+        final List<CoverPart> parts = board("#FF121216", "#FF2A2A33", "#FF060608");
+        parts.add(CoverPart.fill(0, 0, 4, BOARD_HEIGHT, GuideStyle.SPINE));
+        parts.add(CoverPart.image(66, 18, 48, "jsc:gui/teracoin/blockwright"));
+        parts.add(CoverPart.words(PartKind.CENTRED, 14, 78, 152, 1, 1.5F, gold));
+        parts.add(CoverPart.words(PartKind.CENTRED, 14, 96, 152, 2, 2, "#FFF5C451"));
+        parts.add(CoverPart.fill(40, 118, 100, 1, gold));
+        parts.add(CoverPart.words(PartKind.CENTRED_SMALL, 14, 124, 152, 3, 1, "#FFE8E4D8"));
+        // The chart that only goes up, a step at a time, its last step the highest.
+        final int[] steps = {176, 170, 172, 164, 166, 156, 150, 142};
+        for (int i = 0; i < steps.length; i++) {
+            parts.add(CoverPart.fill(20 + i * 18, steps[i], 18, 3, green));
+        }
+        // The sticker in the corner, and what it promises.
+        parts.add(CoverPart.fill(128, 10, 44, 22, "#FFFFD84A"));
+        parts.add(CoverPart.words(PartKind.CENTRED_SMALL, 128, 18, 44, 4, 1, "#FF121216"));
+        parts.add(CoverPart.words(PartKind.CENTRED_SMALL, 14, 196, 152, 5, 1, gold));
+        guide.style("tech_larper_manual", style("jsc:guide/tech_larper_manual", thumbs(GuideStyle.Binding.GLUED,
+                GuideStyle.Board.PLAIN, false), parts));
     }
 
     /** A book's item, which opens that manual, among the programs of J's Computers' own tab beside the Guide. */
