@@ -9,6 +9,17 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+### Changed
+- (Core) Defaults: the systems of J's Core that change the world and the players in it now come switched off, as they
+  were meant to, until a server's owner, a modpack or the player switches them on in the settings: the hazards
+  (radiation, pollution, body temperature and the rest), what burned staying burned, the wind spreading fire and the
+  smoke of fires, hot blocks starting fires and burning, the air of sealed rooms (fire needing oxygen, mobs and plants
+  needing air, decompression, walls bursting), ores lying in veins, world events, the game's own explosions with the
+  look of the mods' blasts, coloured and dynamic light, heat haze and shockwaves, and, among the sounds, the sound of
+  places, walls muffling what is behind them and ringing ears. A settings file written before has them switched off
+  once, since they were on only because they came that way. In a world made with ores in veins, the chunks made from
+  then on have the game's scattered ores again unless veins are switched back on.
+
 ## [0.6.2a] - 2026-12-06
 
 Codename: Carbon.

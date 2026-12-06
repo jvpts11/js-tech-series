@@ -10,6 +10,7 @@ package dev.jstech.core.effect;
 import dev.jstech.core.config.ConfigFile;
 import dev.jstech.core.config.ConfigKey;
 import dev.jstech.core.config.ConfigSide;
+import dev.jstech.core.config.ConfigTree;
 import dev.jstech.core.config.format.ConfigFormats;
 
 /**
@@ -39,11 +40,14 @@ public final class EffectSettings {
             .comment("How bright the screen flashes at an explosion or an arc: 0 for not at all, 1 as made.")
             .named("Screen flash");
     /** Whether the air shimmers over hot things and a shockwave bends the view. */
-    public static final ConfigKey<Boolean> DISTORTION = ConfigKey.flag(SECTION + ".distortion", true)
+    public static final ConfigKey<Boolean> DISTORTION = ConfigKey.flag(SECTION + ".distortion", false)
             .comment("Whether the air shimmers over hot things and the shockwave of an explosion bends the view.")
             .named("Heat haze and shockwaves");
     /** The player's file. */
     public static final ConfigFile FILE = ConfigFile.builder("jstech-effects", ConfigSide.CLIENT, ConfigFormats.TOML)
+            .version(2)
+            // Layout 1 had the haze on by default, so a file of it has it on with nobody having chosen it.
+            .upgrade(1, values -> ConfigTree.put(values, ConfigTree.path(DISTORTION.dottedPath()), false))
             .comment("How effects look on this game.")
             .sectionComment(SECTION, "Particles, the screen's shake and flash, heat haze and shockwaves.")
             .sectionNamed(SECTION, "Effects")
@@ -56,7 +60,7 @@ public final class EffectSettings {
     private static volatile int particles = DEFAULT_PARTICLES;
     private static volatile double shake = 1.0;
     private static volatile double flash = 1.0;
-    private static volatile boolean distortion = true;
+    private static volatile boolean distortion;
 
     private EffectSettings() {
     }

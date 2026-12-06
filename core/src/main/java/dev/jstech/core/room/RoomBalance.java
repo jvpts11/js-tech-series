@@ -16,12 +16,12 @@ public final class RoomBalance {
 
     /** The largest room the Core looks for, in blocks, by default: a hangar. */
     public static final int LARGEST_DEFAULT = 16_384;
-    private static volatile boolean decompressionPull = true;
-    private static volatile boolean fireInPureOxygen = true;
-    private static volatile boolean fireNeedsOxygen = true;
-    private static volatile boolean mobsBreathe = true;
-    private static volatile boolean plantsNeedAir = true;
-    private static volatile boolean blocksBurst = true;
+    private static volatile boolean decompressionPull;
+    private static volatile boolean fireInPureOxygen;
+    private static volatile boolean fireNeedsOxygen;
+    private static volatile boolean mobsBreathe;
+    private static volatile boolean plantsNeedAir;
+    private static volatile boolean blocksBurst;
     private static volatile int largestRoom = LARGEST_DEFAULT;
 
     private RoomBalance() {

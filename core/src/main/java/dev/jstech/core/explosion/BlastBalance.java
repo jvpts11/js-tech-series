@@ -23,7 +23,7 @@ public final class BlastBalance {
     private static volatile Map<String, BlastConsequence> consequences = Map.of();
     private static volatile int lookedAt = DEFAULT_LOOKED_AT;
     private static volatile int broken = DEFAULT_BROKEN;
-    private static volatile boolean gameExplosionsShown = true;
+    private static volatile boolean gameExplosionsShown;
 
     private BlastBalance() {
     }

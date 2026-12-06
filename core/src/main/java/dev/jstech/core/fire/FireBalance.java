@@ -10,9 +10,9 @@ package dev.jstech.core.fire;
 /** The server's settings for fire: whether what burned leaves its remains, whether the wind spreads fire, and smoke. */
 public final class FireBalance {
 
-    private static volatile boolean remains = true;
-    private static volatile boolean wind = true;
-    private static volatile boolean smoke = true;
+    private static volatile boolean remains;
+    private static volatile boolean wind;
+    private static volatile boolean smoke;
 
     private FireBalance() {
     }

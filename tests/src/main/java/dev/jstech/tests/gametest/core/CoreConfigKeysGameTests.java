@@ -7,6 +7,7 @@
  */
 package dev.jstech.tests.gametest.core;
 
+import dev.jstech.core.audio.AudioSettings;
 import dev.jstech.core.audio.media.MediaBalance;
 import dev.jstech.core.config.ConfigFile;
 import dev.jstech.core.config.ConfigKey;
@@ -14,9 +15,12 @@ import dev.jstech.core.config.ConfigValidator;
 import dev.jstech.core.config.CoreConfigKeys;
 import dev.jstech.core.config.IConfigLogger;
 import dev.jstech.core.config.IConfigValidationResult;
+import dev.jstech.core.effect.EffectSettings;
 import dev.jstech.core.jstechseries.operation.OperationBalance;
 import dev.jstech.core.jstechseries.operation.OperationSettings;
+import dev.jstech.core.light.LightingSettings;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.TestedSystems;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -95,6 +99,54 @@ public final class CoreConfigKeysGameTests {
         } finally {
             CoreConfigKeys.FILE.read(before);
         }
+        helper.succeed();
+    }
+
+    /**
+     * The systems that change the world and what a player's game shows come off, until a server's owner, a modpack or
+     * the player turns them on; the rest stay on.
+     */
+    @GameTest(template = ARENA)
+    public static void systems_comeOffUntilSomebodyChoosesThem(final GameTestHelper helper) {
+        for (final List<ConfigKey<Boolean>> keys : List.of(TestedSystems.WORLD, TestedSystems.LIGHTING,
+                TestedSystems.EFFECTS, TestedSystems.AUDIO)) {
+            for (final ConfigKey<Boolean> key : keys) {
+                helper.assertFalse(key.defaultValue(), key.dottedPath() + " comes on");
+            }
+        }
+        helper.assertTrue(CoreConfigKeys.HEAT_PIPES_FREEZE.defaultValue(), "the series' own pipes still freeze");
+        helper.assertTrue(CoreConfigKeys.MOVING_GRAVITY.defaultValue(), "moving structures still fall");
+        helper.assertTrue(AudioSettings.DUCKING.defaultValue(), "alerts still lower the other sounds");
+        helper.succeed();
+    }
+
+    /**
+     * A file from before has those systems on, though nobody chose it: they came that way. They are turned off once,
+     * on the way to the file's next layout; a file of that layout keeps what was chosen in it, and the other settings
+     * of a file from before keep theirs.
+     */
+    @GameTest(template = ARENA)
+    public static void systems_turnOffOnceInAFileFromBefore(final GameTestHelper helper) {
+        final Map<String, Object> hazards = Map.of("radiation", true, "pollution", true);
+        final Map<String, Object> heat = Map.of("pipes_freeze", true, "ignites", true);
+        final Map<String, Object> before = Map.of(ConfigFile.VERSION_KEY, 1, CoreConfigKeys.HAZARDS, hazards,
+                CoreConfigKeys.HEAT, heat);
+        same(helper, false, CoreConfigKeys.FILE.peek(CoreConfigKeys.HAZARDS_RADIATION, before), "radiation");
+        same(helper, false, CoreConfigKeys.FILE.peek(CoreConfigKeys.HAZARDS_POLLUTION, before), "pollution");
+        same(helper, false, CoreConfigKeys.FILE.peek(CoreConfigKeys.HEAT_IGNITES, before), "hot blocks starting fires");
+        same(helper, true, CoreConfigKeys.FILE.peek(CoreConfigKeys.HEAT_PIPES_FREEZE, before),
+                "a setting not among them keeps what its file had");
+        final Map<String, Object> chosen = Map.of(ConfigFile.VERSION_KEY, 2, CoreConfigKeys.HAZARDS, hazards);
+        same(helper, true, CoreConfigKeys.FILE.peek(CoreConfigKeys.HAZARDS_RADIATION, chosen),
+                "radiation turned on in a file of today's layout");
+        same(helper, false, LightingSettings.FILE.peek(LightingSettings.COLOURED,
+                Map.of(ConfigFile.VERSION_KEY, 1, "lighting", Map.of("coloured", true))), "coloured light");
+        same(helper, false, EffectSettings.FILE.peek(EffectSettings.DISTORTION,
+                Map.of(ConfigFile.VERSION_KEY, 1, "effects", Map.of("distortion", true))), "heat haze");
+        same(helper, false, AudioSettings.FILE.peek(AudioSettings.ACOUSTICS,
+                Map.of(ConfigFile.VERSION_KEY, 1, "acoustics", true)), "the sound of places");
+        same(helper, true, AudioSettings.FILE.peek(AudioSettings.DUCKING,
+                Map.of(ConfigFile.VERSION_KEY, 1, "duck_under_alerts", true)), "alerts lowering the other sounds");
         helper.succeed();
     }
 

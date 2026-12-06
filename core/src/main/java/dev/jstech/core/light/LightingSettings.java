@@ -10,7 +10,9 @@ package dev.jstech.core.light;
 import dev.jstech.core.config.ConfigFile;
 import dev.jstech.core.config.ConfigKey;
 import dev.jstech.core.config.ConfigSide;
+import dev.jstech.core.config.ConfigTree;
 import dev.jstech.core.config.format.ConfigFormats;
+import java.util.List;
 
 /**
  * How light looks on this player's game: whether coloured light tints the world, whether what is held and what
@@ -26,11 +28,11 @@ public final class LightingSettings {
     private static final int DEFAULT_REACH = 48;
 
     /** Whether coloured light tints the world. */
-    public static final ConfigKey<Boolean> COLOURED = ConfigKey.flag(SECTION + ".coloured", true)
+    public static final ConfigKey<Boolean> COLOURED = ConfigKey.flag(SECTION + ".coloured", false)
             .comment("Whether light of a colour tints the world it lights: a red alarm lamp turns its room red.")
             .named("Coloured light");
     /** Whether what is held, what burns and what glows lights the way. */
-    public static final ConfigKey<Boolean> DYNAMIC = ConfigKey.flag(SECTION + ".dynamic", true)
+    public static final ConfigKey<Boolean> DYNAMIC = ConfigKey.flag(SECTION + ".dynamic", false)
             .comment("Whether a torch held, a mob on fire or a glowing creature lights the way as it moves. It is "
                     + "drawn on this game only, and changes nothing of the world.")
             .named("Dynamic light");
@@ -46,6 +48,10 @@ public final class LightingSettings {
             .named("Reach of light").unit("blocks");
     /** The player's file. */
     public static final ConfigFile FILE = ConfigFile.builder("jstech-lighting", ConfigSide.CLIENT, ConfigFormats.TOML)
+            .version(2)
+            // Layout 1 had both lights on by default, so a file of it has them on with nobody having chosen it.
+            .upgrade(1, values -> List.of(COLOURED, DYNAMIC).forEach(key -> ConfigTree.put(values,
+                    ConfigTree.path(key.dottedPath()), false)))
             .comment("How light looks on this game.")
             .sectionComment(SECTION, "Coloured light, dynamic light, glow and how far they reach.")
             .sectionNamed(SECTION, "Lighting")
@@ -55,8 +61,8 @@ public final class LightingSettings {
             .key(REACH, value -> reach = value)
             .build();
 
-    private static volatile boolean coloured = true;
-    private static volatile boolean dynamic = true;
+    private static volatile boolean coloured;
+    private static volatile boolean dynamic;
     private static volatile double bloom = 1.0;
     private static volatile int reach = DEFAULT_REACH;
 

@@ -11,6 +11,7 @@ import com.mojang.serialization.Codec;
 import dev.jstech.core.config.ConfigFile;
 import dev.jstech.core.config.ConfigKey;
 import dev.jstech.core.config.ConfigSide;
+import dev.jstech.core.config.ConfigTree;
 import dev.jstech.core.config.format.ConfigFormats;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,10 +28,10 @@ public final class AudioSettings {
             Codec.unboundedMap(Codec.STRING, Codec.FLOAT), Map.of());
     public static final ConfigKey<List<String>> MUTED = ConfigKey.of("muted", Codec.STRING.listOf(), List.of());
     public static final ConfigKey<Boolean> VISUAL_CUES = ConfigKey.flag("visual_cues", false);
-    public static final ConfigKey<Boolean> OCCLUSION = ConfigKey.flag("occlusion", true);
+    public static final ConfigKey<Boolean> OCCLUSION = ConfigKey.flag("occlusion", false);
     public static final ConfigKey<Boolean> DUCKING = ConfigKey.flag("duck_under_alerts", true);
-    public static final ConfigKey<Boolean> ACOUSTICS = ConfigKey.flag("acoustics", true);
-    public static final ConfigKey<Boolean> RINGING_EARS = ConfigKey.flag("ringing_ears", true);
+    public static final ConfigKey<Boolean> ACOUSTICS = ConfigKey.flag("acoustics", false);
+    public static final ConfigKey<Boolean> RINGING_EARS = ConfigKey.flag("ringing_ears", false);
 
     /** The preferences in force on this game, which the file fills and the sound options change. */
     private static final AudioPrefs PREFS = new AudioPrefs();
@@ -52,6 +53,10 @@ public final class AudioSettings {
      */
     public static ConfigFile file(final AudioPrefs prefs) {
         return ConfigFile.builder("jstech-audio", ConfigSide.CLIENT, ConfigFormats.JSON)
+                .version(2)
+                // Layout 1 had these on by default, so a file of it has them on with nobody having chosen it.
+                .upgrade(1, values -> List.of(OCCLUSION, ACOUSTICS, RINGING_EARS).forEach(key -> ConfigTree.put(
+                        values, ConfigTree.path(key.dottedPath()), false)))
                 .key(VOLUMES, prefs::setVolumes)
                 .key(MUTED, prefs::setMutedSounds)
                 .key(VISUAL_CUES, prefs::setVisualCues)

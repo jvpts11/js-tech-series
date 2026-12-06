@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class VeinBalance {
 
-    private static volatile boolean enabled = true;
+    private static volatile boolean enabled;
     private static volatile boolean moveOthers;
     private static volatile Map<ResourceLocation, Double> rarity = Map.of();
     private static volatile Map<ResourceLocation, Double> spread = Map.of();

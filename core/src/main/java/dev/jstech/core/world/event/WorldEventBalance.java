@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
  */
 public final class WorldEventBalance {
 
-    private static volatile boolean enabled = true;
+    private static volatile boolean enabled;
     private static volatile Map<ResourceLocation, Double> frequency = Map.of();
     private static volatile Set<ResourceLocation> disabled = Set.of();
     private static volatile Set<ResourceLocation> harmless = Set.of();
