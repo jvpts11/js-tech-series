@@ -55,4 +55,14 @@ interface DesktopSurface {
     default boolean touched() {
         return false;
     }
+
+    /**
+     * Whether the desktop fills the game's window, where a recipe viewer keeps a button in each bottom corner: only the
+     * screen a player opens at a monitor does. A monitor's face in the world, and a screen held on a touch monitor's
+     * glass, are drawn on an area just bigger than the glass, and the picture shown on the monitor is the glass
+     * centred on that area.
+     */
+    default boolean fillsGameWindow() {
+        return false;
+    }
 }

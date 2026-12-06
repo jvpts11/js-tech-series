@@ -376,6 +376,12 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
         return touched;
     }
 
+    /** Open at a monitor this screen fills the game's window; held on a touch monitor's glass it fills an area. */
+    @Override
+    public boolean fillsGameWindow() {
+        return !touched;
+    }
+
     @Override
     public void holdOnGlass() {
         touched = true;

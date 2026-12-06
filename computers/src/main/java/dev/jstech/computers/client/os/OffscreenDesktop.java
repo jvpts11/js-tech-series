@@ -139,6 +139,14 @@ public final class OffscreenDesktop implements DesktopSurface {
         return labels;
     }
 
+    /**
+     * Where the glass's top edge fell on the area the desktop was last drawn into: the middle of it, since the picture
+     * a monitor shows in the world is the area's middle.
+     */
+    public int glassTop() {
+        return state.view().top();
+    }
+
     @Override
     public int surfaceWidth() {
         return width;

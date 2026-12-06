@@ -6,6 +6,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Fixed
+- Small windows: a machine starting in sight no longer shrinks the whole interface for an instant
+  each time its monitor changes screen, which made it pulse, and the monitor shows each screen in its place on the
+  glass. On a window too small for a computer's screen at the player's interface scale, such as a laptop's, every
+  screen drawn on a monitor in the world was fitted to the window as if the player had opened it.
+
 ## [0.6.1a] - 2026-12-05
 
 Codename: Carbon.
