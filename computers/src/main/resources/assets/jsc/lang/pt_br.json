@@ -6850,6 +6850,7 @@
   "jsc.messenger.send": "Enviar",
   "jsc.messenger.sent_a_nudge": "%s chamou a sua atenção",
   "jsc.miner.address_set": "Endereço de pagamento definido; a próxima rodada paga a ele.",
+  "jsc.miner.address_kept": "Paga o endereço dado antes, %s; miner --address dá outro.",
   "jsc.miner.alone_chosen": "Minerando sozinho, pagando %s",
   "jsc.miner.alone_every": "fazendo %s: sozinho, um bloco a cada %s mais ou menos",
   "jsc.miner.alone_no_pool": "Nenhum pool nesta rede: minerando sozinho, pagando %s",

@@ -14,6 +14,13 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   them. Opening one dropped the player from the world, alone or on a server: the Core asked EMI for the player's
   items, EMI asked the Core back, and the two went round until the game gave up. With JEI beside EMI, the screen that
   says the connection was lost then crashed the game; it no longer asks EMI anything out of a world.
+- (Computers) Miner: a miner left mining at a computer's prompt goes on mining in the background when the world is
+  loaded again, instead of stopping; miner stop ends it.
+- (Computers) Miner: run again with no address, the miner says in full that it pays the address given before, so a
+  run that names none no longer reads as mining for no address at all.
+- (Computers) Manual: the pages on mining and on mining pools say that the computer keeps the miner's address, that a
+  miner left mining goes on after the world is loaded again, and that a Mining Pool works as soon as it is installed,
+  with nothing to set, its owner changing the rest in the Mining Panel.
 
 ## [0.6.3a] - 2026-12-06
 

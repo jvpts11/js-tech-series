@@ -9656,6 +9656,7 @@
   "jsc.messenger.on_the_network": "On the network",
   "jsc.messenger.send": "Send",
   "jsc.messenger.sent_a_nudge": "%s sent a nudge",
+  "jsc.miner.address_kept": "It pays the address given before, %s; miner --address gives another.",
   "jsc.miner.address_set": "Payout address set; the next round pays it.",
   "jsc.miner.alone_chosen": "Mining alone, paying %s",
   "jsc.miner.alone_every": "hashing %s: alone, a block about every %s",
