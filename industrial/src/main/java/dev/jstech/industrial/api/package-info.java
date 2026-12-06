@@ -17,7 +17,4 @@
  * itself by annotation. Everything else in the mod is its own business and changes without warning. All of it is new,
  * and so experimental until it has been through a release.
  */
-@ApiStatus.Experimental
 package dev.jstech.industrial.api;
-
-import org.jetbrains.annotations.ApiStatus;

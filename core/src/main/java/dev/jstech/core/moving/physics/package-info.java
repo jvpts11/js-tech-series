@@ -31,7 +31,4 @@
  * the Core's game tests of the physics
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/core/MovingStructurePhysicsGameTests.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.moving.physics;
-
-import org.jetbrains.annotations.ApiStatus;

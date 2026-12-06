@@ -28,7 +28,4 @@
  * ({@code example/src/main/java/dev/jstech/example/screen/LogbookMenu.java}), and its screen handed to the game with no
  * code of its own ({@code example/src/main/java/dev/jstech/example/client/JsExampleClient.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.client.gui.data;
-
-import org.jetbrains.annotations.ApiStatus;

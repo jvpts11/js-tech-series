@@ -25,7 +25,4 @@
  * compiles is the art of the materials' things, drawn in each material's colour and kept on disk
  * ({@code core/src/main/java/dev/jstech/core/client/material/MaterialArt.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.resource;
-
-import org.jetbrains.annotations.ApiStatus;

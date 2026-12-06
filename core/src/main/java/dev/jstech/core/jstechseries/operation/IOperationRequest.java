@@ -9,7 +9,6 @@ package dev.jstech.core.jstechseries.operation;
 
 import dev.jstech.core.jstechseries.network.INetworkMember;
 import java.util.Optional;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * One request of a kind of Operation, as its handler and the machine doing it see it: what it carries, the machine
@@ -38,7 +37,6 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * @param <T> the arguments it carries
  */
-@ApiStatus.Experimental
 public interface IOperationRequest<T extends IOperationArgs> {
 
     /** What it carries. */

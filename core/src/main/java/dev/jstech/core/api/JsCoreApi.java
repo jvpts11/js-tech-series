@@ -8,7 +8,6 @@
 package dev.jstech.core.api;
 
 import java.util.List;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What the series promises to anything built on it, and the one place that promise is dated.
@@ -53,7 +52,6 @@ public final class JsCoreApi {
      * Core its public face reaches, is held to the promise like this package is. What it reaches has to be promised
      * too, so a promise can never hand a mod a type that is not.
      */
-    @ApiStatus.Experimental
     public static final List<String> PROMISED_PACKAGES = List.of(
             "dev.jstech.core.agent", "dev.jstech.core.audio", "dev.jstech.core.audio.pcm", "dev.jstech.core.bigblock",
             "dev.jstech.core.blockentity",

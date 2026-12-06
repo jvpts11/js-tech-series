@@ -7,7 +7,6 @@
  */
 package dev.jstech.core.client.gui.logic;
 
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Immutable scroll state for a row-based scrollable list.
@@ -59,7 +58,6 @@ public record ScrollState(int totalItems, int visibleRows, int offset) {
      * Scrolled just as far as brings row {@code index} into view, as a list follows a selection the keyboard moves:
      * not at all while it is already shown.
      */
-    @ApiStatus.Experimental
     public ScrollState showing(final int index) {
         final int up = Math.min(offset, index);
         return new ScrollState(totalItems, visibleRows, Math.max(up, index - visibleRows + 1));

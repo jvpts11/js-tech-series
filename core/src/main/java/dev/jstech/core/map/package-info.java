@@ -25,7 +25,4 @@
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/core/PlaceGameTests.java}), and the Core's layer of the chunks
  * kept loaded ({@code core/src/main/java/dev/jstech/core/region/LoadedChunkMarkers.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.map;
-
-import org.jetbrains.annotations.ApiStatus;

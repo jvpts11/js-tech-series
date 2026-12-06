@@ -26,7 +26,4 @@
  * J's Example's sentences ({@code example/src/main/java/dev/jstech/example/ExampleTexts.java}), which its logbook and
  * its level sensor show.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.text;
-
-import org.jetbrains.annotations.ApiStatus;

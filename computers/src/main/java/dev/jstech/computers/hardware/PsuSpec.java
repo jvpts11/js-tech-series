@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.hardware;
 
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Immutable specification of a power supply unit.
@@ -27,7 +26,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param lifeDays          how long it lasts at full load, in game days
  * @param units             how many units it has, each with its own wear; more than one is a redundant supply
  */
-@ApiStatus.Experimental
 public record PsuSpec(int wattage, int efficiencyPercent, boolean autoScaling, int lifeDays, int units) {
 
     /** The life of a supply that names none: the MF PowerGold line's, a good supply's. */

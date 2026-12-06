@@ -14,7 +14,6 @@ import dev.jstech.core.material.Material;
 import dev.jstech.core.material.MatterState;
 import java.util.Objects;
 import java.util.Optional;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A store of matter as one face of a block gives it out: the block's own, filled only through a face that lets things
@@ -57,13 +56,11 @@ public final class FaceMatterHandler implements IMatterHandler {
         return givesOut(tank) || takesIn(tank) ? this.inner.stack(tank) : Optional.empty();
     }
 
-    @ApiStatus.Experimental
     @Override
     public boolean givesOut(final int tank) {
         return this.mode.givesOut() && this.inner.givesOut(tank);
     }
 
-    @ApiStatus.Experimental
     @Override
     public boolean takesIn(final int tank) {
         return this.mode.takesIn() && this.inner.takesIn(tank);
@@ -75,7 +72,6 @@ public final class FaceMatterHandler implements IMatterHandler {
     }
 
     /** The block's own pressure: a line it gives out to has to hold it, whatever face it gives it through. */
-    @ApiStatus.Experimental
     @Override
     public double pressureNow(final int tank) {
         return this.inner.pressureNow(tank);

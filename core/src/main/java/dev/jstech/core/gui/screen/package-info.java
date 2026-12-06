@@ -29,7 +29,4 @@
  * ({@code tests/src/main/resources/assets/jstests/jstech/screens}), which
  * {@code tests/src/main/java/dev/jstech/tests/gametest/core/ScreenFileGameTests.java} reads as the game does.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.gui.screen;
-
-import org.jetbrains.annotations.ApiStatus;

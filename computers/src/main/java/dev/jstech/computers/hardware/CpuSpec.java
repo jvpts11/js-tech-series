@@ -10,7 +10,6 @@ package dev.jstech.computers.hardware;
 import dev.jstech.core.jstechseries.tier.Era;
 
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Immutable specification of a CPU.
@@ -23,7 +22,6 @@ import org.jetbrains.annotations.ApiStatus;
  * ({@link CpuDesign}): an old chip at a high clock no longer outruns a better one that came after it. A chip is
  * declared with its design on top, {@code new CpuSpec(...).on(Microarchitectures.HASWELL, "")}.
  */
-@ApiStatus.Experimental
 public record CpuSpec(Era era,
                       IsaSpec isa,
                       CpuSocketId socket,

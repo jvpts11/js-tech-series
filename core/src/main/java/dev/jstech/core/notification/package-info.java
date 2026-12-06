@@ -26,7 +26,4 @@
  * test mod's notification tests, which declare a kind and send it every way
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/core/NotificationGameTests.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.notification;
-
-import org.jetbrains.annotations.ApiStatus;

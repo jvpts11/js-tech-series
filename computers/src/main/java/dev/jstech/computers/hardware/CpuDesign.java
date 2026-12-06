@@ -8,7 +8,6 @@
 package dev.jstech.computers.hardware;
 
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * How a processor is built, beside how many cores it has and how fast they run: the design of its cores, the codename
@@ -30,7 +29,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param heatSinkWatts    the heat taken away by a heat sink the processor carries on itself, as a module with its
  *                         sink on it does, in watts; 0 on most, which take a cooler over them
  */
-@ApiStatus.Experimental
 public record CpuDesign(Microarchitecture arch, String codename, boolean smt, int efficiencyCores, int efficiencyMhz,
                         Microarchitecture efficiencyArch, IntegratedGraphics graphics, long memoryItems,
                         int heatSinkWatts) {

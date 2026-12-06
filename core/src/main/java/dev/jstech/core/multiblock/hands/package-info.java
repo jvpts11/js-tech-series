@@ -25,7 +25,4 @@
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/industrial/CrcGameTests.java}) and the test of what a player
  * sees ({@code tests/src/main/java/dev/jstech/tests/clienttest/industrial/CrcHandsClientTests.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.multiblock.hands;
-
-import org.jetbrains.annotations.ApiStatus;

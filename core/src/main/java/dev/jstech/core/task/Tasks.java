@@ -30,7 +30,6 @@ import org.slf4j.Logger;
  *
  * <p>Whatever has not come back when the server stops is cancelled, so nothing reaches the next world.
  */
-@ApiStatus.Experimental
 public final class Tasks {
 
     /** How much of each server tick results may take as they come back, in milliseconds. */

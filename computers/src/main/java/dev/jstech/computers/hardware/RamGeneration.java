@@ -11,7 +11,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.util.DeclarationError;
 import java.util.List;
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -26,7 +25,6 @@ import org.jetbrains.annotations.Nullable;
  * @param label        the memory as a part's sheet names it, the same in every language: "DDR4"
  * @param latencyTicks the ticks a virtual thread parks before the staging gate opens; zero means no delay
  */
-@ApiStatus.Experimental
 public record RamGeneration(String id, Text label, int latencyTicks) {
 
     private static final DeclaredKinds<RamGeneration> KINDS = new DeclaredKinds<>("memory generation",

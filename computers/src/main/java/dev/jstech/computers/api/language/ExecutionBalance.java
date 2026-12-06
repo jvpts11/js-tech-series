@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.api.language;
 
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * How much a machine's programs get to run in a tick, as one place every machine reads it from.
@@ -18,7 +17,6 @@ import org.jetbrains.annotations.ApiStatus;
  * The times are design estimates that the server config overwrites when it loads and again on a reload; the rate
  * is not in the config.
  */
-@ApiStatus.Experimental
 public final class ExecutionBalance {
 
     /** Megahertz of processor, cores times frequency over every processor, that buy one instruction a tick. */

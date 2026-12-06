@@ -8,7 +8,6 @@
 package dev.jstech.computers.os.media;
 
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What the software of an era ships on: its operating systems, the programs a player opens, and the services that run
@@ -18,7 +17,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param programs the medium a program a player opens ships on
  * @param services the medium a program that runs in the background ships on
  */
-@ApiStatus.Experimental
 public record EraMedia(MediaFormat systems, MediaFormat programs, MediaFormat services) {
 
     public EraMedia {

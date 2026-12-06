@@ -19,7 +19,4 @@
  * ({@code core/src/main/java/dev/jstech/core/jstechseries/theme/client/EraThemes.java}). How a screen binds a theme and
  * paints through it is in {@code core/docs/SCREENS.md}.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.client.gui.theme;
-
-import org.jetbrains.annotations.ApiStatus;

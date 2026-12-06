@@ -24,7 +24,4 @@
  * the server, on the Core's own key that changes the mode of the item in hand
  * ({@code tests/src/main/java/dev/jstech/tests/clienttest/core/KeyActionClientTests.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.input;
-
-import org.jetbrains.annotations.ApiStatus;

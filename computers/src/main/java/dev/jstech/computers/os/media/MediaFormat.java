@@ -12,7 +12,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The physical format of a medium, independent of the {@link MediaKind content} it carries.
@@ -26,7 +25,6 @@ import org.jetbrains.annotations.ApiStatus;
  * the format's era ({@code EraStorage}).
  */
 @TextHolder
-@ApiStatus.Experimental
 public enum MediaFormat {
 
     /** 3.5" floppy disk, the smallest, earliest medium: 1.44 MB, that is 1,440 KB of 1,024 bytes. Read/write. */

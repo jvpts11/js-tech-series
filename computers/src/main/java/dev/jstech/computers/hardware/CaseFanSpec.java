@@ -9,7 +9,6 @@ package dev.jstech.computers.hardware;
 
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A case fan (computers/docs/design/temperature.md): it sits in one of its case's fan seats, at the rear, on the top or
@@ -19,7 +18,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param sizeMm         its size, in millimetres
  * @param takesAwayWatts the heat it takes away, in watts
  */
-@ApiStatus.Experimental
 public record CaseFanSpec(Era era, int sizeMm, int takesAwayWatts) {
 
     public CaseFanSpec {

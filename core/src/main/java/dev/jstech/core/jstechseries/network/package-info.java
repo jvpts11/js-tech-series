@@ -30,7 +30,4 @@
  * read through a state table, and its accelerator, given a kind of Operation of the mod's own
  * ({@code tests/src/main/java/dev/jstech/tests/TestNetworkMembers.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.jstechseries.network;
-
-import org.jetbrains.annotations.ApiStatus;

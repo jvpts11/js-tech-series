@@ -16,7 +16,6 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What a data network may read of the machines of any mod on it, as state tables ({@link StateTable}): the rows of a
@@ -54,7 +53,6 @@ public final class NetworkTables {
      * Whether a loaded member of {@code network} is the instrument of the world event kind {@code eventType}
      * ({@link INetworkMember#instrumentOf}), so the network sees that event coming.
      */
-    @ApiStatus.Experimental
     public static boolean hasInstrument(final ServerLevel level, final NetworkUuid network,
                                         final ResourceLocation eventType) {
         for (final NetworkSystem.MemberNode node : NetworkSystem.get(level).membersOf(network)) {

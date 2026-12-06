@@ -12,7 +12,6 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What travels between the server and the players, written the way it is saved: one codec to keep, and the network
@@ -25,7 +24,6 @@ import org.jetbrains.annotations.ApiStatus;
  * <p>It travels as the game's own compact tags. A value sent many times a second is better given a network codec of
  * its own, written field by field.
  */
-@ApiStatus.Experimental
 public final class NetworkCodecs {
 
     private NetworkCodecs() {

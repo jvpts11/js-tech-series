@@ -24,7 +24,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A codec for a record, written as the record is: one line a component, in the record's order, and as many as it
@@ -44,7 +43,6 @@ import org.jetbrains.annotations.ApiStatus;
  * the record's as the codec is built, so a field written in the wrong place or with the wrong name stops the game as
  * it loads, saying which. That a component's codec makes a value of the component's type is the declaration's word.
  */
-@ApiStatus.Experimental
 public final class RecordCodecs {
 
     private RecordCodecs() {
@@ -60,7 +58,6 @@ public final class RecordCodecs {
      *
      * @param <R> the record
      */
-    @ApiStatus.Experimental
     public static final class Builder<R extends Record> {
 
         private final Class<R> type;

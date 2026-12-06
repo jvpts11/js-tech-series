@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,7 +32,6 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param <T> the arguments it carries
  */
-@ApiStatus.Experimental
 @TextHolder
 public final class OperationRequest<T extends IOperationArgs> implements IOperationRequest<T> {
 

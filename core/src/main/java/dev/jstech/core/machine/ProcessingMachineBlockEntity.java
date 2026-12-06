@@ -54,7 +54,6 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 import net.neoforged.neoforge.items.wrapper.RangedWrapper;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -368,7 +367,6 @@ public abstract class ProcessingMachineBlockEntity extends MachineBlockEntity {
      * takes back when it ends, so the machine serves the next job, whose recipe may bring another. None unless the
      * machine says.
      */
-    @ApiStatus.Experimental
     public boolean usesAsTool(final ItemStack stack) {
         return false;
     }

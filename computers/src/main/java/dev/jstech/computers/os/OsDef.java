@@ -73,7 +73,6 @@ import org.jetbrains.annotations.Nullable;
  *                       Linux Mint's mark; empty for one that wears its family's. Kept by name so the system can be
  *                       written as data and a picture added later reads in an older world
  */
-@ApiStatus.Experimental
 public record OsDef(
         ResourceLocation id,
         OsCapability capability,

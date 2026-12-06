@@ -25,7 +25,4 @@
  * ({@code example/src/main/java/dev/jstech/example/machine/TankBlockEntity.java}), whose tank is saved, sent and
  * exposed, and its generator, in the same folder, whose burning time is saved and shown to its screen.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.blockentity;
-
-import org.jetbrains.annotations.ApiStatus;

@@ -30,7 +30,4 @@
  * of veins ({@code tests/src/main/java/dev/jstech/tests/gametest/core/VeinGameTests.java}), and the Core's own veins of
  * iron, copper and gold ({@code core/src/main/java/dev/jstech/core/jstechseries/SeriesDeposits.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.worldgen.vein;
-
-import org.jetbrains.annotations.ApiStatus;

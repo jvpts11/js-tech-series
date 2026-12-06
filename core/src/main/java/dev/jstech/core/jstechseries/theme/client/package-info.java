@@ -25,10 +25,8 @@
  * J's Computers' computer screens, which bind the theme of the computer's era
  * ({@code computers/src/main/java/dev/jstech/computers/client/AbstractComputerScreen.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.jstechseries.theme.client;
 
 import dev.jstech.core.client.gui.theme.EraPalette;
 import dev.jstech.core.client.gui.theme.EraStyle;
 import dev.jstech.core.client.gui.theme.EraTheme;
-import org.jetbrains.annotations.ApiStatus;

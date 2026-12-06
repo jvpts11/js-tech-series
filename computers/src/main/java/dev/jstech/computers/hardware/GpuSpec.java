@@ -10,7 +10,6 @@ package dev.jstech.computers.hardware;
 import dev.jstech.core.jstechseries.tier.Era;
 
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Immutable specification of a GPU.
@@ -24,7 +23,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param arch     the design the card is built on
  * @param chip     the chip's codename, or empty
  */
-@ApiStatus.Experimental
 public record GpuSpec(Era era,
                       PcieGeneration bus,
                       int cores,

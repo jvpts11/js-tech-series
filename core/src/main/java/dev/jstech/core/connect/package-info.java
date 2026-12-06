@@ -27,7 +27,4 @@
  * the data lines up to its era on every face
  * ({@code computers/src/main/java/dev/jstech/computers/block/RouterBlock.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.connect;
-
-import org.jetbrains.annotations.ApiStatus;

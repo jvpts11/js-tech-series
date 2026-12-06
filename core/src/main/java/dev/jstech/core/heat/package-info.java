@@ -30,7 +30,4 @@
  * compiles is the test mod's blocks that hold heat, a radiator, a heater, boilers and a heat exchanger among them
  * ({@code tests/src/main/java/dev/jstech/tests/TestHeat.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.heat;
-
-import org.jetbrains.annotations.ApiStatus;

@@ -12,7 +12,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The instruction sets a system is built for, and the translators it carries for the programs of others
@@ -24,7 +23,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param translators the ids of the translators it carries, which run on its machines the programs built for
  *                    another instruction set, as {@code IsaTranslators} declares them
  */
-@ApiStatus.Experimental
 public record SystemIsas(List<String> builtFor, List<String> translators) {
 
     /** A system that names no instruction set and carries no translator. */

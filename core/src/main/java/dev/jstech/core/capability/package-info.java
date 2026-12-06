@@ -24,7 +24,4 @@
  * compiles is the test mod's probe, a capability of its own offered by a kiln and by a part on a cable
  * ({@code tests/src/main/java/dev/jstech/tests/TestToolkit.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.capability;
-
-import org.jetbrains.annotations.ApiStatus;

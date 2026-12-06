@@ -26,7 +26,4 @@
  * style the player picked with no code at all
  * ({@code example/src/main/java/dev/jstech/example/client/JsExampleClient.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.client.gui.style;
-
-import org.jetbrains.annotations.ApiStatus;

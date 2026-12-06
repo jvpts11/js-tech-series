@@ -33,7 +33,6 @@ import org.jetbrains.annotations.Nullable;
  *                in place of its argument; null for {@link #ANY}, which refuses nothing
  */
 @TextHolder
-@ApiStatus.Experimental
 public record HostScope(String id, TextKey name, @Nullable TextKey refusal) {
 
     private static final TextKey ANY_COMPUTER = TextKey.of("jsc.host_scope.any", "any computer");

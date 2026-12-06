@@ -25,7 +25,4 @@
  * <p>How to use it, from zero, is in {@code core/docs/SOUND.md}. An example that compiles is the test mod's sounds,
  * its alarm cue and its buzzer ({@code tests/src/main/java/dev/jstech/tests/TestSounds.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.audio;
-
-import org.jetbrains.annotations.ApiStatus;

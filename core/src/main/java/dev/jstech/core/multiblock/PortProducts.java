@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The products a multiblock's repeated ports are bound to: a bound port takes in, or gives out, its own products
@@ -26,7 +25,6 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * @param byLetter each bound letter's ports' products, in that order
  */
-@ApiStatus.Experimental
 public record PortProducts(Map<Character, List<Set<ResourceLocation>>> byLetter) {
 
     /** No port bound: every port takes and gives anything of its kind. */

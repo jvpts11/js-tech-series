@@ -11,7 +11,6 @@ import dev.jstech.computers.api.ComputersRegisterEvent;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.core.text.TextKey;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.Map;
@@ -36,7 +35,6 @@ import java.util.Set;
  * @param menuOnly         the bundled programs it lists in its menus but puts no icon of on the wallpaper, as the
  *                         system tools a real desktop kept under its Start menu
  */
-@ApiStatus.Experimental
 public record DesktopEnvironmentDef(
         ResourceLocation id,
         String displayName,

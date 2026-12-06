@@ -24,7 +24,4 @@
  * <p>How to use it, from zero, is in {@code core/docs/PROGRESSION.md}. An example that compiles is the test mod's own
  * era, axis, milestones and knowledge ({@code tests/src/main/java/dev/jstech/tests/TestProgression.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.progression;
-
-import org.jetbrains.annotations.ApiStatus;

@@ -98,7 +98,6 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -373,7 +372,6 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
      * ({@link FormedPort}), so nothing joins a port through the face beside the one drawn; on every side otherwise,
      * and always when asked of no side.
      */
-    @ApiStatus.Experimental
     public boolean portMeets(final BlockPos part, final @Nullable Direction side) {
         if (side == null) {
             return true;
@@ -454,7 +452,6 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
      * The products the port of its structure at {@code part} is bound to (see {@link PortProducts}): the port lets
      * those alone in or out. None, as here, for a port that takes and gives anything of its kind.
      */
-    @ApiStatus.Experimental
     public Set<ResourceLocation> portProducts(final BlockPos part) {
         return Set.of();
     }
@@ -634,7 +631,6 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
      * {@link MachineScreenLayout#traySlot} puts it; a processing machine puts each item of a work into its own bin, the
      * first into the first.
      */
-    @ApiStatus.Experimental
     public Optional<FacePicture.Tray> tray() {
         return Optional.empty();
     }

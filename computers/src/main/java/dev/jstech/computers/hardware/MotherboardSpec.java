@@ -12,7 +12,6 @@ import dev.jstech.core.jstechseries.tier.HardwareEra;
 
 import java.util.Objects;
 import java.util.Set;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -26,7 +25,6 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param olderBus the older bus the board also has slots of, or null when it has only {@code pcieGeneration}'s
  */
-@ApiStatus.Experimental
 public record MotherboardSpec(FormFactor formFactor,
                               Era era,
                               CpuSocketId socket,

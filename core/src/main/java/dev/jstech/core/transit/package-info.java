@@ -14,7 +14,4 @@
  * into the block it faces. A mod gives its stations its rules ({@link CapsuleRules}), its tube line, a grid that
  * groups the stations a run joins, and what a station spends to send.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.transit;
-
-import org.jetbrains.annotations.ApiStatus;

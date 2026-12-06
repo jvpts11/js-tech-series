@@ -11,7 +11,6 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.util.DeclarationError;
 import java.util.List;
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -27,7 +26,6 @@ import org.jetbrains.annotations.Nullable;
  * @param slotName   the slot as its specifications name it, the same in every language: "PCI Express 3.0 x16"
  * @param family     the physical bus family it belongs to, which decides which cards it takes
  */
-@ApiStatus.Experimental
 public record PcieGeneration(String id, int generation, Text label, Text slotName, ExpansionBus family) {
 
     private static final DeclaredKinds<PcieGeneration> KINDS = new DeclaredKinds<>("slot generation",

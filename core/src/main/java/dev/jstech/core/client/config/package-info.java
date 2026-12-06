@@ -26,7 +26,4 @@
  * ({@code computers/src/main/java/dev/jstech/computers/JsComputersClient.java}), and the test mod's, which hands it
  * none ({@code tests/src/main/java/dev/jstech/tests/JsTestsClient.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.client.config;
-
-import org.jetbrains.annotations.ApiStatus;

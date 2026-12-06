@@ -26,7 +26,4 @@
  * laid out with it, J's Example's logbook among them
  * ({@code example/src/main/resources/assets/jsexample/jstech/screens/logbook.json}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.gui.flex;
-
-import org.jetbrains.annotations.ApiStatus;

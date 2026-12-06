@@ -36,7 +36,4 @@
  * sees ({@code tests/src/main/java/dev/jstech/tests/clienttest/core/FormedShapeClientTests.java}); the Computational
  * Research Centre of J's Industrial is shaped the same way.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.multiblock.shape;
-
-import org.jetbrains.annotations.ApiStatus;

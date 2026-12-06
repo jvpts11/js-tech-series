@@ -25,7 +25,4 @@
  * ({@code example/src/main/java/dev/jstech/example/screen/LogbookMenu.java}): the energy made on the server and how
  * many times its player opened it, both worked out by the server, and a button that starts the count over.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.menu;
-
-import org.jetbrains.annotations.ApiStatus;

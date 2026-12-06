@@ -13,7 +13,6 @@ import dev.jstech.core.text.TextKey;
 import dev.jstech.core.util.DeclarationError;
 import java.util.List;
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,7 +32,6 @@ import org.jetbrains.annotations.Nullable;
  * @param machines the machines its cards go in alone; none for a kind any computer seats
  * @param refusal  what the slot says of a card of it held over another machine's; null when it goes in any
  */
-@ApiStatus.Experimental
 @TextHolder
 public record ExpansionCardKind(String id, List<HostScope> machines, @Nullable TextKey refusal) {
 

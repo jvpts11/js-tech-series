@@ -25,7 +25,6 @@ import org.jetbrains.annotations.Nullable;
  * the field the floor is down, at the pull of the dimension it is in, a sixth on the Moon; where that dimension pulls
  * nothing, as space does, at the usual pull of the ground. Out of it the world's own rules hold.
  */
-@ApiStatus.Experimental
 public final class DeckGravity {
 
     /** How far round a structure's blocks its pull reaches, in blocks. */

@@ -12,7 +12,6 @@ import dev.jstech.core.jstechseries.operation.OperationType;
 import dev.jstech.core.text.Text;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -66,7 +65,6 @@ public interface INetworkMember {
      * Writes its rows of {@code table}, one of its {@link #tables()}, as they are now; on the server. One, of itself,
      * unless it says otherwise: a member that reads other machines writes one for each, where each stands.
      */
-    @ApiStatus.Experimental
     default void fillRows(final StateTable table, final StateRows rows) {
         fill(table, rows.own());
     }
@@ -76,7 +74,6 @@ public interface INetworkMember {
      * controller asked to set a machine it does not read); null when it takes it. The network gives such a request
      * to a member that takes it.
      */
-    @ApiStatus.Experimental
     default @Nullable Text refuses(final OperationType<?> type, final IOperationArgs args) {
         return null;
     }
@@ -86,7 +83,6 @@ public interface INetworkMember {
      * of solar storms. A network with it on sees those events coming, as a player carrying one is warned. None unless
      * said.
      */
-    @ApiStatus.Experimental
     default List<ResourceLocation> instrumentOf() {
         return List.of();
     }

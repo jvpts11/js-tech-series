@@ -14,14 +14,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A store of matter that lets its own materials alone through, showing only them, filled only with them and emptied
  * only of them: a machine's tanks of gas or plasma as one of its ports bound to those products gives them out (see
  * {@link PortProducts}).
  */
-@ApiStatus.Experimental
 public final class ProductMatterHandler implements IMatterHandler {
 
     private final IMatterHandler inner;
@@ -60,13 +58,11 @@ public final class ProductMatterHandler implements IMatterHandler {
         return this.inner.capacity(tank);
     }
 
-    @ApiStatus.Experimental
     @Override
     public boolean givesOut(final int tank) {
         return this.inner.givesOut(tank);
     }
 
-    @ApiStatus.Experimental
     @Override
     public boolean takesIn(final int tank) {
         return this.inner.takesIn(tank);

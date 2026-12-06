@@ -29,7 +29,4 @@
  * containment of exotic matter
  * ({@code core/src/main/java/dev/jstech/core/jstechseries/containment/ExoticContainment.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.matter;
-
-import org.jetbrains.annotations.ApiStatus;

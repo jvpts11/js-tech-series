@@ -26,7 +26,4 @@
  * mod's inventory tests ({@code tests/src/main/java/dev/jstech/tests/gametest/core/InventoryGameTests.java}): filters
  * on the game's stacks and their save, faces that turn with the block, and moves from one store to another.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.inventory;
-
-import org.jetbrains.annotations.ApiStatus;

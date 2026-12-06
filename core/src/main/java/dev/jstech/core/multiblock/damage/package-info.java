@@ -26,7 +26,4 @@
  * FormedDamageGameTests.java}) and the test of what a player sees
  * ({@code tests/src/main/java/dev/jstech/tests/clienttest/core/FormedDamageClientTests.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.multiblock.damage;
-
-import org.jetbrains.annotations.ApiStatus;

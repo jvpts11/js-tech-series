@@ -4,7 +4,7 @@
 # @ApiStatus.Experimental; the stable version rises only once what came up to
 # it meets the bar docs/API.md sets for a stable part. Kept by the API surface test,
 # which writes to build/api-photo what this file would have to say when the API changes.
-stable 0
+stable 1
 1 dev.jstech.industrial.api.Consequences  type final class
 1 dev.jstech.industrial.api.Consequences  static ConfigKey<Boolean> of(String, String, String, String)
 1 dev.jstech.industrial.api.IndustrialAdvancementTab  type enum

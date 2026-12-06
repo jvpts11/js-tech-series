@@ -27,7 +27,4 @@
  * ({@code example/src/main/java/dev/jstech/example/ExampleContent.java}), and the test mod's grids of its own
  * ({@code tests/src/main/java/dev/jstech/tests/TestCableTypes.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.grid;
-
-import org.jetbrains.annotations.ApiStatus;

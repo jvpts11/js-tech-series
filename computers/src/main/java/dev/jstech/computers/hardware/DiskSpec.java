@@ -11,14 +11,12 @@ import dev.jstech.core.jstechseries.tier.Era;
 
 import java.util.Locale;
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Immutable specification of a storage disk. Capacity is counted in items; what that is in megabytes
  * follows from the era the disk was made for ({@link EraStorage#mbPerItem}), so a 20 MB vintage drive
  * and a 500 GB standard one are both honest about their nameplate.
  */
-@ApiStatus.Experimental
 public record DiskSpec(StorageTier tier, Era era, long capacityItems, int tdpWatts) {
 
     public DiskSpec {

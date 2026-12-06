@@ -10,7 +10,6 @@ package dev.jstech.computers.hardware;
 import dev.jstech.core.util.DeclarationError;
 import java.util.List;
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -27,7 +26,6 @@ import org.jetbrains.annotations.Nullable;
  * @param carriesWifi   whether a board of it carries its Wi-Fi on it, as an all-in-one's does: its machine joins a
  *                      Wi-Fi with no card, from the first era that had Wi-Fi on
  */
-@ApiStatus.Experimental
 public record FormFactor(String id, String label, boolean drivesAScreen, boolean carriesWifi) {
 
     private static final DeclaredKinds<FormFactor> KINDS = new DeclaredKinds<>("form factor", FormFactor::id);

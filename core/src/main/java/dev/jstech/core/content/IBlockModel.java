@@ -7,7 +7,6 @@
  */
 package dev.jstech.core.content;
 
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -60,7 +59,6 @@ public sealed interface IBlockModel
      * The same texture on all six faces, and over it {@code lit}, clear but for what gives light of its own (a port's
      * lamps), drawn at full light by day and by night, as the kit's lamps on a formed machine are.
      */
-    @ApiStatus.Experimental
     record CubeAllLit(String name, String texture, String lit) implements IBlockModel {
     }
 
@@ -84,7 +82,6 @@ public sealed interface IBlockModel
      * The same, and over its front {@code frontLit}, clear but for what gives light of its own (a port's lamps), drawn
      * at full light by day and by night.
      */
-    @ApiStatus.Experimental
     record OrientableLit(String name, String side, String front, String top, String frontLit)
             implements IBlockModel {
     }

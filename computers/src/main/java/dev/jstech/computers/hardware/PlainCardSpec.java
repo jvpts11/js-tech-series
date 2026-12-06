@@ -9,7 +9,6 @@ package dev.jstech.computers.hardware;
 
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * An expansion card that is no more than what every card is: its kind, its era, the slot it is made for and what it
@@ -21,7 +20,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param bus      the slot generation it is made for
  * @param tdpWatts what it draws, in watts
  */
-@ApiStatus.Experimental
 public record PlainCardSpec(ExpansionCardKind kind, Era era, PcieGeneration bus, int tdpWatts)
         implements IExpansionCardSpec {
 

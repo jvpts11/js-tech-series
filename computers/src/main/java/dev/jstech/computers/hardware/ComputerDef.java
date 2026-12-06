@@ -11,7 +11,6 @@ import dev.jstech.computers.os.HostScope;
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.Objects;
 import java.util.Set;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What a kind of computer is, whichever mod brings it: the entry the computers registry keeps for it, beside the block
@@ -27,7 +26,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param parts       how many parts of each kind the case counts
  * @param cooling     what the case takes away on its own and its fan seats
  */
-@ApiStatus.Experimental
 public record ComputerDef(Era era, Set<FormFactor> formFactors, HostScope machine, CaseParts parts,
                           CaseCooling cooling) {
 

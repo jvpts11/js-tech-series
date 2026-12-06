@@ -12,14 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.core.BlockPos;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The rows a member writes of a state table ({@link INetworkMember#fillRows}): most write one, of themselves, where
  * they stand; a member that reads other machines, as an industrial controller reads the machines on its cable, writes
  * one for each, each where that machine stands, so the table's {@code at} says where each one is.
  */
-@ApiStatus.Experimental
 public final class StateRows {
 
     private final StateTable table;

@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -38,7 +37,6 @@ import org.jetbrains.annotations.Nullable;
  * {@code integration} package; and a class under one that the rest of the mod imports, the guard's way in, names none,
  * so the classes that do load only after the guard found the mod.
  */
-@ApiStatus.Experimental
 public final class OptionalDependencyCheck {
 
     private final List<String> optional;

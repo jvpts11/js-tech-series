@@ -30,8 +30,6 @@
  * that compiles is the test mod's parts, with its hand crank, its electric motor, its dynamo and its mills
  * ({@code tests/src/main/java/dev/jstech/tests/TestMechanical.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.mechanical;
 
 import dev.jstech.core.machine.MachineShaft;
-import org.jetbrains.annotations.ApiStatus;

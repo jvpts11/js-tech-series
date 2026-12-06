@@ -26,8 +26,6 @@
  * <p>How to write one, from zero, is in {@code core/docs/MANUALS.md}. An example that compiles is J's Industrial's
  * chapter and its Plant Drawings ({@code industrial/src/main/java/dev/jstech/industrial/guide/IndustrialGuide.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.guide;
 
 import dev.jstech.core.content.ModContent;
-import org.jetbrains.annotations.ApiStatus;

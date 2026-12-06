@@ -25,7 +25,4 @@
  * synthesise and decode samples, and the beeps and tunes of J's Computers' programs
  * ({@code computers/src/main/java/dev/jstech/computers/audio/ProgramSounds.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.audio.pcm;
-
-import org.jetbrains.annotations.ApiStatus;

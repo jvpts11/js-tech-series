@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
@@ -75,7 +74,6 @@ public final class Device<E extends BlockEntity> {
      * Gives the block the ports a cable or a line joins it through: a data cable, so a machine that is a member of the
      * data network joins the network of the cable at its side. None unless said.
      */
-    @ApiStatus.Experimental
     public Device<E> ports(final FacePorts taken) {
         this.ports = taken;
         return this;

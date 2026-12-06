@@ -37,8 +37,6 @@
  * <p>How to build one, from zero, is in {@code core/docs/MULTIBLOCKS.md}. An example that compiles is the test mod's
  * furnace, a pattern with four ports ({@code tests/src/main/java/dev/jstech/tests/TestMultiblocks.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.multiblock;
 
 import dev.jstech.core.machine.MachineStructure;
-import org.jetbrains.annotations.ApiStatus;

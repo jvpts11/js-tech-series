@@ -27,8 +27,6 @@
  * components built for it from its screen's file
  * ({@code example/src/main/resources/assets/jsexample/jstech/screens/logbook.json}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.client.gui.component;
 
 import dev.jstech.core.api.client.ISkin;
-import org.jetbrains.annotations.ApiStatus;

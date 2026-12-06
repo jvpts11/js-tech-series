@@ -33,7 +33,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The markers on the maps: each player's own, and their team's, which every member sees; kept with the world and sent
@@ -119,7 +118,6 @@ public final class MapMarkers {
      * Shows each of {@code shown} to {@code player} alone, in place of their markers of the same ids, sent to them at
      * once rather than a list a marker.
      */
-    @ApiStatus.Experimental
     public static void showAll(final ServerPlayer player, final Collection<Marker> shown) {
         final MinecraftServer server = player.getServer();
         if (server != null && !shown.isEmpty()) {
@@ -134,7 +132,6 @@ public final class MapMarkers {
     }
 
     /** Takes each marker of {@code ids} off the maps of {@code player} and of their team, at once. */
-    @ApiStatus.Experimental
     public static void hideAll(final MinecraftServer server, final UUID player, final Collection<String> ids) {
         if (ids.isEmpty()) {
             return;

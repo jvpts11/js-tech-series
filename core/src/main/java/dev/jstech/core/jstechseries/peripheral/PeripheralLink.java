@@ -18,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -83,7 +82,6 @@ public final class PeripheralLink {
      * Whether, unlinked, its last search found no owner its cables reach, as opposed to one that had no room for it;
      * on both sides.
      */
-    @ApiStatus.Experimental
     public boolean noneInReach() {
         return owner.get() == null && noneInReach.get();
     }

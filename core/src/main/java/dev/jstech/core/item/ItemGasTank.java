@@ -18,7 +18,6 @@ import dev.jstech.core.matter.MatterStack;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The gas tank of an item that holds a gas, as the Core's capability of gases offers it: one tank of one material at a
@@ -115,7 +114,6 @@ public final class ItemGasTank implements IMatterHandler {
     }
 
     /** The gas its item is marked for, or none ({@link #markOf}). */
-    @ApiStatus.Experimental
     public Optional<Material> mark() {
         return markOf(this.stack);
     }
@@ -124,7 +122,6 @@ public final class ItemGasTank implements IMatterHandler {
      * The gas {@code stack} is marked for, or none: empty, it takes that gas alone, and names it wherever a gas is
      * chosen, as a full one does. A material no longer in the game leaves it unmarked.
      */
-    @ApiStatus.Experimental
     public static Optional<Material> markOf(final ItemStack stack) {
         final ResourceLocation mark = stack.get(ItemStates.GAS_MARK.get());
         return mark == null ? Optional.empty() : Materials.byId(mark);
@@ -134,7 +131,6 @@ public final class ItemGasTank implements IMatterHandler {
      * Marks {@code stack} for {@code gas}, or takes its mark off for none: a gas it could hold, a material whose
      * state at room temperature is a gas.
      */
-    @ApiStatus.Experimental
     public static void mark(final ItemStack stack, final Optional<Material> gas) {
         if (gas.isPresent() && gas.get().roomState() == MatterState.GAS) {
             stack.set(ItemStates.GAS_MARK.get(), gas.get().id());

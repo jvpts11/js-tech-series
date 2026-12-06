@@ -8,7 +8,6 @@
 package dev.jstech.computers.hardware;
 
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A translator a system carries, which runs the programs built for one instruction set on a processor of another, as
@@ -29,7 +28,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param on           the id of the instruction set it is built for
  * @param speedPercent how fast a program runs through it, in hundredths of the speed it runs at on its own processor
  */
-@ApiStatus.Experimental
 public record IsaTranslator(String id, String name, String from, String on, int speedPercent) {
 
     public IsaTranslator {

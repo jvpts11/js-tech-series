@@ -19,7 +19,6 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A machine's face as a picture of its own (its mod drew it: the machine at work, its parts moving) and where on it
@@ -42,7 +41,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param things  where what the work makes stands on each frame, drawn by the game
  * @param tray    the row of outputs under the face, a sorter's bins, when the machine has one
  */
-@ApiStatus.Experimental
 public record FacePicture(int frames, int millis, Optional<String> plate, List<Port> ports, Meter meter, Box lcd,
                           Toggle toggle, List<Glass> glasses, List<Word> words, List<Thing> things,
                           Optional<Tray> tray) {

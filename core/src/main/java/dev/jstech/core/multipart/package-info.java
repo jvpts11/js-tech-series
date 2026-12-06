@@ -31,7 +31,4 @@
  * ({@code example/src/main/java/dev/jstech/example/part/LevelSensorPart.java}), declared in
  * {@code example/src/main/java/dev/jstech/example/ExampleContent.java}.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.multipart;
-
-import org.jetbrains.annotations.ApiStatus;

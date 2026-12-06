@@ -28,7 +28,4 @@
  * ({@code example/src/main/java/dev/jstech/example/machine}), and the Core's tests of owners and teams
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/core/OwnershipGameTests.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.team;
-
-import org.jetbrains.annotations.ApiStatus;

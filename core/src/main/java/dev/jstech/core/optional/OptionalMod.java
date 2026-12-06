@@ -33,7 +33,6 @@ import org.slf4j.Logger;
  * written to the log and left out, and the game goes on without it. {@link OptionalDependencyCheck} keeps an optional
  * mod from becoming a required one by an import in the wrong place.
  */
-@ApiStatus.Experimental
 public final class OptionalMod {
 
     private final String modid;

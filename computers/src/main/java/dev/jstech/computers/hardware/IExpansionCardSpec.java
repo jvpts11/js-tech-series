@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.hardware;
 
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What every expansion card exposes to a {@link ComputerBuild}, regardless of what the card does: the bus generation
@@ -16,7 +15,6 @@ import org.jetbrains.annotations.ApiStatus;
  * <p>Open: this mod's own cards each have a spec of their own, and an add-on brings a card of a kind of its own the
  * same way, or declares a plain one ({@link PlainCardSpec}), and finds it in a build by its kind.
  */
-@ApiStatus.Experimental
 public interface IExpansionCardSpec {
 
     PcieGeneration bus();

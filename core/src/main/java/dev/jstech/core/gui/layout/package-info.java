@@ -26,7 +26,4 @@
  * ({@code computers/src/main/java/dev/jstech/computers/gui/layout/PrinterLayout.java}), which its menu and its screen
  * both read, and its test ({@code computers/src/test/java/dev/jstech/computers/gui/layout/PrinterLayoutTest.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.gui.layout;
-
-import org.jetbrains.annotations.ApiStatus;

@@ -26,7 +26,4 @@
  * ({@code tests/src/main/java/dev/jstech/tests/TestData.java}); the Core's kinds of vein and of reservoir are
  * registries of files too.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.data;
-
-import org.jetbrains.annotations.ApiStatus;

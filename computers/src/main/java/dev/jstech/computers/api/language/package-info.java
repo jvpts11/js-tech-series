@@ -26,7 +26,4 @@
  * ({@code tests/src/main/java/dev/jstech/tests/testkit/ToyLanguage.java}) and J's Computers' Sigma and Sigma Sharp,
  * which only compile ({@code computers/src/main/java/dev/jstech/computers/machine/SigmaLanguage.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.computers.api.language;
-
-import org.jetbrains.annotations.ApiStatus;

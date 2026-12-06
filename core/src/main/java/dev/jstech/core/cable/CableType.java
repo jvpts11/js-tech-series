@@ -30,7 +30,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.material.Fluid;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -172,7 +171,6 @@ public final class CableType {
      * Whether it is a pipe laid among pipes: it shares a block with other pipes alone, each in its own lane of their
      * cross, and never with a cable.
      */
-    @ApiStatus.Experimental
     public boolean amongPipes() {
         return this.amongPipes;
     }
@@ -372,7 +370,6 @@ public final class CableType {
          * It is a pipe, taking {@code taken} in the cross of a block it shares: it shares a block with other pipes
          * alone, each in its own lane, and never with a cable, whose lanes are another set.
          */
-        @ApiStatus.Experimental
         public Builder pipeLane(final Lane taken) {
             lane(taken);
             this.amongPipes = true;

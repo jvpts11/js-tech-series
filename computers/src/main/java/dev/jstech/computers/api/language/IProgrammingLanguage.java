@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -141,7 +140,7 @@ public interface IProgrammingLanguage {
      *                        itself, such as the machine's era and the ones a project names; a language without
      *                        directives reads them as nothing
      */
-    record CompileOptions(String isa, int languageVersion, @ApiStatus.Experimental List<String> defined) {
+    record CompileOptions(String isa, int languageVersion, List<String> defined) {
 
         /** A version of none, which leaves a build to the newest version its compiler knows. */
         public static final int NEWEST = 0;

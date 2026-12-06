@@ -12,7 +12,6 @@ import dev.jstech.core.material.MaterialProperties;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * What a player reads of what an item holds: its mode, whether it is on, its energy, its fluid, its gas and its
@@ -49,7 +48,6 @@ public final class ItemTexts {
     }
 
     /** What an empty item marked for {@code gas} says of it: "Empty, marked: Hydrogen Chloride (HCl)". */
-    @ApiStatus.Experimental
     public static Text markedFor(final Material gas) {
         return gas.value(MaterialProperties.FORMULA).or(() -> gas.value(MaterialProperties.SYMBOL))
                 .map(formula -> MARKED_FORMULA.with(gas.name(), Text.literal(formula)))

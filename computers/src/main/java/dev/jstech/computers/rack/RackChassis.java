@@ -16,7 +16,6 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
 import java.util.Objects;
 import java.util.Set;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The chassis a rack-mounted computer is built in: how many rack units it spends, what the rack's front bays can hold
@@ -33,7 +32,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param rackType the kind of cabinet that seats it
  * @param look     which of the server faces this mod ships the rack draws it as, in its era's version
  */
-@ApiStatus.Experimental
 public record RackChassis(ComputerDef computer, int heightU, RackType rackType, Look look) {
 
     /** The memory modules every server's board area has room for. */

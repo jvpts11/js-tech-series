@@ -25,7 +25,4 @@
  * Printer screen, a {@link CoreContainerScreen} on its menu that draws from the layout its menu places the slots from
  * ({@code computers/src/main/java/dev/jstech/computers/client/PrinterScreen.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.client.gui.screen;
-
-import org.jetbrains.annotations.ApiStatus;

@@ -14,7 +14,4 @@
  * compiles is J's Computers' systems' profiles
  * ({@code computers/src/main/java/dev/jstech/computers/os/OsMotions.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.motion;
-
-import org.jetbrains.annotations.ApiStatus;

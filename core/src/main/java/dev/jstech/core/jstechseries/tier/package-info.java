@@ -24,8 +24,6 @@
  * era put after Advanced ({@code tests/src/main/java/dev/jstech/tests/TestProgression.java}) and its kind of Operation
  * that T1 can run ({@code tests/src/main/java/dev/jstech/tests/TestNetworkMembers.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.jstechseries.tier;
 
 import dev.jstech.core.progression.IAxisStep;
-import org.jetbrains.annotations.ApiStatus;

@@ -26,7 +26,4 @@
  * <p>How to use it, from zero, is in {@code core/docs/EXPLOSIONS_AND_FIRE.md}. An example that compiles is the Core's
  * game tests of blasts ({@code tests/src/main/java/dev/jstech/tests/gametest/core/ExplosionGameTests.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.explosion;
-
-import org.jetbrains.annotations.ApiStatus;

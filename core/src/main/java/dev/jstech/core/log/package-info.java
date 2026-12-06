@@ -26,7 +26,4 @@
  * diagnostics declare for their probes
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/core/DiagnosticsGameTests.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.log;
-
-import org.jetbrains.annotations.ApiStatus;

@@ -25,7 +25,4 @@
  * Computers' boot menu ({@code computers/src/main/java/dev/jstech/computers/client/BootMenuScreen.java}), whose
  * palette {@code jsc:screen/boot_menu} a resource pack can recolour.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.palette;
-
-import org.jetbrains.annotations.ApiStatus;

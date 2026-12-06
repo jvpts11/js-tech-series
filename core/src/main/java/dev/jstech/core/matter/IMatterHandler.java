@@ -10,7 +10,6 @@ package dev.jstech.core.matter;
 import dev.jstech.core.material.Material;
 import dev.jstech.core.material.MatterState;
 import java.util.Optional;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A block's or an item's store of one state of matter that is neither solid nor liquid, as the Core's capabilities of
@@ -52,7 +51,6 @@ public interface IMatterHandler {
      * Whether tank {@code tank} gives out what it holds, as a machine's output does; a face that only gives shows the
      * tanks that do alone. A store whose every tank both takes and gives answers true, the default.
      */
-    @ApiStatus.Experimental
     default boolean givesOut(final int tank) {
         return true;
     }
@@ -61,7 +59,6 @@ public interface IMatterHandler {
      * Whether tank {@code tank} takes in, as a machine's input does; a face that only takes shows the tanks that do
      * alone. A store whose every tank both takes and gives answers true, the default.
      */
-    @ApiStatus.Experimental
     default boolean takesIn(final int tank) {
         return true;
     }

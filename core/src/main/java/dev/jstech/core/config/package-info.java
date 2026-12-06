@@ -29,7 +29,4 @@
  * settings file ({@code example/src/main/java/dev/jstech/example/ExampleSettings.java}), registered from the mod's
  * constructor in {@code JsExample}.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.config;
-
-import org.jetbrains.annotations.ApiStatus;

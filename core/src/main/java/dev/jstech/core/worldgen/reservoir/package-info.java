@@ -28,7 +28,4 @@
  * laid and drained by the Core's tests of reservoirs
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/core/ReservoirGameTests.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.worldgen.reservoir;
-
-import org.jetbrains.annotations.ApiStatus;

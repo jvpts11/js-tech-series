@@ -41,7 +41,6 @@ public final class FieldFluidTank extends FluidTank implements IField {
      * Lets pipes fill the tank but never draw from it, as a face that gives out gives what the machine made; the block
      * draws on it through {@link #drainInside}.
      */
-    @ApiStatus.Experimental
     public FieldFluidTank inputOnly() {
         inputOnly = true;
         return this;
@@ -53,7 +52,6 @@ public final class FieldFluidTank extends FluidTank implements IField {
     }
 
     /** Draws from the tank inside the block, as a machine spends what it was given, whatever pipes may do. */
-    @ApiStatus.Experimental
     public FluidStack drainInside(final int maxDrain, final FluidAction action) {
         return super.drain(maxDrain, action);
     }

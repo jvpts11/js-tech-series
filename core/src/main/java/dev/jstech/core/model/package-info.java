@@ -26,7 +26,4 @@
  * play animations by the state of what they draw, and its model tests
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/core/ModelGameTests.java}), which read model files.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.model;
-
-import org.jetbrains.annotations.ApiStatus;

@@ -30,8 +30,6 @@
  * a {@link FluidBlockItem} that reads the fluid it carries from the Core's fluid component, and the test mod's items
  * ({@code tests/src/main/java/dev/jstech/tests/TestItems.java}), which hold modes, energy, a fluid and stacks.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.item;
 
 import dev.jstech.core.content.ItemBuilder;
-import org.jetbrains.annotations.ApiStatus;

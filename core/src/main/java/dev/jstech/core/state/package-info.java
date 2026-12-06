@@ -24,7 +24,4 @@
  * compiles is J's Example's state, one number for the server and one for each player
  * ({@code example/src/main/java/dev/jstech/example/ExampleState.java}), changed by its generator and its logbook.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.state;
-
-import org.jetbrains.annotations.ApiStatus;

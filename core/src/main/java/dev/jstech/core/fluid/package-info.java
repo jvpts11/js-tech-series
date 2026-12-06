@@ -27,7 +27,4 @@
  * ({@code example/src/main/java/dev/jstech/example/ExampleContent.java}) and its tank, which a pipe reaches on every
  * side ({@code example/src/main/java/dev/jstech/example/machine/TankBlockEntity.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.fluid;
-
-import org.jetbrains.annotations.ApiStatus;

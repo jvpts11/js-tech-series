@@ -17,7 +17,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.BlockCapability;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -58,7 +57,6 @@ public interface IFacePart {
      * through the crafting cable of the machine it feeds. A part whose answer changes calls
      * {@link IPartHost#partChanged}.
      */
-    @ApiStatus.Experimental
     default boolean meetsWire(final CableType type) {
         return false;
     }

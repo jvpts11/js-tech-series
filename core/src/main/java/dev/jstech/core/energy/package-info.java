@@ -30,7 +30,4 @@
  * carries ({@code example/src/main/java/dev/jstech/example/machine}), and the test mod's energy of its own, with four
  * classes of line ({@code tests/src/main/java/dev/jstech/tests/TestEnergies.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.energy;
-
-import org.jetbrains.annotations.ApiStatus;

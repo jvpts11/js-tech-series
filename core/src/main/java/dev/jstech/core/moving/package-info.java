@@ -32,7 +32,4 @@
  * game tests of moving structures
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/core/MovingStructureGameTests.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.moving;
-
-import org.jetbrains.annotations.ApiStatus;

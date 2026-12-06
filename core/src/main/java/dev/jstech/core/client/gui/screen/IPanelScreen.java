@@ -7,7 +7,6 @@
  */
 package dev.jstech.core.client.gui.screen;
 
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A screen with no menu that draws a panel of a fixed size in the middle of the window, as a container screen draws
@@ -16,7 +15,6 @@ import org.jetbrains.annotations.ApiStatus;
  * does not fit; a screen that sizes itself to the window needs none of this. A container screen that draws more than
  * its image round it, a frame, says so here too, and its panel is what has to fit.
  */
-@ApiStatus.Experimental
 public interface IPanelScreen {
 
     /** How wide its panel is, in the interface's pixels. */

@@ -12,7 +12,6 @@ import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.items.IItemHandler;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A machine of the network whose work waits on items: a crane waiting for the blocks of the rocket it builds. While
@@ -20,7 +19,6 @@ import org.jetbrains.annotations.ApiStatus;
  * for and bring it, from what the network stores and, where the network can make it, made first. The machine takes
  * what it waits for through its inbox, and no more of each than it needs.
  */
-@ApiStatus.Experimental
 public interface IItemNeeds {
 
     /** What it waits for now, each item with how many more it takes, what it needs first first; none for nothing. */

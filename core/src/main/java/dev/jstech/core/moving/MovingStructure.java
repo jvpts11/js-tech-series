@@ -33,7 +33,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -296,7 +295,6 @@ public final class MovingStructure implements IStructureBody {
      * floor stays down for its crew through a dive, a roll or a loop ({@link DeckGravity}). It goes with it to another
      * dimension, and is kept in its save.
      */
-    @ApiStatus.Experimental
     public void deckGravity(final boolean pulls) {
         deckGravity = pulls;
         entity.deckGravityChanged();

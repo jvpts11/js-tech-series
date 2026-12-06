@@ -29,7 +29,4 @@
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/core/BuildPlanGameTests.java}) are a working example, and
  * J's Space's Rocket Hangar builds its rockets this way.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.multiblock.plan;
-
-import org.jetbrains.annotations.ApiStatus;

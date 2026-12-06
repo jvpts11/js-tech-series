@@ -23,7 +23,4 @@
  * example that compiles is the test mod's screen of views, whose code builds a tree, a table and a graph
  * ({@code tests/src/main/java/dev/jstech/tests/clienttest/core/TestControlScreens.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.client.gui.logic;
-
-import org.jetbrains.annotations.ApiStatus;

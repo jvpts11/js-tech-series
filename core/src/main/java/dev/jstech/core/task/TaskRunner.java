@@ -16,7 +16,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
-import org.jetbrains.annotations.ApiStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,7 +27,6 @@ import org.slf4j.LoggerFactory;
  *
  * <p>The server's runner is {@link Tasks}; a runner of one's own is drained wherever one's main thread is.
  */
-@ApiStatus.Experimental
 public final class TaskRunner {
 
     private final ExecutorService workers;

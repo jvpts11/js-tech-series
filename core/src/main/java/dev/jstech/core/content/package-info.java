@@ -29,8 +29,6 @@
  * ({@code example/src/main/java/dev/jstech/example/ExampleContent.java}): its machines, tank, oil, energy cable, fluid
  * pipe, level sensor and logbook, each declared once.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.content;
 
 import dev.jstech.core.datagen.ContentData;
-import org.jetbrains.annotations.ApiStatus;

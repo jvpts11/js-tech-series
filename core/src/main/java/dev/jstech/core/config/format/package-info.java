@@ -25,8 +25,6 @@
  * Core's own audio settings, a player's file in JSON
  * ({@code core/src/main/java/dev/jstech/core/audio/AudioSettings.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.config.format;
 
 import dev.jstech.core.config.ConfigFile;
-import org.jetbrains.annotations.ApiStatus;

@@ -4,7 +4,7 @@
 # @ApiStatus.Experimental; the stable version rises only once what came up to
 # it meets the bar docs/API.md sets for a stable part. Kept by the API surface test,
 # which writes to build/api-photo what this file would have to say when the API changes.
-stable 0
+stable 19
 3 dev.jstech.space.api.IWorldGenerator  type interface
 3 dev.jstech.space.api.IWorldGenerator  abstract DensityFunction ground(SpaceWorld, HolderGetter<NormalNoise.NoiseParameters>, HolderGetter<DensityFunction>)
 3 dev.jstech.space.api.IWorldGenerator  abstract SurfaceRules.RuleSource surface(SpaceWorld)

@@ -27,8 +27,6 @@
  * lines in the Core's terminal font, and J's Computers' terminals
  * ({@code computers/src/main/java/dev/jstech/computers/client/term}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.font;
 
 import dev.jstech.core.client.font.GridPainter;
-import org.jetbrains.annotations.ApiStatus;

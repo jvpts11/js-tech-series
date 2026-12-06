@@ -11,7 +11,6 @@ import dev.jstech.core.jstechseries.tier.Era;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * One opening of a machine's operating space, as the screen that draws it is handed it: which machine and monitor it
@@ -36,6 +35,5 @@ public interface IOperatingSpace {
     ResourceLocation spaceId();
 
     /** The era of the machine's hardware, for the look; any mod's era, the series' own among them. */
-    @ApiStatus.Experimental
     Era era();
 }

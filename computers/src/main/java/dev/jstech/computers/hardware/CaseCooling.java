@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -30,7 +29,6 @@ import org.jetbrains.annotations.Nullable;
  * @param frontFans at the front
  * @param builtIn   whether its maker built its processors' cooling in, so none of them is ever bare
  */
-@ApiStatus.Experimental
 public record CaseCooling(int caseWatts, int rearFans, int topFans, int frontFans, boolean builtIn) {
 
     /** A computer cooled from outside it, as a server is by its rack: nothing of its own and no fan seats. */

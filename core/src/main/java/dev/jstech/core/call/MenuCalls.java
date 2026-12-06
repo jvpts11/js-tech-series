@@ -34,7 +34,6 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * <p>They all travel in one payload the Core registers, so a mod writes none of its own.
  */
-@ApiStatus.Experimental
 public final class MenuCalls {
 
     private static final String NETWORK_VERSION = "1";

@@ -28,7 +28,4 @@
  * computers that own it
  * ({@code computers/src/main/java/dev/jstech/computers/blockentity/AbstractComputerBlockEntity.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.jstechseries.peripheral;
-
-import org.jetbrains.annotations.ApiStatus;

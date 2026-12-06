@@ -27,7 +27,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Whose a thing is and who else may do what with it: a machine its placer owns, shared with nobody, with the owner's
@@ -111,7 +110,6 @@ public record Ownership(UUID owner, Access access, Map<UUID, Trust> trusted) {
     }
 
     /** Whether {@code player} may use the thing at {@code pos} of {@code level}, its permissions asked there. */
-    @ApiStatus.Experimental
     public boolean mayUse(final ServerPlayer player, final ServerLevel level, final BlockPos pos) {
         if (player.getUUID().equals(owner) || trusted(player.getUUID(), Trust.USE)
                 || CorePermissions.has(player, CorePermissions.USE_OTHERS, level, pos)) {
@@ -130,7 +128,6 @@ public record Ownership(UUID owner, Access access, Map<UUID, Trust> trusted) {
     }
 
     /** Whether {@code player} may open the screen of the thing at {@code pos} of {@code level}. */
-    @ApiStatus.Experimental
     public boolean mayOpen(final ServerPlayer player, final ServerLevel level, final BlockPos pos) {
         return mayUse(player, level, pos) || CorePermissions.has(player, CorePermissions.OPEN_OTHERS, level, pos);
     }
@@ -141,7 +138,6 @@ public record Ownership(UUID owner, Access access, Map<UUID, Trust> trusted) {
     }
 
     /** Whether {@code player} may change how the thing at {@code pos} of {@code level} is set up. */
-    @ApiStatus.Experimental
     public boolean maySetUp(final ServerPlayer player, final ServerLevel level, final BlockPos pos) {
         return player.getUUID().equals(owner) || trusted(player.getUUID(), Trust.SET_UP)
                 || CorePermissions.has(player, CorePermissions.SET_UP_OTHERS, level, pos);
@@ -153,7 +149,6 @@ public record Ownership(UUID owner, Access access, Map<UUID, Trust> trusted) {
     }
 
     /** Whether {@code player} may break the thing at {@code pos} of {@code level}. */
-    @ApiStatus.Experimental
     public boolean mayBreak(final ServerPlayer player, final ServerLevel level, final BlockPos pos) {
         return player.getUUID().equals(owner) || trusted(player.getUUID(), Trust.BREAK)
                 || CorePermissions.has(player, CorePermissions.BREAK_OTHERS, level, pos);

@@ -27,7 +27,4 @@
  * mod's materials and uses ({@code tests/src/main/java/dev/jstech/tests/TestMaterials.java}) and the series' own
  * catalogue ({@code core/src/main/java/dev/jstech/core/jstechseries/SeriesMaterials.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.material;
-
-import org.jetbrains.annotations.ApiStatus;

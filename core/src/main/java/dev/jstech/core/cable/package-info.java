@@ -27,7 +27,4 @@
  * cable and fluid pipe ({@code example/src/main/java/dev/jstech/example/ExampleContent.java}), and J's Industrial's
  * energy cable ({@code industrial/src/main/java/dev/jstech/industrial/IndustrialModule.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.cable;
-
-import org.jetbrains.annotations.ApiStatus;

@@ -9,7 +9,6 @@ package dev.jstech.computers.hardware;
 
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.Objects;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A processor's cooler (computers/docs/design/temperature.md): it sits over a processor's socket and takes away the
@@ -20,7 +19,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param kind           what kind of cooler it is
  * @param takesAwayWatts the heat it takes away, in watts
  */
-@ApiStatus.Experimental
 public record CoolerSpec(Era era, Kind kind, int takesAwayWatts) {
 
     public CoolerSpec {

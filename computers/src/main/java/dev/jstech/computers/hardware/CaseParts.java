@@ -7,7 +7,6 @@
  */
 package dev.jstech.computers.hardware;
 
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * How many parts of each kind a computer's case counts: the room it has, whatever board goes in it. The board then
@@ -28,7 +27,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param memoryPerProcessor how many of its modules each processor the board carries opens, or 0 for a case that
  *                           counts its memory whatever the processors
  */
-@ApiStatus.Experimental
 public record CaseParts(int processors, int memory, int cards, int disks, int bays, int storage,
                         int memoryPerProcessor) {
 

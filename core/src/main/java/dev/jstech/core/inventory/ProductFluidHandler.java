@@ -14,14 +14,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A fluid handler that lets its own fluids alone through, showing only them, filled only with them and drained only
  * of them: the tanks of a machine as one of its ports bound to those products gives them out (see
  * {@link PortProducts}).
  */
-@ApiStatus.Experimental
 public final class ProductFluidHandler implements IFluidHandler {
 
     private final IFluidHandler inner;

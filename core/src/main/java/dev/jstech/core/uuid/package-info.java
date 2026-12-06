@@ -22,7 +22,4 @@
  * ({@code tests/src/main/java/dev/jstech/tests/gametest/core/NetworkMemberGameTests.java}), which put a machine of the
  * test mod on a network and keep a member's node id in a save.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.uuid;
-
-import org.jetbrains.annotations.ApiStatus;

@@ -23,7 +23,4 @@
  * generator, battery and crusher ({@code example/src/main/java/dev/jstech/example/machine}), and J's Industrial's
  * machines.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.machine;
-
-import org.jetbrains.annotations.ApiStatus;

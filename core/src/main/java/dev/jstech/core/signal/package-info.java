@@ -25,7 +25,4 @@
  * <p>How sensors and radios work, from zero, is in {@code core/docs/SIGNALS.md}. An example that compiles is the test
  * mod's transmitter, receiver, relay and light sensor ({@code tests/src/main/java/dev/jstech/tests/TestRadios.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.signal;
-
-import org.jetbrains.annotations.ApiStatus;

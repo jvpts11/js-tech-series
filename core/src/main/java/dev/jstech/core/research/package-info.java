@@ -19,7 +19,4 @@
  *
  * <p>How a mod uses it: {@code core/docs/PROGRESSION.md}.
  */
-@ApiStatus.Experimental
 package dev.jstech.core.research;
-
-import org.jetbrains.annotations.ApiStatus;

@@ -13,7 +13,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A call a screen makes to the server, typed, with no payload written by hand: declared once with
@@ -24,7 +23,6 @@ import org.jetbrains.annotations.ApiStatus;
  * @param <M> the kind of menu the call is made from
  * @param <A> what the screen sends with it
  */
-@ApiStatus.Experimental
 public final class MenuCall<M extends AbstractContainerMenu, A> {
 
     private final ResourceLocation id;

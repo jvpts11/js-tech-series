@@ -10,7 +10,6 @@ package dev.jstech.core.api.client;
 import dev.jstech.core.client.gui.component.Draw;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import org.jetbrains.annotations.ApiStatus;
 
 /**
  * The look every component draws through: the colours of a surface and the primitives a control is made of.
@@ -33,11 +32,9 @@ import org.jetbrains.annotations.ApiStatus;
 public interface ISkin {
 
     /** How big a slot is with its frame, in pixels. */
-    @ApiStatus.Experimental
     int SLOT_SIZE = 18;
 
     /** How wide a slider's handle is, in pixels. */
-    @ApiStatus.Experimental
     int HANDLE_WIDTH = 8;
 
     // colours
@@ -69,7 +66,6 @@ public interface ISkin {
     int fieldBg();
 
     /** The text typed in a field, over {@link #fieldBg()}: the primary text, unless the look's fields differ. */
-    @ApiStatus.Experimental
     default int fieldText() {
         return text();
     }
@@ -108,7 +104,6 @@ public interface ISkin {
     void windowFrame(GuiGraphics g, int x, int y, int w, int h);
 
     /** A push button that may be unable to be pressed, which is drawn so; by default the button, faded over. */
-    @ApiStatus.Experimental
     default void button(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
                         final String label, final boolean hovered, final boolean pressed, final boolean primary,
                         final boolean enabled) {
@@ -119,19 +114,16 @@ public interface ISkin {
     }
 
     /** A whole window, a machine's or a dialog's; by default the frame of a floating panel. */
-    @ApiStatus.Experimental
     default void window(final GuiGraphics g, final int x, final int y, final int w, final int h) {
         windowFrame(g, x, y, w, h);
     }
 
     /** An item slot whose item sits at {@code (x, y)}: the frame is drawn a pixel outside it, 18 pixels square. */
-    @ApiStatus.Experimental
     default void slot(final GuiGraphics g, final int x, final int y) {
         field(g, x - 1, y - 1, SLOT_SIZE, SLOT_SIZE, false);
     }
 
     /** A check box {@code size} pixels square, ticked or not, lit when the pointer is over it. */
-    @ApiStatus.Experimental
     default void checkbox(final GuiGraphics g, final Font font, final int x, final int y, final int size,
                           final boolean checked, final boolean hovered) {
         final int box = checked ? accent() : fieldBg();
@@ -143,7 +135,6 @@ public interface ISkin {
     }
 
     /** A progress bar, filled {@code fraction} of the way, 0 to 1. */
-    @ApiStatus.Experimental
     default void progress(final GuiGraphics g, final int x, final int y, final int w, final int h,
                           final double fraction) {
         panel(g, x, y, w, h);
@@ -154,39 +145,33 @@ public interface ISkin {
     }
 
     /** A line between two parts, {@code w} pixels long. */
-    @ApiStatus.Experimental
     default void separator(final GuiGraphics g, final int x, final int y, final int w) {
         g.fill(x, y, x + w, y + 1, edge());
     }
 
     /** A tooltip's ground and frame. */
-    @ApiStatus.Experimental
     default void tooltip(final GuiGraphics g, final int x, final int y, final int w, final int h) {
         windowFrame(g, x, y, w, h);
     }
 
     /** Draws {@code text} in this look's font and manner (plain, or with a shadow where the look has one). */
-    @ApiStatus.Experimental
     default void drawText(final GuiGraphics g, final Font font, final String text, final int x, final int y,
                           final int colour) {
         Draw.text(g, font, text, x, y, colour);
     }
 
     /** The same text at {@code scale}, anchored at its top-left corner. */
-    @ApiStatus.Experimental
     default void drawText(final GuiGraphics g, final Font font, final String text, final int x, final int y,
                           final int colour, final float scale) {
         Draw.textScaled(g, font, text, x, y, colour, scale);
     }
 
     /** How wide {@code text} is in this look's font, at the font's own size. */
-    @ApiStatus.Experimental
     default int textWidth(final Font font, final String text) {
         return font.width(text);
     }
 
     /** A slider: its track, its handle {@code fraction} of the way along, and its label over the track. */
-    @ApiStatus.Experimental
     default void slider(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
                         final double fraction, final String label, final boolean hovered) {
         field(g, x, y, w, h, hovered);
@@ -198,7 +183,6 @@ public interface ISkin {
     }
 
     /** A switch, on or off: a track, and a knob at the end it is at. */
-    @ApiStatus.Experimental
     default void switchControl(final GuiGraphics g, final int x, final int y, final int w, final int h,
                                final boolean on, final boolean hovered) {
         g.fill(x, y, x + w, y + h, on ? accent() : fieldBg());
@@ -209,7 +193,6 @@ public interface ISkin {
     }
 
     /** An option button {@code size} pixels square, chosen or not. */
-    @ApiStatus.Experimental
     default void radio(final GuiGraphics g, final int x, final int y, final int size, final boolean chosen,
                        final boolean hovered) {
         g.fill(x, y, x + size, y + size, fieldBg());
@@ -221,7 +204,6 @@ public interface ISkin {
     }
 
     /** A drop-down list's button: what is chosen, and a caret pointing down, or up while the list is open. */
-    @ApiStatus.Experimental
     default void dropdown(final GuiGraphics g, final Font font, final int x, final int y, final int w, final int h,
                           final String label, final boolean open, final boolean hovered) {
         button(g, font, x, y, w, h, "", hovered || open, false, false);
@@ -235,38 +217,32 @@ public interface ISkin {
     }
 
     /** The open list of a drop-down, or of what a field suggests. */
-    @ApiStatus.Experimental
     default void listPopup(final GuiGraphics g, final int x, final int y, final int w, final int h) {
         windowFrame(g, x, y, w, h);
     }
 
     /** The colour of a line of an open list: the chosen one apart from the others. */
-    @ApiStatus.Experimental
     default int popupText(final boolean chosen) {
         return chosen ? accent() : text();
     }
 
     /** The ground a chart is drawn on. */
-    @ApiStatus.Experimental
     default void chartGround(final GuiGraphics g, final int x, final int y, final int w, final int h) {
         g.fill(x, y, x + w, y + h, fieldBg());
         Draw.outline(g, x, y, w, h, edge());
     }
 
     /** The colour of stored energy at its brightest, as a gauge fills. */
-    @ApiStatus.Experimental
     default int energyColour() {
         return accent();
     }
 
     /** The colour of a chart's grid lines. */
-    @ApiStatus.Experimental
     default int chartLine() {
         return edge();
     }
 
     /** The colour of a chart's {@code index}th series, the first ones distinct from each other. */
-    @ApiStatus.Experimental
     default int seriesColour(final int index) {
         final int[] colours = {accent(), progressFill(), text(), dim()};
         return colours[Math.floorMod(index, colours.length)];

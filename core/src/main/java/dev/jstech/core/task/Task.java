@@ -9,7 +9,6 @@ package dev.jstech.core.task;
 
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -18,7 +17,6 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param <T> what the work gives
  */
-@ApiStatus.Experimental
 public final class Task<T> {
 
     private final AtomicBoolean cancelled = new AtomicBoolean();

@@ -28,8 +28,6 @@
  * entry ({@code example/src/main/java/dev/jstech/example/JsExample.java}) and J's Industrial's, which adds its recipes
  * ({@code industrial/src/main/java/dev/jstech/industrial/datagen/JsIndustrialDataGenerators.java}).
  */
-@ApiStatus.Experimental
 package dev.jstech.core.datagen;
 
 import dev.jstech.core.content.ModContent;
-import org.jetbrains.annotations.ApiStatus;
