@@ -10,6 +10,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### Fixed
+- (Space) Flight: a ship whose wing reached over land still loading no longer stops dead in the air, as if it had
+  flown into a wall, and falls; it waits where it is until the land is loaded, as it already did for the land ahead of
+  its nose.
 - (Core) EMI: with EMI installed, a processing machine's screen opens again, a crafting multiblock's terminal among
   them. Opening one dropped the player from the world, alone or on a server: the Core asked EMI for the player's
   items, EMI asked the Core back, and the two went round until the game gave up. With JEI beside EMI, the screen that

@@ -6,6 +6,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Fixed
+- Flight: a ship whose wing reached over land still loading no longer stops dead in the air, as if it had
+  flown into a wall, and falls; it waits where it is until the land is loaded, as it already did for the land ahead of
+  its nose.
+
 ## [0.6.3a] - 2026-12-06
 
 Codename: Carbon.

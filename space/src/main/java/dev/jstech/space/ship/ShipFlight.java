@@ -655,6 +655,12 @@ public record ShipFlight(ShipFlightModel.State state, int noseX, int noseZ, Ship
         final double most = ShipGround.STEP + Math.max(0, -dy);
         final StructurePose moved = turned.movedTo(now.x() + dx, now.y() + dy, now.z() + dz);
         final ShipGround.Contact meets = ShipGround.meet(level, body, frameOf(body, moved), most);
+        if (meets.unloaded()) {
+            // Land not loaded yet where it would go: it waits there as it flew till the land loads, as it does for the
+            // land ahead of its nose. Taken for land, a wing reaching into a chunk still loading stopped it dead in
+            // the air, held on nothing, and let it fall.
+            return new Step(now, flying(this.state, this.grounded));
+        }
         if (!meets.blocked()) {
             if (meets.touching() && !this.grounded && dy < 0 && !gentle) {
                 // Touching down: as hard as it came down.
