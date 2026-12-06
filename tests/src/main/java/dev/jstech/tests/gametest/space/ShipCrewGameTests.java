@@ -36,6 +36,7 @@ import dev.jstech.space.shipyard.ShipyardStructure;
 import dev.jstech.space.shipyard.ShipyardTerminalBlockEntity;
 import dev.jstech.testkit.gametest.GameTestPlayers;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.NeedsMods;
 import dev.jstech.tests.testkit.space.TestShipyards;
 import java.util.List;
 import java.util.Optional;
@@ -85,6 +86,8 @@ public final class ShipCrewGameTests {
     private ShipCrewGameTests() {
     }
 
+    // The team here is the game's own scoreboard team: with FTB Teams the owner's team is FTB's, as CoreTeams has it.
+    @NeedsMods(absent = "ftbteams")
     @GameTest(template = "empty")
     public static void crew_rolesGoToTheOwnerTheTeamTheNamedAndEveryoneElse(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();

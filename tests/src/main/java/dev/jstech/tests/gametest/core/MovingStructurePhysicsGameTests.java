@@ -464,6 +464,7 @@ public final class MovingStructurePhysicsGameTests {
         final UUID keeper = UUID.randomUUID();
         ChunkLoaders.load(level, far, keeper, KEPT_FAR, farChunk, true);
         final long before = PhysicsWorkers.workedBeside();
+        final double budget = StructureBalance.physicsMillis();
         final MovingStructure near = made(helper, List.of(new BlockPos(4, 5, 4)), Blocks.IRON_BLOCK);
         final MovingStructure[] away = new MovingStructure[1];
         helper.runAfterDelay(390, () -> {
@@ -471,6 +472,7 @@ public final class MovingStructurePhysicsGameTests {
                 MovingStructures.takeAway(away[0]);
             }
             ChunkLoaders.releaseAll(level, far);
+            StructureBalance.physicsMillis(budget);
         });
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(far),
@@ -491,11 +493,16 @@ public final class MovingStructurePhysicsGameTests {
                 // one's had, the near one could fall and come to rest alone, and alone it is worked in its turn.
                 .thenWaitUntil(() -> helper.assertTrue(near.ready() && away[0].ready(), "both have their plots"))
                 .thenExecute(() -> {
+                    // The tick's budget left room for both: on a slow machine, with the batch's other structures
+                    // spending it, one waited a tick and the other the next, alternating so they were never worked
+                    // in the same tick, each alone on the server's thread, as a spent budget means to.
+                    StructureBalance.physicsMillis(1_000_000);
                     near.move(PhysicsMotion.AT_REST);
                     away[0].move(PhysicsMotion.AT_REST);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(asleep(near) && asleep(away[0]), "both come to rest"))
                 .thenExecute(() -> {
+                    StructureBalance.physicsMillis(budget);
                     // With another mod's moving structures about, as Create's, each is worked in its turn instead.
                     helper.assertTrue(ForeignMovers.any() ? PhysicsWorkers.workedBeside() == before
                                     : PhysicsWorkers.workedBeside() > before,

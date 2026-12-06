@@ -84,7 +84,9 @@ jobs:
           ASKED: ${{ inputs.suites }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            if ! printf '%s' "$ASKED" | grep -Eq '^[a-z, ]*$'; then
+            # Tested in the shell itself: an empty input gives grep no line to match, and failed every run that named
+            # no suite.
+            if ! [[ "$ASKED" =~ ^[a-z,\ ]*$ ]]; then
               echo "Suites are named with lowercase letters and commas: core, computers, industrial, space, example," \
                 "series."
               exit 1
@@ -130,11 +132,20 @@ jobs:
           fi
 
   gametests:
-    name: GameTests
+    name: GameTests (${{ matrix.profile.name }})
     needs: suites
     if: needs.suites.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        profile:
+          # The mods every development run carries beside the series: JEI, Mekanism, AE2, Refined Storage and
+          # CC: Tweaked.
+          - { name: 'with the usual mods', flags: '', key: 'usual' }
+          # None of them: every mod they bridge to is a soft dependency, so the series must run unchanged without.
+          - { name: 'with no other mod', flags: '-PwithoutIntegrations', key: 'alone' }
     steps:
       - uses: actions/checkout@v7
 
@@ -151,23 +162,23 @@ jobs:
         # The server exits with the number of required tests that failed. Half the runner's memory for its heap:
         # the rockets flown between the worlds keep three dimensions loaded.
         run: >
-          ./gradlew :tests:runGameTestServer -PgtHeap=8g
+          ./gradlew :tests:runGameTestServer ${{ matrix.profile.flags }} -PgtHeap=8g
           "-PgtMods=${{ needs.suites.outputs.mods }}" --console=plain
 
       - name: Keep the server logs
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: gametest-logs
+          name: gametest-logs-${{ matrix.profile.key }}
           path: run/gametest/logs/
           if-no-files-found: ignore
 
-  gametests-without-computercraft:
-    name: 'GameTests without CC: Tweaked'
+  client-smoke:
+    name: Client smoke test (EMI and the performance mods)
     needs: suites
     if: needs.suites.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -180,16 +191,42 @@ jobs:
         with:
           cache-read-only: false
 
-      - name: 'Run the GameTests with CC: Tweaked out of the runtime'
-        # CC: Tweaked is a soft dependency, so every mod must run unchanged without it.
-        run: >
-          ./gradlew :tests:runGameTestServer -PwithoutComputerCraft -PgtHeap=8g
-          "-PgtMods=${{ needs.suites.outputs.mods }}" --console=plain
+      - name: Install a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
 
-      - name: Keep the server logs
-        if: failure()
+      - name: Run the smoke tests
+        # A few client tests that reach what players open most, with EMI beside JEI and the performance mods most
+        # packs carry, so a screen that crashes the game beside them is caught on the push that broke it: a machine's
+        # screen, the recipe viewers, the manual, a computer's desktop and prompt, the monitors in the world.
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SMOKE: >-
+            ChainUpgradesClientTests,RecipeViewClientTests,ManualRecipeViewClientTests,
+            miner_atFramesSevensPrompt,faces_leaveTheInterfaceScaleAloneOnASmallWindow
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" \
+            ./gradlew :tests:runClientTests0 -PclientShards=1 -PwithEmi -PwithPerformanceMods \
+            "-PctOnly=$(echo "$SMOKE" | tr -d ' ')" --console=plain
+
+      - name: Read the report
+        run: |
+          report="run/clienttests/shard-0/clienttests/report.txt"
+          if [ ! -f "$report" ]; then
+            echo "The client closed without writing its report."
+            exit 1
+          fi
+          cat "$report"
+          tail -n 1 "$report" | grep -q '^ALL PASSED'
+
+      - name: Keep the report, the screenshots and the logs
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: gametest-logs-without-computercraft
-          path: run/gametest/logs/
+          name: client-smoke
+          path: |
+            run/clienttests/shard-0/clienttests/
+            run/clienttests/shard-0/screenshots/
+            run/clienttests/shard-0/logs/
           if-no-files-found: ignore

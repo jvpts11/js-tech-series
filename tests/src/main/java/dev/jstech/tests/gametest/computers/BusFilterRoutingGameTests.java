@@ -16,6 +16,7 @@ import dev.jstech.computers.storage.IDataPort;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.NeedsMods;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -103,6 +104,7 @@ public final class BusFilterRoutingGameTests {
         helper.succeed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA)
     public static void chooseFace_snapsOntoAChemicalOnlyMachineFace(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);

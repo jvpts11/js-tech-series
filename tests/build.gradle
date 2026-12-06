@@ -39,49 +39,73 @@ sourceSets.main.resources {
 }
 
 /*
+ * -PwithEverything runs the development mods with every mod below at once, as a large modpack would: the mods the
+ * series bridges to, the performance mods, a modpack's usual mods and Akashic Tome. Not REI, a third recipe viewer
+ * beside JEI and EMI that no pack carries, nor Iris, whose Sodium is older than the performance mods' one; those keep
+ * runs of their own.
+ */
+def withEverything = providers.gradleProperty('withEverything').isPresent()
+/*
+ * -PwithoutIntegrations runs the development mods with none of the mods the series bridges to that every other run
+ * carries: no Mekanism, AE2, Refined Storage, JEI or CC: Tweaked, to prove every mod stands on its own. The tests
+ * written against those mods' own classes could not even load then, so they leave that build, as ComputerCraft's do.
+ */
+def withoutIntegrations = providers.gradleProperty('withoutIntegrations').isPresent()
+if (withEverything && withoutIntegrations) {
+    throw new GradleException('-PwithEverything and -PwithoutIntegrations ask for two opposite runs; choose one.')
+}
+/*
  * -PwithoutComputerCraft runs the development mods without CC: Tweaked, to prove every mod stands without it. The
  * tests written against ComputerCraft's own classes could not even load then, so they leave that build, and the
  * GameTests are told which of the two worlds they run in.
  */
-def withoutComputerCraft = providers.gradleProperty('withoutComputerCraft').isPresent()
+def withoutComputerCraft = withoutIntegrations || providers.gradleProperty('withoutComputerCraft').isPresent()
+/*
+ * -PwithModpack runs the development mods beside the mods most technology modpacks carry, which the series has no
+ * bridge to or only a light one: JourneyMap, Xaero's Minimap and World Map, FTB Chunks (and the FTB Teams it needs),
+ * Sophisticated Backpacks, Curios, Waystones, Simple Voice Chat and Distant Horizons.
+ */
+def withModpack = withEverything || providers.gradleProperty('withModpack').isPresent()
+// -PwithAkashicTome runs the development mods with Akashic Tome, to prove every manual of the series goes into it.
+def withAkashicTome = withEverything || providers.gradleProperty('withAkashicTome').isPresent()
 /*
  * -PwithFtbTeams runs the development mods with FTB Teams, to prove the Core takes its teams from it; without it the
  * game's scoreboard teams answer, which is what every other run proves.
  */
-def withFtbTeams = providers.gradleProperty('withFtbTeams').isPresent()
+def withFtbTeams = withEverything || withModpack || providers.gradleProperty('withFtbTeams').isPresent()
 /*
  * -PwithEmi runs the development client with EMI beside JEI, to see the Core's bridge to EMI at work: the processing
  * machines' recipes and the areas screens keep clear. Off by default, so every other run shows JEI alone.
  */
-def withEmi = providers.gradleProperty('withEmi').isPresent()
+def withEmi = withEverything || providers.gradleProperty('withEmi').isPresent()
 /*
  * -PwithRei runs the development client with REI (and Cloth Config, which it needs), to see the Core's bridge to REI
  * at work. Off by default, so every other run shows JEI alone.
  */
 def withRei = providers.gradleProperty('withRei').isPresent()
 // -PwithJade runs the development mods with Jade, to see the lines the Core's bridge gives its tooltip.
-def withJade = providers.gradleProperty('withJade').isPresent()
+def withJade = withEverything || providers.gradleProperty('withJade').isPresent()
 /*
  * -PwithKubeJs runs the development mods with KubeJS and the test scripts in src/kubejs, copied into the run's kubejs
  * folder, to prove a modpack's scripts reach what the mods hand them; every other run proves the mods stand without it.
  */
-def withKubeJs = providers.gradleProperty('withKubeJs').isPresent()
+def withKubeJs = withEverything || providers.gradleProperty('withKubeJs').isPresent()
 /*
  * -PwithCraftTweaker runs the development mods with CraftTweaker and the test scripts in src/crafttweaker, copied into
  * the run's scripts folder, to prove its scripts reach the Core's recipes, progress and events.
  */
-def withCraftTweaker = providers.gradleProperty('withCraftTweaker').isPresent()
+def withCraftTweaker = withEverything || providers.gradleProperty('withCraftTweaker').isPresent()
 /*
  * -PwithFtbQuests runs the development mods with FTB Quests, and FTB Teams with it, to prove its quests have the
  * Core's kinds of task.
  */
-def withFtbQuests = providers.gradleProperty('withFtbQuests').isPresent()
+def withFtbQuests = withEverything || providers.gradleProperty('withFtbQuests').isPresent()
 /*
  * -PwithCreate runs the development mods with Create, -PwithSable with Sable beside it, and -PwithAeronautics with
  * Create Aeronautics on both, to prove the Core's moving structures meet their contraptions and sub-levels as its layer
  * says; every other run proves the Core without them.
  */
-def withAeronautics = providers.gradleProperty('withAeronautics').isPresent()
+def withAeronautics = withEverything || providers.gradleProperty('withAeronautics').isPresent()
 /*
  * -PwithIris runs the development mods with Iris and the Sodium it needs, so the client tests of what the Core draws
  * under a shader pack run with the pack the run's shaderpacks folder holds; without them those tests say no pack draws.
@@ -92,12 +116,12 @@ def withIris = providers.gradleProperty('withIris').isPresent()
  * Lithium, FerriteCore, ModernFix, ImmediatelyFast and EntityCulling, to prove the series starts and plays beside them.
  * Not with -PwithIris, whose Iris needs Sodium's older line.
  */
-def withPerformanceMods = providers.gradleProperty('withPerformanceMods').isPresent()
+def withPerformanceMods = withEverything || providers.gradleProperty('withPerformanceMods').isPresent()
 /*
  * -PwithIndustrialUpgrade runs the development mods with Industrial Upgrade and the three mods it needs, a mod the
  * series has no bridge to, to play its ores in the series' recipes and its machines on the series' networks.
  */
-def withIndustrialUpgrade = providers.gradleProperty('withIndustrialUpgrade').isPresent()
+def withIndustrialUpgrade = withEverything || providers.gradleProperty('withIndustrialUpgrade').isPresent()
 def withSable = withAeronautics || providers.gradleProperty('withSable').isPresent()
 def withCreate = withSable || providers.gradleProperty('withCreate').isPresent()
 if (withoutComputerCraft) {
@@ -106,6 +130,17 @@ if (withoutComputerCraft) {
         exclude '**/gametest/computers/GatewayBridgeGameTests.java'
         exclude '**/gametest/computers/GatewaySigmaGameTests.java'
         exclude '**/gametest/computers/NetworkGatewayGameTests.java'
+    }
+}
+if (withoutIntegrations) {
+    sourceSets.main.java {
+        // The batteries that need Mekanism, AE2 or Refined Storage in the world. Their classes stay on the compile
+        // classpath in every run, so the Mekanism rig and the client tests that use it still compile; the client
+        // tests are not run without the mods.
+        exclude '**/gametest/computers/Mekanism*GameTests.java'
+        exclude '**/gametest/computers/FusionReactor*GameTests.java'
+        exclude '**/gametest/computers/PipeliningGameTests.java'
+        exclude '**/gametest/computers/NetworkBridge*GameTests.java'
     }
 }
 
@@ -279,32 +314,46 @@ neoForge {
 }
 
 /*
- * Sodium's newer line is a jar that finds the real mod inside itself (jar-in-jar) as the game starts from its mods
- * folder, which a development run's own dependencies never do: handed to the run as one, Sodium would not run at all.
- * With -PwithPerformanceMods it goes where a player puts it, the mods folder of each client run, and without the flag
- * it is taken out of there again, so no other run starts with it.
+ * Mods that go where a player puts them, the mods folder of each client run, and are taken out of there again when
+ * their flag is off, so no other run starts with them:
+ * - Sodium's newer line, a jar that finds the real mod inside itself (jar-in-jar) as the game starts from its mods
+ *   folder, which a development run's own dependencies never do: handed to the run as one, it would not run at all.
+ * - The modpack's map mods, Distant Horizons and JourneyMap, which take every server that is not a dedicated one for a
+ *   client's own: on the GameTest server, which is neither, Distant Horizons stops it as it starts and JourneyMap as
+ *   the first test player joins, reaching for the client's classes. They are client mods, so only the clients get
+ *   them.
  */
 configurations {
     performanceSodium {
         canBeConsumed = false
         transitive = false
     }
-}
-def performanceSodiumName = "sodium-${performance_sodium_version}.jar"
-def performanceShards = (providers.gradleProperty('clientShards').getOrElse('4')) as int
-def performanceSodiumFolders = ['run/mods'] + (0..<performanceShards).collect { "run/clienttests/shard-${it}/mods" }
-var placePerformanceSodium = performanceSodiumFolders.withIndex().collect { folder, index ->
-    tasks.register("placePerformanceSodium${index}", Copy) {
-        from configurations.performanceSodium
-        into rootProject.file(folder)
+    modpackClientOnly {
+        canBeConsumed = false
+        transitive = false
     }
 }
-var removePerformanceSodium = tasks.register('removePerformanceSodium', Delete) {
-    delete performanceSodiumFolders.collect { rootProject.file("${it}/${performanceSodiumName}") }
+def clientShards = (providers.gradleProperty('clientShards').getOrElse('4')) as int
+def clientModFolders = ['run/mods'] + (0..<clientShards).collect { "run/clienttests/shard-${it}/mods" }
+def clientFolderMods = { String key, Configuration mods, List<String> jars, boolean wanted ->
+    def place = clientModFolders.withIndex().collect { folder, index ->
+        tasks.register("place${key}${index}", Copy) {
+            from mods
+            into rootProject.file(folder)
+        }
+    }
+    def remove = tasks.register("remove${key}", Delete) {
+        delete clientModFolders.collectMany { folder -> jars.collect { rootProject.file("${folder}/${it}") } }
+    }
+    tasks.matching { it.name == 'runClient' || it.name.startsWith('runClientTests') }.configureEach {
+        dependsOn(wanted ? place : remove)
+    }
 }
-tasks.matching { it.name == 'runClient' || it.name.startsWith('runClientTests') }.configureEach {
-    dependsOn(withPerformanceMods && !withIris ? placePerformanceSodium : removePerformanceSodium)
-}
+clientFolderMods('PerformanceSodium', configurations.performanceSodium,
+        ["sodium-${performance_sodium_version}.jar".toString()], withPerformanceMods && !withIris)
+clientFolderMods('ModpackClientMods', configurations.modpackClientOnly,
+        ["distanthorizons-${distant_horizons_version}.jar".toString(),
+         "journeymap-${journeymap_version}.jar".toString()], withModpack)
 
 dependencies {
     implementation project(':core')
@@ -316,20 +365,28 @@ dependencies {
 
     // Dev-runtime mods for the integration batteries: Mekanism (the Fusion Reactor battery), AE2 (a second
     // network beside ours) and JEI (recipe lookups while testing autocrafting).
-    localRuntime "mekanism:Mekanism:${mekanism_version}"
-    localRuntime "mekanism:Mekanism:${mekanism_version}:generators"
+    if (!withoutIntegrations) {
+        localRuntime "mekanism:Mekanism:${mekanism_version}"
+        localRuntime "mekanism:Mekanism:${mekanism_version}:generators"
+    }
     compileOnly "mekanism:Mekanism:${mekanism_version}:api"
     // The whole mod, not just its API, so a test rig can set a machine up the way a player would: install
     // its upgrades and switch its sorting on. Only this module compiles against it, and this module is
     // development-only and never released; the mods themselves keep Mekanism a soft, guarded dependency.
     compileOnly "mekanism:Mekanism:${mekanism_version}"
-    localRuntime "appeng:appliedenergistics2:${ae2_version}"
+    if (!withoutIntegrations) {
+        localRuntime "appeng:appliedenergistics2:${ae2_version}"
+    }
     compileOnly("appeng:appliedenergistics2:${ae2_version}") { transitive = false }
     // Refined Storage: the network the Refined Computational Interface joins ours to, beside AE2's.
-    localRuntime("maven.modrinth:refined-storage:${refined_storage_version}") { transitive = false }
+    if (!withoutIntegrations) {
+        localRuntime("maven.modrinth:refined-storage:${refined_storage_version}") { transitive = false }
+    }
     compileOnly("maven.modrinth:refined-storage:${refined_storage_version}") { transitive = false }
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    if (!withoutIntegrations) {
+        localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    }
     // CC: Tweaked in the dev runs, so the Network Gateway bridge is tested against real ComputerCraft
     // computers, and its API for the test rigs that talk to them. Its NeoForge build carries the "forge" name.
     compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-forge-api:${cc_tweaked_version}"
@@ -391,13 +448,30 @@ dependencies {
         localRuntime("maven.modrinth:iris:${iris_version}") { transitive = false }
     }
     if (withPerformanceMods && !withIris) {
-        // Sodium goes into the runs' mods folders (placePerformanceSodium), not here.
+        // Sodium goes into the client runs' mods folders (clientFolderMods), not here.
         performanceSodium "maven.modrinth:sodium:${performance_sodium_version}"
         localRuntime("maven.modrinth:lithium:${lithium_version}") { transitive = false }
         localRuntime("maven.modrinth:ferrite-core:${ferritecore_version}") { transitive = false }
         localRuntime("maven.modrinth:modernfix:${modernfix_version}") { transitive = false }
         localRuntime("maven.modrinth:immediatelyfast:${immediatelyfast_version}") { transitive = false }
         localRuntime("maven.modrinth:entityculling:${entityculling_version}") { transitive = false }
+    }
+    if (withModpack) {
+        localRuntime("maven.modrinth:xaeros-minimap:${xaero_minimap_version}") { transitive = false }
+        localRuntime("maven.modrinth:xaeros-world-map:${xaero_world_map_version}") { transitive = false }
+        localRuntime("dev.ftb.mods:ftb-chunks-neoforge:${ftb_chunks_version}") { transitive = false }
+        localRuntime("maven.modrinth:sophisticated-backpacks:${sophisticated_backpacks_version}") { transitive = false }
+        localRuntime("maven.modrinth:sophisticated-core:${sophisticated_core_version}") { transitive = false }
+        localRuntime("top.theillusivec4.curios:curios-neoforge:${curios_version}") { transitive = false }
+        localRuntime("maven.modrinth:waystones:${waystones_version}") { transitive = false }
+        localRuntime("maven.modrinth:balm:${balm_version}") { transitive = false }
+        localRuntime("maven.modrinth:simple-voice-chat:${voicechat_version}") { transitive = false }
+        // Distant Horizons and JourneyMap go into the client runs' mods folders (clientFolderMods), not here.
+        modpackClientOnly "maven.modrinth:distanthorizons:${distant_horizons_version}"
+        modpackClientOnly "maven.modrinth:journeymap:${journeymap_version}"
+    }
+    if (withAkashicTome) {
+        localRuntime("maven.modrinth:akashic-tome:${akashic_tome_version}") { transitive = false }
     }
     if (withIndustrialUpgrade) {
         localRuntime("maven.modrinth:industrialupgrade:${industrial_upgrade_version}") { transitive = false }
@@ -407,22 +481,26 @@ dependencies {
     }
 }
 
-// The test scripts go where KubeJS reads them, the kubejs folder of the run, before a run that has KubeJS.
-var copyKubeJsScripts = tasks.register('copyKubeJsScripts', Copy) {
-    from 'src/kubejs'
-    into rootProject.file('run/kubejs')
-}
-// The CraftTweaker test scripts go where CraftTweaker reads them, the scripts folder of the run.
-var copyCraftTweakerScripts = tasks.register('copyCraftTweakerScripts', Copy) {
-    from 'src/crafttweaker/scripts'
-    into rootProject.file('run/scripts')
-}
-tasks.matching { it.name in ['runGameTestServer', 'runServer', 'runClient'] }.configureEach {
-    if (withKubeJs) {
-        dependsOn copyKubeJsScripts
+// The test scripts go where KubeJS reads them, the kubejs folder of the run, before a run that has KubeJS; and the
+// CraftTweaker ones where CraftTweaker reads them, the scripts folder. The GameTest server has a folder of its own.
+def scriptRuns = ['runServer': 'run', 'runClient': 'run', 'runGameTestServer': 'run/gametest']
+scriptRuns.each { runTask, folder ->
+    var key = runTask.capitalize()
+    var copyKubeJs = tasks.register("copyKubeJsScriptsFor${key}", Copy) {
+        from 'src/kubejs'
+        into rootProject.file("${folder}/kubejs")
     }
-    if (withCraftTweaker) {
-        dependsOn copyCraftTweakerScripts
+    var copyCraftTweaker = tasks.register("copyCraftTweakerScriptsFor${key}", Copy) {
+        from 'src/crafttweaker/scripts'
+        into rootProject.file("${folder}/scripts")
+    }
+    tasks.matching { it.name == runTask }.configureEach {
+        if (withKubeJs) {
+            dependsOn copyKubeJs
+        }
+        if (withCraftTweaker) {
+            dependsOn copyCraftTweaker
+        }
     }
 }
 

@@ -92,7 +92,8 @@ Every development cycle has a codename, and every release that brings more than 
 ## Cutting a release
 
 1. Merge the slice into `main` with a merge commit, once the Build workflow is green on the branch.
-2. Confirm `mod_version` in `gradle.properties` is the version being released.
+2. Confirm `mod_version` in `gradle.properties` is the version being released, and run the Nightly
+   workflow by hand on that commit, every set of mods: a release goes out only when it is green.
 3. Move the `Unreleased` entries of `CHANGELOG.md` under the new version and date, followed by the
    release's name when it has one (`## [0.3.0a] - 2026-09-13 - The Programming Update`). The section
    opens with the cycle's codename, and notes a phase change if the release crosses a gate. Its API part
@@ -113,6 +114,16 @@ Every development cycle has a codename, and every release that brings more than 
 
 Every push runs the Build workflow: it compiles every mod, runs the unit tests, checks that each mod's
 changelog is what the series' changelog makes of it, regenerates the data of every mod and fails if the
-result differs from what is committed, and runs the GameTests. The client
-tests open real game windows, so they run every night on `main` and on demand from the Actions tab,
-with each shard's report and screenshots kept on the run.
+result differs from what is committed, and runs the GameTests twice: beside the mods every development
+run carries (JEI, Mekanism, AE2, Refined Storage, CC: Tweaked) and with no other mod at all, since each of
+those is optional. A short client smoke test opens what players open most (a machine's screen, the recipe
+viewers, the manual, a computer's desktop and prompt, a monitor in the world) with EMI and the
+performance mods beside the series.
+
+The Nightly workflow runs every night on `main` and on demand from the Actions tab, on any commit: the
+GameTests beside every mod at once, and the client tests, which open real game windows, once for each
+set of mods a player may have beside the series: the usual ones, EMI, REI, the performance mods
+(Sodium, Lithium, FerriteCore, ModernFix, ImmediatelyFast, EntityCulling), a modpack's usual mods
+(JourneyMap, Xaero's maps, FTB Chunks, Sophisticated Backpacks, Curios, Waystones, Simple Voice Chat,
+Distant Horizons) with Akashic Tome, a shader pack through Iris, and all of them together. Each shard
+keeps its report, screenshots and logs on the run.

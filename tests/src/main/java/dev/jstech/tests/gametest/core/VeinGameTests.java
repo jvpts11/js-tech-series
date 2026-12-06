@@ -26,6 +26,7 @@ import dev.jstech.core.worldgen.vein.Veins;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestWorldGen;
 import dev.jstech.tests.testkit.LandSurvey;
+import dev.jstech.tests.testkit.NeedsMods;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -185,6 +186,9 @@ public final class VeinGameTests {
         helper.succeed();
     }
 
+    // It follows the game's own placement of scattered iron in the plains; with Industrial Upgrade that placement is not
+    // found behind the filter there (seen 6 Dec 2026), so the run with it proves nothing of this.
+    @NeedsMods(absent = "industrialupgrade")
     @GameTest(template = ARENA)
     public static void biomes_layVeinsAndFilterTheScatteredOres(final GameTestHelper helper) {
         final Registry<Biome> biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);

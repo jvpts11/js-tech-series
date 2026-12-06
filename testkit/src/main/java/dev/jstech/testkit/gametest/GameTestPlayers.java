@@ -12,6 +12,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -43,6 +44,12 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
  */
 public final class GameTestPlayers {
 
+    /*
+     * The longest name the game gives a player. Mods send a player's name in packets that hold no more (FTB Teams'
+     * greeting on login among them), so a test player with a longer one stops the whole run in their company.
+     */
+    private static final int LONGEST_NAME = 16;
+
     private GameTestPlayers() {
     }
 
@@ -54,7 +61,7 @@ public final class GameTestPlayers {
     public static ServerPlayer connected(final GameTestHelper helper, final String name) {
         final ServerLevel level = helper.getLevel();
         final CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(),
-                name), false);
+                named(name)), false);
         final ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(),
                 cookie.clientInformation());
         final Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -71,7 +78,7 @@ public final class GameTestPlayers {
 
     /** The player with that id and name, online in {@code level}: the same player across a test's steps. */
     public static ServerPlayer join(final ServerLevel level, final UUID id, final String name) {
-        final ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(id, name),
+        final ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(id, named(name)),
                 ClientInformation.createDefault());
         lookup(level.getServer().getPlayerList()).put(player.getUUID(), player);
         return player;
@@ -85,6 +92,18 @@ public final class GameTestPlayers {
         } else {
             lookup(players).remove(player.getUUID());
         }
+    }
+
+    /*
+     * The name, refused when the game could not give a player one that long: as a failed test, which the run goes on
+     * past, not as an error, which would stop the server and every test with it.
+     */
+    private static String named(final String name) {
+        if (name.length() > LONGEST_NAME) {
+            throw new GameTestAssertException("a player's name has at most " + LONGEST_NAME + " characters, as the"
+                    + " game's own do; \"" + name + "\" has " + name.length());
+        }
+        return name;
     }
 
     @SuppressWarnings("unchecked")

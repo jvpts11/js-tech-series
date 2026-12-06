@@ -23,6 +23,7 @@ import dev.jstech.space.rocket.SkeletonRocketParts;
 import dev.jstech.space.rocket.StageMath;
 import dev.jstech.testkit.gametest.GameTestPlayers;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.NeedsMods;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -95,6 +96,8 @@ public final class RocketGameTests {
         helper.succeed();
     }
 
+    // The team here is the game's own scoreboard team: with FTB Teams the builder's team is FTB's, as CoreTeams has it.
+    @NeedsMods(absent = "ftbteams")
     @GameTest(template = ARENA, batch = BATCH, timeoutTicks = 100)
     public static void rocket_isAMovingStructureOfItsBuilderUsedByTheirTeam(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();

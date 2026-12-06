@@ -76,7 +76,7 @@ public final class ProtectionGameTests {
         helper.assertTrue(PermissionAPI.getRegisteredNodes().contains(CorePermissions.EDIT_SETTINGS),
                 "the series' nodes are handed to the game's permission system");
         final ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
-                new GameProfile(UUID.randomUUID(), "jstests-permissions"));
+                new GameProfile(UUID.randomUUID(), "jst-permissions"));
         helper.assertFalse(CorePermissions.has(player, CorePermissions.USE_OTHERS),
                 "a player who is no operator does not pass owners");
         helper.assertTrue(CorePermissions.has(player, CorePermissions.BUILD_MULTIBLOCKS),
@@ -193,7 +193,7 @@ public final class ProtectionGameTests {
         helper.assertTrue(NeoForge.EVENT_BUS.post(new AttackEntityEvent(stranger, robot)).isCanceled(),
                 "a stranger may not attack another's robot");
         final ServerPlayer ownerInPerson = FakePlayerFactory.get(helper.getLevel(),
-                new GameProfile(owner, "jstests-robot-owner"));
+                new GameProfile(owner, "jst-robot-owner"));
         helper.assertFalse(NeoForge.EVENT_BUS.post(new AttackEntityEvent(ownerInPerson, robot)).isCanceled(),
                 "its owner may");
         helper.assertTrue(robot.actingPlayer().getUUID().equals(owner),

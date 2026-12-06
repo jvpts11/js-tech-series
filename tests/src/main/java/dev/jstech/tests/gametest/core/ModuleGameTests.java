@@ -96,7 +96,7 @@ public final class ModuleGameTests {
     @GameTest(template = ARENA, batch = BATCH)
     public static void modules_doNothingOutOfEnergy(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();
-        final ServerPlayer player = player(helper, "module-wearer-flat");
+        final ServerPlayer player = player(helper, "wearer-flat");
         final ItemStack helmet = new ItemStack(TestModules.HELMET.get());
         Modules.install(level, helmet, 1, new ItemStack(TestModules.SPEED_MODULE.get()));
         player.setItemSlot(EquipmentSlot.HEAD, helmet);
@@ -115,7 +115,7 @@ public final class ModuleGameTests {
     @GameTest(template = ARENA, batch = BATCH)
     public static void modules_wornSpendMoreThanTheirHostGivesOthers(final GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();
-        final ServerPlayer player = player(helper, "module-wearer-lucky");
+        final ServerPlayer player = player(helper, "wearer-lucky");
         final ItemStack helmet = new ItemStack(TestModules.HELMET.get());
         charge(helmet);
         Modules.install(level, helmet, 2, new ItemStack(TestModules.LUCK_MODULE.get()));

@@ -11,6 +11,7 @@ import dev.jstech.core.integration.accessories.AccessoriesIntegration;
 import dev.jstech.core.integration.curios.CuriosIntegration;
 import dev.jstech.core.worn.WornItems;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.NeedsMods;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -51,6 +52,7 @@ public final class WornItemsGameTests {
         helper.succeed();
     }
 
+    @NeedsMods(absent = {"curios", "accessories"})
     @GameTest(template = ARENA)
     public static void integrations_standDownWithoutTheirMods(final GameTestHelper helper) {
         helper.assertFalse(CuriosIntegration.isLoaded(), "the test run has no Curios");

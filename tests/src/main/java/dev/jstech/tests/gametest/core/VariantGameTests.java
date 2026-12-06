@@ -16,6 +16,7 @@ import dev.jstech.core.variant.VariantBlock;
 import dev.jstech.core.variant.Variants;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestVariants;
+import dev.jstech.tests.testkit.NeedsMods;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -66,6 +67,7 @@ public final class VariantGameTests {
         helper.succeed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA)
     public static void casingsAndTiles_areMadeForTheMetalsAndStonesOfEveryMod(final GameTestHelper helper) {
         final Optional<Variant> iron = Variants.of(TestVariants.CASINGS, ResourceLocation.fromNamespaceAndPath("c",
@@ -74,7 +76,9 @@ public final class VariantGameTests {
                 "the iron has a casing made from the game's block of iron");
         final Optional<Variant> osmium = Variants.of(TestVariants.CASINGS, ResourceLocation.fromNamespaceAndPath("c",
                 "osmium"));
-        helper.assertTrue(osmium.isPresent() && osmium.get().material().modid().equals("mekanism"),
+        // Mekanism's osmium, or the first other mod's that has it in a run with more of them.
+        helper.assertTrue(osmium.isPresent() && !osmium.get().material().modid().equals("minecraft")
+                        && !osmium.get().material().modid().equals(JsTests.MODID),
                 "another mod's metal has one too, found by its common tags; got " + osmium);
         final Optional<Variant> marble = Variants.of(TestVariants.TILES, ResourceLocation.fromNamespaceAndPath(
                 JsTests.MODID, "test_marble"));

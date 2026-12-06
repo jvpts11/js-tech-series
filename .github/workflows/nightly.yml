@@ -1,0 +1,161 @@
+name: Nightly
+
+# Every night on main, and by hand on any commit (the release's above all): the series beside the mods players run it
+# with. The GameTests with every mod at once, and the client tests once for each set of mods a player may have beside
+# the series: the usual ones, EMI, REI, the performance mods, a modpack's usual mods, a shader pack, and all of them.
+on:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      profiles:
+        description: 'Sets of mods to run beside the series (usual, emi, rei, performance, modpack, shaders, everything); empty runs every one'
+        required: false
+        default: ''
+      client_suites:
+        description: 'Client test suites to run (core, computers, industrial, series); empty runs every suite'
+        required: false
+        default: ''
+      gametest_suites:
+        description: 'GameTest suites to run with every mod (core, computers, industrial, space, example, series); empty runs all'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Choose the runs
+    runs-on: ubuntu-latest
+    outputs:
+      profiles: ${{ steps.choose.outputs.profiles }}
+      everything: ${{ steps.choose.outputs.everything }}
+    steps:
+      - name: Choose the sets of mods
+        id: choose
+        # Tested in the shell itself: an empty input gives grep no line to match, which once failed every night.
+        env:
+          ASKED: ${{ inputs.profiles }}
+          CLIENT: ${{ inputs.client_suites }}
+          GAMETEST: ${{ inputs.gametest_suites }}
+        run: |
+          for input in "$ASKED" "$CLIENT" "$GAMETEST"; do
+            if ! [[ "$input" =~ ^[a-z,\ ]*$ ]]; then
+              echo "Inputs are names in lowercase letters, separated by commas."
+              exit 1
+            fi
+          done
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          known = {
+              'usual': ('the usual mods', ''),
+              'emi': ('EMI', '-PwithEmi'),
+              'rei': ('REI', '-PwithRei'),
+              'performance': ('the performance mods', '-PwithPerformanceMods'),
+              'modpack': ("a modpack's mods", '-PwithModpack -PwithAkashicTome'),
+              'shaders': ('a shader pack', '-PwithIris'),
+              'everything': ('every mod', '-PwithEverything'),
+          }
+          asked = [p.strip() for p in os.environ.get('ASKED', '').split(',') if p.strip()]
+          unknown = [p for p in asked if p not in known]
+          if unknown:
+              raise SystemExit('Unknown sets of mods: ' + ', '.join(unknown))
+          chosen = asked or list(known)
+          profiles = [{'key': k, 'name': known[k][0], 'flags': known[k][1]} for k in chosen]
+          print('profiles=' + json.dumps(profiles))
+          print('everything=' + ('true' if 'everything' in chosen else 'false'))
+          PY
+
+  gametests:
+    name: GameTests (with every mod)
+    needs: plan
+    if: needs.plan.outputs.everything == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+
+      - name: Run the GameTests beside every mod at once
+        # Every mod the series bridges to, the performance mods, a modpack's usual mods and Akashic Tome, as a large
+        # pack would carry them: what one of them changes in the game, the series' tests see.
+        env:
+          ASKED: ${{ inputs.gametest_suites }}
+        run: >
+          ./gradlew :tests:runGameTestServer -PwithEverything -PgtHeap=8g "-PgtMods=$ASKED" --console=plain
+
+      - name: Keep the server logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gametest-logs-everything
+          path: run/gametest/logs/
+          if-no-files-found: ignore
+
+  clienttests:
+    name: Client tests (${{ matrix.profile.name }}, shard ${{ matrix.shard }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(needs.plan.outputs.profiles) }}
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+
+      - name: Install a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Run the shard
+        # The game renders through Mesa's software OpenGL on a virtual screen.
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ASKED: ${{ inputs.client_suites }}
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" \
+            ./gradlew ":tests:runClientTests${{ matrix.shard }}" ${{ matrix.profile.flags }} "-PctMods=$ASKED" \
+            --console=plain
+
+      - name: Read the report
+        # The client closes normally either way, so the verdict is the report's last line.
+        run: |
+          report="run/clienttests/shard-${{ matrix.shard }}/clienttests/report.txt"
+          if [ ! -f "$report" ]; then
+            echo "The client closed without writing its report."
+            exit 1
+          fi
+          cat "$report"
+          tail -n 1 "$report" | grep -q '^ALL PASSED'
+
+      - name: Keep the report, the screenshots and the logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-tests-${{ matrix.profile.key }}-shard-${{ matrix.shard }}
+          path: |
+            run/clienttests/shard-${{ matrix.shard }}/clienttests/
+            run/clienttests/shard-${{ matrix.shard }}/screenshots/
+            run/clienttests/shard-${{ matrix.shard }}/logs/
+          if-no-files-found: ignore

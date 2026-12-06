@@ -800,17 +800,24 @@ public final class RocketRoutesGameTests {
     private static String lowest(final ServerLevel level, final Box box) {
         for (int y = box.minY(); y <= box.maxY(); y++) {
             final Map<String, Integer> found = new TreeMap<>();
+            // Where each kind first stands, and whose plot of the yard that is: on a slow machine the bottom layer
+            // once held blocks no stage of the rocket is made of, and this says whether they are another tenant's.
+            final Map<String, String> where = new TreeMap<>();
             for (int x = box.minX(); x <= box.maxX(); x++) {
                 for (int z = box.minZ(); z <= box.maxZ(); z++) {
                     final BlockState state = level.getBlockState(new BlockPos(x, y, z));
                     if (!state.isAir()) {
-                        found.merge(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), 1, Integer::sum);
+                        final String kind = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+                        found.merge(kind, 1, Integer::sum);
+                        final int plot = YardLayout.plotOfBlock(x, z);
+                        where.putIfAbsent(kind, x + " " + y + " " + z + " in plot " + plot + " of "
+                                + StructureYard.owner(level, plot).map(Object::toString).orElse("nobody"));
                     }
                 }
             }
             if (!found.isEmpty()) {
                 return "its lowest blocks " + (y - box.minY()) + " above its bottom, " + (box.maxY() - y)
-                        + " under its top: " + found;
+                        + " under its top: " + found + ", first at " + where;
             }
         }
         return "no block in its bounds";

@@ -145,7 +145,7 @@ public final class ShipPulseGameTests {
         final Vec3 start = new Vec3(moon[0], SystemLayout.ORBIT_Y, moon[2] + reach + SHORT_OF_THE_MOON);
         final MovingStructure[] ship = new MovingStructure[1];
         final ServerPlayer[] watcher = new ServerPlayer[1];
-        final GameTestSequence sequence = inSpace(helper, ship, start, watcher, "moon_pulse_watcher");
+        final GameTestSequence sequence = inSpace(helper, ship, start, watcher, "moon_watcher");
         spool(helper, sequence, ship).thenWaitUntil(() -> {
             pilot(helper, ship[0], Map.of());
             helper.assertTrue(flight(ship[0]).pulse().isEmpty() && console(ship[0]).flight().pulse().dropped()
@@ -166,7 +166,7 @@ public final class ShipPulseGameTests {
         final Vec3 over = new Vec3(spot[0] + 0.5, SystemLayout.ORBIT_Y, spot[1] + 0.5);
         final MovingStructure[] ship = new MovingStructure[1];
         final ServerPlayer[] watcher = new ServerPlayer[1];
-        held(helper, inSpace(helper, ship, over, watcher, "orbit_pulse_watcher"), ship).thenExecute(() -> {
+        held(helper, inSpace(helper, ship, over, watcher, "orbit_watcher"), ship).thenExecute(() -> {
             final ShipReadings.Pulse shown = console(ship[0]).flight().pulse();
             helper.assertTrue(flight(ship[0]).pulse().isEmpty() && shown.spool() == 0, "heading back over the "
                     + "Overworld its drive does not spool: " + shown);
@@ -182,7 +182,7 @@ public final class ShipPulseGameTests {
         final Vec3 over = new Vec3(spot[0] + 0.5, SystemLayout.ORBIT_Y, spot[1] + 0.5);
         final MovingStructure[] ship = new MovingStructure[1];
         final ServerPlayer[] watcher = new ServerPlayer[1];
-        spool(helper, inSpace(helper, ship, over, watcher, "orbit_out_pulse_watcher"), ship).thenExecute(() -> {
+        spool(helper, inSpace(helper, ship, over, watcher, "orbit_out_watch"), ship).thenExecute(() -> {
             helper.assertTrue(flight(ship[0]).pulse().isPresent(), "come up from the Overworld and heading away, it "
                     + "jumps at once: " + console(ship[0]).flight().pulse());
             done(helper, ship[0], BlockPos.containing(over), watcher[0]);
@@ -195,7 +195,7 @@ public final class ShipPulseGameTests {
         final MovingStructure[] ship = new MovingStructure[1];
         final ServerPlayer[] watcher = new ServerPlayer[1];
         final GameTestSequence sequence = inSpace(helper, ship, new Vec3(far.getX() + 0.5, SystemLayout.ORBIT_Y,
-                far.getZ() + 0.5), watcher, "fuel_pulse_watcher").thenExecute(() -> console(ship[0]).burn(1));
+                far.getZ() + 0.5), watcher, "fuel_watcher").thenExecute(() -> console(ship[0]).burn(1));
         held(helper, sequence, ship).thenExecute(() -> {
             helper.assertTrue(flight(ship[0]).pulse().isEmpty(), "with no deuterium left it does not jump");
             done(helper, ship[0], far, watcher[0]);

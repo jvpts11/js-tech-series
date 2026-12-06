@@ -17,6 +17,7 @@ import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.chemical.ChemicalBridges;
 import dev.jstech.core.chemical.IChemicalPort;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.NeedsMods;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -115,6 +116,7 @@ public final class ChemicalDataGameTests {
                 .thenSucceed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA)
     public static void chemicalBridge_movesOxygenIntoAndOutOfAMekanismTank(final GameTestHelper helper) {
         helper.assertTrue(ChemicalBridges.anyRegistered(), "the Mekanism chemical bridge must be registered on the dev runtime");
@@ -140,6 +142,7 @@ public final class ChemicalDataGameTests {
                 .thenSucceed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA)
     public static void externalPort_carriesAChemicalBetweenTheNetworkAndAMekanismTank(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
@@ -178,6 +181,7 @@ public final class ChemicalDataGameTests {
     private static final BlockPos TANK_A = new BlockPos(4, 2, 4);
     private static final BlockPos TANK_B = new BlockPos(3, 2, 3);
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void importBus_pullsAGasOutOfATankIntoTheNetwork(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
@@ -210,6 +214,7 @@ public final class ChemicalDataGameTests {
      * network has not taken back to the tank it came from, or, where the tank's face only gives, into the network:
      * the gas is neither lost nor counted twice.
      */
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void importBus_brokenWithAGasInHandGivesItBackToItsTank(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
@@ -249,6 +254,7 @@ public final class ChemicalDataGameTests {
         return saved.getLong("BufferAmount") + saved.getLong("FlushedAmount");
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void exportBus_metersAGasIntoATankUpToItsMax(final GameTestHelper helper) {
         /*
@@ -304,6 +310,7 @@ public final class ChemicalDataGameTests {
                 .thenSucceed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA)
     public static void externalPort_offersEveryKindOfDataTheBlockHas(final GameTestHelper helper) {
         /*

@@ -690,8 +690,16 @@ public final class MovingStructureToolsGameTests {
             said.append(belt.getBlockPos().toShortString()).append(" carries");
             belt.lane().entries().forEach(entry -> said.append(' ').append(entry.item().getCount()).append(' ')
                     .append(entry.item().getItem()).append(" at ").append(entry.at()));
-            said.append(", moving ").append(belt.moving()).append(", ticking ")
-                    .append(ticking(level, belt.getBlockPos())).append("; ");
+            // Which half of ticking is missing, and how far its chunk got: on a slow machine a belt's place has stayed
+            // untouched for a whole minute, and only this tells the waits apart.
+            final BlockPos at = belt.getBlockPos();
+            final ChunkPos chunk = new ChunkPos(at);
+            said.append(", moving ").append(belt.moving()).append(", ticking ").append(ticking(level, at))
+                    .append(" (blocks ").append(level.shouldTickBlocksAt(at)).append(", entities ")
+                    .append(level.areEntitiesLoaded(chunk.toLong())).append(", entity ticking ")
+                    .append(level.isPositionEntityTicking(at)).append(", chunk ")
+                    .append(level.getChunkSource().getChunkNow(chunk.x, chunk.z) != null ? "loaded" : "missing")
+                    .append(")").append("; ");
         }
         return said.append("the chest holds ").append(diamonds(level, craft)).append(" diamonds; the structure ready ")
                 .append(craft.ready()).append(" at ").append(craft.pose()).toString();

@@ -23,6 +23,7 @@ import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.NeedsMods;
 import dev.jstech.tests.testkit.computers.CraftFiles;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
@@ -218,6 +219,7 @@ public final class ProphetGameTests {
      * name the game shows, in any case, with or without quotes. Mekanism has a Steel Ingot of its own: while the
      * network holds neither, that name is answered with both ids; once it holds the series' one, it is taken for that.
      */
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void keep_namesItsItemByItsShownNameOrTheEndOfItsId(final GameTestHelper helper) {
         final TestWorldBuilder.CraftingNetwork net = planksNetwork(helper);
