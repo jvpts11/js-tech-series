@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.3a] - 2026-12-06
+
+Codename: Carbon.
+
 ### Changed
 - Defaults: the systems of J's Core that change the world and the players in it now come switched off, as they
   were meant to, until a server's owner, a modpack or the player switches them on in the settings: the hazards

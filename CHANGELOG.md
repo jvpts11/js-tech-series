@@ -9,6 +9,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+## [0.6.3a] - 2026-12-06
+
+Codename: Carbon.
+
 ### Changed
 - (Core) Defaults: the systems of J's Core that change the world and the players in it now come switched off, as they
   were meant to, until a server's owner, a modpack or the player switches them on in the settings: the hazards
