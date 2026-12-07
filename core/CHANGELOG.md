@@ -17,6 +17,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   crafted with it, as the tome takes other mods' books, so one tome can hold them all.
 
 ### Fixed
+- Iris: with Iris or Oculus installed, even with no shader pack chosen, looking at a camera's screen or through
+  a seamless portal no longer crashes the game; while a shader mod is loaded a camera's screen shows no picture and a
+  portal shows what stands behind it.
 - Lithium: with Lithium installed, a moving structure's blocks fill their places again when the game asks
   whether a place is free (a player sneaking at a deck's edge, a mob looking for room), arrows and every other ray hit
   them again, and a furnace that could not light for want of air lights when the air of its room comes back. The Core

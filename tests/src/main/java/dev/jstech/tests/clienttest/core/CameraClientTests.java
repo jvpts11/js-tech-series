@@ -20,6 +20,7 @@ import dev.jstech.core.client.camera.CameraZoomClient;
 import dev.jstech.core.client.camera.FreeLook;
 import dev.jstech.core.client.input.KeyActionsClient;
 import dev.jstech.core.client.motion.MotionClock;
+import dev.jstech.core.client.view.WorldViews;
 import dev.jstech.core.input.CoreKeys;
 import dev.jstech.core.vehicle.VehicleEntity;
 import dev.jstech.core.vehicle.VehicleLean;
@@ -61,6 +62,8 @@ public final class CameraClientTests {
     private static final BlockPos STAND = new BlockPos(0, 2, -2);
     private static final BlockPos SCREEN = new BlockPos(0, 3, 2);
     private static final int WAIT = 200;
+    /* Long enough for a view to be drawn several times at the slowest feed rate, were it drawn at all. */
+    private static final int SHADER_WAIT = 60;
     private static final int SETTLE = 5;
     private static final float TURN = 30.0F;
     private static final double CLOSE = 1.5;
@@ -296,14 +299,23 @@ public final class CameraClientTests {
                         0), WAIT, "the game's own camera back once the mod's leaves the view");
     }
 
+    /* With a shader mod loaded no view is drawn (Iris crashed the game on it): the screen stays without a picture. */
     @ClientTest(timeoutTicks = 600)
     public static void screen_showsWhatItsCameraSees(final ClientTestContext ctx) {
         final int[] drawnBefore = new int[1];
         ctx.thenTeleport(0, STAND, Direction.SOUTH)
                 .thenServer(0, level -> level.setBlockAndUpdate(ctx.abs(SCREEN),
                         TestCameras.SCREEN.get().defaultBlockState()))
-                .then(0, () -> drawnBefore[0] = CameraFeeds.drawn())
-                .thenWaitUntil(() -> CameraFeeds.drawn() > drawnBefore[0] + 1, WAIT, "the camera's view drawn")
+                .then(0, () -> drawnBefore[0] = CameraFeeds.drawn());
+        if (!WorldViews.available()) {
+            ctx.then(0, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(SCREEN))))
+                    .thenAssert(SHADER_WAIT, () -> CameraFeeds.drawn() == drawnBefore[0],
+                            "with a shader mod loaded the camera's view is never drawn")
+                    .thenScreenshot(0, "camera-feed-shader-mod")
+                    .thenServer(0, level -> level.setBlockAndUpdate(ctx.abs(SCREEN), Blocks.AIR.defaultBlockState()));
+            return;
+        }
+        ctx.thenWaitUntil(() -> CameraFeeds.drawn() > drawnBefore[0] + 1, WAIT, "the camera's view drawn")
                 .then(0, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(SCREEN))))
                 .thenScreenshot(SETTLE, "camera-feed")
                 .thenTeleport(0, new BlockPos(0, 2, 1), Direction.SOUTH)

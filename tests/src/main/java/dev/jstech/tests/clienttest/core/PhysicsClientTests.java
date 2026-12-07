@@ -9,6 +9,7 @@ package dev.jstech.tests.clienttest.core;
 
 import dev.jstech.core.client.physics.LightLawsClient;
 import dev.jstech.core.client.physics.PortalViews;
+import dev.jstech.core.client.view.WorldViews;
 import dev.jstech.core.physics.Laws;
 import dev.jstech.core.physics.Physics;
 import dev.jstech.core.physics.PhysicsArea;
@@ -124,19 +125,26 @@ public final class PhysicsClientTests {
                             Optional.of(Box.between(low.getX(), low.getY(), low.getZ() + LEADS, high.getX(),
                                     high.getY(), high.getZ() + LEADS)), true)), Optional.empty()), 0));
                 })
-                .then(0, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(new BlockPos(0, FLOOR + 1, PORTAL_LOW.getZ())))))
-                .thenWaitUntil(() -> PortalViews.shown() != null, WAIT, "the portal to show its far side")
-                .then(SETTLE, () -> {
-                    final int through = middle(ctx);
-                    ctx.assertTrue(red(through) > 120 && blue(through) < red(through) * 0.6,
-                            "through the portal the gold wall far beyond shows, not the white one behind it; got "
-                                    + Integer.toHexString(through));
-                    final int ground = ctx.pixel(ctx.mc().getWindow().getGuiScaledWidth() / 2,
-                            ctx.mc().getWindow().getGuiScaledHeight() - GROUND_ROW);
-                    ctx.assertTrue(green(ground) > blue(ground),
-                            "and the grass at the player's feet is drawn as ever; got " + Integer.toHexString(ground));
-                })
-                .thenScreenshot(0, "seamless_portal")
+                .then(0, () -> ctx.lookAt(Vec3.atCenterOf(ctx.abs(new BlockPos(0, FLOOR + 1, PORTAL_LOW.getZ())))));
+        if (WorldViews.available()) {
+            ctx.thenWaitUntil(() -> PortalViews.shown() != null, WAIT, "the portal to show its far side")
+                    .then(SETTLE, () -> {
+                        final int through = middle(ctx);
+                        ctx.assertTrue(red(through) > 120 && blue(through) < red(through) * 0.6,
+                                "through the portal the gold wall far beyond shows, not the white one behind it; got "
+                                        + Integer.toHexString(through));
+                        final int ground = ctx.pixel(ctx.mc().getWindow().getGuiScaledWidth() / 2,
+                                ctx.mc().getWindow().getGuiScaledHeight() - GROUND_ROW);
+                        ctx.assertTrue(green(ground) > blue(ground),
+                                "and the grass at the player's feet is drawn as ever; got "
+                                        + Integer.toHexString(ground));
+                    });
+        } else {
+            // With a shader mod loaded no view is drawn (Iris crashed the game on it): the portal shows no far side.
+            ctx.thenAssert(SETTLE, () -> PortalViews.shown() == null,
+                    "with a shader mod loaded the portal shows no far side");
+        }
+        ctx.thenScreenshot(0, "seamless_portal")
                 .thenServer(0, level -> {
                     Physics.remove(level, PORTAL);
                     final ServerPlayer player = ctx.serverPlayer();

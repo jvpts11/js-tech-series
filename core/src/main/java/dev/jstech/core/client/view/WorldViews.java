@@ -39,6 +39,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.ClientHooks;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -54,7 +55,8 @@ import org.lwjgl.opengl.GL11;
  * at its stages) does not show in it.
  *
  * <p>A view is drawn before the frame, from {@code RenderFrameEvent.Pre}; while it is drawn, {@link #drawing()} says
- * so, for whatever would otherwise draw itself into it.
+ * so, for whatever would otherwise draw itself into it. With Iris or Oculus loaded no view is drawn
+ * ({@link #available()}): a camera's screen shows no picture and a seamless portal shows what stands behind it.
  */
 public final class WorldViews {
 
@@ -62,6 +64,12 @@ public final class WorldViews {
     private static final float LEAST_FOG = 32.0F;
     private static final int HALF_SECTION = 8;
     private static final ViewCamera CAMERA = new ViewCamera();
+    /*
+     * With a shader mod loaded, views are not drawn: Iris takes over the game's drawing of the sky and sets its own
+     * pipeline only inside the game's drawing of the world from the player's eye, so the sky drawn for a view finds no
+     * pipeline and the game crashes, even with no shader pack chosen. A view's picture stays empty instead.
+     */
+    private static final boolean SHADER_MODS = ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus");
     private static boolean drawing;
 
     private WorldViews() {
@@ -70,6 +78,11 @@ public final class WorldViews {
     /** Whether a view is being drawn now. */
     public static boolean drawing() {
         return drawing;
+    }
+
+    /** Whether views can be drawn at all in this game: not with a shader mod loaded. */
+    public static boolean available() {
+        return !SHADER_MODS;
     }
 
     /**
@@ -82,7 +95,7 @@ public final class WorldViews {
     public static void draw(final Minecraft minecraft, final ClientLevel level, final RenderTarget target,
                             final Vec3 at, final float yRot, final float xRot, final Matrix4f projection,
                             final float partial, final boolean player) {
-        if (minecraft.player == null || minecraft.levelRenderer.viewArea == null || drawing) {
+        if (!available() || minecraft.player == null || minecraft.levelRenderer.viewArea == null || drawing) {
             return;
         }
         drawing = true;
