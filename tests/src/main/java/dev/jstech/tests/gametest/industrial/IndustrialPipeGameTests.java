@@ -31,6 +31,7 @@ import dev.jstech.testkit.gametest.ScenarioBuilder;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.TestCableTypes;
 import dev.jstech.tests.TestMatterEnds;
+import dev.jstech.tests.testkit.NeedsMods;
 import dev.jstech.tests.testkit.TestCables;
 import java.util.List;
 import java.util.Map;
@@ -197,6 +198,7 @@ public final class IndustrialPipeGameTests {
         helper.succeed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA, timeoutTicks = 300)
     public static void mekanismHydrogen_comesAlongASteelLineAndWearsItThrough(final GameTestHelper helper) {
         helper.assertTrue(MekanismIntegration.isLoaded() && ChemicalBridges.anyRegistered(),

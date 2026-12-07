@@ -33,6 +33,7 @@ import dev.jstech.tests.TestFluidEnds;
 import dev.jstech.tests.TestFluids;
 import dev.jstech.tests.TestMaterials;
 import dev.jstech.tests.TestMatterEnds;
+import dev.jstech.tests.testkit.NeedsMods;
 import dev.jstech.tests.testkit.TestCables;
 import java.util.List;
 import java.util.Optional;
@@ -194,6 +195,7 @@ public final class MatterGameTests {
         });
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA)
     public static void chemicalBridge_placesEachOfMekanismsFourKinds(final GameTestHelper helper) {
         helper.assertTrue(MekanismIntegration.isLoaded() && ChemicalBridges.anyRegistered(),
@@ -211,6 +213,7 @@ public final class MatterGameTests {
         helper.succeed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA)
     public static void gasLine_fillsAChemicalModsTankWithTheSameGas(final GameTestHelper helper) {
         helper.assertTrue(MekanismIntegration.isLoaded() && ChemicalBridges.anyRegistered(),

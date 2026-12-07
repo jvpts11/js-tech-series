@@ -1,0 +1,191 @@
+{
+  "code_font": "jscore:fixed_5x8",
+  "cover": {
+    "kind": "book",
+    "label": false,
+    "parts": [
+      {
+        "colour": "#FF121216",
+        "height": 218,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FF2A2A33",
+        "height": 1,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FF2A2A33",
+        "height": 218,
+        "kind": "fill",
+        "width": 1
+      },
+      {
+        "colour": "#FF060608",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 217
+      },
+      {
+        "colour": "#FF060608",
+        "height": 218,
+        "kind": "fill",
+        "width": 1,
+        "x": 179
+      },
+      {
+        "colour": "spine",
+        "height": 218,
+        "kind": "fill",
+        "width": 4
+      },
+      {
+        "height": 48,
+        "image": "jsc:gui/teracoin/blockwright",
+        "kind": "image",
+        "width": 48,
+        "x": 66,
+        "y": 18
+      },
+      {
+        "colour": "#FFD8A23A",
+        "kind": "centred",
+        "line": 1,
+        "scale": 1.5,
+        "width": 152,
+        "x": 14,
+        "y": 78
+      },
+      {
+        "colour": "#FFF5C451",
+        "kind": "centred",
+        "line": 2,
+        "scale": 2.0,
+        "width": 152,
+        "x": 14,
+        "y": 96
+      },
+      {
+        "colour": "#FFD8A23A",
+        "height": 1,
+        "kind": "fill",
+        "width": 100,
+        "x": 40,
+        "y": 118
+      },
+      {
+        "colour": "#FFE8E4D8",
+        "kind": "centred_small",
+        "line": 3,
+        "width": 152,
+        "x": 14,
+        "y": 124
+      },
+      {
+        "colour": "#FF39D67A",
+        "height": 3,
+        "kind": "fill",
+        "width": 18,
+        "x": 20,
+        "y": 176
+      },
+      {
+        "colour": "#FF39D67A",
+        "height": 3,
+        "kind": "fill",
+        "width": 18,
+        "x": 38,
+        "y": 170
+      },
+      {
+        "colour": "#FF39D67A",
+        "height": 3,
+        "kind": "fill",
+        "width": 18,
+        "x": 56,
+        "y": 172
+      },
+      {
+        "colour": "#FF39D67A",
+        "height": 3,
+        "kind": "fill",
+        "width": 18,
+        "x": 74,
+        "y": 164
+      },
+      {
+        "colour": "#FF39D67A",
+        "height": 3,
+        "kind": "fill",
+        "width": 18,
+        "x": 92,
+        "y": 166
+      },
+      {
+        "colour": "#FF39D67A",
+        "height": 3,
+        "kind": "fill",
+        "width": 18,
+        "x": 110,
+        "y": 156
+      },
+      {
+        "colour": "#FF39D67A",
+        "height": 3,
+        "kind": "fill",
+        "width": 18,
+        "x": 128,
+        "y": 150
+      },
+      {
+        "colour": "#FF39D67A",
+        "height": 3,
+        "kind": "fill",
+        "width": 18,
+        "x": 146,
+        "y": 142
+      },
+      {
+        "colour": "#FFFFD84A",
+        "height": 22,
+        "kind": "fill",
+        "width": 44,
+        "x": 128,
+        "y": 10
+      },
+      {
+        "colour": "#FF121216",
+        "kind": "centred_small",
+        "line": 4,
+        "width": 44,
+        "x": 128,
+        "y": 18
+      },
+      {
+        "colour": "#FFD8A23A",
+        "kind": "centred_small",
+        "line": 5,
+        "width": 152,
+        "x": 14,
+        "y": 196
+      }
+    ]
+  },
+  "hold_bar": "blocks",
+  "make": {
+    "binding": "glued",
+    "colours": [
+      "heading",
+      "band"
+    ],
+    "marks": "thumb"
+  },
+  "pages": {
+    "height": 201,
+    "width": 166
+  },
+  "palette": "jsc:guide/tech_larper_manual"
+}

@@ -11,14 +11,17 @@ import dev.emi.emi.api.recipe.EmiPlayerInventory;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.handler.EmiCraftContext;
 import dev.emi.emi.api.recipe.handler.EmiRecipeHandler;
+import dev.emi.emi.api.stack.EmiStack;
 import dev.jstech.core.client.machine.MachineRecipeMoves;
 import dev.jstech.core.machine.MachineMenu;
 import dev.jstech.core.machine.ProcessingRecipe;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 /**
@@ -27,10 +30,21 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  */
 final class MachineRecipeHandler implements EmiRecipeHandler<MachineMenu> {
 
+    /*
+     * The player's own stacks, read here: EmiPlayerInventory.of(player) asks the open screen's handler for them, which
+     * is this one, and asking it back went round until the stack overflowed and the client dropped the connection.
+     */
     @Override
     public EmiPlayerInventory getInventory(final AbstractContainerScreen<MachineMenu> screen) {
         final Player player = Minecraft.getInstance().player;
-        return player == null ? new EmiPlayerInventory(List.of()) : EmiPlayerInventory.of(player);
+        if (player == null) {
+            return new EmiPlayerInventory(List.of());
+        }
+        final List<EmiStack> stacks = new ArrayList<>();
+        for (final ItemStack stack : player.getInventory().items) {
+            stacks.add(EmiStack.of(stack));
+        }
+        return new EmiPlayerInventory(stacks);
     }
 
     @Override

@@ -33,6 +33,7 @@ import org.slf4j.Logger;
  * {@code -PgtMods=core,industrial} keeps the suites of those mods ({@link TestSuites}). {@code
  * -PgtOnly=DockStationGameTests,fs_append} keeps every test of a named class, and every test whose name holds one of
  * the other words. Given both, a test runs when it is in one of the suites and is named; with neither, every test runs.
+ * In every run, a test that {@link NeedsMods needs} a mod the run does not have is left out, and the log says which.
  *
  * <p>The game test server takes its own copy of the tests when it is made and groups that copy into batches only as it
  * starts, so the copy is narrowed in between, as the server is about to start.
@@ -51,7 +52,7 @@ public final class GameTestSelection {
     public static void onAboutToStart(final ServerAboutToStartEvent event) {
         final String only = System.getProperty(ONLY, "").strip();
         final String mods = System.getProperty(MODS, "").strip();
-        if ((only.isEmpty() && mods.isEmpty()) || !(event.getServer() instanceof GameTestServer server)) {
+        if (!(event.getServer() instanceof GameTestServer server)) {
             return;
         }
         final List<TestFunction> tests;
@@ -65,8 +66,12 @@ public final class GameTestSelection {
             LOGGER.error("[JSC-GT] could not narrow the GameTests to {} {}; running all of them", mods, only, e);
             return;
         }
-        final int all = tests.size();
         final Map<String, Class<?>> holders = holders();
+        leaveOutWhatNeedsAbsentMods(tests, holders);
+        if (only.isEmpty() && mods.isEmpty()) {
+            return;
+        }
+        final int all = tests.size();
         // A mistyped suite stops the server: a smaller battery, or none, would end on "All 0 required tests passed".
         final Set<String> suites = TestSuites.asked(mods);
         final Set<String> inSuites = new HashSet<>();
@@ -98,6 +103,51 @@ public final class GameTestSelection {
         }
         LOGGER.info("[JSC-GT] running {} of {} GameTests for suites [{}] and names [{}]", tests.size(), all, mods,
                 only);
+    }
+
+    /*
+     * Takes out every test that needs a mod this run has not loaded, or needs absent one it has, its own NeedsMods or
+     * its class's, and says how many went for each mod: a run without Mekanism proves the rest, not the Mekanism
+     * bridge, and a run with Curios does not prove what the game does without it.
+     */
+    private static void leaveOutWhatNeedsAbsentMods(final List<TestFunction> tests,
+                                                    final Map<String, Class<?>> holders) {
+        final Map<String, String> missing = new HashMap<>();
+        for (final Class<?> holder : holders.values()) {
+            final NeedsMods onClass = holder.getAnnotation(NeedsMods.class);
+            for (final Method method : holder.getDeclaredMethods()) {
+                if (!method.isAnnotationPresent(GameTest.class)) {
+                    continue;
+                }
+                final NeedsMods onMethod = method.getAnnotation(NeedsMods.class);
+                for (final NeedsMods needs : new NeedsMods[] {onClass, onMethod}) {
+                    if (needs == null) {
+                        continue;
+                    }
+                    for (final String mod : needs.value()) {
+                        if (!ModList.get().isLoaded(mod)) {
+                            missing.putIfAbsent(method.getName().toLowerCase(Locale.ROOT), mod);
+                        }
+                    }
+                    for (final String mod : needs.absent()) {
+                        if (ModList.get().isLoaded(mod)) {
+                            missing.putIfAbsent(method.getName().toLowerCase(Locale.ROOT), "with " + mod);
+                        }
+                    }
+                }
+            }
+        }
+        final Map<String, Integer> byMod = new HashMap<>();
+        tests.removeIf(test -> {
+            final String mod = missing.get(test.testName());
+            if (mod != null) {
+                byMod.merge(mod, 1, Integer::sum);
+            }
+            return mod != null;
+        });
+        if (!byMod.isEmpty()) {
+            LOGGER.info("[JSC-GT] left out the GameTests whose mods this run has not loaded, or has: {}", byMod);
+        }
     }
 
     /* Every GameTest holder of the tests mod, by its simple name, whichever suite's package it sits in. */

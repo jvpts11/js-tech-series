@@ -35,7 +35,7 @@ public final class MissionHandbook {
 
     /** The handbook's item, the first thing in the mod's tab. */
     public static final ItemEntry<ManualItem> ITEM = SpaceContent.CONTENT.item("mission_handbook",
-            properties -> new ManualItem(properties, MANUAL)).named("Mission Handbook").tab(SpaceContent.MANUALS)
+            properties -> ManualItem.of(properties, MANUAL)).named("Mission Handbook").tab(SpaceContent.MANUALS)
             .register();
 
     /* The closed binder's board, in the screen's pixels, and how far apart the grain of its vinyl runs. */

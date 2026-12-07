@@ -102,8 +102,8 @@ public final class OwnershipGameTests {
     @GameTest(template = ARENA)
     public static void scoreboardTeams_letTheOwnersTeamIn(final GameTestHelper helper) {
         final MinecraftServer server = helper.getLevel().getServer();
-        final ServerPlayer owner = GameTestPlayers.join(helper, "jstests-crew-owner");
-        final ServerPlayer mate = GameTestPlayers.join(helper, "jstests-crew-mate");
+        final ServerPlayer owner = GameTestPlayers.join(helper, "jst-crew-owner");
+        final ServerPlayer mate = GameTestPlayers.join(helper, "jst-crew-mate");
         final Scoreboard scoreboard = server.getScoreboard();
         final PlayerTeam team = scoreboard.addPlayerTeam("jstests_crew_" + owner.getUUID().toString().substring(0, 8));
         try {

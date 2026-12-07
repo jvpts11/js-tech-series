@@ -19,6 +19,8 @@ Mining is how TRC are made. A miner spends its hashrate on finding the next bloc
 
 Install the Blockwright miner, then give it your address: miner --address and the address. Type miner to watch it mine, and Q to stop. miner start mines in the background, whenever the computer is on, and miner stop ends it; miner status says how it goes. miner --pool and a pool's name mines for that pool, and miner --alone for you alone.
 
+The computer keeps the address: run miner again and it pays the same one, and says so in full; miner --address gives another. A miner left mining at the prompt goes on in the background when the world is loaded again, and miner stop ends it.
+
 ```command
 id: jsc:command/mc_net/miner
 ```

@@ -347,7 +347,7 @@ public final class ConveyorPieceGameTests {
         private Component told;
 
         Listener(final ServerLevel level) {
-            super(level, new GameProfile(UUID.randomUUID(), "diverter_listener"));
+            super(level, new GameProfile(UUID.randomUUID(), "diverter_ear"));
         }
 
         @Override

@@ -68,6 +68,8 @@ public final class MinerTexts {
             "Nothing on this machine hashes");
     public static final TextKey ADDRESS_SET = TextKey.of("jsc.miner.address_set",
             "Payout address set; the next round pays it.");
+    public static final TextKey ADDRESS_KEPT = TextKey.of("jsc.miner.address_kept",
+            "It pays the address given before, %s; miner --address gives another.");
     public static final TextKey POOL_SET = TextKey.of("jsc.miner.pool_set", "Mining for %s from now on.");
     public static final TextKey FIRST_POOL_SET = TextKey.of("jsc.miner.first_pool_set",
             "Mining for the network's first pool from now on.");

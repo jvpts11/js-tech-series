@@ -85,7 +85,8 @@ public final class CameraFeeds {
 
     static void onFrame(final RenderFrameEvent.Pre event) {
         final Minecraft minecraft = Minecraft.getInstance();
-        if (FEEDS.isEmpty() || minecraft.level == null || minecraft.player == null || WorldViews.drawing()) {
+        if (FEEDS.isEmpty() || !WorldViews.available() || minecraft.level == null || minecraft.player == null
+                || WorldViews.drawing()) {
             return;
         }
         final long now = Util.getNanos();

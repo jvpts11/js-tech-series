@@ -34,9 +34,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.PoiTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
@@ -71,8 +73,20 @@ public final class ComputerVillagerGameTests {
     private static final int MOST = 64;
     private static final int SYSTEM_USES = 3;
     private static final int TRIES = 20;
+    /*
+     * A villager walks to a job site only by day (its schedule rests from dusk), and the test server's clock runs on
+     * through the whole run, so the walking test has a batch of its own that starts in the morning; setting the clock
+     * inside a shared batch would move it under the tests beside it that read the time.
+     */
+    private static final String MORNING = "jsc_villagers_morning";
+    private static final long MORNING_TIME = 1000L;
 
     private ComputerVillagerGameTests() {
+    }
+
+    @BeforeBatch(batch = MORNING)
+    public static void morning(final ServerLevel level) {
+        level.setDayTime(MORNING_TIME);
     }
 
     @GameTest(template = SMALL)
@@ -102,7 +116,7 @@ public final class ComputerVillagerGameTests {
     }
 
     /* A villager with no job by a Programmer's Desk goes to it and becomes a Programmer, as one does at a lectern. */
-    @GameTest(template = SMALL, timeoutTicks = 1200)
+    @GameTest(template = SMALL, timeoutTicks = 1200, batch = MORNING)
     public static void aVillagerWithNoJob_takesTheProgrammersDesk(final GameTestHelper helper) {
         helper.assertTrue(BuiltInRegistries.POINT_OF_INTEREST_TYPE.getHolderOrThrow(
                         ComputerVillagers.PROGRAMMER_POI.getKey()).is(PoiTypeTags.ACQUIRABLE_JOB_SITE)

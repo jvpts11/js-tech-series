@@ -101,8 +101,15 @@ public final class RecipeViewers {
         return false;
     }
 
-    /** The item under the pointer in a viewer's lists and recipe screens, or an empty stack. */
+    /**
+     * The item under the pointer in a viewer's lists and recipe screens, or an empty stack. Out of a world there is
+     * none: the viewers' lists live in one, and EMI, asked on the screen that says the connection was lost, reached
+     * into JEI's runtime after JEI had closed it and crashed the game.
+     */
     public static ItemStack hovered() {
+        if (Minecraft.getInstance().level == null) {
+            return ItemStack.EMPTY;
+        }
         for (final IRecipeViewer viewer : VIEWERS) {
             final ItemStack under = viewer.hovered();
             if (!under.isEmpty()) {

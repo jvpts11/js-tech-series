@@ -5,6 +5,12 @@ modLoader = "javafml"
 loaderVersion = "${loader_version_range}"
 license = "${mod_license}"
 
+# With Lithium, three of its optimizations stay off, the way it lets a mod ask: each replaces a place the Core hooks.
+# Its collision check would not see a moving structure's blocks where a place is asked for free, its ray tracing would
+# send arrows and every other ray through them, and its sleeping furnace would not light again when the air of its room
+# comes back.
+"lithium:options" = { "mixin.entity.collisions.intersection" = false, "mixin.world.raycast" = false, "mixin.world.block_entity_ticking.sleeping.furnace" = false }
+
 [[mods]]
 modId = "${mod_id}"
 version = "${mod_version}"
@@ -82,6 +88,14 @@ side = "BOTH"
 # Simple Voice Chat is optional: when it is present, voices go through walls, thin air and a vacuum as sounds do.
 [[dependencies.${mod_id}]]
 modId = "voicechat"
+type = "optional"
+versionRange = "*"
+ordering = "NONE"
+side = "BOTH"
+
+# Akashic Tome is optional: when it is present, every manual of the series goes into the tome.
+[[dependencies.${mod_id}]]
+modId = "akashictome"
 type = "optional"
 versionRange = "*"
 ordering = "NONE"

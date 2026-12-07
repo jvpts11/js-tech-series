@@ -107,7 +107,7 @@ public final class MainframeButtonGameTests {
         private MenuProvider opened;
 
         MenuWatcher(final ServerLevel level) {
-            super(level, new GameProfile(UUID.randomUUID(), "mainframe-clicker"));
+            super(level, new GameProfile(UUID.randomUUID(), "mainframe-click"));
         }
 
         @Override

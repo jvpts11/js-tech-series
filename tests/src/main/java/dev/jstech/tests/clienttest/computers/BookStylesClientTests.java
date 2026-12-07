@@ -31,7 +31,7 @@ public final class BookStylesClientTests {
     private static final int OPEN = 40;
     private static final List<String> BOOKS = List.of(ComputersGuide.FRAMES_RESOURCE_KIT,
             ComputersGuide.LINUX_DESK_REFERENCE, ComputersGuide.LINUX_BY_HAND, ComputersGuide.DAEMON_HANDBOOK,
-            ComputersGuide.LEARNING_IQL, ComputersGuide.BOOK_OF_SIGMA);
+            ComputersGuide.LEARNING_IQL, ComputersGuide.BOOK_OF_SIGMA, ComputersGuide.TECH_LARPER_MANUAL);
 
     private BookStylesClientTests() {
     }

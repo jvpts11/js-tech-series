@@ -55,6 +55,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
@@ -669,7 +670,8 @@ public final class ShipyardDoorsGameTests {
         final MovingStructure[] ship = new MovingStructure[1];
         built(helper, terminal, WHEELS, new int[1])
                 .thenExecute(() -> {
-                    EntityType.PIG.spawn(level, BlockPos.containing(pit.minX + 1, pit.minY, pit.minZ + 1), null);
+                    EntityType.PIG.spawn(level, BlockPos.containing(pit.minX + 1, pit.minY, pit.minZ + 1),
+                            MobSpawnType.COMMAND);
                     helper.assertTrue(dock(level, terminal).launch(null, why -> { }), "a pig in its pit, it opens");
                 })
                 .thenWaitUntil(() -> {
@@ -678,7 +680,8 @@ public final class ShipyardDoorsGameTests {
                             + "rises and the ship goes: " + dock(level, terminal).doors());
                 })
                 .thenExecute(() -> {
-                    EntityType.PIG.spawn(level, BlockPos.containing(pit.minX + 1, pit.maxY, pit.minZ + 1), null);
+                    EntityType.PIG.spawn(level, BlockPos.containing(pit.minX + 1, pit.maxY, pit.minZ + 1),
+                            MobSpawnType.COMMAND);
                     helper.assertTrue(dock(level, terminal).seat(ship[0]), "a pig on its floor, it takes the ship "
                             + "back");
                 })

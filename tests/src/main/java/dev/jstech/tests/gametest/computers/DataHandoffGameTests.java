@@ -14,6 +14,7 @@ import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.chemical.ChemicalBridges;
 import dev.jstech.core.chemical.IChemicalPort;
 import dev.jstech.tests.JsTests;
+import dev.jstech.tests.testkit.NeedsMods;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -148,6 +149,7 @@ public final class DataHandoffGameTests {
         helper.succeed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA)
     public static void drain_fluidTankItemGivesUpOnlyWhatFitsAndTakesLeftoverBack(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
@@ -177,6 +179,7 @@ public final class DataHandoffGameTests {
                 .thenSucceed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA)
     public static void drain_chemicalTankItemGivesUpItsGasAndTakesLeftoverBack(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
@@ -251,6 +254,7 @@ public final class DataHandoffGameTests {
                 .thenSucceed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void intoNetwork_chemicalTankItemInASlotStoresItsGas(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
@@ -327,6 +331,7 @@ public final class DataHandoffGameTests {
                 .thenSucceed();
     }
 
+    @NeedsMods("mekanism")
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void fillFromNetwork_emptyChemicalTankItemTakesOxygen(final GameTestHelper helper) {
         final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);

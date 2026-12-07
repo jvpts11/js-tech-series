@@ -100,6 +100,8 @@ dependencies {
     // Only its own classes: what Accessories brings with it is nothing the Core's adapter names.
     compileOnly("io.wispforest:accessories-neoforge:${accessories_version}") { transitive = false }
     compileOnly "maven.modrinth:jade:${jade_version}"
+    // Akashic Tome's marker for the books it takes, which every manual wears when it is installed.
+    compileOnly("maven.modrinth:akashic-tome:${akashic_tome_version}") { transitive = false }
     // The map mods the markers are shown in: Xaero's Minimap's own classes (its World Map shows the minimap's
     // waypoints), and JourneyMap's API, which it carries inside its jar (see journeyMapApi below).
     compileOnly("maven.modrinth:xaeros-minimap:${xaero_minimap_version}") { transitive = false }

@@ -44,7 +44,7 @@ public final class CoreGuide {
 
     /** The series' manual, shown in the J's Tech creative tab with the rest of what the series' mods share. */
     public static final ItemEntry<ManualItem> MANUAL = CoreItems.CONTENT.item("technical_reference",
-            properties -> new ManualItem(properties, TECHNICAL_REFERENCE)).named("Technical Reference").register();
+            properties -> ManualItem.of(properties, TECHNICAL_REFERENCE)).named("Technical Reference").register();
 
     /** The family of every form of every material some installed mod uses, which the materials' entry covers. */
     public static final String MATERIALS = "jscore:materials";

@@ -77,7 +77,7 @@ public final class PortalViews {
         final Minecraft minecraft = Minecraft.getInstance();
         final ClientLevel level = minecraft.level;
         shown = null;
-        if (level == null || minecraft.player == null || WorldViews.drawing()
+        if (level == null || minecraft.player == null || !WorldViews.available() || WorldViews.drawing()
                 || minecraft.levelRenderer.viewArea == null) {
             return;
         }

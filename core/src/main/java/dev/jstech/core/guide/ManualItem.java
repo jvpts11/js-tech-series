@@ -7,6 +7,7 @@
  */
 package dev.jstech.core.guide;
 
+import dev.jstech.core.integration.akashictome.AkashicTomeIntegration;
 import java.util.Objects;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -15,7 +16,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** A manual a player holds: using it opens it, at its cover. */
+/**
+ * A manual a player holds: using it opens it, at its cover. Made through {@link #of}, so that with Akashic Tome
+ * installed the tome takes it like any other book.
+ */
 public class ManualItem extends Item {
 
     private final String manual;
@@ -28,6 +32,14 @@ public class ManualItem extends Item {
     public ManualItem(final Properties properties, final String manual) {
         super(properties.stacksTo(1));
         this.manual = Objects.requireNonNull(manual, "manual");
+    }
+
+    /**
+     * The item of the manual {@code manual}, {@code namespace:path}: the one to register, which Akashic Tome takes
+     * into itself when it is installed.
+     */
+    public static ManualItem of(final Properties properties, final String manual) {
+        return AkashicTomeIntegration.manual(properties, manual);
     }
 
     /** The id of the manual it opens. */

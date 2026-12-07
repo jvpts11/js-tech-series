@@ -12,7 +12,8 @@ import dev.jstech.core.id.IStableId;
 /**
  * What a computer's miner is set to and how it stands (computers/docs/design/teracoin.md, "Mining"): the address it
  * pays, the pool it chose or that it mines alone, and whether it runs in the background. The miner also runs while its
- * program is open in front of a terminal; that is not saved, the tool that keeps it going is. Pure.
+ * program is open in front of a terminal; that tool is not saved, so a miner it kept going is saved as one in the
+ * background. Pure.
  */
 public final class MinerSettings {
 
@@ -84,9 +85,15 @@ public final class MinerSettings {
         toolUntil = -1L;
     }
 
-    /** Whether it runs at {@code now}: in the background, or in front of a terminal. */
+    /**
+     * Whether it runs at {@code now}: in the background, or in front of a terminal. A tool that stopped ticking (its
+     * machine went off) is let go here, so it is not saved as still mining.
+     */
     public boolean running(final long now) {
-        return background || now <= toolUntil;
+        if (toolUntil >= 0L && now > toolUntil) {
+            toolUntil = -1L;
+        }
+        return background || toolUntil >= 0L;
     }
 
     /** Counts a tick of the miner running; true once a second, when it offers its work. */
@@ -136,9 +143,13 @@ public final class MinerSettings {
         return hashrate;
     }
 
-    /** The settings as they are saved: address, pool, alone and background. */
+    /**
+     * The settings as they are saved: address, pool, alone and background. A miner kept going by its tool in front of
+     * a terminal is saved as mining in the background: the tool is not saved with the terminal, and a world saved and
+     * loaded again stopped a miner its player had left mining.
+     */
     public Saved saved() {
-        return new Saved(address, pool, alone, background);
+        return new Saved(address, pool, alone, background || toolUntil >= 0L);
     }
 
     public void restore(final Saved saved) {

@@ -36,6 +36,7 @@ import dev.jstech.tests.TestHazards;
 import dev.jstech.tests.TestKitMachine;
 import dev.jstech.tests.TestMultiblocks;
 import dev.jstech.tests.TestNetworkMembers;
+import dev.jstech.tests.testkit.NeedsMods;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -185,6 +186,7 @@ public final class TestKitGameTests {
         helper.succeed();
     }
 
+    @NeedsMods("jei")
     @GameTest(template = ARENA)
     public static void optionalMods_aModIsSeenAbsentWhileTheTestAsks(final GameTestHelper helper) {
         final OptionalMod jei = OptionalMod.of("jei");

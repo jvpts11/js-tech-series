@@ -223,8 +223,8 @@ public final class HazardGameTests {
 
     @GameTest(template = ARENA)
     public static void lungs_breatheTheDustOfBrokenBlocksLessThroughAMask(final GameTestHelper helper) {
-        final ServerPlayer bare = GameTestPlayers.join(helper, "hazard_lungs_bare");
-        final ServerPlayer masked = GameTestPlayers.join(helper, "hazard_lungs_masked");
+        final ServerPlayer bare = GameTestPlayers.join(helper, "hazard_bare");
+        final ServerPlayer masked = GameTestPlayers.join(helper, "hazard_masked");
         try {
             masked.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.TURTLE_HELMET));
             final BlockPos ore = helper.absolutePos(GROUND);

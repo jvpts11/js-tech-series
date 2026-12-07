@@ -19,6 +19,8 @@ Minerar é como os TRC são feitos. Um minerador gasta o seu hashrate procurando
 
 Instale o Minerador Blockwright e dê a ele o seu endereço: miner --address e o endereço. Digite miner para vê-lo minerar, e Q para parar. miner start minera em segundo plano, sempre que o computador está ligado, e miner stop encerra; miner status diz como vai. miner --pool e o nome de um pool minera para esse pool, e miner --alone só para você.
 
+O computador guarda o endereço: rode miner de novo e ele paga o mesmo, e diz isso por extenso; miner --address dá outro. Um minerador deixado minerando no prompt continua em segundo plano quando o mundo é carregado de novo, e miner stop o encerra.
+
 ```command
 id: jsc:command/mc_net/miner
 ```

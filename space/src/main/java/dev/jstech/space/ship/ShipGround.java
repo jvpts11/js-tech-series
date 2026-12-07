@@ -36,10 +36,15 @@ public final class ShipGround {
 
     /** How high a ship steps up onto what stands under it, in blocks: more is land it runs into. */
     public static final double STEP = 0.6;
-    /** Stopped: land it would go into, or land not loaded. */
-    public static final Contact BLOCKED = new Contact(0, false, true);
+    /** Stopped: land it would go into. */
+    public static final Contact BLOCKED = new Contact(0, false, true, false);
+    /**
+     * Stopped by land not loaded yet, which could be anything: a ship waits for it to load rather than taking it for
+     * land and flying into it.
+     */
+    public static final Contact UNLOADED = new Contact(0, false, true, true);
     /** Nothing under it. */
-    public static final Contact FREE = new Contact(0, false, false);
+    public static final Contact FREE = new Contact(0, false, false, false);
     /* How far under the bottom of its lowest blocks a ship's footing is read, in blocks. */
     private static final double UNDER = 1.0e-3;
     /* Each ship's blocks as last read, by the ship. */
@@ -72,7 +77,7 @@ public final class ShipGround {
             final double z = frame.worldZ(feet[0], feet[1], feet[2]);
             at.set(x, y, z);
             if (!loaded(level, at)) {
-                return BLOCKED;
+                return UNLOADED;
             }
             final double top = top(level, at, x, y, z);
             if (top > y) {
@@ -80,10 +85,14 @@ public final class ShipGround {
                 rise = Math.max(rise, top - (y + UNDER));
             }
         }
-        if (rise > most || inLand(level, frame, points.solids(), rise)) {
+        if (rise > most) {
             return BLOCKED;
         }
-        return touching ? new Contact(rise, true, false) : FREE;
+        final Contact solid = inLand(level, frame, points.solids(), rise);
+        if (solid.blocked()) {
+            return solid;
+        }
+        return touching ? new Contact(rise, true, false, false) : FREE;
     }
 
     /* The top of the world's block at {@code at} over the point, where the point is in its shape; else -infinity. */
@@ -107,10 +116,11 @@ public final class ShipGround {
 
     /*
      * Whether land goes into any of the ship's blocks {@code solids}, the ship standing as {@code frame} risen
-     * {@code rise}, or is not loaded where they reach: each block's cube, turned as the ship stands, reaches over some
-     * of the world's blocks, and each of their boxes, seen from the ship, is tried against the block's own boxes.
+     * {@code rise} (BLOCKED), or is not loaded where they reach (UNLOADED), or neither (FREE): each block's cube,
+     * turned as the ship stands, reaches over some of the world's blocks, and each of their boxes, seen from the ship,
+     * is tried against the block's own boxes.
      */
-    private static boolean inLand(final ServerLevel level, final StructureFrame frame, final List<Solid> solids,
+    private static Contact inLand(final ServerLevel level, final StructureFrame frame, final List<Solid> solids,
                                   final double rise) {
         final double[] rows = new double[9];
         for (int row = 0; row < 3; row++) {
@@ -129,7 +139,7 @@ public final class ShipGround {
                          y++) {
                         at.set(x, y, z);
                         if (!loaded(level, at)) {
-                            return true;
+                            return UNLOADED;
                         }
                         final BlockState state = level.getBlockState(at);
                         if (state.isAir()) {
@@ -139,14 +149,14 @@ public final class ShipGround {
                             // The ship risen is the land lowered, as the ship sees it.
                             seen(frame, part.move(x, y - rise, z), rows, seen);
                             if (overlaps(seen, solid.boxes())) {
-                                return true;
+                                return BLOCKED;
                             }
                         }
                     }
                 }
             }
         }
-        return false;
+        return FREE;
     }
 
     /* Sets {@code seen} to the world's box {@code box} as the ship standing as {@code frame} sees it, in its yard. */
@@ -239,8 +249,9 @@ public final class ShipGround {
      * @param rise     how far it must rise to stand on the land, in blocks
      * @param touching whether it rests on the land
      * @param blocked  whether land goes into its blocks deeper than a step, or is not loaded
+     * @param unloaded whether what stops it is land not loaded yet, rather than land
      */
-    public record Contact(double rise, boolean touching, boolean blocked) {
+    public record Contact(double rise, boolean touching, boolean blocked, boolean unloaded) {
     }
 
     /* A ship's blocks as read: its box and how many times its blocks had changed then, its feet and its solids. */

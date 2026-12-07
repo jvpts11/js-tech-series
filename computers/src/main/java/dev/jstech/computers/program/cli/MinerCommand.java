@@ -80,6 +80,7 @@ public final class MinerCommand implements ICliCommand {
         final MinerSettings miner = console.settings();
         String verb = "";
         boolean changed = false;
+        boolean addressGiven = false;
         Text told = Text.EMPTY;
         for (int i = 0; i < ctx.argCount(); i++) {
             final String arg = ctx.arg(i);
@@ -96,6 +97,7 @@ public final class MinerCommand implements ICliCommand {
                     }
                     miner.setAddress(address);
                     changed = true;
+                    addressGiven = true;
                     told = MinerTexts.ADDRESS_SET.text();
                 }
                 case "--pool" -> {
@@ -132,6 +134,7 @@ public final class MinerCommand implements ICliCommand {
                 miner.setBackground(true);
                 console.changed();
                 ctx.out().ok(MinerTexts.STARTED);
+                keptAddress(ctx, miner, addressGiven);
             }
             case "stop" -> {
                 miner.setBackground(false);
@@ -148,8 +151,18 @@ public final class MinerCommand implements ICliCommand {
                     }
                     return;
                 }
-                foreground(ctx, console);
+                foreground(ctx, console, addressGiven);
             }
+        }
+    }
+
+    /*
+     * A miner run with no address pays the one given before, kept with the machine as a real miner's settings are; it
+     * says so in full, since a run that named none read as one mining for no address at all.
+     */
+    private static void keptAddress(final CliContext ctx, final MinerSettings miner, final boolean addressGiven) {
+        if (!addressGiven && TeracoinAddress.valid(miner.address())) {
+            ctx.out().dim(MinerTexts.ADDRESS_KEPT.with(miner.address()));
         }
     }
 
@@ -163,7 +176,7 @@ public final class MinerCommand implements ICliCommand {
         }
     }
 
-    private static void foreground(final CliContext ctx, final MinerConsole console) {
+    private static void foreground(final CliContext ctx, final MinerConsole console, final boolean addressGiven) {
         if (!TeracoinAddress.valid(console.settings().address())) {
             ctx.out().line(console.stall(MinerSettings.Status.NO_ADDRESS, ""));
             return;
@@ -171,6 +184,7 @@ public final class MinerCommand implements ICliCommand {
         // Blockwright's gold, which on a terminal is its amber; the extended orange reads as a red there.
         ctx.out().line(new CliLine(MinerTexts.BANNER.with(ProgramVersions.of(Programs.MINER)), CliStyle.WARN));
         ctx.out().line(console.whom());
+        keptAddress(ctx, console.settings(), addressGiven);
         for (final CliLine line : console.devices()) {
             ctx.out().line(line);
         }

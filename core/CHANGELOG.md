@@ -6,6 +6,33 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.4a] - 2026-12-07
+
+Codename: Carbon.
+
+### API
+- Manuals: J's Core's API is at version 114. `ManualItem.of(Properties, String)` makes a manual's item, the one
+  to register; with Akashic Tome installed, the item it makes is one the tome takes in, so a mod whose manuals are made
+  with it has them work with the tome without a line of its own.
+
+### Added
+- Akashic Tome: every manual of the series, the Technical Reference, the Guide to
+  Operations and its seven books, Plant Drawings and the Mission Handbook among them, goes into an Akashic Tome when
+  crafted with it, as the tome takes other mods' books, so one tome can hold them all.
+
+### Fixed
+- Iris: with Iris or Oculus installed, even with no shader pack chosen, looking at a camera's screen or through
+  a seamless portal no longer crashes the game; while a shader mod is loaded a camera's screen shows no picture and a
+  portal shows what stands behind it.
+- Lithium: with Lithium installed, a moving structure's blocks fill their places again when the game asks
+  whether a place is free (a player sneaking at a deck's edge, a mob looking for room), arrows and every other ray hit
+  them again, and a furnace that could not light for want of air lights when the air of its room comes back. The Core
+  asks Lithium to keep off the three optimizations that took the place of the Core's own hooks.
+- EMI: with EMI installed, a processing machine's screen opens again, a crafting multiblock's terminal among
+  them. Opening one dropped the player from the world, alone or on a server: the Core asked EMI for the player's
+  items, EMI asked the Core back, and the two went round until the game gave up. With JEI beside EMI, the screen that
+  says the connection was lost then crashed the game; it no longer asks EMI anything out of a world.
+
 ## [0.6.3a] - 2026-12-06
 
 Codename: Carbon.
