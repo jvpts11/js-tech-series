@@ -105,7 +105,8 @@ jobs:
     name: Client tests (${{ matrix.profile.name }}, shard ${{ matrix.shard }})
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    # Software OpenGL draws slowly: the longest shard ran past an hour and a quarter.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -129,9 +130,11 @@ jobs:
           sudo apt-get install -y xvfb libgl1-mesa-dri
 
       - name: Run the shard
-        # The game renders through Mesa's software OpenGL on a virtual screen.
+        # The game renders through Mesa's software OpenGL on a virtual screen. The runner has no sound card, so OpenAL
+        # plays into its null device: the sounds still start, run and stop as the tests of sound expect.
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
           ASKED: ${{ inputs.client_suites }}
         run: |
           xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" \
