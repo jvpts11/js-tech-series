@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.4a] - 2026-12-07
+
+Codename: Carbon.
+
 ### Added
 - The Tech Larper Manual: a book of mining Teracoin, a glossy black paperback from Blockwright Press. It
   walks a player from an empty wallet to a rig that mines for their own pool: the wallet and its address, the miner at

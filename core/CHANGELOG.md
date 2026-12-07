@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.4a] - 2026-12-07
+
+Codename: Carbon.
+
 ### API
 - Manuals: J's Core's API is at version 114. `ManualItem.of(Properties, String)` makes a manual's item, the one
   to register; with Akashic Tome installed, the item it makes is one the tome takes in, so a mod whose manuals are made

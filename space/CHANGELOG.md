@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.4a] - 2026-12-07
+
+Codename: Carbon.
+
 ### Added
 - Akashic Tome: every manual of the series, the Technical Reference, the Guide to
   Operations and its seven books, Plant Drawings and the Mission Handbook among them, goes into an Akashic Tome when
