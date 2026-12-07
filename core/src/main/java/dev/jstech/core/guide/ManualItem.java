@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A manual a player holds: using it opens it, at its cover. Made through {@link #of}, so that with Akashic Tome
@@ -38,6 +39,7 @@ public class ManualItem extends Item {
      * The item of the manual {@code manual}, {@code namespace:path}: the one to register, which Akashic Tome takes
      * into itself when it is installed.
      */
+    @ApiStatus.Experimental
     public static ManualItem of(final Properties properties, final String manual) {
         return AkashicTomeIntegration.manual(properties, manual);
     }
