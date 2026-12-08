@@ -35,6 +35,8 @@ import dev.jstech.core.modpack.ModpackDumps;
 import dev.jstech.core.modpack.ReloadReport;
 import dev.jstech.core.pack.ContentPacks;
 import dev.jstech.core.script.CoreScripts;
+import dev.jstech.core.unify.IntegrationRecipes;
+import dev.jstech.core.unify.TaggedMaterials;
 import dev.jstech.core.unify.UnificationSettings;
 import dev.jstech.core.unify.UnifiedDrops;
 import dev.jstech.core.loot.LootChanges;
@@ -443,6 +445,10 @@ public final class JsCore {
         ElementNaming.declare();
         MaterialValues.declare();
         MaterialData.declare();
+        // What the series' materials make in other mods' machines (Mekanism's, Create's), and other mods' things known
+        // by the common tags they are in.
+        IntegrationRecipes.declare();
+        TaggedMaterials.listen();
         VariantData.declare();
         // The veins of the series' metals, which stand in for the game's scattered iron, copper and gold.
         SeriesDeposits.declare();

@@ -19,6 +19,7 @@ import dev.jstech.core.material.Materials;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.unify.TaggedMaterials;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -58,7 +59,8 @@ public final class MaterialTooltips {
     }
 
     private static void describe(final ItemStack stack, final ItemTooltip tooltip) {
-        Materials.of(stack.getItem()).ifPresent(thing -> {
+        // Another mod's thing of a material shows it as the Core's own does, known by the common tag it is in.
+        Materials.of(stack.getItem()).or(() -> TaggedMaterials.of(stack.getItem())).ifPresent(thing -> {
             final List<Component> always = new ArrayList<>();
             final List<Component> shifted = new ArrayList<>();
             collect(thing, always, shifted);

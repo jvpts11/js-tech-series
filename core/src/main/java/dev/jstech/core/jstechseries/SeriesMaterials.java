@@ -9,6 +9,7 @@ package dev.jstech.core.jstechseries;
 
 import dev.jstech.core.JsCore;
 import dev.jstech.core.heat.Thermal;
+import dev.jstech.core.material.CommonNames;
 import dev.jstech.core.material.Material;
 import dev.jstech.core.material.MaterialKind;
 import dev.jstech.core.material.Materials;
@@ -61,5 +62,8 @@ public final class SeriesMaterials {
         SeriesChemicals.declare();
         NaturalRadioactivity.declare();
         ChemicalLinks.declare();
+        // The spellings other mods file the same things under, so their recipes find ours: aluminum, fluorite.
+        CommonNames.also(Elements.of(Element.ALUMINIUM), "aluminum");
+        CommonNames.also(SeriesMinerals.FLUORSPAR, "fluorite");
     }
 }

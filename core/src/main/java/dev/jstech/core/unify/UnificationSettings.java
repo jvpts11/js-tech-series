@@ -18,12 +18,14 @@ import java.util.List;
 
 /**
  * A world's settings of unification: whether one item stands for each material's copies made by different mods, which
- * mods' items stand first, which tags and items are left out, and whether it steps aside for Almost Unified. They are
- * read as the world's data loads, so a change takes hold at the next {@code /reload}.
+ * mods' items stand first, which tags and items are left out, and whether it steps aside for Almost Unified; and the
+ * mods left without the recipes the Core adds to their machines for the series' materials ({@link IntegrationRecipes}).
+ * They are read as the world's data loads, so a change takes hold at the next {@code /reload}.
  */
 public final class UnificationSettings {
 
     private static final String SECTION = "unification";
+    private static final String INTEGRATION = "integration";
 
     /** Whether one item stands for each material's copies. */
     public static final ConfigKey<Boolean> ENABLED = ConfigKey.flag(SECTION + ".enabled", true)
@@ -69,6 +71,15 @@ public final class UnificationSettings {
             .comment("Whether the Core leaves unification to Almost Unified when it is installed. Off unifies with "
                     + "both, and the two may then disagree on which item stands for a material.")
             .named("Leave unification to Almost Unified");
+    /** The mods whose recipes for the series' materials are left out. */
+    public static final ConfigKey<List<String>> INTEGRATION_OFF = ConfigKey.of(INTEGRATION + ".recipes_off",
+                    Codec.STRING.listOf(), List.of())
+            .comment("The mods the Core adds no recipes to for the series' materials, by their ids, as in "
+                    + "\"mekanism\". For each installed mod it knows, the Core adds what that mod's machines make of "
+                    + "the series' ores, raw ores and ingots it has no recipe for itself: Mekanism's Enrichment Chamber "
+                    + "and Crusher, Create's crushing and washing. Read as the world's data loads, so a change takes "
+                    + "hold at the next /reload.")
+            .named("Mods left without the series' recipes");
 
     /** The world's file. */
     public static final ConfigFile FILE = ConfigFile.builder("jstech-unification", ConfigSide.SERVER,
@@ -76,6 +87,9 @@ public final class UnificationSettings {
             .comment("Which item stands for a material made by several mods, in recipes and in what drops.")
             .sectionComment(SECTION, "One item for each material's copies, and what is left out.")
             .sectionNamed(SECTION, "Unification")
+            .sectionComment(INTEGRATION, "The recipes the Core adds to other mods' machines for the series' "
+                    + "materials, and the mods left without them.")
+            .sectionNamed(INTEGRATION, "Recipes for other mods")
             .key(ENABLED)
             .key(PREFER)
             .key(EXTRA_TAGS)
@@ -84,6 +98,7 @@ public final class UnificationSettings {
             .key(SKIPPED_RECIPES)
             .key(DROPS)
             .key(STEP_ASIDE)
+            .key(INTEGRATION_OFF)
             .build();
 
     private UnificationSettings() {

@@ -6,6 +6,19 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Added
+- Mekanism and Create: the series' ores, raw ores and ingots work in Mekanism's and Create's machines where those
+  mods have no recipe of their own for them, each mod's own way. Mekanism's Enrichment Chamber makes two crushed ores of
+  one ore and four of three raw ores, and its Crusher a dust of an ingot; Create's crushing wheels make a crushed ore of
+  an ore, three times in four a second one, and one of a raw ore, and its washing makes nine of the Core's nuggets of a
+  crushed tin ore, Create's or the Core's, never of aluminium, which the series makes only in the electrolytic cell.
+  Create's own crushed tin, lead, nickel, silver and aluminium ores are filed beside the Core's, so Create's crushing
+  makes the Core's and they go on as the series' do. The crushed ores
+  then go on as the series' own do, into the furnace or, for the metals that melt too hot for it, the Induction
+  Furnace. The metals a mod already
+  works (Mekanism's tin and lead, Create's nickel) are left to it. A server leaves a mod out by its id in
+  jstech-unification.toml (`[integration] recipes_off`, as in `["mekanism"]`), from the next /reload.
+
 ### Fixed
 - Ores: with ores not lying in veins, as a world has them until its server's owner turns veins on, the series'
   ores were laid nowhere since 0.6.4a: tin, lead, nickel, zinc, silver and the rest could not be found in a new world,
@@ -13,6 +26,12 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   common as its kind of vein makes it, from tin and lead in most chunks to the deep, rare ones every few chunks; the
   game's own iron, copper and gold are left to the game, which lays them as it always does. Only chunks made from then
   on have them.
+- Tooltips: another mod's ore, raw ore, ingot, dust or any other form of a material of the series (Mekanism's
+  tin ore, Create's zinc) shows the material's symbol, formula and properties as the Core's own do, known by the common
+  tag it is filed under.
+- Aluminium and fluorspar: their things are filed under aluminum and fluorite too, as most mods name them, so
+  other mods' recipes take the Core's (Create crushes the Core's aluminium ore, Mekanism enriches its fluorspar ore) and
+  other mods' aluminum ingots stand for the Core's in unification.
 
 ## [0.6.4a] - 2026-12-07
 

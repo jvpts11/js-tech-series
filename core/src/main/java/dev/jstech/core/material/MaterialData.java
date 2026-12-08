@@ -18,6 +18,7 @@ import dev.jstech.core.text.TextKey;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -58,14 +59,19 @@ public final class MaterialData implements IRuntimeFiles {
             final Form form = thing.thing().form();
             final String id = thing.id().toString();
             final String folder = "c:" + form.tagFolder();
-            final String own = folder + "/" + thing.thing().material().id().getPath();
-            add(itemTags, own, id);
-            add(itemTags, folder, "#" + own);
+            // Under each name the material goes by, so other mods' recipes find it under theirs (c:ingots/aluminum).
+            final List<String> names = CommonNames.of(thing.thing().material());
+            for (final String name : names) {
+                add(itemTags, folder + "/" + name, id);
+                add(itemTags, folder, "#" + folder + "/" + name);
+            }
             if (!thing.isBlock()) {
                 continue;
             }
-            add(blockTags, own, id);
-            add(blockTags, folder, "#" + own);
+            for (final String name : names) {
+                add(blockTags, folder + "/" + name, id);
+                add(blockTags, folder, "#" + folder + "/" + name);
+            }
             add(blockTags, PICKAXE, id);
             add(blockTags, STONE_TOOL, id);
             final JsonObject loot;
