@@ -6,6 +6,14 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Added
+- The Vintage without a computer: the Injection Moulder cuts the Vintage's moulds, jigs and dies by itself,
+  from its new Pantograph tab, and the Vintage Lithography Station writes the Vintage's masks by itself, from its new
+  Masks tab, each picking the tool or the mask from a list, with a blank in its slot; the tab's LCD counts the work
+  down, and says Refused, with why under the mouse, when it cannot. A later era's moulds and masks are still cut and
+  written from a linked computer. Before, a Vintage mould needed a running computer, and the first computer needed
+  moulds.
+
 ### Changed
 - Recipes: the Peripheral Port takes four copper wires instead of a Vintage peripheral cable, and the
   Display Line's Test Stand two copper coils and two glass instead of a tube screen, since the cable's jacket and the

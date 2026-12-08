@@ -327,6 +327,15 @@ public abstract class MachineBlockEntity extends SyncedBlockEntity implements IO
     public void pressed(final int button) {
     }
 
+    /**
+     * Whether its main face's slot {@code slot} shows on its own tabs too, where the main face has it, so a tab that
+     * works on what the slot holds lets the player fill it there: none, unless a machine says otherwise.
+     */
+    @ApiStatus.Internal
+    public boolean showsOnOwnTabs(final int slot) {
+        return false;
+    }
+
     /** What its own screen shows that only the server knows ({@link MachineScreenData}); none unless it says. */
     public @Nullable MachineScreenData<?> screenData() {
         return null;

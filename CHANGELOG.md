@@ -10,6 +10,12 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### Added
+- (Computers) The Vintage without a computer: the Injection Moulder cuts the Vintage's moulds, jigs and dies by itself,
+  from its new Pantograph tab, and the Vintage Lithography Station writes the Vintage's masks by itself, from its new
+  Masks tab, each picking the tool or the mask from a list, with a blank in its slot; the tab's LCD counts the work
+  down, and says Refused, with why under the mouse, when it cannot. A later era's moulds and masks are still cut and
+  written from a linked computer. Before, a Vintage mould needed a running computer, and the first computer needed
+  moulds.
 - (Core) Recipes for the Structure Projector, of iron, glass, redstone, an amethyst shard and a copper ingot, and for the
   Multiblock Builder, of copper, glass, redstone and iron, both at a crafting table; before, neither could be made.
   Their Technical Reference pages show the recipes.

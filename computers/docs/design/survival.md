@@ -393,7 +393,10 @@ its gas, 10 mB of krypton or argon a layer, through its station's gas inlet.
 
 **Masks.** A mask serves one kind of chip of one era (a processor or graphics mask, one microarchitecture), sits in
 the station's mask slot and is never used up. Its blank is a mask plate from the Optical Polisher with 1 chromium
-nugget laid on it in the Deposition Chamber. The Vintage station writes it by photo-reduction from a **Layout**, the
+nugget laid on it in the Deposition Chamber. The Vintage station writes its masks by itself, with no computer, there
+being no era before the Vintage: its own **Masks** tab lists the Vintage's masks, and Write, with a blank in its mask
+slot, writes the one picked by photo-reduction from the drawings it keeps, in one step's time; the tab's LCD says
+Refused, and why under the mouse, with no blank in or while it exposes. It also writes a mask from a **Layout**, the
 chip's drawing cut in PVC film at the Vintage bench, as real layouts were cut in film and photographed down: the
 blank and the Layout give the mask, and the Layout is used up ([Recipes](recipes.md)). From the Legacy on, the
 linked computer writes the mask with **Midsoft Lithography**, a text screen on MC-DOS and MC-NET (`litho`) and a
@@ -405,6 +408,14 @@ the computer; the mask then stands where the blank was. A station exposing a waf
 only the masks of its eras whose computers' era this computer is at least. JEI shows a Mask Writing page a mask, and
 the blank's and the masks' tooltips say how each is made. Tape-Out counts the first mask written, whichever way
 ([Advancements](advancements.md)).
+
+**Moulds.** The plastic bodies of a board's sockets, slots and connectors, the bezels, the fan frames and the cables'
+jackets are moulded at the Injection Moulder, each in its own steel mould, die or board jig, never used up, cut on a
+Mould Blank made at the Vintage bench. The Vintage's the moulder cuts by itself, with no computer, as a pantograph
+copies a master: its own **Pantograph** tab lists the Vintage's tools by family, and Cut, with a blank in its mould
+slot, cuts the one picked in one step's time (10 seconds); the tab's LCD says Refused, and why under the mouse, with
+no blank in or while it moulds. Every later era's is cut from a computer linked to the moulder's Peripheral Port, with
+Midsoft Lithography, as a station's masks are. So the Vintage's first computer needs no computer before it.
 
 **Lasers and LEDs.** The Crystal Puller also grows the boules of light: gallium arsenide (Legacy) from 2 gallium and 2
 arsenic; aluminium gallium indium phosphide (Transition) from 1 aluminium, 1 gallium, 1 indium and 1 phosphorus;

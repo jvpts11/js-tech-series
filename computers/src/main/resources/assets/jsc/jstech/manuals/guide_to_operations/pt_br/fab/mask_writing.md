@@ -8,7 +8,7 @@ covers: [jsc:mask_blank]
 
 Uma Estação de Litografia expõe um wafer por uma máscara, e uma máscara nunca se gasta: você grava uma máscara e ela serve a todo wafer do seu chip. Toda máscara é gravada numa Máscara Virgem, uma placa de máscara da Polidora Óptica com uma pepita de cromo depositada nela na Câmara de Deposição.
 
-A estação Vintage grava as suas máscaras por fotorredução: ponha nela uma máscara virgem e o Layout do chip, e ela dá a máscara, gastando o Layout. Um Layout é o desenho do chip, impresso num Filme Virgem pela impressora de um computador.
+A estação Vintage grava as suas máscaras sozinha, sem computador, porque não há era antes da Vintage: ponha uma Máscara Virgem no seu slot de máscara, abra a sua aba Máscaras, escolha o chip e aperte Gravar. Ela grava a máscara por fotorredução a partir dos desenhos que guarda, no tempo de um passo. Ela também grava uma máscara a partir de uma máscara virgem e do Layout do chip postos nela, gastando o Layout; um Layout é o desenho do chip, impresso num Filme Virgem pela impressora de um computador.
 
 Da Legacy em diante, você grava a máscara pelo computador ligado à estação, com o Midsoft Lithography.
 
@@ -48,7 +48,10 @@ making: jsc:mask_plate
 ## Se algo der errado
 
 > [!PROBLEM] O programa diz que nenhuma Estação de Litografia está ligada a este computador.
-> Passe um cabo periférico da Porta Periférica de uma estação Legacy ou posterior até este computador. Uma estação Vintage não precisa de computador: grava as suas máscaras a partir de um Layout.
+> Passe um cabo periférico da Porta Periférica de uma estação Legacy ou posterior até este computador. Uma estação Vintage não precisa de computador: grava as suas máscaras pela sua própria aba Máscaras.
+
+> [!PROBLEM] O LCD da aba Máscaras diz Recusado.
+> A estação não tem Máscara Virgem, está expondo um wafer ou já está gravando uma máscara: pare o mouse sobre Gravar para ler qual.
 
 > [!PROBLEM] Ele diz para pôr uma Máscara Virgem na estação.
 > A estação não tem máscara virgem onde gravar. Ponha uma Máscara Virgem nela e grave a máscara de novo.

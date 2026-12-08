@@ -15,6 +15,8 @@ import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.chain.MouldedParts;
 import dev.jstech.computers.hardware.FormFactor;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.machine.ProcessingInput;
 import dev.jstech.core.machine.ProcessingMachineBlockEntity.Processing;
 import dev.jstech.core.text.GameText;
@@ -44,7 +46,9 @@ import org.jetbrains.annotations.Nullable;
  * the mould then stands where its blank was, the tool a job lends the moulder to mould its body in. Any running
  * computer cuts any mould, a list a family: the sockets' bodies, the slots' and the connectors', the fans' frames,
  * the bezels with the covers, the cables' jackets, whose tool is the extrusion die each cable's jacket is pushed
- * through, and the board jigs, the fixtures boards are assembled on, which mould nothing.
+ * through, and the board jigs, the fixtures boards are assembled on, which mould nothing. The Vintage's tools the
+ * moulder cuts by itself, picked on its Pantograph tab, there being no era before the Vintage whose computer could cut
+ * them (computers/docs/design/survival.md).
  */
 @TextHolder
 public final class MouldCutting {
@@ -100,14 +104,30 @@ public final class MouldCutting {
         final List<Offer> out = new ArrayList<>();
         for (final BoardParts.Component component : components) {
             final Text part = GameText.of(component.item().get().getDescription());
-            out.add(new Offer(Kind.of(component), component.mould().get(),
+            out.add(new Offer(Kind.of(component), component.era(), component.mould().get(),
                     (component.kind() == BoardParts.Kind.SOCKET ? SOCKET_BODY : BODY).with(part)));
         }
         for (final MouldedParts.Part part : MouldedParts.all()) {
-            out.add(new Offer(Kind.of(part.family()), part.tool().get(), name(part)));
+            out.add(new Offer(Kind.of(part.family()), part.era(), part.tool().get(), name(part)));
         }
         for (final BoardJigs.Jig jig : BoardJigs.all()) {
-            out.add(new Offer(Kind.JIGS, jig.item().get(), name(jig)));
+            out.add(new Offer(Kind.JIGS, jig.era(), jig.item().get(), name(jig)));
+        }
+        return List.copyOf(out);
+    }
+
+    /**
+     * The tools a moulder cuts by itself from its Pantograph tab, with no computer, as a pantograph copies a master:
+     * the Vintage's. A list a family, in the program's order; a family with none of them left out.
+     */
+    public static List<List<Offer>> byHand() {
+        final List<Offer> all = offers();
+        final List<List<Offer>> out = new ArrayList<>();
+        for (final Kind kind : Kind.values()) {
+            final List<Offer> family = all.stream().filter(offer -> offer.kind() == kind && offer.byHand()).toList();
+            if (!family.isEmpty()) {
+                out.add(family);
+            }
         }
         return List.copyOf(out);
     }
@@ -176,10 +196,16 @@ public final class MouldCutting {
      */
     static Optional<Cutting> work(final ServerLevel level, final MoulderBlockEntity moulder,
                                   final ProcessingInput input, @Nullable final Item mould) {
-        if (mould == null || offerOf(mould).isEmpty()) {
+        final Optional<Offer> offer = mould == null ? Optional.empty() : offerOf(mould);
+        if (offer.isEmpty()) {
             return Optional.empty();
         }
         final int blank = blankIn(input.items());
+        // A Vintage tool the moulder cuts by itself; a later one only while a computer runs and holds the work.
+        if (offer.get().byHand()) {
+            return blank < 0 ? Optional.empty() : Optional.of(new Cutting(blank, mould, Processing.single(blank,
+                    new ItemStack(mould), moulder.machine().seconds() * TICKS_A_SECOND)));
+        }
         final Optional<AbstractComputerBlockEntity> computer = LithoLink.computer(level, moulder);
         if (blank < 0 || computer.isEmpty() || !computer.get().isRunning()) {
             return Optional.empty();
@@ -273,13 +299,20 @@ public final class MouldCutting {
     }
 
     /**
-     * A mould the program offers: its family, its item and what the program calls it, "LGA 1700 socket body".
+     * A mould the program offers: its family, the era of the part it shapes, its item and what the program calls it,
+     * "LGA 1700 socket body".
      *
      * @param kind  its family
+     * @param era   the era of the part it shapes
      * @param mould its item
      * @param name  what the program calls it
      */
-    public record Offer(Kind kind, Item mould, Text name) {
+    public record Offer(Kind kind, Era era, Item mould, Text name) {
+
+        /** Whether the moulder cuts it by itself, with no computer: a Vintage tool. */
+        public boolean byHand() {
+            return era == HardwareEra.VINTAGE;
+        }
     }
 
     /* A mould being cut: the slot its blank stands in, the mould, and the work. */

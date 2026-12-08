@@ -99,12 +99,7 @@ public final class PictureFace implements IMachineFace {
         final int frame = v.working() ? loopFrame(this.picture, v.tick() * MILLIS_A_TICK) : 0;
         frame(v.g(), v.x(0), v.y(0), this.frames, this.picture, frame);
         things(v.g(), v.x(0), v.y(0), this.picture, frame, this.making.apply(machine));
-        // The plates: the name its picture writes on them, else the screen's title, as far as its LCD leaves room.
-        final Screen open = Minecraft.getInstance().screen;
-        final String name = this.picture.plate().map(plate -> this.say.apply(machine, plate)).orElseGet(() ->
-                MachineWords.upper(GameText.of(open != null ? open.getTitle()
-                        : machine.getBlockState().getBlock().getName())));
-        MachineChrome.plates(v, name, plateRoom(this.picture));
+        MachineChrome.plates(v, plateName(v), plateRoom(this.picture));
         MachineChrome.lampsOnDark(v);
         meter(v);
         final FacePicture.Box lcd = this.picture.lcd();
@@ -153,6 +148,48 @@ public final class PictureFace implements IMachineFace {
                     .orElse(EMPTY_GLASS), x + label.x(), y + label.y(), label.argb()));
         }
         words(g, font, x, y, picture, frame, say);
+    }
+
+    /**
+     * What a tab of its machine's own keeps of this face, over the bare steel: the plates, the lamps, the panel meter,
+     * the switch, and the LCD with {@code lines} in it, each where the picture has them.
+     */
+    @ApiStatus.Internal
+    public void drawPanel(final MachineView v, final List<String> lines) {
+        final MachineBlockEntity machine = v.machine();
+        MachineChrome.plates(v, plateName(v), plateRoom(this.picture));
+        MachineChrome.lampsOnDark(v);
+        meter(v);
+        final FacePicture.Box lcd = this.picture.lcd();
+        MachineArt.lcd(v.g(), v.font(), v.x(lcd.x()), v.y(lcd.y()), lcd.w(), lcd.h(), lines,
+                machine.control().on(), true);
+        toggle(v.g(), v.font(), v.x(0), v.y(0), this.picture, machine.control().on());
+    }
+
+    /** On a tab of its machine's own, a click on the switch, which turns the machine on or off. */
+    @ApiStatus.Internal
+    public boolean panelClicked(final MachineView v, final double x, final double y, final int button) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && onSwitch(x, y)) {
+            v.press().accept(MachineMenu.SWITCH);
+            return true;
+        }
+        return false;
+    }
+
+    /** On a tab of its machine's own, what the meter and the switch say under the mouse. */
+    @ApiStatus.Internal
+    public List<Component> panelTooltip(final MachineView v, final double x, final double y) {
+        final MachineBlockEntity machine = v.machine();
+        final FacePicture.Meter meter = this.picture.meter();
+        if (MachineScreenLayout.on(x, y, meter.x() - 4, meter.y() - 4, meter.w() + 8, meter.h() + 8)) {
+            return List.of(GameText.component(MachineScreenTexts.TIP_METER.with(machine.power().energy().rate(
+                    machine.drawn()), machine.power().energy().rate(MachineScreenLayout.meterMark(this.peak)))));
+        }
+        if (onSwitch(x, y)) {
+            return List.of(GameText.component(MachineScreenTexts.TIP_SWITCH.with(
+                    (machine.control().on() ? MachineScreenTexts.ON : MachineScreenTexts.OFF).text())));
+        }
+        return List.of();
     }
 
     @Override
@@ -240,6 +277,15 @@ public final class PictureFace implements IMachineFace {
     /* How wide its name plate may grow: as far as its LCD leaves room. */
     private static int plateRoom(final FacePicture picture) {
         return picture.lcd().x() - PLATE_GAP - MachineScreenLayout.PLATE_X;
+    }
+
+    /* The name on its plates: the one its picture writes on them, else the screen's title. */
+    private String plateName(final MachineView v) {
+        final MachineBlockEntity machine = v.machine();
+        final Screen open = Minecraft.getInstance().screen;
+        return this.picture.plate().map(plate -> this.say.apply(machine, plate)).orElseGet(() ->
+                MachineWords.upper(GameText.of(open != null ? open.getTitle()
+                        : machine.getBlockState().getBlock().getName())));
     }
 
     /* The switch, {@code on} or off, and its words on and off where the picture writes them, light on its inset. */

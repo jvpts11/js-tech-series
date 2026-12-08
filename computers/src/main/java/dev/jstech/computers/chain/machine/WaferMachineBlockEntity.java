@@ -10,7 +10,9 @@ package dev.jstech.computers.chain.machine;
 import dev.jstech.computers.advancement.HardwareMilestones;
 import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.chain.ChipWafers;
+import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.ValueField;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.machine.ProcessingInput;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,18 +30,66 @@ import org.jetbrains.annotations.Nullable;
  * Lithography Stations, the Plasma Etcher, the Ion Implanter, the Deposition Chamber and the Packaging Line. Each step
  * is one of its recipes, from one of a chip's wafers to the next ({@link ChipWafers}), a station's mask the recipe's
  * tool, never used up. A station from the Legacy on writes the mask its computer's lithography program picked on the
- * Mask Blank it holds ({@link MaskWriting}) while it exposes no wafer, and sets the mask where its blank was.
+ * Mask Blank it holds ({@link MaskWriting}) while it exposes no wafer, and sets the mask where its blank was; the
+ * Vintage station writes the mask picked on its Masks tab by itself, with no computer.
  */
 public class WaferMachineBlockEntity extends ChainMachineBlockEntity {
 
-    /* The mask the lithography program asked for, kept till it is written; none when none was asked for. */
+    /* The mask the lithography program or the Masks tab asked for, kept till it is written; none when none was. */
     private final ValueField<Item> writes;
+    /* The Masks tab's family, rows and pick, on the Vintage station. */
+    private final HandPicks picks;
+    /* Whether it holds a Mask Blank, as the Masks tab shows it. */
+    private final DerivedInt holdsBlank;
     /* The mask it is writing, while the work it works is that. */
     private MaskWriting.@Nullable Writing writing;
 
+    /* The slot the Mask Blank goes in on the Vintage station, at its main face's mask port, shown on its Masks tab. */
+    private static final int MASK_SLOT = 1;
+
     public WaferMachineBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state) {
         super(machine, pos, state);
-        this.writes = fields().nullable("Writes", BuiltInRegistries.ITEM.byNameCodec()).save();
+        this.writes = fields().nullable("Writes", BuiltInRegistries.ITEM.byNameCodec()).save().toClient();
+        this.picks = new HandPicks(fields());
+        this.holdsBlank = fields().derived("HoldsBlank", () -> MaskWriting.blankIn(inputs()) >= 0).toClient();
+    }
+
+    /** Its Masks tab's family, rows and pick. */
+    public HandPicks picks() {
+        return picks;
+    }
+
+    /** Whether it holds a Mask Blank to write a mask on. */
+    public boolean holdsBlank() {
+        return holdsBlank.getAsInt() == 1;
+    }
+
+    /** Whether it writes masks by itself, from a Masks tab of its own: the Vintage station. */
+    public boolean writesByHand() {
+        return !MaskWriting.byHand(machine()).isEmpty();
+    }
+
+    /** The Vintage station's Masks tab, after the five every machine has; none for any other. */
+    @Override
+    public int ownTabs() {
+        return writesByHand() ? 1 : 0;
+    }
+
+    /** The Masks tab's buttons: its family, its rows, and Write, which writes the mask picked. */
+    @Override
+    public void pressed(final int button) {
+        final List<List<MaskWriting.Offer>> masks = MaskWriting.byHand(machine());
+        if (picks.press(button, masks) || button != HandPicks.ACT) {
+            return;
+        }
+        picks.chosen(masks).ifPresent(mask -> picks.refused(MaskWriting.write(this, HardwareEra.VINTAGE,
+                mask.mask())));
+    }
+
+    /* The Mask Blank's slot shows on the Masks tab too, where the main face has it. */
+    @Override
+    public boolean showsOnOwnTabs(final int slot) {
+        return slot == MASK_SLOT && writesByHand();
     }
 
     /** Whether it is exposing a wafer, part of the way through it. */

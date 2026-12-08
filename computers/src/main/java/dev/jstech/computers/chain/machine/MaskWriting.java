@@ -34,7 +34,8 @@ import org.jetbrains.annotations.Nullable;
  * stands where its blank was, to expose through. A station offers the masks of the eras it serves that its computer may write, an
  * era's chips being made by the computers of the era before: a processor and a graphics mask for each
  * microarchitecture, the portables' families, the hashing die, the memory and controller chips, and the masks of the
- * laser diodes and the LEDs.
+ * laser diodes and the LEDs. The Vintage station, there being no era before it, writes its own masks by itself, picked
+ * on its Masks tab.
  */
 @TextHolder
 public final class MaskWriting {
@@ -75,15 +76,17 @@ public final class MaskWriting {
 
     /**
      * The masks {@code station} writes for a computer of the era {@code computer}, in the order of the program's lists;
-     * none for a station that works without a computer.
+     * for a station that works without a computer, the Vintage's, the masks of its own era it writes by itself, by
+     * photo-reduction from the drawings it keeps, whatever computer asks.
      */
     public static List<Offer> offers(final ChainMachine station, final Era computer) {
-        if (!station.linked()) {
+        // Only a Lithography Station writes masks by itself: the wafer's other machines are not linked either.
+        if (!station.linked() && !ChainMachines.LITHOGRAPHY.equals(ChainMachines.familyOf(station))) {
             return List.of();
         }
         final List<Era> eras = ChainMachines.workedBy(station).stream().map(ChainMachines.Worked::era)
-                .filter(Objects::nonNull).distinct().filter(era -> computer.isAtLeast(LithoLink.before(era)))
-                .toList();
+                .filter(Objects::nonNull).distinct()
+                .filter(era -> !station.linked() || computer.isAtLeast(LithoLink.before(era))).toList();
         // A mask is named with its era only where the computer is offered the masks of two.
         final boolean several = eras.size() > 1;
         final List<Offer> out = new ArrayList<>();
@@ -101,8 +104,27 @@ public final class MaskWriting {
     }
 
     /**
+     * The masks {@code station} writes by itself from its Masks tab, with no computer: a list a kind, in the program's
+     * order; none for a station that works only linked to a computer.
+     */
+    public static List<List<Offer>> byHand(final ChainMachine station) {
+        if (station.linked()) {
+            return List.of();
+        }
+        final List<Offer> all = offers(station, HardwareEra.VINTAGE);
+        final List<List<Offer>> out = new ArrayList<>();
+        for (final Kind kind : Kind.values()) {
+            final List<Offer> family = all.stream().filter(offer -> offer.kind() == kind).toList();
+            if (!family.isEmpty()) {
+                out.add(family);
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    /**
      * The mask {@code mask} as the lithography program names it, of the era it is of, whichever station writes it; a
-     * Vintage mask, which the Vintage station writes from a Layout, too; none for an item that is no mask.
+     * Vintage mask, which the Vintage station writes by itself or from a Layout, too; none for an item that is no mask.
      */
     public static Optional<Offer> offerOf(final Item mask) {
         for (final Era era : ChainParts.ERAS) {
@@ -173,7 +195,7 @@ public final class MaskWriting {
     }
 
     /* The first of {@code items} that is a Mask Blank, by its place; -1 for none. */
-    private static int blankIn(final List<ItemStack> items) {
+    static int blankIn(final List<ItemStack> items) {
         for (int i = 0; i < items.size(); i++) {
             if (items.get(i).is(ChainChips.MASK_BLANK.get())) {
                 return i;

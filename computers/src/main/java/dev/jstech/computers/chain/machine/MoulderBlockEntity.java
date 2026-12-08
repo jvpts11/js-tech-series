@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.chain.machine;
 
+import dev.jstech.core.blockentity.DerivedInt;
 import dev.jstech.core.blockentity.ValueField;
 import dev.jstech.core.machine.ProcessingInput;
 import java.util.ArrayList;
@@ -24,18 +25,60 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The Injection Moulder's terminal: it moulds the plastic bodies of its recipes in the mould each job lends it, and,
  * while it moulds nothing, cuts the mould its computer's lithography program picked on the Mould Blank it holds
- * ({@link MouldCutting}), setting the mould where its blank was.
+ * ({@link MouldCutting}), setting the mould where its blank was. A Vintage tool it cuts by itself, picked on its
+ * Pantograph tab, with no computer.
  */
 public final class MoulderBlockEntity extends ChainMachineBlockEntity {
 
-    /* The mould the lithography program asked for, kept till it is cut; none when none was asked for. */
+    /* The mould the lithography program or the Pantograph tab asked for, kept till it is cut; none when none was. */
     private final ValueField<Item> cuts;
+    /* The Pantograph tab's family, rows and pick. */
+    private final HandPicks picks;
+    /* Whether it holds a Mould Blank, as the Pantograph tab shows it. */
+    private final DerivedInt holdsBlank;
     /* The mould it is cutting, while the work it works is that. */
     private MouldCutting.@Nullable Cutting cutting;
 
+    /* The slot the Mould Blank goes in, at the main face's mould port, which the Pantograph tab shows too. */
+    private static final int MOULD_SLOT = 0;
+
     public MoulderBlockEntity(final ChainMachine machine, final BlockPos pos, final BlockState state) {
         super(machine, pos, state);
-        this.cuts = fields().nullable("Cuts", BuiltInRegistries.ITEM.byNameCodec()).save();
+        this.cuts = fields().nullable("Cuts", BuiltInRegistries.ITEM.byNameCodec()).save().toClient();
+        this.picks = new HandPicks(fields());
+        this.holdsBlank = fields().derived("HoldsBlank", () -> MouldCutting.blankIn(inputs()) >= 0).toClient();
+    }
+
+    /** Its Pantograph tab's family, rows and pick. */
+    public HandPicks picks() {
+        return picks;
+    }
+
+    /** Whether it holds a Mould Blank to cut a mould on. */
+    public boolean holdsBlank() {
+        return holdsBlank.getAsInt() == 1;
+    }
+
+    /** Its Pantograph tab, after the five every machine has. */
+    @Override
+    public int ownTabs() {
+        return 1;
+    }
+
+    /** The Pantograph tab's buttons: its family, its rows, and Cut, which cuts the Vintage tool picked. */
+    @Override
+    public void pressed(final int button) {
+        final List<List<MouldCutting.Offer>> tools = MouldCutting.byHand();
+        if (picks.press(button, tools) || button != HandPicks.ACT) {
+            return;
+        }
+        picks.chosen(tools).ifPresent(tool -> picks.refused(MouldCutting.cut(this, tool.mould())));
+    }
+
+    /* The Mould Blank's slot shows on the Pantograph tab too, where the main face has it. */
+    @Override
+    public boolean showsOnOwnTabs(final int slot) {
+        return slot == MOULD_SLOT;
     }
 
     /** The mould it is to cut on the blank it holds, or null when none was asked for. */

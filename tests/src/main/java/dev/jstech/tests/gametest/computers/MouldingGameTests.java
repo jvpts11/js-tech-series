@@ -21,6 +21,7 @@ import dev.jstech.computers.chain.BoardParts;
 import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.MouldedParts;
 import dev.jstech.computers.chain.machine.ChainMachine;
+import dev.jstech.computers.chain.machine.HandPicks;
 import dev.jstech.computers.chain.machine.MoulderBlockEntity;
 import dev.jstech.computers.chain.machine.MouldCutting;
 import dev.jstech.computers.hardware.FormFactor;
@@ -239,6 +240,58 @@ public final class MouldingGameTests {
         helper.succeed();
     }
 
+    /*
+     * With no computer, there being none of an era before the Vintage, the moulder cuts the Vintage tool picked on its
+     * Pantograph tab on the Mould Blank in its mould slot, which shows on the tab too.
+     */
+    @GameTest(template = ARENA, timeoutTicks = STEP)
+    public static void pantograph_cutsTheVintageToolPickedWithNoComputer(final GameTestHelper helper) {
+        final BlockPos terminal = formed(helper, machine("injection_moulder"));
+        final Item socket3 = BoardParts.byPath("socket_socket_3").mould().get();
+        helper.runAfterDelay(SETTLE, () -> {
+            final MoulderBlockEntity moulder = moulder(helper, terminal);
+            helper.assertTrue(moulder.ownTabs() == 1 && moulder.showsOnOwnTabs(0) && !moulder.showsOnOwnTabs(1),
+                    "it has its Pantograph tab, its mould slot shown on it");
+            moulder.getInventory().insertItem(0, new ItemStack(ChainChips.MOULD_BLANK.get()), false);
+            pick(moulder, socket3);
+            moulder.pressed(HandPicks.ACT);
+            helper.assertTrue(moulder.picks().refusal().isEmpty(), "the cutting starts: " + moulder.picks().refusal());
+        });
+        helper.succeedWhen(() -> helper.assertTrue(moulder(helper, terminal).getInventory().getStackInSlot(0)
+                .is(socket3), "the Socket 3 body's mould stands where its blank was"));
+    }
+
+    /* A later era's mould is still a computer's work: with none linked, the moulder leaves its blank as it is. */
+    @GameTest(template = ARENA, timeoutTicks = STEP)
+    public static void laterMould_isNeverCutWithoutAComputer(final GameTestHelper helper) {
+        final BlockPos terminal = formed(helper, machine("injection_moulder"));
+        final Item lga = BoardParts.byPath("socket_lga_1700").mould().get();
+        helper.runAfterDelay(SETTLE, () -> {
+            final MoulderBlockEntity moulder = moulder(helper, terminal);
+            moulder.getInventory().insertItem(0, new ItemStack(ChainChips.MOULD_BLANK.get()), false);
+            helper.assertTrue(MouldCutting.cut(moulder, lga).isEmpty(), "the LGA 1700 mould is asked for");
+        });
+        helper.runAfterDelay(SETTLE + STEP / 2, () -> {
+            helper.assertTrue(moulder(helper, terminal).getInventory().getStackInSlot(0)
+                    .is(ChainChips.MOULD_BLANK.get()), "with no computer, its blank stays a blank");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = ARENA)
+    public static void pantograph_listsTheVintagesToolsOnly(final GameTestHelper helper) {
+        final List<MouldCutting.Offer> tools = MouldCutting.byHand().stream().flatMap(List::stream).toList();
+        helper.assertTrue(tools.stream().allMatch(offer -> offer.era() == HardwareEra.VINTAGE),
+                "every tool it cuts by itself is the Vintage's");
+        final Set<Item> cut = tools.stream().map(MouldCutting.Offer::mould).collect(Collectors.toSet());
+        helper.assertTrue(cut.contains(BoardParts.byPath("socket_socket_3").mould().get())
+                && cut.contains(BoardJigs.of(FormFactor.BABY_AT).orElseThrow().item().get()),
+                "among them the Socket 3 body's mould and the Baby-AT board's jig");
+        helper.assertFalse(cut.contains(BoardParts.byPath("socket_lga_1700").mould().get()),
+                "and never a later era's, a computer's work");
+        helper.succeed();
+    }
+
     @GameTest(template = ARENA)
     public static void moulds_areListedByFamily(final GameTestHelper helper) {
         helper.assertTrue(MouldCutting.offers().size() == BoardParts.all().size() + MouldedParts.all().size()
@@ -270,6 +323,28 @@ public final class MouldingGameTests {
 
     private static MoulderBlockEntity moulder(final GameTestHelper helper, final BlockPos terminal) {
         return (MoulderBlockEntity) machineAt(helper, terminal);
+    }
+
+    /* Has {@code moulder}'s Pantograph tab pick {@code wanted} as a player would: its family, a scroll, its row. */
+    private static void pick(final MoulderBlockEntity moulder, final Item wanted) {
+        final List<List<MouldCutting.Offer>> lists = MouldCutting.byHand();
+        for (int family = 0; family < lists.size(); family++) {
+            for (int row = 0; row < lists.get(family).size(); row++) {
+                if (lists.get(family).get(row).mould() != wanted) {
+                    continue;
+                }
+                for (int i = 0; i < family; i++) {
+                    moulder.pressed(HandPicks.NEXT);
+                }
+                final int scroll = Math.max(0, row - HandPicks.ROWS + 1);
+                for (int i = 0; i < scroll; i++) {
+                    moulder.pressed(HandPicks.DOWN);
+                }
+                moulder.pressed(HandPicks.FIRST_ROW + row - scroll);
+                return;
+            }
+        }
+        throw new IllegalArgumentException("not listed: " + wanted);
     }
 
     /* The processing recipes that make {@code item}. */

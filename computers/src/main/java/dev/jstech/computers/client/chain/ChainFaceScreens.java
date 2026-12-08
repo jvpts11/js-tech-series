@@ -54,6 +54,8 @@ public final class ChainFaceScreens {
     /* The word of the printer's face the game puts the sheets in its feeder in for, on its counter. */
     private static final String SHEETS = "{sheets}";
     private static final String PRINTER = "large_scale_printer";
+    private static final String MOULDER = "injection_moulder";
+    private static final String VINTAGE_STATION = "lithography_vintage";
     private static final String CDU = "cdu";
     private static final String NO_CHANCE = " --%";
     private static final int PERCENT = 100;
@@ -108,6 +110,13 @@ public final class ChainFaceScreens {
             if (machine.id().equals(PRINTER)) {
                 // The printer's queue, pause, cancel and lever on a tab of its own after the five.
                 MachineFaces.registerTabs(ChainMachines.typeOf(machine), List.of(PrinterQueueTab.tab()));
+            }
+            // The Vintage's tools and masks, made with no computer, picked on a tab of the machine's own.
+            if (machine.id().equals(MOULDER)) {
+                MachineFaces.registerTabs(ChainMachines.typeOf(machine), List.of(HandPickTab.pantograph(own)));
+            }
+            if (machine.id().equals(VINTAGE_STATION)) {
+                MachineFaces.registerTabs(ChainMachines.typeOf(machine), List.of(HandPickTab.masks(own)));
             }
             recipeFaces(machine, picture.get(), fibre);
         }
