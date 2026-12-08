@@ -11,6 +11,12 @@ and opens it at an item's page; J's Computers writes the pages of its chapter.
 | Technical Reference (J's Core) | every chapter of the mods installed | a navy blue binder, with a tab per chapter |
 | Guide to Operations (J's Computers) | J's Computers' chapter | the beige binder of the first computers' manuals, with a cyan stripe |
 | Plant Drawings (J's Industrial) | J's Industrial's chapter | a binder of plans: the list, and each machine in three views |
+| Programmer's Survival Guide (J's Computers, only without J's Industrial) | a survival world from the first ore to the first computer, in order: the energy, where the ores lie, the bench and the machine chain, silicon and chips, moulds, the parts, assembly and the first system, what can be found or bought, and what to do when something does not work | a pocket field guide: an olive drab cover with a safety-orange band, a pickaxe crossed over a chip, cream pages, from Blockwright Press |
+
+The Programmer's Survival Guide exists only in a game with J's Computers and without J's Industrial: its item is
+registered, given with the Technical Reference on a player's first join, and listed in a computer's help only there.
+Where J's Industrial is installed, the player follows the Industrial's chain and manuals instead. Energy comes from
+another mod's generators, which the guide explains in its first pages, since J's Computers makes none.
 
 ## J's Computers' chapter
 
@@ -21,7 +27,8 @@ chapter.
 
 ## Using a manual
 
-- The Technical Reference is given to each player once, the first time they join a world.
+- The Technical Reference is given to each player once, the first time they join a world; in a game without J's
+  Industrial, the Programmer's Survival Guide with it.
 - A manual opens on its cover the first time, and afterwards on the page where it was closed. Arrows, Page Up and Page
   Down and the wheel turn the pages; Home goes to the index; the magnifying glass searches the index as you type.
 - **The manual key** (M, configurable): held a moment over an item, in an inventory or in hand, it opens the manual at

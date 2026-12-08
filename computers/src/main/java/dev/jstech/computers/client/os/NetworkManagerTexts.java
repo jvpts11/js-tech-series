@@ -79,7 +79,6 @@ final class NetworkManagerTexts {
     // An access point's hover card (computers/docs/design/wireless.md).
     static final TextKey REACH_AND_SPEED = TextKey.of("jsc.network_manager.reach_and_speed",
             "Reach %s blocks · %s it/t");
-    static final TextKey DRAWS = TextKey.of("jsc.network_manager.draws", "Draws %s W");
     static final TextKey NODES = TextKey.of("jsc.network_manager.nodes", "NODES");
 
     // The map and a node's tooltip.

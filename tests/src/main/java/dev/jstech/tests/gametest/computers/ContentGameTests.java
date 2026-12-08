@@ -75,6 +75,11 @@ public final class ContentGameTests {
     /** The board forms the small computers' cases hold. */
     private static final Set<FormFactor> SMALL_BOARDS = Set.of(FormFactor.BABY_AT, FormFactor.AT, FormFactor.ATX,
             FormFactor.EATX);
+    /*
+     * The items a mod declares only in some games, by id: the Programmer's Survival Guide only without J's Industrial.
+     * Their models are made where they are declared, and stay for a game that has them.
+     */
+    private static final Set<String> IN_SOME_GAMES = Set.of(JsComputers.MODID + ":programmers_survival_guide");
 
     private ContentGameTests() {
     }
@@ -163,7 +168,7 @@ public final class ContentGameTests {
                 wrong.add("the item models of " + mod + " were not found where they are read from");
             }
             for (final String model : models) {
-                if (!items.contains(model)) {
+                if (!items.contains(model) && !IN_SOME_GAMES.contains(mod + ":" + model)) {
                     wrong.add("an item model for no item: " + mod + ":" + model);
                 }
             }

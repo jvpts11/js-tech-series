@@ -19,10 +19,12 @@ import dev.jstech.core.guide.ModGuide;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import net.neoforged.fml.ModList;
 
 /**
  * The books of the systems and the languages, beside the Guide to Operations: the Frames Resource Kit, the Linux Desk
- * Reference, Linux by Hand, the Daemon Handbook, Learning IQL and the Book of Sigma. Each is dressed as the manuals of
+ * Reference, Linux by Hand, the Daemon Handbook, Learning IQL, the Book of Sigma, the Tech Larper Manual, and the
+ * Programmer's Survival Guide of a world without J's Industrial. Each is dressed as the manuals of
  * its systems' time were, bound, papered and covered its own way, and each is an item a player can hold. What they
  * say is written in Markdown, under {@code assets/jsc/jstech/manuals/}, one folder for each book and language; here
  * are the items and the look.
@@ -34,6 +36,8 @@ public final class ComputersBooks {
     private static final int BOARD_HEIGHT = 218;
     private static final String WHITE = "#FFFFFFFF";
     private static final String GOLD = "#FFD8B35A";
+    /* J's Industrial's id: a survival world with it follows its chain and its manuals, not the survival guide. */
+    private static final String INDUSTRIAL = "jsindustrial";
 
     public static final ItemEntry<ManualItem> FRAMES_RESOURCE_KIT = book("frames_resource_kit",
             ComputersGuide.FRAMES_RESOURCE_KIT).named("Frames Resource Kit").register();
@@ -49,17 +53,25 @@ public final class ComputersBooks {
             .named("The Book of Sigma").register();
     public static final ItemEntry<ManualItem> TECH_LARPER_MANUAL = book("tech_larper_manual",
             ComputersGuide.TECH_LARPER_MANUAL).named("The Tech Larper Manual").register();
+    /**
+     * The Programmer's Survival Guide: how a survival world starts on J's Computers' own chain, given with the
+     * Technical Reference on a player's first join; only where J's Industrial is not installed.
+     */
+    public static final Optional<ItemEntry<ManualItem>> PROGRAMMERS_SURVIVAL_GUIDE = survivalGuide();
 
     private ComputersBooks() {
     }
 
     /**
      * The book whose manual is {@code manual}, which the Large Scale Printer prints from a computer's help; empty for
-     * a manual no book of the systems, the languages or mining is (computers/docs/design/manuals.md).
+     * a manual no book of the systems, the languages, mining or a survival world is
+     * (computers/docs/design/manuals.md).
      */
     public static Optional<ItemEntry<ManualItem>> ofManual(final String manual) {
-        for (final ItemEntry<ManualItem> book : List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE, LINUX_BY_HAND,
-                DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL)) {
+        final List<ItemEntry<ManualItem>> books = new ArrayList<>(List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE,
+                LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL));
+        PROGRAMMERS_SURVIVAL_GUIDE.ifPresent(books::add);
+        for (final ItemEntry<ManualItem> book : books) {
             if (book.get().manual().equals(manual)) {
                 return Optional.of(book);
             }
@@ -67,7 +79,15 @@ public final class ComputersBooks {
         return Optional.empty();
     }
 
-    /** Declares the seven books' styles, the look a book's {@code manual.md} names. */
+    /**
+     * Whether this game holds the manual: every one does but the Programmer's Survival Guide, which only a game
+     * without J's Industrial does, its pages left out of a computer's help with its book.
+     */
+    public static boolean inThisGame(final String manual) {
+        return !ComputersGuide.PROGRAMMERS_SURVIVAL_GUIDE.equals(manual) || PROGRAMMERS_SURVIVAL_GUIDE.isPresent();
+    }
+
+    /** Declares the books' styles, the look a book's {@code manual.md} names. */
     static void declare(final ModGuide guide) {
         framesResourceKit(guide);
         linuxDeskReference(guide);
@@ -76,6 +96,31 @@ public final class ComputersBooks {
         learningIql(guide);
         bookOfSigma(guide);
         techLarperManual(guide);
+        programmersSurvivalGuide(guide);
+    }
+
+    /*
+     * A pocket field guide: an olive drab cover, a safety-orange band across its top with the series' line, the pickaxe
+     * crossed over a chip, the title in white, what it takes the player to under an orange rule, and the press.
+     */
+    private static void programmersSurvivalGuide(final ModGuide guide) {
+        final String orange = "#FFE2731F";
+        final List<CoverPart> parts = board("#FF4F5B33", "#FF6B7A46", "#FF2F3720");
+        // The rubberised field cover's faint grain.
+        parts.add(CoverPart.image(0, 0, BOARD_WIDTH, BOARD_HEIGHT, "jsc:gui/guide/survival_grain"));
+        parts.add(CoverPart.fill(0, 18, BOARD_WIDTH, 16, orange));
+        parts.add(CoverPart.fill(0, 18, BOARD_WIDTH, 1, "#FFF39A4C"));
+        parts.add(CoverPart.fill(0, 33, BOARD_WIDTH, 1, "#FF9E5016"));
+        parts.add(CoverPart.words(PartKind.CENTRED_SMALL, 10, 23, 160, 1, 1, WHITE));
+        parts.add(CoverPart.image(50, 44, 80, "jsc:gui/guide/survival_emblem"));
+        parts.add(CoverPart.words(PartKind.CENTRED, 10, 132, 160, 2, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.CENTRED, 10, 150, 160, 3, 1.5F, WHITE));
+        parts.add(CoverPart.fill(40, 170, 100, 1, orange));
+        parts.add(CoverPart.words(PartKind.CENTRED_SMALL, 10, 176, 160, 4, 1, "#FFDFE3CF"));
+        parts.add(CoverPart.words(PartKind.CENTRED_SMALL, 10, 184, 160, 5, 1, "#FFDFE3CF"));
+        parts.add(CoverPart.words(PartKind.CENTRED_SMALL, 10, 202, 160, 6, 1, "#FFF39A4C"));
+        guide.style("programmers_survival_guide", style("jsc:guide/programmers_survival_guide",
+                thumbs(GuideStyle.Binding.GLUED, GuideStyle.Board.PLAIN, false), parts));
     }
 
     /*
@@ -109,6 +154,21 @@ public final class ComputersBooks {
     private static ItemBuilder<ManualItem> book(final String path, final String manual) {
         return ComputingContent.CONTENT.item(path, properties -> ManualItem.of(properties, manual))
                 .tab(ComputingContent.shelf(ComputingContent.Shelf.PROGRAMS, null));
+    }
+
+    /*
+     * The survival guide's item, in a game without J's Industrial only. It is shown among the programs beside the other
+     * books, but named in none of their tags: a tag naming an item that is not there would not load at all.
+     */
+    private static Optional<ItemEntry<ManualItem>> survivalGuide() {
+        if (ModList.get().isLoaded(INDUSTRIAL)) {
+            return Optional.empty();
+        }
+        final ItemEntry<ManualItem> book = ComputingContent.CONTENT.item("programmers_survival_guide",
+                properties -> ManualItem.of(properties, ComputersGuide.PROGRAMMERS_SURVIVAL_GUIDE))
+                .named("Programmer's Survival Guide").register();
+        ComputingContent.shelf(ComputingContent.Shelf.PROGRAMS, null).alsoShowing(output -> output.accept(book.get()));
+        return Optional.of(book);
     }
 
     private static void framesResourceKit(final ModGuide guide) {

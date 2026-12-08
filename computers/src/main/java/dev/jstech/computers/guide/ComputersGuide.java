@@ -13,6 +13,7 @@ import dev.jstech.computers.registry.ComputingContent;
 import dev.jstech.core.content.ItemEntry;
 import dev.jstech.core.guide.CoreGuide;
 import dev.jstech.core.guide.GuideCode;
+import dev.jstech.core.guide.GuideGifts;
 import dev.jstech.core.guide.GuideHighlighters;
 import dev.jstech.core.guide.GuideStyle;
 import dev.jstech.core.guide.ManualItem;
@@ -39,6 +40,8 @@ public final class ComputersGuide {
     public static final String BOOK_OF_SIGMA = "jsc:book_of_sigma";
     /** The book of mining Teracoin: the miner, the rigs, the ASICs and the pools, step by step, with scenes. */
     public static final String TECH_LARPER_MANUAL = "jsc:tech_larper_manual";
+    /** The field guide of a survival world: the energy, the ores, the chain and the first computer, in order. */
+    public static final String PROGRAMMERS_SURVIVAL_GUIDE = "jsc:programmers_survival_guide";
     public static final String OPERATIONS_STYLE = "jsc:operations";
     /** What a listing of the network's query language names its language, as its files' extension does. */
     public static final String IQL = "iql";
@@ -65,6 +68,9 @@ public final class ComputersGuide {
         guide.style("operations", CoreGuide.binder("jsc:guide/operations", true)
                 .withHoldBar(GuideStyle.HoldBar.BLOCKS));
         ComputersBooks.declare(guide);
+        // A new player is handed the survival guide with the Technical Reference, where the guide exists.
+        ComputersBooks.PROGRAMMERS_SURVIVAL_GUIDE.ifPresent(book -> GuideGifts.giveOnFirstJoin(
+                PROGRAMMERS_SURVIVAL_GUIDE, book));
         // Sigma and Sigma# colour themselves as languages the game compiles; the network's queries are coloured here.
         GuideHighlighters.register(IQL, lines -> GuideCode.runs(lines, IqlColouring.spans(lines).stream()
                 .map(span -> new GuideCode.Span(span.line(), span.column(), span.length(), inkOf(span.ink())))

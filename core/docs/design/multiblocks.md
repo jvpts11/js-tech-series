@@ -90,6 +90,9 @@ outside the series builds its multiblocks as it likes; the kit takes any block.
   stands on the ground, and the projector puts that layer level with itself, the layers under it shown dug in. Places
   that must stay empty are shown too, whatever stands in them outlined in red with a count of the blocks to take out,
   cave air counting as empty; and a block merged into a formed multiblock counts as the block it was.
+- **Both are made at a crafting table**, of what a player has early, so the first machines of a survival world are
+  built with them: the Structure Projector of iron, glass, redstone, an amethyst shard and a copper ingot; the
+  Multiblock Builder of copper, glass, redstone and iron.
 - **The Projector's screen** has no inventory, since it holds nothing: a 3D preview layer by layer (the chosen layer
   whole, the ones below as ghosts), the list of the installed mods' multiblocks, what is in the world, and the turn, the
   mirror (for shapes that allow it), "only what is missing" and the layer.

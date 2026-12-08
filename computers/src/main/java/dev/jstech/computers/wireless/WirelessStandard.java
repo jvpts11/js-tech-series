@@ -15,17 +15,17 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The Wi-Fi of each era (computers/docs/design/wireless.md): the standard its access point and its cards speak, how
- * far an access point reaches, how fast it carries and what it draws, each slower than the access cable of its era.
+ * far an access point reaches and how fast it carries, each slower than the access cable of its era.
  * The Vintage has no wireless. A link goes at the speed of the older of its two ends, as real Wi-Fi does.
  *
  * <p>Pure: no part of the game, so the rule of the older end is tested on its own.
  */
 public enum WirelessStandard implements IStableName {
 
-    LEGACY("legacy", HardwareEra.LEGACY, "802.11b/g", "802.11g", 24, 4, 10),
-    TRANSITION("transition", HardwareEra.TRANSITION, "802.11n", "802.11n", 32, 16, 12),
-    STANDARD("standard", HardwareEra.STANDARD, "802.11ac", "802.11ac", 48, 64, 15),
-    ADVANCED("advanced", HardwareEra.ADVANCED, "Wi-Fi 6", "Wi-Fi 6", 64, 128, 20);
+    LEGACY("legacy", HardwareEra.LEGACY, "802.11b/g", "802.11g", 24, 4),
+    TRANSITION("transition", HardwareEra.TRANSITION, "802.11n", "802.11n", 32, 16),
+    STANDARD("standard", HardwareEra.STANDARD, "802.11ac", "802.11ac", 48, 64),
+    ADVANCED("advanced", HardwareEra.ADVANCED, "Wi-Fi 6", "Wi-Fi 6", 64, 128);
 
     private final String serializedName;
     private final Era era;
@@ -33,19 +33,17 @@ public enum WirelessStandard implements IStableName {
     private final String cardName;
     private final int reachBlocks;
     private final int itemsPerTick;
-    private final int watts;
 
     private static final StableNames<WirelessStandard> NAMES = StableNames.of(WirelessStandard.class);
 
     WirelessStandard(final String serializedName, final Era era, final String accessPointName, final String cardName,
-                     final int reachBlocks, final int itemsPerTick, final int watts) {
+                     final int reachBlocks, final int itemsPerTick) {
         this.serializedName = serializedName;
         this.era = era;
         this.accessPointName = accessPointName;
         this.cardName = cardName;
         this.reachBlocks = reachBlocks;
         this.itemsPerTick = itemsPerTick;
-        this.watts = watts;
     }
 
     /**
@@ -99,11 +97,6 @@ public enum WirelessStandard implements IStableName {
     /** How many items a tick a link of this standard carries. */
     public int itemsPerTick() {
         return itemsPerTick;
-    }
-
-    /** What its access point draws, in watts. */
-    public int watts() {
-        return watts;
     }
 
     @Override

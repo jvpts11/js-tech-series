@@ -49,6 +49,7 @@ import dev.jstech.core.registry.CoreItems;
 import dev.jstech.core.text.TextFormat;
 import dev.jstech.core.text.TextKey;
 import dev.jstech.industrial.IndustrialModule;
+import dev.jstech.industrial.JsIndustrial;
 import dev.jstech.space.JsSpace;
 import dev.jstech.space.SpaceContent;
 import dev.jstech.space.guide.MissionHandbook;
@@ -100,7 +101,7 @@ public final class SeriesManualsGameTests {
     /** The Computers' manuals, a folder of Markdown each. */
     private static final List<String> COMPUTERS_FOLDERS = List.of("jsc/guide_to_operations", "jsc/book_of_sigma",
             "jsc/frames_resource_kit", "jsc/linux_desk_reference", "jsc/linux_by_hand", "jsc/daemon_handbook",
-            "jsc/learning_iql", "jsc/tech_larper_manual");
+            "jsc/learning_iql", "jsc/tech_larper_manual", "jsc/programmers_survival_guide");
     private static final List<String> SPINE = List.of(GuideTexts.WHAT_IT_IS.key(), GuideTexts.WHAT_IT_IS_FOR.key(),
             GuideTexts.HOW_TO_GET_IT.key(), GuideTexts.HOW_TO_USE_IT.key(), GuideTexts.WHAT_CAN_GO_WRONG.key());
     /** The chapters written as a guide in running text rather than in the five parts. */
@@ -114,7 +115,7 @@ public final class SeriesManualsGameTests {
     private static final List<String> PROSE_RULED = List.of(ComputersGuide.GUIDE_TO_OPERATIONS,
             ComputersGuide.FRAMES_RESOURCE_KIT, ComputersGuide.LINUX_DESK_REFERENCE, ComputersGuide.LINUX_BY_HAND,
             ComputersGuide.DAEMON_HANDBOOK, ComputersGuide.LEARNING_IQL, ComputersGuide.BOOK_OF_SIGMA,
-            ComputersGuide.TECH_LARPER_MANUAL);
+            ComputersGuide.TECH_LARPER_MANUAL, ComputersGuide.PROGRAMMERS_SURVIVAL_GUIDE);
     /** An item drawn at its own size, before the scale it is drawn at. */
     private static final int ITEM = 16;
     /** The width of a cell of the code font, and the scales small, big and huge text are drawn at. */
@@ -177,6 +178,43 @@ public final class SeriesManualsGameTests {
             looks.add(manual.style());
         }
         helper.assertTrue(looks.size() == books.size(), "each book is dressed its own way: " + looks);
+        helper.succeed();
+    }
+
+    /*
+     * The Programmer's Survival Guide is bound as a book, its cover drawn from its parts, every line one of its cover
+     * lines and every picture a texture the mod ships; and beside J's Industrial, as this game runs, it is not in the
+     * game: no item, no gift on a first join, and no place among the books of a computer's help.
+     */
+    @GameTest(template = ARENA)
+    public static void survivalGuide_isBoundAsABookAndLeftOutBesideIndustrial(final GameTestHelper helper) {
+        final GuideLibrary library = library();
+        final String id = ComputersGuide.PROGRAMMERS_SURVIVAL_GUIDE;
+        final GuideManual manual = library.manual(id).orElse(null);
+        helper.assertTrue(manual != null, "the survival guide is written");
+        final GuideStyle style = library.style(manual.style()).orElse(null);
+        helper.assertTrue(style != null && style.cover().kind() == GuideStyle.CoverKind.BOOK
+                && !style.rings(), "the survival guide is bound as a book");
+        helper.assertTrue(manual.chapters().stream().allMatch(chapter -> library.chapter(chapter).isPresent()),
+                "the survival guide names its declared chapters");
+        for (final GuideStyle.CoverPart part : style.cover().parts()) {
+            helper.assertTrue(part.words() <= manual.coverKeys().size(),
+                    "the cover prints line " + part.words() + " of " + manual.coverKeys().size());
+            if (!part.image().isEmpty()) {
+                helper.assertTrue(ships(ResourceLocation.parse(part.image())),
+                        "the cover shows " + part.image() + ", a texture the mod does not ship");
+            }
+        }
+        helper.assertTrue(ModList.get().isLoaded(JsIndustrial.MODID), "this game runs beside J's Industrial");
+        helper.assertTrue(ComputersBooks.PROGRAMMERS_SURVIVAL_GUIDE.isEmpty() && !BuiltInRegistries.ITEM.containsKey(
+                ResourceLocation.parse(id)), "beside J's Industrial the survival guide is no item");
+        helper.assertFalse(ComputersBooks.inThisGame(id), "nor a book of a computer's help");
+        helper.assertTrue(ComputersBooks.inThisGame(ComputersGuide.TECH_LARPER_MANUAL), "while the other books are");
+        final FakePlayer player = FakePlayerFactory.get(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "survivor"));
+        player.getInventory().clearContent();
+        GuideGifts.welcome(player);
+        helper.assertFalse(GuideGifts.wasGiven(player, id), "nor handed to a player on their first join");
         helper.succeed();
     }
 

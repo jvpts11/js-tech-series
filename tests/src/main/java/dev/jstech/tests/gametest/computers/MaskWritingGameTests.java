@@ -19,6 +19,7 @@ import dev.jstech.computers.chain.ChainChips;
 import dev.jstech.computers.chain.ChainParts;
 import dev.jstech.computers.chain.machine.ChainMachine;
 import dev.jstech.computers.chain.machine.ChainMachineBlockEntity;
+import dev.jstech.computers.chain.machine.HandPicks;
 import dev.jstech.computers.chain.machine.LithoStations;
 import dev.jstech.computers.chain.machine.MaskWriting;
 import dev.jstech.computers.chain.machine.WaferMachineBlockEntity;
@@ -96,9 +97,69 @@ public final class MaskWritingGameTests {
                 + " among them");
         helper.assertTrue(arf.stream().filter(offer -> offer.mask() == ChainChips.LASER_DIODE_MASK.get()).count()
                 == 1, "the laser diodes' mask once");
-        helper.assertTrue(MaskWriting.offers(machine("lithography_vintage"), HardwareEra.STANDARD).isEmpty(),
-                "the Vintage station writes its masks from a Layout, not from a computer");
+        final List<MaskWriting.Offer> vintage = MaskWriting.offers(machine("lithography_vintage"), HardwareEra.VINTAGE);
+        helper.assertTrue(!vintage.isEmpty() && vintage.stream().allMatch(offer -> offer.era() == HardwareEra.VINTAGE)
+                && offers(vintage, ChainParts.CONTROLLER_MASKS.getFirst().get()), "the Vintage station writes the"
+                + " Vintage's masks by itself, whatever computer asks: " + vintage);
+        helper.assertTrue(MaskWriting.byHand(machine("plasma_etcher")).isEmpty()
+                && MaskWriting.byHand(machine("lithography_legacy")).isEmpty(), "no other machine writes masks by"
+                + " itself: the wafer's other machines write none, the later stations only for a computer");
         helper.succeed();
+    }
+
+    /*
+     * With no computer, there being none of an era before the Vintage, the Vintage station writes the mask picked on
+     * its Masks tab on the Mask Blank in its mask slot, which shows on the tab too.
+     */
+    @GameTest(template = ARENA, timeoutTicks = LAYER * 3)
+    public static void vintageStation_writesTheMaskPickedOnItsMasksTabWithNoComputer(final GameTestHelper helper) {
+        final BlockPos terminal = formed(helper, machine("lithography_vintage"));
+        final Item controller = ChainParts.CONTROLLER_MASKS.getFirst().get();
+        helper.runAfterDelay(SETTLE, () -> {
+            final WaferMachineBlockEntity station = station(helper, terminal);
+            helper.assertTrue(station.ownTabs() == 1 && station.showsOnOwnTabs(1) && !station.showsOnOwnTabs(0),
+                    "it has its Masks tab, its mask slot shown on it");
+            station.getInventory().insertItem(1, new ItemStack(ChainChips.MASK_BLANK.get()), false);
+            pick(station, controller);
+            station.pressed(HandPicks.ACT);
+            helper.assertTrue(station.picks().refusal().isEmpty(), "the write starts: " + station.picks().refusal());
+        });
+        helper.succeedWhen(() -> helper.assertTrue(station(helper, terminal).getInventory().getStackInSlot(1)
+                .is(controller), "the Vintage controller mask stands where its blank was"));
+    }
+
+    @GameTest(template = ARENA)
+    public static void vintageStation_refusesWithNoBlankAndSaysWhy(final GameTestHelper helper) {
+        final BlockPos terminal = formed(helper, machine("lithography_vintage"));
+        helper.runAfterDelay(SETTLE, () -> {
+            final WaferMachineBlockEntity station = station(helper, terminal);
+            station.pressed(HandPicks.ACT);
+            helper.assertTrue(station.picks().refusal().equals(MaskWriting.NO_BLANK.key()),
+                    "with no blank it writes nothing, and its tab says why: " + station.picks().refusal());
+            helper.succeed();
+        });
+    }
+
+    /* Has {@code station}'s Masks tab pick {@code wanted} as a player would: its family, a scroll, its row. */
+    private static void pick(final WaferMachineBlockEntity station, final Item wanted) {
+        final List<List<MaskWriting.Offer>> lists = MaskWriting.byHand(station.machine());
+        for (int family = 0; family < lists.size(); family++) {
+            for (int row = 0; row < lists.get(family).size(); row++) {
+                if (lists.get(family).get(row).mask() != wanted) {
+                    continue;
+                }
+                for (int i = 0; i < family; i++) {
+                    station.pressed(HandPicks.NEXT);
+                }
+                final int scroll = Math.max(0, row - HandPicks.ROWS + 1);
+                for (int i = 0; i < scroll; i++) {
+                    station.pressed(HandPicks.DOWN);
+                }
+                station.pressed(HandPicks.FIRST_ROW + row - scroll);
+                return;
+            }
+        }
+        throw new IllegalArgumentException("not listed: " + wanted);
     }
 
     @GameTest(template = ARENA, timeoutTicks = LAYER * 2)

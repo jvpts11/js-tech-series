@@ -341,7 +341,9 @@ public final class MachineMenu extends CoreMenu {
 
         @Override
         public boolean isActive() {
-            return this.shownOn == EVERY_TAB || tab == this.shownOn;
+            // A main slot the machine works on from a tab of its own shows on that tab too, where it stands.
+            return this.shownOn == EVERY_TAB || tab == this.shownOn || this.shownOn == MAIN
+                    && tab >= MachineScreenLayout.TABS && machine.showsOnOwnTabs(getSlotIndex());
         }
 
         /*

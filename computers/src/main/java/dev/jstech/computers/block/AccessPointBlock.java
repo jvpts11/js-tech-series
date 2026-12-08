@@ -21,7 +21,6 @@ import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.FaceRule;
 import dev.jstech.core.content.Device;
 import dev.jstech.core.content.DeviceBlock;
-import dev.jstech.core.jstechseries.energy.SharedEnergy;
 import dev.jstech.core.jstechseries.network.DataLine;
 import dev.jstech.core.jstechseries.network.DataLines;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -58,7 +57,7 @@ import org.jetbrains.annotations.Nullable;
  * A Wireless Access Point (computers/docs/design/wireless.md): a network device that gives the network it is cabled to
  * to the computers with a Wi-Fi card around it, while it draws its energy. The Legacy's and the Transition's stand on a
  * desk and take their cables from behind; the Standard's and the Advanced's are fixed to a ceiling or a wall on their
- * mounting plate, and take their cables through that face. Data and energy come on two lines.
+ * mounting plate, and take their cables through that face. It takes the data line only, and draws no energy.
  */
 @TextHolder
 public final class AccessPointBlock extends DeviceBlock {
@@ -75,7 +74,6 @@ public final class AccessPointBlock extends DeviceBlock {
     ).apply(i, AccessPointBlock::new));
     private static final TextKey REACH_AND_SPEED = TextKey.of("block.jsc.access_point.reach_and_speed",
             "Reach %s blocks · %s items per tick");
-    private static final TextKey DRAWS = TextKey.of("block.jsc.access_point.draws", "Draws %s W");
     private static final TextKey ON_A_DESK = TextKey.of("block.jsc.access_point.on_a_desk",
             "On a desk; its cables come in from behind");
     private static final TextKey FIXED = TextKey.of("block.jsc.access_point.fixed",
@@ -217,7 +215,6 @@ public final class AccessPointBlock extends DeviceBlock {
         tooltip.add(Component.literal(standard.accessPointName()).withStyle(ChatFormatting.GRAY));
         tooltip.add(GameText.component(REACH_AND_SPEED.with(standard.reachBlocks(), standard.itemsPerTick()))
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(GameText.component(DRAWS.with(standard.watts())).withStyle(ChatFormatting.GRAY));
         tooltip.add(GameText.component(mounted ? FIXED : ON_A_DESK).withStyle(ChatFormatting.DARK_GRAY));
     }
 
@@ -232,12 +229,11 @@ public final class AccessPointBlock extends DeviceBlock {
         builder.add(MOUNT);
     }
 
-    /* What a device of {@code era} is: its block entity, its tick, and the data line of its era and energy it takes. */
+    /* What a device of {@code era} is: its block entity, its tick, and the data line of its era it takes. */
     private static Device<AccessPointBlockEntity> device(final Era era) {
         return Device.of(() -> ComputingModule.ACCESS_POINT_BE.get())
                 .ticks(AccessPointBlockEntity::serverTick)
-                .ports(FacePorts.builder().port(FaceRule.EVERY, DataLines.upTo(era, DataLine.ACCESS),
-                        SharedEnergy.LOW_VOLTAGE_LINE).build());
+                .ports(FacePorts.builder().port(FaceRule.EVERY, DataLines.upTo(era, DataLine.ACCESS)).build());
     }
 
     /* Tells whoever is placing it why it was not placed, over their hotbar, once: the server's answer alone. */

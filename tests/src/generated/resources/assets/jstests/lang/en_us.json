@@ -337,6 +337,8 @@
   "jstests.guide.manual.styled_linux_by_hand.title": "Styled Test Book",
   "jstests.guide.manual.styled_linux_desk_reference.about1": "This book holds the test chapters in the look of one of J's Computers' books.",
   "jstests.guide.manual.styled_linux_desk_reference.title": "Styled Test Book",
+  "jstests.guide.manual.styled_programmers_survival_guide.about1": "This book holds the test chapters in the look of one of J's Computers' books.",
+  "jstests.guide.manual.styled_programmers_survival_guide.title": "Styled Test Book",
   "jstests.guide.manual.styled_tech_larper_manual.about1": "This book holds the test chapters in the look of one of J's Computers' books.",
   "jstests.guide.manual.styled_tech_larper_manual.title": "Styled Test Book",
   "jstests.guide.manual.test_manual.about1": "This manual holds the test mod's chapter, to prove the Core's manuals.",

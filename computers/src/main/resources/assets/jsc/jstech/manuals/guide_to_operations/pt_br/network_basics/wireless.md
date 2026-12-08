@@ -17,20 +17,20 @@ A partir da era Legacy, um computador pequeno pode entrar na rede sem cabo próp
 
 Table: Os access points
 
-| Era | Padrão | Alcance | Velocidade | Consumo |
-| --- | --- | --- | --- | --- |
-| Legacy | 802.11b/g | 24 blocos | 4 itens por tick | 10 W |
-| Transition | 802.11n | 32 blocos | 16 itens por tick | 12 W |
-| Standard | 802.11ac | 48 blocos | 64 itens por tick | 15 W |
-| Advanced | Wi-Fi 6 | 64 blocos | 128 itens por tick | 20 W |
+| Era | Padrão | Alcance | Velocidade |
+| --- | --- | --- | --- |
+| Legacy | 802.11b/g | 24 blocos | 4 itens por tick |
+| Transition | 802.11n | 32 blocos | 16 itens por tick |
+| Standard | 802.11ac | 48 blocos | 64 itens por tick |
+| Advanced | Wi-Fi 6 | 64 blocos | 128 itens por tick |
 
 ## Instalando um access point
 
-Um access point recebe duas linhas: o cabo de acesso da sua era ou de uma mais antiga, e o cabo de energia. As duas chegam pela mesma face. O do Legacy e o do Transition ficam sobre uma mesa, virados para você, e recebem os cabos por trás. O do Standard e o do Advanced são presos no teto ou numa parede pela placa de montagem, e recebem os cabos pela face onde estão presos; tire esse bloco e o access point cai junto.
+Um access point recebe uma linha, o cabo de acesso da sua era ou de uma mais antiga, e não consome energia. O cabo chega por uma face só. O do Legacy e o do Transition ficam sobre uma mesa, virados para você, e recebem os cabos por trás. O do Standard e o do Advanced são presos no teto ou numa parede pela placa de montagem, e recebem os cabos pela face onde estão presos; tire esse bloco e o access point cai junto.
 
 Por isso os cabos de um access point de fixar passam por dentro do teto ou da parede onde ele está preso. Passe-os num bloco de cabo ali: um bloco de cabo que traz ao access point uma linha que ele aceita o segura, nu ou atrás de uma facade do próprio bloco da parede, que parece a parede em volta e deixa os cabos ligados através dela.
 
-As luzes dizem como ele está: a de energia enquanto tem energia, e as duas de tráfego piscando enquanto está numa rede. Vários access points no mesmo lugar não brigam: cada computador entra pelo mais próximo de um Wi-Fi que ele conhece, e um access point aceita qualquer número de computadores.
+As luzes dizem como ele está: a de energia sempre acesa, e as duas de tráfego piscando enquanto está numa rede. Vários access points no mesmo lugar não brigam: cada computador entra pelo mais próximo de um Wi-Fi que ele conhece, e um access point aceita qualquer número de computadores.
 
 ## O Wi-Fi da rede
 
@@ -75,7 +75,7 @@ making: jsc:advanced_access_point
 ## Se algo der errado
 
 > [!PROBLEM] Um computador com placa não entra na rede.
-> Ele só entra num Wi-Fi que você escolheu: clique no ícone de rede do painel dele e escolha a rede. Se ela está na lista mas ele não entra, ponha-o ao alcance do access point, ou confira se o access point tem energia e cabo: a luz de energia acesa e as de tráfego piscando.
+> Ele só entra num Wi-Fi que você escolheu: clique no ícone de rede do painel dele e escolha a rede. Se ela está na lista mas ele não entra, ponha-o ao alcance do access point, ou confira se o access point tem cabo: as luzes de tráfego piscando.
 
 > [!PROBLEM] O painel de um computador não mostra lista de Wi-Fi.
 > O sistema dele não tinha Wi-Fi próprio (Frames 95, KDE 2, GNOME 1, CDE, MC-DOS, o Quince System). Instale um mais novo, ou dê um cabo ao computador.

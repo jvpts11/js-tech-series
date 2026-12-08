@@ -15,9 +15,6 @@ import dev.jstech.computers.wireless.AccessPoints;
 import dev.jstech.computers.wireless.WirelessStandard;
 import dev.jstech.core.blockentity.SyncedBlockEntity;
 import dev.jstech.core.blockentity.ValueField;
-import dev.jstech.core.energy.EnergyStore;
-import dev.jstech.core.energy.IEnergyPort;
-import dev.jstech.core.jstechseries.energy.JsEnergy;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.moving.MovingStructures;
 import dev.jstech.core.util.ShortId;
@@ -26,36 +23,28 @@ import dev.jstech.core.uuid.NodeUuid;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A Wireless Access Point (computers/docs/design/wireless.md): it draws its era's watts through the face its cables
- * come in by, reads the network off the data cable there once a second, and while it has both it gives that network to
- * every computer with a Wi-Fi card that it reaches and that has no nearer one. It keeps no list of them: a computer
- * asks the access points of its level which reaches it ({@link AccessPoints}).
+ * A Wireless Access Point (computers/docs/design/wireless.md): it reads the network off the data cable at the face its
+ * cables come in by once a second, and while it is on one it gives that network to every computer with a Wi-Fi card
+ * that it reaches and that has no nearer one. It draws no energy. It keeps no list of the computers: a computer asks the
+ * access points of its level which reaches it ({@link AccessPoints}).
  */
 public class AccessPointBlockEntity extends SyncedBlockEntity {
 
-    private final EnergyStore store = new EnergyStore("Energy", JsEnergy.ENERGY, JsEnergy.LOW, 0L, TAKES_A_TICK, 0L,
-            this::setChanged);
     private final ValueField<String> node = fields().value("NodeUuid", Codec.STRING, "").save();
-    /* Its lamps, which the client draws: its power, and whether it is on a network. */
-    private final ValueField<Boolean> on = fields().value("On", Codec.BOOL, false).toClient();
+    /* Its traffic lamps, which the client draws: whether it is on a network. */
     private final ValueField<Boolean> linked = fields().value("Linked", Codec.BOOL, false).toClient();
     @Nullable
     private NetworkUuid network;
-    private final TickDraw draw = new TickDraw();
     /* Ticks until it reads its cable again. */
     private int lookIn;
 
-    /* The most its store takes from the line in a tick: far more than any access point draws. */
-    private static final long TAKES_A_TICK = 1_000L;
     private static final int TICKS_A_SECOND = 20;
     private static final String HOST_PREFIX = "AP-";
     /** A signal at full strength, in percent. */
@@ -63,7 +52,6 @@ public class AccessPointBlockEntity extends SyncedBlockEntity {
 
     public AccessPointBlockEntity(final BlockPos pos, final BlockState state) {
         super(ComputingModule.ACCESS_POINT_BE.get(), pos, state);
-        fields().part("Energy", store).save();
         fields().whenBroken((level, at) -> AccessPoints.remove(level, at));
     }
 
@@ -110,15 +98,15 @@ public class AccessPointBlockEntity extends SyncedBlockEntity {
         return network;
     }
 
-    /** The network it gives the devices round it: its own, while it has its energy; null otherwise. */
+    /** The network it gives the devices round it: the one its cable reaches, or null. */
     @Nullable
     public NetworkUuid serving() {
-        return isOn() ? network : null;
+        return network;
     }
 
-    /** Whether it has its energy, or the server lets devices run free. */
+    /** Whether it is on, its power lamp lit: always, an access point drawing no energy. */
     public boolean isOn() {
-        return Boolean.TRUE.equals(on.get());
+        return true;
     }
 
     /** Whether it is on a network, as the client knows it for its lamps. */
@@ -179,21 +167,8 @@ public class AccessPointBlockEntity extends SyncedBlockEntity {
                 DataWires::isNetwork);
     }
 
-    /** Its energy port, on the face its cables come in by and no other. */
-    @Nullable
-    public IEnergyPort energyPort(@Nullable final Direction side) {
-        return side == AccessPointBlock.cableFace(getBlockState()) ? store : null;
-    }
-
-    /** What the game's FE capability sees there: the same store, while the series speaks FE. */
-    @Nullable
-    public IEnergyStorage feEnergy(@Nullable final Direction side) {
-        return side == AccessPointBlock.cableFace(getBlockState()) && JsEnergy.speaksFe() ? store.asFe() : null;
-    }
-
-    /* A tick: its draw, and once a second the network off its cable; the lamps follow both. */
+    /* A tick: once a second the network off its cable, the traffic lamps following it. */
     private void tick(final ServerLevel level) {
-        final boolean powered = draw.draw(store, standard().watts());
         if (--lookIn <= 0) {
             lookIn = TICKS_A_SECOND;
             final List<Long> found = cables(level);
@@ -201,8 +176,7 @@ public class AccessPointBlockEntity extends SyncedBlockEntity {
                     : NetworkSystem.get(level).connectivity().networkOf(found.getFirst());
             network = read.orElse(null);
         }
-        if (powered != isOn() || (network != null) != isLinked()) {
-            on.set(powered);
+        if ((network != null) != isLinked()) {
             linked.set(network != null);
             fields().syncToClients();
         }

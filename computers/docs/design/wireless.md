@@ -5,16 +5,19 @@ in the Legacy, when Wi-Fi arrives; the Vintage has no wireless.
 
 ## Access points
 
-The **Wireless Access Point** (WAP) is a network device, linked by a data cable, that draws energy and gives the
+The **Wireless Access Point** (WAP) is a network device, linked by a data cable, that gives the
 wireless network to the portable devices and to the computers with a Wi-Fi card around it. There is one per era, each
 slower than the access cable of its era (estimates):
 
-| Era | Standard | Reach (blocks) | Speed (items per tick) | Draw |
-| --- | --- | ---: | ---: | ---: |
-| Legacy | 802.11b/g | 24 | 4 | 10 W |
-| Transition | 802.11n | 32 | 16 | 12 W |
-| Standard | 802.11ac | 48 | 64 | 15 W |
-| Advanced | Wi-Fi 6 | 64 | 128 | 20 W |
+| Era | Standard | Reach (blocks) | Speed (items per tick) |
+| --- | --- | ---: | ---: |
+| Legacy | 802.11b/g | 24 | 4 |
+| Transition | 802.11n | 32 | 16 |
+| Standard | 802.11ac | 48 | 64 |
+| Advanced | Wi-Fi 6 | 64 | 128 |
+
+An access point of any era draws no energy for now: it takes only its data line, and its power lamp is always lit.
+Its draw comes back with the energy J's Industrial brings.
 
 Several access points in the same area don't conflict: each device joins the nearest one, and an access point has no
 limit of devices.
@@ -23,9 +26,8 @@ The Legacy's (a blue and black box with two antennas) and the Transition's (glos
 desk and take their cables from behind, each line showing its socket where it meets the face ([Quince](quince.md)); the
 Standard's (a white disc with a blue ring) and the Advanced's (a rounded square with a light bar) go on a ceiling or a
 wall on their mounting plate, never on a floor, and take their cables through that face; their ring and their light
-  bar are always lit. Data and energy come on two lines, with no Power
-over Ethernet. The Network Manager shows each as an ACCESS POINT node, and its tooltip gives its reach, its speed and
-its draw.
+  bar are always lit. Only the data line comes in; there is no energy line, nor Power over Ethernet. The Network
+Manager shows each as an ACCESS POINT node, and its tooltip gives its reach and its speed.
 
 A fixed one's cables run inside the ceiling or the wall: a cable block there, its face under the access point closed by
 a facade of the wall's block, holds it as a solid face does and leaves the lines linked through the facade; a bare

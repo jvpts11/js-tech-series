@@ -18,9 +18,10 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * Lays the veins on the chunk it is placed in, and only there, the feature {@code jscore:veins}: it finds every vein
  * that reaches the chunk ({@link VeinField}), keeps those found where they lie ({@link Veins#found}), and lays each
- * over the chunk's columns ({@link VeinPainter}). While the server's ores do not lie in veins it lays no vein, only the
- * loose knots: the series' ores then lie scattered as the game's own do, and the game's own (iron, copper, gold) are
- * left to the game, which lays them scattered itself. Placed once a chunk in every biome, with the ores.
+ * over the chunk's columns ({@link VeinPainter}). While the server's ores do not lie in veins it lays no vein, only
+ * knots, more and larger than those between veins: the series' ores then lie scattered as the game's own and other
+ * mods' do, and the game's own (iron, copper, gold) are left to the game, which lays them scattered itself. Placed once
+ * a chunk in every biome, with the ores.
  */
 public final class VeinFeature extends Feature<NoneFeatureConfiguration> {
 
@@ -33,6 +34,14 @@ public final class VeinFeature extends Feature<NoneFeatureConfiguration> {
     private static final double KNOTS = 16;
     private static final double KNOT_RADIUS = 2;
     private static final double KNOT_THICKNESS = 1.5;
+    /*
+     * While ores do not lie in veins the knots are how the series' ores lie, as plentiful as other mods' scattered ores:
+     * four times as many, each about the size of Mekanism's large veins, some nine blocks; an ore of the first era then
+     * lies at some thirty-five blocks a chunk, the deepest kinds at some nine.
+     */
+    private static final double SCATTERED = 64;
+    private static final double SCATTERED_RADIUS = 2.5;
+    private static final double SCATTERED_THICKNESS = 2;
 
     public VeinFeature() {
         super(NoneFeatureConfiguration.CODEC);
@@ -60,10 +69,12 @@ public final class VeinFeature extends Feature<NoneFeatureConfiguration> {
         }
         // A little of every kind lies loose between the veins, as the game's own ores lie scattered, so a player
         // digging anywhere comes on some of each; as many knots as the kind is common. With no veins the knots are
-        // how the series' ores lie, at the series' own amount, and the game's own ores are the game's to lay.
-        final double loose = inVeins ? VeinBalance.loose() : 1.0;
-        for (final VeinField.Vein knot : field.knots(level.getSeed(), chunk.x, chunk.z, KNOTS * loose, KNOT_RADIUS,
-                KNOT_THICKNESS)) {
+        // how the series' ores lie, more and larger, and the game's own ores are the game's to lay.
+        final List<VeinField.Vein> knots = inVeins
+                ? field.knots(level.getSeed(), chunk.x, chunk.z, KNOTS * VeinBalance.loose(), KNOT_RADIUS,
+                        KNOT_THICKNESS)
+                : field.knots(level.getSeed(), chunk.x, chunk.z, SCATTERED, SCATTERED_RADIUS, SCATTERED_THICKNESS);
+        for (final VeinField.Vein knot : knots) {
             laid += lay(context, random, kinds.get(knot.kind()), knot, x0, z0, false, inVeins);
         }
         return laid > 0;

@@ -114,7 +114,7 @@ Machine Terminal and an Etch Chamber), placed at its machine's terminal place, a
 | --- | --- |
 | Machine Terminal (a part) | 2 iron ingots, 2 copper ingots, 2 redstone and 1 glass |
 | A machine's terminal | the Machine Terminal and one working block of that machine, at a crafting table |
-| Peripheral Port (only the Lithography Station uses it, from the Legacy) | 2 iron ingots, 1 Vintage peripheral cable, 1 Vintage etched board and 1 Vintage controller chip |
+| Peripheral Port (the Lithography Station and the Injection Moulder use it, from the Legacy) | 2 iron ingots, 4 copper wires, 1 Vintage etched board and 1 Vintage controller chip: wire, not a peripheral cable, whose jacket is moulded in a mould cut through this port |
 
 **The Vintage machines come in three steps**, each made only of what the steps before it make:
 
@@ -260,7 +260,7 @@ Line.
 | --- | --- | --- | --- |
 | Fill Chamber | Crafting Table | `G G G / G VC . / . M .` | the glass and the vacuum pump |
 | Gantry | Crafting Table | `M SR M / . VC .` | two motors and the rail |
-| Test Stand | Vintage bench | 1 Vacuum Casing, 1 Vintage etched board and 1 tube screen | the screen that checks each one |
+| Test Stand | Vintage bench | 1 Vacuum Casing, 1 Vintage etched board, 2 copper coils and 2 glass | its own deflection coils and viewing glass, its test pattern from the board: never a finished tube screen, which only the Display Line it is a block of makes |
 
 **Lithography Station** (step 3, Clean Room Casing):
 

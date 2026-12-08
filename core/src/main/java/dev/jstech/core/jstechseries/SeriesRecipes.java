@@ -13,10 +13,12 @@ import dev.jstech.core.cable.CableEntry;
 import dev.jstech.core.condition.SettingCondition;
 import dev.jstech.core.config.CoreConfigKeys;
 import dev.jstech.core.item.SwitchedShapedRecipe;
+import dev.jstech.core.jstechseries.builder.MultiblockBuilder;
 import dev.jstech.core.jstechseries.cylinder.GasCylinders;
 import dev.jstech.core.jstechseries.energy.EnergyConverters;
 import dev.jstech.core.jstechseries.energy.SharedEnergy;
 import dev.jstech.core.jstechseries.lines.SharedPipes;
+import dev.jstech.core.jstechseries.projector.StructureProjector;
 import dev.jstech.core.jstechseries.tools.PhysicsTool;
 import dev.jstech.core.jstechseries.tools.SharedTools;
 import dev.jstech.core.jstechseries.upgrade.SharedUpgrades;
@@ -149,6 +151,18 @@ public final class SeriesRecipes extends RecipeProvider {
                 .unlockedBy("has_lodestone", has(Items.LODESTONE))
                 .save(switched(output, CoreConfigKeys.FILE.name(), CoreConfigKeys.MOVING_PHYSICS_TOOL_RECIPE
                         .dottedPath()), id("physics_tool"));
+        // An iron body, its lens a glass over an amethyst that holds the picture, redstone either side, a copper foot.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, StructureProjector.BLOCK.get())
+                .pattern("IGI").pattern("RAR").pattern("ICI")
+                .define('I', Items.IRON_INGOT).define('G', Items.GLASS).define('R', Items.REDSTONE)
+                .define('A', Items.AMETHYST_SHARD).define('C', Items.COPPER_INGOT)
+                .unlockedBy("has_amethyst_shard", has(Items.AMETHYST_SHARD)).save(output, id("structure_projector"));
+        // A copper body, its glass screen, redstone inside and an iron ingot for its keys.
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, MultiblockBuilder.ITEM.get())
+                .pattern("CGC").pattern("CRC").pattern("CIC")
+                .define('C', Items.COPPER_INGOT).define('G', Items.GLASS).define('R', Items.REDSTONE)
+                .define('I', Items.IRON_INGOT)
+                .unlockedBy("has_copper_ingot", has(Items.COPPER_INGOT)).save(output, id("multiblock_builder"));
         converters(output);
     }
 

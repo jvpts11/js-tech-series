@@ -1,0 +1,148 @@
+{
+  "code_font": "jscore:fixed_5x8",
+  "cover": {
+    "kind": "book",
+    "label": false,
+    "parts": [
+      {
+        "colour": "#FF4F5B33",
+        "height": 218,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FF6B7A46",
+        "height": 1,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FF6B7A46",
+        "height": 218,
+        "kind": "fill",
+        "width": 1
+      },
+      {
+        "colour": "#FF2F3720",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 217
+      },
+      {
+        "colour": "#FF2F3720",
+        "height": 218,
+        "kind": "fill",
+        "width": 1,
+        "x": 179
+      },
+      {
+        "height": 218,
+        "image": "jsc:gui/guide/survival_grain",
+        "kind": "image",
+        "width": 180
+      },
+      {
+        "colour": "#FFE2731F",
+        "height": 16,
+        "kind": "fill",
+        "width": 180,
+        "y": 18
+      },
+      {
+        "colour": "#FFF39A4C",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 18
+      },
+      {
+        "colour": "#FF9E5016",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 33
+      },
+      {
+        "colour": "#FFFFFFFF",
+        "kind": "centred_small",
+        "line": 1,
+        "width": 160,
+        "x": 10,
+        "y": 23
+      },
+      {
+        "height": 80,
+        "image": "jsc:gui/guide/survival_emblem",
+        "kind": "image",
+        "width": 80,
+        "x": 50,
+        "y": 44
+      },
+      {
+        "colour": "#FFFFFFFF",
+        "kind": "centred",
+        "line": 2,
+        "scale": 1.5,
+        "width": 160,
+        "x": 10,
+        "y": 132
+      },
+      {
+        "colour": "#FFFFFFFF",
+        "kind": "centred",
+        "line": 3,
+        "scale": 1.5,
+        "width": 160,
+        "x": 10,
+        "y": 150
+      },
+      {
+        "colour": "#FFE2731F",
+        "height": 1,
+        "kind": "fill",
+        "width": 100,
+        "x": 40,
+        "y": 170
+      },
+      {
+        "colour": "#FFDFE3CF",
+        "kind": "centred_small",
+        "line": 4,
+        "width": 160,
+        "x": 10,
+        "y": 176
+      },
+      {
+        "colour": "#FFDFE3CF",
+        "kind": "centred_small",
+        "line": 5,
+        "width": 160,
+        "x": 10,
+        "y": 184
+      },
+      {
+        "colour": "#FFF39A4C",
+        "kind": "centred_small",
+        "line": 6,
+        "width": 160,
+        "x": 10,
+        "y": 202
+      }
+    ]
+  },
+  "hold_bar": "blocks",
+  "make": {
+    "binding": "glued",
+    "colours": [
+      "heading",
+      "band"
+    ],
+    "marks": "thumb"
+  },
+  "pages": {
+    "height": 201,
+    "width": 166
+  },
+  "palette": "jsc:guide/programmers_survival_guide"
+}

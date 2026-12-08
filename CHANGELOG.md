@@ -9,6 +9,42 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+## [0.6.6a] - 2026-12-08
+
+Codename: Carbon.
+
+### Added
+- (Computers) The Programmer's Survival Guide: a pocket field guide from Blockwright Press, olive with a safety-orange
+  band, that takes a survival world from the first ore to the first computer, in order: the energy from another mod's
+  generators, where each ore lies and how much of it, the bench and the first machine, metals and chemistry, silicon
+  and chips, moulds, the parts of a Vintage computer, assembling it, its firmware and its first system, what can be
+  found in abandoned buildings or bought from villagers, and what to do when something does not work. It is in the
+  game only without J's Industrial: there every player is handed it with the Technical Reference on their first join,
+  it sits among the programs of the creative tab, a computer's help lists it, and the Large Scale Printer prints it.
+- (Computers) The Vintage without a computer: the Injection Moulder cuts the Vintage's moulds, jigs and dies by itself,
+  from its new Pantograph tab, and the Vintage Lithography Station writes the Vintage's masks by itself, from its new
+  Masks tab, each picking the tool or the mask from a list, with a blank in its slot; the tab's LCD counts the work
+  down, and says Refused, with why under the mouse, when it cannot. A later era's moulds and masks are still cut and
+  written from a linked computer. Before, a Vintage mould needed a running computer, and the first computer needed
+  moulds.
+- (Core) Recipes for the Structure Projector, of iron, glass, redstone, an amethyst shard and a copper ingot, and for the
+  Multiblock Builder, of copper, glass, redstone and iron, both at a crafting table; before, neither could be made.
+  Their Technical Reference pages show the recipes.
+
+### Changed
+- (Core) Ores: while ores do not lie in veins, as a world has them until its server's owner turns veins on, the series'
+  ores lie as plentifully as other mods' scattered ores: four times as many knots, each about nine blocks, the size of
+  Mekanism's large veins. The metals of J's Computers' first era lie at some thirty-five blocks of each a chunk, cobalt,
+  silver and lithium at some twenty, the four of the deepslate at some nine, tin at some fifty; before, each lay at
+  about an eighth of that, rarer than diamonds. Only chunks made from then on have them. The Technical Reference's page
+  on veins now says how ores lie as a world comes, scattered, and veins as the server's choice.
+- (Computers) Recipes: the Peripheral Port takes four copper wires instead of a Vintage peripheral cable, and the
+  Display Line's Test Stand two copper coils and two glass instead of a tube screen, since the cable's jacket and the
+  tube screen were made by the very machines these blocks are part of.
+- (Computers) Wireless access points of every era draw no energy for now: each takes only its data line, its power lamp
+  always lit, and its tooltip and the Network Manager no longer give a draw. An energy cable no longer links to one,
+  nor holds a fixed one on its own.
+
 ## [0.6.5a] - 2026-12-08
 
 Codename: Carbon.

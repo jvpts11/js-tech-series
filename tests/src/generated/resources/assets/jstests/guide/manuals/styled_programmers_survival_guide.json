@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_programmers_survival_guide.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_programmers_survival_guide",
+  "priority": -3,
+  "style": "jsc:programmers_survival_guide",
+  "title": "jstests.guide.manual.styled_programmers_survival_guide.title"
+}
