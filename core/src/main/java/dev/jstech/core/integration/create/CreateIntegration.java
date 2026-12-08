@@ -23,8 +23,11 @@ public final class CreateIntegration {
     public static final String MOD_ID = "create";
     /** Create, behind its guard. */
     public static final OptionalMod MOD = OptionalMod.of(MOD_ID);
-    /** The versions of Create the work with it is tested against. */
-    public static final String VERSIONS = "[6.0.11,6.1)";
+    /**
+     * The versions of Create the work with it is tested against: 6.0.10 is in, every part of Create's API the work
+     * reaches being the same in it as in 6.0.11.
+     */
+    public static final String VERSIONS = "[6.0.10,6.1)";
 
     private static volatile boolean meeting;
 

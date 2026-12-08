@@ -32,6 +32,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Aluminium and fluorspar: their things are filed under aluminum and fluorite too, as most mods name them, so
   other mods' recipes take the Core's (Create crushes the Core's aluminium ore, Mekanism enriches its fluorspar ore) and
   other mods' aluminum ingots stand for the Core's in unification.
+- Create: the work with Create's contraptions (the series' blocks riding them running, Create moving none of the
+  blocks of the kit's structures) starts with Create 6.0.10 too, which is the same as 6.0.11 in every part of Create it
+  reaches; before, with 6.0.10 it stayed off with a warning in the log.
 
 ## [0.6.4a] - 2026-12-07
 
