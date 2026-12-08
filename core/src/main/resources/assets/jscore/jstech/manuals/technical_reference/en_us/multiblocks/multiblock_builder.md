@@ -18,7 +18,12 @@ Building a large multiblock without placing every block of it by hand.
 
 ## How to get it
 
-In creative, take it from the J's Tech tab; the mods that build multiblocks give it their recipes.
+Make it at a crafting table, of copper, glass, redstone and an iron ingot. In creative, take it from the J's Tech tab.
+
+```recipes
+type: minecraft:crafting
+making: jscore:multiblock_builder
+```
 
 ## How to use it
 

@@ -18,7 +18,12 @@ Construir um multibloco grande sem colocar cada bloco dele à mão.
 
 ## Como conseguir
 
-No criativo, pegue-o da aba J's Tech; os mods que montam multiblocos dão a receita dele.
+Faça-o numa mesa de trabalho, de cobre, vidro, redstone e um lingote de ferro. No criativo, pegue-o da aba J's Tech.
+
+```recipes
+type: minecraft:crafting
+making: jscore:multiblock_builder
+```
 
 ## Como usar
 

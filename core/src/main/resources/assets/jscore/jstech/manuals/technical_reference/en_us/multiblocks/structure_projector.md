@@ -21,7 +21,12 @@ Building a multiblock right the first time, block by block, without counting lay
 
 ## How to get it
 
-In creative, take it from the J's Tech tab; the mods that build multiblocks give it their recipes.
+Make it at a crafting table, of iron, glass, redstone, an amethyst shard and a copper ingot. In creative, take it from the J's Tech tab.
+
+```recipes
+type: minecraft:crafting
+making: jscore:structure_projector
+```
 
 ## How to use it
 

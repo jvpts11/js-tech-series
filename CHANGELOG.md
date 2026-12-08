@@ -9,6 +9,11 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+### Added
+- (Core) Recipes for the Structure Projector, of iron, glass, redstone, an amethyst shard and a copper ingot, and for the
+  Multiblock Builder, of copper, glass, redstone and iron, both at a crafting table; before, neither could be made.
+  Their Technical Reference pages show the recipes.
+
 ### Changed
 - (Core) Ores: while ores do not lie in veins, as a world has them until its server's owner turns veins on, the series'
   ores lie as plentifully as other mods' scattered ores: four times as many knots, each about nine blocks, the size of

@@ -21,7 +21,12 @@ Montar um multibloco certo de primeira, bloco a bloco, sem contar camadas numa f
 
 ## Como conseguir
 
-No criativo, pegue-o da aba J's Tech; os mods que montam multiblocos dão a receita dele.
+Faça-o numa mesa de trabalho, de ferro, vidro, redstone, um fragmento de ametista e um lingote de cobre. No criativo, pegue-o da aba J's Tech.
+
+```recipes
+type: minecraft:crafting
+making: jscore:structure_projector
+```
 
 ## Como usar
 

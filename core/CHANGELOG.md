@@ -6,6 +6,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Added
+- Recipes for the Structure Projector, of iron, glass, redstone, an amethyst shard and a copper ingot, and for the
+  Multiblock Builder, of copper, glass, redstone and iron, both at a crafting table; before, neither could be made.
+  Their Technical Reference pages show the recipes.
+
 ### Changed
 - Ores: while ores do not lie in veins, as a world has them until its server's owner turns veins on, the series'
   ores lie as plentifully as other mods' scattered ores: four times as many knots, each about nine blocks, the size of
