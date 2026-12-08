@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.5a] - 2026-12-08
+
+Codename: Carbon.
+
 ### Added
 - Mekanism and Create: the series' ores, raw ores and ingots work in Mekanism's and Create's machines where those
   mods have no recipe of their own for them, each mod's own way. Mekanism's Enrichment Chamber makes two crushed ores of
