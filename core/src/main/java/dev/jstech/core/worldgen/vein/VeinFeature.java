@@ -18,8 +18,9 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 /**
  * Lays the veins on the chunk it is placed in, and only there, the feature {@code jscore:veins}: it finds every vein
  * that reaches the chunk ({@link VeinField}), keeps those found where they lie ({@link Veins#found}), and lays each
- * over the chunk's columns ({@link VeinPainter}). Nothing while the server's ores do not lie in veins. Placed once a
- * chunk in every biome, with the ores.
+ * over the chunk's columns ({@link VeinPainter}). While the server's ores do not lie in veins it lays no vein, only the
+ * loose knots: the series' ores then lie scattered as the game's own do, and the game's own (iron, copper, gold) are
+ * left to the game, which lays them scattered itself. Placed once a chunk in every biome, with the ores.
  */
 public final class VeinFeature extends Feature<NoneFeatureConfiguration> {
 
@@ -39,13 +40,11 @@ public final class VeinFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(final FeaturePlaceContext<NoneFeatureConfiguration> context) {
-        if (!VeinBalance.enabled()) {
-            return false;
-        }
         final List<Deposits.Entry> kinds = Deposits.all();
         if (kinds.isEmpty()) {
             return false;
         }
+        final boolean inVeins = VeinBalance.enabled();
         final WorldGenLevel level = context.level();
         final ChunkPos chunk = new ChunkPos(context.origin());
         final int x0 = chunk.getMinBlockX();
@@ -53,31 +52,38 @@ public final class VeinFeature extends Feature<NoneFeatureConfiguration> {
         final RandomState random = level.getLevel().getChunkSource().randomState();
         final VeinField field = Veins.field(kinds);
         int laid = 0;
-        for (final VeinField.Vein vein : field.reaching(level.getSeed(), x0, z0, x0 + CHUNK - 1, z0 + CHUNK - 1)) {
-            laid += lay(context, random, kinds.get(vein.kind()), vein, x0, z0, true);
+        if (inVeins) {
+            for (final VeinField.Vein vein : field.reaching(level.getSeed(), x0, z0, x0 + CHUNK - 1,
+                    z0 + CHUNK - 1)) {
+                laid += lay(context, random, kinds.get(vein.kind()), vein, x0, z0, true, true);
+            }
         }
         // A little of every kind lies loose between the veins, as the game's own ores lie scattered, so a player
-        // digging anywhere comes on some of each; as many knots as the kind is common.
-        for (final VeinField.Vein knot : field.knots(level.getSeed(), chunk.x, chunk.z,
-                KNOTS * VeinBalance.loose(), KNOT_RADIUS, KNOT_THICKNESS)) {
-            laid += lay(context, random, kinds.get(knot.kind()), knot, x0, z0, false);
+        // digging anywhere comes on some of each; as many knots as the kind is common. With no veins the knots are
+        // how the series' ores lie, at the series' own amount, and the game's own ores are the game's to lay.
+        final double loose = inVeins ? VeinBalance.loose() : 1.0;
+        for (final VeinField.Vein knot : field.knots(level.getSeed(), chunk.x, chunk.z, KNOTS * loose, KNOT_RADIUS,
+                KNOT_THICKNESS)) {
+            laid += lay(context, random, kinds.get(knot.kind()), knot, x0, z0, false, inVeins);
         }
         return laid > 0;
     }
 
     /*
      * Lays {@code vein} of {@code kind} over the chunk from {@code x0, z0}, where it is found, and over a vein, not a
-     * loose knot, the {@code pieces} of its ore on the surface, a prospector's float; how many blocks.
+     * loose knot, the {@code pieces} of its ore on the surface, a prospector's float; with {@code gameOres} the game's
+     * own ores among its own too; how many blocks.
      */
     private static int lay(final FeaturePlaceContext<NoneFeatureConfiguration> context, final RandomState random,
                            final Deposits.Entry kind, final VeinField.Vein vein, final int x0, final int z0,
-                           final boolean pieces) {
+                           final boolean pieces, final boolean gameOres) {
         if (!Veins.found(context.chunkGenerator(), random, kind, vein)) {
             return 0;
         }
         final int x1 = x0 + CHUNK - 1;
         final int z1 = z0 + CHUNK - 1;
-        final int laid = VeinPainter.paint(context.level(), kind, vein, Veins.density(kind), x0, z0, x1, z1);
+        final int laid = VeinPainter.paint(context.level(), kind, vein, Veins.density(kind), x0, z0, x1, z1,
+                gameOres);
         return pieces ? laid + OrePieces.lay(context.level(), kind, vein, x0, z0, x1, z1) : laid;
     }
 }

@@ -9,6 +9,14 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+### Fixed
+- (Core) Ores: with ores not lying in veins, as a world has them until its server's owner turns veins on, the series'
+  ores were laid nowhere since 0.6.4a: tin, lead, nickel, zinc, silver and the rest could not be found in a new world,
+  only other mods' ores of the same names. They now lie scattered in small knots, as the game's own ores do, each as
+  common as its kind of vein makes it, from tin and lead in most chunks to the deep, rare ones every few chunks; the
+  game's own iron, copper and gold are left to the game, which lays them as it always does. Only chunks made from then
+  on have them.
+
 ## [0.6.4a] - 2026-12-07
 
 Codename: Carbon.
