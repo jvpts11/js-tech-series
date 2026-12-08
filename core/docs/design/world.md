@@ -76,8 +76,10 @@ the edges, so a player finds nothing, or hundreds. The vein system is a kit any 
 - **A field manual of the veins** for players, in the Technical Reference, written in Markdown ([Manuals](manuals.md)):
   how veins lie, how to follow and find them, and the series' veins in a table.
 
-**Settings**, in the Core's files: turn the vein system off (ores then generate as in vanilla, scattered, with rarity by
-height); each deposit type's rarity, spread and density; how much ore lies loose between the veins (0 none); per
+**Settings**, in the Core's files: turn the vein system on; it is **off by default**, and then the series' ores lie
+scattered as other mods' do, with rarity by height, as plentifully as Mekanism's: knots of about nine blocks, some
+thirty-five blocks of each common metal a chunk, rarer and deeper for the later ones. Each deposit type's rarity,
+spread and density; how much ore lies loose between the veins (0 none); per
 material, do not generate its ore; and **try brute-force
 oregen**, which moves other mods' ores into veins by their common tags, works with mods that generate ores as data and
 can fail with mods that generate them their own way, hence the "try".

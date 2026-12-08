@@ -9,6 +9,14 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+### Changed
+- (Core) Ores: while ores do not lie in veins, as a world has them until its server's owner turns veins on, the series'
+  ores lie as plentifully as other mods' scattered ores: four times as many knots, each about nine blocks, the size of
+  Mekanism's large veins. The metals of J's Computers' first era lie at some thirty-five blocks of each a chunk, cobalt,
+  silver and lithium at some twenty, the four of the deepslate at some nine, tin at some fifty; before, each lay at
+  about an eighth of that, rarer than diamonds. Only chunks made from then on have them. The Technical Reference's page
+  on veins now says how ores lie as a world comes, scattered, and veins as the server's choice.
+
 ## [0.6.5a] - 2026-12-08
 
 Codename: Carbon.

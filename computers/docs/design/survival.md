@@ -46,9 +46,13 @@ The setting that turns the computers' draw off turns the machines' off too.
 | The Induction Furnace | steel from iron and coke; stainless steel; metallurgical silicon; calcium carbide |
 | Mined and grown vanilla | sand (silica), calcite (calcium), bone meal from a composter, water, logs; glass, made as in vanilla; paper, made as in vanilla or from wood pulp (below) |
 
-**The ores lie in veins** of J's Core's world kit, which J's Computers declares when no other mod has. The elements of
-the later eras lie in rarer and deeper veins, the last ones only in the deepslate, so each era still takes the
-player further across the world and further down. Every vein is in the Overworld:
+**The ores lie scattered** through the Overworld's rock as a world comes, as other mods' ores do: knots of about nine
+blocks of one ore, each kind between its own heights, plentiful as Mekanism's (some thirty-five blocks of each Vintage
+metal a chunk, tin some fifty, the Legacy's some twenty, the deepslate's some nine). A server's owner may turn on
+**veins** of J's Core's world kit instead, which J's Computers declares when no other mod has: then the ores lie in
+large veins far apart, with a little scattered between them. Either way the elements of the later eras lie rarer and
+deeper, the last ones only in the deepslate, so each era still takes the player further across the world and further
+down. Every ore is in the Overworld; the spacing below is the veins':
 
 | Era | Where its new ores lie | Spacing | Height |
 | --- | --- | --- | --- |

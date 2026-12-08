@@ -7,9 +7,9 @@ icon: minecraft:raw_iron
 
 ## O que é
 
-Os minérios não ficam espalhados pela rocha: ficam em veios. Um veio é um corpo de minério denso no meio e que vai rareando até sumir na borda, então um lugar não tem nada e o seguinte tem centenas de blocos de minério.
+Os minérios ficam de um de dois jeitos, como o servidor escolher. Num mundo novo, ficam espalhados pela rocha, como os minérios do próprio jogo e os dos outros mods: nós de uns nove blocos de um minério, cada tipo entre as suas próprias alturas (as tabelas abaixo). Os metais da primeira era do J's Computers ficam em uns trinta e cinco blocos de cada por chunk, perto da superfície; o cobalto, a prata e o lítio em uns vinte, mais fundo; os quatro da ardósia profunda em uns nove; o estanho em uns cinquenta. O ferro, o cobre e o ouro do próprio jogo ficam como o jogo os põe.
 
-Entre os veios um pouco de cada minério fica solto, em pequenos nós de um punhado de blocos, como os minérios do próprio jogo ficam espalhados: cavar em qualquer lugar encontra um pouco de cada tipo nas suas alturas, o bastante para começar, nunca o bastante para viver disso.
+Um servidor pode escolher veios no lugar disso (`veins.enabled` em `jstech-balance.toml`). Um veio é um corpo de minério denso no meio e que vai rareando até sumir na borda, então um lugar não tem nada e o seguinte tem centenas de blocos de minério. Entre os veios um pouco de cada minério fica solto, em pequenos nós de um punhado de blocos: cavar em qualquer lugar encontra um pouco de cada tipo nas suas alturas, o bastante para começar, nunca o bastante para viver disso.
 
 Sobre um veio, alguns pedaços do minério dele ficam no chão, como pedras soltas: de dois a quatro pedacinhos do próprio minério do veio juntos, umas oito dessas manchas sobre cada veio, em chão firme e nunca na água. Quebrados com a mão, dão um do minério, ferro bruto no caso do ferro.
 
@@ -57,7 +57,7 @@ Table: Os veios da cadeia do J's Computers
 ## O que pode dar errado
 
 > [!PROBLEM] Nenhum minério em lugar nenhum, por chunks a fio.
-> A maioria das zonas não tem veio, e entre elas só ficam pequenos nós. Siga alguns chunks, ou procure mais fundo ou mais alto: cada tipo fica entre as suas alturas. Um servidor escolhe quanto minério fica solto em `jstech-balance.toml` (`veins.loose`, 0 para nenhum).
+> Cada tipo fica entre as suas próprias alturas: cave nelas, mais fundo para os metais das eras seguintes. Um terreno feito antes de o mundo pôr os minérios da série espalhados pode não ter nenhum: siga para um terreno ainda não visitado. Com veios, a maioria das zonas não tem veio, e entre elas só ficam pequenos nós: siga alguns chunks. Um servidor escolhe quanto minério fica solto entre os veios em `jstech-balance.toml` (`veins.loose`, 0 para nenhum).
 
 > [!PROBLEM] O ferro do jogo sumiu de onde costumava ficar.
 > Enquanto os minérios ficam em veios, o ferro, o cobre e o ouro espalhados do jogo não são postos. Um servidor desliga os veios em `jstech-balance.toml` (`veins.enabled`); só os chunks feitos depois mudam.

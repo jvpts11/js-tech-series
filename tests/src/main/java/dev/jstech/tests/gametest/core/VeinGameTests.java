@@ -78,6 +78,11 @@ public final class VeinGameTests {
     private static final int CHUNK = 16;
     /* How many chunks of a land generated with no veins are looked through for the series' scattered ores. */
     private static final int SCATTERED_CHUNKS = 4;
+    /*
+     * The fewest of the series' ore blocks a chunk of it holds, scattered: Mekanism's scattered lead alone lies at some
+     * fifty a chunk, and the series lays sixteen kinds, the common ones near that.
+     */
+    private static final int SCATTERED_PER_CHUNK = 250;
     private static final ResourceLocation MOVED_ORE = TestWorldGen.LAND_ORE.id();
 
     private VeinGameTests() {
@@ -170,8 +175,9 @@ public final class VeinGameTests {
                             BuiltInRegistries.BLOCK.getKey(there.getBlock()).getNamespace()) ? 1 : 0;
                 }
             }
-            helper.assertTrue(ores > 0, "the first " + SCATTERED_CHUNKS + " chunks of the land hold the series' ores "
-                    + "scattered, not " + ores);
+            helper.assertTrue(ores >= SCATTERED_PER_CHUNK * SCATTERED_CHUNKS, "the first " + SCATTERED_CHUNKS
+                    + " chunks of the land hold the series' ores scattered as plentifully as other mods' scattered "
+                    + "ores lie, at least " + SCATTERED_PER_CHUNK + " blocks a chunk, not " + ores);
         } finally {
             VeinBalance.setEnabled(wasOn);
             RuntimeDimensions.remove(server, copy);
