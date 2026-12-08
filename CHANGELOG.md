@@ -10,6 +10,13 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 ## [Unreleased]
 
 ### Added
+- (Computers) The Programmer's Survival Guide: a pocket field guide from Blockwright Press, olive with a safety-orange
+  band, that takes a survival world from the first ore to the first computer, in order: the energy from another mod's
+  generators, where each ore lies and how much of it, the bench and the first machine, metals and chemistry, silicon
+  and chips, moulds, the parts of a Vintage computer, assembling it, its firmware and its first system, what can be
+  found in abandoned buildings or bought from villagers, and what to do when something does not work. It is in the
+  game only without J's Industrial: there every player is handed it with the Technical Reference on their first join,
+  it sits among the programs of the creative tab, a computer's help lists it, and the Large Scale Printer prints it.
 - (Computers) The Vintage without a computer: the Injection Moulder cuts the Vintage's moulds, jigs and dies by itself,
   from its new Pantograph tab, and the Vintage Lithography Station writes the Vintage's masks by itself, from its new
   Masks tab, each picking the tool or the mask from a list, with a blank in its slot; the tab's LCD counts the work

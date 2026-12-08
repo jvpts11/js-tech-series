@@ -9,6 +9,8 @@ A book is an item you can hold. The Guide to Operations is the first, and seven 
 
 A manual is one of these eight books, read as pages in the game. You turn its pages and find its chapters the same way you read this Guide.
 
+In a game without J's Industrial, every player is also handed the Programmer's Survival Guide on their first join, with the Technical Reference: a field guide that takes a survival world from the first ore to the first computer, in order.
+
 You make this Guide at the Crafting Table, and a computer's help prints the other books at the Large Scale Printer ([](jsc:large_scale_printer)). In creative, the books are on the tab J's Computers, among the programs, beside this Guide.
 
 When you open a computer's help, the system opens its own book first, and the other books follow in their order. The help of MC-NET opens the Guide to Operations.

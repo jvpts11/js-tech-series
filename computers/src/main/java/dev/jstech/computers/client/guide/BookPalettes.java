@@ -17,7 +17,8 @@ import dev.jstech.core.palette.Palettes;
  * The colours of the books of the systems and the languages, each in the manner of the manuals of its systems' time:
  * white pages and Midsoft blue for the Frames Resource Kit, graphite and terminal green for the Linux Desk Reference,
  * kraft card and graph paper for Linux by Hand, red cloth and cream pages for the Daemon Handbook, purple for Learning
- * IQL, black on white with a blue for the Book of Sigma, and black and gold for The Tech Larper Manual. The band is
+ * IQL, black on white with a blue for the Book of Sigma, black and gold for The Tech Larper Manual, and olive and orange
+ * for the Programmer's Survival Guide. The band is
  * each book's second colour, which every other block of its thumb index is printed in; listings keep the colours the
  * game's editors give code.
  */
@@ -88,6 +89,18 @@ public final class BookPalettes {
                     0xFF8A4F12, 0xFF1F8A52, 0xFF121216, 0xFF39D67A, 0xFFE4EBF2, 0xFF0A0A0D, 0xFFF5C451,
                     0xFFF4F0E6, 0xFFE6DFCC, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6E6A63, 0xFFCFE8CF,
                     0xFFE8B0B0, 0xFFC49A3A));
+
+    /**
+     * A field guide's: an olive drab cover, cream pages, its headings in a deep olive, its chapter tabs and links in the
+     * safety orange of its band, what can go wrong on a pale orange.
+     */
+    public static final Palette<GuidePalettes.Binder> PROGRAMMERS_SURVIVAL_GUIDE = Palettes.declare(JsComputers.MODID,
+            "guide/programmers_survival_guide", new GuidePalettes.Binder(
+                    0xFF4F5B33, 0xFF5E6B3D, 0xFFF5F1E3, 0xFFE6E0CB, 0xFF22241C, 0xFF6A6A58, 0xFF3D4A22, 0xFFB0520F,
+                    0xFFC6BF9F, 0xFFEDE7D2, 0xFFFBE3C6, 0xFF3A3D44, 0xFFF5F1E3, 0xFF22241C, 0xFFE2731F, 0xFF22241C,
+                    0xFF8A3A12, 0xFF4F7A2A, 0xFF22241C, 0xFFC9621A, 0xFFE4EBF2, 0xFF2F3720, 0xFFE2731F,
+                    0xFFF4F0E6, 0xFFE6DFCC, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6A6A58, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFE2731F));
 
     private BookPalettes() {
     }

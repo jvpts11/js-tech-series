@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client.os;
 
+import dev.jstech.computers.guide.ComputersBooks;
 import dev.jstech.computers.gui.help.HelpShelf;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OsDef;
@@ -54,7 +55,8 @@ public final class HelpBooks {
             for (final GuideManual manual : library.manuals()) {
                 final GuideContents contents = library.contentsOf(manual);
                 // A book none of whose entries is written yet has nothing to read; it joins the shelf with its first.
-                if (!contents.chapters().isEmpty()) {
+                // A book this game leaves out, as the survival guide is beside J's Industrial, is not on it either.
+                if (!contents.chapters().isEmpty() && ComputersBooks.inThisGame(manual.id())) {
                     read.add(new ManualReader(manual, contents, new Words()));
                 }
             }
