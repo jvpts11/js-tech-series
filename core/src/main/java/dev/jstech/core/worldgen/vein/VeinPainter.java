@@ -22,6 +22,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Lays one vein over a box of columns and nothing outside it: each block within it, more often towards its middle,
@@ -48,6 +49,18 @@ public final class VeinPainter {
      */
     public static int paint(final WorldGenLevel level, final Deposits.Entry entry, final VeinField.Vein vein,
                             final double density, final int x0, final int z0, final int x1, final int z1) {
+        return paint(level, entry, vein, density, x0, z0, x1, z1, true);
+    }
+
+    /**
+     * As {@link #paint(WorldGenLevel, Deposits.Entry, VeinField.Vein, double, int, int, int, int)}, and without
+     * {@code gameOres} it leaves out the materials whose ore is the game's own ({@link OreTable#gameOwn}), laying only
+     * the others: the series' ores lying scattered beside the game's own scattered iron, copper and gold.
+     */
+    @ApiStatus.Internal
+    public static int paint(final WorldGenLevel level, final Deposits.Entry entry, final VeinField.Vein vein,
+                            final double density, final int x0, final int z0, final int x1, final int z1,
+                            final boolean gameOres) {
         final int fromX = Math.max(x0, (int) Math.floor(vein.x() - vein.radius()));
         final int toX = Math.min(x1, (int) Math.ceil(vein.x() + vein.radius()));
         final int fromZ = Math.max(z0, (int) Math.floor(vein.z() - vein.radius()));
@@ -73,7 +86,7 @@ public final class VeinPainter {
                     final BlockState there = level.getBlockState(at.set(x, y, z));
                     final BlockState ore = entry.targets().isEmpty()
                             ? oreFor(entry, there.getBlock(), zoning.key(level, at, y > vein.y()), picks,
-                                    unit(hash * MIX_Y + vein.seed()))
+                                    unit(hash * MIX_Y + vein.seed()), gameOres)
                             : movedOre(entry, there, random);
                     if (ore != null) {
                         level.setBlock(at, ore, UPDATE);
@@ -87,16 +100,17 @@ public final class VeinPainter {
 
     /*
      * The ore a block of rock becomes, in the part of the vein and the biomes {@code where} says, or none when it is no
-     * rock the vein crosses or none of the ores that lie there is used.
+     * rock the vein crosses or none of the ores that lie there is used (nor, without {@code gameOres}, one of the game's
+     * own).
      */
     private static BlockState oreFor(final Deposits.Entry entry, final Block block, final Where where,
-                                     final Map<PickKey, Picks> picks, final double roll) {
+                                     final Map<PickKey, Picks> picks, final double roll, final boolean gameOres) {
         final HostRock rock = OreTable.rockOf(block);
         if (rock == null || !entry.type().rocks().isEmpty() && !entry.type().rocks().contains(rock.id())) {
             return null;
         }
         final Block ore = picks.computeIfAbsent(new PickKey(rock, where),
-                key -> Picks.of(entry.type(), key)).pick(roll);
+                key -> Picks.of(entry.type(), key, gameOres)).pick(roll);
         return ore == null ? null : ore.defaultBlockState();
     }
 
@@ -176,7 +190,10 @@ public final class VeinPainter {
         }
     }
 
-    /* The ores of a vein's materials in one rock, by weight, those no mod uses there and those turned off left out. */
+    /*
+     * The ores of a vein's materials in one rock, by weight, those no mod uses there and those turned off left out, and
+     * without {@code gameOres} those of the materials whose ore is the game's own.
+     */
     private static final class Picks {
 
         private final List<Block> ores;
@@ -187,7 +204,7 @@ public final class VeinPainter {
             this.reached = reached;
         }
 
-        static Picks of(final DepositType type, final PickKey key) {
+        static Picks of(final DepositType type, final PickKey key, final boolean gameOres) {
             final Zoning zoning = Zoning.of(type);
             final List<Block> ores = new ArrayList<>();
             final List<Double> weights = new ArrayList<>();
@@ -197,7 +214,8 @@ public final class VeinPainter {
                     continue;
                 }
                 final ResourceLocation material = mineral.material();
-                final Block ore = VeinBalance.withoutOre(material) ? null : OreTable.oreOf(material, key.rock());
+                final boolean left = VeinBalance.withoutOre(material) || !gameOres && OreTable.gameOwn(material);
+                final Block ore = left ? null : OreTable.oreOf(material, key.rock());
                 if (ore != null && mineral.weight() > 0) {
                     ores.add(ore);
                     weights.add(mineral.weight());

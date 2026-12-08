@@ -60,7 +60,12 @@ public final class WeatherGameTests {
         helper.assertTrue(WorldEvents.start(level, TestSkies.ACID_RAIN, 1_000, Optional.of(centre)),
                 "the acid rain starts round the arena");
         helper.runAfterDelay(190, () -> WorldEvents.stop(level, TestSkies.ACID_RAIN));
+        // Shelter is read from the sky's light, which the light engine works out on its own time after the roof is
+        // set: on a slow machine the cow's head is still in full skylight a tick or two later.
+        final BlockPos head = BlockPos.containing(sheltered.getEyePosition());
         helper.startSequence()
+                .thenWaitUntil(() -> helper.assertFalse(level.canSeeSky(head), "the roof's shade reaches the "
+                        + "sheltered cow's head"))
                 .thenWaitUntil(() -> helper.assertTrue(!Weathers.at(level, centre).isEmpty(),
                         "the weather is under way at the arena"))
                 .thenExecute(() -> {

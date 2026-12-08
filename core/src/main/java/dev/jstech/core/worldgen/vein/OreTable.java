@@ -19,6 +19,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -51,6 +52,17 @@ public final class OreTable {
     /** {@code material}'s ore in {@code rock}, or none when no installed mod uses it there. */
     public static @Nullable Block oreOf(final ResourceLocation material, final HostRock rock) {
         return ORES.computeIfAbsent(new Pair(material, rock), OreTable::find).orElse(null);
+    }
+
+    /**
+     * Whether {@code material}'s ore is the game's own, its ore in stone one of the game's blocks: iron, copper and
+     * gold, which the game lays scattered itself while ores do not lie in veins.
+     */
+    @ApiStatus.Internal
+    public static boolean gameOwn(final ResourceLocation material) {
+        final Block ore = oreOf(material, HostRocks.STONE);
+        return ore != null && ResourceLocation.DEFAULT_NAMESPACE.equals(BuiltInRegistries.BLOCK.getKey(ore)
+                .getNamespace());
     }
 
     private static Optional<Block> find(final Pair pair) {

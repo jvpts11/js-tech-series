@@ -21,7 +21,7 @@ Table: As versões com que a série trabalha
 
 | Mod | Versões |
 | --- | --- |
-| Create | de 6.0.11 até 6.1, sem incluir 6.1 |
+| Create | de 6.0.10 até 6.1, sem incluir 6.1 |
 | Sable | de 2.0.6 até 2.1, sem incluir 2.1 |
 
 ## Como usar

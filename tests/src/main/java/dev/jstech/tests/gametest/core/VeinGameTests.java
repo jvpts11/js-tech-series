@@ -76,6 +76,8 @@ public final class VeinGameTests {
     /* How many chunks along the land a chunk no vein reaches is looked for in, and a chunk's side. */
     private static final int CHUNKS_SEARCHED = 256;
     private static final int CHUNK = 16;
+    /* How many chunks of a land generated with no veins are looked through for the series' scattered ores. */
+    private static final int SCATTERED_CHUNKS = 4;
     private static final ResourceLocation MOVED_ORE = TestWorldGen.LAND_ORE.id();
 
     private VeinGameTests() {
@@ -114,6 +116,66 @@ public final class VeinGameTests {
         layers(helper, Blocks.GRANITE, Blocks.GRANITE, Blocks.GRANITE);
         final int laid = paint(helper, Deposits.get(TestWorldGen.GRANITE_GOLD).orElseThrow(), 1.0);
         helper.assertTrue(laid == 0, "gold's ore in granite is used by no mod, so none is laid, not " + laid);
+        helper.succeed();
+    }
+
+    /*
+     * Laid as the series' ores lie scattered, while ores do not lie in veins, a vein of iron and tin is tin only: the
+     * game lays its own iron scattered itself, in every rock it lays it in.
+     */
+    @GameTest(template = ARENA)
+    public static void vein_leavesTheGameOwnOresToTheGameWhileOresLieScattered(final GameTestHelper helper) {
+        layers(helper, Blocks.STONE, Blocks.STONE, Blocks.GRANITE);
+        final BlockPos middle = helper.absolutePos(new BlockPos(MIDDLE, 2, MIDDLE));
+        final BlockPos low = helper.absolutePos(BlockPos.ZERO);
+        final BlockPos high = helper.absolutePos(new BlockPos(SIDE, 0, SIDE));
+        VeinPainter.paint(helper.getLevel(), Deposits.get(TestWorldGen.IRON_VEINS).orElseThrow(),
+                new VeinField.Vein(0, middle.getX(), middle.getY(), middle.getZ(), 12, 4, 3L), 1.0,
+                Math.min(low.getX(), high.getX()), Math.min(low.getZ(), high.getZ()), Math.max(low.getX(), high.getX()),
+                Math.max(low.getZ(), high.getZ()), false);
+        final Block tinInStone = OreTable.oreOf(SeriesMaterials.TIN.id(), HostRocks.STONE);
+        final Block ironInGranite = OreTable.oreOf(SeriesMaterials.IRON.id(), HostRocks.GRANITE);
+        helper.assertTrue(OreTable.gameOwn(SeriesMaterials.IRON.id()) && !OreTable.gameOwn(SeriesMaterials.TIN.id()),
+                "iron's ore is the game's own and tin's is not");
+        final int iron = count(helper, 1, Blocks.IRON_ORE) + count(helper, 2, Blocks.IRON_ORE)
+                + (ironInGranite == null ? 0 : count(helper, 3, ironInGranite));
+        helper.assertTrue(iron == 0, "none of the game's own iron is laid, in stone or in granite, not " + iron);
+        helper.assertTrue(count(helper, 1, tinInStone) + count(helper, 2, tinInStone) > 0,
+                "and the stone gets the series' tin");
+        helper.succeed();
+    }
+
+    /*
+     * With ores not lying in veins, as a server has them until its owner chooses veins, the series' ores still lie in
+     * the land, scattered in small knots as the game's own ores do (0.6.4a laid none of them).
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void testLand_laysTheSeriesOresScatteredWhileOresDoNotLieInVeins(final GameTestHelper helper) {
+        final MinecraftServer server = helper.getLevel().getServer();
+        final ResourceKey<Level> copy = ResourceKey.create(Registries.DIMENSION,
+                ResourceLocation.fromNamespaceAndPath(JsTests.MODID, "scattered_" + UUID.randomUUID().toString()
+                        .substring(0, 8)));
+        final boolean wasOn = VeinBalance.enabled();
+        VeinBalance.setEnabled(false);
+        try {
+            final ServerLevel land = RuntimeDimensions.getOrCreate(server, copy, TestWorldGen.TEST_LAND.id());
+            int ores = 0;
+            for (int x = 0; x < SCATTERED_CHUNKS; x++) {
+                final LevelChunk chunk = land.getChunk(x, 0);
+                final ChunkPos at = chunk.getPos();
+                for (final BlockPos pos : BlockPos.betweenClosed(at.getMinBlockX(), land.getMinBuildHeight(),
+                        at.getMinBlockZ(), at.getMaxBlockX(), land.getMaxBuildHeight() - 1, at.getMaxBlockZ())) {
+                    final BlockState there = chunk.getBlockState(pos);
+                    ores += there.is(Tags.Blocks.ORES) && !ResourceLocation.DEFAULT_NAMESPACE.equals(
+                            BuiltInRegistries.BLOCK.getKey(there.getBlock()).getNamespace()) ? 1 : 0;
+                }
+            }
+            helper.assertTrue(ores > 0, "the first " + SCATTERED_CHUNKS + " chunks of the land hold the series' ores "
+                    + "scattered, not " + ores);
+        } finally {
+            VeinBalance.setEnabled(wasOn);
+            RuntimeDimensions.remove(server, copy);
+        }
         helper.succeed();
     }
 

@@ -21,7 +21,7 @@ Table: The versions the series works with
 
 | Mod | Versions |
 | --- | --- |
-| Create | 6.0.11 up to, but not including, 6.1 |
+| Create | 6.0.10 up to, but not including, 6.1 |
 | Sable | 2.0.6 up to, but not including, 2.1 |
 
 ## How to use it
