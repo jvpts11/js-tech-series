@@ -21,6 +21,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   silver and lithium at some twenty, the four of the deepslate at some nine, tin at some fifty; before, each lay at
   about an eighth of that, rarer than diamonds. Only chunks made from then on have them. The Technical Reference's page
   on veins now says how ores lie as a world comes, scattered, and veins as the server's choice.
+- (Computers) Recipes: the Peripheral Port takes four copper wires instead of a Vintage peripheral cable, and the
+  Display Line's Test Stand two copper coils and two glass instead of a tube screen, since the cable's jacket and the
+  tube screen were made by the very machines these blocks are part of.
 
 ## [0.6.5a] - 2026-12-08
 

@@ -10,8 +10,12 @@
       "item": "jsc:etched_board_vintage"
     },
     {
-      "count": 1,
-      "item": "jsc:tube_screen"
+      "count": 2,
+      "item": "jsc:copper_coil"
+    },
+    {
+      "count": 2,
+      "item": "minecraft:glass"
     }
   ],
   "outputs": [

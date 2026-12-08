@@ -128,8 +128,10 @@ final class MachineBlockRecipes {
                 'I', Items.IRON_INGOT);
         made(output, HardwareEra.VINTAGE, ChainParts.MACHINE_TERMINAL.get(), Items.IRON_INGOT, 2,
                 Items.COPPER_INGOT, 2, Items.REDSTONE, 2, Items.GLASS, 1);
+        // Wired with bare copper, never a finished cable: a cable's jacket is moulded by the moulder this port is a
+        // block of, so a port that took one could never be made first.
         made(output, HardwareEra.VINTAGE, block("peripheral_port"), Items.IRON_INGOT, 2,
-                item("peripheral_cable"), 1, board(HardwareEra.VINTAGE), 1, controller(HardwareEra.VINTAGE), 1);
+                of(Element.COPPER, Forms.WIRE), 4, board(HardwareEra.VINTAGE), 1, controller(HardwareEra.VINTAGE), 1);
     }
 
     /* The working blocks of the Vintage machines' first two steps, from vanilla things and from the first metals. */
@@ -217,8 +219,10 @@ final class MachineBlockRecipes {
                 'M', motor);
         grid(output, block("display_line_gantry"), 1, rows("MSM", " V "), 'M', motor, 'S',
                 of(SeriesAlloys.STEEL, Forms.ROD), 'V', vc);
+        // Its own deflection coils and viewing glass, its test pattern from the board: never a finished tube screen,
+        // which only the Display Line the stand is a block of makes.
         made(output, HardwareEra.VINTAGE, block("display_line_test_stand"), vc, 1, board(HardwareEra.VINTAGE), 1,
-                ChainParts.TUBE_SCREEN.get(), 1);
+                coil, 2, Items.GLASS, 2);
         grid(output, block("lithography_wafer_stage"), 1, rows(" M ", "GCG", "G G"), 'M', motor,
                 'G', Items.POLISHED_GRANITE, 'C', cc);
         grid(output, block("lithography_glass_optics"), 1, rows(" L ", "LCL", " L "), 'L', glassLens, 'C', cc);

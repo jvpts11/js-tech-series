@@ -6,6 +6,11 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Changed
+- Recipes: the Peripheral Port takes four copper wires instead of a Vintage peripheral cable, and the
+  Display Line's Test Stand two copper coils and two glass instead of a tube screen, since the cable's jacket and the
+  tube screen were made by the very machines these blocks are part of.
+
 ## [0.6.5a] - 2026-12-08
 
 Codename: Carbon.
