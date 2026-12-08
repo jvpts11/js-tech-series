@@ -1696,12 +1696,11 @@ public final class NetworkManagerApp implements IDesktopApp {
         lines.add(GameText.resolve(NetworkManagerTexts.KIND_AND_STATE.with(n.kindLabel(),
                 n.online() ? NetworkManagerTexts.ONLINE : NetworkManagerTexts.OFFLINE)));
         if (n.kind() == NetworkNodeInfo.KIND_ACCESS_POINT) {
-            // An access point tells its Wi-Fi, which its detail names: the standard, its reach and speed, its draw.
+            // An access point tells its Wi-Fi, which its detail names: the standard, its reach and speed.
             final WirelessStandard standard = WirelessStandard.byName(n.detail());
             lines.add(standard.accessPointName());
             lines.add(GameText.resolve(NetworkManagerTexts.REACH_AND_SPEED.with(standard.reachBlocks(),
                     standard.itemsPerTick())));
-            lines.add(GameText.resolve(NetworkManagerTexts.DRAWS.with(standard.watts())));
         }
         final PortableModel portable = isPortable(n.kind()) ? PortableModel.byName(n.detail()) : null;
         if (portable != null) {

@@ -25,6 +25,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Recipes: the Peripheral Port takes four copper wires instead of a Vintage peripheral cable, and the
   Display Line's Test Stand two copper coils and two glass instead of a tube screen, since the cable's jacket and the
   tube screen were made by the very machines these blocks are part of.
+- Wireless access points of every era draw no energy for now: each takes only its data line, its power lamp
+  always lit, and its tooltip and the Network Manager no longer give a draw. An energy cable no longer links to one,
+  nor holds a fixed one on its own.
 
 ## [0.6.5a] - 2026-12-08
 

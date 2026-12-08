@@ -9,7 +9,6 @@ package dev.jstech.computers;
 
 import dev.jstech.computers.integration.IntegrationBlocks;
 import dev.jstech.computers.integration.create.LogisticsUplinkBlock;
-import dev.jstech.computers.blockentity.AccessPointBlockEntity;
 import dev.jstech.computers.blockentity.ChargingDockBlockEntity;
 import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
@@ -111,11 +110,6 @@ public final class ComputingCapabilities {
         event.registerBlockEntity(EnergyPorts.PORT, ComputingModule.ASIC_BE.get(), (asic, side) -> asic.energyPort());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ComputingModule.ASIC_BE.get(),
                 (asic, side) -> asic.feEnergy());
-        // An access point takes its energy on the face its cables come in by, and no other.
-        event.registerBlockEntity(EnergyPorts.PORT, ComputingModule.ACCESS_POINT_BE.get(),
-                AccessPointBlockEntity::energyPort);
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ComputingModule.ACCESS_POINT_BE.get(),
-                AccessPointBlockEntity::feEnergy);
         // A Mobile Device Charging Dock takes its energy behind it, and nowhere else.
         event.registerBlockEntity(EnergyPorts.PORT, PortableItems.CHARGING_DOCK_BE.get(),
                 ChargingDockBlockEntity::energyPort);

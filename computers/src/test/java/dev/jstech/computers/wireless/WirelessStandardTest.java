@@ -27,13 +27,11 @@ class WirelessStandardTest {
     }
 
     @Test
-    void table_isTheDesignsReachSpeedAndDraw() {
+    void table_isTheDesignsReachAndSpeed() {
         assertEquals(24, WirelessStandard.LEGACY.reachBlocks());
         assertEquals(4, WirelessStandard.LEGACY.itemsPerTick());
-        assertEquals(10, WirelessStandard.LEGACY.watts());
         assertEquals(64, WirelessStandard.ADVANCED.reachBlocks());
         assertEquals(128, WirelessStandard.ADVANCED.itemsPerTick());
-        assertEquals(20, WirelessStandard.ADVANCED.watts());
         assertEquals("802.11b/g", WirelessStandard.LEGACY.accessPointName());
         assertEquals("802.11g", WirelessStandard.LEGACY.cardName());
     }

@@ -29,7 +29,12 @@ import dev.jstech.computers.wireless.WirelessLink;
 import dev.jstech.computers.wireless.WirelessStandard;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.cable.CableType;
+import dev.jstech.core.connect.Connection;
+import dev.jstech.core.energy.EnergyPorts;
 import dev.jstech.core.jstechseries.energy.SharedEnergy;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLines;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.multipart.MicroShape;
 import dev.jstech.core.multipart.Microblock;
 import dev.jstech.core.multipart.SpaceSlots;
@@ -400,10 +405,11 @@ public final class WirelessGameTests {
                 .setValue(AccessPointBlock.MOUNT, AccessPointMount.CEILING));
         final AccessPointBlock block = ComputingModule.STANDARD_ACCESS_POINT.get();
         final BlockState state = helper.getBlockState(hanging);
-        helper.assertTrue(block.accepts(state, Direction.UP, SharedEnergy.LOW_VOLTAGE_LINE),
-                "its energy comes in through the ceiling");
-        helper.assertFalse(block.accepts(state, Direction.DOWN, SharedEnergy.LOW_VOLTAGE_LINE),
-                "and through no other face");
+        final Connection data = DataLines.upTo(HardwareEra.STANDARD, DataLine.ACCESS);
+        helper.assertTrue(block.accepts(state, Direction.UP, data), "its data line comes in through the ceiling");
+        helper.assertFalse(block.accepts(state, Direction.DOWN, data), "and through no other face");
+        helper.assertFalse(block.accepts(state, Direction.UP, SharedEnergy.LOW_VOLTAGE_LINE),
+                "and it takes no energy line, drawing none");
         helper.setBlock(ceiling, Blocks.AIR);
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
@@ -420,20 +426,24 @@ public final class WirelessGameTests {
     /**
      * One fixed to a ceiling takes its cables through it, so they run inside the ceiling: a cable block there bringing
      * it a line it takes holds it, bare or behind a facade that closes the cable's face under it, and the facade,
-     * hiding the wire, leaves it linked to the access point. Air is nothing to fix it to.
+     * hiding the wire, leaves it linked to the access point. Air is nothing to fix it to, and neither is an energy
+     * cable alone, an access point drawing no energy.
      */
     @GameTest(template = ARENA, timeoutTicks = 100)
     public static void fixedAccessPoint_hangsFromACableInTheCeilingThatBringsItALine(final GameTestHelper helper) {
         final BlockPos ceiling = new BlockPos(3, 4, 3);
         final BlockPos hanging = ceiling.below();
-        final CableType copper = SharedEnergy.INSULATED_COPPER_CABLE.get();
+        final CableType gigabit = ComputingModule.GIGABIT_CABLE.get();
         final BlockState state = ComputingModule.STANDARD_ACCESS_POINT.get().defaultBlockState()
                 .setValue(AccessPointBlock.MOUNT, AccessPointMount.CEILING);
         helper.assertFalse(state.canSurvive(helper.getLevel(), helper.absolutePos(hanging)),
                 "nothing above holds no access point");
-        final CableBlockEntity cable = TestCables.lay(helper, ceiling, SharedEnergy.INSULATED_COPPER_CABLE);
+        TestCables.lay(helper, ceiling, SharedEnergy.INSULATED_COPPER_CABLE);
+        helper.assertFalse(state.canSurvive(helper.getLevel(), helper.absolutePos(hanging)),
+                "an energy cable alone holds none: it takes no energy");
+        final CableBlockEntity cable = TestCables.lay(helper, ceiling, ComputingModule.GIGABIT_CABLE);
         helper.assertTrue(state.canSurvive(helper.getLevel(), helper.absolutePos(hanging)),
-                "a bare cable bringing it its energy holds it");
+                "a bare cable bringing it its data line holds it");
         helper.assertTrue(cable.parts().add(new Microblock(new Microblock.MicroblockPiece(MicroShape.FACADE,
                 MicroShape.COVER, Blocks.STONE), SpaceSlots.face(Direction.DOWN.get3DDataValue()), SpaceSlots.Y)),
                 "a facade closes the cable's face under it");
@@ -443,28 +453,28 @@ public final class WirelessGameTests {
         helper.startSequence()
                 .thenExecuteAfter(2, () -> {
                     helper.assertBlockPresent(ComputingModule.STANDARD_ACCESS_POINT.get(), hanging);
-                    helper.assertTrue(cable.crosses(copper, Direction.DOWN),
+                    helper.assertTrue(cable.crosses(gigabit, Direction.DOWN),
                             "the facade hides the wire and leaves it linked to the access point");
                 })
                 .thenSucceed();
     }
 
-    /**
-     * With the energy drawn and none brought to it, an access point is dark and gives no network; energy brought in
-     * through the face its cables come in by lights it.
+    /*
+     * Even with the energy drawn, an access point of any era is on with none brought to it, and takes energy on no
+     * face: it draws none.
      */
     @GameTest(template = ARENA, timeoutTicks = 300, batch = ENERGY)
-    public static void accessPoint_withNoEnergyIsDarkAndLightsWhenFed(final GameTestHelper helper) {
+    public static void accessPoint_drawsNoEnergyAndIsOnWithNone(final GameTestHelper helper) {
         final AccessPointBlockEntity point = deskAccessPoint(helper, ComputingModule.LEGACY_ACCESS_POINT.get());
         helper.startSequence()
                 .thenIdle(SETTLE)
                 .thenExecute(() -> {
-                    helper.assertTrue(!point.isOn() && point.serving() == null, "dark, it gives nothing");
-                    helper.assertTrue(point.energyPort(Direction.EAST) == null,
-                            "and takes no energy on its front");
-                    TestComputerEnergy.feed(point.energyPort(Direction.WEST));
+                    helper.assertTrue(point.isOn(), "with no energy brought to it, it is on");
+                    for (final Direction face : Direction.values()) {
+                        helper.assertTrue(helper.getLevel().getCapability(EnergyPorts.PORT,
+                                helper.absolutePos(ACCESS_POINT), face) == null, "it takes no energy at " + face);
+                    }
                 })
-                .thenWaitUntil(() -> helper.assertTrue(point.isOn(), "fed from behind, it lights"))
                 .thenSucceed();
     }
 

@@ -17,20 +17,20 @@ From the Legacy era on, a small computer can join the network with no cable of i
 
 Table: The access points
 
-| Era | Standard | Reach | Speed | Draw |
-| --- | --- | --- | --- | --- |
-| Legacy | 802.11b/g | 24 blocks | 4 items a tick | 10 W |
-| Transition | 802.11n | 32 blocks | 16 items a tick | 12 W |
-| Standard | 802.11ac | 48 blocks | 64 items a tick | 15 W |
-| Advanced | Wi-Fi 6 | 64 blocks | 128 items a tick | 20 W |
+| Era | Standard | Reach | Speed |
+| --- | --- | --- | --- |
+| Legacy | 802.11b/g | 24 blocks | 4 items a tick |
+| Transition | 802.11n | 32 blocks | 16 items a tick |
+| Standard | 802.11ac | 48 blocks | 64 items a tick |
+| Advanced | Wi-Fi 6 | 64 blocks | 128 items a tick |
 
 ## Setting up an access point
 
-An access point takes two lines: the access cable of its era or an older one, and the energy cable. Both come in through one face. The Legacy's and the Transition's stand on a desk, facing you, and take their cables from behind. The Standard's and the Advanced's are fixed to a ceiling or a wall on their mounting plate, and take their cables through the face they are fixed to; take that block away and the access point comes off with it.
+An access point takes one line, the access cable of its era or an older one, and draws no energy. The cable comes in through one face. The Legacy's and the Transition's stand on a desk, facing you, and take their cables from behind. The Standard's and the Advanced's are fixed to a ceiling or a wall on their mounting plate, and take their cables through the face they are fixed to; take that block away and the access point comes off with it.
 
 So a fixed access point's cables run inside the ceiling or the wall it is fixed to. Lay them in a cable block there: a cable block that brings the access point a line it takes holds it, bare or behind a facade of the wall's own block, which looks like the wall around it and leaves the cables linked through it.
 
-Its lamps tell how it stands: the power lamp while it has its energy, and the two traffic lamps blinking while it is on a network. Several access points in one place do not conflict: each computer joins the nearest one of a Wi-Fi it knows, and an access point takes any number of computers.
+Its lamps tell how it stands: the power lamp always lit, and the two traffic lamps blinking while it is on a network. Several access points in one place do not conflict: each computer joins the nearest one of a Wi-Fi it knows, and an access point takes any number of computers.
 
 ## The network's Wi-Fi
 
@@ -75,7 +75,7 @@ making: jsc:advanced_access_point
 ## If something goes wrong
 
 > [!PROBLEM] A computer with a card does not join the network.
-> It joins only a Wi-Fi you picked: click the network icon of its panel and pick the network. If it is in the list but does not join, move it within the access point's reach, or check that the access point has its energy and its cable: its power lamp is lit and its traffic lamps blink.
+> It joins only a Wi-Fi you picked: click the network icon of its panel and pick the network. If it is in the list but does not join, move it within the access point's reach, or check that the access point has its cable: its traffic lamps blink.
 
 > [!PROBLEM] A computer's panel shows no Wi-Fi list.
 > Its system had no Wi-Fi of its own (Frames 95, KDE 2, GNOME 1, CDE, MC-DOS, the Quince System). Install a later one, or give the computer a cable.
