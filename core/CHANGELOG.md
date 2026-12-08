@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.6a] - 2026-12-08
+
+Codename: Carbon.
+
 ### Added
 - Recipes for the Structure Projector, of iron, glass, redstone, an amethyst shard and a copper ingot, and for the
   Multiblock Builder, of copper, glass, redstone and iron, both at a crafting table; before, neither could be made.

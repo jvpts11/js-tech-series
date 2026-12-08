@@ -9,6 +9,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+## [0.6.6a] - 2026-12-08
+
+Codename: Carbon.
+
 ### Added
 - (Computers) The Programmer's Survival Guide: a pocket field guide from Blockwright Press, olive with a safety-orange
   band, that takes a survival world from the first ore to the first computer, in order: the energy from another mod's
