@@ -9,6 +9,7 @@ package dev.jstech.computers.client.os;
 
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
 import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -102,6 +103,10 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     /** How wide the bar for the wait for the network runs at most. */
     private static final int WAIT_W = 100;
+    /* The network a manual's picture shows, its short id, its name and its Wi-Fi's password. */
+    private static final String EXAMPLE_ID = "4f2a";
+    private static final String EXAMPLE_NETWORK = "Workshop";
+    private static final String EXAMPLE_PASSWORD = "tin-roof-7";
     private static final int TAB_DEVICES = 0;
     private static final int TAB_PROCESSES = 1;
     private static final int TAB_HARDWARE = 2;
@@ -466,6 +471,24 @@ public final class NetworkManagerApp implements IDesktopApp {
     /** Whether the Wireless tab has heard from the Mainframe; for tests. */
     public boolean wirelessReady() {
         return wireless.hasState();
+    }
+
+    /**
+     * {@code wireless}: the Wireless tab of a network whose Wi-Fi asks its password, with three access points, one of
+     * an older era and one with nobody on it, as a manual pictures it.
+     */
+    @Override
+    public void showExample(final String example) {
+        if (!"wireless".equals(example)) {
+            return;
+        }
+        data = new NetworkManagerPayload(host, EXAMPLE_ID, EXAMPLE_NETWORK, List.of(),
+                NetworkManagerPayload.Hardware.EMPTY, NetworkManagerPayload.Statistics.EMPTY);
+        tab = TAB_WIRELESS;
+        wireless.accept(new NetworkWirelessPayload(host, EXAMPLE_NETWORK, EXAMPLE_PASSWORD, true, List.of(
+                examplePoint("AP-7f3a", new BlockPos(118, 74, -36), WirelessStandard.STANDARD, 3),
+                examplePoint("AP-c21e", new BlockPos(96, 74, -22), WirelessStandard.STANDARD, 1),
+                examplePoint("AP-90bd", new BlockPos(147, 71, -45), WirelessStandard.TRANSITION, 0))));
     }
 
     /** Whether the Services tab has heard from the Mainframe; for tests. */
@@ -2043,6 +2066,13 @@ public final class NetworkManagerApp implements IDesktopApp {
 
     private static Colours colours() {
         return PALETTE.get();
+    }
+
+    /* An access point of the example network: its name, where it stands, its standard, and how many are on it. */
+    private static NetworkWirelessPayload.Point examplePoint(final String name, final BlockPos pos,
+                                                             final WirelessStandard standard, final int devices) {
+        return new NetworkWirelessPayload.Point(name, pos, EraCodecs.placeOf(standard.era()), standard.reachBlocks(),
+                devices, true);
     }
 
     /**

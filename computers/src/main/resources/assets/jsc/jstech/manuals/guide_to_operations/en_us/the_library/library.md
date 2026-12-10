@@ -5,9 +5,9 @@ icon: jsc:guide_to_operations
 ---
 # The library
 
-A book is an item you can hold. The Guide to Operations is the first, and eight more sit beside it: the Frames Resource Kit, The Linux Desk Reference, Linux by Hand, The Daemon Handbook, Secure by Default, Learning IQL, The Book of Sigma and The Tech Larper Manual. Each book opens its own manual when you use it, and each is written for one family of systems, one language, or mining.
+A book is an item you can hold. The Guide to Operations is the first, and nine more sit beside it: the Frames Resource Kit, The Linux Desk Reference, Linux by Hand, The Daemon Handbook, Secure by Default, The Wireless Handbook, Learning IQL, The Book of Sigma and The Tech Larper Manual. Each book opens its own manual when you use it, and each is written for one family of systems, the Wi-Fi, one language, or mining.
 
-A manual is one of these nine books, read as pages in the game. You turn its pages and find its chapters the same way you read this Guide.
+A manual is one of these ten books, read as pages in the game. You turn its pages and find its chapters the same way you read this Guide.
 
 In a game without J's Industrial, every player is also handed the Programmer's Survival Guide on their first join, with the Technical Reference: a field guide that takes a survival world from the first ore to the first computer, in order.
 
@@ -30,7 +30,7 @@ Table: The first book of each system
 
 Every Linux install that is not guided opens Linux by Hand, which means Arch Linux and Gentoo.
 
-Table: The eight books
+Table: The nine books
 
 | Book | What it covers |
 | --- | --- |
@@ -39,6 +39,7 @@ Table: The eight books
 | Linux by Hand | Installing Arch Linux and Gentoo by hand, one step at a time. |
 | The Daemon Handbook | FreeBSD and UNIX System V. |
 | Secure by Default | OpenBSD, from its installer to its debugger. |
+| The Wireless Handbook | Access points, Wi-Fi cards, the network's Wi-Fi, and joining it from every system and portable. |
 | Learning IQL | The network's query language, its engines and its tools. |
 | The Book of Sigma | Sigma and Sigma#, their library and their tools. |
 | The Tech Larper Manual | Mining Teracoin: the miner, the rigs, the ASICs and the pools. |
@@ -51,7 +52,7 @@ Table: The eight books
 > [!PROBLEM] You cannot find a book.
 > Open the creative tab J's Computers and look among the programs, beside the Guide.
 
-> [!SEE] jsc:book_frames_resource_kit, jsc:book_linux_desk_reference, jsc:book_linux_by_hand, jsc:book_daemon_handbook, jsc:book_secure_by_default, jsc:book_learning_iql, jsc:book_of_sigma, jsc:book_tech_larper_manual, jsc:help_on_a_computer
+> [!SEE] jsc:book_frames_resource_kit, jsc:book_linux_desk_reference, jsc:book_linux_by_hand, jsc:book_daemon_handbook, jsc:book_secure_by_default, jsc:book_wireless_handbook, jsc:book_learning_iql, jsc:book_of_sigma, jsc:book_tech_larper_manual, jsc:help_on_a_computer
 
 > [!DEFINE] Manual
-> One of the nine books of J's Computers, read as pages in the game.
+> One of the ten books of J's Computers, read as pages in the game.

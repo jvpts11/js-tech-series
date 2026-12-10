@@ -1,6 +1,6 @@
 ---
 section: the_library
-order: 183
+order: 184
 icon: jsc:book_of_sigma
 covers: [jsc:book_of_sigma]
 ---

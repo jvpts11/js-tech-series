@@ -66,14 +66,15 @@ final class FacePictures<T> {
 
     /**
      * How much a picture enlarges the glass it shows, from its data: {@code "zoom"} times, 1 (the whole glass) unless
-     * the entry asks for more, and {@code "zoom_y"}, how far down the glass the part shown sits, from 0 at its top to
-     * 100 at its foot. A console writes 80 letters across its glass, too small to read in a page's column, so a picture
-     * of one shows the left of the glass larger, where its lines begin: at the top, or at the foot where a screen that
-     * has filled up asks its question.
+     * the entry asks for more, and where the part shown sits: {@code "zoom_x"} across the glass from 0 at its left to
+     * 100 at its right, {@code "zoom_y"} down it from 0 at its top to 100 at its foot. A console writes 80 letters
+     * across its glass, too small to read in a page's column, so a picture of one shows the left of the glass larger,
+     * where its lines begin; a picture of a desktop shows the corner its Wi-Fi list opens in.
      */
     static Zoom zoomOf(final CompoundTag data) {
         return new Zoom(data.contains("zoom") ? Math.clamp(data.getFloat("zoom"), 1.0F, MOST_ZOOM) : 1.0F,
-                Math.clamp(data.getFloat("zoom_y"), 0.0F, ALL) / ALL);
+                Math.clamp(data.getFloat("zoom_x"), 0.0F, ALL) / ALL, Math.clamp(data.getFloat("zoom_y"), 0.0F, ALL)
+                / ALL);
     }
 
     /**
@@ -91,8 +92,8 @@ final class FacePictures<T> {
 
     /**
      * Runs {@code paint}, which draws a monitor's glass from the origin at its own size, scaled to fit the room from
-     * {@code x}, {@code y} whole and centred in it, nothing drawn past it; at a {@code zoom} above 1 the room shows the
-     * left of the glass that many times larger, as far down it as the zoom says, the rest of it cut off.
+     * {@code x}, {@code y} whole and centred in it, nothing drawn past it; at a {@code zoom} above 1 the room shows a
+     * part of the glass that many times larger, where the zoom says, the rest of it cut off.
      */
     static void intoGlass(final GuiGraphics graphics, final int x, final int y, final int width, final int height,
                           final Zoom zoom, final Runnable paint) {
@@ -105,16 +106,18 @@ final class FacePictures<T> {
         graphics.pose().pushPose();
         graphics.pose().translate(left, top, 0.0F);
         graphics.pose().scale(scale * zoom.times(), scale * zoom.times(), 1.0F);
-        graphics.pose().translate(0.0F, -MonitorGlass.HEIGHT * (1.0F - 1.0F / zoom.times()) * zoom.down(), 0.0F);
+        final float cut = 1.0F - 1.0F / zoom.times();
+        graphics.pose().translate(-MonitorGlass.WIDTH * cut * zoom.across(), -MonitorGlass.HEIGHT * cut * zoom.down(),
+                0.0F);
         paint.run();
         graphics.pose().popPose();
         Draw.popScissor(graphics);
     }
 
     /**
-     * How a picture enlarges its glass: {@code times} larger, the part shown {@code down} of the way from the glass's
-     * top to its foot, 0 to 1.
+     * How a picture enlarges its glass: {@code times} larger, the part shown {@code across} of the way from the glass's
+     * left to its right and {@code down} of the way from its top to its foot, each 0 to 1.
      */
-    record Zoom(float times, float down) {
+    record Zoom(float times, float across, float down) {
     }
 }

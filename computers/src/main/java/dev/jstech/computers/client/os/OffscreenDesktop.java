@@ -13,6 +13,7 @@ import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.OpenWindow;
 import dev.jstech.computers.os.fs.FsPaths;
+import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.core.client.gui.component.Grounds;
 import dev.jstech.core.jstechseries.tier.Era;
 import java.util.ArrayList;
@@ -42,8 +43,17 @@ public final class OffscreenDesktop implements DesktopSurface {
 
     public OffscreenDesktop(final BlockPos host, final BlockPos monitorPos, final ResourceLocation osId,
                             final ResourceLocation desktopId, final int ramTotalMb, final int ramReservedMb) {
-        this.state = new DesktopState(this, host, monitorPos, osId, desktopId, ramTotalMb, ramReservedMb,
-                eraOf(host));
+        this(host, monitorPos, osId, desktopId, ramTotalMb, ramReservedMb, eraOf(host));
+    }
+
+    /**
+     * A desktop of a machine of {@code era}, which it is drawn in when the world has no machine at {@code host} to
+     * ask, as for a manual's picture; null for the machine's own.
+     */
+    public OffscreenDesktop(final BlockPos host, final BlockPos monitorPos, final ResourceLocation osId,
+                            final ResourceLocation desktopId, final int ramTotalMb, final int ramReservedMb,
+                            @Nullable final Era era) {
+        this.state = new DesktopState(this, host, monitorPos, osId, desktopId, ramTotalMb, ramReservedMb, era);
         state.prepare();
     }
 
@@ -89,6 +99,22 @@ public final class OffscreenDesktop implements DesktopSurface {
      */
     public void showWindows(final List<OpenWindow> windows, final int workspace) {
         state.mirrorWindows(windows, workspace);
+    }
+
+    /**
+     * Shows the Wi-Fi picker open on {@code networks}, as a manual pictures it: the machine has a card and is on the
+     * network among them marked connected. {@code stage} is {@code menu} (GNOME 3's system menu), {@code list} or
+     * {@code key} (the password of {@code picked} being asked, {@code typed} in it); {@code picked} is opened in the
+     * list. Nothing goes to the machine.
+     */
+    public void showWifi(final List<WifiInReach> networks, final String picked, final String stage,
+                         final String typed) {
+        final WifiPopup.Stage at = switch (stage) {
+            case "menu" -> WifiPopup.Stage.MENU;
+            case "key" -> WifiPopup.Stage.KEY;
+            default -> WifiPopup.Stage.LIST;
+        };
+        state.showWifiExample(networks, picked, at, typed);
     }
 
     /**

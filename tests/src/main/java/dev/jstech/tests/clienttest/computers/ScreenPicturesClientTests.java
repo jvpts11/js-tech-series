@@ -34,6 +34,9 @@ public final class ScreenPicturesClientTests {
     private static final int CELL_WIDTH = 150;
     private static final int CELL_HEIGHT = 100;
     private static final int GAP = 8;
+    /* The Wi-Fi in reach of the desktops whose picker is pictured: one to join, the one it is on, an open one. */
+    private static final String NETWORKS = "[{name:\"Workshop\",signal:82,secured:1b},{name:\"Lab\",signal:64,"
+            + "secured:1b,known:1b,connected:1b},{name:\"Garden\",signal:35}]";
     private static final List<List<Picture>> BOARDS = List.of(
             List.of(new Picture("post", "{era:\"vintage\",at:70}"), new Picture("post", "{era:\"standard\",at:90}"),
                     new Picture("boot_loader", "{system:\"jsc:freebsd\"}"),
@@ -65,7 +68,7 @@ public final class ScreenPicturesClientTests {
             List.of(new Picture("desktop", "{system:\"jsc:frames_xp\",windows:[{program:\"jsc:borderlink\",x:20,"
                             + "y:10,w:330,h:200}]}"),
                     new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:network_manager\","
-                            + "x:20,y:10,w:340,h:210}]}"),
+                            + "x:20,y:10,w:340,h:210,example:\"wireless\"}]}"),
                     new Picture("desktop", "{system:\"jsc:frames_7\",windows:[{program:\"jsc:files\",x:30,y:20,"
                             + "w:300,h:180}]}"),
                     new Picture("desktop", "{system:\"jsc:frames_xp\",windows:[{program:\"jsc:command_prompt\","
@@ -73,7 +76,16 @@ public final class ScreenPicturesClientTests {
                     new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:isms\",x:20,y:10,"
                             + "w:340,h:210}]}"),
                     new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:interactor\",x:20,"
-                            + "y:10,w:340,h:210}]}")));
+                            + "y:10,w:340,h:210}]}")),
+            List.of(wifi("jsc:frames_xp", "", "list"), wifi("jsc:frames_7", "", "key"),
+                    wifi("jsc:frames_10", "", "key"), wifi("jsc:frames_11", "", "list"),
+                    wifi("jsc:ubuntu", "desktop:\"jsc:gnome\",", "list"),
+                    wifi("jsc:ubuntu", "desktop:\"jsc:kde_plasma\",", "key")),
+            List.of(wifi("jsc:linux_mint", "desktop:\"jsc:cinnamon\",", "list"),
+                    wifi("jsc:ubuntu", "desktop:\"jsc:gnome\",era:\"transition\",", "list"),
+                    wifi("jsc:ubuntu", "desktop:\"jsc:kde_plasma\",era:\"transition\",", "list"),
+                    wifi("jsc:quince_os_9", "", "list"), wifi("jsc:quince_os_x", "", "list"),
+                    wifi("jsc:quinceos", "", "list")));
 
     private ScreenPicturesClientTests() {
     }
@@ -88,6 +100,15 @@ public final class ScreenPicturesClientTests {
                     .thenScreenshot(SETTLE, "screen-pictures-" + board);
         }
         chain.then(0, () -> Minecraft.getInstance().setScreen(null)).thenAwaitNoScreen(OPEN);
+    }
+
+    /*
+     * A desktop of {@code system} with its Wi-Fi picker open on the networks in reach, at {@code stage}, the first of
+     * them opened and part of its password typed; {@code more} adds to the data, such as the desktop and the era.
+     */
+    private static Picture wifi(final String system, final String more, final String stage) {
+        return new Picture("desktop", "{system:\"" + system + "\"," + more + "wifi:{networks:" + NETWORKS
+                + ",picked:\"Workshop\",stage:\"" + stage + "\",typed:\"tin-roof\"}}");
     }
 
     /** A picture a page asks for: the kind of drawing and its data, as a manual's file writes it. */

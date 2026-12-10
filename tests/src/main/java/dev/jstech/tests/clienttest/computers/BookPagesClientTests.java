@@ -70,6 +70,11 @@ public final class BookPagesClientTests {
     }
 
     @ClientTest(timeoutTicks = TIMEOUT)
+    public static void wirelessHandbook_isPhotographed(final ClientTestContext ctx) {
+        photographed(ctx, ComputersGuide.WIRELESS_HANDBOOK);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
     public static void learningIql_isPhotographed(final ClientTestContext ctx) {
         photographed(ctx, ComputersGuide.LEARNING_IQL);
     }

@@ -172,7 +172,8 @@ final class DesktopPrefs {
     /**
      * The host computer's hardware era, read from its block entity so the skin and the monitor frame match the
      * chassis. Never null: a host that cannot name an era yet (a rack whose unit the client has not received) gets
-     * the Standard one, since the frame's geometry is asked for every frame by the recipe viewer as well.
+     * the era it was handed in with, a manual's picture of a desktop the one its page names, and otherwise the
+     * Standard one, since the frame's geometry is asked for every frame by the recipe viewer as well.
      */
     Era era() {
         final Minecraft mc = Minecraft.getInstance();
@@ -182,7 +183,8 @@ final class DesktopPrefs {
                 return era;
             }
         }
-        return HardwareEra.STANDARD;
+        final Era given = desktop.givenEra();
+        return given != null ? given : HardwareEra.STANDARD;
     }
 
     /** The world's time of day as the taskbar clock shows it, in the format the owner chose (dayTime 0 is 06:00). */

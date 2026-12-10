@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_secure_by_default.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_secure_by_default",
+  "priority": -3,
+  "style": "jsc:secure_by_default",
+  "title": "jstests.guide.manual.styled_secure_by_default.title"
+}

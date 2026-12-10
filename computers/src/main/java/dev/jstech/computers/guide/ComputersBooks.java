@@ -23,11 +23,11 @@ import net.neoforged.fml.ModList;
 
 /**
  * The books of the systems and the languages, beside the Guide to Operations: the Frames Resource Kit, the Linux Desk
- * Reference, Linux by Hand, the Daemon Handbook, Secure by Default, Learning IQL, the Book of Sigma, the Tech Larper
- * Manual, and the Programmer's Survival Guide of a world without J's Industrial. Each is dressed as the manuals of
- * its systems' time were, bound, papered and covered its own way, and each is an item a player can hold. What they
- * say is written in Markdown, under {@code assets/jsc/jstech/manuals/}, one folder for each book and language; here
- * are the items and the look.
+ * Reference, Linux by Hand, the Daemon Handbook, Secure by Default, the Wireless Handbook, Learning IQL, the Book of
+ * Sigma, the Tech Larper Manual, and the Programmer's Survival Guide of a world without J's Industrial. Each is
+ * dressed as the manuals of its systems' time were, bound, papered and covered its own way, and each is an item a
+ * player can hold. What they say is written in Markdown, under {@code assets/jsc/jstech/manuals/}, one folder for
+ * each book and language; here are the items and the look.
  */
 public final class ComputersBooks {
 
@@ -55,6 +55,8 @@ public final class ComputersBooks {
             ComputersGuide.TECH_LARPER_MANUAL).named("The Tech Larper Manual").register();
     public static final ItemEntry<ManualItem> SECURE_BY_DEFAULT = book("secure_by_default",
             ComputersGuide.SECURE_BY_DEFAULT).named("Secure by Default").register();
+    public static final ItemEntry<ManualItem> WIRELESS_HANDBOOK = book("wireless_handbook",
+            ComputersGuide.WIRELESS_HANDBOOK).named("The Wireless Handbook").register();
     /**
      * The Programmer's Survival Guide: how a survival world starts on J's Computers' own chain, given with the
      * Technical Reference on a player's first join; only where J's Industrial is not installed.
@@ -71,7 +73,8 @@ public final class ComputersBooks {
      */
     public static Optional<ItemEntry<ManualItem>> ofManual(final String manual) {
         final List<ItemEntry<ManualItem>> books = new ArrayList<>(List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE,
-                LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL, SECURE_BY_DEFAULT));
+                LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL, SECURE_BY_DEFAULT,
+                WIRELESS_HANDBOOK));
         PROGRAMMERS_SURVIVAL_GUIDE.ifPresent(books::add);
         for (final ItemEntry<ManualItem> book : books) {
             if (book.get().manual().equals(manual)) {
@@ -100,6 +103,43 @@ public final class ComputersBooks {
         techLarperManual(guide);
         programmersSurvivalGuide(guide);
         secureByDefault(guide);
+        wirelessHandbook(guide);
+    }
+
+    /*
+     * The setup booklet that came with the hardware: a teal top with fine lines across it, the access point on its
+     * plate with its three waves and the title in white over it, and on the white below what it covers, the four
+     * standards each with its era, and the maker beside a Wi-Fi card.
+     */
+    private static void wirelessHandbook(final ModGuide guide) {
+        final String teal = "#FF0E6F7A";
+        final String deep = "#FF08484F";
+        final String ink = "#FF1A2326";
+        final List<CoverPart> parts = board("#FFFBFCFC", WHITE, "#FFC9D3D5");
+        parts.add(CoverPart.fill(0, 0, BOARD_WIDTH, 128, teal));
+        parts.add(CoverPart.fill(0, 127, BOARD_WIDTH, 1, deep));
+        for (int y = 4; y < 124; y += 4) {
+            parts.add(CoverPart.fill(0, y, BOARD_WIDTH, 1, "#FF18757F"));
+        }
+        parts.add(CoverPart.image(45, 14, 101, 56, "jsc:gui/guide/wireless_mark"));
+        parts.add(CoverPart.words(PartKind.CENTRED, 0, 78, BOARD_WIDTH, 1, 1.5F, WHITE));
+        parts.add(CoverPart.words(PartKind.CENTRED, 0, 96, BOARD_WIDTH, 2, 2, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL, 18, 136, 144, 3, 1, ink));
+        parts.add(CoverPart.words(PartKind.SMALL, 18, 144, 144, 4, 1, ink));
+        parts.add(CoverPart.fill(18, 155, 144, 1, "#FFB5D0D4"));
+        // The four standards, two to a row, each on its tile with a teal edge: its name, and its era under it.
+        for (int standard = 0; standard < 4; standard++) {
+            final int x = 18 + standard % 2 * 74;
+            final int y = 159 + standard / 2 * 18;
+            parts.add(CoverPart.fill(x, y, 70, 16, "#FFDDEBEC"));
+            parts.add(CoverPart.fill(x, y, 2, 16, teal));
+            parts.add(CoverPart.words(PartKind.SMALL_BOLD, x + 5, y + 1, 64, 5 + 2 * standard, 1, deep));
+            parts.add(CoverPart.words(PartKind.SMALL, x + 5, y + 8, 64, 6 + 2 * standard, 1, "#FF62737A"));
+        }
+        parts.add(CoverPart.image(18, 199, 12, "jsc:item/wifi_card_standard"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 34, 202, 140, 13, 1, ink));
+        guide.style("wireless_handbook", style("jsc:guide/wireless_handbook", thumbs(GuideStyle.Binding.GLUED,
+                GuideStyle.Board.PLAIN, false), parts));
     }
 
     /*

@@ -86,4 +86,6 @@ making: jsc:advanced_access_point
 > [!PROBLEM] Um access point de fixar não vai para onde você clica.
 > Ele diz o porquê acima da sua barra de itens. Ele vai no teto ou numa parede, nunca no chão: para uma mesa, use o do Legacy ou o do Transition. Onde ele se prende tem de ser uma face sólida, ou um bloco de cabo que traz a ele uma linha que ele aceita.
 
+O Manual da Rede Sem Fio trata de tudo isso a fundo, com a lista de cada sistema desenhada como ele a mostra ([](jsc:wifi_handbook_overview)).
+
 > [!SEE] jsc:routers, jsc:data_cables, jsc:network_manager

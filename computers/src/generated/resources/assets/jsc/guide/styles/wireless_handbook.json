@@ -1,0 +1,470 @@
+{
+  "code_font": "jscore:fixed_5x8",
+  "cover": {
+    "kind": "book",
+    "label": false,
+    "parts": [
+      {
+        "colour": "#FFFBFCFC",
+        "height": 218,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FFFFFFFF",
+        "height": 1,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FFFFFFFF",
+        "height": 218,
+        "kind": "fill",
+        "width": 1
+      },
+      {
+        "colour": "#FFC9D3D5",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 217
+      },
+      {
+        "colour": "#FFC9D3D5",
+        "height": 218,
+        "kind": "fill",
+        "width": 1,
+        "x": 179
+      },
+      {
+        "colour": "#FF0E6F7A",
+        "height": 128,
+        "kind": "fill",
+        "width": 180
+      },
+      {
+        "colour": "#FF08484F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 127
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 4
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 8
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 12
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 16
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 20
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 24
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 28
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 32
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 36
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 40
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 44
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 48
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 52
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 56
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 60
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 64
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 68
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 72
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 76
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 80
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 84
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 88
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 92
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 96
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 100
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 104
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 108
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 112
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 116
+      },
+      {
+        "colour": "#FF18757F",
+        "height": 1,
+        "kind": "fill",
+        "width": 180,
+        "y": 120
+      },
+      {
+        "height": 56,
+        "image": "jsc:gui/guide/wireless_mark",
+        "kind": "image",
+        "width": 101,
+        "x": 45,
+        "y": 14
+      },
+      {
+        "colour": "#FFFFFFFF",
+        "kind": "centred",
+        "line": 1,
+        "scale": 1.5,
+        "width": 180,
+        "y": 78
+      },
+      {
+        "colour": "#FFFFFFFF",
+        "kind": "centred",
+        "line": 2,
+        "scale": 2.0,
+        "width": 180,
+        "y": 96
+      },
+      {
+        "colour": "#FF1A2326",
+        "kind": "small",
+        "line": 3,
+        "width": 144,
+        "x": 18,
+        "y": 136
+      },
+      {
+        "colour": "#FF1A2326",
+        "kind": "small",
+        "line": 4,
+        "width": 144,
+        "x": 18,
+        "y": 144
+      },
+      {
+        "colour": "#FFB5D0D4",
+        "height": 1,
+        "kind": "fill",
+        "width": 144,
+        "x": 18,
+        "y": 155
+      },
+      {
+        "colour": "#FFDDEBEC",
+        "height": 16,
+        "kind": "fill",
+        "width": 70,
+        "x": 18,
+        "y": 159
+      },
+      {
+        "colour": "#FF0E6F7A",
+        "height": 16,
+        "kind": "fill",
+        "width": 2,
+        "x": 18,
+        "y": 159
+      },
+      {
+        "colour": "#FF08484F",
+        "kind": "small_bold",
+        "line": 5,
+        "width": 64,
+        "x": 23,
+        "y": 160
+      },
+      {
+        "colour": "#FF62737A",
+        "kind": "small",
+        "line": 6,
+        "width": 64,
+        "x": 23,
+        "y": 167
+      },
+      {
+        "colour": "#FFDDEBEC",
+        "height": 16,
+        "kind": "fill",
+        "width": 70,
+        "x": 92,
+        "y": 159
+      },
+      {
+        "colour": "#FF0E6F7A",
+        "height": 16,
+        "kind": "fill",
+        "width": 2,
+        "x": 92,
+        "y": 159
+      },
+      {
+        "colour": "#FF08484F",
+        "kind": "small_bold",
+        "line": 7,
+        "width": 64,
+        "x": 97,
+        "y": 160
+      },
+      {
+        "colour": "#FF62737A",
+        "kind": "small",
+        "line": 8,
+        "width": 64,
+        "x": 97,
+        "y": 167
+      },
+      {
+        "colour": "#FFDDEBEC",
+        "height": 16,
+        "kind": "fill",
+        "width": 70,
+        "x": 18,
+        "y": 177
+      },
+      {
+        "colour": "#FF0E6F7A",
+        "height": 16,
+        "kind": "fill",
+        "width": 2,
+        "x": 18,
+        "y": 177
+      },
+      {
+        "colour": "#FF08484F",
+        "kind": "small_bold",
+        "line": 9,
+        "width": 64,
+        "x": 23,
+        "y": 178
+      },
+      {
+        "colour": "#FF62737A",
+        "kind": "small",
+        "line": 10,
+        "width": 64,
+        "x": 23,
+        "y": 185
+      },
+      {
+        "colour": "#FFDDEBEC",
+        "height": 16,
+        "kind": "fill",
+        "width": 70,
+        "x": 92,
+        "y": 177
+      },
+      {
+        "colour": "#FF0E6F7A",
+        "height": 16,
+        "kind": "fill",
+        "width": 2,
+        "x": 92,
+        "y": 177
+      },
+      {
+        "colour": "#FF08484F",
+        "kind": "small_bold",
+        "line": 11,
+        "width": 64,
+        "x": 97,
+        "y": 178
+      },
+      {
+        "colour": "#FF62737A",
+        "kind": "small",
+        "line": 12,
+        "width": 64,
+        "x": 97,
+        "y": 185
+      },
+      {
+        "height": 12,
+        "image": "jsc:item/wifi_card_standard",
+        "kind": "image",
+        "width": 12,
+        "x": 18,
+        "y": 199
+      },
+      {
+        "colour": "#FF1A2326",
+        "kind": "small_bold",
+        "line": 13,
+        "width": 140,
+        "x": 34,
+        "y": 202
+      }
+    ]
+  },
+  "hold_bar": "blocks",
+  "make": {
+    "binding": "glued",
+    "colours": [
+      "heading",
+      "band"
+    ],
+    "marks": "thumb"
+  },
+  "pages": {
+    "height": 201,
+    "width": 166
+  },
+  "palette": "jsc:guide/wireless_handbook"
+}

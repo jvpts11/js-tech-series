@@ -280,7 +280,7 @@ final class TransitionPanels {
         }
         final int speaker = gnome2SpeakerX(sw);
         // nm-applet's icon stands just before the speaker, and drops its menu of the networks in reach.
-        final int network = gnome2StatusX(sw) + desktop.tray().networkOffset();
+        final int network = gnome2NetworkX(sw);
         if (desktop.wifi().offered() && mx >= network - 2 && mx < network + PanelTray.speakerWidth() + 2) {
             desktop.wifi().toggle(network);
             return;
@@ -481,6 +481,11 @@ final class TransitionPanels {
         return TransitionPanelLayout.menus(desktop.textFont().width(GameText.resolve(DesktopTexts.APPLICATIONS)),
                 desktop.textFont().width(GameText.resolve(TransitionTexts.PLACES)),
                 desktop.textFont().width(GameText.resolve(TransitionTexts.SYSTEM)));
+    }
+
+    /** Where nm-applet's icon stands on GNOME 2's top panel, {@code sw} wide: just before the speaker. */
+    int gnome2NetworkX(final int sw) {
+        return gnome2StatusX(sw) + desktop.tray().networkOffset();
     }
 
     /** Where GNOME 2's notification area starts at the top right, before its clock, the account and the way out. */

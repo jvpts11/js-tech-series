@@ -107,15 +107,21 @@ the page is shown, so the picture is in the reader's language and never falls be
 | `jsc:crash` | A system stopping | `system`, `cause` |
 | `jsc:installer` | A page of a system's installer | `system`, `page`, `at` |
 | `jsc:console` | A text console | `system`, `lines`, `prompt` |
-| `jsc:desktop` | A desktop, with windows open on it | `system`, `desktop`, `windows` |
+| `jsc:desktop` | A desktop, with windows open on it, or its Wi-Fi list | `system`, `desktop`, `era`, `windows`, `wifi` |
 
-`system` is a system's id (`jsc:openbsd`); `era` is the machine's (`legacy`), the system's own by default; `beside`
-lists systems installed with it, for a menu that chooses between them; `at` is how far through a screen that moves,
-in percent; `cause` is `memory`, `hardware`, `init_killed`, `thermal_trip`, `power_supply` or `unstable_power`;
-`page` is an installer's page (`welcome`, `disk`, `name`, `components`, `copy`...); `windows` lists the programs open,
-each `{"program": "jsc:solitaire", "x": 40, "y": 20, "w": 220, "h": 150}`. Every kind but the desktop also takes
-`zoom`, from 1 to 4: the picture then shows the left of the screen that many times larger, which a console's lines
-need to be read in a column, at its top unless `zoom_y` says how far down, from 0 at the top to 100 at the foot.
+`system` is a system's id (`jsc:openbsd`); `era` is the machine's (`legacy`), the system's own by default, and on a
+desktop the era whose looks it takes (GNOME 2's and KDE 4's on `transition`); `beside` lists systems installed with
+it, for a menu that chooses between them; `at` is how far through a screen that moves, in percent; `cause` is
+`memory`, `hardware`, `init_killed`, `thermal_trip`, `power_supply` or `unstable_power`; `page` is an installer's
+page (`welcome`, `disk`, `name`, `components`, `copy`...); `windows` lists the programs open, each
+`{"program": "jsc:solitaire", "x": 40, "y": 20, "w": 220, "h": 150}`, with an `example` that fills a program with one
+of its own (the Network Manager's `wireless` tab). `wifi` opens the desktop's Wi-Fi list on the networks given:
+`{"networks": [{"name": "Workshop", "signal": 82, "secured": true}], "picked": "Workshop", "stage": "key",
+"typed": "tin-roof"}`, its `stage` `menu`, `list` or `key`, a network also `known` or `connected`.
+
+Every kind takes `zoom`, from 1 to 4: the picture then shows a part of the screen that many times larger, which a
+console's lines need to be read in a column. `zoom_x` and `zoom_y` say where that part sits, each from 0 (the left,
+the top) to 100 (the right, the foot); they start at 0.
 
 ## With a datapack
 

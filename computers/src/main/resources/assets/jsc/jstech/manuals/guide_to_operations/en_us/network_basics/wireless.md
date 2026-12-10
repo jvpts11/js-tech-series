@@ -86,4 +86,6 @@ making: jsc:advanced_access_point
 > [!PROBLEM] A fixed access point will not go where you click.
 > It says why over your hotbar. It goes under a ceiling or on a wall, never on a floor: for a desk, take the Legacy's or the Transition's. What it is fixed to must be a solid face, or a cable block that brings it a line it takes.
 
+The Wireless Handbook goes through all of it in depth, with every system's list drawn as it shows it ([](jsc:wifi_handbook_overview)).
+
 > [!SEE] jsc:routers, jsc:data_cables, jsc:network_manager

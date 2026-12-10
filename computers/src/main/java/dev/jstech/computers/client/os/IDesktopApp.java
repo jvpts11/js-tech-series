@@ -161,6 +161,14 @@ public interface IDesktopApp {
     }
 
     /**
+     * Fills the program with an example of its own, named {@code example} (a tab of it, say), as a manual pictures it
+     * on a desktop with no machine behind it: nothing goes to the machine. A program with no examples draws as it
+     * opens, which is what one that does not answer this does.
+     */
+    default void showExample(String example) {
+    }
+
+    /**
      * Renders the app's content within the inner rectangle (already offset past the title bar and
      * the window border).
      */

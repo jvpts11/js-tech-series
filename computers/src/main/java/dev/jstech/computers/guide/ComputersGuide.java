@@ -44,6 +44,8 @@ public final class ComputersGuide {
     public static final String PROGRAMMERS_SURVIVAL_GUIDE = "jsc:programmers_survival_guide";
     /** OpenBSD's own book, from its installer's questions to its debugger, which an OpenBSD machine's help opens. */
     public static final String SECURE_BY_DEFAULT = "jsc:secure_by_default";
+    /** The Wi-Fi booklet: access points, cards, the network's Wi-Fi, and joining it from every system and portable. */
+    public static final String WIRELESS_HANDBOOK = "jsc:wireless_handbook";
     public static final String OPERATIONS_STYLE = "jsc:operations";
     /** What a listing of the network's query language names its language, as its files' extension does. */
     public static final String IQL = "iql";

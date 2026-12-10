@@ -80,8 +80,8 @@ public final class TestGuide {
      * marks of their chapters and their ribbon can be seen with chapters in them.
      */
     public static final List<String> BOOK_STYLES = List.of("frames_resource_kit", "linux_desk_reference",
-            "linux_by_hand", "daemon_handbook", "secure_by_default", "learning_iql", "book_of_sigma",
-            "tech_larper_manual", "programmers_survival_guide");
+            "linux_by_hand", "daemon_handbook", "secure_by_default", "wireless_handbook", "learning_iql",
+            "book_of_sigma", "tech_larper_manual", "programmers_survival_guide");
 
     private static final ModGuide GUIDE = TestSounds.CONTENT.guide();
 
