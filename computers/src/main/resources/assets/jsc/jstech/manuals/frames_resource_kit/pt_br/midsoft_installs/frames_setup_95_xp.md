@@ -52,6 +52,10 @@ Table: As páginas do Frames XP
 | Instalação | "Instalando o Frames", com as etapas Instalando o Frames e Finalizando a instalação. |
 | Concluído | "O Setup terminou.", e a tecla ENTER reinicia o computador. |
 
+```drawing jsc:installer 97 O setup do Frames XP pede o disco.
+{"system":"jsc:frames_xp","page":"disk"}
+```
+
 ## Escolhendo o disco
 
 As duas instalações usam as mesmas regras para o disco. A instalação propõe o primeiro disco com espaço para o sistema. Um disco tem espaço quando seu espaço livre é pelo menos a ocupação do sistema.

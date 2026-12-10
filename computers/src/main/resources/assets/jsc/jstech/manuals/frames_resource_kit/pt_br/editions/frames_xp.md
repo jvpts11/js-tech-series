@@ -17,6 +17,10 @@ Seu visual é o Luna: uma barra de tarefas ao longo da parte de baixo da tela e 
 {"caption": "O Frames XP em resumo", "rows": [[{"words": "Era mínima"}, {"words": "Legacy"}], [{"words": "Mídia de instalação"}, {"words": "CD, na Unidade de CD"}], [{"words": "Ocupação"}, {"amount": 1536, "unit": "MB"}], [{"words": "RAM em uso"}, {"amount": 128, "unit": "MB"}], [{"words": "Linha de versão"}, {"words": "Frames NT 5.1"}]]}
 ```
 
+```drawing jsc:desktop 97 O Frames XP, com o Paciência aberto.
+{"system":"jsc:frames_xp","windows":[{"program":"jsc:solitaire","x":60,"y":20,"w":240,"h":170}]}
+```
+
 ## Instalando o Frames XP
 
 1. Coloque o CD do Frames XP na Unidade de CD e inicie o computador por ele. Se o computador não iniciar por ele, abra o Menu de Inicialização ([](jsc:boot_menu)).

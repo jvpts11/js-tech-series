@@ -17,6 +17,10 @@ Depois do firmware, o computador executa o carregador. O carregador é o program
 
 O carregador não escolhe entre sistemas. Ele inicia o FreeBSD a partir do disco de sistema e não lista nenhum outro sistema. Se você quiser outro sistema no mesmo computador, use a ordem de inicialização do firmware ou o Menu de Inicialização dele ([](jsc:firmware), [](jsc:boot_menu)).
 
+```drawing jsc:boot_loader 97 O loader do FreeBSD: o seu menu, e o daemon ao lado.
+{"system":"jsc:freebsd"}
+```
+
 ## O menu do carregador
 
 Table: As entradas do menu do carregador
@@ -36,6 +40,10 @@ A configuração do servidor boot.show_boot_menu liga ou desliga o menu. Ela vem
 ## As linhas de inicialização na subida
 
 Na subida, o FreeBSD imprime um conjunto fixo de linhas. Cada linha aparece somente quando sua condição é atendida, como indica a última coluna.
+
+```drawing jsc:boot 97 As linhas de boot do FreeBSD na subida.
+{"system":"jsc:freebsd","zoom":2}
+```
 
 ```table
 {"caption": "As linhas de inicialização na subida", "heads": ["Linha", "Quando aparece"], "rows": [[{"literal": "Loading kernel..., then Booting..."}, {"words": "No início."}], [{"literal": "FreeBSD 14.1-RELEASE GENERIC <architecture>"}, {"words": "Sempre."}], [{"literal": "CPU: <processor name>"}, {"words": "Sempre: o processador do computador."}], [{"literal": "real memory  = <n> MB"}, {"words": "Sempre: a memória que o computador tem."}], [{"literal": "ada0: <<disk name>>"}, {"words": "Uma linha para cada disco, depois ada1 e assim por diante."}], [{"literal": "Trying to mount root from ufs:/dev/ada0p2 [rw]..."}, {"words": "Sempre: o disco próprio do sistema."}], [{"literal": "Setting hostname: <hostname>."}, {"words": "Sempre."}], [{"literal": "Starting Network: lo0 em0."}, {"words": "Só quando um cabo de dados chega ao computador."}], [{"literal": "pkg: repository Mirror found on <mirror host>."}, {"words": "Só quando um Mirror responde."}], [{"literal": "Starting devd."}, {"words": "Sempre."}], [{"literal": "Starting syslogd."}, {"words": "Sempre."}], [{"literal": "Starting cron."}, {"words": "Só quando o cron está ligado."}], [{"literal": "Starting sshd."}, {"words": "Só quando o acesso remoto é permitido."}], [{"literal": "Starting <desktop> display manager."}, {"words": "Só quando uma área de trabalho está instalada."}]]}

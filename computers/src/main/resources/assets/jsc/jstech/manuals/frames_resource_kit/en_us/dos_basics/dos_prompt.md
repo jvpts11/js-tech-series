@@ -39,6 +39,10 @@ The commands for folders are dir, cd, mkdir and rmdir. dir lists a folder, cd sh
 
 Type a command's name, a space and /? to read its page. Typing help dir opens the same page ([](jsc:dos_help)).
 
+```drawing jsc:console 97 The prompt shows the folder you are in.
+{"system":"jsc:mc_dos","lines":["C:\\>CD DOS",""],"prompt":"C:\\DOS>","zoom":2}
+```
+
 > [!DEFINE] Prompt
 > The line where MC-DOS waits for a command. It shows the current folder and a greater-than sign.
 

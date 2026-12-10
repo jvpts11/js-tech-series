@@ -19,6 +19,10 @@ From Quince OS X there is also the Dock along the bottom of the screen. It holds
 > [!DEFINE] Dock
 > The row of programs along the bottom of the screen, from Quince OS X.
 
+```drawing jsc:desktop 97 quinceOS: the menu bar, the desktop and the Dock.
+{"system":"jsc:quinceos"}
+```
+
 ## The Seeker on each system
 
 Each system draws the Seeker as its own day did, and titles its window with the folder it is on. At the root of the disk the title is Quince HD, which is what a Quince system calls its startup disk until you name it. The Seeker opens on its icons. Like the real one, it keeps the Unix folders, Volumes and the Desktop Folder out of sight at the disk's root.

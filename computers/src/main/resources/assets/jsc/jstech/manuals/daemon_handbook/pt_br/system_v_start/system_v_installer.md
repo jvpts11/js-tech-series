@@ -15,6 +15,10 @@ Você precisa de um computador Vintage ou mais recente, com uma Unidade de Disqu
 5. Espere a cópia terminar. Fechar o monitor não a interrompe.
 6. Na página de conclusão, retire o disquete e pressione [[Enter]] para reiniciar.
 
+```drawing jsc:installer 97 O instalador pede o disco, no terminal.
+{"system":"jsc:unix","page":"welcome","zoom":2}
+```
+
 Table: As três páginas
 
 | Página | O que mostra |

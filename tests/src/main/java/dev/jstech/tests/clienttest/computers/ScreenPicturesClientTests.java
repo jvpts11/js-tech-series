@@ -85,7 +85,32 @@ public final class ScreenPicturesClientTests {
                     wifi("jsc:ubuntu", "desktop:\"jsc:gnome\",era:\"transition\",", "list"),
                     wifi("jsc:ubuntu", "desktop:\"jsc:kde_plasma\",era:\"transition\",", "list"),
                     wifi("jsc:quince_os_9", "", "list"), wifi("jsc:quince_os_x", "", "list"),
-                    wifi("jsc:quinceos", "", "list")));
+                    wifi("jsc:quinceos", "", "list")),
+            List.of(new Picture("desktop", "{system:\"jsc:freebsd\",desktop:\"jsc:gnome\"}"),
+                    new Picture("installer", "{system:\"jsc:unix\",page:\"welcome\"}"),
+                    new Picture("desktop", "{system:\"jsc:unix\",desktop:\"jsc:cde\",era:\"legacy\"}"),
+                    new Picture("installer", "{system:\"jsc:quince_os_x\",page:\"welcome\"}"),
+                    new Picture("desktop", "{system:\"jsc:quinceos\"}"),
+                    new Picture("crash", "{system:\"jsc:quince_os_9\",cause:\"memory\"}")),
+            List.of(new Picture("crash", "{system:\"jsc:quince_os_x\",cause:\"memory\"}"),
+                    new Picture("crash", "{system:\"jsc:unix\",cause:\"memory\"}"),
+                    new Picture("installer", "{system:\"jsc:quince_os_9\",page:\"welcome\"}")),
+            List.of(new Picture("desktop", "{system:\"jsc:frames_95\",windows:[{program:\"jsc:files\",x:40,y:20,"
+                            + "w:260,h:170}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_11\",windows:[{program:\"jsc:settings\",x:30,"
+                            + "y:10,w:320,h:200}]}"),
+                    new Picture("installer", "{system:\"jsc:frames_10\",page:\"disk\"}"),
+                    new Picture("installer", "{system:\"jsc:frames_11\",page:\"copy\",at:50}"),
+                    new Picture("boot_loader", "{system:\"jsc:frames_7\",beside:[\"jsc:frames_xp\"]}"),
+                    new Picture("crash", "{system:\"jsc:frames_xp\",cause:\"memory\"}")),
+            List.of(new Picture("console", "{system:\"jsc:mc_dos\",lines:[\"C:\\\\>VER\",\"\",\"MC-DOS Version 6.22\"],"
+                            + "prompt:\"C:\\\\>\"}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:command_prompt\","
+                            + "x:30,y:20,w:300,h:180}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_xp\",windows:[{program:\"jsc:settings\",x:30,"
+                            + "y:10,w:320,h:200}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_7\",windows:[{program:\"jsc:task_manager\","
+                            + "x:40,y:10,w:280,h:210}]}")));
 
     private ScreenPicturesClientTests() {
     }

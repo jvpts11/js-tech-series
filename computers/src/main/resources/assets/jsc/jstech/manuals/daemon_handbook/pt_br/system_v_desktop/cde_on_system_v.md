@@ -19,6 +19,10 @@ A CDE é um programa, então você a instala a partir da sua própria mídia, um
 
 A área de trabalho tem um painel elevado no centro inferior da tela, com quatro espaços de trabalho chamados One, Two, Three e Four. Os seus programas incluem um gerenciador de arquivos, que o painel chama de Arquivos, um editor de texto, um terminal, uma calculadora, um medidor de desempenho, o Gerenciador de Estilos e o Visualizador de Ajuda.
 
+```drawing jsc:desktop 97 O CDE numa máquina Legacy rodando o System V.
+{"system":"jsc:unix","desktop":"jsc:cde","era":"legacy"}
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] A instalação diz "A CDE precisa de hardware Legacy ou mais novo. Este computador é Vintage."

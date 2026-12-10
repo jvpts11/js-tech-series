@@ -55,6 +55,10 @@ Table: The pages of Frames 11
 | Copy | "Installing Frames 11", with the steps Copying files, Creating the system folders, Adding the built-in programs and Setting up the boot entry. |
 | Done | "Setup is finished." The button on this card is Restart. |
 
+```drawing jsc:installer 97 Frames 11 installing, its steps ticked off as they end.
+{"system":"jsc:frames_11","page":"copy","at":50}
+```
+
 ## The disk page
 
 On the disk page of all three editions, Setup lists the disks and the partitions of each in a table with the columns Disk, Size, Free and Holds. Under the list are the links Refresh, Delete, Format, New and Extend, and under them a line that says what Next will do with the row you picked.
@@ -70,6 +74,10 @@ Table: The links under the list of partitions
 | Extend | On a partition with free space after it, when its file system can grow. |
 
 New opens a row with a size box, the unit MB, and the buttons Apply and Cancel. Type how much of the free space the new partition takes. The rest stays unallocated, for another partition later. While the size box is open, only Refresh and that New stay lit.
+
+```drawing jsc:installer 97 Frames 10's disk page, the links under its list.
+{"system":"jsc:frames_10","page":"disk"}
+```
 
 ## The USB stick
 

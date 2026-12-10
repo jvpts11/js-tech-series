@@ -19,6 +19,10 @@ CDE is a program, so you install it from its own medium, a CD. Once it is instal
 
 The desktop has a raised panel at the bottom centre of the screen, with four workspaces named One, Two, Three and Four. Its programs include a file manager, which the panel calls Files, a text editor, a terminal, a calculator, a performance meter, the Style Manager and the Help Viewer.
 
+```drawing jsc:desktop 97 CDE on a Legacy machine running System V.
+{"system":"jsc:unix","desktop":"jsc:cde","era":"legacy"}
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The installation says "CDE needs Legacy hardware or newer. This computer is Vintage."

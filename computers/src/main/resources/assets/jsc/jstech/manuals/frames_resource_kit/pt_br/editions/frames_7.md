@@ -19,6 +19,10 @@ A janela de arquivos do Frames 7 mostra o Computador com as unidades agrupadas e
 {"caption": "O Frames 7 em resumo", "rows": [[{"words": "Era mínima"}, {"words": "Transition"}], [{"words": "Mídia de instalação"}, {"words": "DVD, na Unidade de DVD"}], [{"words": "Ocupação"}, {"amount": 16384, "unit": "MB"}], [{"words": "RAM em uso"}, {"amount": 1024, "unit": "MB"}], [{"words": "Linha de versão"}, {"words": "Frames NT 6.1"}]]}
 ```
 
+```drawing jsc:desktop 97 O Frames 7 e a sua superbar.
+{"system":"jsc:frames_7"}
+```
+
 ## Instalando o Frames 7
 
 1. Coloque o DVD do Frames 7 na Unidade de DVD e inicialize o computador por ele. Se o computador não inicializar por ele, abra o Menu de Inicialização ([](jsc:boot_menu)).

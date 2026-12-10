@@ -23,6 +23,10 @@ O programa de arquivos se chama Explorador de Arquivos. Ele abre no Acesso rápi
 {"caption": "Frames 10 em resumo", "rows": [[{"words": "Era mínima"}, {"words": "Standard"}], [{"words": "Mídia de instalação"}, {"words": "Pen drive USB, na Estação de Dock"}], [{"words": "Ocupação"}, {"amount": 16384, "unit": "MB"}], [{"words": "RAM em uso"}, {"amount": 3072, "unit": "MB"}], [{"words": "Linha de versão"}, {"words": "Frames NT 10.0"}]]}
 ```
 
+```drawing jsc:desktop 97 O Frames 10, com o Kubiki aberto.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:kubiki","x":80,"y":10,"w":200,"h":220}]}
+```
+
 ## Instalando o Frames 10
 
 1. Coloque o pen drive de instalação do Frames 10 na Estação de Dock ([](jsc:dock_station)).

@@ -17,6 +17,10 @@ Its look is the Luna look: a taskbar along the bottom of the screen and a Start 
 {"caption": "Frames XP at a glance", "rows": [[{"words": "Minimum era"}, {"words": "Legacy"}], [{"words": "Install medium"}, {"words": "CD, in the CD Drive"}], [{"words": "Footprint"}, {"amount": 1536, "unit": "MB"}], [{"words": "RAM held"}, {"amount": 128, "unit": "MB"}], [{"words": "Version line"}, {"words": "Frames NT 5.1"}]]}
 ```
 
+```drawing jsc:desktop 97 Frames XP, with Solitaire open.
+{"system":"jsc:frames_xp","windows":[{"program":"jsc:solitaire","x":60,"y":20,"w":240,"h":170}]}
+```
+
 ## Installing Frames XP
 
 1. Put the Frames XP CD in the CD Drive, and start the computer from it. If the computer does not start from it, open the Boot Menu ([](jsc:boot_menu)).

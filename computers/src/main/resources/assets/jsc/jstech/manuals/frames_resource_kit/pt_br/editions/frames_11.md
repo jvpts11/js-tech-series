@@ -12,6 +12,10 @@ Ele se instala a partir de um pendrive USB na [Dock Station](jsc:dock_station) e
 {"caption": "O Frames 11 em resumo", "rows": [[{"words": "Era mínima"}, {"words": "Advanced"}], [{"words": "Mídia de instalação"}, {"words": "Pen drive USB, na Estação de Dock"}], [{"words": "Ocupação"}, {"amount": 20480, "unit": "MB"}], [{"words": "RAM em uso"}, {"amount": 8192, "unit": "MB"}], [{"words": "Linha de versão"}, {"words": "Frames NT 10.0"}]]}
 ```
 
+```drawing jsc:desktop 97 O Frames 11 e a sua barra de tarefas centrada.
+{"system":"jsc:frames_11"}
+```
+
 ## Instalando o Frames 11
 
 1. Coloque o pen drive do Frames 11 na Estação de Dock e inicialize o computador por ele. Se o computador não inicializar por ele, abra o Menu de Inicialização ([](jsc:boot_menu)).

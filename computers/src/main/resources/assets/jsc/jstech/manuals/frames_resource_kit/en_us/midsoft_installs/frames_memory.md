@@ -30,6 +30,10 @@ Each edition goes down on its own page. Frames 95 shows "A fatal exception has o
 
 The page is on every monitor that shows the computer, and keys and clicks do nothing while it stands. The programs the computer ran stop. The page stays for 4.2 seconds on Frames 95, 6 seconds on XP, 8 seconds on 7 and 10 seconds on 10 and 11. Then the computer starts over from its self-test, into an empty session.
 
+```drawing jsc:crash 97 Frames XP's stop error, MEMORY_MANAGEMENT.
+{"system":"jsc:frames_xp","cause":"memory"}
+```
+
 ## The red page
 
 A part taken out of a running computer brings the system down too: a stick of memory, an expansion card, or the disk the system runs from. Frames shows the same page in red, and Frames 10 and 11 name the part. If the computer still has what it needs to run, it starts over after the page. If it does not, the monitor goes dark. Taking out the processor, the board or the power supply switches the computer off at once, with no page.

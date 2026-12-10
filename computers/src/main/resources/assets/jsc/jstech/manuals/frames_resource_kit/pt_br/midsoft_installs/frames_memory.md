@@ -30,6 +30,10 @@ Cada edição cai na sua própria página. O Frames 95 mostra "A fatal exception
 
 A página aparece em todo monitor que mostra o computador, e teclas e cliques não fazem nada enquanto ela está na tela. Os programas que o computador rodava param. A página fica 4,2 segundos no Frames 95, 6 segundos no XP, 8 segundos no 7 e 10 segundos no 10 e no 11. Depois o computador recomeça pelo autoteste, numa sessão vazia.
 
+```drawing jsc:crash 97 O erro de parada do Frames XP, MEMORY_MANAGEMENT.
+{"system":"jsc:frames_xp","cause":"memory"}
+```
+
 ## A página vermelha
 
 Uma peça retirada de um computador em funcionamento também derruba o sistema: um pente de memória, uma placa de expansão ou o disco de onde o sistema roda. O Frames mostra a mesma página em vermelho, e o Frames 10 e o 11 dizem o nome da peça. Se o computador ainda tem o que precisa para funcionar, ele recomeça depois da página. Se não tem, o monitor apaga. Retirar o processador, a placa-mãe ou a fonte desliga o computador na hora, sem página.

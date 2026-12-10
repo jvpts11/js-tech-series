@@ -39,6 +39,10 @@ Os comandos para pastas são dir, cd, mkdir e rmdir. dir lista uma pasta, cd mos
 
 Digite o nome de um comando, um espaço e /? para ler sua página. Digitar help dir abre a mesma página ([](jsc:dos_help)).
 
+```drawing jsc:console 97 O prompt mostra a pasta em que você está.
+{"system":"jsc:mc_dos","lines":["C:\\>CD DOS",""],"prompt":"C:\\DOS>","zoom":2}
+```
+
 > [!DEFINE] Prompt
 > A linha em que o MC-DOS aguarda um comando. Ela mostra a pasta atual e um sinal de maior que.
 

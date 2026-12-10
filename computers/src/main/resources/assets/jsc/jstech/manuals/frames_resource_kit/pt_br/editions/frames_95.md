@@ -17,6 +17,10 @@ O Frames 95 é cooperativo. Cada programa mantém o processador até abrir mão 
 {"caption": "O Frames 95 em resumo", "rows": [[{"words": "Era mínima"}, {"words": "Legacy"}], [{"words": "Mídia de instalação"}, {"words": "CD, na Unidade de CD"}], [{"words": "Ocupação"}, {"amount": 48, "unit": "MB"}], [{"words": "RAM em uso"}, {"amount": 32, "unit": "MB"}], [{"words": "Linha de versão"}, {"words": "Frames 4.00.950"}]]}
 ```
 
+```drawing jsc:desktop 97 O Frames 95, com uma janela de arquivos aberta na sua área de trabalho.
+{"system":"jsc:frames_95","windows":[{"program":"jsc:files","x":40,"y":20,"w":260,"h":170}]}
+```
+
 ## Instalando o Frames 95
 
 1. Coloque o CD do Frames 95 na Unidade de CD e inicialize o computador por ele. Se o computador não inicializar por ele, abra o Menu de Inicialização ([](jsc:boot_menu)).

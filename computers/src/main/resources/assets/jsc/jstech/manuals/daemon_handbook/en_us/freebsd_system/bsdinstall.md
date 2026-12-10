@@ -32,6 +32,10 @@ Table: The pages of bsdinstall
 
 The Welcome page has the button Install, and every other page has OK. bsdinstall has no Back button: each page offers only Cancel and its own button, so to change an earlier answer, press Cancel and start the installer again.
 
+```drawing jsc:installer 97 The Distribution Select page, its sets ticked.
+{"system":"jsc:freebsd","page":"components","zoom":1.5,"zoom_x":50,"zoom_y":50}
+```
+
 ## Choosing the disk
 
 The Partitioning page lists one row per disk. The disks are named ada0, ada1 and so on, in the order of the drives. Each row offers a way to use that disk. Auto (UFS) puts the UNIX File System (UFS) on the whole disk.

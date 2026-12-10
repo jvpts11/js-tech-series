@@ -15,6 +15,10 @@ You need a computer of the Vintage era or newer, with a Floppy Drive linked to i
 5. Wait for the copy. Closing the monitor does not stop it.
 6. On the done page, remove the floppy and press [[Enter]] to reboot.
 
+```drawing jsc:installer 97 The installer asks for the disk, at the terminal.
+{"system":"jsc:unix","page":"welcome","zoom":2}
+```
+
 Table: The three pages
 
 | Page | What it shows |

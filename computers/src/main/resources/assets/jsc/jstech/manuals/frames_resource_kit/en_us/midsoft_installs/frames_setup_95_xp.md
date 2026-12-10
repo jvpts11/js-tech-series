@@ -52,6 +52,10 @@ Table: The pages of Frames XP
 | Install | "Installing Frames", with the steps Installing Frames and Finalizing installation. |
 | Done | "Setup is finished.", and the key ENTER restarts the computer. |
 
+```drawing jsc:installer 97 Frames XP's setup asks for the disk.
+{"system":"jsc:frames_xp","page":"disk"}
+```
+
 ## Choosing the disk
 
 Both setups use the same rules for the disk. The setup proposes the first disk with room for the system. A disk has room when its free space is at least the system's footprint.

@@ -19,6 +19,10 @@ A partir do Quince OS X há também o Dock, ao longo da parte de baixo da tela. 
 > [!DEFINE] Dock
 > A fileira de programas ao longo da parte de baixo da tela, a partir do Quince OS X.
 
+```drawing jsc:desktop 97 O quinceOS: a barra de menus, a mesa e o Dock.
+{"system":"jsc:quinceos"}
+```
+
 ## O Seeker em cada sistema
 
 Cada sistema desenha o Seeker como o seu tempo o desenhava, e dá à janela dele o título da pasta em que está. Na raiz do disco o título é Quince HD, que é como um sistema da Quince chama o disco de inicialização até você dar um nome a ele. O Seeker abre nos seus ícones. Como o de verdade, ele deixa fora de vista as pastas Unix, Volumes e a Pasta da Área de Trabalho na raiz do disco.

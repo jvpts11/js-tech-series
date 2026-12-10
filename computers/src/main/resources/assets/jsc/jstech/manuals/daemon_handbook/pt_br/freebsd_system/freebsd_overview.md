@@ -35,6 +35,10 @@ Você adiciona uma área de trabalho depois, ou escolhe uma durante a instalaç�
 > [!DEFINE] Mirror
 > O servidor de pacotes da rede, executado por um Mainframe que roda o serviço Mirror.
 
+```drawing jsc:desktop 97 O GNOME no FreeBSD, com o daemon no papel de parede.
+{"system":"jsc:freebsd","desktop":"jsc:gnome"}
+```
+
 Table: Áreas de trabalho no FreeBSD
 
 | Área de trabalho | Comando | Precisa de no mínimo |

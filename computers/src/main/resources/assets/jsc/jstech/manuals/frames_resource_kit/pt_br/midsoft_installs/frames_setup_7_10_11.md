@@ -55,6 +55,10 @@ Table: As páginas do Frames 11
 | Cópia | "Instalando o Frames 11", com as etapas Copiando arquivos, Criando as pastas do sistema, Adicionando os programas integrados e Configurando a entrada de inicialização. |
 | Concluído | "O Setup terminou." O botão deste cartão é Reiniciar. |
 
+```drawing jsc:installer 97 O Frames 11 instalando, os seus passos marcados conforme terminam.
+{"system":"jsc:frames_11","page":"copy","at":50}
+```
+
 ## A página do disco
 
 Na página do disco das três edições, o Setup lista os discos e as partições de cada um numa tabela com as colunas Disco, Tamanho, Livre e Contém. Embaixo da lista ficam os links Atualizar, Excluir, Formatar, Novo e Estender, e embaixo deles uma linha que diz o que o Avançar fará com a linha que você escolheu.
@@ -70,6 +74,10 @@ Table: Os links embaixo da lista de partições
 | Estender | Numa partição com espaço livre depois dela, quando o sistema de arquivos dela pode crescer. |
 
 O Novo abre uma linha com uma caixa de tamanho, a unidade MB e os botões Aplicar e Cancelar. Digite quanto do espaço livre a nova partição ocupa. O resto fica não alocado, para outra partição mais tarde. Enquanto a caixa de tamanho está aberta, só o Atualizar e esse Novo ficam acesos.
+
+```drawing jsc:installer 97 A página de disco do Frames 10, com os links sob a lista.
+{"system":"jsc:frames_10","page":"disk"}
+```
 
 ## O pen drive USB
 

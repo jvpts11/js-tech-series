@@ -35,6 +35,10 @@ You add a desktop later, or choose one during the installation. A desktop is off
 > [!DEFINE] Mirror
 > The package server of the network, run by a Mainframe that runs the Mirror service.
 
+```drawing jsc:desktop 97 GNOME on FreeBSD, the daemon on its wallpaper.
+{"system":"jsc:freebsd","desktop":"jsc:gnome"}
+```
+
 Table: Desktops on FreeBSD
 
 | Desktop | Command | Needs at least |
