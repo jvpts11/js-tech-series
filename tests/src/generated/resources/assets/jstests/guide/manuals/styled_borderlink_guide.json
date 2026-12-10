@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_borderlink_guide.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_borderlink_guide",
+  "priority": -3,
+  "style": "jsc:borderlink_guide",
+  "title": "jstests.guide.manual.styled_borderlink_guide.title"
+}

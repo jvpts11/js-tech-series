@@ -160,4 +160,6 @@ making: jsc:advanced_wan_gateway
 > [!PROBLEM] Your overflow is not kept on the other network.
 > Turn on `store` for the port, in that gateway's BorderLink. The far network also needs room for it.
 
+The BorderLink Administrator's Guide goes through all of it in depth ([](jsc:fed_overview)).
+
 > [!SEE] jsc:mainframes, jsc:expansion_cards, jsc:network_interactor, jsc:operations_catalogue

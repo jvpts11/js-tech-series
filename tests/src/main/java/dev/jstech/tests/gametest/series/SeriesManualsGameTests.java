@@ -102,8 +102,8 @@ public final class SeriesManualsGameTests {
     /** The Computers' manuals, a folder of Markdown each. */
     private static final List<String> COMPUTERS_FOLDERS = List.of("jsc/guide_to_operations", "jsc/book_of_sigma",
             "jsc/frames_resource_kit", "jsc/linux_desk_reference", "jsc/linux_by_hand", "jsc/daemon_handbook",
-            "jsc/secure_by_default", "jsc/wireless_handbook", "jsc/learning_iql", "jsc/tech_larper_manual",
-            "jsc/programmers_survival_guide");
+            "jsc/secure_by_default", "jsc/wireless_handbook", "jsc/borderlink_guide", "jsc/learning_iql",
+            "jsc/tech_larper_manual", "jsc/programmers_survival_guide");
     private static final List<String> SPINE = List.of(GuideTexts.WHAT_IT_IS.key(), GuideTexts.WHAT_IT_IS_FOR.key(),
             GuideTexts.HOW_TO_GET_IT.key(), GuideTexts.HOW_TO_USE_IT.key(), GuideTexts.WHAT_CAN_GO_WRONG.key());
     /** The chapters written as a guide in running text rather than in the five parts. */
@@ -119,7 +119,7 @@ public final class SeriesManualsGameTests {
     private static final List<String> PROSE_RULED = List.of(ComputersGuide.GUIDE_TO_OPERATIONS,
             ComputersGuide.FRAMES_RESOURCE_KIT, ComputersGuide.LINUX_DESK_REFERENCE, ComputersGuide.LINUX_BY_HAND,
             ComputersGuide.DAEMON_HANDBOOK, ComputersGuide.SECURE_BY_DEFAULT, ComputersGuide.WIRELESS_HANDBOOK,
-            ComputersGuide.LEARNING_IQL,
+            ComputersGuide.BORDERLINK_GUIDE, ComputersGuide.LEARNING_IQL,
             ComputersGuide.BOOK_OF_SIGMA, ComputersGuide.TECH_LARPER_MANUAL, ComputersGuide.PROGRAMMERS_SURVIVAL_GUIDE);
     /** An item drawn at its own size, before the scale it is drawn at. */
     private static final int ITEM = 16;
@@ -150,18 +150,18 @@ public final class SeriesManualsGameTests {
     }
 
     /*
-     * Each book of the systems and the languages is an item that opens it, bound as a book rather than a binder, its
-     * chapters marked on its pages and its cover drawn from its parts: every line the cover prints is one of the
-     * manual's cover lines, and every picture on it a texture the mod ships.
+     * Each book of the systems and the languages is an item that opens it, bound as a book rather than a binder (the
+     * BorderLink Administrator's Guide alone on rings, as a network maker's binder was), its chapters marked on its
+     * pages and its cover drawn from its parts: every line the cover prints is one of the manual's cover lines, and
+     * every picture on it a texture the mod ships.
      */
     @GameTest(template = ARENA)
     public static void computersBooks_areBoundEachItsOwnWayWithItsCoverAndItsItem(final GameTestHelper helper) {
         final GuideLibrary library = library();
         final List<ItemEntry<ManualItem>> books = List.of(ComputersBooks.FRAMES_RESOURCE_KIT,
                 ComputersBooks.LINUX_DESK_REFERENCE, ComputersBooks.LINUX_BY_HAND, ComputersBooks.DAEMON_HANDBOOK,
-                ComputersBooks.SECURE_BY_DEFAULT, ComputersBooks.WIRELESS_HANDBOOK, ComputersBooks.LEARNING_IQL,
-                ComputersBooks.BOOK_OF_SIGMA,
-                ComputersBooks.TECH_LARPER_MANUAL);
+                ComputersBooks.SECURE_BY_DEFAULT, ComputersBooks.WIRELESS_HANDBOOK, ComputersBooks.BORDERLINK_GUIDE,
+                ComputersBooks.LEARNING_IQL, ComputersBooks.BOOK_OF_SIGMA, ComputersBooks.TECH_LARPER_MANUAL);
         final Set<String> looks = new HashSet<>();
         for (final ItemEntry<ManualItem> book : books) {
             final String id = book.get().manual();
@@ -170,8 +170,9 @@ public final class SeriesManualsGameTests {
             final GuideStyle style = library.style(manual.style()).orElse(null);
             helper.assertTrue(style != null && style.cover().kind() == GuideStyle.CoverKind.BOOK
                     && !style.cover().parts().isEmpty(), id + " has a book's cover, drawn from its parts");
-            helper.assertTrue(!style.rings() && style.make().marks() != GuideStyle.Marks.TABS,
-                    id + " is bound as a book, its chapters marked on its pages");
+            final boolean binder = book == ComputersBooks.BORDERLINK_GUIDE;
+            helper.assertTrue(style.rings() == binder && style.make().marks() != GuideStyle.Marks.TABS,
+                    id + (binder ? " is a ring binder" : " is bound as a book") + ", its chapters marked on its pages");
             helper.assertTrue(!manual.chapters().isEmpty() && manual.chapters().stream()
                     .allMatch(chapter -> library.chapter(chapter).isPresent()), id + " names its declared chapters");
             for (final GuideStyle.CoverPart part : style.cover().parts()) {

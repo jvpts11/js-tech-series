@@ -46,6 +46,8 @@ public final class ComputersGuide {
     public static final String SECURE_BY_DEFAULT = "jsc:secure_by_default";
     /** The Wi-Fi booklet: access points, cards, the network's Wi-Fi, and joining it from every system and portable. */
     public static final String WIRELESS_HANDBOOK = "jsc:wireless_handbook";
+    /** The binder of WAN Gateway Computers and BorderLink: lines, ports and rights, and federated networks at work. */
+    public static final String BORDERLINK_GUIDE = "jsc:borderlink_guide";
     public static final String OPERATIONS_STYLE = "jsc:operations";
     /** What a listing of the network's query language names its language, as its files' extension does. */
     public static final String IQL = "iql";

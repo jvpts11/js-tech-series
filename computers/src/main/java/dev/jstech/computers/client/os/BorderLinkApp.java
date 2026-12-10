@@ -8,11 +8,14 @@
 package dev.jstech.computers.client.os;
 
 import dev.jstech.computers.JsComputers;
+import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.gui.layout.BorderLinkLayout;
 import dev.jstech.computers.operation.payload.wan.BorderLinkRequestPayload;
 import dev.jstech.computers.operation.payload.wan.BorderLinkStatePayload;
 import dev.jstech.computers.program.Programs;
+import dev.jstech.computers.wan.BorderLink;
 import dev.jstech.computers.wan.PortSettings;
+import dev.jstech.computers.wan.WanMode;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
@@ -20,6 +23,10 @@ import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
+import dev.jstech.core.jstechseries.network.DataLine;
+import dev.jstech.core.jstechseries.network.DataLink;
+import dev.jstech.core.jstechseries.tier.Era;
+import dev.jstech.core.jstechseries.tier.HardwareEra;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
@@ -113,6 +120,30 @@ public final class BorderLinkApp implements IDesktopApp {
         }
     }
 
+    /**
+     * {@code ports}: a Standard gateway of a network called Workshop with a line on each of three ports, a federation
+     * up whose far network may take, send and fill its orders here, an extension up, a federation down, and a port
+     * with no card, as a manual pictures it.
+     */
+    @Override
+    public void showExample(final String example) {
+        if (!"ports".equals(example)) {
+            return;
+        }
+        final PortSettings fills = PortSettings.NEW.with(WanRight.TAKE, true).with(WanRight.SEND, true)
+                .with(WanRight.FILL, true);
+        this.state = new BorderLinkStatePayload(this.host, "workshop-gw", "Workshop",
+                BorderLink.version(HardwareEra.STANDARD), List.of(
+                examplePort(WanGatewayBlockEntity.LINE_UP, WanMode.FEDERATION, HardwareEra.STANDARD, "harbour-gw",
+                        "7c1e", "Harbour", fills),
+                examplePort(WanGatewayBlockEntity.LINE_UP, WanMode.EXTENSION, HardwareEra.TRANSITION, "mill-gw", "",
+                        "", PortSettings.NEW),
+                examplePort(WanGatewayBlockEntity.LINE_DOWN, WanMode.FEDERATION, HardwareEra.LEGACY, "quarry-gw",
+                        "b40d", "Quarry", PortSettings.NEW),
+                new BorderLinkStatePayload.Port((byte) WanGatewayBlockEntity.LINE_NONE, (byte) WanMode.NONE.id(),
+                        "", "", "", "", PortSettings.NEW.bits())), List.of());
+    }
+
     @Override
     public String title() {
         final String name = ProgramClient.nameOf(Programs.BORDERLINK);
@@ -169,7 +200,8 @@ public final class BorderLinkApp implements IDesktopApp {
         this.left = x;
         this.top = y;
         this.right = x + width - 4;
-        if (Util.getMillis() - this.askedAt >= ASK_MS) {
+        // A window drawn on a monitor's face or a manual's page asks the gateway nothing, as the face asks nothing.
+        if (Util.getMillis() - this.askedAt >= ASK_MS && !OffscreenDesktop.drawingFace()) {
             ask();
         }
         g.fill(x, y, x + width, y + height, this.skin.windowBg());
@@ -359,6 +391,15 @@ public final class BorderLinkApp implements IDesktopApp {
     private void ask() {
         this.askedAt = Util.getMillis();
         PacketDistributor.sendToServer(BorderLinkRequestPayload.ask(this.host));
+    }
+
+    /* A port of the example gateway: its line's state and what it does, its era's line, and the far end. */
+    private static BorderLinkStatePayload.Port examplePort(final int state, final WanMode mode, final Era era,
+                                                           final String far, final String network,
+                                                           final String networkName, final PortSettings settings) {
+        return new BorderLinkStatePayload.Port((byte) state, (byte) mode.id(),
+                new DataLink(DataLine.LONG_DISTANCE, era).serializedName(), far, network, networkName,
+                settings.bits());
     }
 
     /* A line of the window, cut short at its right edge: networks with long names make long lines. */

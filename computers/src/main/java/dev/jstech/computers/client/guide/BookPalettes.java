@@ -126,6 +126,18 @@ public final class BookPalettes {
                     0xFFF1F6F7, 0xFFDCE8EA, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF62737A, 0xFFCFE8CF,
                     0xFFE8B0B0, 0xFF2AA3B0));
 
+    /**
+     * The BorderLink binder's: a red vinyl cover, white pages on silver rings, its headings and links in the maker's
+     * red, and white plastic tabs with their numbers in red.
+     */
+    public static final Palette<GuidePalettes.Binder> BORDERLINK_GUIDE = Palettes.declare(JsComputers.MODID,
+            "guide/borderlink_guide", new GuidePalettes.Binder(
+                    0xFFA8161C, 0xFFBD252B, 0xFFFEFEFE, 0xFFECECEC, 0xFF1C1C1C, 0xFF6D6767, 0xFFA8161C, 0xFF8E1218,
+                    0xFFD6C6C6, 0xFFF5DDDD, 0xFFFBE8E8, 0xFFC8C8C8, 0xFFFEFEFE, 0xFF1C1C1C, 0xFFF4F1F1, 0xFFA8161C,
+                    0xFF8A3A12, 0xFF8E1218, 0xFF1C1C1C, 0xFFC8343A, 0xFFE4EBF2, 0xFF6E0D11, 0xFF6E0D11,
+                    0xFFF7F4F4, 0xFFEDE3E3, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6D6767, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFC8343A));
+
     private BookPalettes() {
     }
 }

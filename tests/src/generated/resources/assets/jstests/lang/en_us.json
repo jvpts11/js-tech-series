@@ -327,6 +327,8 @@
   "jstests.guide.manual.second_book.title": "Second Test Book",
   "jstests.guide.manual.styled_book_of_sigma.about1": "This book holds the test chapters in the look of one of J's Computers' books.",
   "jstests.guide.manual.styled_book_of_sigma.title": "Styled Test Book",
+  "jstests.guide.manual.styled_borderlink_guide.about1": "This book holds the test chapters in the look of one of J's Computers' books.",
+  "jstests.guide.manual.styled_borderlink_guide.title": "Styled Test Book",
   "jstests.guide.manual.styled_daemon_handbook.about1": "This book holds the test chapters in the look of one of J's Computers' books.",
   "jstests.guide.manual.styled_daemon_handbook.title": "Styled Test Book",
   "jstests.guide.manual.styled_frames_resource_kit.about1": "This book holds the test chapters in the look of one of J's Computers' books.",

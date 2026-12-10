@@ -768,6 +768,7 @@
   "item.jsc.body_storage_m2": "Body (M.2 Slot)",
   "item.jsc.body_storage_sata": "Body (SATA Port)",
   "item.jsc.book_of_sigma": "The Book of Sigma",
+  "item.jsc.borderlink_guide": "BorderLink Administrator's Guide",
   "item.jsc.bus.faces_taken": "Every face of the cable there already holds a part or has a wire crossing it",
   "item.jsc.bus.needs_a_cable": "Parts mount on a cable: lay one beside the block, then click the cable or the block",
   "item.jsc.bus.on_crafting_cables": "Crafting parts mount on crafting cables",

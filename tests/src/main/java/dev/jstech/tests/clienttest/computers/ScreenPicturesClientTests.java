@@ -66,7 +66,7 @@ public final class ScreenPicturesClientTests {
                     new Picture("desktop", "{system:\"jsc:frames_95\",windows:[{program:\"jsc:snake\",x:60,y:20,"
                             + "w:220,h:170}]}")),
             List.of(new Picture("desktop", "{system:\"jsc:frames_xp\",windows:[{program:\"jsc:borderlink\",x:20,"
-                            + "y:10,w:330,h:200}]}"),
+                            + "y:10,w:330,h:200,example:\"ports\"}]}"),
                     new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:network_manager\","
                             + "x:20,y:10,w:340,h:210,example:\"wireless\"}]}"),
                     new Picture("desktop", "{system:\"jsc:frames_7\",windows:[{program:\"jsc:files\",x:30,y:20,"

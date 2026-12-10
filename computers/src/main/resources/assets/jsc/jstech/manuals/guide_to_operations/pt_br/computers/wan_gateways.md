@@ -160,4 +160,6 @@ making: jsc:advanced_wan_gateway
 > [!PROBLEM] O seu excedente não é guardado na outra rede.
 > Ligue `store` para a porta, no BorderLink desse gateway. A outra rede também precisa ter espaço para ele.
 
+O Guia do Administrador do BorderLink trata de tudo isso a fundo ([](jsc:fed_overview)).
+
 > [!SEE] jsc:mainframes, jsc:expansion_cards, jsc:network_interactor, jsc:operations_catalogue

@@ -25,7 +25,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   of an installer, a text console, and a desktop with its programs' windows open. The pictures read in the reader's
   language and never fall behind the screens they show; the kinds a page names are listed in the modpack guide. A
   picture can show a part of a screen larger, so a console's lines can be read in a page's column, and a desktop's
-  picture can open its Wi-Fi list on example networks, or the Network Manager on its Wireless tab.
+  picture can open its Wi-Fi list on example networks, the Network Manager on its Wireless tab, or BorderLink on a
+  gateway's four ports.
 - (Computers) Secure by Default, the book of OpenBSD: a yellow paperback from the Blowfish Project with Puffy on its
   cover, in the order a new machine goes: the machine and its sets, the installer question by question and the disk
   it lays out, the boot> prompt, what the kernel and rc print and the first login, the daemons and a desktop, packages
@@ -36,6 +37,11 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Network Manager, the cards and the computers that take one, joining from each of the twelve desktops that had Wi-Fi
   with its own list drawn, from the prompts of Linux, the BSDs and Frames, and from a phone, a PDA or a tablet, the
   docks and a lost portable, Sigma's Wireless and ships, and every message with what to do.
+- (Computers) The BorderLink Administrator's Guide, Nouvell's red ring binder: extension and federation, the WAN
+  Gateway Computer in a scene with its five lines and four ports, BorderLink's window drawn and its command, the rights
+  of a port and relaying, working on the far side from the Network Interactor, IQL and Sigma, the orders that cross
+  the line on their own, a line that goes down, Create's trains and logistics, Knot across a federation, and every
+  message with what to do.
 - (Computers) IQL: INSERT takes from what the player typing it carries with FROM INVENTORY, on every system with a
   prompt and a data cable, the Vintage ones included: `INSERT 32 "Piston" FROM INVENTORY` by the id or the name the
   game shows, `INSERT * FROM INVENTORY` everything but the hotbar, the armour and the off hand, and a WHERE to keep
@@ -120,6 +126,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   the one before.
 
 ### Fixed
+- (Computers) BorderLink: its window on a monitor in the world asked the gateway for its state every second, which
+  the server refused and wrote a warning about each time; a monitor's face now asks nothing, as the other programs'
+  windows there do.
 - (Computers) Monitors: a monitor in the world kept an old picture of its computer's console while nobody had the
   console open; what a tool, a program or a setup prints now reaches the glass whenever a player is near enough to
   see it.

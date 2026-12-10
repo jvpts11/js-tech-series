@@ -23,8 +23,9 @@ import net.neoforged.fml.ModList;
 
 /**
  * The books of the systems and the languages, beside the Guide to Operations: the Frames Resource Kit, the Linux Desk
- * Reference, Linux by Hand, the Daemon Handbook, Secure by Default, the Wireless Handbook, Learning IQL, the Book of
- * Sigma, the Tech Larper Manual, and the Programmer's Survival Guide of a world without J's Industrial. Each is
+ * Reference, Linux by Hand, the Daemon Handbook, Secure by Default, the Wireless Handbook, the BorderLink
+ * Administrator's Guide, Learning IQL, the Book of Sigma, the Tech Larper Manual, and the Programmer's Survival Guide
+ * of a world without J's Industrial. Each is
  * dressed as the manuals of its systems' time were, bound, papered and covered its own way, and each is an item a
  * player can hold. What they say is written in Markdown, under {@code assets/jsc/jstech/manuals/}, one folder for
  * each book and language; here are the items and the look.
@@ -57,6 +58,8 @@ public final class ComputersBooks {
             ComputersGuide.SECURE_BY_DEFAULT).named("Secure by Default").register();
     public static final ItemEntry<ManualItem> WIRELESS_HANDBOOK = book("wireless_handbook",
             ComputersGuide.WIRELESS_HANDBOOK).named("The Wireless Handbook").register();
+    public static final ItemEntry<ManualItem> BORDERLINK_GUIDE = book("borderlink_guide",
+            ComputersGuide.BORDERLINK_GUIDE).named("BorderLink Administrator's Guide").register();
     /**
      * The Programmer's Survival Guide: how a survival world starts on J's Computers' own chain, given with the
      * Technical Reference on a player's first join; only where J's Industrial is not installed.
@@ -74,7 +77,7 @@ public final class ComputersBooks {
     public static Optional<ItemEntry<ManualItem>> ofManual(final String manual) {
         final List<ItemEntry<ManualItem>> books = new ArrayList<>(List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE,
                 LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL, SECURE_BY_DEFAULT,
-                WIRELESS_HANDBOOK));
+                WIRELESS_HANDBOOK, BORDERLINK_GUIDE));
         PROGRAMMERS_SURVIVAL_GUIDE.ifPresent(books::add);
         for (final ItemEntry<ManualItem> book : books) {
             if (book.get().manual().equals(manual)) {
@@ -104,6 +107,42 @@ public final class ComputersBooks {
         programmersSurvivalGuide(guide);
         secureByDefault(guide);
         wirelessHandbook(guide);
+        borderLinkGuide(guide);
+    }
+
+    /*
+     * A network maker's ring binder of the nineties in its red vinyl: the grain, the darker spine and its three rivets,
+     * and the label pasted on the cover with the maker across its head, the title, two networks joined by a line with
+     * the gateway between them, and what it covers; under the label, what the binder teaches and the maker's name.
+     */
+    private static void borderLinkGuide(final ModGuide guide) {
+        final String red = "#FF6E0D11";
+        final String dim = "#FF6D6767";
+        final List<CoverPart> parts = board("#FFA8161C", "#FFC8343A", red);
+        for (int x = 2; x < BOARD_WIDTH; x += 3) {
+            parts.add(CoverPart.fill(x, 1, 1, BOARD_HEIGHT - 2, "#FF9E151A"));
+        }
+        parts.add(CoverPart.fill(0, 0, 14, BOARD_HEIGHT, red));
+        parts.add(CoverPart.fill(13, 0, 1, BOARD_HEIGHT, "#FF4D090C"));
+        for (final int rivet : new int[] {26, BOARD_HEIGHT / 2, BOARD_HEIGHT - 30}) {
+            bevel(parts, 4, rivet, 6, 6, "#FFD8D8D8", WHITE, "#FF8A8A8A");
+        }
+        bevel(parts, 26, 28, 142, 118, "#FFFBFBF8", WHITE, "#FFCFCAC4");
+        parts.add(CoverPart.fill(26, 28, 142, 12, red));
+        parts.add(CoverPart.words(PartKind.CENTRED, 26, 31, 142, 1, 0.75F, WHITE));
+        parts.add(CoverPart.words(PartKind.BOLD, 36, 47, 130, 2, 1.75F, "#FF1C1C1C"));
+        parts.add(CoverPart.words(PartKind.BOLD, 36, 66, 130, 3, 1, "#FF1C1C1C"));
+        parts.add(CoverPart.fill(36, 78, 122, 1, "#FFD6C6C6"));
+        parts.add(CoverPart.image(40, 88, 100, 22, "jsc:gui/guide/federation_mark"));
+        parts.add(CoverPart.words(PartKind.SMALL, 36, 116, 130, 4, 1, dim));
+        parts.add(CoverPart.words(PartKind.SMALL, 36, 124, 130, 5, 1, dim));
+        parts.add(CoverPart.words(PartKind.SMALL, 36, 134, 130, 6, 1, dim));
+        parts.add(CoverPart.words(PartKind.SMALL, 28, 168, 150, 7, 1, WHITE));
+        parts.add(CoverPart.words(PartKind.SMALL, 28, 176, 150, 8, 1, WHITE));
+        parts.add(CoverPart.image(28, 194, 12, "jsc:gui/program/borderlink/frames_xp"));
+        parts.add(CoverPart.words(PartKind.SMALL_BOLD, 44, 197, 136, 9, 1, WHITE));
+        guide.style("borderlink_guide", style("jsc:guide/borderlink_guide", thumbs(GuideStyle.Binding.RINGS,
+                GuideStyle.Board.PLAIN, false), parts));
     }
 
     /*

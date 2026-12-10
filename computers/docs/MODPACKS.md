@@ -115,7 +115,7 @@ it, for a menu that chooses between them; `at` is how far through a screen that 
 `memory`, `hardware`, `init_killed`, `thermal_trip`, `power_supply` or `unstable_power`; `page` is an installer's
 page (`welcome`, `disk`, `name`, `components`, `copy`...); `windows` lists the programs open, each
 `{"program": "jsc:solitaire", "x": 40, "y": 20, "w": 220, "h": 150}`, with an `example` that fills a program with one
-of its own (the Network Manager's `wireless` tab). `wifi` opens the desktop's Wi-Fi list on the networks given:
+of its own (the Network Manager's `wireless` tab, BorderLink's `ports`). `wifi` opens the desktop's Wi-Fi list on the networks given:
 `{"networks": [{"name": "Workshop", "signal": 82, "secured": true}], "picked": "Workshop", "stage": "key",
 "typed": "tin-roof"}`, its `stage` `menu`, `list` or `key`, a network also `known` or `connected`.
 
