@@ -20,6 +20,10 @@ Table: The pages of the Setup
 
 The Hardware page lists Processor, Instruction Set, Cores, Memory, Graphics, Video, Board, Monitors, Hardware Era, Boot Disk and Install Target. The Memory line shows the size in megabytes (MB) and how many of the slots hold a module.
 
+```drawing jsc:firmware 97 The Setup of a Legacy board, on its Boot page.
+{"look":"blue_bios"}
+```
+
 Table: The keys in the Setup
 
 | Key | What it does |

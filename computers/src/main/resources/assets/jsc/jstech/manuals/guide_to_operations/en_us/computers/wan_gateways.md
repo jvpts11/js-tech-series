@@ -71,6 +71,10 @@ What a line does depends on where the Mainframes are. With a Mainframe on one si
 
 Each port decides what the network at its far end may do here. A new port lets the far side see, and nothing more. Relay lets the networks behind the far side reach through this one, up to three lines away. The rest are rights, and you set each one at this gateway, for the port the far network comes in by.
 
+```drawing jsc:desktop 97 BorderLink's window on a Standard gateway.
+{"system":"jsc:frames_xp","windows":[{"program":"jsc:borderlink","x":6,"y":6,"w":330,"h":200,"example":"ports"}],"zoom":1.5}
+```
+
 Table: What a port lets the far network do here
 
 | Right | Its word at the prompt | What it allows |

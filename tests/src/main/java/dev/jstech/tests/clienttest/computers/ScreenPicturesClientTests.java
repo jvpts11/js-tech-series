@@ -134,7 +134,9 @@ public final class ScreenPicturesClientTests {
                     new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:mining_panel\",x:10,y:6,"
                             + "w:360,h:226}]}"),
                     new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:knot\",x:10,y:6,"
-                            + "w:360,h:226}]}")));
+                            + "w:360,h:226}]}")),
+            List.of(new Picture("firmware", "{look:\"cli_bios\"}"), new Picture("firmware", "{look:\"blue_bios\"}"),
+                    new Picture("firmware", "{look:\"uefi\"}")));
 
     private ScreenPicturesClientTests() {
     }

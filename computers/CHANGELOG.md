@@ -67,7 +67,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   the Linux Desk Reference draws the installers of Ubuntu, Debian, Fedora and Mint, Ubuntu's boot lines, and GNOME,
   KDE Plasma, Cinnamon and CDE; Linux by Hand draws GRUB on Arch and on Gentoo; Learning IQL draws the IQL Server
   Management Studio, the Book of Sigma Virtual Studio, and the Programmer's Survival Guide shows the Crusher, the
-  Induction Furnace, the Injection Moulder and the Vintage Lithography Station built.
+  Induction Furnace, the Injection Moulder and the Vintage Lithography Station built; the Guide to Operations draws
+  the firmware of each era, the self-test and GRUB on its starting pages, each game in its window, the Network
+  Manager's Wireless tab and BorderLink's window.
 - Solitaire comes with the Legacy's desktops, not the Vintage's.
 - Abandoned buildings: each is of any of the eras it may be of, each as likely, wherever it stands; the
   distance from the spawn no longer picks the era, so the Vintage's parts a survival game starts from and the

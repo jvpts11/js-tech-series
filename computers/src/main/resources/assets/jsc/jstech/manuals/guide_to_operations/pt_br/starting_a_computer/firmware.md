@@ -21,6 +21,14 @@ Uma placa também pode vir sem firmware: a tooltip dela diz isso. Um computador 
 
 A ordem de inicialização é a lista de discos na ordem em que o firmware os tenta. Você muda a ordem na página Ordem de Inicialização do Setup ([](jsc:setup_utility)).
 
+```drawing jsc:firmware 97 A BIOS de texto de uma placa Vintage, na sua página Boot.
+{"look":"cli_bios"}
+```
+
+```drawing jsc:firmware 97 O UEFI de uma placa Standard, no seu Boot Manager.
+{"look":"uefi"}
+```
+
 > [!DEFINE] Ordem de inicialização
 > A ordem em que o firmware tenta os discos quando o computador inicia. O primeiro disco com um sistema nele é iniciado.
 

@@ -20,6 +20,10 @@ Table: As páginas do Setup
 
 A página Hardware lista Processador, Conjunto de Instruções, Núcleos, Memória, Gráficos, Vídeo, Placa-mãe, Monitores, Era do Hardware, Disco de Inicialização e Destino da Instalação. A linha Memória mostra o tamanho em megabytes (MB) e quantos dos slots têm um módulo.
 
+```drawing jsc:firmware 97 O Setup de uma placa Legacy, na sua página Boot.
+{"look":"blue_bios"}
+```
+
 Table: As teclas do Setup
 
 | Tecla | O que faz |

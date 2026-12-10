@@ -21,6 +21,14 @@ A board can also come with no firmware on it: its tooltip says so. A computer bu
 
 The boot order is the list of disks in the order the firmware tries them. You change the order on the Boot Order page of the Setup ([](jsc:setup_utility)).
 
+```drawing jsc:firmware 97 A Vintage board's text BIOS, on its Boot page.
+{"look":"cli_bios"}
+```
+
+```drawing jsc:firmware 97 A Standard board's UEFI, on its Boot Manager.
+{"look":"uefi"}
+```
+
 > [!DEFINE] Boot order
 > The order the firmware tries the disks in when the computer starts. The first disk with a system on it starts.
 

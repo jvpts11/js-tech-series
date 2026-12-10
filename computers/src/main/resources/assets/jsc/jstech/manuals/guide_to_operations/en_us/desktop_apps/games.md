@@ -14,6 +14,10 @@ Reveal a cell to see how many mines touch it. A number shows that count, in its 
 > [!DEFINE] Flag
 > A mark you place on a cell that you think holds a mine.
 
+```drawing jsc:desktop 97 Minesweeper on GNOME.
+{"system":"jsc:debian","desktop":"jsc:gnome","windows":[{"program":"jsc:minesweeper","x":60,"y":30,"w":190,"h":232}]}
+```
+
 Table: Minesweeper levels
 
 | Level | Button | Grid | Mines |
@@ -34,6 +38,10 @@ Solitaire is Klondike. You draw one card at a time from the stock, the face-down
 > [!DEFINE] Foundation
 > One of the four piles in Solitaire, where a suit is built from ace up to king.
 
+```drawing jsc:desktop 97 Solitaire on Frames XP.
+{"system":"jsc:frames_xp","windows":[{"program":"jsc:solitaire","x":60,"y":20,"w":240,"h":170}]}
+```
+
 Table: Points in Solitaire
 
 | Move | Points |
@@ -52,6 +60,10 @@ Snake runs on a grid of 20 by 12 cells. You eat the food to grow, and each food 
 
 The speed sets how many ticks pass between two steps. A tick is the game's beat, and 20 ticks make a second ([](jsc:units_and_ticks)).
 
+```drawing jsc:desktop 97 Snake on Frames 95.
+{"system":"jsc:frames_95","windows":[{"program":"jsc:snake","x":60,"y":20,"w":220,"h":170}]}
+```
+
 Table: Speeds of Snake
 
 | Speed | A step every |
@@ -65,6 +77,10 @@ With walls on, running into a wall ends the game. With walls off, the grid wraps
 ## Kubiki
 
 Kubiki is the falling blocks. Pieces of four squares, in seven shapes, fall into a well 10 cells wide and 20 deep. You slide and turn each piece as it falls, so the pieces fill rows. A row filled from wall to wall is cleared, and the rows above it drop. The game ends when a new piece has no room at the top. Press an arrow key to start.
+
+```drawing jsc:desktop 97 Kubiki on Frames 10.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:kubiki","x":80,"y":10,"w":200,"h":220}]}
+```
 
 Table: The keys of Kubiki
 

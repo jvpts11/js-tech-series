@@ -30,6 +30,10 @@ On the Map, drag a node with the mouse to move it, drag with the middle button t
 
 The Processes tab lists the work the network is doing right now. Each Operation has its own priority and its own record of how much it has moved ([](jsc:what_operations_are)).
 
+```drawing jsc:desktop 97 The Network Manager on its Wireless tab.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:network_manager","x":6,"y":6,"w":360,"h":220,"example":"wireless"}],"zoom":1.25}
+```
+
 ## The network's events
 
 The Log tab's Events view is the network's event log, apart from its Operations. Each line has the time, a level, the machine and what happened. INFO is something that happened, such as a machine switched on or off. WARN is something to look at, such as a world event expected or under way. ERROR is something that went wrong, such as two Mainframes on one network.

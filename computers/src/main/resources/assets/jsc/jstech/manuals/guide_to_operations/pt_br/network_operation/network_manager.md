@@ -30,6 +30,10 @@ No Mapa, arraste um nó com o mouse para movê-lo, arraste com o botão do meio 
 
 A aba Processos lista o trabalho que a rede está fazendo agora. Cada Operação tem a sua própria prioridade e o seu próprio registro de quanto já andou ([](jsc:what_operations_are)).
 
+```drawing jsc:desktop 97 O Network Manager na sua aba Wireless.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:network_manager","x":6,"y":6,"w":360,"h":220,"example":"wireless"}],"zoom":1.25}
+```
+
 ## Os eventos da rede
 
 A vista Eventos da aba Log é o log de eventos da rede, à parte das suas Operações. Cada linha tem a hora, um nível, a máquina e o que aconteceu. INFO é algo que aconteceu, como uma máquina ligada ou desligada. WARN é algo para olhar, como um evento do mundo previsto ou em curso. ERROR é algo que deu errado, como dois Mainframes numa mesma rede.

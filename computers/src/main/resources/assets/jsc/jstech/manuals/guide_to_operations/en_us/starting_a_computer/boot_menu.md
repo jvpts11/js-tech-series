@@ -33,6 +33,10 @@ On a server, the setting boot.show_boot_menu decides whether a machine stops at 
 > [!DEFINE] Boot manager
 > The system's own start menu, shown before the system starts. It lets you choose one of the systems on a disk.
 
+```drawing jsc:boot_loader 97 GRUB, a boot manager, choosing between Debian and Frames XP.
+{"system":"jsc:debian","beside":["jsc:frames_xp"]}
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] F12 does nothing.

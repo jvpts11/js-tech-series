@@ -71,6 +71,10 @@ O que uma linha faz depende de onde estão os Mainframes. Com um Mainframe de um
 
 Cada porta decide o que a rede na sua outra ponta pode fazer aqui. Uma porta nova deixa a outra ponta ver, e nada mais. Retransmitir deixa as redes atrás da outra ponta passarem por esta, até três linhas de distância. O resto são direitos, e você define cada um neste gateway, para a porta por onde a outra rede chega.
 
+```drawing jsc:desktop 97 A janela do BorderLink num gateway Standard.
+{"system":"jsc:frames_xp","windows":[{"program":"jsc:borderlink","x":6,"y":6,"w":330,"h":200,"example":"ports"}],"zoom":1.5}
+```
+
 Table: O que uma porta deixa a outra rede fazer aqui
 
 | Direito | A palavra dele no prompt | O que permite |

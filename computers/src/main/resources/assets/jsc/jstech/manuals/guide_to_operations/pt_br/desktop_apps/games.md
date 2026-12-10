@@ -14,6 +14,10 @@ Revele uma célula para ver quantas minas a tocam. Um número mostra essa contag
 > [!DEFINE] Bandeira
 > Uma bandeira que você coloca em uma célula que acha que tem uma mina.
 
+```drawing jsc:desktop 97 O Campo Minado no GNOME.
+{"system":"jsc:debian","desktop":"jsc:gnome","windows":[{"program":"jsc:minesweeper","x":60,"y":30,"w":190,"h":232}]}
+```
+
 Table: Níveis do Campo Minado
 
 | Nível | Botão | Grade | Minas |
@@ -34,6 +38,10 @@ Paciência é Klondike. Você tira uma carta por vez do Estoque, a pilha virada 
 > [!DEFINE] Fundação
 > Uma das quatro fundações da Paciência, pilhas onde um naipe é montado do ás ao rei.
 
+```drawing jsc:desktop 97 A Paciência no Frames XP.
+{"system":"jsc:frames_xp","windows":[{"program":"jsc:solitaire","x":60,"y":20,"w":240,"h":170}]}
+```
+
 Table: Pontos na Paciência
 
 | Movimento | Pontos |
@@ -52,6 +60,10 @@ O Snake roda em uma grade de 20 por 12 células. Você come a comida para cresce
 
 A velocidade define quantos ticks passam entre dois passos. Um tick é a pulsação do jogo, e 20 ticks formam um segundo ([](jsc:units_and_ticks)).
 
+```drawing jsc:desktop 97 O Snake no Frames 95.
+{"system":"jsc:frames_95","windows":[{"program":"jsc:snake","x":60,"y":20,"w":220,"h":170}]}
+```
+
 Table: Velocidades do Snake
 
 | Velocidade | Um passo a cada |
@@ -65,6 +77,10 @@ Com as paredes ligadas, bater em uma parede encerra o jogo. Com as paredes desli
 ## Kubiki
 
 O Kubiki é o jogo dos blocos que caem. Peças de quatro quadrados, em sete formas, caem num poço de 10 casas de largura e 20 de fundo. Você desliza e gira cada peça enquanto ela cai, para que as peças encham linhas. Uma linha cheia de parede a parede some, e as linhas de cima descem. O jogo acaba quando uma peça nova não tem lugar no alto. Aperte uma seta para começar.
+
+```drawing jsc:desktop 97 O Kubiki no Frames 10.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:kubiki","x":80,"y":10,"w":200,"h":220}]}
+```
 
 Table: As teclas do Kubiki
 
