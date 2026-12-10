@@ -39,7 +39,7 @@ chapter.
 
 ## How they are written
 
-The Guide to Operations and the six books are written in Markdown, a file for each page in each language, as J's
+The Guide to Operations and the other books are written in Markdown, a file for each page in each language, as J's
 Core's manuals are; their items, their looks, the tables they read from the mod's things and the families of items an
 entry is the page of stay in code. A resource pack rewrites or translates any page by shipping its file. The Σ#
 language reference is the Guide's last chapter, a page for every namespace of the library ([Σ and Σ#](sigma.md)), and
@@ -49,7 +49,8 @@ the Guide's chain is one section, The Fab, opening with the chain in the order i
 
 The Guide to Operations is made at the Crafting Table, a binder; the books of the systems and the languages are
 printed by the Large Scale Printer from the help of a computer whose system has them, as every book is printed
-([Peripherals](peripherals.md)), and turn up in libraries, offices and universities ([Recipes](recipes.md)).
+([Peripherals](peripherals.md)), and turn up in libraries, offices and universities ([Recipes](recipes.md)): the
+chests of a library, a university lab, a Midsoft office and a software house office may hold any of them.
 
 ## To build
 

@@ -41,6 +41,10 @@ vines, their computers open with half their parts in their seats.
 
 - **Loot:** every chest draws 4 to 8 things from its building's table of its era: the era's parts, blank media,
   peripheral cables, what the building is known for, and boxed software (a Midsoft office only Midsoft's).
+- **The books of the systems and the languages** (*added 2026-12-10*) turn up in the chests of a library, a university
+  lab, a Midsoft office and a software house office: the Frames Resource Kit, the Linux Desk Reference, Linux by Hand,
+  the Daemon Handbook, Secure by Default, Learning IQL, the Book of Sigma, The Wireless Handbook and the BorderLink
+  Administrator's Guide. A computer's help prints them too, on the Large Scale Printer.
 - **A graphical system is always within reach:** each building's main chest holds a system with its own desktop, or
   in the Vintage UNIX System V and CDE for it.
 - **The hardware box** is a carton printed with its era's machine: a few of a computer's parts, or one graphics card.

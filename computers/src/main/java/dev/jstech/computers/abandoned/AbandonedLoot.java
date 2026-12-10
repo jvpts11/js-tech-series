@@ -9,19 +9,37 @@ package dev.jstech.computers.abandoned;
 
 import dev.jstech.computers.JsComputers;
 import dev.jstech.core.jstechseries.tier.Era;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * The loot tables of the abandoned buildings (computers/docs/design/survival.md, "Abandoned buildings"): each
  * building's chests of each era under {@code jsc:chests/abandoned/<building>/<era>}, its main chest, which also holds
  * the way to a graphical system, under {@code .../<era>_main}, and the hardware boxes of each era and kind under
- * {@code jsc:chests/abandoned/hardware_box/<era>_<kind>}.
+ * {@code jsc:chests/abandoned/hardware_box/<era>_<kind>}. A library's, a university lab's and an office's chests
+ * may also hold the books of the systems and the languages (computers/docs/design/manuals.md).
  */
 public final class AbandonedLoot {
 
     private static final String ROOT = "chests/abandoned/";
+    /**
+     * The books of the systems and the languages, by item id: the ones a computer's help prints, which also turn up
+     * in libraries, offices and universities.
+     */
+    private static final List<String> BOOKS = List.of("frames_resource_kit", "linux_desk_reference", "linux_by_hand",
+            "daemon_handbook", "secure_by_default", "learning_iql", "book_of_sigma", "wireless_handbook",
+            "borderlink_guide");
+    /** The buildings whose chests hold those books: a library, a university's lab and the two kinds of office. */
+    private static final Set<AbandonedBuilding> WITH_BOOKS = Set.of(AbandonedBuilding.LIBRARY,
+            AbandonedBuilding.UNIVERSITY_LAB, AbandonedBuilding.MIDSOFT_OFFICE, AbandonedBuilding.SOFTWARE_HOUSE);
 
     private AbandonedLoot() {
+    }
+
+    /** The books of the systems and the languages {@code building}'s chests may hold, by item id; none in most. */
+    public static List<ResourceLocation> books(final AbandonedBuilding building) {
+        return WITH_BOOKS.contains(building) ? BOOKS.stream().map(AbandonedLoot::id).toList() : List.of();
     }
 
     /** The table {@code building}'s chests of {@code era} draw from. */

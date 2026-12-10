@@ -62,6 +62,9 @@ import dev.jstech.core.worldgen.structure.ITemplateChooser;
 import dev.jstech.core.worldgen.structure.TemplateChoosers;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestComputerLoad;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -86,6 +89,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.DyeColor;
@@ -159,6 +163,8 @@ public final class AbandonedBuildingGameTests {
     /* The racks' warm water given each of the supercomputing centre's CDUs, in millibuckets, and the time it takes. */
     private static final int CDU_WATER = 400;
     private static final int CENTRE_PLANT_TICKS = 1200;
+    /** How many books of the systems and the languages turn up in a library. */
+    private static final int BOOKS = 9;
 
     private AbandonedBuildingGameTests() {
     }
@@ -273,6 +279,32 @@ public final class AbandonedBuildingGameTests {
         } finally {
             ComputersServerConfig.FILE.set(AbandonedSettings.WORKING_CHANCE, 0.2);
         }
+        helper.succeed();
+    }
+
+    /*
+     * The books of the systems and the languages turn up in a library, a university's lab and an office: every table
+     * of those buildings names each of them, and a bank's names none.
+     */
+    @GameTest(template = SMALL)
+    public static void books_turnUpInLibrariesOfficesAndUniversities(final GameTestHelper helper) throws IOException {
+        final List<String> wrong = new ArrayList<>();
+        for (final AbandonedBuilding building : AbandonedBuilding.values()) {
+            for (final Era era : building.eras()) {
+                final String table = lootFile(helper, AbandonedLoot.table(building, era));
+                for (final ResourceLocation book : AbandonedLoot.books(building)) {
+                    if (!table.contains("\"" + book + "\"")) {
+                        wrong.add(AbandonedLoot.table(building, era) + " lacks " + book);
+                    }
+                }
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), "every book where it turns up: " + wrong);
+        helper.assertValueEqual(AbandonedLoot.books(AbandonedBuilding.LIBRARY).size(), BOOKS,
+                "the six books of the systems and the languages, and the three of OpenBSD, Wi-Fi and BorderLink");
+        helper.assertTrue(AbandonedLoot.books(AbandonedBuilding.BANK).isEmpty()
+                && !lootFile(helper, AbandonedLoot.table(AbandonedBuilding.BANK, HardwareEra.STANDARD))
+                .contains("book_of_sigma"), "a bank holds none of them");
         helper.succeed();
     }
 
@@ -1139,5 +1171,18 @@ public final class AbandonedBuildingGameTests {
     private static LootTable lootTable(final GameTestHelper helper, final ResourceLocation id) {
         return helper.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(
                 Registries.LOOT_TABLE, id));
+    }
+
+    /* A loot table's file as the server read it, empty where there is none. */
+    private static String lootFile(final GameTestHelper helper, final ResourceLocation id) throws IOException {
+        final ResourceLocation file = ResourceLocation.fromNamespaceAndPath(id.getNamespace(),
+                "loot_table/" + id.getPath() + ".json");
+        final Optional<Resource> resource = helper.getLevel().getServer().getResourceManager().getResource(file);
+        if (resource.isEmpty()) {
+            return "";
+        }
+        try (InputStream in = resource.get().open()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 }

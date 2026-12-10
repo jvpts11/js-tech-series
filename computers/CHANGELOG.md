@@ -131,6 +131,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   the thirteen systems it asks for.
 
 ### Fixed
+- Abandoned buildings: the books of the systems and the languages turn up in the chests of a library, a
+  university lab, a Midsoft office and a software house office, as the manuals said they did; none ever had. Any of
+  the nine may be there, the three new ones among them.
 - BorderLink: its window on a monitor in the world asked the gateway for its state every second, which
   the server refused and wrote a warning about each time; a monitor's face now asks nothing, as the other programs'
   windows there do.

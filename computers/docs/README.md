@@ -23,7 +23,11 @@ part by part, the systems and programs they run, and the network that stores, mo
 
 The same, and more, is in the game: the **Guide to Operations**, the mod's own manual (tab J's Computers, among the
 programs), and the J's Computers chapter of the series' **Technical Reference**. Hold the manual key (**M**) over
-any item of the mod to open its page.
+any item of the mod to open its page. Each system and language has a book of its own besides, which a computer's help
+opens and the Large Scale Printer prints: the Frames Resource Kit, the Linux Desk Reference, Linux by Hand, the Daemon
+Handbook (FreeBSD, Quince's systems and UNIX System V), Secure by Default (OpenBSD), Learning IQL and the Book of Sigma,
+with The Wireless Handbook for Wi-Fi and the BorderLink Administrator's Guide for networks joined over a long-distance
+line ([Found in the world](FOUND_IN_THE_WORLD.md) says where else they turn up).
 
 ## For modpack makers
 

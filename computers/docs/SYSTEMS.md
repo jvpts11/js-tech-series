@@ -72,7 +72,8 @@ does the same for Integra programs on Quince's chips.
 *Added 2026-11-10.*
 
 OpenBSD, by the Blowfish Project, at release 7.5, is secure by default: it comes up at its terminal with only what it
-needs switched on. Its prompt is the computer's name and a hash, in `ksh`; The Daemon Handbook has a chapter on it.
+needs switched on. Its prompt is the computer's name and a hash, in `ksh`. Its book is **Secure by Default**, from the
+Blowfish Project (*changed 2026-12-10*; it was a chapter of the Daemon Handbook), which its help opens first.
 
 - **Installing.** Its installer asks at the terminal, question by question: the name, sshd, X and xenodm, the root
   disk (`wd0` for an IDE disk, `sd0` for a SATA one) and the sets. `bsd` and `base` always go; `bsd.rd`, `comp` and
