@@ -127,7 +127,7 @@ Each form of Markdown is a block of the manual:
 | `1.` a numbered list | Numbered steps. |
 | `-` a list | A paragraph for each item, after a bullet. |
 | A list whose first item opens with a box, `- [ ] Rocket ... on pad` | A checklist: each line a box to tick, its number, what to look at and, past a row of dots, what it should be. Three dots or more part the two; a line without them has its words alone. `[!]` in place of `[ ]` marks a line the manual's last revision changed, with a bar in the margin. |
-| `Table: caption` on its own line, then a table | A numbered table; its first row is its heads. A cell written as code, `` `KX-1` ``, is kept as it is written. A sentence names it by its number with `{{table}}` or `{{table:-1}}` ([What does not fit floats](#what-does-not-fit-floats)). |
+| `Table: caption` on its own line, then a table | A numbered table; its first row is its heads. A cell written as code, `` `KX-1` ``, is kept as it is written; several pieces of code in one cell, `` `inb`, `outb` ``, are kept as one, without their marks. A sentence names it by its number with `{{table}}` or `{{table:-1}}` ([What does not fit floats](#what-does-not-fit-floats)). |
 | `![caption](item:mymod:kiln)` alone on its line | The item's figure. |
 | `![caption](mymod:gui/guide/cutaway "120x80")` | A picture of a texture, at that size; `"0x80"` takes the column's width, and `"64x32 frames=8 ticks=2"` is a picture that moves. |
 | `> a quote` | A note. |
@@ -425,8 +425,9 @@ A table is laid out to fit the page, never the other way round:
   head. A table of error codes with what each says, means and how to fix it reads this way.
 - Before a table is stacked, a column of code may break its words after a dot, a bracket or a comma, as a printed
   reference breaks a long name (*changed 2026-12-10*): `CraftRouter.Named(name)` beside what it does is written
-  `CraftRouter.` over `Named(name)`, and both columns stand side by side. A table that stands side by side with its
-  words whole keeps them whole.
+  `CraftRouter.` over `Named(name)`, and both columns stand side by side, as long as every column of words that wraps
+  keeps about thirteen letters; narrower, the rows stay stacked. A table that stands side by side with its words
+  whole keeps them whole.
 - A table that does not fit the room left on its page parts at the foot when three of its rows fit there and three
   go on (*changed 2026-12-10*), as a printed table does: its caption is said again with "(continued)" and its head
   over the rest. A shorter one moves on to the next page whole. A table taller than a page runs on the same way; a row

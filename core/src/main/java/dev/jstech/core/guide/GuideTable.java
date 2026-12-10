@@ -57,6 +57,11 @@ final class GuideTable {
     static final int INDENT_GAP = 4;
     /** The narrowest a column of words may be left: about nine letters of small text, two or three words a line. */
     static final int MIN_PROSE = 40;
+    /**
+     * The narrowest a column of words may be left beside a column of code broken to make room for it: about thirteen
+     * letters, three or four words a line. Narrower, its rows read better stacked, where the words have half the table.
+     */
+    static final int MIN_PROSE_BESIDE_BROKEN_CODE = 60;
 
     private GuideTable(final int width, final boolean stacked, final int headHeight, final List<Cell> head,
                        final List<Row> rows, final List<String> cut) {
@@ -245,8 +250,9 @@ final class GuideTable {
             given += widths[column];
         }
         widths[columns - 1] += width - given;
+        final int narrowest = breakCode ? MIN_PROSE_BESIDE_BROKEN_CODE : MIN_PROSE;
         for (int column = 0; column < columns; column++) {
-            if (sizes[column] != TextSize.CODE && widths[column] < most[column] && widths[column] < MIN_PROSE) {
+            if (sizes[column] != TextSize.CODE && widths[column] < most[column] && widths[column] < narrowest) {
                 return null;
             }
         }

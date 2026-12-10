@@ -666,6 +666,20 @@ class GuideLayoutTest {
     }
 
     @Test
+    void lay_keepsATableStackedWhenBreakingItsCodeLeavesItsWordsTooNarrow() {
+        // Broken after its dot, the name would leave its words a column of about seven letters: they read better stacked.
+        final GuideBlock.Table members = new GuideBlock.Table("members.caption", List.of("Member", "What it gives",
+                "Held"), List.of(new GuideBlock.TableRow(List.of(
+                        new GuideBlock.GuideValue.Literal("CraftRouter.Named(name)"),
+                        new GuideBlock.GuideValue.Words("The router with that name, or null when there is none."),
+                        new GuideBlock.GuideValue.Words("Yes or no")))));
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t", members)))));
+
+        assertFalse(book.pages().get(book.pageOf("alpha:t").orElseThrow()).pieces().stream()
+                .anyMatch(piece -> piece instanceof GuidePiece.Box), "the rows stay stacked, with no head band");
+    }
+
+    @Test
     void wrap_breaksAPathOrCodeWhereItBreaksRatherThanBetweenTwoLetters() {
         // Six pixels a character: a line of 12 characters.
         final List<String> path = GuideLayout.wrap("/usr/ports/sysutils/screenfetch", 72, TextSize.CODE,

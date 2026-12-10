@@ -144,13 +144,17 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core) Technical Reference: a table that came straight after another now has a sentence of its own saying what it
   holds, and a table that moves on to the next page is named by its number in the text before it.
 - (Core) Manuals: a table that a long name of code would stack, row under row, breaks the name after a dot, a bracket
-  or a comma instead, as a printed reference does, and keeps its columns side by side. Some ninety tables of the
-  series' books read side by side again, most of the Book of Sigma's lists of members among them.
+  or a comma instead, as a printed reference does, and keeps its columns side by side, as long as its words keep
+  three or four to a line; narrower, they read better stacked. Some seventy tables of the series' books read side by
+  side again, most of the Book of Sigma's lists of members among them.
 - (Core) Manuals: a structure's scene shows a structure its mod lays in the world, read from the same file the game
   places, `data/<namespace>/structure/<path>.nbt`, where the manual ships no copy of its own under
   `assets/<namespace>/jstech/structures/`.
 
 ### Fixed
+- (Core) Manuals: a table's cell written as several pieces of code, `` `inb`, `outb` ``, showed the marks between
+  them, as `` inb`, `outb ``; it reads as code, `inb, outb`, in the Book of Sigma, Learning IQL, the Guide to
+  Operations and the Technical Reference alike.
 - (Computers) Abandoned buildings: the books of the systems and the languages turn up in the chests of a library, a
   university lab, a Midsoft office and a software house office, as the manuals said they did; none ever had. Any of
   the nine may be there, the three new ones among them.
