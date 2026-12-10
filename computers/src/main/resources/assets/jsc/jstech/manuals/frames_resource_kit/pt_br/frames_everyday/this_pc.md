@@ -32,6 +32,8 @@ Um disco ou uma mídia também tem nome. Selecione a linha dele e pressione Reno
 
 Abaixo do cartão, Dispositivos e unidades lista cada disco com uma barra que mostra o quanto ele está cheio, e o sistema que ele guarda. Cada unidade vinculada informa o que há nela. Para um instalador, a linha diz o que ele instalaria.
 
+A {{table}} mostra os botões em uma linha.
+
 Table: Botões em uma linha
 
 | Botão | O que faz |

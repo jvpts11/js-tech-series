@@ -32,6 +32,8 @@ Type a CRAFT or a SELECT, then press [[F7]] for Explain, or [[Shift]]+[[F7]] for
 
 The plan is a tree of boxes. Each box is one step, with its name and its time. Before the craft runs, a box reads "est <n> s", the estimate in seconds (20 ticks make one second). After Explain Analyze, it reads "est <n> s, actual <n> s".
 
+{{table}} shows the text on a box.
+
 Table: The text on a box
 
 | Text | What the step does |
@@ -51,6 +53,8 @@ A partial plan reads "makes <n> of the <n> asked for". A plan that cannot be mad
 ## Statistics
 
 The Statistics tab shows what the planner has measured on this network. Press Gather Statistics to measure again. The reply reads "statistics gathered: <n> item types on <n> servers, <n> recipes timed".
+
+{{table}} shows the statistics.
 
 Table: The statistics
 
@@ -80,6 +84,8 @@ Table: The planner's own rules
 ## Hints
 
 A hint goes after a CRAFT and changes its plan. The built-in hints are these. The hints are explained in full in [the NextgreIQL hints](jsc:nextgre_hints).
+
+{{table}} shows the built-in hints.
 
 Table: The built-in hints
 

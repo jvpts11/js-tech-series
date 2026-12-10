@@ -18,6 +18,8 @@ A new Mainframe comes with the Midsoft IQL Server installed and running, in the 
 > [!DEFINE] Dialect
 > The flavour of IQL an engine speaks. Every dialect accepts the core language, so the same core statements work on every engine.
 
+{{table}} shows the engines.
+
 Table: The engines
 
 | Engine | Dialect | Ages | Extras |

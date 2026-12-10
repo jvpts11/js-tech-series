@@ -22,6 +22,8 @@ Um processador também precisa caber na placa-mãe. Seu soquete deve ser o soque
 
 Todo processador pertence a um conjunto de instruções. Um programa feito para um conjunto roda nele e em todos os conjuntos mais novos da sua linha, nunca em um mais antigo e nunca em outra linha. Processadores de dois conjuntos nunca dividem um computador, e um sistema feito para um conjunto não é instalado num processador de outro.
 
+A {{table}} mostra os conjuntos de instruções.
+
 Table: Os conjuntos de instruções
 
 | Conjunto de instruções | Tamanho da palavra | Executa programas feitos para |
@@ -38,6 +40,8 @@ Os três últimos são da Quince. O Motoroller 68000, o PowerQ G3 e o G4 e os Qu
 Um programa passa de uma linha para outra quando é compilado para as duas: sigma build --isa powerpc,x86-64 faz um build universal, que roda em cada uma ([](jsc:sigma_compile)). Um sistema também pode trazer um tradutor, que o roda mais devagar: o Champollion roda programas PowerPC em processadores x86-64 à metade da velocidade, e o Champollion 2 roda programas x86-64 nos chips da própria Quince a quatro quintos dela.
 
 O tamanho da palavra de um processador depende da sua era, e o mesmo acontece com o tamanho de um item. Você verá os mesmos tamanhos nos discos ([Unidades e ticks](jsc:units_and_ticks)).
+
+A {{table}} mostra o tamanho da palavra e do item em cada era.
 
 Table: Tamanho da palavra e do item por era
 

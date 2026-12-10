@@ -4,6 +4,8 @@ order: 527
 ---
 # Every message, and what to do
 
+Each message is given as it is shown, with what you do about it. These are the ones a desktop shows:
+
 Table: On a desktop
 
 | Message | What to do |
@@ -12,6 +14,8 @@ Table: On a desktop
 | `The network keys do not match.` | Frames XP asks the key twice: type the same key in both boxes. |
 | `No Wi-Fi networks in reach` | Move the computer within an access point's reach, or put one up near it. |
 | `Wi-Fi is off` | Switch the Wi-Fi on with the list's own switch. |
+
+At a prompt, nmcli and the system answer with these messages:
 
 Table: At a prompt
 
@@ -22,6 +26,8 @@ Table: At a prompt
 | `There is no wireless interface on the system.` | The computer has no Wi-Fi card: put one in. |
 | `There is no profile assigned to the specified interface.` | Join the Wi-Fi once from the tray, typing its key. |
 | `interface wlan0 does not exist` | The computer has no Wi-Fi card: put one in. |
+
+A portable has one message of its own:
 
 Table: On a portable
 

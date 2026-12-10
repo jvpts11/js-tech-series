@@ -7,6 +7,8 @@ icon: jsc:floppy_disk
 
 Sometimes the firmware finds nothing it can start. Then it says so on the screen and waits for you. The words depend on the era of the motherboard.
 
+{{table}} shows what the screen says.
+
 Table: What the screen says
 
 | Era | What the screen says |

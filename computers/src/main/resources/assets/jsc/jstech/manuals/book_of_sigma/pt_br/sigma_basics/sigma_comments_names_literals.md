@@ -26,6 +26,8 @@ O Sigma recusa algumas destas palavras, mesmo que a linguagem as conheça. A tab
 
 Um literal é um valor escrito no programa, como o número 42, o número 0,5, true ou um texto entre aspas duplas. Cada literal tem um tipo, e a tabela mostra qual. Números são escritos em dígitos decimais simples. Um número com expoente, como 1e5, ou com sublinhados, como 1_000, não é um número que a linguagem consegue ler.
 
+A {{table}} mostra os literais.
+
 Table: Literais
 
 | Escrito como | Tipo | O que significa |
@@ -42,6 +44,8 @@ Table: Literais
 
 Dentro de um texto ou de um caractere, uma barra invertida inicia uma sequência de escape. A letra depois da barra invertida diz o que entra no texto, como mostra a tabela.
 
+A {{table}} mostra as sequências de escape.
+
 Table: Sequências de escape
 
 | Letra depois de uma barra invertida | Insere |
@@ -55,6 +59,8 @@ Table: Sequências de escape
 | `'` | Aspas simples. |
 
 Um texto precisa fechar na linha em que começa. Um texto também pode ter lacunas preenchidas com valores, escritas com um cifrão antes das aspas, e essa forma pertence somente ao Sigma#.
+
+A {{table}} mostra o que o Sigma tem, e o que o Sigma# acrescenta:
 
 Table: O que o Sigma tem, e o que o Sigma# acrescenta
 
@@ -78,6 +84,8 @@ Table: O que o Sigma tem, e o que o Sigma# acrescenta
 | Nomes antigos, como printf | Sim | Sim |
 | Versão 3: const, goto, as palavras do INTERCAL, #if e ponteiros | Sim | Sim |
 | Versão 3: exceções, tuplas, unsafe e as formas pequenas do C# | Não | Sim |
+
+Um nome ou um literal que o compilador não consegue ler dá um destes erros:
 
 Table: Erros em nomes e literais
 

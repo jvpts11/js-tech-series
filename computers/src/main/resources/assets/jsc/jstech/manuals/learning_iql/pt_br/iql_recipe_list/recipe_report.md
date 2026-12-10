@@ -24,13 +24,15 @@ Table: O que a receita precisa
 2. Digite iql QUERY stock_report para ler o relatório.
 3. Para guardar os resultados em um arquivo, abra o IQL Server Management Studio, execute a consulta e escolha Resultados em Arquivo.
 
+A {{table}} mostra as linhas para um relatório.
+
 ```table
 {"caption": "Linhas para um relatório", "rows": [[{"words": "Salvar"}, {"literal": "CREATE VIEW stock_report AS QUERY items WHERE qty > 0 ORDER BY qty DESC LIMIT 20"}], [{"words": "Ler"}, {"literal": "QUERY stock_report"}], [{"words": "Excluir"}, {"literal": "DROP VIEW stock_report"}]]}
 ```
 
 O nome da visão pode ter no máximo 64 caracteres. Não dê a uma visão o nome de uma tabela: QUERY items executaria a sua visão, e não a tabela de itens.
 
-Resultados em Arquivo grava a grade de resultados como um arquivo de valores separados por vírgula (CSV), uma tabela de texto simples que planilhas abrem.
+Resultados em Arquivo grava a grade de resultados como um arquivo de valores separados por vírgula (CSV), uma tabela de texto simples que planilhas abrem ({{table}}).
 
 Table: As tabelas que você pode ler
 

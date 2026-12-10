@@ -6,6 +6,8 @@ order: 431
 
 A directive is a line that starts with # and speaks to the compiler, not to the machine. With #if, a part of a file is compiled only when a symbol is defined. The lines that are left out are not read at all, so they may hold anything.
 
+{{table}} shows the directives:
+
 Table: The directives
 
 | Written as | What it does |
@@ -16,6 +18,8 @@ Table: The directives
 | `#endif` | Ends the #if. |
 | `#define SYMBOL, #undef SYMBOL` | Defines a symbol, or takes one away, from that line to the end of the file. |
 | `#error text, #warning text` | Stops the build with that text, or tells it and goes on. |
+
+The compiler defines some symbols itself, so that one file can be built differently for each machine:
 
 Table: The symbols the compiler defines
 

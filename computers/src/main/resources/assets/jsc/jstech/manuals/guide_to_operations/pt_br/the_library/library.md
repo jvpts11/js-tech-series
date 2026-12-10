@@ -15,6 +15,8 @@ Você faz este Guia na mesa de trabalho, e a ajuda de um computador imprime os o
 
 Quando você abre a ajuda de um computador, o sistema abre primeiro o seu próprio livro, e os outros seguem na ordem deles. A ajuda do MC-NET abre o Guia de Operações.
 
+A {{table}} mostra o primeiro livro de cada sistema.
+
 Table: O primeiro livro de cada sistema
 
 | Sistema | Livro que abre primeiro | Instalado por |

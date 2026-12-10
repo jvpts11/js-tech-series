@@ -33,6 +33,8 @@ Table: Recusas da forma
 | `unknown operator: <text>` | Use um dos operadores do WHERE ([](jsc:query_and_select)). |
 | `unknown duration unit '<unit>' in: <text>` | Use t, s, m ou h como unidade, ou nenhuma para segundos. |
 
+Uma instrução à qual falta uma parte é recusada com uma destas mensagens:
+
 Table: Partes faltando: esperado
 
 | A mensagem | O que significa, e a correção |

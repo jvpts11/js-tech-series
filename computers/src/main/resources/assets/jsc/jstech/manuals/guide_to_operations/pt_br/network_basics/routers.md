@@ -9,6 +9,8 @@ covers_family: jsc:routers
 
 Um roteador é onde as linhas de uma rede se encontram. Cada era tem o seu, e um roteador une o acesso da sua era à espinha dorsal: seus computadores pequenos de um lado, o Mainframe e os racks do outro. Ele aceita os cabos da sua própria era e de todas as anteriores, em qualquer uma das suas seis faces, e todos eles se tornam uma só rede. Um roteador estende uma rede; ele nunca a divide. Quando sua rede precisar chegar mais longe, você adiciona um roteador.
 
+A {{table}} mostra os roteadores.
+
 Table: Os roteadores
 
 | Roteador | Era | O que exige |

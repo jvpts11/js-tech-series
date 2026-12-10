@@ -8,6 +8,8 @@ A rede é todo computador e dispositivo ligado por cabo de dados a um único Mai
 
 Uma máquina que não está em nenhuma rede não consegue fazer nada disso. Só Network.Online e Network.Current respondem ali, e qualquer outra chamada interrompe o programa.
 
+A {{table}} mostra os membros de Network.
+
 Table: Membros de Network
 
 | Membro | O que faz |

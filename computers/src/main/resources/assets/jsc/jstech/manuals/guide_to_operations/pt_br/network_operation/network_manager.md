@@ -13,6 +13,8 @@ Suas oito abas mostram a rede por oito lados. Cada uma é uma forma de perguntar
 
 Acima das abas fica a linha da rede: o seu nome, o seu id e quantos nós ela tem. Renomear... dá um nome à rede, pelo qual o Network Interactor, o BorderLink e o Wi-Fi a chamam; digitar net name "um nome" no shell do Mainframe faz o mesmo.
 
+A {{table}} mostra as oito abas.
+
 Table: As oito abas
 
 | Aba | O que mostra |

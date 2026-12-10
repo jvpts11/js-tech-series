@@ -46,6 +46,8 @@ When a device finds its computer, the line over your hotbar says so: the device,
 
 Each kind of port takes its own kind of device. A drive, a printer, a Redstone Interface or a hub takes a device port. A monitor takes a video output of a graphics card. A speaker takes an audio output, and each audio output drives two speakers. The number of ports depends on the era of the board and of the card.
 
+{{table}} shows the device ports of each board era:
+
 Table: Device ports by board era
 
 | Board era | Device ports |
@@ -55,6 +57,8 @@ Table: Device ports by board era
 | Transition | 6 ports |
 | Standard | 8 ports |
 | Advanced | 10 ports |
+
+A monitor takes a video output instead, and each graphics card has this many:
 
 Table: Video outputs by graphics card era
 
@@ -72,6 +76,8 @@ When the board runs out of device ports, a hub takes one port and offers ports o
 
 > [!DEFINE] Hub
 > A device that takes one port and offers more ports of its kind, so that more devices can join one computer.
+
+{{table}} shows the hubs and the ports they offer.
 
 Table: Hubs and the ports they offer
 

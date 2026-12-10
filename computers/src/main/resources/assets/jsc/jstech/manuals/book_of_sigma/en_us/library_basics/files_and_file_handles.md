@@ -35,6 +35,8 @@ File.Read stops the program when the file is missing or cannot be read. The cons
 
 A FILE is a file the program has opened. It came in version 2, and all its members are version 2 too. The program works on its own copy of the text, and nothing reaches the disk until you call Close, or until the program ends with the file still open.
 
+{{table}} shows the members of FILE.
+
 Table: FILE members
 
 | Member | What it does |

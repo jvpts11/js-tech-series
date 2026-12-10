@@ -18,6 +18,8 @@ The Workshop has four tabs: Crafting, Furnace, Enchanting and Anvil. A tab whose
 
 The stations take your own items, as the blocks do, and your inventory sits in a band under them. Closing the window gives back what you left in the grid, the enchanting slot and the anvil, as a crafting table gives back what was left on it. The Furnace tab keeps smelting while the computer is on, with the window closed too.
 
+{{table}} shows what each tab shows:
+
 Table: What each tab shows
 
 | Tab | What you find there |
@@ -26,6 +28,8 @@ Table: What each tab shows
 | Furnace | What is smelting, how many are left and done, and the speed against a furnace. It takes no fuel: it runs on the computer. |
 | Enchanting | Your experience and the three offers. Click an offer to enchant the item. It takes no lapis. |
 | Anvil | The item and what goes with it, a Name field, and Take it to take the result. |
+
+Each tab comes from a card, and each card does this in the Workshop and for the network:
 
 Table: The personal-use cards
 

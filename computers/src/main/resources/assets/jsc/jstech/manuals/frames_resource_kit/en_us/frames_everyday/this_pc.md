@@ -32,6 +32,8 @@ A disk or medium has a name too. Select its row and press Rename: the name is cu
 
 Under the card, Devices and drives lists each disk with a bar that shows how full it is, and the system it holds. Each linked drive names what is in it. For an installer, the row says what it would install.
 
+{{table}} shows the buttons on a row.
+
 Table: Buttons on a row
 
 | Button | What it does |

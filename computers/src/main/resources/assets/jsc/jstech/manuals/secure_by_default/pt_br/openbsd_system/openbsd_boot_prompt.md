@@ -10,7 +10,7 @@ O OpenBSD inicia pelo seu próprio prompt de boot. Depois do autoteste do comput
 {"system":"jsc:openbsd","name":"puffy","zoom":2}
 ```
 
-Aperte qualquer tecla nesses segundos, e ele espera por você.
+Aperte qualquer tecla nesses segundos, e ele espera por você ({{table}}).
 
 Table: O que o boot> aceita
 

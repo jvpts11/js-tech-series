@@ -6,6 +6,8 @@ order: 416
 
 A computer with a Wi-Fi card reaches its network through an access point in reach ([](jsc:wireless)). On OpenBSD the card is wlan0, and ifconfig is how you look at it and join a Wi-Fi with it.
 
+{{table}} shows ifconfig and the Wi-Fi.
+
 Table: ifconfig and the Wi-Fi
 
 | Typed | What it does |

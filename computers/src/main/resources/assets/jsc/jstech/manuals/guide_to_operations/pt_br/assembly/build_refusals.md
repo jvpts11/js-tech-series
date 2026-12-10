@@ -19,6 +19,8 @@ Quando nada está errado, a lista diz "Todas as verificações passaram" em verd
 > [!DEFINE] Família de barramento
 > A família a que um barramento pertence: ISA, PCI, AGP ou PCI-e. Uma placa só encaixa em uma placa-mãe quando as famílias de barramento combinam, exceto as placas PCI do Workshop e a Placa de Fabricação PCI, que encaixam em qualquer placa-mãe que não seja ISA. ISA também é o nome do barramento mais antigo.
 
+A {{table}} mostra as linhas da lista CHECKS.
+
 Table: As linhas da lista CHECKS
 
 | A linha | O que significa | A correção |

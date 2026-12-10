@@ -66,7 +66,7 @@ Write the name, then AS and the statement the job runs, then EVERY with a durati
 
 ## Watching the jobs
 
-The Processes tab of the Task Manager ([](jsc:system_monitor_and_task_manager)) lists the network's engine first, then each job with its state.
+The Processes tab of the Task Manager ([](jsc:system_monitor_and_task_manager)) lists the network's engine first, then each job with its state ({{table}}).
 
 Table: States of a job
 

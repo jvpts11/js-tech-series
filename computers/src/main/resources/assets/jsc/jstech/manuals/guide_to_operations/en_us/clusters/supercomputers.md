@@ -18,6 +18,8 @@ Each Supercomputer Rack holds Supercomputer Nodes, which are full computers. A n
 > [!DEFINE] Co-processor
 > A card that adds extra processing to a node, such as the Integra Phi series.
 
+{{table}} shows the Integra Phi co-processors.
+
 Table: Integra Phi co-processors
 
 | Co-processor | Slots it fits | Cores | Power draw |

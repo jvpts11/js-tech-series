@@ -6,6 +6,8 @@ order: 455
 
 A program can read what its machine takes from the line, the power supply that feeds it, and the UPS that carries it. You read them through Power, a built-in type of System.Machine, the same way you read Computer. Power came with Sigma# 3.
 
+{{table}} shows the members of Power:
+
 Table: Power members
 
 | Member | What it gives |
@@ -13,6 +15,8 @@ Table: Power members
 | `Power.DrawWatts` | What the machine takes from the line now, in watts (W): what its parts draw, plus what its supply loses. It gives 0 while the machine is off. |
 | `Power.Supply` | The power supply, as a SupplyInfo record, or null when the machine has none. |
 | `Power.Ups` | The UPS that carries the machine, as a UpsInfo record, or null when no UPS does. |
+
+The power supply and the UPS come back in these records:
 
 Table: Records of Power
 

@@ -10,6 +10,8 @@ The manifest is a plain text file named package.cpk. It has one thing on each li
 
 A key the game does not know is passed over, not refused. So a manifest written for a later version is still read here, without the newer ideas. When you publish a package, it goes to [the Mirror](jsc:mirror), the package service of the network, and the game checks the manifest first. The ram line is only recorded: the game does not refuse a package on a small computer.
 
+{{table}} shows the keys of a manifest.
+
 Table: Keys of a manifest
 
 | Key | What it holds |

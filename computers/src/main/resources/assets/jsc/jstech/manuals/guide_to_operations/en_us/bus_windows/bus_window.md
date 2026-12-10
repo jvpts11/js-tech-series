@@ -25,6 +25,8 @@ The NAME field comes first. Type a name, up to 32 characters, and the change rea
 
 Below the name, the rows show the settings your bus's era has. Vintage shows the fewest, and Advanced shows the most. Each row has a label, its controls and sometimes a note.
 
+{{table}} shows how you change a row.
+
 Table: How you change a row
 
 | Kind of row | How you change it |

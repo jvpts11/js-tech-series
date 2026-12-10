@@ -15,6 +15,8 @@ Uma Rotational Interface, um Rotational Scanner e um Station Monitor são ligado
 > [!DEFINE] su
 > Unidades de estresse: o que as máquinas do Create tiram de uma rede cinética, e o que a rede pode dar, a sua capacidade.
 
+A {{table}} mostra os membros de Rotation.
+
 Table: Membros de Rotation
 
 | Membro | O que faz |
@@ -30,6 +32,8 @@ Table: Membros de Rotation
 
 Drive e Read devolvem a interface, então as chamadas podem vir uma depois da outra. Vale a última que você chamar, e cada configuração é marcada com o nome do programa que a fez. A interface só gira enquanto a máquina está ligada.
 
+A {{table}} mostra os membros de Scanner.
+
 Table: Membros de Scanner
 
 | Membro | O que faz |
@@ -42,7 +46,9 @@ Table: Membros de Scanner
 | `Scanner.Capacity` | A capacidade da rede, em su. |
 | `Scanner.Overstressed` | Se a rede carrega mais estresse do que a sua capacidade. |
 
-Um scanner lê a rede dele uma vez por segundo, e não mostra nada enquanto a máquina a que está ligado não está ligada.
+Um scanner lê a rede dele uma vez por segundo, e não mostra nada enquanto a máquina a que está ligado não está ligada ({{table}}).
+
+A {{table}} mostra os membros de Train:
 
 Table: Membros de Train
 
@@ -58,6 +64,8 @@ Table: Membros de Train
 | `Train.Held` | Se o trem está sendo segurado lá. |
 | `Train.Eta` | Os segundos até o trem chegar, ou -1 quando não se sabe. |
 | `Train.Carriages` | Quantos vagões o trem tem. |
+
+Um Logistics Uplink faz pedidos à rede logística do Create por estes membros:
 
 Table: Membros de Uplink
 

@@ -40,6 +40,8 @@ A página Boas-vindas tem o botão Install, e todas as outras páginas têm OK. 
 
 A página Particionamento lista uma linha por disco. Os discos se chamam ada0, ada1 e assim por diante, na ordem das unidades. Cada linha oferece um modo de usar esse disco. Auto (UFS) coloca o UNIX File System (UFS) no disco inteiro.
 
+A {{table}} mostra as escolhas para cada disco.
+
 Table: As escolhas para cada disco
 
 | Escolha | Quando você a vê |

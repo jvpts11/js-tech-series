@@ -9,6 +9,8 @@ Remote Control takes over another machine of the network, and puts its screen on
 
 The window lists the machines on this network under the heading Machines on this network. Each row shows the machine's kind and its system, and whether it is up or off. Select a machine, and press Take over. Taking over puts the machine's session on this monitor: its power-on self-test, its firmware, its terminal, or its full desktop ([](jsc:monitors)).
 
+{{table}} shows the parts of Remote Control.
+
 Table: Parts of Remote Control
 
 | Part | What it shows |

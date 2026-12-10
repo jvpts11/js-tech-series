@@ -15,6 +15,8 @@ Uma área de trabalho é o que um sistema mostra quando inicia com uma face grá
 
 Quatro áreas de trabalho vêm embutidas. Cada uma tem o seu próprio visual e os seus próprios nomes para os programas. As eras que cada uma precisa são explicadas em [](jsc:eras).
 
+A {{table}} mostra as áreas de trabalho embutidas.
+
 ```table
 {"caption": "As áreas de trabalho embutidas", "heads": ["Área de trabalho", "Roda em", "A partir da era", "Disco para instalar", "Memória enquanto roda"], "rows": [[{"words": "KDE Plasma"}, {"words": "Linux, FreeBSD"}, {"words": "Legacy"}, {"amount": 256, "unit": "MB"}, {"amount": 224, "unit": "MB"}], [{"words": "GNOME"}, {"words": "Linux, FreeBSD"}, {"words": "Legacy"}, {"amount": 192, "unit": "MB"}, {"amount": 256, "unit": "MB"}], [{"words": "Cinnamon"}, {"words": "Linux, FreeBSD"}, {"words": "Standard"}, {"amount": 160, "unit": "MB"}, {"amount": 160, "unit": "MB"}], [{"words": "CDE"}, {"words": "UNIX, FreeBSD, Linux"}, {"words": "Legacy"}, {"amount": 32, "unit": "MB"}, {"amount": 16, "unit": "MB"}]]}
 ```

@@ -19,7 +19,7 @@ Table: A barra de tarefas de cada edição
 
 ## Clicando no botão de um programa
 
-O que acontece depende do estado das janelas do programa.
+O que acontece depende do estado das janelas do programa ({{table}}).
 
 Table: Um clique no botão de um programa
 
@@ -34,6 +34,8 @@ Table: Um clique no botão de um programa
 ## O menu de um programa aberto
 
 Clique no botão de um programa com o botão direito para abrir o menu dele. Os itens que você vê dependem das janelas dele.
+
+A {{table}} mostra o menu de um programa aberto.
 
 Table: O menu de um programa aberto
 
@@ -55,6 +57,8 @@ Um programa fechado tem um menu mais curto: Abrir, e Desafixar da barra de taref
 ## O menu da barra vazia
 
 Clique com o botão direito na parte vazia da barra para abrir o menu dela. Uma linha separa Mostrar a Área de Trabalho de Gerenciador de Tarefas.
+
+A {{table}} mostra o menu da barra vazia.
 
 Table: O menu da barra vazia
 

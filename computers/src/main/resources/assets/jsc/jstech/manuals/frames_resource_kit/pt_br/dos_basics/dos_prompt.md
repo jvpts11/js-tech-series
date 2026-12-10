@@ -8,6 +8,8 @@ O MC-DOS espera você no prompt, a linha em que você digita um comando e pressi
 
 Todo disco e toda unidade tem uma letra de unidade: uma letra e dois-pontos, como C:. Digite a letra e os dois-pontos para mudar de unidade, por exemplo D:. Você então fica na pasta raiz dessa unidade. O MC-DOS não guarda uma pasta atual para cada unidade, então uma unidade não lembra onde você estava.
 
+A {{table}} mostra as letras de unidade.
+
 Table: As letras de unidade
 
 | Letra | Qual unidade é |
@@ -18,6 +20,8 @@ Table: As letras de unidade
 | `A: and B:` | Nunca. A máquina não tem unidade A: nem unidade B:. |
 
 As unidades removíveis são as que você liga ao computador ([](jsc:drives)). Os discos de dados são os discos nos seus compartimentos ([](jsc:disks)).
+
+A {{table}} mostra o que você digita no prompt.
 
 Table: Digitado no prompt
 

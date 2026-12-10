@@ -7,6 +7,8 @@ icon: jsc:chemical_reactor_vessel
 
 Com o Britador funcionando, construa estas, mais ou menos nesta ordem. A página de cada uma no Technical Reference mostra a sua forma e as suas receitas.
 
+A {{table}} mostra as máquinas de metais e de química.
+
 Table: As máquinas de metais e de química
 
 | Máquina | O que ela dá |

@@ -22,6 +22,8 @@ A processor also has to fit the board. Its socket must be the board's socket, an
 
 Every processor belongs to an instruction set. A program built for one set runs on it and on every newer set of its line, never on an older one and never on another line. Processors of two sets never share a computer, and a system built for one set is not installed on a processor of another.
 
+{{table}} shows the instruction sets.
+
 Table: The instruction sets
 
 | Instruction set | Word size | Runs programs built for |
@@ -38,6 +40,8 @@ The last three are Quince's. The Motoroller 68000, the PowerQ G3 and G4 and the 
 A program crosses from one line to another when it is built for both: sigma build --isa powerpc,x86-64 makes a universal build, which runs on each ([](jsc:sigma_compile)). A system can also carry a translator, which runs it more slowly: Champollion runs PowerPC programs on x86-64 processors at half their speed, and Champollion 2 runs x86-64 programs on Quince's own chips at four fifths of it.
 
 The word size of a processor depends on its era, and so does the size of one item. You will see the same sizes on the disks ([Units and ticks](jsc:units_and_ticks)).
+
+{{table}} shows the word size and the item size of each era.
 
 Table: Word size and item size by era
 

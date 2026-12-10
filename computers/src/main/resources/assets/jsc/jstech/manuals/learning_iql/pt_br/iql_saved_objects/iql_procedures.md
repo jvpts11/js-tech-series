@@ -21,6 +21,8 @@ Um procedimento também pode conter uma única instrução, sem chaves. PROC sig
 
 As instruções rodam em ordem. Se uma falhar, o procedimento para ali, e as instruções antes dela já rodaram. Procedimentos precisam do mesmo motor das visões ([](jsc:iql_views)).
 
+A {{table}} mostra as respostas para procedimentos.
+
 Table: As respostas para procedimentos
 
 | Resposta | O que significa |

@@ -18,6 +18,8 @@ Um padrão de bancada guarda somente itens. Você coloca fluidos e substâncias 
 
 Um padrão de máquina diz o que entra em uma máquina e o que sai dela. Você escreve as suas entradas e as suas saídas, e cada uma tem uma quantidade por execução: uma entrada de 1 significa um desse item a cada vez que a máquina roda.
 
+A {{table}} mostra as partes de um padrão de máquina.
+
 Table: Partes de um padrão de máquina
 
 | Parte | O que guarda |

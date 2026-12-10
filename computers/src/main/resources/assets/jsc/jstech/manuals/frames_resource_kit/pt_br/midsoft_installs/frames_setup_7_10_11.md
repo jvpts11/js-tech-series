@@ -45,6 +45,8 @@ Table: As páginas do Frames 10
 
 O Frames 11 usa cartões, em uma janela com o título "Frames 11 Setup". Cada cartão tem seus próprios botões: Próximo e Voltar, e Apagar disco na página de disco. O cartão de boas-vindas não pergunta nada: tem um único botão, Instalar agora.
 
+A {{table}} mostra as páginas do Frames 11.
+
 Table: As páginas do Frames 11
 
 | Página | O que mostra |
@@ -62,6 +64,8 @@ Table: As páginas do Frames 11
 ## A página do disco
 
 Na página do disco das três edições, o Setup lista os discos e as partições de cada um numa tabela com as colunas Disco, Tamanho, Livre e Contém. Embaixo da lista ficam os links Atualizar, Excluir, Formatar, Novo e Estender, e embaixo deles uma linha que diz o que o Avançar fará com a linha que você escolheu.
+
+A {{table}} mostra os links embaixo da lista de partições.
 
 Table: Os links embaixo da lista de partições
 

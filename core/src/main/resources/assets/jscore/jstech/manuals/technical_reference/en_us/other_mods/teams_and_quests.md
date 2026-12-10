@@ -25,6 +25,8 @@ Install FTB Teams for the teams, and FTB Quests for the tasks. Without FTB Teams
 4. Fill in its fields from the table.
 5. Play on. Each task is checked once a second for every player of a team that has the quest open, and again as they log in.
 
+{{table}} shows the tasks of J's Core.
+
 Table: The tasks of J's Core
 
 | Task | Field | It is done when |

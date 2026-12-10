@@ -19,6 +19,8 @@ Installed, it works at once, with nothing to set: it takes every miner of the ne
 
 When the pool finds a block, it shares the reward by the work each miner gave since its last block, the miner's hashrate times the time it mined, less the pool's fee. The fee goes to the owner's address; the owner sets it from 0 to 5%, and it starts at 1%.
 
+{{table}} shows the Mining Panel's tabs.
+
 Table: The Mining Panel's tabs
 
 | Tab | What it shows |

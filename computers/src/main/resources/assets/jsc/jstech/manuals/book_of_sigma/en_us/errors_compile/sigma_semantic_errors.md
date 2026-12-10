@@ -11,6 +11,8 @@ The words in angle brackets stand for what the compiler found in your file: a na
 > [!DEFINE] hole
 > A place inside a text where a value is put in: the braces of an interpolated string, or a marker of a printf format that the format fills with a value.
 
+{{table}} shows the codes of names and declarations:
+
 Table: Names and declarations
 
 | Code | Message | What it means and the fix |
@@ -27,6 +29,8 @@ Table: Names and declarations
 | `S3057` | '<name>' needs <level> <version>; this project is <level> <version> | A name is newer than the language version your project holds to. Raise the project's version, or do not use the name. |
 | `S3028` | '<name>' does not name a type | This message is no longer shown, so you should not meet it. If you do, write the name of a type in that place. |
 
+A value of one type used where another is needed gives one of these codes:
+
 Table: Types and conversions
 
 | Code | Message | What it means and the fix |
@@ -38,6 +42,8 @@ Table: Types and conversions
 | `S3022` | only an object can be disposed, not '<type>' | Dispose works on objects only. Dispose an object, not a plain value. |
 | `S3042` | only an object can be locked, not '<type>' | Lock works on objects only. Lock an object. |
 | `S3023` | foreach walks an array or a list, not '<type>' | A foreach loop needs an array or a list. Give it one of them. |
+
+When an operator, a call or a member does not fit the values you give it, the compiler answers with one of these codes:
 
 Table: Operators, calls and members
 
@@ -58,6 +64,8 @@ Table: Operators, calls and members
 | `S3033` | '<name>' is a method: call it, or hand it over where a delegate of its shape is wanted | A method is used as a value without its brackets. Call it, or give it where a delegate is expected. |
 | `S3027` | this lambda does not have the shape '<shape>' takes | The lambda's values do not match the delegate it is given to. Make it take the values the delegate takes. |
 
+A break, a continue or a return out of its place, or two cases of a switch with one label, give these codes:
+
 Table: Loops, switches and returns
 
 | Code | Message | What it means and the fix |
@@ -67,6 +75,8 @@ Table: Loops, switches and returns
 | `S3011` | 'continue' only means something inside a loop | continue stands outside any loop. Move it inside a loop, or delete it. |
 | `S3012` | a method that gives back '<type>' must return a value | The method ends without giving back a value. Return a value of that type. |
 | `S3013` | a method that gives back nothing cannot return a value | The method returns a value, but it gives back nothing. Remove the value after return. |
+
+An argument written with out where the method only reads it, or without out where the method fills it in, gives one of these codes, as do the wrong uses of ref and of events:
 
 Table: Out, ref and events
 
@@ -80,6 +90,8 @@ Table: Out, ref and events
 | `S3030` | an event can only be raised inside the type that declares it | The event is raised from outside its type. Raise it inside the type. |
 | `S3032` | an event's type must be a delegate, and '<type>' is not one | An event needs a delegate type. Give it a delegate. |
 | `S3058` | 'ref' is written only for strcat, which joins onto the text '<name>' holds; a method fills in with out | ref is only for joining text. Use out for a method that fills a value in. |
+
+A readonly value written after its constructor, or a method that replaces another without override, or with override and nothing to replace, gives these codes:
 
 Table: Overrides, abstract and modifiers
 
@@ -96,12 +108,16 @@ Table: Overrides, abstract and modifiers
 | `S3018` | '<type>' says it is a '<kind>' but does not have '<member>' | The type says it implements something but misses one of its members. Write the missing member. |
 | `S3051` | '<name>' cannot be written with <modifier> | The modifier does not fit this kind of member. Remove it. |
 
+A program with no place to start, or a Sigma file that uses what only Sigma# has, gives these codes:
+
 Table: The entry point, and what is Sigma#'s
 
 | Code | Message | What it means and the fix |
 | --- | --- | --- |
 | `S3017` | a program needs exactly one place to start, either a class that implements IScript or a class with a static Main, and this one has <count> | The program has no place to start, or more than one. Keep exactly one class that implements IScript or has a static Main. |
 | `S3052` | Sigma has no <feature>; <alternative> | A Sigma file uses a feature only Sigma# has. Write the file in Sigma#, or use the alternative the message names. |
+
+A Sigma file with an array of no length, a word of Sigma# in it, or a library that does not exist gives these codes:
 
 Table: Sigma's functions and structs
 
@@ -118,6 +134,8 @@ Table: Sigma's functions and structs
 | `S3209` | '<name>' is an array inside its struct: give its elements values, or copy text in with strcpy | An array is given a value with =. Copy text into it with strcpy, or set its elements one by one. |
 | `S3210` | a program starts at one main, or at on_init and on_tick in one file, and this one has <count> | A Sigma program has no main, or more than one. Keep one main, or write on_init and on_tick in one file. |
 
+A printf format the compiler cannot read, or whose holes do not match the values of the call, gives these codes:
+
 Table: Printf formats
 
 | Code | Message | What it means and the fix |
@@ -126,6 +144,8 @@ Table: Printf formats
 | `S3054` | <name>: <problem> | The format text is wrong. The second part of the message says what is wrong with it. |
 | `S3055` | <name>: the format has <count> and the call gives <count> | The format has a different number of holes than the call has values. Give one value for each hole. |
 | `S3056` | <name>: '%<letter>' takes <type>, and this is <type> | A hole takes one kind of value, and the call gives another. Give a value of the kind the hole takes. |
+
+A system or a desktop of your own that declares itself wrongly gives these codes:
 
 Table: A system and a desktop of your own
 
@@ -136,6 +156,8 @@ Table: A system and a desktop of your own
 | `S3063` | '<value>' is not one of <choices> | A word a system or a desktop declares is not one the mod knows, such as a scheduler or a panel place. Use one of the words the message lists. |
 | `S3064` | a program holds at most one system and one desktop, and this one has <count> <kind> | Two classes in one build implement ISystem, or two implement IDesktop. Keep one of each, and build the other in a folder of its own. |
 | `S3065` | '<name>' chooses for a kernel of the system's own: start it with Kernel.Own(), since Kernel.Of takes one of the mod's kernels as it is | A policy such as Scheduler is chosen after Kernel.Of. Start the kernel with Kernel.Own() to choose its policies, or keep Kernel.Of alone. |
+
+What came with version three of the language, such as const, has codes of its own:
 
 Table: Version 3 of the language
 

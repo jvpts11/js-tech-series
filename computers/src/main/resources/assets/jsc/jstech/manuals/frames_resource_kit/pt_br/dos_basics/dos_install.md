@@ -6,6 +6,8 @@ order: 204
 
 MC-DOS é o sistema Vintage que funciona no prompt ([](jsc:the_systems)). Você o instala somente a partir de uma mídia: um disquete, colocado em uma Unidade de Disquete. O instalador copia o sistema para um disco que você escolhe, e depois o computador inicia a partir desse disco.
 
+A {{table}} mostra o que você precisa.
+
 ```table
 {"caption": "O que você precisa", "rows": [[{"words": "Mídia de instalação"}, {"words": "O disquete do MC-DOS, das abas do modo criativo."}], [{"words": "Unidade"}, {"words": "Uma Unidade de Disquete ligada ao computador ([](jsc:drives))."}], [{"words": "Espaço no disco"}, {"words": "4 megabytes (MB) livres no disco onde você instala."}], [{"words": "Memória de acesso aleatório (RAM)"}, {"words": "1 megabyte (MB) enquanto o MC-DOS executa."}]]}
 ```
@@ -18,6 +20,8 @@ O firmware é o programa na placa-mãe que inicia o computador ([](jsc:firmware)
 4. Mova o cursor até um disco com as teclas de seta. Digite um nome em "Nome do computador:" se quiser, depois pressione [[Enter]].
 5. Espere a barra encher. A página diz "O Setup está copiando MC-DOS para o disco."
 6. Leia "O Setup do MC-DOS foi concluído." e pressione [[Enter]] para reiniciar.
+
+A {{table}} mostra as quatro páginas do Setup.
 
 ```table
 {"caption": "As quatro páginas do Setup", "heads": ["Página", "Título na tela", "Teclas no rodapé"], "rows": [[{"words": "Bem-vindo"}, {"words": "Bem-vindo ao Setup."}, {"literal": "ENTER=Continue  F3=Exit"}], [{"words": "Configurações"}, {"words": "O Setup usará as seguintes configurações:"}, {"literal": "ENTER=Continue  F3=Exit"}], [{"words": "Cópia"}, {"words": "O Setup está copiando MC-DOS para o disco."}, {"words": "nenhuma"}], [{"words": "Concluído"}, {"words": "O Setup do MC-DOS foi concluído."}, {"literal": "ENTER=Restart"}]]}

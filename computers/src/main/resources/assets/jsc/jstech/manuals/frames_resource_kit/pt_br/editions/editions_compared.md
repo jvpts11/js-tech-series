@@ -12,6 +12,8 @@ Cada edição precisa de um computador da sua própria era ou de uma mais nova. 
 
 A mídia de instalação é o item que você coloca em uma unidade para instalar uma edição. O Frames 95 e o XP são instalados a partir de um disco compacto (CD), o Frames 7 a partir de um disco digital versátil (DVD), e o Frames 10 e o 11 a partir de um pen drive USB, que vai na [Estação de Dock](jsc:dock_station).
 
+A {{table}} mostra as cinco edições:
+
 Table: As cinco edições
 
 | Edição | Posição na família | Era mínima | Mídia de instalação |
@@ -21,6 +23,8 @@ Table: As cinco edições
 | Frames 7 | 3 | Transition | DVD, na Unidade de DVD |
 | Frames 10 | 4 | Standard | Pen drive USB, na Estação de Dock |
 | Frames 11 | 5 | Advanced | Pen drive USB, na Estação de Dock |
+
+Cada edição ocupa este espaço no disco e na memória:
 
 ```table
 {"caption": "O que cada edição ocupa", "heads": ["Edição", "Ocupação", "Memória (RAM) em uso", "Itens no disco da sua era"], "rows": [[{"words": "Frames 95"}, {"amount": 48, "unit": "MB"}, {"amount": 32, "unit": "MB"}, {"words": "3 itens em um disco Legacy"}], [{"words": "Frames XP"}, {"amount": 1536, "unit": "MB"}, {"amount": 128, "unit": "MB"}, {"words": "96 itens em um disco Legacy"}], [{"words": "Frames 7"}, {"amount": 16384, "unit": "MB"}, {"amount": 1024, "unit": "MB"}, {"words": "64 itens em um disco Transition"}], [{"words": "Frames 10"}, {"amount": 16384, "unit": "MB"}, {"amount": 3072, "unit": "MB"}, {"words": "64 itens em um disco Standard"}], [{"words": "Frames 11"}, {"amount": 20480, "unit": "MB"}, {"amount": 8192, "unit": "MB"}, {"words": "80 itens em um disco Advanced"}]]}

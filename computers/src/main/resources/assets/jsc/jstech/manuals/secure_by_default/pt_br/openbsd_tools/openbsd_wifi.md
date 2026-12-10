@@ -6,6 +6,8 @@ order: 416
 
 Um computador com uma placa de Wi-Fi alcança a sua rede por um ponto de acesso ao alcance ([](jsc:wireless)). No OpenBSD a placa é a wlan0, e é pelo ifconfig que você olha para ela e se conecta a um Wi-Fi.
 
+A {{table}} mostra o ifconfig e o Wi-Fi.
+
 Table: O ifconfig e o Wi-Fi
 
 | Digitado | O que faz |

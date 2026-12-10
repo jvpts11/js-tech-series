@@ -6,6 +6,8 @@ order: 602
 
 Cada era tem a sua linha de longa distância. Ela corre entre exatamente duas pontas e nunca divide um bloco com outro cabo.
 
+A {{table}} mostra as linhas de longa distância.
+
 Table: As linhas de longa distância
 
 | Era | Linha | Leva | Alcança |

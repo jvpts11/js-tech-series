@@ -6,6 +6,8 @@ order: 414
 
 Um disco OpenBSD é dividido duas vezes: a tabela do próprio disco, o MBR, dá ao OpenBSD uma parte dele, e a etiqueta do OpenBSD divide essa parte nas suas partições, de a a p ([](jsc:openbsd_install_disk)). Uma ferramenta lê cada uma, e nenhuma muda nada, então você pode rodar as duas num disco em uso.
 
+A {{table}} mostra as duas ferramentas.
+
 Table: As duas ferramentas
 
 | Comando | O que mostra |

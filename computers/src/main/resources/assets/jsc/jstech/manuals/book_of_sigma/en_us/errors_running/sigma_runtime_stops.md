@@ -33,7 +33,7 @@ Table: The 15 stops
 | 14 | A Sigma# program threw an exception, and nothing caught it. | Catch it where the program can go on. The lines under the message say where it was thrown. |
 | 15 | A pointer was read or written outside every block of raw memory: past its end, in a block already freed, or through null. | Check the index and the size you asked for, and use a block only until it is freed. |
 
-In the messages below, the words in angle brackets stand for the names and the numbers the game fills in.
+In the messages below, the words in angle brackets stand for the names and the numbers the game fills in ({{table}}).
 
 Table: The messages of the stops
 

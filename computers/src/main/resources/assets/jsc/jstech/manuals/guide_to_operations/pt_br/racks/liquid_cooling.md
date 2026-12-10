@@ -20,6 +20,8 @@ Um rack tira 1.000 W pelo ar, mais as suas Unidades de Refrigeração e Painéis
 5. Ligue **água** comum na entrada FILL da torre: ela evapora um milibalde para cada dez que resfria.
 6. Para encher os circuitos no começo, ligue água comum em qualquer entrada COLD: ela conta como Água Fria.
 
+A {{table}} mostra o que cada máquina faz na carga máxima.
+
 Table: O que cada máquina faz na carga máxima
 
 | Máquina | Resfria | Gasta |
@@ -34,6 +36,8 @@ A janela do rack mostra uma **gota** antes do estado enquanto a água o resfria:
 ## As formas das máquinas
 
 O Chiller e a Torre de Resfriamento são máquinas da cadeia: você monta cada uma bloco a bloco, com o terminal no lugar do terminal, como [Montando uma máquina da cadeia](jsc:building_chain_machines) explica, e um Projetor de Estruturas mostra as formas delas para você ([](jscore:structure_projector)).
+
+A {{table}} mostra os blocos de cada máquina.
 
 Table: Os blocos de cada máquina
 

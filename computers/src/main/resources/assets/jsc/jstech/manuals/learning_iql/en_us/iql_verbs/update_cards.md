@@ -12,6 +12,8 @@ Only the Personal Computer's own cards change items for the network. A Furnace C
 UPDATE diamond_sword SET NAME 'Old Faithful'
 ```
 
+{{table}} shows the five actions of UPDATE.
+
 Table: The five actions of UPDATE
 
 | Action | Card, and what it needs |
@@ -41,6 +43,8 @@ REPAIR without WITH uses the material the network holds most of.
 1. Put the card in the Personal Computer that runs the statement.
 2. Type UPDATE, the item, SET and the action, such as UPDATE iron_sword SET REPAIR.
 3. Press [[Enter]], then read the reply.
+
+{{table}} shows the replies of UPDATE.
 
 Table: The replies of UPDATE
 

@@ -27,6 +27,8 @@ The runtime reads listing versions 2, 3 and 4. A listing with no version line gi
 > [!DEFINE] slots line
 > The line that says how many places a method has.
 
+{{table}} shows the problems in the text of the listing:
+
 Table: Problems in the text of the listing
 
 | Code | Message | What it means and the fix |
@@ -46,6 +48,8 @@ Table: Problems in the text of the listing
 | `A4017` | place <place> does not exist: this method has <count> | An instruction uses a place the method does not have. Use a place inside the count the message gives. |
 | `A4018` | '<name>' labels more than one line of this method | Two lines of one method have the same label. Keep one label for each line. |
 | `A4019` | '<name>' came in version <version> of the format, and this listing is written in version <version> | A listing holds an instruction or a line of a newer format than its version line says. Compile the source again, which writes the version it needs. |
+
+A listing whose text reads clean can still call what the machine does not have, or be built for another machine, and gives these codes:
 
 Table: Problems with the program and the machine
 

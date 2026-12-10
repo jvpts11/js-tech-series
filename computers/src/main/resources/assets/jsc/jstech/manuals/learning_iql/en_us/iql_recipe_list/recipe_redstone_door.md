@@ -26,6 +26,8 @@ Table: What the recipe needs
 4. Type iql SET REDSTONE 'Gate' OUT 15 at the prompt, to send the strongest signal.
 5. Type iql SET REDSTONE 'Gate' OUT 0 at the prompt, to turn the signal off.
 
+{{table}} shows the lines of SET REDSTONE.
+
 Table: Lines of SET REDSTONE
 
 | Line | What it does |

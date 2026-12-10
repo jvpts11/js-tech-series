@@ -4,7 +4,7 @@ order: 525
 ---
 # O que um programa em Sigma lê
 
-O seu programa lê a Wi-Fi da máquina pelo Wireless, um tipo embutido de System.Machine que veio com o Sigma# 3: se a máquina se conectou, por qual ponto de acesso, em que padrão, com que velocidade e com que força.
+O seu programa lê a Wi-Fi da máquina pelo Wireless, um tipo embutido de System.Machine que veio com o Sigma# 3: se a máquina se conectou, por qual ponto de acesso, em que padrão, com que velocidade e com que força ({{table}}).
 
 Table: Os membros do Wireless
 

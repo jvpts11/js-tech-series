@@ -36,6 +36,8 @@ Table: The packages for the boot loader
 
 There are two kinds of firmware: the older Basic Input/Output System (BIOS) and the newer Unified Extensible Firmware Interface (UEFI). The table shows the install for each.
 
+{{table}} shows the install for each firmware.
+
 Table: The install for each firmware
 
 | Firmware | Command | Platform it reports |

@@ -6,6 +6,8 @@ order: 519
 
 From the Transition on, Linux has NetworkManager, and you list and join the Wi-Fi with its nmcli. Give the password once, after the word password; a Wi-Fi joined before needs only its name.
 
+{{table}} shows what nmcli does.
+
 Table: What nmcli does
 
 | Typed | What it does |

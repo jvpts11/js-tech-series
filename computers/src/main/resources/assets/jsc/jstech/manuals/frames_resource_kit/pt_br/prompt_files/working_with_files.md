@@ -14,6 +14,8 @@ Estes verbos precisam de uma máquina com sistema de arquivos. O MC-NET não tem
 > [!DEFINE] Somente leitura
 > Um arquivo que você pode ler, mas não pode alterar nem apagar.
 
+A {{table}} mostra os verbos de arquivo.
+
 Table: Os verbos de arquivo
 
 | Verbo | Palavras depois dele, e o que faz |

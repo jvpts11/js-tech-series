@@ -6,6 +6,8 @@ order: 487
 
 O compilador não verifica um arquivo de uma vez só. Ele passa por algumas etapas, em ordem, e cada etapa pode encontrar erros. Um erro em uma etapa pode esconder os erros das etapas seguintes, então a lista pode mudar conforme você corrige as coisas.
 
+A {{table}} mostra as etapas de uma compilação.
+
 Table: As etapas de uma compilação
 
 | Etapa | O que verifica |
@@ -17,6 +19,8 @@ Table: As etapas de uma compilação
 | Listagem | A listagem só é gravada quando nenhuma etapa encontrou erro. |
 
 O compilador verifica a semântica somente quando as etapas anteriores não encontraram nenhum erro. Assim, um arquivo com erro de sintaxe mostra primeiro os seus erros de sintaxe, e os erros de semântica aparecem depois que você os corrige. O editor verifica o arquivo enquanto você digita, e ele é mais tolerante: pode relatar erros de semântica enquanto uma linha ainda está quebrada. Considere esses erros menos certos, e verifique de novo quando os erros de sintaxe tiverem sumido.
+
+A {{table}} mostra os dois níveis da linguagem.
 
 Table: Os dois níveis da linguagem
 

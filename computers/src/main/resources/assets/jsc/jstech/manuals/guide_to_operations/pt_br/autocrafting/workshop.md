@@ -18,6 +18,8 @@ O Workshop tem quatro abas: Fabricação, Fornalha, Encantamento e Bigorna. Uma 
 
 As estações recebem os seus próprios itens, como os blocos recebem, e o seu inventário fica em uma faixa embaixo delas. Fechar a janela devolve o que você deixou na grade, no espaço de encantamento e na bigorna, como uma bancada de trabalho devolve o que ficou nela. A aba Fornalha continua fundindo enquanto o computador está ligado, também com a janela fechada.
 
+A {{table}} mostra o que cada aba mostra:
+
 Table: O que cada aba mostra
 
 | Aba | O que você encontra ali |
@@ -26,6 +28,8 @@ Table: O que cada aba mostra
 | Fornalha | O que está fundindo, quantos faltam e quantos estão prontos, e a velocidade comparada a uma fornalha. Ela não leva combustível: funciona com o computador. |
 | Encantamento | A sua experiência e as três ofertas. Clique em uma oferta para encantar o item. Ela não leva lápis-lazúli. |
 | Bigorna | O item e o que vai com ele, um campo Nome, e Pegar para pegar o resultado. |
+
+Cada aba vem de uma placa, e cada placa faz isto no Workshop e para a rede:
 
 Table: As placas de uso pessoal
 

@@ -21,6 +21,8 @@ A Server Router manages a number of Server Racks in all, across sections, which 
 {"blocks": [{"state": "jsc:server_router[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A Server Router. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
 ```
 
+{{table}} shows the Server Router's window.
+
 Table: The Server Router's window
 
 | Part | What it shows |

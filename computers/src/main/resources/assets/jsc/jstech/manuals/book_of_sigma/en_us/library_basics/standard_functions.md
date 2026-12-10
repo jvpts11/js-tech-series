@@ -8,6 +8,8 @@ Programs written in the old style call bare names such as printf, rand and strle
 
 printf is version 1, the calls of raw memory are version 3, and every other name on this page is version 2, so an older build refuses it. Each table row names the member the old name calls, so you can read that member's entry in this book.
 
+{{table}} shows the old names for printing and reading:
+
 Table: Printing and reading
 
 | Old name | Library call |
@@ -19,6 +21,8 @@ Table: Printing and reading
 | `gets()` | Console.ReadLine: waits for a line. |
 | `getchar()` | Console.Read: the next character as a number. |
 | `scanf(format, out ...)` | Console.Scan, one value per hole. |
+
+The old names that work with numbers and text are these:
 
 Table: Numbers and text
 
@@ -39,6 +43,8 @@ Table: Numbers and text
 | `strcat(ref dest, src)` | Adds the text to the end of dest. |
 | `toupper, tolower` | The upper or lower case of one character. |
 | `isdigit, isalpha, isspace` | char.IsDigit, char.IsLetter and char.IsWhiteSpace. |
+
+The old names for files and for the machine itself are these:
 
 Table: Files and the machine
 

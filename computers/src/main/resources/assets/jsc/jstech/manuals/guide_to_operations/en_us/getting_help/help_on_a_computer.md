@@ -7,6 +7,8 @@ icon: jsc:guide_to_operations
 
 Every desktop has a Help program, under a name of its own. It ships with the desktop, so you do not install it. It reads the manuals of the series, and beside them the manual pages of the machine's own commands. This manual is not only in your hands: every computer can read it too.
 
+{{table}} shows the help on each desktop.
+
 Table: Help on each desktop
 
 | Desktop | Its Help is called |

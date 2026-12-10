@@ -6,6 +6,8 @@ order: 457
 
 A computer with a Wi-Fi card joins its network through an access point. A program can read how: whether it joined, through which access point, at which standard, and how fast the link carries. You read it through Wireless, a built-in type of System.Machine. Wireless came with Sigma# 3.
 
+{{table}} shows the members of Wireless.
+
 Table: Wireless members
 
 | Member | What it gives |

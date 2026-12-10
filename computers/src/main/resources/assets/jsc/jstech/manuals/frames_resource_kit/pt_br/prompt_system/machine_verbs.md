@@ -13,6 +13,8 @@ status mostra se o computador está online, sua taxa de processamento, seu buffe
 > [!DEFINE] Tick
 > A batida do jogo. Um segundo tem 20 deles.
 
+A {{table}} mostra as linhas de status.
+
 Table: As linhas de status
 
 | Linha | O que mostra |
@@ -28,6 +30,8 @@ id: jsc:command/mc_dos/status
 ## config
 
 config sem palavras lista as configurações deste computador sob o título settings, e informa como alterar uma delas. Com uma chave e um valor depois dela, config key value altera uma configuração.
+
+A {{table}} mostra as configurações com regras próprias.
 
 Table: Configurações com regras próprias
 

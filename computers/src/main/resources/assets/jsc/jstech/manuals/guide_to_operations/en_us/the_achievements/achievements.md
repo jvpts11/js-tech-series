@@ -7,6 +7,8 @@ icon: jsc:personal_computer
 
 An achievement is a step the game records for you the first time you do something worth noting, such as building a working computer or booting your first system. You earn each one once, and the game lists them in six tabs: Fab, Hardware, Operating Systems, Networks & Operations, Sigma and Teracoin.
 
+{{table}} shows the tabs.
+
 Table: The tabs
 
 | Tab | What it rewards |

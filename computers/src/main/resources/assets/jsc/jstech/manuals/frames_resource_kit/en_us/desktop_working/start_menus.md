@@ -9,6 +9,8 @@ The Start menu is where you find the programs of your Frames. Click the Start bu
 
 Each Frames edition draws its Start menu in its own style. Every one of them lists your programs, and each has a power control at its foot.
 
+{{table}} shows the Start menus.
+
 Table: The Start menus
 
 | Edition | Start button | What the menu holds |

@@ -31,6 +31,8 @@ Table: Look by era
 {"system":"jsc:frames_10","windows":[{"program":"jsc:isms","x":10,"y":6,"w":360,"h":226}],"zoom":1.3}
 ```
 
+{{table}} shows the parts of the window.
+
 Table: Part of the window
 
 | Part | What it holds |

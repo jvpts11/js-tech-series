@@ -39,6 +39,8 @@ On Gentoo, the same help names Gentoo, and the prompt reads livecd instead of ro
 
 The server can ask for more before a reboot. Each distribution has one setting, off by default, kept in jscomputers-server.toml beside the world. The table lists what each one adds.
 
+{{table}} shows the every-step settings.
+
 Table: The every-step settings
 
 | Setting | Default | When it is on, reboot also asks for |

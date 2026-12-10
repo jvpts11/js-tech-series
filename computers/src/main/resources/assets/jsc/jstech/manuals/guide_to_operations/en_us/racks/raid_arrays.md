@@ -8,11 +8,15 @@ covers_family: jsc:raid_arrays
 
 A RAID controller is an expansion card: the Vaultis Array of each era, in a server's expansion slot. It joins the server's drives into one array, and until a mode is set, the drives stay separate. You set the array mode in the server's firmware, on the storage page of the Setup ([](jsc:firmware)). The card keeps the mode, so it goes with the card.
 
+{{table}} shows the storage cards:
+
 ```table
 source: jsc:storage_cards
 caption: Storage cards
 heads: Card | What it is | Slot | Era | Read latency cut
 ```
+
+The card joins the drives in one of these modes:
 
 Table: Array modes
 

@@ -7,6 +7,8 @@ icon: jsc:personal_computer
 
 The Teracoin tab follows the coin: a wallet, mining, the pools and the 3D printers. A wallet counts for the player who made it, and a miner for its machine's operator.
 
+{{table}} shows the Teracoin achievements.
+
 Table: The Teracoin achievements
 
 | Achievement | What it asks | How it is earned |

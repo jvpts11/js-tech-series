@@ -18,6 +18,8 @@ genkernel é um script que compila o kernel inteiro com um único comando. A rot
 > [!DEFINE] genkernel
 > Um script que compila o kernel e os seus módulos com um único comando.
 
+A {{table}} mostra as duas rotas.
+
 Table: As duas rotas
 
 | Rota | Comando | O que faz |

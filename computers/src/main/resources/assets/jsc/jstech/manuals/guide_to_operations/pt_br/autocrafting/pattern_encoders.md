@@ -17,6 +17,8 @@ Passe esse cabo do codificador até o computador que roda o Pattern Studio. Cliq
 
 Um padrão de bancada vai para um cartão, e um padrão de máquina vai para a interface da sua máquina. O Codificador de Padrões comum é o Standard, e cada era tem o seu próprio codificador.
 
+A {{table}} mostra as mídias que cada codificador grava:
+
 Table: Mídias que cada codificador grava
 
 | Era do codificador | Mídia que ele grava |
@@ -26,6 +28,8 @@ Table: Mídias que cada codificador grava
 | Transition | DVD-RW e CD-RW |
 | Standard | DVD-RW, CD-RW e Pen Drive |
 | Advanced | BD-RE e Pen Drive |
+
+Nem toda mídia guarda um padrão; isto é o que um codificador grava:
 
 Table: As mídias dos padrões
 
@@ -66,6 +70,8 @@ A fila comporta até 8 gravações. Uma gravação é recusada quando a fila est
 
 A baia fica travada enquanto uma gravação está em andamento, então você não consegue tirar o disco até a gravação terminar. O painel mostra "Não conectado" quando nenhum computador está ligado, e "Conectado a" com o nome do computador quando há um.
 
+A {{table}} mostra o painel do codificador:
+
 Table: O painel do codificador
 
 | Linha no painel | O que significa |
@@ -79,6 +85,8 @@ Table: O painel do codificador
 | Concluído, depois o nome do arquivo | O arquivo está na mídia. |
 | Cancelado | A gravação foi interrompida antes de terminar. |
 | Falha na gravação, com o motivo | A gravação não terminou: a mídia está cheia, ou não há mídia. |
+
+Quando o codificador recusa o que você faz, ele avisa com uma destas mensagens:
 
 Table: Mensagens do codificador
 

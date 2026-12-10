@@ -22,6 +22,8 @@ On a Frames desktop you can also open This PC, where each linked drive shows its
 > [!DEFINE] Desktop
 > The graphical face of a system: its windows, icons, menus and the programs you start from it.
 
+{{table}} shows the install media of each era.
+
 Table: Install media by era
 
 | Era of the program | Medium | Drive you use |
@@ -41,6 +43,8 @@ From the Mirror you install by name, and the computer needs a network whose Main
 
 > [!DEFINE] Package manager
 > The program that fetches a package and records what is installed on the computer, such as apt, dnf, pacman, emerge, pkg or pckmgr.
+
+{{table}} shows the package manager of each system.
 
 Table: Package managers by system
 

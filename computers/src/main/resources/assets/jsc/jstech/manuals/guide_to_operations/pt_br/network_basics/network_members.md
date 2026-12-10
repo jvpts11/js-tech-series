@@ -9,6 +9,8 @@ Nem todo bloco que encosta em um cabo é membro da rede. A rede classifica cada 
 
 Um bloco da Categoria A carrega a rede, mas não é membro dela, do mesmo jeito que um cabo. Um bloco da Categoria B é um que a rede consegue ler quanto ao seu estado, mas nunca lhe dá trabalho. Um bloco da Categoria C é onde o trabalho acontece: só estes recebem trabalho do Mainframe.
 
+A {{table}} mostra as três categorias.
+
 Table: As três categorias
 
 | Categoria | Tem identidade | Recebe Operações | Exemplos |

@@ -15,6 +15,8 @@ CRAFT precisa de um motor rodando no Mainframe, porque o motor descobre como faz
 1. Digite CRAFT, uma quantidade e o item, como CRAFT 64 torch.
 2. Pressione [[Enter]] e leia a resposta.
 
+A {{table}} mostra as respostas de CRAFT.
+
 Table: As respostas de CRAFT
 
 | Resposta | O que significa |

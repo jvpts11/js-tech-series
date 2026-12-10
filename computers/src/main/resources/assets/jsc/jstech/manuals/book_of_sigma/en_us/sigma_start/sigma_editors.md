@@ -6,6 +6,8 @@ order: 410
 
 You write a Sigma program in a text editor. Six programs open Sigma code: the Editor, vim, Emacs, Virtual Studio, Virtual Studio Code and Exposure. They differ in where they run and how much they help you.
 
+{{table}} shows where each editor runs.
+
 Table: Where each editor runs
 
 | Program | Where it runs | Disk and memory |
@@ -27,6 +29,8 @@ Virtual Studio is the whole Sigma# workshop in one window, and it runs on Frames
 ```drawing jsc:desktop 97 Virtual Studio's Start Window on Frames 10.
 {"system":"jsc:frames_10","windows":[{"program":"jsc:virtual_studio","x":10,"y":6,"w":360,"h":226}],"zoom":1.3}
 ```
+
+{{table}} shows the keys of Virtual Studio.
 
 Table: Keys of Virtual Studio
 
@@ -77,6 +81,8 @@ Exposure compiles every program in a folder at once, so a change shows what else
 
 > [!DEFINE] Exposure
 > An editor that compiles every program in a folder at once, so you see what else your change broke.
+
+{{table}} shows the keys of Exposure.
 
 Table: Keys of Exposure
 

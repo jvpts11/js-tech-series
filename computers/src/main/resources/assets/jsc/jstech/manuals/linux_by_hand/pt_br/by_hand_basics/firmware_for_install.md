@@ -16,6 +16,8 @@ O firmware vem em dois tipos, e a era da sua placa-mãe decide qual você tem. O
 > [!DEFINE] UEFI
 > O tipo mais novo de firmware. Ele lê uma pequena partição do disco, formatada como FAT (File Allocation Table), para encontrar o programa que inicia o sistema.
 
+A {{table}} mostra o firmware de cada era.
+
 Table: O firmware de cada era
 
 | Era | Firmware | O que a instalação precisa |

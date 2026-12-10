@@ -9,6 +9,8 @@ Sigma e Sigma# são as duas linguagens de programação dos computadores, e a ab
 
 A maioria das conquistas de Sigma de um programa credita o operador da máquina em que ele roda. Os comandos de compilar e executar creditam o jogador que os digitou.
 
+A {{table}} mostra as conquistas de Sigma.
+
 Table: As conquistas de Sigma
 
 | Conquista | O que pede | Como é ganha |

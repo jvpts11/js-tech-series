@@ -20,6 +20,8 @@ Ela é a conexão de uma rede e nada mais. Não há internet para alcançar por 
 
 A Wi-Fi chega com a Legacy. A Vintage não tem nenhuma: nem ponto de acesso, nem placa, nem portátil.
 
+A {{table}} mostra os quatro padrões.
+
 Table: Os quatro padrões
 
 | Era | Padrão | Alcance | Velocidade |

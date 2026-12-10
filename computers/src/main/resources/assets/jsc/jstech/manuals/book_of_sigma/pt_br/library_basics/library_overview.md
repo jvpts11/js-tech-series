@@ -16,12 +16,16 @@ Todo tipo em Standard é um que o Sigma# também tem, sob o namespace que sempre
 2. No Sigma#, abaixo das linhas using, escreva namespace, depois um nome seu e um ponto e vírgula, como namespace MyProgram;.
 3. Escreva o ponto de entrada do seu tipo de programa, como mostra a {{table}}.
 
+A {{table}} mostra onde um programa começa:
+
 Table: Onde um programa começa
 
 | Tipo de programa | No Sigma | No Sigma# |
 | --- | --- | --- |
 | Um programa de console | `int main(void)` | `static void Main()` |
 | Um script | As funções on_init, on_tick e on_stop | Uma classe que implementa IScript, com OnInit, OnTick e OnDestroy. |
+
+As duas linguagens alcançam nomes diferentes e usam compiladores diferentes:
 
 Table: As duas linguagens
 

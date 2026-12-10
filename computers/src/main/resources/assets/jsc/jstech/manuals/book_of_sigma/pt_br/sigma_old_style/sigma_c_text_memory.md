@@ -26,6 +26,8 @@ int main(void) {
 
 Um texto escrito entre aspas serve em qualquer lugar onde se espera um texto. Escrito onde um array é declarado, como char name[32] = "Ada";, ele é copiado para o array. Um array nunca recebe um texto novo com =; copie um para ele com strcpy.
 
+A {{table}} mostra as funções de texto.
+
 Table: As funções de texto
 
 | Função | O que ela faz |

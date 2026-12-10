@@ -9,6 +9,8 @@ Each server is a chassis of its own kind. The chassis sets its height, its drive
 
 Every era has three: a 1U server, a 2U Storage Server with the most drive bays and a 2U Compute Server with the most processors. A newer era's has more of what it is built for. A server still runs only as many processors as its board has sockets.
 
+{{table}} shows the servers.
+
 ```table
 source: jsc:servers
 caption: Servers

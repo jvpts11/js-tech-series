@@ -52,6 +52,8 @@ id: jsc:command/mc_dos/start
 
 at runs a command at an hour of the day, every day or only on the days that you name. The smallest time step a job can use is one hour of the world's clock.
 
+{{table}} shows the forms of at.
+
 Table: Forms of at
 
 | Form | What it does |

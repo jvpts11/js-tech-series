@@ -8,6 +8,8 @@ Programas escritos no estilo antigo chamam nomes simples, como printf, rand e st
 
 printf é da versão 1, as chamadas da memória crua são da versão 3, e todos os outros nomes desta página são da versão 2, então uma compilação mais antiga os recusa. Cada linha da tabela indica o membro que o nome antigo chama, para que você possa ler a entrada desse membro neste livro.
 
+A {{table}} mostra os nomes antigos para impressão e leitura:
+
 Table: Impressão e leitura
 
 | Nome antigo | Chamada da biblioteca |
@@ -19,6 +21,8 @@ Table: Impressão e leitura
 | `gets()` | Console.ReadLine: espera por uma linha. |
 | `getchar()` | Console.Read: o próximo caractere como número. |
 | `scanf(format, out ...)` | Console.Scan, um valor por lacuna. |
+
+Os nomes antigos que trabalham com números e texto são estes:
 
 Table: Números e texto
 
@@ -39,6 +43,8 @@ Table: Números e texto
 | `strcat(ref dest, src)` | Adiciona o texto ao fim de dest. |
 | `toupper, tolower` | A forma maiúscula ou minúscula de um caractere. |
 | `isdigit, isalpha, isspace` | char.IsDigit, char.IsLetter e char.IsWhiteSpace. |
+
+Os nomes antigos para arquivos e para a própria máquina são estes:
 
 Table: Arquivos e a máquina
 

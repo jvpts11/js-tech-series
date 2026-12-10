@@ -24,7 +24,7 @@ Table: The dnf verbs
 id: jsc:command/linux/dnf
 ```
 
-An install on Fedora prints its own lines, in this order.
+An install on Fedora prints its own lines, in this order ({{table}}).
 
 ```table
 {"caption": "What dnf prints for an install", "heads": ["Line", "What it means"], "rows": [[{"literal": "Last metadata expiration check: <time> ago."}, {"words": "When the package lists were last read."}], [{"literal": "Dependencies resolved."}, {"words": "The packages the program needs are worked out."}], [{"literal": "Installing:  <package>  x86_64  <version>  mirror  <MB> MB"}, {"words": "The program, its version and its size."}], [{"literal": "Downloading Packages:"}, {"words": "The download from the Mirror starts, with a line for its speed and progress."}], [{"literal": "Running transaction"}, {"words": "The program is written to the computer."}], [{"literal": "Installed:"}, {"words": "Followed by the name of the installed program."}], [{"literal": "Complete!"}, {"words": "The install has finished."}]]}

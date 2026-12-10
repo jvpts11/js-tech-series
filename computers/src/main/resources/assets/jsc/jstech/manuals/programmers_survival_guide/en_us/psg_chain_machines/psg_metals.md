@@ -7,6 +7,8 @@ icon: jsc:chemical_reactor_vessel
 
 With the Crusher running, build these, roughly in this order. Each one's page in the Technical Reference shows its shape and its recipes.
 
+{{table}} shows the machines of metals and chemistry.
+
 Table: The machines of metals and chemistry
 
 | Machine | What it gives you |

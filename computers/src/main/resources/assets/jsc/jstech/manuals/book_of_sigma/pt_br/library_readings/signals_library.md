@@ -6,6 +6,8 @@ order: 461
 
 O J's Core manda sinais sem fio por frequência: um transmissor manda um valor de 0 a 15, e todo receptor na frequência dele o repassa. Um programa chega a um rádio ligado à máquina dele do jeito que chega a um sensor: por um Redstone Interface ligado à máquina, com a lente virada para o rádio. Você os usa pelo Signals, um tipo embutido do System.Machine. O Signals veio com o Sigma# 3.
 
+A {{table}} mostra os membros do Signals:
+
 Table: Membros do Signals
 
 | Membro | O que faz |
@@ -13,6 +15,8 @@ Table: Membros do Signals
 | `Signals.Radio(name)` | O rádio na frente da interface com esse nome, como um registro RadioInfo, ou null quando nenhuma interface tem esse nome ou ela não está virada para um rádio. |
 | `Signals.Send(name, value)` | Manda o valor, de 0 a 15, pelo transmissor na frente da interface com esse nome, fazendo a interface emiti-lo. Dá não quando a interface não está virada para um transmissor, ou não está viva. |
 | `Signals.Heard()` | Todas as frequências ouvidas onde a máquina está, como uma lista de registros HeardSignal, como um signal probe ali as mostraria. |
+
+Um rádio, e cada sinal que ele ouve, vêm nestes registros:
 
 Table: Registros do Signals
 

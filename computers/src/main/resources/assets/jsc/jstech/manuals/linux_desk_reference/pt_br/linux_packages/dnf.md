@@ -24,7 +24,7 @@ Table: Os verbos do dnf
 id: jsc:command/linux/dnf
 ```
 
-Uma instalação no Fedora mostra suas próprias linhas, nesta ordem.
+Uma instalação no Fedora mostra suas próprias linhas, nesta ordem ({{table}}).
 
 ```table
 {"caption": "O que o dnf mostra em uma instalação", "heads": ["Linha", "O que significa"], "rows": [[{"literal": "Last metadata expiration check: <time> ago."}, {"words": "Quando as listas de pacotes foram lidas pela última vez."}], [{"literal": "Dependencies resolved."}, {"words": "Os pacotes de que o programa precisa são calculados."}], [{"literal": "Installing:  <package>  x86_64  <version>  mirror  <MB> MB"}, {"words": "O programa, sua versão e seu tamanho."}], [{"literal": "Downloading Packages:"}, {"words": "O download a partir do Mirror começa, com uma linha para sua velocidade e progresso."}], [{"literal": "Running transaction"}, {"words": "O programa é gravado no computador."}], [{"literal": "Installed:"}, {"words": "Seguido do nome do programa instalado."}], [{"literal": "Complete!"}, {"words": "A instalação foi concluída."}]]}

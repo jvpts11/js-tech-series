@@ -12,9 +12,13 @@ The word size is how much data a processor handles at once. Older computers had 
 
 A disk's room is measured in megabytes (MB). The room per item is how many megabytes one item takes on a disk of that era.
 
+{{table}} shows the eras:
+
 ```table
 {"caption": "The eras", "heads": ["Era", "Word size", "Instruction set", "Room per item"], "rows": [[{"words": "Vintage"}, {"words": "16-bit"}, {"literal": "IA-16"}, {"amount": 1, "unit": "MB"}], [{"words": "Legacy"}, {"words": "32-bit"}, {"literal": "x86"}, {"amount": 16, "unit": "MB"}], [{"words": "Transition"}, {"words": "64-bit"}, {"literal": "x86-64"}, {"amount": 256, "unit": "MB"}], [{"words": "Standard"}, {"words": "64-bit"}, {"literal": "x86-64"}, {"amount": 256, "unit": "MB"}], [{"words": "Advanced"}, {"words": "64-bit"}, {"literal": "x86-64"}, {"amount": 256, "unit": "MB"}]]}
 ```
+
+Each era also has its own firmware and its own media:
 
 Table: The firmware and the media of each era
 

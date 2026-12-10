@@ -10,6 +10,8 @@ QUERY lê a rede e mostra o que ela possui. Não move nada. SELECT é uma Opera�
 
 Nomeie o objeto depois de QUERY: a tabela que você quer ler. Você também pode escrever um item, ou um asterisco para todos os itens.
 
+A {{table}} mostra os objetos que você pode consultar.
+
 Table: Objetos que você pode consultar
 
 | Objeto | O que são as linhas |
@@ -39,6 +41,8 @@ SELECT tira itens da rede. Você digita uma quantidade, o item e, se quiser, um 
 2. Para tirar de um único servidor, acrescente FROM e o nome do servidor como uma palavra só.
 3. Pressione [[Enter]], depois leia a resposta.
 
+A {{table}} mostra as respostas de SELECT.
+
 Table: As respostas de SELECT
 
 | Resposta | O que significa |
@@ -56,6 +60,8 @@ O QUERY local mostra o que já chegou a este computador, e o MOVE ... TO INVENTO
 
 WHERE mantém só as linhas que atendem a uma condição. Uma condição compara um campo com um valor, com um operador entre eles. qty > 100 mantém as linhas cuja quantidade é maior que 100.
 
+A {{table}} mostra os operadores.
+
 ```table
 {"caption": "Operadores", "heads": ["Operador", "O que testa"], "rows": [[{"literal": "=  or  =="}, {"words": "Igual. Números são comparados como números; palavras são comparadas sem diferenciar maiúsculas."}], [{"literal": "!="}, {"words": "Diferente."}], [{"literal": "<  >  <=  >="}, {"words": "Menor que, maior que, no máximo, no mínimo."}], [{"literal": "contains"}, {"words": "O texto contém a palavra, sem diferenciar maiúsculas."}], [{"literal": "has"}, {"words": "O mesmo teste de contains."}], [{"literal": "like"}, {"words": "Um padrão, em que * representa qualquer sequência de caracteres."}]]}
 ```
@@ -69,6 +75,8 @@ QUERY items WHERE name contains "rare" AND NOT damaged = true
 ## ORDER BY e LIMIT
 
 ORDER BY ordena as linhas por um campo: do menor para o maior, ou de A a Z para palavras. ASC é o padrão, e DESC ordena ao contrário. LIMIT mantém só as primeiras linhas. Ele recebe uma contagem de linhas, não uma porcentagem.
+
+A {{table}} mostra como você ordena um QUERY.
 
 Table: Ordenando um QUERY
 

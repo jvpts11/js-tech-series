@@ -36,6 +36,8 @@ The parts are a Crafting Computer that runs the crafts ([](jsc:crafting_computer
 
 Patterns are written in the Pattern Studio and carried to the Crafting Computer on media ([](jsc:pattern_encoders)). A craft then goes through the steps below.
 
+{{table}} shows the steps of a craft.
+
 Table: The steps of a craft
 
 | Step | What happens |

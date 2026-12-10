@@ -14,6 +14,8 @@ Type dosshell at the prompt to open it. It runs on MC-DOS only, takes the whole 
 4. Hold [[Alt]] and press [[Tab]] to pick the next task, and let go of [[Alt]] to switch to it.
 5. Press [[F3]] to leave the shell, once no task is listed.
 
+{{table}} shows the areas of the screen:
+
 Table: The areas of the screen
 
 | Area | What it shows |
@@ -22,6 +24,8 @@ Table: The areas of the screen
 | Drives | The drives the machine has, shown only when it has some. |
 | Main | The files of the folder you picked. |
 | Active Task List | The tasks you started, shown while the Task Swapper is on. |
+
+The shell can lay its screen out in these views:
 
 Table: The views
 
@@ -34,6 +38,8 @@ Table: The views
 Dual File Lists and All Files answer "Not available on this machine." Select Across Directories does the same.
 
 The program list has a group called Main. It holds Command Prompt, which starts a command prompt as a task, and Sigma when Sigma is installed. It holds the groups [Programs] and [Disk Utilities]. [Programs] lists the programs you installed, except the Command Prompt.
+
+{{table}} shows the keys in the shell:
 
 Table: Keys in the shell
 
@@ -66,6 +72,8 @@ Table: Keys in the shell
 | `+` | In the tree: shows the folders in the selected folder. |
 | `*` | In the tree: shows every folder under the selected folder. |
 | `-` | In the tree: puts away the folders under the selected folder. |
+
+The File menu works on the program or the file you picked:
 
 Table: The File menu
 

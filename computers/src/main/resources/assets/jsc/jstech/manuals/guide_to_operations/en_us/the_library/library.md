@@ -15,6 +15,8 @@ You make this Guide at the Crafting Table, and a computer's help prints the othe
 
 When you open a computer's help, the system opens its own book first, and the other books follow in their order. The help of MC-NET opens the Guide to Operations.
 
+{{table}} shows the first book of each system.
+
 Table: The first book of each system
 
 | System | Book it opens first | Installed by |

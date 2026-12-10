@@ -12,6 +12,8 @@ Knot then shows you what changed, line by line. It works only where a KnotHub is
 
 The repository and its branch, main, are along the top, with Pull and Refresh. Down the left are two tabs, Changes and History. On the right is what changed in the file you picked, or what the commit you picked saved, as a tree of its folders.
 
+{{table}} shows the parts of the window.
+
 Table: Part of the window
 
 | Part | What it does |

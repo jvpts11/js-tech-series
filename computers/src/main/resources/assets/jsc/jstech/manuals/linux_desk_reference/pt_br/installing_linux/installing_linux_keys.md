@@ -6,6 +6,8 @@ order: 289
 
 Os três instaladores compartilham um mesmo conjunto de teclas. As entradas acima dizem qual tecla cada passo precisa; esta entrada lista todas, com o que cada uma faz.
 
+A {{table}} mostra as teclas dos instaladores Linux.
+
 Table: Teclas dos instaladores Linux
 
 | Tecla | O que faz |

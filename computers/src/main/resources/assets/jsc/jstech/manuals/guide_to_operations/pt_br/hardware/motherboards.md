@@ -13,11 +13,15 @@ Passe o mouse sobre uma placa e a dica da ferramenta conta o resto. Ela informa 
 > [!DEFINE] Fator de forma
 > O fator de forma de uma placa, ou seja, o tamanho e o padrão de fixação dela. Ele decide quais gabinetes aceitam a placa.
 
+A {{table}} mostra as linhas da dica da ferramenta.
+
 ```table
 {"caption": "As linhas da dica da ferramenta", "heads": ["Linha", "O que ela informa"], "rows": [[{"literal": "<form factor> form factor"}, {"words": "O tamanho da placa, que decide qual gabinete a aceita."}], [{"literal": "<n>x <socket>  |  <n> RAM (<kinds>)  |  <n>x <bus>"}, {"words": "Os slots de processador e o soquete deles. Os slots de memória e os tipos de memória que ela aceita. Os slots de expansão e o barramento deles."}], [{"literal": "On-board audio"}, {"words": "Placas a partir da Transition já têm som próprio."}], [{"literal": "Seats parts of its own era only"}, {"words": "A placa aceita apenas peças da própria era."}], [{"literal": "Has a screen output of its own, for its console"}, {"words": "Uma placa de servidor liga um monitor sozinha, então um servidor montado nela não precisa de placa de vídeo e deixa os slots de expansão para outras placas. Todas as outras placas dizem que não têm: um monitor nelas precisa de uma placa de vídeo, ou de um processador com gráficos."}], [{"literal": "Firmware: <kind>"}, {"words": "O firmware na placa, o da era dela: uma BIOS em texto, uma BIOS azul ou uma UEFI ([](jsc:firmware))."}], [{"literal": "No firmware on this board"}, {"words": "Uma placa ainda sem nada gravado. Um computador montado nela gira as ventoinhas e nada mais, até uma Pré-Instaladora gravar o firmware dela ([](jsc:computer_making_machines))."}]]}
 ```
 
 Cada computador aceita apenas algumas placas. A tabela mostra quais, e a era da placa também deve coincidir com a era do computador.
+
+A {{table}} mostra as placas que cada computador aceita.
 
 Table: As placas que cada computador aceita
 

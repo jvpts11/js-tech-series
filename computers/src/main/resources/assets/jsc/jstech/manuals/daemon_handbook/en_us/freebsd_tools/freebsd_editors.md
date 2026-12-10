@@ -6,6 +6,8 @@ order: 339
 
 FreeBSD comes with two editors for text files: ee, the small one, and vi, the editor of UNIX. Both are already on the system, so you never install them.
 
+{{table}} shows the two editors.
+
 Table: The two editors
 
 | Editor | What it is on FreeBSD |

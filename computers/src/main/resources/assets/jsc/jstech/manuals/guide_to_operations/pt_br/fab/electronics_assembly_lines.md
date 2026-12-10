@@ -12,6 +12,8 @@ A linha de cada era tem as máquinas do seu tempo: inserção axial e solda por 
 
 Ponha os ingredientes pela sua Entrada de Itens, em qualquer ordem, e tire as peças da sua Saída de Itens. Com uma Interface de Fabricação encostada na sua entrada, a fabricação automática da rede monta as suas peças enquanto você faz outra coisa.
 
+A {{table}} mostra o tamanho de cada linha, a sua etapa e o seu consumo.
+
 ```table
 {"caption": "O tamanho de cada linha, a sua etapa e o seu consumo", "heads": ["Linha", "Tamanho", "Etapa", "Consumo"], "rows": [[{"words": "Linha de Montagem Eletrônica Vintage"}, {"words": "3 × 2 × 2"}, {"words": "a da receita"}, {"amount": 40, "unit": "W"}], [{"words": "Linha de Montagem Eletrônica Legacy"}, {"words": "3 × 2 × 2"}, {"words": "a da receita"}, {"amount": 60, "unit": "W"}], [{"words": "Linha de Montagem Eletrônica Transition"}, {"words": "3 × 2 × 2"}, {"words": "a da receita"}, {"amount": 300, "unit": "W"}], [{"words": "Linha de Montagem Eletrônica Standard"}, {"words": "3 × 2 × 2"}, {"words": "a da receita"}, {"amount": 80, "unit": "W"}], [{"words": "Linha de Montagem Eletrônica Advanced"}, {"words": "3 × 2 × 2"}, {"words": "a da receita"}, {"amount": 120, "unit": "W"}]]}
 ```

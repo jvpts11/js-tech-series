@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 Quando terminar, você pode encerrar a sessão, desligar a máquina ou reiniciá-la. Cada edição tem o seu próprio controle para isso, e a maioria deles abre a mesma caixa de energia.
 
+A {{table}} mostra o controle de energia de cada edição.
+
 Table: O controle de energia de cada edição
 
 | Edição | Onde fica |
@@ -20,6 +22,8 @@ Table: O controle de energia de cada edição
 ## A caixa Energia
 
 A caixa Energia é uma lista curta com o título "Energia". Ela tem três linhas, nesta ordem, e cada linha mostra uma dica curta abaixo do nome.
+
+A {{table}} mostra as linhas da caixa Energia.
 
 Table: As linhas da caixa Energia
 

@@ -8,6 +8,8 @@ Um operador é um símbolo que combina valores: + soma dois números, e == pergu
 
 Quando uma linha tem vários operadores, a precedência decide qual deles é calculado primeiro. A multiplicação tem prioridade maior que a adição, então 2 + 3 \* 4 dá 14, e não 20. Parênteses mudam a ordem: (2 + 3) \* 4 dá 20.
 
+A {{table}} mostra a precedência dos operadores.
+
 Table: Precedência dos operadores
 
 | Grupo | Operadores, começando pelo grupo mais fraco |
@@ -31,6 +33,8 @@ Os operadores aritméticos são + para somar, - para subtrair, \* para multiplic
 
 O operador + junta textos. Quando um dos lados é texto, o resultado é texto, então "y = " + y coloca o número depois das palavras. Os operadores de comparação < <= > >= funcionam somente com números. Para colocar dois textos em ordem, use string.Compare, como explica a página de texto.
 
+A {{table}} mostra o que == compara:
+
 Table: O que == compara
 
 | Tipo de valor | O que compara |
@@ -40,6 +44,8 @@ Table: O que == compara
 | Texto | Os caracteres, um após o outro. |
 | Struct e record | Cada campo, um após o outro. |
 | Objeto de classe | Se os dois nomes apontam para o mesmo objeto, e não para o que ele guarda. |
+
+Os operadores lógicos e bit a bit trabalham sobre estes valores:
 
 Table: Operadores lógicos e bit a bit
 

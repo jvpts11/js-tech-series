@@ -6,6 +6,8 @@ order: 430
 
 These five words come from INTERCAL, a language written to be strange. You can use them in Sigma and in Sigma#, and each costs one instruction.
 
+{{table}} shows the five words.
+
 Table: The five words
 
 | Written as | What it does |

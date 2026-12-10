@@ -8,6 +8,8 @@ A maioria das mensagens começa com o nome da ferramenta, como fdisk, mkfs.ext4 
 
 O lsblk nunca recusa nada. Ele sempre mostra a tabela.
 
+A {{table}} mostra as mensagens do fdisk:
+
 Table: As mensagens do fdisk
 
 | Mensagem | O que significa, e a solução |
@@ -22,6 +24,8 @@ Table: As mensagens do fdisk
 | `x: unknown command` | A letra x não é um comando do editor: digite m para a lista. |
 | `Changed type of partition 'Linux filesystem' to 'EFI System'.` | Sucesso, sem nada a corrigir. |
 
+Quando o mkfs.ext4 recusa, ele avisa com uma destas mensagens:
+
 Table: As mensagens do mkfs.ext4
 
 | Mensagem | O que significa, e a solução |
@@ -31,6 +35,8 @@ Table: As mensagens do mkfs.ext4
 | `mke2fs: sda1 is the EFI System partition.` | A partição de sistema EFI foi informada: use mkfs.fat -F 32 nela, e mkfs.ext4 em outra partição. |
 | `/dev/sda contains a gpt partition table.` | O disco inteiro foi informado, e ele tem uma tabela de partições: use uma partição, como sda2. |
 
+O mkfs.fat tem mensagens próprias:
+
 Table: As mensagens do mkfs.fat
 
 | Mensagem | O que significa, e a solução |
@@ -38,6 +44,8 @@ Table: As mensagens do mkfs.fat
 | `Usage: mkfs.fat -F 32 /dev/<partition>` | Nenhuma partição foi informada: informe uma, como /dev/sda1. |
 | `mkfs.fat: unable to open sda1: No such file or directory` | A partição não existe: crie-a com fdisk, ou confira o número dela. |
 | `mkfs.fat: sda1 is not an EFI System partition.` | O tipo dela ainda não é EFI System: rode fdisk, depois t, depois 1, depois w, e tente de novo. |
+
+O mount recusa com estas mensagens, quase sempre porque uma pasta ou uma partição ainda não está pronta:
 
 Table: As mensagens do mount
 

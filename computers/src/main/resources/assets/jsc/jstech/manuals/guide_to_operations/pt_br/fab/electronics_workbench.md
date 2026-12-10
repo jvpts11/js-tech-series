@@ -22,6 +22,8 @@ A bancada trabalha como uma fornalha: cada peça leva o seu tempo, e você pode 
 
 Ela puxa energia pela tomada das costas e por nenhum outro lugar, enquanto trabalha. A régua de tomada da janela tem uma luz acesa enquanto a energia chega à bancada, o que ela consome e a energia que guarda. As peças de cada era são um tipo de receita próprio, que os visualizadores de receitas mostram com as bancadas que as fazem.
 
+A {{table}} mostra cada bancada, o seu consumo enquanto trabalha e onde ela é feita.
+
 Table: Cada bancada, o seu consumo enquanto trabalha e onde ela é feita
 
 | Bancada | Consumo | Feita em |

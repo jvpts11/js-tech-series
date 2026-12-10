@@ -13,6 +13,8 @@ There are twelve supplies, from 200 W to 3,000 W, each with its own efficiency.
 > [!DEFINE] Efficiency
 > The share of the power a supply takes from the line that reaches the parts: 300 W of parts on an 80% supply take 375 W from the line. The build check does not use it.
 
+{{table}} shows the power supplies.
+
 Table: The power supplies
 
 | Power supply | Era | Power | Efficiency |

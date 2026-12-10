@@ -8,6 +8,8 @@ An array holds a fixed number of values of one type, numbered from 0. You make o
 
 A List is a growable row of values of one type, written List<int> for a list of ints. You make one with new List<int>(), and each Add puts one more item at the end. Sigma# only.
 
+{{table}} shows the members of List.
+
 Table: Members of List
 
 | Member | Gives back | What it does |
@@ -30,6 +32,8 @@ A Map holds pairs: a key, and the value that belongs to it. Map<string, int> mak
 
 > [!DEFINE] Map
 > A collection of pairs: each key leads to one value. Written Map<K, V> in Sigma#.
+
+{{table}} shows the members of Map.
 
 Table: Members of Map
 

@@ -16,7 +16,7 @@ Table: Membros do Settings
 | `Settings.Names()` | Os nomes de todas as configurações que o programa guarda. |
 | `Settings.Path` | Onde as configurações ficam, escrito como o sistema escreve caminhos. |
 
-Cada programa guarda as configurações sob o nome da classe pela qual foi iniciado, então dois programas nunca dividem uma.
+Cada programa guarda as configurações sob o nome da classe pela qual foi iniciado, então dois programas nunca dividem uma ({{table}}).
 
 Table: Onde cada sistema as guarda
 

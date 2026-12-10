@@ -9,6 +9,8 @@ Forgot the name of a command, or the option you need? You can ask the computer a
 
 Each tool works on some systems and not on others. The same pages appear in every book that holds these chapters, so each page says which systems it applies to.
 
+{{table}} shows where each tool works:
+
 Table: Where each tool works
 
 | Tool | Where it works | What it gives you |
@@ -19,6 +21,8 @@ Table: Where each tool works
 | `apropos` | Linux, UNIX System V, FreeBSD | The commands whose name or summary holds a word you give. |
 | `info` | Linux | The manuals as linked screens, read with keys. |
 | `listcmd` | Every system, when the server allows it | Every command and program this computer has. |
+
+When you do not know which tool to use, start from what you want:
 
 Table: Which tool to start with
 

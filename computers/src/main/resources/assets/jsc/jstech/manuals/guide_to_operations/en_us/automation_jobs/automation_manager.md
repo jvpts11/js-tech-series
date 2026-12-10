@@ -37,6 +37,8 @@ The window works out the kind of a job from its statement and trigger, so a job 
 3. Fill the fields that the type shows.
 4. Click Create job. The fields clear, and the new job appears in the list.
 
+{{table}} shows the four types.
+
 Table: The four types
 
 | Type | Fields | What the job does |

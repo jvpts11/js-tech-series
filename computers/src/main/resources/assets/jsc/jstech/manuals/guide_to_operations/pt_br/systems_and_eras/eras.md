@@ -12,9 +12,13 @@ O tamanho da palavra é a quantidade de dados que um processador trata de uma ve
 
 O espaço de um disco é medido em megabytes (MB). O espaço por item é quantos megabytes um item ocupa em um disco daquela era.
 
+A {{table}} mostra as eras:
+
 ```table
 {"caption": "As eras", "heads": ["Era", "Tamanho da palavra", "Conjunto de instruções", "Espaço por item"], "rows": [[{"words": "Vintage"}, {"words": "16 bits"}, {"literal": "IA-16"}, {"amount": 1, "unit": "MB"}], [{"words": "Legacy"}, {"words": "32 bits"}, {"literal": "x86"}, {"amount": 16, "unit": "MB"}], [{"words": "Transition"}, {"words": "64 bits"}, {"literal": "x86-64"}, {"amount": 256, "unit": "MB"}], [{"words": "Standard"}, {"words": "64 bits"}, {"literal": "x86-64"}, {"amount": 256, "unit": "MB"}], [{"words": "Advanced"}, {"words": "64 bits"}, {"literal": "x86-64"}, {"amount": 256, "unit": "MB"}]]}
 ```
+
+Cada era tem também o seu firmware e as suas mídias:
 
 Table: O firmware e a mídia de cada era
 

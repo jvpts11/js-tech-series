@@ -16,6 +16,8 @@ A gateway is a block wider than a Mainframe: four blocks wide, two tall and two 
 
 There is one gateway for each era: the WAN Gateway Computer (Standard), and the Vintage, Legacy, Transition and Advanced ones. Each takes an MTX motherboard of its own era, as a Mainframe does.
 
+{{table}} shows what a gateway holds.
+
 ```table
 {"caption": "What a gateway holds", "rows": [[{"words": "Motherboard"}, {"literal": "1 MTX"}], [{"words": "Processors"}, {"literal": "up to 4"}], [{"words": "Memory"}, {"literal": "up to 8"}], [{"words": "Expansion cards"}, {"literal": "up to 6, of them up to 4 WAN Interface Cards"}], [{"words": "Disks"}, {"literal": "up to 4"}], [{"words": "Power supply"}, {"literal": "1"}]]}
 ```
@@ -74,6 +76,8 @@ Each port decides what the network at its far end may do here. A new port lets t
 ```drawing jsc:desktop 97 BorderLink's window on a Standard gateway.
 {"system":"jsc:frames_xp","windows":[{"program":"jsc:borderlink","x":6,"y":6,"w":330,"h":200,"example":"ports"}],"zoom":1.5}
 ```
+
+{{table}} shows what a port lets the far network do here.
 
 Table: What a port lets the far network do here
 

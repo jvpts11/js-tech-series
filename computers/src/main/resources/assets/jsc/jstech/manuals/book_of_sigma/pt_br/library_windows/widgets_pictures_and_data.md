@@ -12,6 +12,8 @@ Alguns widgets mostram imagens, números e registros. Uma Canvas é uma área on
 > [!DEFINE] Componente
 > Uma parte que um mod adiciona a uma janela, com um nome de tipo. Ela guarda valores, não manipuladores.
 
+A {{table}} mostra as imagens, os gráficos e os logs.
+
 Table: Imagens, gráficos e logs
 
 | Widget | Cria | Membros |
@@ -22,6 +24,8 @@ Table: Imagens, gráficos e logs
 | `LogView` | `LogView.new()` | `LogView.Add(text), LogView.Clear, LogView.Count` |
 
 Um gráfico guarda 120 pontos, e quando está cheio o ponto mais antigo sai. Uma visão de log guarda 256 linhas, e a linha mais antiga sai primeiro. Image, Chart, LogView e os widgets abaixo são da versão 2.
+
+A {{table}} mostra os itens e os componentes.
 
 Table: Itens e componentes
 

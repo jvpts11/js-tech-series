@@ -12,6 +12,8 @@ Write the hints after the CRAFT, one after another. The engine reads them at the
 > [!DEFINE] Source
 > A storage server that holds raw materials for a craft.
 
+{{table}} shows the hints.
+
 Table: The hints
 
 | Hint | Takes | What it does |

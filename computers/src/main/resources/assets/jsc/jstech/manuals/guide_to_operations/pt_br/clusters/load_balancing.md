@@ -9,6 +9,8 @@ O balanceamento de carga decide para onde vai um item novo quando vários servid
 > [!DEFINE] Balanceamento de carga
 > Distribuir os itens novos entre os servidores, para que nenhum servidor encha primeiro.
 
+A {{table}} mostra os modos de balanceamento.
+
 Table: Modos de balanceamento
 
 | Modo | Rótulo na tela | O que um item novo faz |

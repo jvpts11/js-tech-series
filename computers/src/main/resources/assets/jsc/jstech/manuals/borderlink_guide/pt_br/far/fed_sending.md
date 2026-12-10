@@ -4,7 +4,7 @@ order: 608
 ---
 # Mandando pelo IQL e pelo Sigma
 
-O IQL manda o que a sua rede guarda para o outro lado, nomeando a rede como a aba Federated a nomeia.
+O IQL manda o que a sua rede guarda para o outro lado, nomeando a rede como a aba Federated a nomeia ({{table}}).
 
 Table: Mandando com IQL
 

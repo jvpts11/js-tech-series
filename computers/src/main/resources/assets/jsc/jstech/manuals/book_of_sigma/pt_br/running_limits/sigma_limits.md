@@ -8,6 +8,8 @@ Um programa em execução tem limites. Eles impedem que um programa tome toda a 
 
 A memória é o primeiro limite. Cada programa tem um heap: a memória que guarda os objetos que ele cria, como textos e listas. Cada objeto conta contra a memória dada ao programa. Sem --heap, um programa recebe 1 MB. O máximo que você pode dar é 64 MB.
 
+A {{table}} mostra os limites de memória.
+
 Table: Memória
 
 | Limite | Valor | O que acontece além dele |
@@ -19,6 +21,8 @@ Table: Memória
 | Uma mensagem ou um clique | 40 bytes, mais o seu texto | Conta no heap do programa que a recebe. |
 
 O arquivo de configuração jstech-balance.toml tem duas chaves: balance.program_machine_micros, para um computador, e balance.program_server_micros, para todos os computadores juntos. Ambas são tempos em microssegundos.
+
+A {{table}} mostra os limites de tempo e de turnos:
 
 Table: Tempo e turnos
 
@@ -32,6 +36,8 @@ Table: Tempo e turnos
 | Orçamento de despedida por tick | 4.096 instruções, compartilhadas | Um programa que passa da sua cota para antes de poder executar o seu código de despedida. |
 | Chamadas uma dentro da outra | 1.024 | O programa para, e a mensagem diz que um método pode estar chamando a si mesmo sem fim. |
 
+As chamadas e mensagens que esperam por um programa, e as linhas de um console, têm estes limites:
+
 Table: Chamadas e consoles
 
 | Limite | Valor | O que acontece além dele |
@@ -44,6 +50,8 @@ Table: Chamadas e consoles
 | Tamanho de uma linha do console | 4.096 caracteres | A linha é cortada, e o corte é marcado com reticências. |
 | Janelas que um programa pode ter abertas | 8 | O programa para, avisando que pode ter 8 janelas abertas ao mesmo tempo. |
 | Pastas que um computador compartilha | 16 pastas | O prompt diz que o computador já compartilha essa quantidade de pastas. |
+
+Uma janela que o seu programa abre tem estes limites:
 
 Table: Janelas
 

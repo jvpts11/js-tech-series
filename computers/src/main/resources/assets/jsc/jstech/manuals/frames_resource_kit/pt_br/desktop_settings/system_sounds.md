@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 O Frames toca sons curtos para os eventos da máquina: inicialização, desligamento, um erro, um aviso, um bipe, e um dispositivo que você conecta ou retira. Cada edição tem os seus próprios toques, então a inicialização do Frames 95 soa diferente da do Frames 11. Cada som tem uma legenda: o texto que dá o nome dele na tela, como "Frames 95 toca".
 
+A {{table}} mostra o toque de inicialização e o som de erro.
+
 Table: O toque de inicialização e o som de erro
 
 | Edição | Inicialização e desligamento | Erro |

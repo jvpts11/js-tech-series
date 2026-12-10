@@ -8,6 +8,8 @@ Toda instrução começa com um verbo: a palavra que diz o que a instrução faz
 
 Verbos e palavras de cláusula não se importam com maiúsculas, então query items e QUERY Items significam a mesma coisa. Um nome sem dois-pontos é um item vanilla: cobblestone significa minecraft:cobblestone. Leia os três tipos de texto abaixo, porque o IQL lê cada tipo de um jeito próprio.
 
+A {{table}} mostra os três tipos de texto.
+
 Table: Os três tipos de texto
 
 | Tipo | Como você escreve |

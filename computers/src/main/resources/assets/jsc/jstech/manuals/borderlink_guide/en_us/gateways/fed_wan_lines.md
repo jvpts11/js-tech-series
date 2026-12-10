@@ -6,6 +6,8 @@ order: 602
 
 Each era has its long-distance line. It runs between exactly two ends and never shares a block with another cable.
 
+{{table}} shows the long-distance lines.
+
 Table: The long-distance lines
 
 | Era | Line | Carries | Reaches |

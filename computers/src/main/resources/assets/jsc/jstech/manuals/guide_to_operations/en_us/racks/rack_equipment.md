@@ -8,6 +8,8 @@ covers_family: jsc:rack_equipment
 
 Not everything in a rack computes. Some units serve the rack: the KVM Switch (keyboard, video, mouse), the Rack UPS (uninterruptible power supply) and its battery expansions, the PDU (power distribution unit), the Cooling Unit, the Vent Panel, the Fibre Optic Interface and the Drive Shelf take rack units, as a server does.
 
+{{table}} shows the rack units that are not computers.
+
 Table: Rack units that are not computers
 
 | Unit | Takes | What it does |

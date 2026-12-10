@@ -22,6 +22,8 @@ Letras, dígitos e símbolos são digitados no arquivo. [[Enter]] começa uma no
 2. Pressione [[Ctrl]]+[[X]], depois [[Ctrl]]+[[C]], para sair do editor.
 3. Se a linha de baixo fizer uma pergunta, responda com y ou n.
 
+A {{table}} mostra as combinações e os comandos.
+
 Table: Combinações e comandos
 
 | Teclas | O que faz | Mensagem na linha de baixo |

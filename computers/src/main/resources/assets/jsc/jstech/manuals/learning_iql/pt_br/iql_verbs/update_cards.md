@@ -12,6 +12,8 @@ Só as placas do próprio Computador Pessoal mudam itens para a rede. A Placa de
 UPDATE diamond_sword SET NAME 'Old Faithful'
 ```
 
+A {{table}} mostra as cinco ações do UPDATE.
+
 Table: As cinco ações do UPDATE
 
 | Ação | Placa, e o que ela precisa |
@@ -41,6 +43,8 @@ REPAIR sem WITH usa o material que a rede tem em maior quantidade.
 1. Coloque a placa no Computador Pessoal que executa a instrução.
 2. Digite UPDATE, o item, SET e a ação, como em UPDATE iron_sword SET REPAIR.
 3. Pressione [[Enter]] e depois leia a resposta.
+
+A {{table}} mostra as respostas do UPDATE.
 
 Table: As respostas do UPDATE
 

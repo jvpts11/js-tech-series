@@ -7,6 +7,8 @@ icon: minecraft:raw_iron
 
 Os metais da cadeia vêm dos seus próprios minérios, que ficam espalhados pela rocha do Overworld, como os minérios do próprio jogo: nós de uns nove blocos de um minério, cada tipo entre as suas próprias alturas. Os metais da primeira era ficam perto da superfície e são comuns; os das eras seguintes ficam mais fundo e são mais raros; os últimos, só na ardósia profunda. Ferro, cobre e ouro são os minérios do próprio jogo.
 
+A {{table}} mostra onde fica cada minério.
+
 Table: Onde fica cada minério
 
 | Minério | Altura | Rocha | Quanto |

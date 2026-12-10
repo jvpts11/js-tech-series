@@ -11,6 +11,8 @@ O Ubuntu tem seu próprio instalador. Você o inicia pela mídia de instalação
 
 O instalador passa por suas páginas em ordem, e ENTER avança de cada página. A página de área de trabalho só aparece quando um Mirror responde.
 
+A {{table}} mostra as páginas do instalador do Ubuntu.
+
 Table: As páginas do instalador do Ubuntu
 
 | Página | Título na página | O que você faz |

@@ -8,6 +8,8 @@ O shell da mídia de instalação responde a uma lista fixa de comandos. A maior
 
 Uma palavra que o shell não conhece recebe a recusa do sistema ao qual o shell pertence: bash no Gentoo, zsh no Arch Linux. Cada sistema tem os seus próprios comandos, então um comando do outro sistema é recusado.
 
+A {{table}} mostra os comandos dos dois sistemas:
+
 Table: Comandos dos dois sistemas
 
 | Grupo | Comandos |
@@ -18,6 +20,8 @@ Table: Comandos dos dois sistemas
 | Configurações | `source, export, env-update, hwclock, hostname` |
 | Iniciar programa | `grub-install, grub-mkconfig` |
 | Os próprios da mídia | `help, exit, reboot` |
+
+Cada sistema também tem comandos próprios, que o outro recusa:
 
 Table: Comandos de um sistema
 
@@ -42,6 +46,8 @@ Você entra no novo sistema com chroot em qualquer um dos dois sistemas, ou com 
 ## O editor de partições
 
 fdisk abre um editor de partições que toma conta do terminal. Cada comando é uma letra, com um valor opcional depois dela. Você digita o comando sozinho em uma linha e pressiona [[Enter]]. O capítulo [Discos](jsc:preparing_disks) leva você por uma sessão completa neste editor.
+
+A {{table}} mostra os comandos do editor de partições.
 
 Table: Comandos do editor de partições
 

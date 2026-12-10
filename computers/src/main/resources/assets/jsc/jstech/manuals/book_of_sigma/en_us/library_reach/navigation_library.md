@@ -6,6 +6,8 @@ order: 468
 
 A computer built onto a moving structure of J's Core, a ship, an airship or a cart, can fly it. Your program tells the structure's autopilot where to go, and reads what a flight sensor would read where the computer stands. You do both through Navigation, a built-in type of System.Navigation. Navigation came with Sigma# 3.
 
+{{table}} shows the readings of Navigation:
+
 Table: Navigation readings
 
 | Member | What it gives |
@@ -20,6 +22,8 @@ Table: Navigation readings
 | `Navigation.Pitch, Navigation.Roll` | How far its nose is up and how far it leans to the side, in degrees. |
 | `Navigation.Heading` | Where it looks, in degrees from north round by east. |
 | `Navigation.AboveGround, Navigation.ClearAhead` | How far down the ground is, and how far ahead the first solid block is, in metres, up to 64 metres. |
+
+To fly the structure, your program gives these commands:
 
 Table: Navigation commands
 

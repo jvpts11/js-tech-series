@@ -13,6 +13,8 @@ status shows whether the computer is online, its processing rate, its memory buf
 > [!DEFINE] Tick
 > The game's beat. A second is 20 of them.
 
+{{table}} shows the rows of status.
+
 Table: The rows of status
 
 | Row | What it shows |
@@ -28,6 +30,8 @@ id: jsc:command/mc_dos/status
 ## config
 
 config with no words lists this computer's settings under the heading settings, and tells you how to change one. With a key and a value after it, config key value changes one setting.
+
+{{table}} shows the settings with rules of their own.
 
 Table: Settings with their own rules
 

@@ -10,6 +10,8 @@ covers: [jscore:gas_cylinder]
 
 A slim steel cylinder with a bronze valve that carries one gas by hand, as a bucket carries a fluid: 10,000 mB, 50 litres at 200 times the open air's pressure, one cylinder to a stack. Its shoulder is painted the colour the European code gives the gas inside, and an empty one shows its bare steel.
 
+{{table}} shows the shoulders by the European code.
+
 Table: Shoulders by the European code
 
 | Property | Value |

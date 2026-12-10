@@ -11,6 +11,8 @@ A sua unidade central de processamento (CPU) tem vários núcleos. Um núcleo é
 > [!DEFINE] núcleo
 > Uma das unidades de processamento dentro de um processador, cada uma capaz de rodar o seu próprio trabalho ao mesmo tempo.
 
+A {{table}} mostra as linhas do make.conf no sistema base.
+
 Table: Linhas do make.conf no sistema base
 
 | Linha | O que faz |
@@ -32,6 +34,8 @@ O arquivo base não tem uma linha MAKEOPTS. Sem ela, cada compilação roda uma 
 Você também pode adicionar a linha em um único comando, de dentro do sistema novo: digite echo 'MAKEOPTS="-j4"' >> /etc/portage/make.conf e pressione [[Enter]].
 
 O número segue -j. A contagem vem da linha MAKEOPTS que não está comentada, e uma linha que começa com # não define nada. Mais compilações ao mesmo tempo do que núcleos não traz ganho nenhum, então a compilação usa o menor dos dois números.
+
+A {{table}} mostra quantas compilações rodam ao mesmo tempo.
 
 Table: Quantas compilações rodam ao mesmo tempo
 

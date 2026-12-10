@@ -9,6 +9,8 @@ O Controle Remoto assume o controle de outra máquina da rede e põe a tela dela
 
 A janela lista as máquinas desta rede sob o cabeçalho Máquinas nesta rede. Cada linha mostra o tipo da máquina e o seu sistema, e se ela está ligada ou desligada. Selecione uma máquina e pressione Assumir controle. Assumir o controle põe a sessão da máquina neste monitor: o seu autoteste de inicialização, o seu firmware, o seu terminal ou a sua área de trabalho completa ([](jsc:monitors)).
 
+A {{table}} mostra as partes do Controle Remoto.
+
 Table: Partes do Controle Remoto
 
 | Parte | O que mostra |

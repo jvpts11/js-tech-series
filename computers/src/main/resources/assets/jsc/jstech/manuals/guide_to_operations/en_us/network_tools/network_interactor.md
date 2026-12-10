@@ -64,7 +64,7 @@ The Prio button sets the [priority](jsc:priorities) of the request. It cycles th
 
 Press [[/]] on the grid to move to the search field. Type part of a name, and the list shows the items whose names match. [[Esc]] leaves the field. The Sort button cycles A-Z, MOST and LEAST: alphabetical, largest total first, or smallest total first. The Mod and Category buttons open menus that narrow the list to one mod, or one category of items.
 
-The search and the filters apply to the tab you are on, not to the Status or the Operations tab.
+The search and the filters apply to the tab you are on, not to the Status or the Operations tab ({{table}}).
 
 Table: Keys on the grid
 

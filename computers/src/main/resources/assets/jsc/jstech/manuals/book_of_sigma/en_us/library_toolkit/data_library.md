@@ -6,6 +6,8 @@ order: 463
 
 Texts often carry data: a JSON document, a CSV table, a code. These types read them, all in System.Text, and came with Sigma# 3. Reading costs what its instructions cost.
 
+{{table}} shows the members of Json and JsonValue.
+
 Table: Json and JsonValue members
 
 | Member | What it gives |

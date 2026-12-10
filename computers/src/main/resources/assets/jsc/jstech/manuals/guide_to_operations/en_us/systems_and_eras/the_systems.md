@@ -21,6 +21,8 @@ The programs you open take memory on top of the system's. What a program takes g
 
 Arch Linux and Gentoo are installed by hand, step by step. The other systems have a guided installer ([](jsc:installing)).
 
+{{table}} shows the help book of each system.
+
 Table: The help book of each system
 
 | System | Help book |

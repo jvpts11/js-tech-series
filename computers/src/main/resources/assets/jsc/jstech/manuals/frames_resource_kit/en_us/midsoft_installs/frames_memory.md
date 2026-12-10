@@ -13,6 +13,8 @@ What a program holds grows with the era of the machine it runs on, because softw
 
 Free memory is the machine's total minus everything held. When a program needs more than is free, every Frames edition crashes: it does not refuse the program. This is true for a window, for a program started at the prompt and for a service. The newer editions warn first, as the table shows.
 
+{{table}} shows what happens as the memory fills.
+
 Table: What happens as the memory fills
 
 | Edition | Kernel | What happens |
@@ -43,6 +45,8 @@ Graphics programs also need video memory. When a window needs more than is free,
 ## Tight RAM and the boot time
 
 A machine is tight for a system when it holds less than twice the system's own RAM. A tight boot takes one and a half times as long. You can see the limit for each edition in the table.
+
+{{table}} shows the memory below which each edition is tight.
 
 ```table
 {"caption": "Memory below which each edition is tight", "heads": ["Edition", "Tight below"], "rows": [[{"words": "Frames 95"}, {"amount": 64, "unit": "MB"}], [{"words": "Frames XP"}, {"amount": 256, "unit": "MB"}], [{"words": "Frames 7"}, {"amount": 2048, "unit": "MB"}], [{"words": "Frames 10"}, {"amount": 6144, "unit": "MB"}], [{"words": "Frames 11"}, {"amount": 16384, "unit": "MB"}]]}

@@ -22,6 +22,8 @@ The usage line of make is: usage: make [build] [install | reinstall | deinstall]
 id: jsc:command/freebsd/make
 ```
 
+{{table}} shows the targets of make.
+
 Table: The targets of make
 
 | Target | What it does |

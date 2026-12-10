@@ -8,11 +8,15 @@ covers_family: jsc:raid_arrays
 
 Uma controladora RAID é uma placa de expansão: a Vaultis Array de cada era, num slot de expansão de um servidor. Ela junta as unidades do servidor num único array, e enquanto nenhum modo for definido, as unidades permanecem separadas. Você define o modo do array no firmware do servidor, na página de armazenamento do Setup ([](jsc:firmware)). A placa guarda o modo, então ele vai junto com a placa.
 
+A {{table}} mostra as placas de armazenamento:
+
 ```table
 source: jsc:storage_cards
 caption: Placas de armazenamento
 heads: Placa | O que é | Slot | Era | Corte na latência de leitura
 ```
+
+A placa junta os drives num destes modos:
 
 Table: Modos de array
 

@@ -17,6 +17,8 @@ Four things must be ready before you start. Each one has a refusal of its own, s
 
 First, the computer must be of Legacy era or newer. The era is the era of the motherboard in the computer, not of the parts you put on it. A Vintage computer cannot install either system.
 
+{{table}} shows what you need.
+
 Table: What you need
 
 | Thing | Where it comes from | If it is missing |

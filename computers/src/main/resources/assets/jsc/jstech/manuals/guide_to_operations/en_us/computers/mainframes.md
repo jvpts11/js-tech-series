@@ -20,6 +20,8 @@ A Mainframe runs the network only with a system on one of its disks, such as MC-
 
 Every block of the cabinet takes what the Mainframe needs, on any face. Bring energy to it with any cable that carries energy, and its power supply takes it ([](jsc:power_supplies)). Join its monitor with a peripheral cable, or stand the monitor right against the cabinet ([](jsc:monitors)). The backbone cable of its era, or of an older era, joins it to the routers and the racks ([](jsc:first_network)). It takes no access cable: run your computers' access cables to a router, and the backbone from the router to the Mainframe.
 
+{{table}} shows what a Mainframe holds.
+
 ```table
 {"caption": "What a Mainframe holds", "rows": [[{"words": "Motherboard"}, {"literal": "1 MTX"}], [{"words": "Processors"}, {"literal": "up to 4"}], [{"words": "Memory"}, {"literal": "up to 8"}], [{"words": "Graphics cards"}, {"literal": "up to 6"}], [{"words": "Disks"}, {"literal": "up to 4"}], [{"words": "Power supply"}, {"literal": "1"}], [{"words": "Storage slots"}, {"literal": "up to 27"}]]}
 ```

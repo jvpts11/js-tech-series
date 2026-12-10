@@ -37,6 +37,8 @@ Depois de empacotar, a janela pergunta se deve apagar os arquivos originais ou m
 
 O 67ark também funciona no prompt de comando, com as letras do 7-Zip. Um programa pode empacotar os próprios arquivos assim.
 
+A {{table}} mostra o 67ark no prompt.
+
 Table: O 67ark no prompt
 
 | Comando | O que faz |

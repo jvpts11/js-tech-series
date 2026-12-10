@@ -6,6 +6,8 @@ order: 479
 
 You can also write a system the way the first systems were written: in Sigma, part by part, each part real work. Its folder holds a .osproj that says what the system is, and a folder for each part. Virtual Studio's Operating System project in Sigma starts with all of them already doing their work, so its first build boots.
 
+{{table}} shows the parts of a system.
+
 Table: The parts of a system
 
 | Part | What it does | Written in |
@@ -23,6 +25,8 @@ Table: The parts of a system
 
 A part brings the kernel library in with use kernel;. It gives the numbers a kernel speaks in: the interrupts IRQ_TIMER and IRQ_KEYBOARD, the ports PORT_KBD_DATA, PORT_SCREEN and PORT_TIMER, the system calls SYS_EXIT to SYS_YIELD, and the errors such as ENOSYS. It gives struct context, what a task is switched with, and these calls.
 
+{{table}} shows the calls of the kernel library.
+
 Table: The calls of the kernel library
 
 | Call | What it does |
@@ -36,7 +40,7 @@ Table: The calls of the kernel library
 | `mem_kb()`, `disk_mb()`, `disk_label()`, `net_name()` | What the machine has of memory, disk and network. |
 | `sys(n, a, b, c)` | A program's system call into the kernel, which its syscall answers. |
 
-These calls are the machine's hardware, which a part written in Sigma# reaches with `using Kernel.*;`.
+These calls are the machine's hardware, which a part written in Sigma# reaches with `using Kernel.*;` ({{table}}).
 
 Table: The kernel library's calls in Sigma#
 

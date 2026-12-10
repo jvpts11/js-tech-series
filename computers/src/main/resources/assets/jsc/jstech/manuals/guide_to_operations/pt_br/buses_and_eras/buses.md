@@ -52,6 +52,8 @@ Para tirar um barramento, agache e use uma chave inglesa nele, como a Chave Ingl
 
 Um barramento só se move quando todos os requisitos desta tabela valem. Confira-os na janela do barramento quando um barramento fica parado.
 
+A {{table}} mostra o que um barramento precisa antes de se mover.
+
 Table: O que um barramento precisa antes de se mover
 
 | Requisito | O que significa |

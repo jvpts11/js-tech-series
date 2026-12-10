@@ -15,6 +15,8 @@ Before it acts, every mod of the series asks the Core one question: may this act
 
 Keeping what is yours yours on a server with claims. A machine, a robot or a moving structure is weighed as its owner, online or not, never as a stranger. The world's own work stays inside the claim it comes from. The Core's liquids ask before they spread into a claim, its projectiles before they strike there, robots before they break a block, and a moving structure that crashes into a claim breaks only what its maker may break.
 
+{{table}} shows what each claim mod decides.
+
 Table: What each claim mod decides
 
 | Mod | What it decides |
@@ -33,6 +35,8 @@ Install FTB Chunks or Open Parties and Claims for the claims, and LuckPerms or F
 3. Grant or deny a node in LuckPerms or FTB Ranks. A node can be granted in one dimension or one claim and not another: the permission mod is told the context `jscore:dimension` and the context `jscore:claim`, which holds the owner of the claim, or `none` outside every claim.
 4. When the server keeps the audit log, read it with `/jstech audit`, or `/jstech audit player <name>` for one player, or `/jstech audit at <position>` for one place. It lists who used, changed or broke what another player owns.
 
+{{table}} shows the levels of trust:
+
 Table: Levels of trust
 
 | Level | What the player may do |
@@ -40,6 +44,8 @@ Table: Levels of trust
 | Use | Open it, put things in and take them out. |
 | Use and set up | Use it, and change its settings, its sides and who else may use it. |
 | Use, set up and break | Use it, set it up and break it. |
+
+The nodes you grant or deny in a permission mod are these:
 
 Table: Permission nodes of J's Core
 

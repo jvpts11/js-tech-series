@@ -21,6 +21,8 @@ Os programas que você abre ocupam memória além da do sistema. O que um progra
 
 O Arch Linux e o Gentoo são instalados à mão, passo a passo. Os outros sistemas têm um instalador guiado ([](jsc:installing)).
 
+A {{table}} mostra o livro de ajuda de cada sistema.
+
 Table: O livro de ajuda de cada sistema
 
 | Sistema | Livro de ajuda |

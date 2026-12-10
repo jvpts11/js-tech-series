@@ -12,6 +12,8 @@ Quanto espaço um item ocupa depende da era do disco, porque computadores mais a
 > [!DEFINE] Tamanho do item
 > O espaço que um item ocupa num disco: 1 MB na era Vintage, 16 MB na era Legacy, 256 MB a partir da era Transition.
 
+A {{table}} mostra os tamanhos de disco em itens, a partir da era Transition.
+
 Table: Tamanhos de disco em itens, a partir da era Transition
 
 | Disco | Itens |

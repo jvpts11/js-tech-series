@@ -4,7 +4,9 @@ order: 465
 ---
 # Queue, Stack, Set, and Find and Sort with a function
 
-Sigma# 3 adds three collections to List and Map, in System.Collections, and two calls on a list that take a function you write with =>.
+Sigma# 3 adds three collections to List and Map, in System.Collections, and two calls on a list that take a function you write with => ({{table}}).
+
+{{table}} shows the new collections:
 
 Table: The new collections
 
@@ -14,6 +16,8 @@ Table: The new collections
 | `Stack<T>.Push(value), Pop(), Peek()` | A stack gives back first what it was given last. |
 | `Set<T>.Add(value), Remove(value), Items()` | A set holds each value once. Add gives no when it already held the value; Items lists them in the order they came. |
 | `Count, Contains(value), Clear()` | On all three, as on a list. |
+
+The two calls on a list that take a function you write with => are these:
 
 Table: A list with a function
 

@@ -11,6 +11,8 @@ O compilador primeiro corta o texto em tokens. Um token é um pedaço de texto: 
 > [!DEFINE] token
 > Um pedaço de texto que o compilador lê como uma unidade só: uma palavra, um número, uma string ou um símbolo.
 
+A {{table}} mostra os códigos dados enquanto o texto é lido:
+
 Table: Códigos ao ler o texto
 
 | Código | Mensagem | O que significa e a correção |
@@ -27,6 +29,8 @@ Table: Códigos ao ler o texto
 | `S1010` | \#<palavra> não tem um #if aberto antes dele | Um #elif, #else ou #endif está sem um #if antes dele. Acrescente o #if, ou remova a linha. |
 | `S1011` | este #if nunca é fechado com um #endif | Acrescente o #endif onde termina a parte que o #if escolhe. |
 | `S1012` | este #if já teve o seu #else, então #<palavra> vem tarde demais | Um #elif ou um segundo #else vem depois do #else. Mova-o para antes do #else. |
+
+Quando o texto já se lê sem problemas, o compilador lê a gramática, e o que ele não encontra ali dá estes códigos:
 
 Table: Códigos ao ler a gramática
 

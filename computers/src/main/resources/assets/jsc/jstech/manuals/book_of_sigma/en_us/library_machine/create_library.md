@@ -15,6 +15,8 @@ A Rotational Interface, a Rotational Scanner and a Station Monitor are linked to
 > [!DEFINE] su
 > Stress units: what Create's machines take from a kinetic network, and what the network can give, its capacity.
 
+{{table}} shows the members of Rotation.
+
 Table: Rotation members
 
 | Member | What it does |
@@ -30,6 +32,8 @@ Table: Rotation members
 
 Drive and Read give the interface back, so calls can follow one another. The last one you call wins, and each setting is marked with the name of the program that made it. The interface drives only while the machine is running.
 
+{{table}} shows the members of Scanner.
+
 Table: Scanner members
 
 | Member | What it does |
@@ -42,7 +46,9 @@ Table: Scanner members
 | `Scanner.Capacity` | The capacity of its network, in su. |
 | `Scanner.Overstressed` | Whether its network carries more stress than its capacity. |
 
-A scanner reads its network once a second, and shows nothing while the machine it is linked to is not running.
+A scanner reads its network once a second, and shows nothing while the machine it is linked to is not running ({{table}}).
+
+{{table}} shows the members of Train:
 
 Table: Train members
 
@@ -58,6 +64,8 @@ Table: Train members
 | `Train.Held` | Whether the train is held there. |
 | `Train.Eta` | The seconds until the train arrives, or -1 when it is not known. |
 | `Train.Carriages` | How many carriages the train has. |
+
+A Logistics Uplink orders from Create's logistics network through these members:
 
 Table: Uplink members
 

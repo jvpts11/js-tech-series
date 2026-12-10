@@ -6,6 +6,8 @@ order: 462
 
 Juntar textos com + faz um texto novo toda vez. Quando você monta um texto longo aos pedaços, use um StringBuilder: cada pedaço entra pelo mesmo custo, por maior que o texto já seja. Os dois tipos ficam no System.Text e vieram com o Sigma# 3.
 
+A {{table}} mostra os membros do StringBuilder.
+
 Table: Membros do StringBuilder
 
 | Membro | O que faz |

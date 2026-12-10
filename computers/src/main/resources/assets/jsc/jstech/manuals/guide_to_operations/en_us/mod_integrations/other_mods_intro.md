@@ -6,6 +6,8 @@ order: 158
 
 Some of the mods you play with can add to J's Computers. Each adds a feature when it is installed, and each is optional. Without one of these mods, its feature is missing, and the rest of J's Computers works as before.
 
+{{table}} shows the mods that add a feature.
+
 Table: The mods that add a feature
 
 | Mod | What it adds | Where to read |

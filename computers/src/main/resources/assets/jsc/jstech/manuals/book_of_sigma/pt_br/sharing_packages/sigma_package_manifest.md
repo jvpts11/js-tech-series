@@ -10,6 +10,8 @@ O manifesto é um arquivo de texto simples chamado package.cpk. Ele tem uma cois
 
 Uma chave que o jogo não conhece é ignorada, não recusada. Assim, um manifesto escrito para uma versão posterior ainda é lido aqui, sem as ideias mais novas. Quando você publica um pacote, ele vai para [o Mirror](jsc:mirror), o serviço de pacotes da rede, e o jogo confere o manifesto antes. A linha ram só é registrada: o jogo não recusa um pacote num computador pequeno.
 
+A {{table}} mostra as chaves de um manifesto.
+
 Table: Chaves de um manifesto
 
 | Chave | O que guarda |

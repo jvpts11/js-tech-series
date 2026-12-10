@@ -38,6 +38,8 @@ O Barramento de Armazenamento Externo não tem condições em nenhuma era. As co
 
 O acesso define o que a rede pode fazer com o inventário. Ele começa na era Legacy, e um barramento Vintage sempre lê e escreve.
 
+A {{table}} mostra o acesso do barramento.
+
 Table: Acesso do barramento
 
 | Configuração | O que a rede faz |

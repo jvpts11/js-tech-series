@@ -6,6 +6,8 @@ order: 478
 
 A desktop of your own is a class that implements IDesktop. It declares its look, and brings its own programs in Sigma#. The mod moves its windows and keeps the focus, so it is as smooth as the mod's desktops.
 
+{{table}} shows what a desktop declares:
+
 Table: What a desktop declares
 
 | Property | What it says |
@@ -16,6 +18,8 @@ Table: What a desktop declares
 | `DesktopColour, PanelColour, TextColour, AccentColour, WindowColour, TitleColour` | Its colours, each written #RRGGBB. |
 | `Icons, Wallpaper` | The folder of its programs' pictures, and the picture it hangs. |
 | `Programs` | Its programs, named in one text with commas. |
+
+A desktop is started, stopped and read through these members:
 
 Table: Desktop members
 

@@ -16,6 +16,8 @@ O Gerenciador de Gateway não vem com o seu sistema: instale-o como você instal
 
 Selecione um Gateway na lista à esquerda, e depois use as abas e os botões à direita. Até que um Gateway esteja conectado a uma das portas deste computador, a lista diz nenhum conectado ainda.
 
+A {{table}} mostra as quatro abas.
+
 Table: As quatro abas
 
 | Aba | O que mostra ou define |

@@ -15,6 +15,8 @@ Three states mean that the Operation is still going: queued, running and waiting
 > [!DEFINE] hold
 > A reservation on items. Other Operations that need those items wait until the reservation ends.
 
+{{table}} shows the eight states.
+
 Table: The eight states
 
 | State | The Network Manager says | What it means |

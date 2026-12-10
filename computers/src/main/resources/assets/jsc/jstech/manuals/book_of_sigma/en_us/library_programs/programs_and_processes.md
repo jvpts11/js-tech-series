@@ -8,6 +8,8 @@ A program can start other programs, ask which programs run on its machine, and h
 
 Program is the type for the program itself and for the programs it starts. Program.Start gives you a handle: a value that refers to the new process by its number.
 
+{{table}} shows the members of Program.
+
 Table: Program members
 
 | Member | What it does |
@@ -32,6 +34,8 @@ A program started from another program gets 1 megabyte (MB) of memory, its heap.
 ## Process
 
 A Process is a handle to a program on a machine. You get one from Start, from Current, and from Processes on another machine.
+
+{{table}} shows the members of Process.
 
 Table: Process members
 

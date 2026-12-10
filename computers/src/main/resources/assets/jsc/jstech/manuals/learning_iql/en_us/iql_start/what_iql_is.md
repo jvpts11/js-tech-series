@@ -38,6 +38,8 @@ When a statement asks for work, the network turns it into an Operation. An Opera
 
 Take SELECT 64 iron_ingot. It asks the network to bring 64 iron ingots to you. That is one Operation. The reply only says that the Operation is queued. The items reach you as the network works it.
 
+{{table}} shows the parts of a statement.
+
 Table: The parts of a statement
 
 | Part | What it is | Example |

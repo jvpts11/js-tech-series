@@ -54,6 +54,8 @@ Um número é um inteiro, zero ou mais. Um limite superior em uma faixa só indi
 
 A aba Estados lista cada estado, com a situação dele e o que está sendo feito por ele. Abaixo da lista, o gráfico do estado selecionado mostra o nível dele.
 
+A {{table}} mostra as colunas da aba Estados:
+
 Table: As colunas da aba Estados
 
 | Coluna | O que mostra |
@@ -63,6 +65,8 @@ Table: As colunas da aba Estados
 | NOW | O nível, comparado com a sua faixa. |
 | WORK | As Operações a caminho, como "<n> a caminho", ou "nenhuma operação". |
 | ÚLTIMA REAÇÃO | A última coisa feita para o estado. |
+
+O status de cada estado é um destes:
 
 Table: Os estados
 
@@ -87,6 +91,8 @@ A aba Assinaturas lista os observadores. Cada observador mostra seu número, seu
 ## A aba Reações
 
 A aba Reações lista o que o motor fez há pouco, com quanto tempo faz, como "<n> s atrás" ou "<n> min atrás". Ela guarda no máximo 32 reações.
+
+A {{table}} mostra as reações.
 
 Table: As reações
 

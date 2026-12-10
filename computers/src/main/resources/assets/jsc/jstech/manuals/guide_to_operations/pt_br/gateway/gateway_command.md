@@ -9,6 +9,8 @@ O comando gateway gerencia os Gateways pela linha de comando de um computador. E
 1. Digite gateway list para ver os Gateways nas portas deste computador.
 2. Digite gateway, o nome do Gateway, seguido de status, perms, computers ou log, para ver os detalhes dele, como em gateway gateway-1 perms.
 
+A {{table}} mostra as formas do comando.
+
 Table: As formas do comando
 
 | Você digita | O que faz |

@@ -25,6 +25,8 @@ O campo NAME vem primeiro. Digite um nome, com até 32 caracteres, e a mudança 
 
 Abaixo do nome, as linhas mostram os ajustes que a era do seu barramento tem. Vintage mostra os menos, e Advanced mostra os mais. Cada linha tem um rótulo, os seus controles e às vezes uma nota.
 
+A {{table}} mostra como você muda uma linha.
+
 Table: Como você muda uma linha
 
 | Tipo de linha | Como você a muda |

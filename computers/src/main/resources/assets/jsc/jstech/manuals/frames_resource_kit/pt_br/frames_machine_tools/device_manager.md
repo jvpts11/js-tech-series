@@ -8,6 +8,8 @@ O Gerenciador de Dispositivos lista o hardware da máquina e a porta em que cada
 
 A aparência segue a edição. No Frames 95 ele fica em Propriedades do Sistema, sob o nome Sistema. No Frames XP é uma janela de console, com as visões no menu Visão. No Frames 11 as visões são uma opção na sua barra de menus.
 
+A {{table}} mostra as visões:
+
 Table: Visões
 
 | Visão | Pelo que a lista agrupa |
@@ -15,6 +17,8 @@ Table: Visões
 | Dispositivos por tipo | O que cada dispositivo é. |
 | Dispositivos por conexão | Como cada dispositivo está conectado. |
 | Dispositivos por porta | A porta em que cada dispositivo está conectado. |
+
+Os menus da janela têm estas entradas; algumas estão lá só porque a janela original as tem, e não fazem nada:
 
 Table: Menus da janela
 

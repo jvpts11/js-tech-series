@@ -14,6 +14,8 @@ Your program makes the dialog, shows it over a window that is open, and reads th
 > [!DEFINE] Owner window
 > The window a dialog sits over.
 
+{{table}} shows the members of Dialog.
+
 Table: Dialog members
 
 | Member | What it does |

@@ -52,6 +52,8 @@ To take a bus off, sneak and use a wrench on it, such as the Basic Wrench. The b
 
 A bus moves only when every requirement in this table holds. Check them in the bus's window when a bus stays still.
 
+{{table}} shows what a bus needs before it moves.
+
 Table: What a bus needs before it moves
 
 | Requirement | What it means |

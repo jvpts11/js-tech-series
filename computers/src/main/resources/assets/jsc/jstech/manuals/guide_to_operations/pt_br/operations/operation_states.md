@@ -15,6 +15,8 @@ Três estados indicam que a Operação ainda está em andamento: na fila, em exe
 > [!DEFINE] retenção
 > Uma reserva de itens. Outras Operações que precisam desses itens esperam até a reserva acabar.
 
+A {{table}} mostra os oito estados.
+
 Table: Os oito estados
 
 | Estado | O Gerenciador de Rede diz | O que significa |

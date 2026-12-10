@@ -15,6 +15,8 @@ CRAFT needs an engine running on the Mainframe, because an engine works out how 
 1. Type CRAFT, a quantity and the item, such as CRAFT 64 torch.
 2. Press [[Enter]], then read the reply.
 
+{{table}} shows the replies of CRAFT.
+
 Table: The replies of CRAFT
 
 | Reply | What it means |

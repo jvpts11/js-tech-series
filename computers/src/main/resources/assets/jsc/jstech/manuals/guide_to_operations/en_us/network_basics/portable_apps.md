@@ -15,6 +15,8 @@ The Messenger app installs from the Standard era on, and it talks to the network
 
 Maps draws the land round you with north up. Turn the mouse wheel over it to bring the map nearer or take it further.
 
+{{table}} shows what Maps marks.
+
 Table: What Maps marks
 
 | Mark | What it is |
@@ -29,6 +31,8 @@ A name that would cover another is left off, so zoom in when marks crowd each ot
 ## Taking a picture
 
 The camera comes with smartphones and tablets. Its screen shows what you see, with the thirds ruled over it and the resolution of your era over it. Press the shutter under it to take the picture, with no hand and no HUD in it. The last picture sits at the foot's left, and a press on it opens the gallery.
+
+{{table}} shows the camera by era.
 
 Table: The camera by era
 

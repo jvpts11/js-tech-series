@@ -13,6 +13,8 @@ Its eight tabs show the network from eight sides. Each one is a way of asking th
 
 Over the tabs stands the network's line: its name, its id, and how many nodes it has. Rename... gives the network a name, which the Network Interactor, BorderLink and the Wi-Fi go by; typing net name "a name" in the Mainframe's shell does the same.
 
+{{table}} shows the eight tabs.
+
 Table: The eight tabs
 
 | Tab | What it shows |

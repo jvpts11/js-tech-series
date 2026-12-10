@@ -36,6 +36,8 @@ As peças são um Computador de Fabricação, que executa as fabricações ([](j
 
 Os padrões são escritos no Pattern Studio e levados ao Computador de Fabricação em mídias ([](jsc:pattern_encoders)). Uma fabricação então passa pelos passos abaixo.
 
+A {{table}} mostra os passos de uma fabricação.
+
 Table: Os passos de uma fabricação
 
 | Passo | O que acontece |

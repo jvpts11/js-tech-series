@@ -14,6 +14,8 @@ An External Storage Bus can face a tank of any mod. The network then uses the ta
 
 Fluid also comes in and goes out in containers. You can use a bucket or a tank for it, and each behaves its own way.
 
+{{table}} shows the containers and the network.
+
 Table: Containers and the network
 
 | Container | What happens |

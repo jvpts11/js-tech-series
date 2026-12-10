@@ -19,6 +19,8 @@ You need a computer of the Vintage era or newer, with a Floppy Drive linked to i
 {"system":"jsc:unix","page":"welcome","zoom":2}
 ```
 
+{{table}} shows the three pages.
+
 Table: The three pages
 
 | Page | What it shows |
@@ -33,6 +35,8 @@ The settings page asks "Choose the disk to install the UNIX System V on:" and sh
 > The place in the computer where a disk sits. The installer shows the place as a number.
 
 A disk that already holds a system asks you first. The question reads "<disk label> holds <what it holds>. What should happen to it?"
+
+{{table}} shows your choice on a disk that holds a system.
 
 Table: Your choice on a disk that holds a system
 

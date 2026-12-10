@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 When you have finished, you can log off, shut the machine down, or restart it. Each edition has its own control for this, and most of them open the same Power dialog.
 
+{{table}} shows the power control of each edition.
+
 Table: The power control of each edition
 
 | Edition | Where it is |
@@ -20,6 +22,8 @@ Table: The power control of each edition
 ## The Power dialog
 
 The Power dialog is a short list with the title "Power". It has three rows, in this order, and each row shows a short hint under its name.
+
+{{table}} shows the rows of the Power dialog.
 
 Table: The rows of the Power dialog
 

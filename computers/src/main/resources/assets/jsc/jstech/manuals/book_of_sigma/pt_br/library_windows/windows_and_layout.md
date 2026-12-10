@@ -12,6 +12,8 @@ Uma janela é uma caixa na área de trabalho, com um título e um widget dentro.
 > [!DEFINE] Peso
 > A regra de uma linha ou coluna para dividir o espaço sobrando entre os seus widgets.
 
+A {{table}} mostra os membros da janela.
+
 Table: Membros da janela
 
 | Membro | O que faz |
@@ -28,6 +30,8 @@ Table: Membros da janela
 ## Linhas e colunas
 
 Uma linha põe os seus widgets lado a lado, e uma coluna os empilha. Uma linha divide a sua largura entre os seus widgets, e uma coluna divide a sua altura.
+
+A {{table}} mostra os membros de Row e Column.
 
 Table: Membros de Row e Column
 

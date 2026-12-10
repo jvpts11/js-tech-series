@@ -6,6 +6,8 @@ order: 410
 
 Você escreve um programa em Sigma em um editor de texto. Seis programas abrem código Sigma: o Editor, o vim, o Emacs, o Virtual Studio, o Virtual Studio Code e o Exposure. Eles diferem em onde rodam e em quanto ajudam você.
 
+A {{table}} mostra onde cada editor roda.
+
 Table: Onde cada editor roda
 
 | Programa | Onde roda | Disco e memória |
@@ -27,6 +29,8 @@ O Virtual Studio é a oficina completa do Sigma# em uma só janela, e roda somen
 ```drawing jsc:desktop 97 A Start Window do Virtual Studio no Frames 10.
 {"system":"jsc:frames_10","windows":[{"program":"jsc:virtual_studio","x":10,"y":6,"w":360,"h":226}],"zoom":1.3}
 ```
+
+A {{table}} mostra as teclas do Virtual Studio.
 
 Table: Teclas do Virtual Studio
 
@@ -77,6 +81,8 @@ O Exposure compila todos os programas de uma pasta de uma vez, então uma mudan�
 
 > [!DEFINE] Exposure
 > Um editor que compila todos os programas de uma pasta de uma vez, para você ver o que mais a sua mudança quebrou.
+
+A {{table}} mostra as teclas do Exposure.
 
 Table: Teclas do Exposure
 

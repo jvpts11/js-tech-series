@@ -18,6 +18,8 @@ Cada computador do rack é um canal. Um rack com um computador não precisa de K
 > [!DEFINE] Canal
 > Um computador de um rack, escolhido na barra de um KVM Switch.
 
+A {{table}} mostra a barra de canais.
+
 Table: A barra de canais
 
 | Parte | O que mostra |

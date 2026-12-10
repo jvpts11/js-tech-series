@@ -7,6 +7,8 @@ icon: jsc:personal_computer
 
 Uma conquista é um passo que o jogo registra para você na primeira vez que você faz algo digno de nota, como montar um computador que funcione ou inicializar o seu primeiro sistema. Você ganha cada uma uma única vez, e o jogo as lista em seis abas: Fab, Hardware, Sistemas Operacionais, Redes e Operações, Sigma e Teracoin.
 
+A {{table}} mostra as abas.
+
 Table: As abas
 
 | Aba | O que recompensa |

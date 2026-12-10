@@ -8,6 +8,8 @@ Every statement starts with a verb: the word for what the statement does, such a
 
 Verbs and clause words do not care about capitals, so query items and QUERY Items mean the same thing. A name with no colon is a vanilla item: cobblestone means minecraft:cobblestone. Read the three kinds of text below, because IQL reads each kind in its own way.
 
+{{table}} shows the three kinds of text.
+
 Table: The three kinds of text
 
 | Kind | How you write it |

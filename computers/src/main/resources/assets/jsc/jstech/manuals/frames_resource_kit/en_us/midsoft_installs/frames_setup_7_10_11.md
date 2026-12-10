@@ -45,6 +45,8 @@ Table: The pages of Frames 10
 
 Frames 11 uses cards, in a window titled "Frames 11 Setup". Each card has its own buttons: Next and Back, and Erase disk on the disk page. The welcome card asks nothing: it has one button, Install now.
 
+{{table}} shows the pages of Frames 11.
+
 Table: The pages of Frames 11
 
 | Page | What it shows |
@@ -62,6 +64,8 @@ Table: The pages of Frames 11
 ## The disk page
 
 On the disk page of all three editions, Setup lists the disks and the partitions of each in a table with the columns Disk, Size, Free and Holds. Under the list are the links Refresh, Delete, Format, New and Extend, and under them a line that says what Next will do with the row you picked.
+
+{{table}} shows the links under the list of partitions.
 
 Table: The links under the list of partitions
 

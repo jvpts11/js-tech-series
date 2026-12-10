@@ -29,6 +29,8 @@ Toda máquina, menos o Forno de Coque, consome a sua energia em baixa tensão pe
 
 Uma mesa de trabalho faz os blocos da forma de uma máquina a partir de lingotes, placas e vidro: as carcaças, as entradas e saídas, os blocos de trabalho e o terminal. Toda carcaça sai de quatro em quatro.
 
+A {{table}} mostra as cinco carcaças.
+
 Table: As cinco carcaças
 
 | Carcaça | Para | Feita de |

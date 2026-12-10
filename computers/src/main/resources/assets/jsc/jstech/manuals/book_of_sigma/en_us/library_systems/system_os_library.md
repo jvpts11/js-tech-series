@@ -14,6 +14,8 @@ This page is about that class. You can also make a system in parts, as a real on
 > [!DEFINE] Kernel
 > The rules a system runs by: how it shares the processor, its file system, its drivers, what it does when the memory runs out, and its shell.
 
+{{table}} shows what a system declares.
+
 Table: What a system declares
 
 | Property | What it says |
@@ -26,6 +28,8 @@ Table: What a system declares
 
 You write each of these with => and a value the compiler knows: one written out, or one the library names. The compiler reads them to know the system before it runs.
 
+{{table}} shows the events of a system:
+
 Table: Events of a system
 
 | Event | When it runs |
@@ -37,6 +41,8 @@ Table: Events of a system
 | `int OnSchedule(List<int> ready)` | Optional. Before each slice, with the numbers of the processes ready to run, on a kernel of its own. It gives the number of the process that runs next. |
 | `int OnOutOfMemory(string asker, int mb)` | Optional. When a program asks for more memory than the machine has, on a kernel of its own. It gives Memory.Refuse, Memory.GoDown, or the number of a process to end. |
 
+A system names its era and its instruction set with these members:
+
 Table: Era and Isa members
 
 | Member | What it is |
@@ -44,6 +50,8 @@ Table: Era and Isa members
 | `Era.Vintage, Era.Legacy, Era.Transition, Era.Standard, Era.Advanced` | The eras of hardware. |
 | `Isa.IA16, Isa.IA32, Isa.X86_64, Isa.M68K, Isa.PowerPC, Isa.ARM64` | The instruction sets. |
 | `Era.Name, Isa.Name` | The era or the instruction set, as text. |
+
+A system takes one of the mod's kernels, or builds its own, with these members:
 
 Table: Kernel members
 

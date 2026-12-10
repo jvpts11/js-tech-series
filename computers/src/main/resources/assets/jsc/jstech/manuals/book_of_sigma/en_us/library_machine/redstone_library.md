@@ -12,6 +12,8 @@ A Redstone Interface reads redstone signal for a machine, or emits it, and it is
 > [!DEFINE] Live
 > Powered and linked to the machine. A live interface shows its strength; one that is not live shows strength 0.
 
+{{table}} shows the members of Redstone.
+
 Table: Redstone members
 
 | Member | What it does |

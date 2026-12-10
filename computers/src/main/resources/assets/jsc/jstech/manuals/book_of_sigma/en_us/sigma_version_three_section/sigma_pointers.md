@@ -8,6 +8,8 @@ A pointer holds the address of a value in raw memory: bytes the program asked fo
 
 In Sigma#, pointers are held only in unsafe code: a method written unsafe, or a block written unsafe { ... }. A Sigma file is unsafe throughout, as C was.
 
+{{table}} shows what a pointer does:
+
 Table: What a pointer does
 
 | Written as | What it means |
@@ -22,6 +24,8 @@ Table: What a pointer does
 | `(byte*) p` | The same address, read as another pointer. |
 | `stackalloc int[n]` | In Sigma#, room for n values, freed when the method returns. Sigma writes int values[n]; instead. |
 | `sizeof(Cell)` | How many bytes a value of the type takes; sizeof(struct cell) in Sigma. |
+
+Raw memory is taken and given back with these calls, each with its name in Sigma# and in Sigma:
 
 Table: The calls of raw memory
 

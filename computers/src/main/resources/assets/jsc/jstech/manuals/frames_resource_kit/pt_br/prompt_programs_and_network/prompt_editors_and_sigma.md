@@ -31,6 +31,8 @@ id: jsc:command/mc_dos/emacs
 
 Sigma e Sigma# são as linguagens de programação destes computadores. O Livro do Sigma as ensina ([](jsc:sigma_two_languages)). As ferramentas delas são verbos do prompt, depois que você instala os pacotes.
 
+A {{table}} mostra os verbos do Sigma.
+
 Table: Os verbos do Sigma
 
 | Verbo | Vem com o pacote | O que faz |

@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 O Gerenciador de Aplicativos é a lista de programas da CDE. Ele agrupa os programas em pastas, para que você encontre um programa pelo seu grupo. Abra-o pelo controle Aplicativos no Front Panel, ou pela primeira linha do subpainel Aplicativos.
 
+A {{table}} mostra os grupos.
+
 Table: Os grupos
 
 | Grupo | O que contém |

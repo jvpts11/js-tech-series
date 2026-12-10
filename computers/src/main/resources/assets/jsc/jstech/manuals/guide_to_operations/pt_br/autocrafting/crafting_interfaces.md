@@ -20,6 +20,8 @@ Para um cabo próprio, coloque a interface em uma face do cabo de fabricação p
 
 Uma máquina de vários blocos, formada pela sua estrutura, conta como uma só máquina: coloque a interface ou os roteadores dela encostados nas entradas da máquina, e o Barramento de Recepção de Fabricação encostado na saída dela ([](jsc:building_chain_machines)).
 
+A {{table}} mostra os arquivos de padrão que uma interface guarda.
+
 Table: Arquivos de padrão que uma interface guarda
 
 | Era | Arquivos de padrão que ela guarda |
@@ -40,6 +42,8 @@ Para uma máquina que recebe entradas em mais de uma face, um Roteador de Entrad
 
 Uma interface trabalha uma receita por vez, ou várias tarefas ao mesmo tempo. O modo dela decide qual.
 
+A {{table}} mostra os modos de uma interface.
+
 Table: Os modos de uma interface
 
 | Modo | O que faz |
@@ -57,6 +61,8 @@ Uma interface é comandada quando um Computador de Fabricação comanda o cabo e
 
 Interfaces além do que as placas conseguem comandar esperam, sem nenhum computador comandá-las, até que outra placa seja colocada. A tela mostra "Comandada por um Computador de Fabricação" ou "Comandada por nenhum Computador de Fabricação".
 
+A {{table}} mostra o log de tarefas de uma interface.
+
 Table: O log de tarefas de uma interface
 
 | Linha no log | O que significa |
@@ -70,6 +76,8 @@ Table: O log de tarefas de uma interface
 ## A janela da interface
 
 Clique com o botão direito na interface para abrir a janela dela. Ela tem três abas: CONFIGURAR, ATIVIDADE e SOFTWARE. A lâmpada no alto fica acesa enquanto um Computador de Fabricação comanda a interface, e a dica dela diz qual dos dois casos é. ATIVIDADE guarda o log de tarefas acima. SOFTWARE mostra como os programas chegam à interface, e o que eles ajustam também fica marcado em CONFIGURAR.
+
+A {{table}} mostra as linhas da aba CONFIGURAR.
 
 Table: As linhas da aba CONFIGURAR
 

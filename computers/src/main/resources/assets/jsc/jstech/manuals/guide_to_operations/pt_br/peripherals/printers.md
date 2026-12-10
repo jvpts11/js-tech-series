@@ -15,6 +15,8 @@ Uma imagem também pode sair no papel. Uma folha com imagem pode ser pendurada e
 {"blocks": [{"state": "jsc:printer[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Uma impressora. Arraste para girá-la.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
 ```
 
+A {{table}} mostra as impressoras.
+
 Table: As impressoras
 
 | Impressora | Era | Tinta | Cor |
@@ -82,6 +84,8 @@ Table: Parte da janela
 ## Imprimindo pela linha de comando
 
 Na linha de comando, um arquivo vai para uma impressora com um comando. O prompt do MC-DOS usa PRINT, e os shells de Linux, FreeBSD e UNIX System V usam lp. Os comandos são explicados por completo no livro do MC-DOS ([](jsc:dos_printing)) e nos livros de Linux ([](jsc:printing)).
+
+A {{table}} mostra os comandos de impressão.
 
 Table: Os comandos de impressão
 

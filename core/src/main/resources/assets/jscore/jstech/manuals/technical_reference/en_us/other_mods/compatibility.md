@@ -24,6 +24,8 @@ Install the mod. Nothing else is needed, and nothing of it loads while the mod i
 3. Talk with Simple Voice Chat. A voice from a player or from a place comes muffled through walls and weaker in thin air, and it is silent through a vacuum, like every other sound. A voice from no place, such as a group or a radio, is left as it is. What you hear is changed on your own game.
 4. Play with a shader mod. Coloured light looks the same with Sodium, Embeddium and Iris as without them. Under a shader pack in Iris or Oculus, moving structures are handed to the pack as entities, so the pack draws them as its own.
 
+{{table}} shows how a marker appears.
+
 Table: How a marker appears
 
 | Map | How it looks |

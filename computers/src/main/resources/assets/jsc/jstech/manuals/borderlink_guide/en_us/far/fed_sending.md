@@ -4,7 +4,7 @@ order: 608
 ---
 # Sending from IQL and from Sigma
 
-IQL sends what your network keeps across, naming the network as the Federated tab names it.
+IQL sends what your network keeps across, naming the network as the Federated tab names it ({{table}}).
 
 Table: Sending with IQL
 

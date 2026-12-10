@@ -8,6 +8,8 @@ Unix shows all of a computer's storage as one tree of folders. The tree starts a
 
 Under the hood the storage keeps the DOS (Disk Operating System) model of drive letters, and the shell translates it. The system disk is C: and it is the top folder. Another disk appears as a folder inside /media on Linux and FreeBSD, or inside /mnt on UNIX System V.
 
+{{table}} shows the folders you use.
+
 Table: Folders you use
 
 | Folder | Linux and FreeBSD | UNIX System V |

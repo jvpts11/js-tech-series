@@ -55,6 +55,8 @@ Um servidor é um computador inteiro num único item. Segure-o e clique com o bo
 
 O cabeçalho mostra quantas das oito unidades de rack estão em uso, e depois o estado do rack. Cada fileira guarda uma máquina: você pode pôr um servidor ou uma unidade de rack numa fileira pela tela, ou tirá-la, além de fazer isso à mão. Clique no painel frontal de uma máquina para ler o cartão dela, e clique no botão de energia do painel frontal de um computador para ligar ou desligar a baia dele. Os slots da frente das fileiras de um computador são as baias de unidades dele.
 
+A {{table}} mostra o estado do rack, no cabeçalho:
+
 Table: O estado do rack, no cabeçalho
 
 | Estado | O que significa |
@@ -64,6 +66,8 @@ Table: O estado do rack, no cabeçalho
 | LIMITADO | O rack está quente demais, e as máquinas dele ficam mais lentas. |
 | NA BATERIA | O Nobreak de Rack mantém o rack. |
 | BYPASS | O rack consome mais do que o Nobreak de Rack aguenta, então o nobreak não protege nada. |
+
+O cartão de cada computador mostra o seu próprio estado, um destes:
 
 Table: O ESTADO de um computador, no cartão dele
 

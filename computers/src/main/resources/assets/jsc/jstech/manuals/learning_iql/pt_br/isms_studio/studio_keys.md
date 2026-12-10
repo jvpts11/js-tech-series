@@ -6,7 +6,9 @@ order: 392
 
 A maioria das ações tem uma tecla. O menu escreve essa tecla ao lado do item, e o estúdio responde à mesma tecla. A primeira tabela lista as teclas de arquivos e texto.
 
-Quando você ler uma tecla escrita com sinal de mais, pressione as teclas juntas: [[Ctrl]]+[[Shift]]+[[S]] quer dizer segure Ctrl e Shift, depois pressione S.
+Quando você ler uma tecla escrita com sinal de mais, pressione as teclas juntas: [[Ctrl]]+[[Shift]]+[[S]] quer dizer segure Ctrl e Shift, depois pressione S ({{table}}).
+
+A {{table}} mostra os atalhos para arquivos e texto:
 
 Table: Atalhos para arquivos e texto
 
@@ -32,6 +34,8 @@ Table: Atalhos para arquivos e texto
 | `Ctrl+J` | Listar Membros. Oferece os nomes que o estúdio conhece. |
 | `Ctrl+Space` | Completar Palavra. Oferece os nomes que o estúdio conhece. |
 
+Estes atalhos executam uma consulta e trabalham com os resultados:
+
 Table: Atalhos para execução e resultados
 
 | Teclas | Item do menu e o que faz |
@@ -46,6 +50,8 @@ Table: Atalhos para execução e resultados
 | `Ctrl+R` | Painel de Resultados. Mostra o painel de resultados. |
 | `Ctrl+Shift+F` | Resultados em Arquivo. Salva os resultados como valores separados por vírgula. |
 | `Ctrl+Shift+M` | Especificar Valores para Parâmetros de Modelo. Pede os valores dos espaços em branco de uma instrução. |
+
+As outras janelas do Studio, e a ajuda, abrem com estes atalhos:
 
 Table: Atalhos para as janelas e a ajuda
 

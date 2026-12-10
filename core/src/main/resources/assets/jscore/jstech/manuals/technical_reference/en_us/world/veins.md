@@ -24,6 +24,8 @@ Telling where to dig. A vein of iron near the surface feeds a furnace for a long
 
 Every world has them, and they lie where the world's seed says, the same on every server with that seed. These are the veins of the series; a modpack or a mod may change them and add others.
 
+{{table}} shows the veins of the series.
+
 Table: The veins of the series
 
 | Vein | Its middle lies | Found | Across, up and down |

@@ -14,6 +14,8 @@ Digite dosshell no prompt para abri-lo. Ele roda somente no MC-DOS, ocupa a tela
 4. Segure [[Alt]] e pressione [[Tab]] para escolher a próxima tarefa, e solte [[Alt]] para trocar para ela.
 5. Pressione [[F3]] para sair do shell, quando nenhuma tarefa estiver listada.
 
+A {{table}} mostra as áreas da tela:
+
 Table: As áreas da tela
 
 | Área | O que mostra |
@@ -22,6 +24,8 @@ Table: As áreas da tela
 | Unidades | As unidades da máquina, exibidas somente quando há alguma. |
 | Main | Os arquivos da pasta escolhida. |
 | Lista de Tarefas Ativas | As tarefas que você iniciou, exibidas enquanto o Alternador de Tarefas estiver ativo. |
+
+O shell pode organizar a tela nestas visões:
 
 Table: As visões
 
@@ -34,6 +38,8 @@ Table: As visões
 Listas Duplas de Arquivos e Todos os Arquivos respondem "Não disponível nesta máquina." Selecionar Entre Diretórios faz o mesmo.
 
 A lista de programas tem um grupo chamado Main. Ele contém o Prompt de Comando, que inicia um prompt de comando como tarefa, e o Sigma quando o Sigma está instalado. Ele contém os grupos [Programas] e [Utilitários de Disco]. [Programas] lista os programas que você instalou, exceto o Prompt de Comando.
+
+A {{table}} mostra as teclas no shell:
 
 Table: Teclas no shell
 
@@ -66,6 +72,8 @@ Table: Teclas no shell
 | `+` | Na árvore: mostra as pastas dentro da pasta selecionada. |
 | `*` | Na árvore: mostra todas as pastas abaixo da pasta selecionada. |
 | `-` | Na árvore: recolhe as pastas abaixo da pasta selecionada. |
+
+O menu Arquivo age sobre o programa ou o arquivo que você escolheu:
 
 Table: O menu Arquivo
 

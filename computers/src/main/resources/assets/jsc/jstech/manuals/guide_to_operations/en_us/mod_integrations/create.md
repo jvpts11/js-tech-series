@@ -25,6 +25,8 @@ Create Aeronautics builds ships that fly with their blocks. A computer aboard ke
 
 With Create installed, five blocks join the creative tab, from the Vintage era on. Each is a device a program finds by the name you type into its screen. You make each at the Vintage Electronics Workbench ([](jsc:electronics_workbench)), from the part of Create it works with, an etched board and a controller chip; the recipe viewer shows what each takes.
 
+{{table}} shows the blocks for Create.
+
 Table: The blocks for Create
 
 | Block | What it does |
@@ -51,6 +53,8 @@ Create also sees what the networks federated with yours let your network see, an
 
 The network lists what Create's blocks tell it in tables of IQL ([](jsc:the_network)).
 
+{{table}} shows Create's tables:
+
 Table: Create's tables
 
 | Table | What it holds |
@@ -60,6 +64,8 @@ Table: Create's tables
 | `create_trains` | Every train a Station Monitor watches: where it goes, when it comes, its cargo and whether it is held. |
 | `create_schedule` | The schedules of those trains, a card a row. |
 | `create_stock` | What Create's logistics network holds, through a Logistics Uplink. |
+
+These statements read and drive Create's machines from IQL:
 
 Table: Create in IQL
 

@@ -8,6 +8,8 @@ Estes quatro verbos movem itens ou os destroem. INSERT traz itens para dentro da
 
 Um barramento é um bloco que move itens entre a rede e um baú ou uma máquina ao lado dele. Esse baú ou essa máquina é o inventário externo do barramento ([](jsc:buses)).
 
+A {{table}} mostra os quatro verbos de item.
+
 Table: Os quatro verbos de item
 
 | Verbo | Forma e o que faz |
@@ -49,6 +51,8 @@ QUERY inventory
 - Um WHERE fica só com as pilhas que ele aceita, pelas mesmas colunas do QUERY items: item, qty, tag, enchant e name.
 - O QUERY inventory lista o que você carrega, uma linha por pilha, com o slot em que ela está. Os slots de 0 a 8 são a hotbar.
 - Um barramento chamado inventory é escrito entre aspas, FROM "inventory", e continua sendo um barramento.
+
+A {{table}} mostra as respostas de INSERT FROM INVENTORY.
 
 Table: As respostas de INSERT FROM INVENTORY
 
@@ -108,6 +112,8 @@ MOVE * TO INVENTORY WHERE qty > 100
 - Os itens da rede nunca vêm direto para você: MOVE ... FROM um servidor TO INVENTORY é recusado. Faça o SELECT antes.
 - Fluidos ficam no computador, porque um inventário guarda pilhas.
 - Um barramento chamado inventory é escrito entre aspas, TO "inventory", e continua sendo um barramento.
+
+A {{table}} mostra as respostas de MOVE TO INVENTORY.
 
 Table: As respostas de MOVE TO INVENTORY
 

@@ -24,6 +24,8 @@ Saber onde cavar. Um veio de ferro perto da superfície alimenta uma fornalha po
 
 Todo mundo tem veios, e eles ficam onde a semente do mundo diz, iguais em todo servidor com essa semente. Estes são os veios da série; um modpack ou um mod pode mudá-los e acrescentar outros.
 
+A {{table}} mostra os veios da série.
+
 Table: Os veios da série
 
 | Veio | O meio fica | Onde se encontra | De largura, de altura |

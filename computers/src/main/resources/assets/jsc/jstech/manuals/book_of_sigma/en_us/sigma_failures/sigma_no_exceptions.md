@@ -14,6 +14,8 @@ Instead, a program can ask first with a Try form, or it can let the problem stop
 > [!DEFINE] Try form
 > A library call that gives back true or false for success, and writes its result through out.
 
+{{table}} shows the Try forms.
+
 Table: The Try forms
 
 | Call | Gives back |
@@ -26,6 +28,8 @@ Table: The Try forms
 | `Map.TryGet(key, out value)` | A bool: whether the key is there, and its value through out |
 
 A halt is different. The program stops at once, writes a message to its console, and does not go on. Without exceptions nothing catches a halt; in a Sigma# 3 program that uses them, most halts are thrown as an exception it may catch. The full list of messages is in the [runtime stops page](jsc:sigma_runtime_stops).
+
+{{table}} shows the halts that the language itself causes.
 
 Table: Halts that the language itself causes
 

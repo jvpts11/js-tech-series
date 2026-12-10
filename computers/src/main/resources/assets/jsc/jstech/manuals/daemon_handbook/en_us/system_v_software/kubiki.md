@@ -8,6 +8,8 @@ UNIX System V comes with Kubiki, the falling blocks. On a Vintage computer, UNIX
 
 Pieces of four squares fall into a well ten cells wide and twenty deep. Slide and turn each one as it falls, so the pieces fill rows. A row filled from wall to wall is cleared, and everything above it drops a row. The game ends when a new piece has no room at the top. Faint squares under the falling piece show where it would land if you dropped it.
 
+{{table}} shows the keys.
+
 Table: The keys
 
 | Key | What it does |

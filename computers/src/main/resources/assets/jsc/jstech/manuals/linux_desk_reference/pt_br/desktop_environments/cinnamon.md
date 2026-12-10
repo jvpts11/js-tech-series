@@ -15,6 +15,8 @@ O menu tem três partes: uma coluna à esquerda com os favoritos, depois as cate
 {"system":"jsc:linux_mint","desktop":"jsc:cinnamon"}
 ```
 
+A {{table}} mostra as categorias.
+
 Table: As categorias
 
 | Categoria | O que contém |

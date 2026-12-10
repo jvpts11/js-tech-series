@@ -20,6 +20,8 @@ For a cable of its own, put the interface on a face of the crafting cable where 
 
 A machine of several blocks, formed from its shape, counts as one machine: put the interface or its routers against the machine's inlets, and the Crafting Receiving Bus against its outlet ([](jsc:building_chain_machines)).
 
+{{table}} shows the pattern files one interface holds.
+
 Table: Pattern files one interface holds
 
 | Era | Pattern files it holds |
@@ -40,6 +42,8 @@ For a machine that takes inputs on more than one face, a Crafting Input Router g
 
 An interface works one recipe at a time, or several jobs at once. Its mode decides which.
 
+{{table}} shows the modes of an interface.
+
 Table: The modes of an interface
 
 | Mode | What it does |
@@ -57,6 +61,8 @@ An interface is driven when a Crafting Computer drives the cable it sits on. A c
 
 Interfaces beyond what the cards can drive wait, driven by no computer, until another card goes in. The screen reads "Driven by a Crafting Computer" or "Driven by no Crafting Computer".
 
+{{table}} shows the jobs log of an interface.
+
 Table: The jobs log of an interface
 
 | Line in the log | What it means |
@@ -70,6 +76,8 @@ Table: The jobs log of an interface
 ## The interface's window
 
 Right-click the interface to open its window. It has three tabs: CONFIGURE, ACTIVITY and SOFTWARE. The lamp at the top is lit while a Crafting Computer drives the interface, and its tooltip says which of the two it is. ACTIVITY holds the jobs log above. SOFTWARE shows how programs reach the interface, and what they set is marked in CONFIGURE too.
+
+{{table}} shows the rows of the CONFIGURE tab.
 
 Table: The rows of the CONFIGURE tab
 

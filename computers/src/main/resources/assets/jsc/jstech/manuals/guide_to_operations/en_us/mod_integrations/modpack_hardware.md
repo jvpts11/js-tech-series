@@ -16,6 +16,8 @@ ServerEvents.recipes(event => {
 })
 ```
 
+{{table}} shows what a script asks of JsComputers.
+
 Table: What a script asks of JsComputers
 
 | Call | What it gives |
@@ -34,6 +36,8 @@ A script in `kubejs/startup_scripts/` makes an item a part. The item is one Kube
 ```js
 JsComputers.memory('mypack:scripted_ram', { era: 'advanced', generation: 'ddr5', buffer_items: 4096, tdp_watts: 3 })
 ```
+
+{{table}} shows the parts and the kinds a startup script declares.
 
 Table: Parts and kinds a startup script declares
 

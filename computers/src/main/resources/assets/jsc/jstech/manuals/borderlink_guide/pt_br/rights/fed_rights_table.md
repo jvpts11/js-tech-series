@@ -6,6 +6,8 @@ order: 605
 
 Cada porta decide o que a rede da sua outra ponta pode fazer aqui. Você define os direitos neste gateway, para a porta por onde a rede do outro lado entra: assim é sempre a rede dona dos itens que decide. Uma porta nova deixa o outro lado ver, e nada mais.
 
+A {{table}} mostra os direitos de uma porta.
+
 Table: Os direitos de uma porta
 
 | Na janela | No prompt | O que a rede do outro lado pode fazer aqui |

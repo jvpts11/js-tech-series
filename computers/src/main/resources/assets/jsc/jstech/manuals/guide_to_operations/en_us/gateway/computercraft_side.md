@@ -19,7 +19,7 @@ The Gateway shows the state of this side in its screen and with the gateway comm
 
 ## Events the Gateway sends
 
-The Gateway sends events to the ComputerCraft computers, so a program can wait for them instead of asking again and again.
+The Gateway sends events to the ComputerCraft computers, so a program can wait for them instead of asking again and again ({{table}}).
 
 Table: Events the Gateway sends
 

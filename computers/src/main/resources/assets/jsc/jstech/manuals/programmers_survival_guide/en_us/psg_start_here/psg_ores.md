@@ -7,6 +7,8 @@ icon: minecraft:raw_iron
 
 The chain's metals come from their own ores, which lie scattered through the rock of the Overworld, as the game's own ores do: knots of some nine blocks of one ore, each kind between its own heights. The metals of the first era lie near the surface and are common; those of the later eras lie deeper and are rarer; the last ones only in the deepslate. Iron, copper and gold are the game's own ores.
 
+{{table}} shows where each ore lies.
+
 Table: Where each ore lies
 
 | Ore | Height | Rock | How much |

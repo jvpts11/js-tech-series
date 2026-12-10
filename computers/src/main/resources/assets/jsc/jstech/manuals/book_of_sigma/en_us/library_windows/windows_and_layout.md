@@ -12,6 +12,8 @@ A window is a box on the desktop, with a title and one widget inside it. A progr
 > [!DEFINE] Weight
 > A row's or column's rule for sharing spare room among its widgets.
 
+{{table}} shows the members of Window.
+
 Table: Window members
 
 | Member | What it does |
@@ -28,6 +30,8 @@ Table: Window members
 ## Rows and columns
 
 A row puts its widgets side by side, and a column stacks them. A row shares its width among its widgets, and a column shares its height.
+
+{{table}} shows the members of Row and Column.
 
 Table: Row and Column members
 

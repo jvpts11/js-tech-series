@@ -9,6 +9,8 @@ O Setup é a própria tela de ajustes do firmware. Você a abre com [[DEL]] enqu
 
 O Setup tem páginas. Pressione [[Tab]] para ir para a próxima.
 
+A {{table}} mostra as páginas do Setup.
+
 Table: As páginas do Setup
 
 | Página | O que mostra |
@@ -24,6 +26,8 @@ A página Hardware lista Processador, Conjunto de Instruções, Núcleos, Memór
 {"look":"blue_bios"}
 ```
 
+A {{table}} mostra as teclas do Setup.
+
 Table: As teclas do Setup
 
 | Tecla | O que faz |
@@ -38,6 +42,8 @@ Table: As teclas do Setup
 > [!WARNING] Formatar um disco apaga tudo o que há nele, e os dados não podem ser recuperados.
 
 A página Storage mostra MODO ARRAY com quatro opções para o array RAID ([](jsc:raid_arrays)). Cada uma precisa de unidades. Enter aplica o modo, e trocá-lo apaga o array.
+
+A {{table}} mostra os modos RAID na página Storage.
 
 Table: Os modos RAID na página Storage
 

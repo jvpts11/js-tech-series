@@ -8,6 +8,8 @@ Um programa pode perguntar à máquina em que roda o que ela é: seu nome, seu p
 
 Você lê a máquina pelo Computer, um tipo embutido cujos membros você lê diretamente. Escreva Computer.Name, e não o nome de uma variável que guarda um computador.
 
+A {{table}} mostra os membros de Computer.
+
 Table: Membros de Computer
 
 | Membro | O que entrega |
@@ -27,6 +29,8 @@ Name, RamMb e Online funcionam também no Sigma. O resto é somente Sigma#.
 ## Os records
 
 Um record é um valor com campos fixos, e você lê cada campo pelo nome. Estes são os records que os membros de Computer devolvem.
+
+A {{table}} mostra os records de Computer.
 
 Table: Records de Computer
 

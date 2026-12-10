@@ -8,6 +8,8 @@ The network is every computer and device joined by data cable to one Mainframe, 
 
 A machine that is on no network cannot ask any of this. Only Network.Online and Network.Current answer there, and every other call stops the program.
 
+{{table}} shows the members of Network.
+
 Table: Network members
 
 | Member | What it does |

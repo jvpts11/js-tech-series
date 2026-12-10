@@ -45,6 +45,8 @@ Na subida, o FreeBSD imprime um conjunto fixo de linhas. Cada linha aparece some
 {"system":"jsc:freebsd","zoom":2}
 ```
 
+A {{table}} mostra as linhas de inicialização na subida.
+
 ```table
 {"caption": "As linhas de inicialização na subida", "heads": ["Linha", "Quando aparece"], "rows": [[{"literal": "Loading kernel..., then Booting..."}, {"words": "No início."}], [{"literal": "FreeBSD 14.1-RELEASE GENERIC <architecture>"}, {"words": "Sempre."}], [{"literal": "CPU: <processor name>"}, {"words": "Sempre: o processador do computador."}], [{"literal": "real memory  = <n> MB"}, {"words": "Sempre: a memória que o computador tem."}], [{"literal": "ada0: <<disk name>>"}, {"words": "Uma linha para cada disco, depois ada1 e assim por diante."}], [{"literal": "Trying to mount root from ufs:/dev/ada0p2 [rw]..."}, {"words": "Sempre: o disco próprio do sistema."}], [{"literal": "Setting hostname: <hostname>."}, {"words": "Sempre."}], [{"literal": "Starting Network: lo0 em0."}, {"words": "Só quando um cabo de dados chega ao computador."}], [{"literal": "pkg: repository Mirror found on <mirror host>."}, {"words": "Só quando um Mirror responde."}], [{"literal": "Starting devd."}, {"words": "Sempre."}], [{"literal": "Starting syslogd."}, {"words": "Sempre."}], [{"literal": "Starting cron."}, {"words": "Só quando o cron está ligado."}], [{"literal": "Starting sshd."}, {"words": "Só quando o acesso remoto é permitido."}], [{"literal": "Starting <desktop> display manager."}, {"words": "Só quando uma área de trabalho está instalada."}]]}
 ```

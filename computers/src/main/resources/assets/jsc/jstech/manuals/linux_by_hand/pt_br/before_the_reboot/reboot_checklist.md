@@ -17,7 +17,7 @@ O passo de reinício de cada guia ([](jsc:arch_reboot), [](jsc:gentoo_reboot)) r
 
 ## A parte sempre perguntada
 
-Cada linha nomeia um item que falta, a linha que o shell imprime para ele e o passo que resolve.
+Cada linha nomeia um item que falta, a linha que o shell imprime para ele e o passo que resolve ({{table}}).
 
 Table: Sempre pedido
 

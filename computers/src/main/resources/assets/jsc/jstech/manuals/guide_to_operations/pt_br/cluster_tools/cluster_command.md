@@ -12,6 +12,8 @@ O comando cluster faz o mesmo trabalho que o Gerenciador de Cluster, para quando
 
 O comando precisa de uma placa de interface de cluster no computador. Sem ela, a resposta é "nenhuma placa de interface de cluster instalada". A linha de uso diz: list | nodes <name> | power <name> [R:U] on|off | install <name> system|program | status | cancel.
 
+A {{table}} mostra os subcomandos.
+
 Table: Os subcomandos
 
 | Comando | O que faz |

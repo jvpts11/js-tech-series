@@ -23,6 +23,8 @@ A interface tem dois modos. Sua potência vai de 0 a 15 em qualquer um dos modos
 > [!DEFINE] Intensidade do sinal
 > A potência de um sinal de redstone, de 0 a 15.
 
+A {{table}} mostra os dois modos.
+
 Table: Os dois modos
 
 | Modo | O que faz | O que a janela mostra |

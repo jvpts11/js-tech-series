@@ -25,6 +25,8 @@ Instale o FTB Teams para os times, e o FTB Quests para as tarefas. Sem o FTB Tea
 4. Preencha os campos dela conforme a tabela.
 5. Continue jogando. Cada tarefa é conferida uma vez por segundo para cada jogador de um time que tem a quest aberta, e de novo quando ele entra no jogo.
 
+A {{table}} mostra as tarefas do J's Core.
+
 Table: As tarefas do J's Core
 
 | Tarefa | Campo | Está pronta quando |

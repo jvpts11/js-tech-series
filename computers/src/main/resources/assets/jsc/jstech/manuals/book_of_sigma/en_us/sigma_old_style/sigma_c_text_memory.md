@@ -26,6 +26,8 @@ int main(void) {
 
 A text written in quotes fits anywhere a text is wanted. Written where an array is declared, as char name[32] = "Ada";, it is copied into the array. An array is never given a new text with =; copy one in with strcpy instead.
 
+{{table}} shows the functions on text.
+
 Table: The functions on text
 
 | Function | What it does |

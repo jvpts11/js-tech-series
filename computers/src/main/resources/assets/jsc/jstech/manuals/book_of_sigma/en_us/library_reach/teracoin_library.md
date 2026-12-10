@@ -6,7 +6,9 @@ order: 469
 
 Your program can reach Teracoin: the balance of any address, the wallets in your computer's files, the chain, your computer's own miner and the Mining Pools of its network. You do it through Wallet, Chain, Miner and Pool, built-in types of System.Teracoin. They came with Sigma# 3.
 
-Amounts are whole hundred-millionths of a TRC, as the chain keeps them: a TRC is 100000000 of them, and your program never rounds a coin away.
+Amounts are whole hundred-millionths of a TRC, as the chain keeps them: a TRC is 100000000 of them, and your program never rounds a coin away ({{table}}).
+
+{{table}} shows the members of Wallet and Chain:
 
 Table: Wallet and Chain members
 
@@ -19,6 +21,8 @@ Table: Wallet and Chain members
 | `Chain.Difficulty` | How hard the next block is to find. |
 | `Chain.Reward` | What finding the next block pays. |
 
+The machine's own miner is read and set through these members:
+
 Table: Miner members
 
 | Member | What it does |
@@ -30,6 +34,8 @@ Table: Miner members
 | `Miner.Background` | Yes while it runs in the background. |
 | `Miner.SetAddress(address), Miner.UsePool(name), Miner.MineAlone()` | Sets the address it pays, the pool it mines for (empty for the network's first), or mining alone. |
 | `Miner.Start(), Miner.Stop()` | Runs it in the background, and stops it. Start gives no when it has no address to pay. |
+
+The Mining Pools of the network are read through these members:
 
 Table: Pool members
 

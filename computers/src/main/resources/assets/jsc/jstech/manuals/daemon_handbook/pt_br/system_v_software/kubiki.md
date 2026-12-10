@@ -8,6 +8,8 @@ O UNIX System V traz o Kubiki, os blocos que caem. Num computador Vintage o UNIX
 
 Peças de quatro quadrados caem num poço de dez casas de largura e vinte de fundo. Deslize e gire cada uma enquanto cai, para que as peças encham linhas. Uma linha cheia de parede a parede some, e tudo o que está por cima desce uma linha. O jogo acaba quando uma peça nova não tem lugar no alto. Quadrados claros por baixo da peça que cai mostram onde ela pousaria se você a largasse.
 
+A {{table}} mostra as teclas.
+
 Table: As teclas
 
 | Tecla | O que faz |

@@ -36,6 +36,8 @@ Table: Os pacotes do gerenciador de inicialização
 
 Existem dois tipos de firmware: o mais antigo Basic Input/Output System (BIOS) e o mais novo Unified Extensible Firmware Interface (UEFI). A tabela mostra a instalação de cada um.
 
+A {{table}} mostra a instalação para cada firmware.
+
 Table: A instalação para cada firmware
 
 | Firmware | Comando | Plataforma que informa |

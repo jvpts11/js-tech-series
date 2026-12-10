@@ -11,6 +11,8 @@ netsh is the network shell of Frames, from XP on. Its wlan context came with Fra
 > [!DEFINE] Profile
 > What Frames keeps of a Wi-Fi network it has joined: its name and its key.
 
+{{table}} shows the wlan verbs.
+
 Table: The wlan verbs
 
 | Verb | What it does |

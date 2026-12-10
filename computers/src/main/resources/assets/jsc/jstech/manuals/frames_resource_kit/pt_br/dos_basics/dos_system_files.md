@@ -6,6 +6,8 @@ order: 205
 
 Quando o MC-DOS está instalado, o disco do sistema, C:, mostra alguns arquivos que nunca foram copiados para ele. O sistema os monta a partir do que está instalado cada vez que o disco é lido, por isso eles não ficam guardados no disco. Eles ficam na raiz de C: e na sua pasta DOS.
 
+A {{table}} mostra os arquivos do disco do sistema.
+
 Table: Os arquivos do disco do sistema
 
 | Arquivo ou pasta | O que é |

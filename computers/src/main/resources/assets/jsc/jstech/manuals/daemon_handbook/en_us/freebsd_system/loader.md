@@ -45,6 +45,8 @@ On its way up, FreeBSD prints a fixed set of lines. Each line appears only when 
 {"system":"jsc:freebsd","zoom":2}
 ```
 
+{{table}} shows the boot lines on the way up.
+
 ```table
 {"caption": "The boot lines on the way up", "heads": ["Line", "When it appears"], "rows": [[{"literal": "Loading kernel..., then Booting..."}, {"words": "At the start."}], [{"literal": "FreeBSD 14.1-RELEASE GENERIC <architecture>"}, {"words": "Always."}], [{"literal": "CPU: <processor name>"}, {"words": "Always: the processor of the computer."}], [{"literal": "real memory  = <n> MB"}, {"words": "Always: the memory the computer has."}], [{"literal": "ada0: <<disk name>>"}, {"words": "One line for each disk, then ada1 and so on."}], [{"literal": "Trying to mount root from ufs:/dev/ada0p2 [rw]..."}, {"words": "Always: the system's own disk."}], [{"literal": "Setting hostname: <hostname>."}, {"words": "Always."}], [{"literal": "Starting Network: lo0 em0."}, {"words": "Only when a data cable reaches the computer."}], [{"literal": "pkg: repository Mirror found on <mirror host>."}, {"words": "Only when a Mirror answers."}], [{"literal": "Starting devd."}, {"words": "Always."}], [{"literal": "Starting syslogd."}, {"words": "Always."}], [{"literal": "Starting cron."}, {"words": "Only when cron is on."}], [{"literal": "Starting sshd."}, {"words": "Only when remote is allowed."}], [{"literal": "Starting <desktop> display manager."}, {"words": "Only when a desktop is installed."}]]}
 ```

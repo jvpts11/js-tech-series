@@ -18,6 +18,8 @@ A machine makes sound through the speaker in its case, and through the sound car
 > [!DEFINE] Note
 > A named pitch: a letter from A to G, an optional sharp or flat, and an octave from 0 to 8.
 
+{{table}} shows the members of Sound:
+
 Table: Sound members
 
 | Member | What it does |
@@ -26,6 +28,8 @@ Table: Sound members
 | `Sound.Tones(tune)` | Plays a tune of notes. Gives true when it plays. |
 | `Sound.Play(path)` | Plays a recording from the machine's disk. Gives true when it plays. |
 | `Sound.Stop()` | Stops the recordings the programs are playing. |
+
+A speaker linked to the machine plays on its own through these members:
 
 Table: Speaker members
 
@@ -40,6 +44,8 @@ Beep comes out of the speaker in the machine's case. A new beep cuts off the one
 ## Tunes
 
 A tune is written as items separated by spaces or commas. A tune such as C4:250 E4 G4 C4+E4+G4:500 plays three notes and then a chord.
+
+{{table}} shows the items of a tune.
 
 Table: Items of a tune
 

@@ -18,6 +18,8 @@ Uma máquina emite som pelo alto-falante do seu gabinete, e pelas placas de som 
 > [!DEFINE] Nota
 > Uma altura nomeada: uma letra de A a G, um sustenido ou bemol opcional, e uma oitava de 0 a 8.
 
+A {{table}} mostra os membros de Sound:
+
 Table: Membros de Sound
 
 | Membro | O que faz |
@@ -26,6 +28,8 @@ Table: Membros de Sound
 | `Sound.Tones(tune)` | Toca uma melodia de notas. Retorna true quando toca. |
 | `Sound.Play(path)` | Toca uma gravação do disco da máquina. Retorna true quando toca. |
 | `Sound.Stop()` | Para as gravações que os programas estão tocando. |
+
+Um alto-falante ligado à máquina toca sozinho por estes membros:
 
 Table: Membros de Speaker
 
@@ -40,6 +44,8 @@ O bipe sai pelo alto-falante na caixa da máquina. Um novo bipe corta o anterior
 ## Melodias
 
 Uma melodia é escrita como itens separados por espaços ou vírgulas. Uma melodia como C4:250 E4 G4 C4+E4+G4:500 toca três notas e depois um acorde.
+
+A {{table}} mostra os itens de uma melodia.
 
 Table: Itens de uma melodia
 

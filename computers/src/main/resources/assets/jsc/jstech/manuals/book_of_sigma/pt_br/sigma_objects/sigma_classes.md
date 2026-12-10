@@ -6,6 +6,8 @@ order: 417
 
 Uma classe é um molde, e um objeto é algo feito a partir dele. Você declara uma classe com a palavra class, e cria um objeto dela com new. Um programa declara os seus tipos no topo de um namespace, e cada tipo pode ter campos, construtores e métodos.
 
+A {{table}} mostra os tipos existentes.
+
 Table: Os tipos existentes
 
 | Tipo | Como os seus valores se comportam | Sigma | Sigma# |

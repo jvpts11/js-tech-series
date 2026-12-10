@@ -31,7 +31,7 @@ id: jsc:command/linux/apt
 3. Digite apt install e o nome do comando, depois pressione ENTER.
 4. Aguarde até a barra de progresso da instalação encher.
 
-Uma instalação imprime estas linhas, nesta ordem, antes da sua barra de progresso.
+Uma instalação imprime estas linhas, nesta ordem, antes da sua barra de progresso ({{table}}).
 
 Table: O que o apt imprime em uma instalação
 

@@ -64,6 +64,8 @@ The speed sets how many ticks pass between two steps. A tick is the game's beat,
 {"system":"jsc:frames_95","windows":[{"program":"jsc:snake","x":60,"y":20,"w":220,"h":170}]}
 ```
 
+{{table}} shows the speeds of Snake.
+
 Table: Speeds of Snake
 
 | Speed | A step every |
@@ -82,6 +84,8 @@ Kubiki is the falling blocks. Pieces of four squares, in seven shapes, fall into
 {"system":"jsc:frames_10","windows":[{"program":"jsc:kubiki","x":80,"y":10,"w":200,"h":220}]}
 ```
 
+{{table}} shows the keys of Kubiki:
+
 Table: The keys of Kubiki
 
 | Key | What it does |
@@ -91,6 +95,8 @@ Table: The keys of Kubiki
 | Down arrow | Push the piece down a row |
 | Space | Drop the piece where it lands |
 | P, M, N | Pause, music off or on, new game |
+
+Rows cleared together are worth more:
 
 Table: Points in Kubiki
 

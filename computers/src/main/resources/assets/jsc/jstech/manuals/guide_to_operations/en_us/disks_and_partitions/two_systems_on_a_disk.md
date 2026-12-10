@@ -5,7 +5,7 @@ icon: jsc:disk_vaultis_trench_20m
 ---
 # Two systems on one disk
 
-Each installer asks you where the system goes, the way its real one did, and can put it beside another system on the same disk.
+Each installer asks you where the system goes, the way its real one did, and can put it beside another system on the same disk ({{table}}).
 
 Table: Where each installer puts its system
 

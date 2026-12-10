@@ -42,6 +42,8 @@ NORMAL means MEDIUM. A hyphen reads as an underscore, and capitals do not matter
 
 IF runs the statement only when a condition holds. The condition uses the words of a WHERE condition ([](jsc:query_and_select)). The network checks it against its stock of the named item before the statement runs.
 
+{{table}} shows the fields an IF can check.
+
 Table: The fields an IF can check
 
 | Field | What the check compares |

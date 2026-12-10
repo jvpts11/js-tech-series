@@ -16,6 +16,8 @@ ServerEvents.recipes(event => {
 })
 ```
 
+A {{table}} mostra o que um script pede ao JsComputers.
+
 Table: O que um script pede ao JsComputers
 
 | Chamada | O que dá |
@@ -34,6 +36,8 @@ Um script em `kubejs/startup_scripts/` faz de um item uma peça. O item é um qu
 ```js
 JsComputers.memory('mypack:scripted_ram', { era: 'advanced', generation: 'ddr5', buffer_items: 4096, tdp_watts: 3 })
 ```
+
+A {{table}} mostra as peças e os tipos que um script de startup declara.
 
 Table: Peças e tipos que um script de startup declara
 

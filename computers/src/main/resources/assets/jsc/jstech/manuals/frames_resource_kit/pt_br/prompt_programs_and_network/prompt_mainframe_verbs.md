@@ -6,6 +6,8 @@ order: 246
 
 Alguns verbos atuam sobre a própria rede, então o prompt só os oferece no computador que guarda essa parte da rede. Se você digitar um deles em outro lugar, o prompt diz que não conhece o comando.
 
+A {{table}} mostra onde cada verbo é oferecido.
+
 Table: Onde cada verbo é oferecido
 
 | Verbo | Disponível em |
@@ -44,6 +46,8 @@ O Mainframe guarda o índice de armazenamento: a lista de quais discos guardam q
 
 > [!DEFINE] Entrada fantasma
 > Um item que o índice de armazenamento ainda lista, embora nenhum disco o guarde mais.
+
+A {{table}} mostra como você cuida do índice.
 
 Table: Cuidando do índice
 

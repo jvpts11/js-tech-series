@@ -8,6 +8,8 @@ A running program has limits. They stop one program from taking all of a compute
 
 Memory is the first limit. Each program has a heap: the memory it holds for the objects it makes, such as text and lists. Every object counts against the memory the program was given. Without --heap, a program gets 1 MB. The most you can give it is 64 MB.
 
+{{table}} shows the limits of memory.
+
 Table: Memory
 
 | Limit | Value | What happens past it |
@@ -19,6 +21,8 @@ Table: Memory
 | A message or a click | 40 bytes, plus its text | It counts against the heap of the program that receives it. |
 
 The config file jstech-balance.toml holds two keys: balance.program_machine_micros, for one computer, and balance.program_server_micros, for all the computers together. Both are times in microseconds.
+
+{{table}} shows the limits of time and turns:
 
 Table: Time and turns
 
@@ -32,6 +36,8 @@ Table: Time and turns
 | Farewell budget per tick | 4,096 instructions, shared | A program over its share stops before it can run its farewell code. |
 | Calls one inside another | 1,024 | The program halts, and the message says that a method may be calling itself without end. |
 
+The calls and messages that wait for a program, and the lines of a console, have these limits:
+
 Table: Calls and consoles
 
 | Limit | Value | What happens past it |
@@ -44,6 +50,8 @@ Table: Calls and consoles
 | Length of one console line | 4,096 characters | The line is cut short, and the cut is marked with dots. |
 | Windows a program may have open | 8 | The program halts, saying that it may have 8 windows open at once. |
 | Folders a computer shares | 16 folders | The prompt says that the computer already shares that many folders. |
+
+A window your program opens has these limits:
 
 Table: Windows
 

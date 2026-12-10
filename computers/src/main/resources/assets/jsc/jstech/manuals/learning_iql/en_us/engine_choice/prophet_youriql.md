@@ -16,6 +16,8 @@ Prophet YourIQL is the engine that keeps a level for you. Instead of asking for 
 > [!DEFINE] Watch
 > A statement that waits for a condition, then runs one action when the condition comes true.
 
+{{table}} shows the versions of Prophet YourIQL by age.
+
 Table: Prophet YourIQL versions by age
 
 | Age of the Mainframe | Prophet YourIQL version |
@@ -52,6 +54,8 @@ KEEP steel_ingot >= 10000
 KEEP Tin Ingot >= 128
 ```
 
+{{table}} shows the ways to name the item.
+
 Table: The ways to name the item
 
 | You write | Example | Means |
@@ -84,7 +88,7 @@ If nothing on the network can make the item, the state shows Cannot hold. The en
 
 ## The settings
 
-The Prophet Reactive Console sets three things for this engine.
+The Prophet Reactive Console sets three things for this engine ({{table}}).
 
 Table: The settings of Prophet YourIQL
 

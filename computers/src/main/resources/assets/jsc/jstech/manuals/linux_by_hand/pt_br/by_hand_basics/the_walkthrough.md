@@ -39,6 +39,8 @@ No Gentoo, a mesma ajuda cita o Gentoo, e o prompt mostra livecd em vez de root@
 
 O servidor pode pedir mais antes de um reboot. Cada distribuição tem uma configuração, desligada por padrão, guardada em jscomputers-server.toml ao lado do mundo. A tabela lista o que cada uma acrescenta.
 
+A {{table}} mostra as configurações de cada passo.
+
 Table: As configurações de cada passo
 
 | Configuração | Padrão | Quando está ligada, o reboot também pede |

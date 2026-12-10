@@ -22,6 +22,8 @@ The bench works as a furnace does: each part takes its time, and you may close i
 
 It draws energy through the socket on its back and nowhere else, while it works. The power strip on its window has a lamp lit while energy reaches the bench, what it draws, and the energy it holds. Each era's parts are a kind of recipe of their own, which recipe viewers show with the benches that make them.
 
+{{table}} shows each bench, its draw while it works and where it is made.
+
 Table: Each bench, its draw while it works and where it is made
 
 | Bench | Draw | Made at |

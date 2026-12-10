@@ -20,6 +20,8 @@ Cada máquina em um cluster é um nó. Quais clusters você alcança depende do 
 
 A janela roda em Frames, Linux, FreeBSD e UNIX System V. Sem placa, ela diz "É necessária uma Placa de Interface de Cluster."
 
+A {{table}} mostra as partes da janela:
+
 Table: As partes da janela
 
 | Parte | O que faz |
@@ -28,6 +30,8 @@ Table: As partes da janela
 | Abas de supercomputador | NODES, MAPA DO CLUSTER e QUEUE. |
 | Abas de datacenter | SERVERS, INVENTORY e DIAGNOSTICS. |
 | Botões do rodapé | SISTEMA EM TODOS, PROGRAMA EM TODOS, LIGAR TUDO ou DESLIGAR TUDO, e CANCELAR JOB, explicados abaixo. |
+
+Os botões no rodapé da janela agem em todos os nós do cluster de uma vez:
 
 Table: Os botões do rodapé
 
@@ -62,6 +66,8 @@ Abra DIAGNOSTICS para ver como uma seção está indo. No alto ficam três núme
 > Os ticks que os servidores de uma seção levam para responder quando nada mais está no caminho, pelos discos que eles têm.
 
 Abaixo deles você vê a última hora, minuto a minuto: a latência em âmbar e a vazão em azul, cada uma na sua própria escala. Abaixo do gráfico ficam os alertas ativos agora, e há quanto tempo.
+
+A {{table}} mostra os alertas de uma seção.
 
 Table: Os alertas de uma seção
 

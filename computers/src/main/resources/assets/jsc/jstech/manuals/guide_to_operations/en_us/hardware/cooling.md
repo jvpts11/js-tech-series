@@ -11,6 +11,8 @@ Every part you put in a computer turns the watts it draws into heat, and the com
 > [!DEFINE] Heat budget
 > The watts of heat a computer can take away from itself.
 
+{{table}} shows what each case takes away:
+
 Table: What each case takes away
 
 | Case | Takes away | Fan seats |
@@ -21,6 +23,8 @@ Table: What each case takes away
 | Neutral, Standard and Advanced | 200 W | 1 rear, 2 front |
 | High Performance, Standard and Advanced | 300 W | 1 rear, 2 top, 3 front |
 | Aesthetic, Standard and Advanced | 150 W | 1 rear, 1 top, 2 front |
+
+The parts you add take away more heat in each era:
 
 Table: What each cooling part takes away
 
@@ -36,6 +40,8 @@ You fit them on the COOLING face of the assembly window: open it with its tab un
 A water cooler, the MF AquaLoop, takes its processor's cooler seat and two of the case's fan seats for its radiator: the two on the top when the case has them, otherwise the two at the front. The 360 mm one takes two as well. Its radiator brings its own fans.
 
 The temperature is the surroundings' plus 60 °C times the heat over the heat budget: with the surroundings at 20 °C and the heat equal to the budget, the computer is at 80 °C. The surroundings come from the biome, about 20 °C in the plains, 38 °C in the desert and 8 °C in the snow, and the Nether adds 10 °C.
+
+{{table}} shows what the temperature does.
 
 Table: What the temperature does
 

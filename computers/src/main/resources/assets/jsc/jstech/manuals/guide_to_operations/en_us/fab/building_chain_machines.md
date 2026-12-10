@@ -29,6 +29,8 @@ Every machine but the Coke Oven draws its energy at low voltage through its Powe
 
 A crafting table makes the blocks of a machine's shape out of ingots, plates and glass: the casings, the entries, the working blocks and the terminal. Every casing is made four at a time.
 
+{{table}} shows the five casings.
+
 Table: The five casings
 
 | Casing | For | Made from |

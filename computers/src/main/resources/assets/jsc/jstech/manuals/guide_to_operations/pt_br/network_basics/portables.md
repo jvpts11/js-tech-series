@@ -14,6 +14,8 @@ Um portátil é um computador que você leva consigo: um PDA na Legacy e na Tran
 > [!DEFINE] Base de Carga de Dispositivo Móvel
 > A base de uma era que segura um portátil da sua era e carrega a bateria dele.
 
+A {{table}} mostra os portáteis.
+
 Table: Os portáteis
 
 | Aparelho | Era | Sistema |
@@ -40,6 +42,8 @@ Os apps dele vêm da loja dele, o Frames Marketplace, a Quince Store ou a Droidi
 O app da rede é um Network Interactor menor. Estoque lista os itens da rede; escolha um e Pedir o põe no armazenamento do próprio portátil, nunca direto no seu inventário. Aparelho mostra o que esse armazenamento guarda: Pegar o leva ao seu inventário, Devolver o devolve, e Depositar lista o seu inventário linha por linha. Fabricar faz o que a rede sabe fazer, planeja antes se você quiser e mostra os trabalhos em andamento. Um portátil guarda o que o armazenamento dele comporta sobre o tamanho do item no disco da sua era, menos o sistema: 4 itens no Hightide Pocket, 112 itens no qPhone da Standard, cerca de mil itens no qPad Pro.
 
 O app de Alertas escolhe quais dos cinco tipos de alerta da rede chegam ao seu portátil, e os itens que ele vigia, cada um com o nível abaixo do qual ele avisa você. Ligue Alertas no HUD nos ajustes do cliente para vê-los também na sua tela.
+
+A {{table}} mostra os cinco tipos de alerta.
 
 Table: Os cinco tipos de alerta
 

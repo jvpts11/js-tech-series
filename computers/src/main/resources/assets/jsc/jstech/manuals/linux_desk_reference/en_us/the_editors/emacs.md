@@ -22,6 +22,8 @@ Letters, digits and symbols type into the file. [[Enter]] starts a new line with
 2. Press [[Ctrl]]+[[X]], then [[Ctrl]]+[[C]], to leave the editor.
 3. If the bottom row asks a question, answer it with y or n.
 
+{{table}} shows the chords and the commands.
+
 Table: Chords and commands
 
 | Keys | What it does | Message on the bottom row |

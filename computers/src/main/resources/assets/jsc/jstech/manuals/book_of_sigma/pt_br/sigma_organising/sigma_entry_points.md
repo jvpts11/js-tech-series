@@ -15,6 +15,8 @@ Todo programa tem exatamente um ponto de início. Quando você executa um progra
 > [!DEFINE] Programa residente
 > Um programa que inicia e depois fica ativo, executando os seus métodos a cada tick do jogo até ser parado.
 
+A {{table}} mostra os dois tipos de programa.
+
 Table: Os dois tipos de programa
 
 | Tipo | Começa com | Termina quando |
@@ -22,7 +24,7 @@ Table: Os dois tipos de programa
 | Programa de console | `static void Main()` no Sigma#, `int main(void)` no Sigma | Main retorna. |
 | Programa residente | Uma classe que implementa IScript no Sigma#, as funções on_init e on_tick no Sigma | Ele chama Program.Exit, ou exit no Sigma, ou o programa é removido. |
 
-Um arquivo sem ponto de início é recusado, e também é recusado um arquivo com mais de um.
+Um arquivo sem ponto de início é recusado, e também é recusado um arquivo com mais de um ({{table}}).
 
 Table: As formas de Main
 

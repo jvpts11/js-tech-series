@@ -33,6 +33,8 @@ A new line appears about every 0.15 seconds. These are the lines, in order.
 {"era":"standard","at":90}
 ```
 
+{{table}} shows the lines of the start-up.
+
 ```table
 {"caption": "The lines of the start-up", "heads": ["Line", "What it tells you"], "rows": [[{"literal": "Processor :"}, {"words": "The processor's name and its cores and clock speed, or \"not detected\". Legacy machines say Main Processor."}], [{"literal": "Board     :"}, {"words": "The motherboard's name. Legacy machines do not show this line."}], [{"literal": "Memory    :"}, {"words": "The memory counted so far, which climbs while it is tested, and then OK."}], [{"literal": "Video     :"}, {"words": "The graphics card's name, or none when there is no card. Legacy machines say Video Adapter."}], [{"literal": "Detecting drives"}, {"words": "The firmware looks for disks and drives, and lists each one it finds."}], [{"literal": "Booting from"}, {"words": "The disk the computer starts from, once it has found a system to start."}]]}
 ```

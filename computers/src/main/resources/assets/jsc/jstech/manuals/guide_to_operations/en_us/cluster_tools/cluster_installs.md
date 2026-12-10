@@ -16,7 +16,7 @@ The disc comes from a drive linked to the Cluster Management Computer. Cable the
 
 ## The cards and their reach
 
-The card decides which machines a bulk install reaches, and how many nodes it writes at once.
+The card decides which machines a bulk install reaches, and how many nodes it writes at once ({{table}}).
 
 Table: Cluster Interface Cards
 
@@ -69,6 +69,8 @@ Table: Skip reasons
 ## How the job ends
 
 A system lane installs the system and sets the node to restart into it. A program lane installs the program on the node. When the job is over, it leaves one summary line.
+
+{{table}} shows the summary lines.
 
 Table: Summary lines
 

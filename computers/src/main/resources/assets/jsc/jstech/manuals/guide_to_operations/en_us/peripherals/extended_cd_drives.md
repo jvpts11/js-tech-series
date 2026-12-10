@@ -12,6 +12,8 @@ The Extended CD Drive is a duplicator tower, two blocks tall: one tray that read
 {"blocks": [{"state": "jsc:legacy_extended_cd_drive[facing=south,half=lower]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_extended_cd_drive[facing=south,half=upper]", "x": 0, "y": 1, "z": 0}], "caption": "A Legacy Extended CD Drive. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
 ```
 
+{{table}} shows the towers.
+
 Table: The towers
 
 | Tower | Era | Copies |

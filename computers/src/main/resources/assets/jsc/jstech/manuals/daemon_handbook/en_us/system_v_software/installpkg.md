@@ -13,6 +13,8 @@ With nothing said, installpkg takes the program on the medium in the drive, whic
 3. If the system lists several packages, type installpkg and the name of the one you want.
 4. Wait while the program is set up, then type its command name to run it.
 
+{{table}} shows what the screen says.
+
 Table: What the screen says
 
 | What you see | What it means |

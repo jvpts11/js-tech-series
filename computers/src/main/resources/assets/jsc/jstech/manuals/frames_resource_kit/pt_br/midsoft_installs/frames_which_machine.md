@@ -29,6 +29,8 @@ RAM própria é a memória de acesso aleatório (RAM) que o sistema em execuçã
 
 Um disco mede seu espaço em itens, e um item ocupa 1 MB em um disco Vintage, 16 MB em um disco Legacy e 256 MB em um disco da era Transition ou mais nova. Por isso o mesmo sistema ocupa menos itens em um disco mais novo. A ocupação conta itens inteiros, arredondados para cima ([](jsc:disks)).
 
+A {{table}} mostra os itens que cada edição ocupa em um disco.
+
 Table: Itens que cada edição ocupa em um disco
 
 | Edição | Em um disco Legacy | Em um disco Transition, Standard ou Advanced |

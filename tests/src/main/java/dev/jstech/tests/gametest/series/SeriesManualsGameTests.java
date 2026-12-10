@@ -528,6 +528,27 @@ public final class SeriesManualsGameTests {
     }
 
     /*
+     * In every book of the series, each table is brought in by words of its own: none comes straight after another,
+     * with nothing between them to tell the reader what the second one holds.
+     */
+    @GameTest(template = ARENA)
+    public static void everyTable_isBroughtInByTheWordsBeforeIt(final GameTestHelper helper) {
+        final List<String> wrong = new ArrayList<>();
+        for (final GuideEntry entry : seriesEntries()) {
+            final List<GuideBlock> blocks = entry.blocks();
+            for (int at = 1; at < blocks.size(); at++) {
+                if (blocks.get(at) instanceof GuideBlock.Table table
+                        && blocks.get(at - 1) instanceof GuideBlock.Table) {
+                    wrong.add(entry.id() + " (" + table.captionKey() + ")");
+                }
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), wrong.size() + " tables follow another with no words between them: "
+                + String.join("; ", wrong.subList(0, Math.min(FAULTS_NAMED, wrong.size()))));
+        helper.succeed();
+    }
+
+    /*
      * The books written to the series' rules of running text: every entry speaks to its reader, every number says what
      * it measures, and a word used before the entry explaining it leads there from its first use. A book is held to
      * them once its entries are written to them.

@@ -7,6 +7,8 @@ icon: jsc:mainframe
 
 The Hardware tab rewards building. Its root is the first step, and the others ask you to build working computers, fill racks, link monitors and run whole clusters. The table says what each one asks, and how the game checks it.
 
+{{table}} shows the Hardware achievements.
+
 Table: The Hardware achievements
 
 | Achievement | What it asks | How it is earned |

@@ -54,6 +54,8 @@ ORDER BY sorts the rows by one field before they are shown. DESC reverses the or
 3. Type iql CRAFT 64 torch and press [[Enter]].
 4. Read the reply: it says the CRAFT is queued.
 
+{{table}} shows your first work.
+
 Table: Your first work
 
 | You type | The reply |

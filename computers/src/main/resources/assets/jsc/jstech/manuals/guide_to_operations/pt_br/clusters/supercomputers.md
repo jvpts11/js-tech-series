@@ -18,6 +18,8 @@ Cada Rack de Supercomputador guarda nós de supercomputador, que são computador
 > [!DEFINE] Coprocessador
 > Uma placa que adiciona processamento extra a um nó, como a série Integra Phi.
 
+A {{table}} mostra os coprocessadores Integra Phi.
+
 Table: Coprocessadores Integra Phi
 
 | Coprocessador | Slots em que cabe | Núcleos | Consumo de energia |

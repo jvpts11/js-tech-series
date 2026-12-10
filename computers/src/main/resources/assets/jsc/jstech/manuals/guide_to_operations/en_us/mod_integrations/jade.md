@@ -10,7 +10,7 @@ When Jade is installed, the plugin of this series for it switches on. A block th
 
 ## What the box says
 
-The machines of J's Industrial, and every other machine built on J's Core, say what they are doing.
+The machines of J's Industrial, and every other machine built on J's Core, say what they are doing ({{table}}).
 
 Table: Lines on a machine
 

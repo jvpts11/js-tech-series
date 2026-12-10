@@ -34,6 +34,8 @@ The network does not read a computer's disks unless you let it. Each disk has a 
 > [!DEFINE] Per-mille
 > Parts of a thousand: 1,000 is the whole disk, 100 is a tenth of it.
 
+{{table}} shows the public share of a disk.
+
 Table: Public share of a disk
 
 | Share, in per-mille | What the network does |

@@ -6,6 +6,8 @@ order: 466
 
 Calendar reads the world's calendar where the machine stands, and a Stopwatch times a stretch of your program. Both live in System.Utils and came with Sigma# 3.
 
+{{table}} shows the members of Calendar:
+
 Table: Calendar members
 
 | Member | What it gives |
@@ -14,6 +16,8 @@ Table: Calendar members
 | `Calendar.Day, Calendar.Week, Calendar.Year` | Which day, week and year it is, counted from 0. |
 | `Calendar.DayOfWeek, Calendar.DayOfSeason` | The day within the week and within the season, from 0. |
 | `Calendar.Season` | spring, summer, autumn or winter. |
+
+A Stopwatch times a stretch of your program with these members:
 
 Table: Stopwatch members
 

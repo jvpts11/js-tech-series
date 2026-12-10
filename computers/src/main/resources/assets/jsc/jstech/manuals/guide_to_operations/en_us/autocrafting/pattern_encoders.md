@@ -17,6 +17,8 @@ Run that cable from the encoder to the computer that runs the Pattern Studio. Ri
 
 A bench pattern goes into a card, and a machine pattern goes into the interface of its machine. The plain Pattern Encoder is the Standard one, and each era has its own encoder.
 
+{{table}} shows the media each encoder writes:
+
 Table: Media each encoder writes
 
 | Encoder era | Media it writes |
@@ -26,6 +28,8 @@ Table: Media each encoder writes
 | Transition | DVD-RW and CD-RW |
 | Standard | DVD-RW, CD-RW and USB Flash Drive |
 | Advanced | BD-RE and USB Flash Drive |
+
+Not every medium can hold a pattern; this is what an encoder writes:
 
 Table: The media of patterns
 
@@ -66,6 +70,8 @@ The queue holds up to 8 burns. A burn is refused when the queue is full. The fil
 
 The bay is locked while a burn runs, so you cannot take the disc out until the burn has finished. The panel reads "Not linked" when no computer is joined, and "Linked to" with the computer's name when one is.
 
+{{table}} shows the panel of the encoder:
+
 Table: The panel of the encoder
 
 | Line on the panel | What it means |
@@ -79,6 +85,8 @@ Table: The panel of the encoder
 | Done, then the file's name | The file is on the medium. |
 | Cancelled | The burn was stopped before it finished. |
 | Write failed, with the reason | The write did not finish: the medium is full, or there is no medium. |
+
+When the encoder refuses what you do, it says so with one of these messages:
 
 Table: Messages of the encoder
 

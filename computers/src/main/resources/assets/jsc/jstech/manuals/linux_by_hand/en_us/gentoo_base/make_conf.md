@@ -11,6 +11,8 @@ Your central processing unit (CPU) has several cores. A core is one of its proce
 > [!DEFINE] core
 > One of the processing units inside a processor, each able to run its own work at the same time.
 
+{{table}} shows the lines of make.conf in the base system.
+
 Table: Lines of make.conf in the base system
 
 | Line | What it does |
@@ -32,6 +34,8 @@ The base file has no MAKEOPTS line. Without one, every build runs a single compi
 You can also add the line in one command, from inside the new system: type echo 'MAKEOPTS="-j4"' >> /etc/portage/make.conf and press [[Enter]].
 
 The number follows -j. The count comes from the MAKEOPTS line that is not commented out, and a line that begins with # sets nothing. More compiles at once than cores buys nothing, so the build uses the smaller of the two numbers.
+
+{{table}} shows how many compiles run at once.
 
 Table: How many compiles run at once
 

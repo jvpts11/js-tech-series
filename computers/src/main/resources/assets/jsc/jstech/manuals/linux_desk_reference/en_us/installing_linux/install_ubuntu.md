@@ -11,6 +11,8 @@ Ubuntu has its own installer. You start it from its install medium, the disc or 
 
 The installer goes through its pages in order, and ENTER goes on from each page. The desktop page appears only when a Mirror answers.
 
+{{table}} shows the pages of the Ubuntu installer.
+
 Table: The pages of the Ubuntu installer
 
 | Page | Heading on the page | What you do |

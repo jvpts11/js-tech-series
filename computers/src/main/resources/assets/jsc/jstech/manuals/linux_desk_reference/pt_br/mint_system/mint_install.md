@@ -18,6 +18,8 @@ Abra o Install Linux Mint na área de trabalho ao vivo para iniciar o instalador
 {"system":"jsc:linux_mint","page":"disk"}
 ```
 
+A {{table}} mostra as telas do instalador.
+
 Table: As telas do instalador
 
 | Tela | O que pergunta |

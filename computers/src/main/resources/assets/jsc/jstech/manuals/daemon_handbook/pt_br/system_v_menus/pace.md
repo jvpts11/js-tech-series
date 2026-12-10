@@ -11,6 +11,8 @@ O PACE é o sistema de menus do UNIX System V, e só esse sistema o tem. Ele abr
 
 Digite pace para iniciá-lo. Ele ocupa o terminal inteiro, e o primeiro quadro é o principal, com o título PACE. Escolha Sair do PACE, ou pressione F5 no último quadro, e o terminal volta.
 
+A {{table}} mostra o quadro principal.
+
 Table: O quadro principal
 
 | Escolha | O que abre |
@@ -22,6 +24,8 @@ Table: O quadro principal
 | Sair do PACE | Sai do PACE e devolve o terminal. |
 
 Dentro de um quadro, estas teclas funcionam. Os rótulos na linha de baixo da tela indicam as teclas de função.
+
+A {{table}} mostra as teclas no PACE.
 
 Table: As teclas no PACE
 
@@ -52,6 +56,8 @@ O Filecabinet abre sua pasta pessoal, /usr/player. Outros Usuários lista as pas
 ## Lendo uma pasta
 
 Um quadro de pasta recebe como título o nome e o caminho dela, e lista o que está dentro. O editor vi é explicado em [](jsc:vi). Uma listagem Sigma é um programa na linguagem Sigma, explicada em [](jsc:sigma_two_languages).
+
+A {{table}} mostra o que ENTER faz em cada tipo de entrada.
 
 Table: O que ENTER faz em cada tipo de entrada
 

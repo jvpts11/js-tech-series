@@ -8,6 +8,8 @@ IQL é a linguagem de consulta da rede. Uma instrução do IQL pede algo, ou alt
 
 Iql permite que um programa envie essas instruções por conta própria, em vez de você digitá-las em um prompt. Toda chamada de Iql precisa de uma rede com um Mainframe. Só programas Sigma# podem usá-la.
 
+A {{table}} mostra os membros de Iql.
+
 Table: Membros de Iql
 
 | Membro | O que faz |

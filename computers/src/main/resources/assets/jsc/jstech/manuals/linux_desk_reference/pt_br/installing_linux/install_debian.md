@@ -10,6 +10,8 @@ A linha de baixo mostra as teclas a usar. Leia essa linha com atenção: algumas
 
 O instalador passa por suas páginas em ordem, e ENTER avança de cada página. A página de software só aparece quando um Mirror responde.
 
+A {{table}} mostra as páginas do instalador do Debian.
+
 Table: As páginas do instalador do Debian
 
 | Página | Título na página | O que você faz |

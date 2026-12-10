@@ -8,6 +8,8 @@ Many commands you may know from other Linux systems are not in the shell here. T
 
 Nothing in this world logs in with a password yet, so a step that set one would be setting nothing. Every command runs as the user player, and there is no other user to switch to.
 
+{{table}} shows the commands you may expect.
+
 Table: Commands you may expect
 
 | Command | What to do here |

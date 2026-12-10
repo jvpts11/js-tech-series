@@ -6,6 +6,8 @@ order: 457
 
 Um computador com uma placa Wi-Fi entra na rede dele por um ponto de acesso. Um programa pode ler como: se entrou, por qual ponto de acesso, em qual padrão e o quão rápido o link carrega. Você lê isso pelo Wireless, um tipo embutido do System.Machine. O Wireless veio com o Sigma# 3.
 
+A {{table}} mostra os membros do Wireless.
+
 Table: Membros do Wireless
 
 | Membro | O que dá |

@@ -15,6 +15,8 @@ A maioria das linhas nomeia uma partição pelo seu identificador único univers
 
 Imprima a tabela primeiro se quiser conferi-la. A tabela impressa é o mesmo texto que o redirecionamento grava, então o que você vê é o que o arquivo recebe.
 
+A {{table}} mostra as linhas da tabela impressa.
+
 Table: As linhas da tabela
 
 | Linha | O que diz |

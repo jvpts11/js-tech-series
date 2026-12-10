@@ -12,6 +12,8 @@ Every edition needs a computer of its own era or newer. Frames 95 and XP need Le
 
 The install medium is the item you put in a drive to install an edition. Frames 95 and XP install from a compact disc (CD), Frames 7 from a digital versatile disc (DVD), and Frames 10 and 11 from a universal serial bus (USB) stick, which goes in the [Dock Station](jsc:dock_station).
 
+{{table}} shows the five editions:
+
 Table: The five editions
 
 | Edition | Family rank | Minimum era | Install medium |
@@ -21,6 +23,8 @@ Table: The five editions
 | Frames 7 | 3 | Transition | DVD, in the DVD Drive |
 | Frames 10 | 4 | Standard | USB stick, in the Dock Station |
 | Frames 11 | 5 | Advanced | USB stick, in the Dock Station |
+
+Each edition takes this much room on the disk and in memory:
 
 ```table
 {"caption": "What each edition takes", "heads": ["Edition", "Footprint", "Random-access memory (RAM) held", "Items on its era's disk"], "rows": [[{"words": "Frames 95"}, {"amount": 48, "unit": "MB"}, {"amount": 32, "unit": "MB"}, {"words": "3 items on a Legacy disk"}], [{"words": "Frames XP"}, {"amount": 1536, "unit": "MB"}, {"amount": 128, "unit": "MB"}, {"words": "96 items on a Legacy disk"}], [{"words": "Frames 7"}, {"amount": 16384, "unit": "MB"}, {"amount": 1024, "unit": "MB"}, {"words": "64 items on a Transition disk"}], [{"words": "Frames 10"}, {"amount": 16384, "unit": "MB"}, {"amount": 3072, "unit": "MB"}, {"words": "64 items on a Standard disk"}], [{"words": "Frames 11"}, {"amount": 20480, "unit": "MB"}, {"amount": 8192, "unit": "MB"}, {"words": "80 items on an Advanced disk"}]]}

@@ -6,6 +6,8 @@ order: 461
 
 J's Core sends signals without wire by frequency: a transmitter sends a value from 0 to 15, and every receiver on its frequency gives it out. A program reaches a radio joined to its machine the way it reaches a sensor: through a Redstone Interface linked to the machine, with its lens toward the radio. You use them through Signals, a built-in type of System.Machine. Signals came with Sigma# 3.
 
+{{table}} shows the members of Signals:
+
 Table: Signals members
 
 | Member | What it does |
@@ -13,6 +15,8 @@ Table: Signals members
 | `Signals.Radio(name)` | The radio in front of the interface with that name, as a RadioInfo record, or null when no interface has that name or it faces no radio. |
 | `Signals.Send(name, value)` | Sends the value, from 0 to 15, through the transmitter in front of the interface with that name, by setting the interface to emit it. It gives no when the interface faces no transmitter, or is not live. |
 | `Signals.Heard()` | Every frequency heard where the machine stands, as a list of HeardSignal records, as a signal probe there would show them. |
+
+A radio, and each signal it hears, come in these records:
 
 Table: Records of Signals
 

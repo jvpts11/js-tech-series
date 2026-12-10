@@ -6,6 +6,8 @@ order: 479
 
 Você também pode escrever um sistema como os primeiros sistemas eram escritos: em Sigma, parte por parte, cada parte com trabalho de verdade. A sua pasta guarda um .osproj que diz o que o sistema é, e uma pasta para cada parte. O projeto Sistema Operacional em Sigma do Virtual Studio começa com todas elas já fazendo o seu trabalho, então a sua primeira compilação já inicializa.
 
+A {{table}} mostra as partes de um sistema.
+
 Table: As partes de um sistema
 
 | Parte | O que ela faz | Escrita em |
@@ -23,6 +25,8 @@ Table: As partes de um sistema
 
 Uma parte traz a biblioteca do kernel com use kernel;. Ela dá os números em que um kernel fala: as interrupções IRQ_TIMER e IRQ_KEYBOARD, as portas PORT_KBD_DATA, PORT_SCREEN e PORT_TIMER, as chamadas de sistema de SYS_EXIT a SYS_YIELD, e os erros como ENOSYS. Ela dá a struct context, aquilo com que uma tarefa é trocada, e estas chamadas.
 
+A {{table}} mostra as chamadas da biblioteca do kernel.
+
 Table: As chamadas da biblioteca do kernel
 
 | Chamada | O que ela faz |
@@ -36,7 +40,7 @@ Table: As chamadas da biblioteca do kernel
 | `mem_kb()`, `disk_mb()`, `disk_label()`, `net_name()` | O que a máquina tem de memória, disco e rede. |
 | `sys(n, a, b, c)` | A chamada de sistema de um programa ao kernel, que o seu syscall responde. |
 
-Estas chamadas são o hardware da máquina, a que uma parte escrita em Sigma# chega com `using Kernel.*;`.
+Estas chamadas são o hardware da máquina, a que uma parte escrita em Sigma# chega com `using Kernel.*;` ({{table}}).
 
 Table: As chamadas da biblioteca do kernel no Sigma#
 

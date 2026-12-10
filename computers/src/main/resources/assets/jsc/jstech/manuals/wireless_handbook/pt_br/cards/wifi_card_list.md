@@ -7,6 +7,8 @@ icon: jsc:wifi_card_standard
 
 Cada era tem a sua placa de Wi-Fi: PCI na Legacy, PCI Express depois. A da Legacy tem uma antena, a da Transition e a da Standard três, e a da Advanced duas, com Bluetooth na mesma placa; as antenas saem da traseira do computador. Uma placa não gasta nada próprio.
 
+A {{table}} mostra quem aceita uma placa.
+
 Table: Quem aceita uma placa
 
 | Computador | Wi-Fi |

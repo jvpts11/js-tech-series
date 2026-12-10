@@ -7,6 +7,8 @@ icon: jsc:wifi_card_standard
 
 Each era has its Wi-Fi card: PCI on the Legacy, PCI Express later. The Legacy's has one antenna, the Transition's and the Standard's three, and the Advanced's two, with Bluetooth on the same card; the antennas stand out of the computer's back. A card draws nothing of its own.
 
+{{table}} shows who takes a card.
+
 Table: Who takes a card
 
 | Computer | Wi-Fi |

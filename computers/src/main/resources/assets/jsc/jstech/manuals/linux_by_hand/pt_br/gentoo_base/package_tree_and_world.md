@@ -21,6 +21,8 @@ A árvore vem de um snapshot datado do repositório. O Portage confere o snapsho
 
 O perfil define os padrões que toda compilação segue. Escolha um desta tabela.
 
+A {{table}} mostra os perfis.
+
 Table: Os perfis
 
 | Número | Perfil |
@@ -42,6 +44,8 @@ O comando de atualização compila todo pacote do @world que esteja desatualizad
 
 > [!DEFINE] Flag USE
 > Uma opção que liga ou desliga um recurso opcional de um programa na hora da compilação.
+
+A {{table}} mostra os pacotes do @world.
 
 Table: Os pacotes do @world
 

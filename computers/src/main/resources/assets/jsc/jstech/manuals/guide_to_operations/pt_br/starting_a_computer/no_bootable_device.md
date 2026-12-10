@@ -7,6 +7,8 @@ icon: jsc:floppy_disk
 
 Às vezes o firmware não encontra nada que possa iniciar. Então ele diz isso na tela e espera por você. As palavras dependem da era da placa-mãe.
 
+A {{table}} mostra o que a tela diz.
+
 Table: O que a tela diz
 
 | Era | O que a tela diz |

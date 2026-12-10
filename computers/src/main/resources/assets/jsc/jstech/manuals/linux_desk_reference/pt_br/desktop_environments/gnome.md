@@ -22,6 +22,8 @@ O GNOME dá aos seus programas nomes próprios, como mostra a tabela. Este Compu
 {"system":"jsc:fedora","desktop":"jsc:gnome"}
 ```
 
+A {{table}} mostra os nomes próprios do GNOME.
+
 Table: Nomes próprios do GNOME
 
 | Programa | Nome no GNOME |

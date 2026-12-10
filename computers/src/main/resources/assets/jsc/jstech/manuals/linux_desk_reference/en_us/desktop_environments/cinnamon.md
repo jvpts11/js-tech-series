@@ -15,6 +15,8 @@ Its menu has three parts: a left rail of favourites, then the categories, then t
 {"system":"jsc:linux_mint","desktop":"jsc:cinnamon"}
 ```
 
+{{table}} shows the categories.
+
 Table: The categories
 
 | Category | What it holds |

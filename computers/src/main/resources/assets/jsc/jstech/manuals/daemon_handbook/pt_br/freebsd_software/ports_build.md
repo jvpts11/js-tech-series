@@ -22,6 +22,8 @@ A linha de uso do make é: usage: make [build] [install | reinstall | deinstall]
 id: jsc:command/freebsd/make
 ```
 
+A {{table}} mostra os alvos do make.
+
 Table: Os alvos do make
 
 | Alvo | O que faz |

@@ -27,6 +27,8 @@ O runtime lê as listagens nas versões 2, 3 e 4. Uma listagem sem linha de vers
 > [!DEFINE] linha de posições
 > A linha que diz quantas posições um método tem.
 
+A {{table}} mostra os problemas no texto da listagem:
+
 Table: Problemas no texto da listagem
 
 | Código | Mensagem | O que significa e a solução |
@@ -46,6 +48,8 @@ Table: Problemas no texto da listagem
 | `A4017` | a posição <place> não existe: este método tem <count> | Uma instrução usa uma posição que o método não tem. Use uma posição dentro da contagem que a mensagem dá. |
 | `A4018` | '<name>' marca mais de uma linha deste método | Duas linhas de um método têm o mesmo rótulo. Mantenha um rótulo para cada linha. |
 | `A4019` | '<nome>' veio na versão <versão> do formato, e esta listagem está escrita na versão <versão> | Uma listagem tem uma instrução ou uma linha de um formato mais novo do que a sua linha de versão diz. Compile o código-fonte de novo, o que escreve a versão de que ele precisa. |
+
+Uma listagem cujo texto se lê sem problemas ainda pode chamar o que a máquina não tem, ou ter sido feita para outra máquina, e dá estes códigos:
 
 Table: Problemas com o programa e a máquina
 

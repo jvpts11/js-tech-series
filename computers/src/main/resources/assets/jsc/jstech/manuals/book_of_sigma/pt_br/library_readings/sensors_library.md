@@ -6,12 +6,16 @@ order: 460
 
 Um sensor do J's Core lê algo do mundo: calor, luz, pressão, radiação, velocidade. Um programa lê um sensor ligado à máquina dele por um Redstone Interface: ligue a interface à máquina e vire a lente dela para o sensor. Você lê o sensor pelo nome da interface, pelo Sensors, um tipo embutido do System.Machine. O Sensors veio com o Sigma# 3.
 
+A {{table}} mostra os membros do Sensors:
+
 Table: Membros do Sensors
 
 | Membro | O que dá |
 | --- | --- |
 | `Sensors.Read(name)` | O que o sensor na frente da interface com esse nome lê, como uma lista de registros SensorReading. A lista vem vazia quando nada ali lê coisa alguma, e a chamada dá null quando nenhuma interface tem esse nome. |
 | `Sensors.Names()` | Os nomes das interfaces que têm um sensor na frente. |
+
+Cada leitura vem neste registro:
 
 Table: Registros do Sensors
 

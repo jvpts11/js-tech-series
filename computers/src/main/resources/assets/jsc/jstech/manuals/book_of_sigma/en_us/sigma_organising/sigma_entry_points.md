@@ -15,6 +15,8 @@ Every program has exactly one place to start. When you run a program, the machin
 > [!DEFINE] Resident program
 > A program that starts and then stays up, running its methods each game tick until it is stopped.
 
+{{table}} shows the two kinds of program.
+
 Table: The two kinds of program
 
 | Kind | Starts with | Ends when |
@@ -22,7 +24,7 @@ Table: The two kinds of program
 | Console program | `static void Main()` in Sigma#, `int main(void)` in Sigma | Main returns. |
 | Resident program | A class that implements IScript in Sigma#, the functions on_init and on_tick in Sigma | It calls Program.Exit, or exit in Sigma, or the program is removed. |
 
-A file with no start place is refused, and so is a file with more than one.
+A file with no start place is refused, and so is a file with more than one ({{table}}).
 
 Table: The forms of Main
 

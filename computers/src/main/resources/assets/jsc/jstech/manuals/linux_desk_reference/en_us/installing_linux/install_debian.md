@@ -10,6 +10,8 @@ The line at the bottom shows the keys to use. Read that line with care: some of 
 
 The installer goes through its pages in order, and ENTER goes on from each page. The software page appears only when a Mirror answers.
 
+{{table}} shows the pages of the Debian installer.
+
 Table: The pages of the Debian installer
 
 | Page | Heading on the page | What you do |

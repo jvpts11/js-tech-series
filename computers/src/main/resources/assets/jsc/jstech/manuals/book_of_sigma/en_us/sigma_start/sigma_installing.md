@@ -17,6 +17,8 @@ Sigma and Sigma# do not come with the computer. You install three packages: the 
 
 The Sigma compiler is the smallest of the three. It is the only one a Vintage computer can hold, because the Sigma# compiler and the runtime need a Legacy computer or later.
 
+{{table}} shows the three packages.
+
 Table: The three packages
 
 | Package | Name | Earliest era | Disk and memory |
@@ -28,6 +30,8 @@ Table: The three packages
 On Frames, the edition matters too. Frames 95 can install the Sigma compiler only: the Sigma# compiler and the runtime need Frames XP or later.
 
 The packages come from the Mirror, the network's package repository. It is a service on a Standard Mainframe, so your computer must be on a network whose Mainframe runs the Mirror ([](jsc:mirror)).
+
+{{table}} shows how you install from the Mirror.
 
 Table: Installing from the Mirror
 

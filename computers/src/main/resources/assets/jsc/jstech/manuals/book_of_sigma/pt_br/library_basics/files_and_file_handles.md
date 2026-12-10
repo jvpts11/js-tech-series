@@ -35,6 +35,8 @@ File.Read interrompe o programa quando o arquivo está ausente ou não pode ser 
 
 Um FILE é um arquivo que o programa abriu. Ele surgiu na versão 2, e todos os seus membros também são da versão 2. O programa trabalha com a cópia própria do texto, e nada chega ao disco até você chamar Close, ou até o programa terminar com o arquivo ainda aberto.
 
+A {{table}} mostra os membros de FILE.
+
 Table: Membros de FILE
 
 | Membro | O que faz |

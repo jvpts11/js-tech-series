@@ -77,6 +77,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Interface, the four access points, the Personal Computers and the UPSes of every era, the Electronics Workbenches,
   the two job sites, the Mining Computers, the ASICs and the 3D printers, and each of the twenty abandoned buildings
   as the game lays it.
+- (Computers) Manuals: every table is brought in by the words before it. A table that came straight after another, as
+  the Book of Sigma's error codes did eleven in a row, now has a sentence of its own saying what it holds, and stays
+  right after it; a table that moves on to the next page is named by its number in the text it leaves behind, so you
+  know where to look.
 - (Computers) Solitaire comes with the Legacy's desktops, not the Vintage's.
 - (Computers) Abandoned buildings: each is of any of the eras it may be of, each as likely, wherever it stands; the
   distance from the spawn no longer picks the era, so the Vintage's parts a survival game starts from and the
@@ -137,6 +141,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Core) Manuals: a sentence names a table by its number rather than by where it stands, so "Table 3-7" is right
   wherever the table falls; a manual's Markdown writes `{{table}}` for the entry's next table and `{{table:-1}}` for
   the one before.
+- (Core) Technical Reference: a table that came straight after another now has a sentence of its own saying what it
+  holds, and a table that moves on to the next page is named by its number in the text before it.
 - (Core) Manuals: a structure's scene shows a structure its mod lays in the world, read from the same file the game
   places, `data/<namespace>/structure/<path>.nbt`, where the manual ships no copy of its own under
   `assets/<namespace>/jstech/structures/`.

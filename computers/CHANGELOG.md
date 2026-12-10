@@ -74,6 +74,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   Interface, the four access points, the Personal Computers and the UPSes of every era, the Electronics Workbenches,
   the two job sites, the Mining Computers, the ASICs and the 3D printers, and each of the twenty abandoned buildings
   as the game lays it.
+- Manuals: every table is brought in by the words before it. A table that came straight after another, as
+  the Book of Sigma's error codes did eleven in a row, now has a sentence of its own saying what it holds, and stays
+  right after it; a table that moves on to the next page is named by its number in the text it leaves behind, so you
+  know where to look.
 - Solitaire comes with the Legacy's desktops, not the Vintage's.
 - Abandoned buildings: each is of any of the eras it may be of, each as likely, wherever it stands; the
   distance from the spawn no longer picks the era, so the Vintage's parts a survival game starts from and the

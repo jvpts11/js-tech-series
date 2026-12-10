@@ -48,7 +48,7 @@ A replacement switches the network from the running engine to another installed 
 2. Choose the engine in the list titled "Replace the Network Operations Engine".
 3. Read what the dialog says, then press Replace to confirm.
 
-In the dialog, the Replace button is greyed out when the engine you chose is the one already active.
+In the dialog, the Replace button is greyed out when the engine you chose is the one already active ({{table}}).
 
 Table: What the Replace dialog says
 
@@ -114,6 +114,8 @@ Removing the engine that runs leaves the network with no engine, as a stop does.
 ## The iqlengine command
 
 The Midsoft IQL Server also has a command of its own, typed at the Mainframe's prompt: iqlengine. It takes one of four verbs. The engine runs on the Mainframe, so the command is there and nowhere else: on a PC, the prompt answers that it does not know the word.
+
+{{table}} shows the iqlengine verbs.
 
 Table: The iqlengine verbs
 

@@ -10,6 +10,8 @@ A stock is how many of an item the network holds. Often you want a number to sta
 > [!DEFINE] Stock
 > How many of an item the whole network holds, counted over all its servers.
 
+{{table}} shows the ways to keep a stock.
+
 Table: The ways to keep a stock
 
 | Way | Era | What it needs |
@@ -93,6 +95,8 @@ The Automation Manager writes the same job for you, without any IQL. Its form is
 ## An IF guard: one craft, when the stock is low
 
 An IF clause on one action runs that action once, and only if its condition holds. It does not come back by itself, so use it for one order, not for a standing rule.
+
+{{table}} shows a line with an IF.
 
 ```table
 {"caption": "A line with an IF", "rows": [[{"words": "Craft 64 only when the stock is below 100"}, {"literal": "CRAFT 64 iron_ingot IF qty < 100"}]]}

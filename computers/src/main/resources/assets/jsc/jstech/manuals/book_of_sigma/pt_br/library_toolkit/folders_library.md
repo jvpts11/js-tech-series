@@ -6,6 +6,8 @@ order: 464
 
 O Sigma# 3 acrescenta o que o seu programa precisa para se achar nos discos: desmontar caminhos, as pastas, o tamanho de um arquivo e quando ele mudou pela última vez, e ser avisado quando ele muda. Path e Directory ficam no System.IO, ao lado do File.
 
+A {{table}} mostra os membros do Path:
+
 Table: Membros do Path
 
 | Membro | O que dá |
@@ -14,6 +16,8 @@ Table: Membros do Path
 | `Path.FileName(path)` | O nome no fim do caminho. |
 | `Path.Extension(path)` | O final do nome com o ponto, como .log, ou texto vazio. |
 | `Path.Folder(path)` | A pasta em que o caminho está. |
+
+As pastas, e os dados de um arquivo, são tratados com estes membros:
 
 Table: Membros do Directory e do File
 

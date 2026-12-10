@@ -8,6 +8,8 @@ These four verbs move items or destroy them. INSERT brings items into the networ
 
 A bus is a block that moves items between the network and a chest or machine beside it. That chest or machine is the bus's external inventory ([](jsc:buses)).
 
+{{table}} shows the four item verbs.
+
 Table: The four item verbs
 
 | Verb | Form and what it does |
@@ -49,6 +51,8 @@ QUERY inventory
 - A WHERE keeps only the stacks it matches, by the same columns as QUERY items: item, qty, tag, enchant and name.
 - QUERY inventory lists what you carry, one row a stack, with the slot it is in. Slots 0 to 8 are the hotbar.
 - A bus named inventory is written in quotes, FROM "inventory", and stays a bus.
+
+{{table}} shows the replies of INSERT FROM INVENTORY.
 
 Table: The replies of INSERT FROM INVENTORY
 
@@ -108,6 +112,8 @@ MOVE * TO INVENTORY WHERE qty > 100
 - The network's items never go straight to you: MOVE ... FROM a server TO INVENTORY is refused. SELECT them first.
 - Fluids stay in the computer, because an inventory holds stacks.
 - A bus named inventory is written in quotes, TO "inventory", and stays a bus.
+
+{{table}} shows the replies of MOVE TO INVENTORY.
 
 Table: The replies of MOVE TO INVENTORY
 

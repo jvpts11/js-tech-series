@@ -40,6 +40,8 @@ The Welcome page has the button Install, and every other page has OK. bsdinstall
 
 The Partitioning page lists one row per disk. The disks are named ada0, ada1 and so on, in the order of the drives. Each row offers a way to use that disk. Auto (UFS) puts the UNIX File System (UFS) on the whole disk.
 
+{{table}} shows the choices for each disk.
+
 Table: The choices for each disk
 
 | Choice | When you see it |

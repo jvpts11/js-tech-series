@@ -18,6 +18,8 @@ genkernel is a script that builds the whole kernel with one command. The by-hand
 > [!DEFINE] genkernel
 > A script that builds the kernel and its modules with one command.
 
+{{table}} shows the two routes.
+
 Table: The two routes
 
 | Route | Command | What it does |

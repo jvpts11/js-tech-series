@@ -17,6 +17,8 @@ The Craft Planner does not come with any system. Install it from its install med
 3. Read the plan: the steps, the stages and the ingredients, with what the network has.
 4. Press Craft to start the craft.
 
+{{table}} shows the texts of the Craft Planner.
+
 Table: The texts of the Craft Planner
 
 | The text | What it means |

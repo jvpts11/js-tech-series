@@ -12,6 +12,8 @@ O firmware decide onde o GRUB vai. A UEFI (Interface Unificada Extensível de Fi
 2. Digite o comando de instalação do seu firmware, da {{table}}, e pressione [[Enter]].
 3. Digite grub-mkconfig -o /boot/grub/grub.cfg e pressione [[Enter]].
 
+A {{table}} mostra o comando de instalação de cada firmware.
+
 Table: O comando de instalação de cada firmware
 
 | Firmware | Comando |

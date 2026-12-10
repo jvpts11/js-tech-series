@@ -8,6 +8,8 @@ Uma Interface de Fabricação guarda os padrões e pede à rede as fabricações
 
 Estas instruções alteram uma interface ou um roteador, ou os nomes deles. Quando um nome tem espaços, escreva-o entre aspas.
 
+A {{table}} mostra as instruções para interfaces e roteadores:
+
 Table: As instruções para interfaces e roteadores
 
 | Instrução | O que faz |
@@ -22,6 +24,8 @@ Table: As instruções para interfaces e roteadores
 | `PAUSE INTERFACE 'x'` | Pausa a interface. |
 | `RESUME INTERFACE 'x'` | Retoma a interface pausada. |
 | `RENAME INTERFACE 'x' TO 'new name'` | Dá um novo nome à interface. RENAME ROUTER faz o mesmo para um roteador. |
+
+A rede responde a cada instrução com uma destas respostas:
 
 Table: As respostas
 

@@ -22,6 +22,8 @@ Há três tipos de disco, e eles diferem em velocidade. O disco rígido é o mai
 > [!DEFINE] Latência
 > Os ticks que um disco espera antes de começar uma transferência. A tabela mostra os padrões.
 
+A {{table}} mostra os tipos de disco.
+
 ```table
 {"caption": "Os tipos de disco", "heads": ["Tipo", "Velocidade", "Espera antes de uma transferência (padrão)", "Energia"], "rows": [[{"words": "Disco rígido (HDD)"}, {"literal": "x1"}, {"words": "10 ticks"}, {"amount": 6, "unit": "W"}], [{"words": "Unidade de estado sólido (SSD)"}, {"literal": "x4"}, {"words": "3 ticks"}, {"amount": 3, "unit": "W"}], [{"words": "NVMe"}, {"literal": "x16"}, {"words": "1 tick"}, {"amount": 5, "unit": "W"}]]}
 ```

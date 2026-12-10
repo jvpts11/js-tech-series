@@ -33,7 +33,7 @@ Table: As 15 paradas
 | 14 | Um programa Sigma# lançou uma exceção, e nada a capturou. | Capture-a onde o programa possa continuar. As linhas debaixo da mensagem dizem onde ela foi lançada. |
 | 15 | Um ponteiro foi lido ou escrito fora de todo bloco de memória crua: depois do seu fim, num bloco já liberado, ou através de null. | Verifique o índice e o tamanho que você pediu, e use um bloco só até ele ser liberado. |
 
-Nas mensagens abaixo, as palavras entre colchetes angulares representam os nomes e os números que o jogo preenche.
+Nas mensagens abaixo, as palavras entre colchetes angulares representam os nomes e os números que o jogo preenche ({{table}}).
 
 Table: As mensagens das paradas
 

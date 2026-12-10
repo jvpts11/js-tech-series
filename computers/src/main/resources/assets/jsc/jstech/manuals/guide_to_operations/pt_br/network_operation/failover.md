@@ -19,6 +19,8 @@ Você cria um membro de failover em três passos, e a tela informa qual papel o 
 2. Conecte o Mainframe de failover ao mesmo segmento do proprietário.
 3. Confira se a tela mostra STANDBY.
 
+A {{table}} mostra os papéis dos Mainframes.
+
 Table: Os papéis dos Mainframes
 
 | Papel | O que faz |

@@ -9,6 +9,8 @@ Storage Insights shows where the network's storage went. It is a dashboard of th
 
 Storage Insights is not on a new desktop: install it as you install any program ([](jsc:programs)), on a computer of the network, then open its icon.
 
+{{table}} shows the tiles of Storage Insights:
+
 Table: Tiles of Storage Insights
 
 | Tile | What it counts |
@@ -16,6 +18,8 @@ Table: Tiles of Storage Insights
 | TYPES | The number of item types the network holds. |
 | TOTAL | The total of the network's contents. |
 | LOW | The number of item types running low. |
+
+Under the tiles, the window has these sections:
 
 Table: Sections of Storage Insights
 

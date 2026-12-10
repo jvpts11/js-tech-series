@@ -11,6 +11,8 @@ PACE is the menu system of UNIX System V, and only that system has it. It opens 
 
 Type pace to start it. It takes the whole terminal, and its first frame is the main one, titled PACE. Choose Exit PACE, or press F5 on the last frame, and the terminal comes back.
 
+{{table}} shows the main frame.
+
 Table: The main frame
 
 | Choice | What it opens |
@@ -22,6 +24,8 @@ Table: The main frame
 | Exit PACE | Leaves PACE and gives the terminal back. |
 
 Inside a frame, these keys work. The labels on the bottom line of the screen name the function keys.
+
+{{table}} shows the keys in PACE.
 
 Table: The keys in PACE
 
@@ -52,6 +56,8 @@ The Filecabinet opens your home folder, /usr/player. Other Users lists the folde
 ## Reading a folder
 
 A folder frame is titled with its name and its path, and it lists what is in the folder. The vi editor is explained in [](jsc:vi). A Sigma listing is a program in the Sigma language, explained in [](jsc:sigma_two_languages).
+
+{{table}} shows what ENTER does on each kind of entry.
 
 Table: What ENTER does on each kind of entry
 

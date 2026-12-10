@@ -9,6 +9,8 @@ The Setup is the firmware's own settings screen. You open it with [[DEL]] while 
 
 The Setup has pages. Press [[Tab]] to move to the next one.
 
+{{table}} shows the pages of the Setup.
+
 Table: The pages of the Setup
 
 | Page | What it shows |
@@ -24,6 +26,8 @@ The Hardware page lists Processor, Instruction Set, Cores, Memory, Graphics, Vid
 {"look":"blue_bios"}
 ```
 
+{{table}} shows the keys in the Setup.
+
 Table: The keys in the Setup
 
 | Key | What it does |
@@ -38,6 +42,8 @@ Table: The keys in the Setup
 > [!WARNING] Formatting a disk erases everything on it, and the data cannot be brought back.
 
 The Storage page shows ARRAY MODE with four options for the RAID array ([](jsc:raid_arrays)). Each one needs drives. Enter applies the mode, and changing it erases the array.
+
+{{table}} shows the RAID modes on the Storage page.
 
 Table: The RAID modes on the Storage page
 

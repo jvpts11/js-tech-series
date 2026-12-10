@@ -19,6 +19,8 @@ When nothing is wrong, the list says "All checks passed" in green. With no board
 > [!DEFINE] Bus family
 > The family a bus belongs to: ISA, PCI, AGP or PCI-e. A card fits a board only when the bus families match, but for the PCI cards of the Workshop and the PCI Crafting Card, which fit any board but an ISA one. ISA is also the name of the oldest bus.
 
+{{table}} shows the lines of the CHECKS list.
+
 Table: The lines of the CHECKS list
 
 | The line | What it means | The fix |

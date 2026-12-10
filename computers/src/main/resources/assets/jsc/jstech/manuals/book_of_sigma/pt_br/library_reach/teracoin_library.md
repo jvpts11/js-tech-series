@@ -6,7 +6,9 @@ order: 469
 
 O seu programa pode chegar ao Teracoin: o saldo de qualquer endereço, as carteiras nos arquivos do seu computador, a cadeia, o próprio minerador do seu computador e os Mining Pools da rede dele. Você faz isso pelo Wallet, Chain, Miner e Pool, tipos embutidos do System.Teracoin. Eles vieram com o Sigma# 3.
 
-As quantias são centésimos-milionésimos inteiros de um TRC, como a cadeia as guarda: um TRC são 100000000 deles, e o seu programa nunca arredonda uma moeda para fora.
+As quantias são centésimos-milionésimos inteiros de um TRC, como a cadeia as guarda: um TRC são 100000000 deles, e o seu programa nunca arredonda uma moeda para fora ({{table}}).
+
+A {{table}} mostra os membros do Wallet e do Chain:
 
 Table: Membros do Wallet e do Chain
 
@@ -19,6 +21,8 @@ Table: Membros do Wallet e do Chain
 | `Chain.Difficulty` | Quão difícil é achar o próximo bloco. |
 | `Chain.Reward` | O que achar o próximo bloco paga. |
 
+O minerador da própria máquina é lido e ajustado por estes membros:
+
 Table: Membros do Miner
 
 | Membro | O que faz |
@@ -30,6 +34,8 @@ Table: Membros do Miner
 | `Miner.Background` | Sim enquanto ele roda em segundo plano. |
 | `Miner.SetAddress(address), Miner.UsePool(name), Miner.MineAlone()` | Define o endereço que ele paga, o pool para o qual minera (vazio para o primeiro da rede), ou minerar sozinho. |
 | `Miner.Start(), Miner.Stop()` | Põe-no para rodar em segundo plano, e para-o. O Start dá não quando ele não tem endereço para pagar. |
+
+Os Mining Pools da rede são lidos por estes membros:
 
 Table: Membros do Pool
 

@@ -6,6 +6,8 @@ order: 456
 
 Um programa pode ler o calor da máquina dele: o quanto ela está quente, o calor que as peças geram, o calor que o resfriamento tira e quanto do clock o calor deixa para ela. Você lê isso pelo Thermal, um tipo embutido do System.Machine. O Thermal veio com o Sigma# 3.
 
+A {{table}} mostra os membros do Thermal.
+
 Table: Membros do Thermal
 
 | Membro | O que dá |

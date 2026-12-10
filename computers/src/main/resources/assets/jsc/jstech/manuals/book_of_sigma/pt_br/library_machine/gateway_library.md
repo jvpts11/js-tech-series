@@ -10,6 +10,8 @@ Gateway e os registros dele ficam no namespace External.ComputerCraft, então um
 
 O Gateway e os registros dele ficavam em System. Eles passaram para External.ComputerCraft, então um programa escrito antes disso precisa ganhar a linha `using` do namespace deles.
 
+A {{table}} mostra os membros do Gateway:
+
 Table: Membros do Gateway
 
 | Membro | O que faz |
@@ -26,6 +28,8 @@ Table: Membros do Gateway
 | `Gateway.Reboot(id)` | Reinicia o computador com esse número. |
 | `Gateway.Send(id, text)` | Envia uma mensagem para esse computador. |
 | `Gateway.OnMessage(handler)` | Define o manipulador que roda para cada mensagem de um computador ComputerCraft. |
+
+O que o Gateway devolve vem nestes registros:
 
 Table: Registros do Gateway
 

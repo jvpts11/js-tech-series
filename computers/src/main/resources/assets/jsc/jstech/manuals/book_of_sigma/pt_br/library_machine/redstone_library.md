@@ -12,6 +12,8 @@ Uma Redstone Interface lê o sinal de redstone para uma máquina, ou o emite, e 
 > [!DEFINE] Ativo
 > Com energia e ligada à máquina. Uma interface ativa mostra a sua potência; uma que não está ativa mostra potência 0.
 
+A {{table}} mostra os membros de Redstone.
+
 Table: Membros de Redstone
 
 | Membro | O que faz |

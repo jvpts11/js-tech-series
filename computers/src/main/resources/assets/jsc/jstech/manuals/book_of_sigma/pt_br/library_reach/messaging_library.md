@@ -6,6 +6,8 @@ order: 467
 
 O seu programa pode escrever no log de eventos da rede e pode enviar valores para programas em outros computadores. Você faz as duas coisas pelo EventLog e pelo Channel, tipos embutidos do System.Network. Os dois vieram com o Sigma# 3, e os dois precisam que a máquina esteja em uma rede: numa máquina que não está em nenhuma, uma chamada para o programa com uma NetworkException, que você pode capturar.
 
+A {{table}} mostra os membros do EventLog e do Channel:
+
 Table: Membros do EventLog e do Channel
 
 | Membro | O que faz |
@@ -14,6 +16,8 @@ Table: Membros do EventLog e do Channel
 | `Channel.Listen(name, handler)` | Chama o handler com um ChannelMessage cada vez que um valor é enviado no canal com esse nome. Uma chamada posterior para o mesmo canal toma o lugar da anterior. |
 | `Channel.Close(name)` | Deixa de ouvir o canal. |
 | `Channel.Send(name, value)` | Envia uma cópia do valor no canal para os programas das outras máquinas que o ouvem: nesta rede, e nas redes federadas com ela que a deixam enviar para lá. |
+
+Uma mensagem lida de um canal vem neste registro:
 
 Table: Registros do Channel
 

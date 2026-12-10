@@ -10,7 +10,7 @@ OpenBSD starts through its own boot prompt. After the computer's self test, its 
 {"system":"jsc:openbsd","name":"puffy","zoom":2}
 ```
 
-Press any key in those seconds, and it waits for you instead.
+Press any key in those seconds, and it waits for you instead ({{table}}).
 
 Table: What boot> takes
 

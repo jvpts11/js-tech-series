@@ -13,6 +13,8 @@ O que um programa ocupa cresce com a era da máquina em que roda, porque o softw
 
 A memória livre é o total da máquina menos tudo o que está ocupado. Quando um programa precisa de mais do que está livre, toda edição do Frames trava: ela não recusa o programa. Isso vale para uma janela, para um programa iniciado no prompt e para um serviço. As edições mais novas avisam antes, como mostra a tabela.
 
+A {{table}} mostra o que acontece quando a memória enche.
+
 Table: O que acontece quando a memória enche
 
 | Edição | Kernel | O que acontece |
@@ -43,6 +45,8 @@ Programas gráficos também precisam de memória de vídeo. Quando uma janela pr
 ## RAM apertada e o tempo de inicialização
 
 Uma máquina está apertada para um sistema quando tem menos do que o dobro da RAM própria dele. Uma inicialização apertada leva uma vez e meia mais tempo. Você pode ver o limite de cada edição na tabela.
+
+A {{table}} mostra a memória abaixo da qual cada edição fica apertada.
 
 ```table
 {"caption": "Memória abaixo da qual cada edição fica apertada", "heads": ["Edição", "Apertada abaixo de"], "rows": [[{"words": "Frames 95"}, {"amount": 64, "unit": "MB"}], [{"words": "Frames XP"}, {"amount": 256, "unit": "MB"}], [{"words": "Frames 7"}, {"amount": 2048, "unit": "MB"}], [{"words": "Frames 10"}, {"amount": 6144, "unit": "MB"}], [{"words": "Frames 11"}, {"amount": 16384, "unit": "MB"}]]}

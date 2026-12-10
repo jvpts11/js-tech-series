@@ -6,6 +6,8 @@ order: 409
 
 A listing is ready to run, and the sigma command runs it. The runtime starts the program, keeps it in its list of running programs, and lets you stop it again.
 
+{{table}} shows the sigma command.
+
 Table: The sigma command
 
 | Command | What it does |
@@ -46,6 +48,8 @@ A running program gets its own memory, called the heap. The heap is measured in 
 A value that is not a number counts as zero, and zero gives the default. A --heap that is the last word is not a setting: it goes to the program as an argument.
 
 Everything after the file, except --heap and its number, goes to the program. A Sigma program reads these words with Program.Args ([](jsc:programs_and_processes)). A Sigma# program can take them as a string array in Main, if its project is version 2.
+
+{{table}} shows what sigma ps shows.
 
 Table: What sigma ps shows
 

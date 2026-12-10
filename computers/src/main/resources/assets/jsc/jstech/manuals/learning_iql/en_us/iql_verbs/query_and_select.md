@@ -10,6 +10,8 @@ QUERY reads the network and shows you what it holds. It moves nothing. SELECT is
 
 Name the object after QUERY: the table you want to read. You can also write an item, or a star for every item.
 
+{{table}} shows the objects you can query.
+
 Table: Objects you can query
 
 | Object | What the rows are |
@@ -39,6 +41,8 @@ SELECT takes items out of the network. You type a quantity, the item and, if you
 2. To take from one server only, add FROM and the server's name as one word.
 3. Press [[Enter]], then read the reply.
 
+{{table}} shows the replies of SELECT.
+
 Table: The replies of SELECT
 
 | Reply | What it means |
@@ -56,6 +60,8 @@ QUERY local shows what has reached this computer, and MOVE ... TO INVENTORY hand
 
 WHERE keeps only the rows that match a condition. A condition compares a field with a value, with an operator between them. qty > 100 keeps the rows whose quantity is over 100.
 
+{{table}} shows the operators.
+
 ```table
 {"caption": "Operators", "heads": ["Operator", "What it tests"], "rows": [[{"literal": "=  or  =="}, {"words": "Equal. Numbers compare as numbers; words compare without regard to capitals."}], [{"literal": "!="}, {"words": "Not equal."}], [{"literal": "<  >  <=  >="}, {"words": "Less than, more than, at most, at least."}], [{"literal": "contains"}, {"words": "The text holds the word, without regard to capitals."}], [{"literal": "has"}, {"words": "The same test as contains."}], [{"literal": "like"}, {"words": "A pattern, where * stands for any run of characters."}]]}
 ```
@@ -69,6 +75,8 @@ QUERY items WHERE name contains "rare" AND NOT damaged = true
 ## ORDER BY and LIMIT
 
 ORDER BY sorts the rows by one field: smallest first, or A to Z for words. ASC is the default, and DESC sorts the other way. LIMIT keeps only the first rows. It takes a row count, not a percentage.
+
+{{table}} shows how you sort a QUERY.
 
 Table: Sorting a QUERY
 

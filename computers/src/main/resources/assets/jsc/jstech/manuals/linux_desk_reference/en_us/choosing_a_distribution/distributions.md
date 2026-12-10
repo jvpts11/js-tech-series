@@ -8,6 +8,8 @@ A Linux system comes in many versions, and each version is called a distribution
 
 Each of the three is a Legacy system: it takes Legacy hardware or newer. All three boot the same kernel, named 6.8-jsc, and they differ in the disk they take, the random-access memory (RAM) they hold while they run, and the package manager they use. The numbers below are the game's own, not the exact requirements of a real machine.
 
+{{table}} shows the three distributions.
+
 ```table
 {"caption": "The three distributions", "heads": ["Distribution", "Disk it takes", "RAM while it runs", "Package manager"], "rows": [[{"words": "Ubuntu"}, {"amount": 8192, "unit": "MB"}, {"amount": 48, "unit": "MB"}, {"literal": "apt"}], [{"words": "Debian"}, {"amount": 4096, "unit": "MB"}, {"amount": 24, "unit": "MB"}, {"literal": "apt"}], [{"words": "Fedora"}, {"amount": 8192, "unit": "MB"}, {"amount": 48, "unit": "MB"}, {"literal": "dnf"}]]}
 ```

@@ -12,6 +12,8 @@ Em seguida, o Knot mostra o que mudou, linha por linha. Ele só funciona onde um
 
 O repositório e o seu branch, main, ficam no alto, com Pull e Atualizar. À esquerda ficam duas abas, Alterações e Histórico. À direita fica o que mudou no arquivo que você escolheu, ou o que o commit que você escolheu salvou, como uma árvore das suas pastas.
 
+A {{table}} mostra as partes da janela.
+
 Table: Partes da janela
 
 | Parte | O que faz |

@@ -12,6 +12,8 @@ The cluster command does the same work as the Cluster Manager, for when you pref
 
 The command needs a Cluster Interface Card in the computer. Without one, the answer is "no cluster interface card installed". The usage line reads: list | nodes <name> | power <name> [R:U] on|off | install <name> system|program | status | cancel.
 
+{{table}} shows the subcommands.
+
 Table: The subcommands
 
 | Command | What it does |

@@ -34,6 +34,8 @@ A program that stays up in the background is a service. The prompt does not wait
 
 The list has one row per process. With nothing running, the prompt says that no programs are running.
 
+{{table}} shows the columns of sigma ps:
+
 Table: The columns of sigma ps
 
 | Column | What it shows |
@@ -42,6 +44,8 @@ Table: The columns of sigma ps
 | name | The program's name, cut to 20 characters, with a tilde (~) at the end when it is cut. |
 | state | What the process is doing, as the table below explains. |
 | memory | The memory it holds, out of the memory it was given: bytes below one kilobyte (KB), kilobytes above. |
+
+The state of each process is one of these words:
 
 Table: The states of a process
 

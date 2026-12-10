@@ -20,6 +20,8 @@ It is a network's link and nothing more. There is no internet to reach through i
 
 Wi-Fi comes with the Legacy. The Vintage has none: no access point, no card, no portable.
 
+{{table}} shows the four standards.
+
 Table: The four standards
 
 | Era | Standard | Reach | Speed |

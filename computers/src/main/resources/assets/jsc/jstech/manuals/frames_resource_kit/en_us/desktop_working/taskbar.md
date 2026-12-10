@@ -19,7 +19,7 @@ Table: The taskbar of each edition
 
 ## Clicking a program's button
 
-What happens depends on the state of the program's windows.
+What happens depends on the state of the program's windows ({{table}}).
 
 Table: A click on a program's button
 
@@ -34,6 +34,8 @@ Table: A click on a program's button
 ## The menu of an open program
 
 Click a program's button with the right button to open its menu. The items you see depend on its windows.
+
+{{table}} shows the menu of an open program.
 
 Table: The menu of an open program
 
@@ -55,6 +57,8 @@ A closed program has a shorter menu: Open, and Unpin from taskbar if it is pinne
 ## The menu of the empty bar
 
 Right-click the empty part of the bar to open its menu. A line separates Show the Desktop from Task Manager.
+
+{{table}} shows the menu of the empty bar.
 
 Table: The menu of the empty bar
 

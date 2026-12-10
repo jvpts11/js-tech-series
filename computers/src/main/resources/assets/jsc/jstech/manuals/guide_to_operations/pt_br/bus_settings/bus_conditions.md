@@ -8,6 +8,8 @@ Uma condição é uma regra que um barramento verifica antes de se mover. Um bar
 
 O barramento verifica as condições a cada 20 ticks, ou seja, 1 segundo, e guarda o resultado até a próxima verificação. Você também pode escrever condições em IQL ([](jsc:iql)) com WHEN.
 
+A {{table}} mostra os três tipos de condição.
+
 Table: Os três tipos de condição
 
 | Tipo | O que a janela diz | Vale quando |

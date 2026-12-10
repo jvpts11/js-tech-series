@@ -31,6 +31,8 @@ Table: Visual por era
 {"system":"jsc:frames_10","windows":[{"program":"jsc:isms","x":10,"y":6,"w":360,"h":226}],"zoom":1.3}
 ```
 
+A {{table}} mostra as partes da janela.
+
 Table: Parte da janela
 
 | Parte | O que guarda |

@@ -23,6 +23,8 @@ The installer of Ubuntu, Debian, Fedora and FreeBSD has a Desktop page. Gentoo, 
 
 Once the system runs, you add a desktop from its terminal. Use the install form of the system's package manager, and give the desktop's name ([](jsc:software_commands)).
 
+{{table}} shows the install forms.
+
 Table: The install forms
 
 | Package manager | Systems | Form |

@@ -11,6 +11,8 @@ Cada peça que você põe num computador transforma em calor os watts que consom
 > [!DEFINE] Orçamento de calor
 > Os watts de calor que um computador consegue tirar de si mesmo.
 
+A {{table}} mostra o que cada gabinete tira:
+
 Table: O que cada gabinete tira
 
 | Gabinete | Tira | Encaixes de ventoinha |
@@ -21,6 +23,8 @@ Table: O que cada gabinete tira
 | Neutral, Standard e Advanced | 200 W | 1 atrás, 2 na frente |
 | High Performance, Standard e Advanced | 300 W | 1 atrás, 2 no topo, 3 na frente |
 | Aesthetic, Standard e Advanced | 150 W | 1 atrás, 1 no topo, 2 na frente |
+
+As peças que você acrescenta tiram mais calor a cada era:
 
 Table: O que cada peça de refrigeração tira
 
@@ -36,6 +40,8 @@ Você os encaixa na face REFRIGERAÇÃO da janela de montagem: abra-a pela aba e
 Um water cooler, o MF AquaLoop, ocupa o encaixe de cooler do seu processador e dois encaixes de ventoinha do gabinete para o radiador: os dois do topo quando o gabinete os tem, senão os dois da frente. O de 360 mm também ocupa dois. O radiador traz as suas próprias ventoinhas.
 
 A temperatura é a do ambiente mais 60 °C vezes o calor dividido pelo orçamento de calor: com o ambiente a 20 °C e o calor igual ao orçamento, o computador fica a 80 °C. O ambiente vem do bioma, cerca de 20 °C nas planícies, 38 °C no deserto e 8 °C na neve, e o Nether soma 10 °C.
+
+A {{table}} mostra o que a temperatura faz.
 
 Table: O que a temperatura faz
 

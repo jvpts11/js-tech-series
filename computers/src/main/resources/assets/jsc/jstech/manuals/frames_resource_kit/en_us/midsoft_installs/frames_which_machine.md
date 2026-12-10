@@ -29,6 +29,8 @@ Own RAM is the random-access memory (RAM) that the running system keeps for itse
 
 A disk measures its room in items, and an item takes 1 MB on a Vintage disk, 16 MB on a Legacy disk and 256 MB on a disk of the Transition era or newer. So the same system takes fewer items on a newer disk. The footprint counts whole items, rounded up ([](jsc:disks)).
 
+{{table}} shows the items each edition takes on a disk.
+
 Table: Items each edition takes on a disk
 
 | Edition | On a Legacy disk | On a Transition, Standard or Advanced disk |

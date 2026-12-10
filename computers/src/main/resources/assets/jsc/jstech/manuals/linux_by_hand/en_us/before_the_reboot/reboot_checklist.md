@@ -17,7 +17,7 @@ The reboot step of each guide ([](jsc:arch_reboot), [](jsc:gentoo_reboot)) runs 
 
 ## The always-asked part
 
-Each row names one missing item, the line the shell prints for it, and the step that clears it.
+Each row names one missing item, the line the shell prints for it, and the step that clears it ({{table}}).
 
 Table: Always asked for
 

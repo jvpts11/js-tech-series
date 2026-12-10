@@ -6,6 +6,8 @@ order: 414
 
 An OpenBSD disk is laid out twice: the disk's own table, the MBR, gives OpenBSD a part of it, and OpenBSD's label divides that part into its partitions, a to p ([](jsc:openbsd_install_disk)). One tool reads each, and neither changes anything, so you can run both on a disk in use.
 
+{{table}} shows the two tools.
+
 Table: The two tools
 
 | Command | What it shows |

@@ -46,6 +46,8 @@ Quando um dispositivo encontra o seu computador, a linha acima da sua barra de i
 
 Cada tipo de porta aceita o seu próprio tipo de dispositivo. Uma unidade, uma impressora, uma Interface de Redstone ou um hub ocupam uma porta de dispositivo. Um monitor ocupa uma saída de vídeo de uma placa de vídeo. Um alto-falante ocupa uma saída de áudio, e cada saída de áudio alimenta dois alto-falantes. O número de portas depende da era da placa-mãe e da placa de vídeo.
 
+A {{table}} mostra as portas de dispositivo de cada era da placa:
+
 Table: Portas de dispositivo por era da placa
 
 | Era da placa | Portas de dispositivo |
@@ -55,6 +57,8 @@ Table: Portas de dispositivo por era da placa
 | Transition | 6 portas |
 | Standard | 8 portas |
 | Advanced | 10 portas |
+
+Um monitor usa uma saída de vídeo, e cada placa de vídeo tem esta quantidade:
 
 Table: Saídas de vídeo por era da placa de vídeo
 
@@ -72,6 +76,8 @@ Quando a placa-mãe fica sem portas de dispositivo, um hub ocupa uma porta e ofe
 
 > [!DEFINE] Hub
 > Um aparelho que ocupa uma porta e oferece mais portas do mesmo tipo, para que mais dispositivos se conectem a um computador.
+
+A {{table}} mostra os hubs e as portas que eles oferecem.
 
 Table: Hubs e as portas que oferecem
 

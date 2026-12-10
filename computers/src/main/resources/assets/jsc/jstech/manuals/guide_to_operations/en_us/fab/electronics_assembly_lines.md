@@ -12,6 +12,8 @@ Each era's line has the machines of its time: axial insertion and wave soldering
 
 Lay the ingredients in through its Item Inlet, in any order, and take the parts from its Item Outlet. With a Crafting Interface against its inlet, the network's autocrafting assembles your parts while you do something else.
 
+{{table}} shows each line's size, its step and its draw.
+
 ```table
 {"caption": "Each line's size, its step and its draw", "heads": ["Line", "Size", "Step", "Draw"], "rows": [[{"words": "Vintage Electronics Assembly Line"}, {"words": "3 × 2 × 2"}, {"words": "the recipe's"}, {"amount": 40, "unit": "W"}], [{"words": "Legacy Electronics Assembly Line"}, {"words": "3 × 2 × 2"}, {"words": "the recipe's"}, {"amount": 60, "unit": "W"}], [{"words": "Transition Electronics Assembly Line"}, {"words": "3 × 2 × 2"}, {"words": "the recipe's"}, {"amount": 300, "unit": "W"}], [{"words": "Standard Electronics Assembly Line"}, {"words": "3 × 2 × 2"}, {"words": "the recipe's"}, {"amount": 80, "unit": "W"}], [{"words": "Advanced Electronics Assembly Line"}, {"words": "3 × 2 × 2"}, {"words": "the recipe's"}, {"amount": 120, "unit": "W"}]]}
 ```

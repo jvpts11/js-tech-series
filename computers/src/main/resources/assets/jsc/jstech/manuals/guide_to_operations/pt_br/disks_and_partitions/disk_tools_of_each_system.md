@@ -7,6 +7,8 @@ icon: jsc:disk_vaultis_trench_20m
 
 Cada sistema tem as suas ferramentas para criar, formatar, redimensionar e excluir partições. Todas leem os mesmos discos, por isso nunca discordam sobre eles.
 
+A {{table}} mostra as ferramentas por sistema.
+
 Table: As ferramentas por sistema
 
 | Sistema | Numa janela | No prompt |

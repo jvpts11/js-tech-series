@@ -64,6 +64,8 @@ A velocidade define quantos ticks passam entre dois passos. Um tick é a pulsaç
 {"system":"jsc:frames_95","windows":[{"program":"jsc:snake","x":60,"y":20,"w":220,"h":170}]}
 ```
 
+A {{table}} mostra as velocidades do Snake.
+
 Table: Velocidades do Snake
 
 | Velocidade | Um passo a cada |
@@ -82,6 +84,8 @@ O Kubiki é o jogo dos blocos que caem. Peças de quatro quadrados, em sete form
 {"system":"jsc:frames_10","windows":[{"program":"jsc:kubiki","x":80,"y":10,"w":200,"h":220}]}
 ```
 
+A {{table}} mostra as teclas do Kubiki:
+
 Table: As teclas do Kubiki
 
 | Tecla | O que faz |
@@ -91,6 +95,8 @@ Table: As teclas do Kubiki
 | Seta para baixo | Faz a peça descer uma linha |
 | Espaço | Larga a peça onde ela pousa |
 | P, M, N | Pausa, música desligada ou ligada, partida nova |
+
+Linhas limpas de uma vez valem mais:
 
 Table: Pontos no Kubiki
 

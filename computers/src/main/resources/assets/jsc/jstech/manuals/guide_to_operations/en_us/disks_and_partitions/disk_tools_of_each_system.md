@@ -7,6 +7,8 @@ icon: jsc:disk_vaultis_trench_20m
 
 Every system has its own tools to make, format, resize and delete partitions. They all read the same disks, so they never disagree about them.
 
+{{table}} shows the tools by system.
+
 Table: The tools by system
 
 | System | In a window | At the prompt |

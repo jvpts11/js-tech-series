@@ -13,6 +13,8 @@ Máquinas de outros mods podem entrar na rede, e algumas delas fazem trabalho qu
 RUN mymod:accel_run ON 'Cyclotron-3fa2c1' WITH beam = 'proton', energy = 20 PRIORITY HIGH
 ```
 
+A {{table}} mostra as partes de RUN.
+
 Table: As partes de RUN
 
 | Parte | O que faz |

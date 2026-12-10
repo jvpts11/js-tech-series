@@ -12,6 +12,8 @@ A disk nobody has divided reads as one partition over all of it. Installing a sy
 > [!DEFINE] Partition table
 > The list at the start of a disk that says where each partition begins and ends.
 
+{{table}} shows the two kinds of table.
+
 Table: The two kinds of table
 
 | Table | Written on | What it holds |
@@ -27,6 +29,8 @@ A machine that starts with UEFI, from the Standard on, reads its systems from an
 ## File systems
 
 Each partition is formatted with one file system. A system reads only the file systems it knows, and a machine makes only those of its era or older.
+
+{{table}} shows the file systems.
 
 Table: The file systems
 

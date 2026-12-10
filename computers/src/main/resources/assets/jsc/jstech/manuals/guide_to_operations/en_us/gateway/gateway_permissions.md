@@ -6,6 +6,8 @@ order: 166
 
 A ComputerCraft program can ask the Gateway for two kinds of things: reading what the network holds, and starting operations that move or make items. You decide which kinds it may ask for, with four settings on the host.
 
+{{table}} shows the four settings.
+
 Table: The four settings
 
 | Setting | What it allows | Default |

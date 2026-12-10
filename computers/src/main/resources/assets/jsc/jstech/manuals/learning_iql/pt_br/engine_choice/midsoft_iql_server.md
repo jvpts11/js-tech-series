@@ -7,11 +7,15 @@ icon: jsc:mainframe
 
 O Midsoft IQL Server é o motor com que todo Mainframe começa. Ele fala IQL, a linguagem da rede, e é o único dos três motores que guarda visões e procedimentos. Você salva uma consulta com um nome, como visão, ou como procedimento que roda pelo nome com EXEC ([](jsc:iql_views), [](jsc:iql_procedures)).
 
+A {{table}} mostra o Midsoft IQL Server.
+
 ```table
 {"caption": "O Midsoft IQL Server", "rows": [[{"words": "Dialeto"}, {"words": "IQL"}], [{"words": "Extras"}, {"words": "procedimentos e visões"}], [{"words": "Memória"}, {"amount": 24, "unit": "MB"}], [{"words": "Eras"}, {"words": "Vintage até Advanced"}]]}
 ```
 
 A versão depende da era do Mainframe em que ele está instalado. A aba Serviços mostra a versão do motor instalado.
+
+A {{table}} mostra as versões pela era do Mainframe.
 
 Table: Versões pela era do Mainframe
 

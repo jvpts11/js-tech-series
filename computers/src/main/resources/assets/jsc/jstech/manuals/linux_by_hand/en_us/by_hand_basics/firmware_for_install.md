@@ -16,6 +16,8 @@ The firmware comes in two kinds, and the era of your motherboard decides which o
 > [!DEFINE] UEFI
 > The newer kind of firmware. It reads a small partition of the disk, formatted as FAT (File Allocation Table), to find the program that starts the system.
 
+{{table}} shows the firmware of each era.
+
 Table: The firmware of each era
 
 | Era | Firmware | What the install needs |

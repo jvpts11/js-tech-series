@@ -14,6 +14,8 @@ Uma chamada que toca apenas no próprio programa é grátis, então só a sua in
 
 Cada chamada tem preço em um destes níveis. Os mesmos níveis valem em todos os computadores.
 
+A {{table}} mostra os níveis de preço.
+
 Table: Os níveis de preço
 
 | Nível | Preço em instruções | Para que serve |

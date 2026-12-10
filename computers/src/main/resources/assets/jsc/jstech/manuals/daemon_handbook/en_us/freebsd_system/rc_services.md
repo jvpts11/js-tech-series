@@ -35,6 +35,8 @@ You change both settings with the config command. The values are on and off, and
 
 A successful change answers with the name of the setting and the word set, such as cron set. Typing config alone lists both settings, one line for each.
 
+{{table}} shows the lines of config.
+
 ```table
 {"caption": "The lines of config", "heads": ["Line", "What it means"], "rows": [[{"literal": "remote  on (other computers may run programs here)"}, {"words": "The remote setting is on."}], [{"literal": "cron  on"}, {"words": "The cron setting, shown as on or as off."}]]}
 ```

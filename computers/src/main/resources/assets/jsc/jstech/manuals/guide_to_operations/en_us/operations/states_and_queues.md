@@ -17,6 +17,8 @@ Subframes on the same network lend their graphics card queues too, if they run t
 
 Each queue runs at its own speed, measured in items a tick (it/t). The processor's queue runs at the processor's capacity. A graphics card's queue runs at the lower of the processor's capacity and the card's own speed. A weak card, or a card in an older slot, is slower.
 
+{{table}} shows the speed of each queue.
+
 Table: The speed of each queue
 
 | Queue | Runs at |

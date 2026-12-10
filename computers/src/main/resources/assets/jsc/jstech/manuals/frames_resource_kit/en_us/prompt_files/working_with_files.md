@@ -14,6 +14,8 @@ These verbs need a machine with a file system. MC-NET has none, so they are not 
 > [!DEFINE] Read-only
 > A file that you can read, but cannot change or delete.
 
+{{table}} shows the file verbs.
+
 Table: The file verbs
 
 | Verb | Words after it, and what it does |

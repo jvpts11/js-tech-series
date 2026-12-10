@@ -21,6 +21,8 @@ Um Roteador de Servidores gerencia um número de Racks de Servidores no total, e
 {"blocks": [{"state": "jsc:server_router[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Um Server Router. Arraste para girá-lo.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
 ```
 
+A {{table}} mostra a janela do Roteador de Servidores.
+
 Table: A janela do Roteador de Servidores
 
 | Parte | O que mostra |

@@ -52,6 +52,8 @@ id: jsc:command/mc_dos/start
 
 at executa um comando em uma hora do dia, todos os dias ou só nos dias que você nomear. O menor passo de tempo que uma tarefa pode usar é uma hora do relógio do mundo.
 
+A {{table}} mostra as formas do at.
+
 Table: Formas do at
 
 | Forma | O que faz |

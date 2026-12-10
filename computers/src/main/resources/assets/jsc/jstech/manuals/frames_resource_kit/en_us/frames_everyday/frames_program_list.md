@@ -10,6 +10,8 @@ Most of what you need is built in, but not all of it: Virtual Studio is installa
 
 Some editions give the same program a name of their own. The Files window is called File Explorer on Frames 10 and 11, and the This PC window is called Computer on Frames 7. The table shows how the names of Files, This PC and Help change from edition to edition.
 
+{{table}} shows the names of the programs in each edition:
+
 Table: Program names by edition
 
 | Edition | Files | This PC | Help |
@@ -19,6 +21,8 @@ Table: Program names by edition
 | Frames 7 | Files | Computer | Help and Support |
 | Frames 10 | File Explorer | This PC | Get Help |
 | Frames 11 | File Explorer | This PC | Get Help |
+
+The names of the Device Manager and of the Command Prompt are these:
 
 Table: Program names by edition, continued
 

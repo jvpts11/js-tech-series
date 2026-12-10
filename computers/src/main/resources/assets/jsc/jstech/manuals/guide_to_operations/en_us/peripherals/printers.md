@@ -15,6 +15,8 @@ A picture can come out on paper too. A sheet with a picture can hang in an item 
 {"blocks": [{"state": "jsc:printer[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A printer. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
 ```
 
+{{table}} shows the printers.
+
 Table: The printers
 
 | Printer | Era | Ink | Colour |
@@ -82,6 +84,8 @@ Table: Part of the window
 ## Printing from the command line
 
 On the command line, a file goes to a printer with a command. The MC-DOS prompt uses PRINT, and the shells of Linux, FreeBSD and UNIX System V use lp. The commands are explained in full in the MC-DOS book ([](jsc:dos_printing)) and in the Linux books ([](jsc:printing)).
+
+{{table}} shows the print commands.
 
 Table: The print commands
 

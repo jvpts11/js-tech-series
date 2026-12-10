@@ -14,6 +14,8 @@ Click a filled cell with an empty cursor to empty it. The Clear button of the Be
 
 The Load button works only on a Crafting Computer, because only that computer loads recipes ([](jsc:crafting_computers)).
 
+{{table}} shows the tabs of the Studio.
+
 Table: The tabs of the Studio
 
 | Tab | What it writes |

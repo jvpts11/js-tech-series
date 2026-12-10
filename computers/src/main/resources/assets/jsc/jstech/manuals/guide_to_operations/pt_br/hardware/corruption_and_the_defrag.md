@@ -15,6 +15,8 @@ O armazenamento nunca se corrompe no jogo normal. Duas coisas o corrompem: um co
 
 Os itens corrompidos continuam ocupando o seu espaço no disco, e o This PC e o Storage Insights mostram quanto de cada disco está corrompido, em vermelho. A corrupção também pode atingir os arquivos do próprio sistema, e um sistema sem o arquivo que o inicia não inicia. A parte privada de um Personal Computer nunca é tocada.
 
+A {{table}} mostra quanto um disco se estraga:
+
 Table: Quanto um disco se estraga
 
 | Corrompido | O que acontece |
@@ -22,6 +24,8 @@ Table: Quanto um disco se estraga
 | Até a metade | Só os itens, à espera do Defrag |
 | Mais da metade | Os setores defeituosos tiram o que passa da metade: a 70%, o disco guarda um quinto a menos |
 | Mais de nove décimos | O disco morre, com tudo o que guardava |
+
+Cada sistema tem o seu próprio Defrag, com este nome e esta forma de abrir:
 
 Table: O Defrag de cada sistema
 
@@ -36,6 +40,8 @@ Table: O Defrag de cada sistema
 > O Defrag do Frames 95, do XP e do 7; o Frames 10 e o 11 o chamam de Otimizar Unidades.
 
 Quando você roda o Defrag, uma passagem tenta cada item corrompido uma vez. O que volta faz parte do seu disco de novo; o que não volta se perde. Cada passagem também conserta um quarto dos setores defeituosos que restam. Enquanto uma passagem roda, o computador continua trabalhando, mas aquele disco responde à rede duas vezes mais devagar.
+
+A {{table}} mostra uma passagem em cada tipo de disco.
 
 Table: Uma passagem em cada tipo de disco
 

@@ -8,6 +8,8 @@ When the machine starts, it runs the power-on self-test (POST) first. At the end
 
 The check looks for two things on the disk: a folder named boot, and the kernel file boot/vmlinuz inside it. The kernel file is the one file that starts a Linux system. If both are there, the machine starts the system.
 
+{{table}} shows how the machine decides.
+
 Table: How the machine decides
 
 | What the check finds on the disk | What you see | What happens |
@@ -19,6 +21,8 @@ Table: How the machine decides
 ## The firmware's lines when nothing starts
 
 The lines depend on the look of the machine's firmware, which follows its era. Linux systems start on Legacy machines and later.
+
+{{table}} shows the firmware's look.
 
 Table: The firmware's look
 

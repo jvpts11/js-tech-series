@@ -6,6 +6,8 @@ order: 519
 
 Da Transition em diante, o Linux tem o NetworkManager, e você lista e conecta as Wi-Fi com o seu nmcli. Dê a senha uma vez, depois da palavra password; uma Wi-Fi conectada antes só precisa do nome.
 
+A {{table}} mostra o que o nmcli faz.
+
 Table: O que o nmcli faz
 
 | Digitado | O que faz |

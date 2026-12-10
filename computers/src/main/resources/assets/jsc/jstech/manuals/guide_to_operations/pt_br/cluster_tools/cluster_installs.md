@@ -16,7 +16,7 @@ O disco vem de uma unidade vinculada ao Computador de Gerenciamento de Cluster. 
 
 ## As placas e o alcance delas
 
-A placa decide quais máquinas uma instalação em massa alcança, e quantos nós ela grava ao mesmo tempo.
+A placa decide quais máquinas uma instalação em massa alcança, e quantos nós ela grava ao mesmo tempo ({{table}}).
 
 Table: Placas de Interface de Cluster
 
@@ -69,6 +69,8 @@ Table: Motivos de ignorar
 ## Como o job termina
 
 Uma faixa de sistema instala o sistema e faz o nó reiniciar nele. Uma faixa de programa instala o programa no nó. Quando o job termina, ele deixa uma linha de resumo.
+
+A {{table}} mostra as linhas de resumo.
 
 Table: Linhas de resumo
 

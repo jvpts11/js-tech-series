@@ -6,6 +6,8 @@ order: 605
 
 Each port decides what the network at its far end may do here. You set the rights at this gateway, for the port the far network comes in by: so the network whose items they are always decides. A new port lets the far side see, and nothing more.
 
+{{table}} shows the rights of a port.
+
 Table: The rights of a port
 
 | In the window | At the prompt | What the far network may do here |

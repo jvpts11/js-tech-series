@@ -6,7 +6,9 @@ order: 392
 
 Most actions have a key. The menu writes that key beside the item, and the studio answers to the same key. The first table lists the keys for files and text.
 
-When you read a key written with a plus sign, press the keys together: [[Ctrl]]+[[Shift]]+[[S]] means hold Ctrl and Shift, then press S.
+When you read a key written with a plus sign, press the keys together: [[Ctrl]]+[[Shift]]+[[S]] means hold Ctrl and Shift, then press S ({{table}}).
+
+{{table}} shows the keys for files and text:
 
 Table: Keys for files and text
 
@@ -32,6 +34,8 @@ Table: Keys for files and text
 | `Ctrl+J` | List Members. Offers the names the studio knows. |
 | `Ctrl+Space` | Complete Word. Offers the names the studio knows. |
 
+These keys run a query and work with its results:
+
 Table: Keys for running and results
 
 | Keys | Menu item and what it does |
@@ -46,6 +50,8 @@ Table: Keys for running and results
 | `Ctrl+R` | Results Pane. Shows the results pane. |
 | `Ctrl+Shift+F` | Results to File. Saves the results as comma-separated values. |
 | `Ctrl+Shift+M` | Specify Values for Template Parameters. Asks for the values of a statement's blanks. |
+
+The other windows of the Studio, and its help, open with these keys:
 
 Table: Keys for the windows and help
 

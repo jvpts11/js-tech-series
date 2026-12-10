@@ -33,6 +33,8 @@ Uma nova linha aparece a cada 0,15 segundo, mais ou menos. Estas são as linhas,
 {"era":"standard","at":90}
 ```
 
+A {{table}} mostra as linhas da inicialização.
+
 ```table
 {"caption": "As linhas da inicialização", "heads": ["Linha", "O que ela informa"], "rows": [[{"literal": "Processor :"}, {"words": "O nome do processador, seus núcleos e a velocidade do clock, ou \"não detectado\". Computadores Legacy mostram Main Processor."}], [{"literal": "Board     :"}, {"words": "O nome da placa-mãe. Computadores Legacy não mostram esta linha."}], [{"literal": "Memory    :"}, {"words": "A memória contada até agora, que sobe enquanto é testada, e depois OK."}], [{"literal": "Video     :"}, {"words": "O nome da placa de vídeo, ou none quando não há placa. Computadores Legacy mostram Video Adapter."}], [{"literal": "Detecting drives"}, {"words": "O firmware procura discos e drives, e lista cada um que encontra."}], [{"literal": "Booting from"}, {"words": "O disco do qual o computador inicia, quando já encontrou um sistema para iniciar."}]]}
 ```

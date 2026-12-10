@@ -7,7 +7,7 @@ icon: jsc:gigabit_cable
 
 Every block of cable holds up to nine wires. Each wire sits in one of nine lanes, laid out three across and three up, so one block can carry several lines at once.
 
-Each line has its own lane, so a data cable, a peripheral cable and a crafting cable can share one block without joining.
+Each line has its own lane, so a data cable, a peripheral cable and a crafting cable can share one block without joining ({{table}}).
 
 Table: The lane of each line
 

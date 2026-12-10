@@ -6,6 +6,8 @@ order: 409
 
 Uma listagem está pronta para ser executada, e o comando sigma a executa. O runtime inicia o programa, o mantém na sua lista de programas em execução e permite pará-lo de novo.
 
+A {{table}} mostra o comando sigma.
+
 Table: O comando sigma
 
 | Comando | O que faz |
@@ -46,6 +48,8 @@ Cada programa em execução recebe memória própria, chamada heap. O heap é me
 Um valor que não é um número conta como zero, e zero resulta no padrão. Um --heap que seja a última palavra não é uma configuração: ele é passado ao programa como argumento.
 
 Tudo o que vem depois do arquivo, exceto --heap e o seu número, é passado ao programa. Um programa Sigma lê essas palavras com Program.Args ([](jsc:programs_and_processes)). Um programa Sigma# pode recebê-las como um array de strings em Main, se o seu projeto for da versão 2.
+
+A {{table}} mostra o que sigma ps mostra.
 
 Table: O que sigma ps mostra
 

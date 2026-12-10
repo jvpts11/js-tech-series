@@ -22,6 +22,8 @@ GNOME gives its programs its own names, as the table shows. This PC is called Ab
 {"system":"jsc:fedora","desktop":"jsc:gnome"}
 ```
 
+{{table}} shows GNOME's own names.
+
 Table: GNOME's own names
 
 | Program | Name on GNOME |

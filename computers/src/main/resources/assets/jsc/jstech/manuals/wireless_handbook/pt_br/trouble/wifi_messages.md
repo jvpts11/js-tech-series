@@ -4,6 +4,8 @@ order: 527
 ---
 # Cada mensagem, e o que fazer
 
+Cada mensagem aparece como é mostrada, com o que você faz a respeito. Estas são as que uma área de trabalho mostra:
+
 Table: Numa área de trabalho
 
 | Mensagem | O que fazer |
@@ -12,6 +14,8 @@ Table: Numa área de trabalho
 | `The network keys do not match.` | O Frames XP pede a chave duas vezes: digite a mesma chave nas duas caixas. |
 | `No Wi-Fi networks in reach` | Leve o computador para o alcance de um ponto de acesso, ou ponha um perto dele. |
 | `Wi-Fi is off` | Ligue a Wi-Fi com o interruptor da própria lista. |
+
+No prompt, o nmcli e o sistema respondem com estas mensagens:
 
 Table: No prompt
 
@@ -22,6 +26,8 @@ Table: No prompt
 | `There is no wireless interface on the system.` | O computador não tem placa de Wi-Fi: ponha uma. |
 | `There is no profile assigned to the specified interface.` | Conecte a Wi-Fi uma vez pela bandeja, digitando a sua chave. |
 | `interface wlan0 does not exist` | O computador não tem placa de Wi-Fi: ponha uma. |
+
+Um portátil tem uma mensagem própria:
 
 Table: Num portátil
 

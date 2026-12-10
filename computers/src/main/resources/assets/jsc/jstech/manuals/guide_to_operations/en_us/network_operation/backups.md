@@ -14,6 +14,8 @@ The Backup Service backs the network up and puts it back. It runs on a server in
 > [!DEFINE] Backup Console
 > The desktop window of the Backup Service, in four tabs: Jobs, Back up, Restore and Tapes.
 
+{{table}} shows what a backup keeps.
+
 Table: What a backup keeps
 
 | Part | What it is |
@@ -29,6 +31,8 @@ Table: What a backup keeps
 ## Where it goes
 
 A job writes its backups to a Tape Library or to a drive of another server. On a drive a backup is one file, in the drive's Backups folder, that weighs what the backup weighs. A Tape Library is cold storage, huge and slow: a tape winds to the end of what is written before it writes, and to the backup before it reads, which takes a while.
+
+{{table}} shows the tapes.
 
 Table: The tapes
 

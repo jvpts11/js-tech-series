@@ -8,6 +8,8 @@ Todo tipo de um programa pertence a um namespace, que é um nome que agrupa tipo
 
 A biblioteca também é agrupada em namespaces. Um programa que quer um tipo da biblioteca escreve uma linha using no topo do arquivo, antes da linha namespace. using System.IO.\*; traz tudo o que está em System.IO, e using System.IO.Console; traz somente um tipo.
 
+A {{table}} mostra os namespaces que você vai encontrar.
+
 Table: Namespaces que você vai encontrar
 
 | Namespace | Contém |

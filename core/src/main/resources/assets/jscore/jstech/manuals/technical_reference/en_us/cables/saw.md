@@ -16,7 +16,9 @@ A blade of iron on a wooden handle, the series' shared saw, and the microblocks 
 
 ## What it is for
 
-Building in pieces smaller than a block, and dressing cables: several pieces, cables and the parts on them share one block space.
+Building in pieces smaller than a block, and dressing cables: several pieces, cables and the parts on them share one block space ({{table}}).
+
+{{table}} shows the pieces:
 
 Table: The pieces
 
@@ -27,6 +29,8 @@ Table: The pieces
 | Post | A bar along an edge of the block, or through its middle |
 | Corner | A cube in one corner of the block |
 | Facade | A cover joined with a cable: it hides the cable behind it, which keeps working |
+
+Where you lay the saw beside a piece in the crafting grid decides how it cuts:
 
 Table: Where the saw lies in the crafting grid
 

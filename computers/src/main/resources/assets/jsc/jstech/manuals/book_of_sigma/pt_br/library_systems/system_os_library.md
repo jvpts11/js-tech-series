@@ -14,6 +14,8 @@ Esta página trata dessa classe. Você também pode fazer um sistema em partes, 
 > [!DEFINE] Kernel
 > As regras pelas quais um sistema roda: como ele divide o processador, o sistema de arquivos, os drivers, o que faz quando a memória acaba, e o shell.
 
+A {{table}} mostra o que um sistema declara.
+
 Table: O que um sistema declara
 
 | Propriedade | O que diz |
@@ -26,6 +28,8 @@ Table: O que um sistema declara
 
 Você escreve cada uma delas com => e um valor que o compilador conhece: um escrito por extenso, ou um que a biblioteca nomeia. O compilador as lê para conhecer o sistema antes que ele rode.
 
+A {{table}} mostra os eventos de um sistema:
+
 Table: Eventos de um sistema
 
 | Evento | Quando roda |
@@ -37,6 +41,8 @@ Table: Eventos de um sistema
 | `int OnSchedule(List<int> ready)` | Opcional. Antes de cada fatia, com os números dos processos prontos para rodar, num kernel próprio. Ele dá o número do processo que roda em seguida. |
 | `int OnOutOfMemory(string asker, int mb)` | Opcional. Quando um programa pede mais memória do que a máquina tem, num kernel próprio. Ele dá Memory.Refuse, Memory.GoDown ou o número de um processo a encerrar. |
 
+Um sistema diz a sua era e o seu conjunto de instruções com estes membros:
+
 Table: Membros de Era e Isa
 
 | Membro | O que é |
@@ -44,6 +50,8 @@ Table: Membros de Era e Isa
 | `Era.Vintage, Era.Legacy, Era.Transition, Era.Standard, Era.Advanced` | As eras de hardware. |
 | `Isa.IA16, Isa.IA32, Isa.X86_64, Isa.M68K, Isa.PowerPC, Isa.ARM64` | Os conjuntos de instruções. |
 | `Era.Name, Isa.Name` | A era ou o conjunto de instruções, como texto. |
+
+Um sistema usa um dos kernels do mod, ou monta o seu próprio, com estes membros:
 
 Table: Membros de Kernel
 

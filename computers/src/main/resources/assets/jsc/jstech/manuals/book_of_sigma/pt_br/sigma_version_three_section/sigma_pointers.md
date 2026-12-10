@@ -8,6 +8,8 @@ Um ponteiro guarda o endereço de um valor na memória crua: bytes que o program
 
 No Sigma#, os ponteiros só são guardados em código unsafe: um método escrito como unsafe, ou um bloco escrito unsafe { ... }. Um arquivo Sigma é unsafe por inteiro, como o C era.
 
+A {{table}} mostra o que um ponteiro faz:
+
 Table: O que um ponteiro faz
 
 | Escrito como | O que significa |
@@ -22,6 +24,8 @@ Table: O que um ponteiro faz
 | `(byte*) p` | O mesmo endereço, lido como outro ponteiro. |
 | `stackalloc int[n]` | No Sigma#, espaço para n valores, liberado quando o método retorna. O Sigma escreve int values[n]; no lugar. |
 | `sizeof(Cell)` | Quantos bytes um valor do tipo ocupa; sizeof(struct cell) no Sigma. |
+
+A memória crua é pedida e devolvida com estas chamadas, cada uma com o seu nome em Sigma# e em Sigma:
 
 Table: As chamadas da memória crua
 

@@ -13,7 +13,7 @@ Estar na mesma rede é o que permite alcançar outro computador. O comando de sh
 
 Uma máquina responde pelo seu nome de host, pelo nome que o dono lhe deu, pelo início do seu ID do nó ou pelo nome do seu sistema, desde que esse nome identifique exatamente uma máquina. Você pode alcançar o Mainframe, os Computadores Pessoais da rede e os servidores nos racks. Você não pode alcançar o computador em que está sentado.
 
-O acesso não precisa de senha: estar na mesma rede é o que o concede.
+O acesso não precisa de senha: estar na mesma rede é o que o concede ({{table}}).
 
 Table: Mensagens do ssh
 
