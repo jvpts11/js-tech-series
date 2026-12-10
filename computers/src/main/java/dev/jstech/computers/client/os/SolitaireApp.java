@@ -121,7 +121,8 @@ public final class SolitaireApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return COLUMNS * (W + GAP) - GAP + MARGIN * 2;
+        // The window's width, frame included: the seven columns were cut by the frame's sides when this was the table's.
+        return DesktopWindow.windowWidthFor(COLUMNS * (W + GAP) - GAP + MARGIN * 2);
     }
 
     /**
@@ -133,7 +134,7 @@ public final class SolitaireApp implements IDesktopApp {
      */
     @Override
     public int defaultHeight() {
-        return TOOLBAR_H + H + 6 + H + STEP_UP * 12 + STATUS_H + MARGIN;
+        return DesktopWindow.windowHeightFor(TOOLBAR_H + H + 6 + H + STEP_UP * 12 + STATUS_H + MARGIN);
     }
 
     @Override
@@ -143,7 +144,7 @@ public final class SolitaireApp implements IDesktopApp {
 
     @Override
     public int minHeight() {
-        return TOOLBAR_H + H + 6 + H + STEP_UP * 4 + STATUS_H + MARGIN;
+        return DesktopWindow.windowHeightFor(TOOLBAR_H + H + 6 + H + STEP_UP * 4 + STATUS_H + MARGIN);
     }
 
     @Override

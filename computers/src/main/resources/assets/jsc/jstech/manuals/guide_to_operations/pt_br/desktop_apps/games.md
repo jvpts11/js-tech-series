@@ -3,9 +3,9 @@ section: desktop_apps
 order: 85
 icon: jsc:monitor
 ---
-# Campo Minado, Paciência e Snake
+# Campo Minado, Paciência, Snake e Kubiki
 
-Três jogos rodam nos sistemas com área de trabalho. Cada um é instalado como qualquer outro programa ([](jsc:programs)), e precisa de 1 megabyte (MB) de memória.
+Quatro jogos rodam nos sistemas com área de trabalho. O Campo Minado, o Snake e o Kubiki existem desde a Vintage; a Paciência chega com a Legacy. Cada um é instalado como qualquer outro programa ([](jsc:programs)), e precisa de 1 megabyte (MB) de memória.
 
 ## Campo Minado
 
@@ -61,5 +61,32 @@ Table: Velocidades do Snake
 | Rápida | 2 ticks |
 
 Com as paredes ligadas, bater em uma parede encerra o jogo. Com as paredes desligadas, a grade dá a volta, e só bater em si mesma encerra o jogo. A janela mostra a pontuação, a melhor pontuação e o tamanho, e diz "Fim de jogo" quando você perde.
+
+## Kubiki
+
+O Kubiki é o jogo dos blocos que caem. Peças de quatro quadrados, em sete formas, caem num poço de 10 casas de largura e 20 de fundo. Você desliza e gira cada peça enquanto ela cai, para que as peças encham linhas. Uma linha cheia de parede a parede some, e as linhas de cima descem. O jogo acaba quando uma peça nova não tem lugar no alto. Aperte uma seta para começar.
+
+Table: As teclas do Kubiki
+
+| Tecla | O que faz |
+| --- | --- |
+| Setas para a esquerda e para a direita | Deslizam a peça uma casa |
+| Seta para cima | Gira a peça; Z gira-a para o outro lado |
+| Seta para baixo | Faz a peça descer uma linha |
+| Espaço | Larga a peça onde ela pousa |
+| P, M, N | Pausa, música desligada ou ligada, partida nova |
+
+Table: Pontos no Kubiki
+
+| Linhas limpas de uma vez | Pontos |
+| --- | --- |
+| 1 | 100 vezes o nível mais 1 |
+| 2 | 300 vezes o nível mais 1 |
+| 3 | 500 vezes o nível mais 1 |
+| 4 | 800 vezes o nível mais 1 |
+| Uma linha descida | 1 |
+| Uma linha largada | 2 |
+
+Cada 10 linhas limpas fazem um nível, e a cada nível as peças caem mais depressa. O botão Sombra mostra onde a peça pousaria. Enquanto uma partida corre, o computador toca a música do jogo, o Korobeiniki: pela placa de som em quatro vozes, ou bipada pelo alto-falante da caixa numa máquina sem placa. O botão Música, ou M, desliga-a.
 
 > [!SEE] jsc:programs, jsc:units_and_ticks

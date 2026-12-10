@@ -250,6 +250,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private PendingReboot pendingReboot;
     /** What it sounds like as a machine: its power button, its start-up, its hard drive. */
     private final ComputerSounds sounds = new ComputerSounds(this);
+    /** The music of a game played on it, while the game asks for it. */
+    private final GameMusic gameMusic = new GameMusic(this);
     /** What its system's sound plays through, and where it comes out. */
     private final ComputerAudioHost audio = new ComputerAudioHost(this);
     /** The voices of its sound hardware and the sounds holding them; before the music, which takes them. */
@@ -875,6 +877,24 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      */
     public List<LoopRequest> machineLoops() {
         return List.of();
+    }
+
+    /**
+     * A game played on the machine asks for its music, or for it to stop. It plays from the sound card or, with none,
+     * from the speaker in the case, and stops by itself unless the game asks again within a few seconds.
+     */
+    public void gameMusic(final ServerLevel level, final boolean on) {
+        gameMusic.ask(level, on);
+    }
+
+    /** Whether a game's music plays on the machine now, on whichever side reads it. */
+    public boolean playsGameMusic() {
+        return !gameMusic.loops().isEmpty();
+    }
+
+    /* The game's music the client keeps running, read from what the server sent. */
+    List<LoopRequest> gameMusicLoops() {
+        return gameMusic.loops();
     }
 
     /**
@@ -2576,6 +2596,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      */
     protected void tickSounds(final ServerLevel level) {
         sounds.tick(level);
+        gameMusic.tick(level);
         music.tick(level);
         musicDownloads.tick(level);
         programSounds.tick(level);
@@ -2927,11 +2948,13 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         @Override
         public void writeClient(final CompoundTag tag, final HolderLookup.Provider registries) {
             sounds.saveForClient(tag);
+            gameMusic.saveForClient(tag);
         }
 
         @Override
         public void readClient(final CompoundTag tag, final HolderLookup.Provider registries) {
             sounds.loadFromClient(tag);
+            gameMusic.loadFromClient(tag);
         }
     }
 }

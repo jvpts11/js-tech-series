@@ -162,6 +162,30 @@
               "components": {
                 "jsc:media_payload": {
                   "SaveVersion": 1,
+                  "Value": "jsc:kubiki"
+                }
+              },
+              "function": "minecraft:set_components"
+            }
+          ],
+          "name": "jsc:floppy_disk"
+        },
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "components": {
+                "jsc:media_kind": {
+                  "SaveVersion": 1,
+                  "Value": "program_install"
+                }
+              },
+              "function": "minecraft:set_components"
+            },
+            {
+              "components": {
+                "jsc:media_payload": {
+                  "SaveVersion": 1,
                   "Value": "jsc:lithography"
                 }
               },
@@ -235,30 +259,6 @@
                 "jsc:media_payload": {
                   "SaveVersion": 1,
                   "Value": "jsc:snake"
-                }
-              },
-              "function": "minecraft:set_components"
-            }
-          ],
-          "name": "jsc:floppy_disk"
-        },
-        {
-          "type": "minecraft:item",
-          "functions": [
-            {
-              "components": {
-                "jsc:media_kind": {
-                  "SaveVersion": 1,
-                  "Value": "program_install"
-                }
-              },
-              "function": "minecraft:set_components"
-            },
-            {
-              "components": {
-                "jsc:media_payload": {
-                  "SaveVersion": 1,
-                  "Value": "jsc:solitaire"
                 }
               },
               "function": "minecraft:set_components"

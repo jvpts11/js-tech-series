@@ -613,7 +613,7 @@ final class TransitionPanels {
         for (final String id : List.of("calculator", "editor", "command_prompt", "screenfetch", "ark")) {
             out.put(id, TransitionTexts.ACCESSORIES);
         }
-        for (final String id : List.of("minesweeper", "solitaire", "snake")) {
+        for (final String id : List.of("minesweeper", "solitaire", "snake", "kubiki")) {
             out.put(id, TransitionTexts.GAMES);
         }
         for (final String id : List.of("paint", "exposure")) {

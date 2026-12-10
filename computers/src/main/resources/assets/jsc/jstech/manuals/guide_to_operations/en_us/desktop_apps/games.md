@@ -3,9 +3,9 @@ section: desktop_apps
 order: 85
 icon: jsc:monitor
 ---
-# Minesweeper, Solitaire and Snake
+# Minesweeper, Solitaire, Snake and Kubiki
 
-Three games run on the desktop systems. Each one is installed like any other program ([](jsc:programs)), and needs 1 megabyte (MB) of memory.
+Four games run on the desktop systems. Minesweeper, Snake and Kubiki are there from the Vintage on; Solitaire comes with the Legacy. Each one is installed like any other program ([](jsc:programs)), and needs 1 megabyte (MB) of memory.
 
 ## Minesweeper
 
@@ -61,5 +61,32 @@ Table: Speeds of Snake
 | Fast | 2 ticks |
 
 With walls on, running into a wall ends the game. With walls off, the grid wraps round, and only running into yourself ends the game. The window shows the score, the best score and the length, and it says "Game over" when you lose.
+
+## Kubiki
+
+Kubiki is the falling blocks. Pieces of four squares, in seven shapes, fall into a well 10 cells wide and 20 deep. You slide and turn each piece as it falls, so the pieces fill rows. A row filled from wall to wall is cleared, and the rows above it drop. The game ends when a new piece has no room at the top. Press an arrow key to start.
+
+Table: The keys of Kubiki
+
+| Key | What it does |
+| --- | --- |
+| Left and right arrows | Slide the piece a cell |
+| Up arrow | Turn the piece; Z turns it the other way |
+| Down arrow | Push the piece down a row |
+| Space | Drop the piece where it lands |
+| P, M, N | Pause, music off or on, new game |
+
+Table: Points in Kubiki
+
+| Rows cleared at once | Points |
+| --- | --- |
+| 1 | 100 times the level plus 1 |
+| 2 | 300 times the level plus 1 |
+| 3 | 500 times the level plus 1 |
+| 4 | 800 times the level plus 1 |
+| A row pushed down | 1 |
+| A row dropped | 2 |
+
+Every 10 rows cleared make a level, and each level the pieces fall faster. The Shadow button shows where the piece would land. While a game runs, the computer plays its tune, Korobeiniki: through a sound card in four voices, or beeped by the speaker in the case on a machine without one. The Music button, or M, turns it off.
 
 > [!SEE] jsc:programs, jsc:units_and_ticks

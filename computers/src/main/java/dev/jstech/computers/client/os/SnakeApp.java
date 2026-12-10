@@ -126,12 +126,13 @@ public final class SnakeApp implements IDesktopApp {
 
     @Override
     public int defaultWidth() {
-        return Math.max(TOOLBAR_ROOM, SnakeGame.COLS * CELL + MARGIN * 2);
+        // The window's width and height, frame and title bar included, so the arena and its lines get all of theirs.
+        return DesktopWindow.windowWidthFor(Math.max(TOOLBAR_ROOM, SnakeGame.COLS * CELL + MARGIN * 2));
     }
 
     @Override
     public int defaultHeight() {
-        return TOOLBAR_H + SnakeGame.ROWS * CELL + STATUS_H + MARGIN * 2;
+        return DesktopWindow.windowHeightFor(TOOLBAR_H + SnakeGame.ROWS * CELL + STATUS_H + MARGIN * 2);
     }
 
     @Override

@@ -703,6 +703,25 @@
     ],
     "subtitle": "subtitles.jsc.printer.pakard_laserjot_1102"
   },
+  "program/kubiki_card": {
+    "sounds": [
+      {
+        "attenuation_distance": 24,
+        "name": "jsc:program/kubiki_card",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.jsc.program.kubiki_card"
+  },
+  "program/kubiki_case": {
+    "sounds": [
+      {
+        "name": "jsc:program/kubiki_case",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.jsc.program.kubiki_case"
+  },
   "program/minesweeper_click": {
     "sounds": [
       "jsc:program/minesweeper_click"

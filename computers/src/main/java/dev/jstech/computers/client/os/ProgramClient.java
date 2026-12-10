@@ -144,6 +144,7 @@ public final class ProgramClient {
         register(rl("minesweeper"), (host, mon, os) -> new MinesweeperApp(host));
         register(rl("solitaire"), (host, mon, os) -> new SolitaireApp());
         register(rl("snake"), (host, mon, os) -> new SnakeApp());
+        register(rl("kubiki"), (host, mon, os) -> new KubikiApp(host));
         register(rl("ark"), (host, mon, os) -> new ArchiverApp(host));
         register(rl("paint"), (host, mon, os) -> new PaintApp(host));
         // A streaming player on the Standard era's desktops, the Legacy one's on the desktops before them.

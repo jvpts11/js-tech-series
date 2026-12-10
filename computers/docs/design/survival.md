@@ -500,10 +500,9 @@ because the first computer already needs it.
 
 ### Abandoned buildings
 
-Twenty kinds of building lie abandoned across the Overworld, on land. Each is of one era, picked by its distance from
-the world's spawn: the Vintage near it, the Advanced far away, among the eras that building may be of. Half of them, by
-default, are of an earlier era than their distance gives instead, each earlier one as likely, so a player who settles
-far from the spawn still finds the Vintage's parts a game starts from; none is ever of a later one. About one in five
+Twenty kinds of building lie abandoned across the Overworld, on land. Each is of one of the eras that building may be
+of, drawn as it is laid, each as likely as the others; its distance from the world's spawn has no say, so a player
+finds the Vintage's parts a game starts from and the Advanced's near the spawn and far from it alike. About one in five
 is **working**: its machines are whole, with their systems installed and on their network, and they switch on and run; a
 bank of charged J's Core basic batteries keeps them going for about a game day, then they go dark until the batteries
 are charged again. The bank stands with no cable to it in sight: the building's wiring is lost. The rest are ruins, with
@@ -627,8 +626,6 @@ In `jscomputers-server.toml` ([Implementation](implementation.md)):
 [survival]
 own_chain = true                         # J's Computers' chain and its veins; off: J's Industrial's only, or none
 working_ruin_chance = 0.2                # the share of abandoned buildings that still work
-era_distances = [750, 1500, 3000, 5000]  # blocks from spawn where the Legacy, Transition, Standard and Advanced begin
-older_era_chance = 0.5                   # the chance a building is of an earlier era than its distance gives
 
 [villagers]
 programmer = true

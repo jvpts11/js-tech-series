@@ -4,7 +4,7 @@ order: 47
 ---
 # Construções abandonadas
 
-Vinte tipos de construção estão abandonados pelo Overworld, e você encontra cada uma de uma era: a Vintage perto do spawn do mundo, a Advanced quanto mais longe você vai. Uma casa com um computador velho no sótão, um depósito de máquinas quebradas, uma loja, uma escola, uma biblioteca, um banco com um Mainframe no cofre, uma fábrica com as máquinas da cadeia, um datacenter, um centro de supercomputação.
+Vinte tipos de construção estão abandonados pelo Overworld, cada uma de uma era, e qualquer era pode aparecer em qualquer lugar: uma escola da Vintage ao lado do spawn, um datacenter da Advanced ao lado dela também. Uma casa com um computador velho no sótão, um depósito de máquinas quebradas, uma loja, uma escola, uma biblioteca, um banco com um Mainframe no cofre, uma fábrica com as máquinas da cadeia, um datacenter, um centro de supercomputação.
 
 Cerca de uma em cinco ainda funciona: as máquinas inteiras, os sistemas instalados, prontas para ligar assim que você lhes der energia. As outras são ruínas, os computadores abertos com metade das peças nos encaixes, e você encontra o saque em baús e caixas de hardware.
 
@@ -15,7 +15,7 @@ Toda construção guarda no baú principal um caminho para um sistema gráfico: 
 
 ## Qual construção fica onde
 
-Cada construção é de uma era, escolhida pela distância dela ao spawn do mundo: a Vintage a menos de 750 blocos, depois a Legacy a partir de 750 blocos, a Transition a partir de 1500 blocos, a Standard a partir de 3000 blocos e a Advanced a partir de 5000 blocos. Metade das construções, por padrão, é de uma era anterior à que a sua distância dá, cada era anterior tão provável quanto as outras, então você encontra as peças da Vintage por mais longe do spawn que se instale; nenhuma construção é de uma era posterior à da sua distância. Uma construção toma, entre as eras que ela pode ter, a mais próxima da era sorteada. O espaçamento é a distância média entre duas construções do mesmo tipo.
+Cada construção é de uma das eras que pode ter, sorteada quando é posta, cada uma tão provável quanto as outras; a distância ao spawn do mundo não conta. Onde quer que você se instale, as peças da Vintage com que um jogo de sobrevivência começa estão tão perto quanto as da Advanced. O espaçamento é a distância média entre duas construções do mesmo tipo.
 
 Table: Os vinte tipos de construção
 
@@ -57,8 +57,6 @@ Table: As configurações das construções
 | Configuração | O que faz | Padrão |
 | --- | --- | --- |
 | `survival.working_ruin_chance` | A parte das construções que ainda funcionam, de 0 a 1 | 0.2 |
-| `survival.era_distances` | As distâncias em blocos em que começam a Legacy, a Transition, a Standard e a Advanced | 750, 1500, 3000, 5000 |
-| `survival.older_era_chance` | A chance de uma construção ser de uma era anterior à que a sua distância dá; 0 mantém cada uma na era da sua distância | 0.5 |
 | `structures.<building>.enabled` | Se essa construção é posta | ligada |
 | `structures.<building>.spacing` | A quantos chunks uma da outra duas delas ficam, em média | a tabela acima |
 | `structures.<building>.eras` | As eras que ela pode ter, entre as que possui | todas as dela |

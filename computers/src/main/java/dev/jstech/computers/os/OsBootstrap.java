@@ -811,13 +811,17 @@ public final class OsBootstrap {
             ProgramSpec.of(rl("minesweeper"), "mines", false, DESKTOPS, 16, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Minesweeper").described("Minesweeper.")
                     .withEra(VINTAGE).withHouse(SoftwareHouse.MIDSOFT).withRam(1),
-            // Solitaire: the other game every one of these desktops shipped with, and as light as that one.
+            // Solitaire: the card game the desktops of the Legacy on shipped with, as light as Minesweeper.
             ProgramSpec.of(rl("solitaire"), "solitaire", false, DESKTOPS, 16, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Solitaire").described("Klondike solitaire, drawing one card at a time.")
-                    .withEra(VINTAGE).withHouse(SoftwareHouse.MIDSOFT).withRam(1),
+                    .withEra(LEGACY).withHouse(SoftwareHouse.MIDSOFT).withRam(1),
             // Snake: the game a machine with almost nothing in it could still run.
             ProgramSpec.of(rl("snake"), "snake", false, DESKTOPS, 8, ProgramKind.APP, 0, HostScope.ANY)
                     .named("Snake").described("Snake. Eat, grow, and do not run into yourself.")
+                    .withEra(VINTAGE).withHouse(SoftwareHouse.MIDSOFT).withRam(1),
+            // Kubiki: the falling blocks, from the Vintage on, with its tune when the machine can play one.
+            ProgramSpec.of(rl("kubiki"), "kubiki", false, DESKTOPS, 8, ProgramKind.APP, 0, HostScope.ANY)
+                    .named("Kubiki").described("Turn and drop the falling blocks to fill rows and clear them.")
                     .withEra(VINTAGE).withHouse(SoftwareHouse.MIDSOFT).withRam(1),
             // 67ark: packs files into one that weighs less, which is how a small disk is made to stretch.
             ProgramSpec.of(rl("ark"), "ark", false, DESKTOPS, 24, ProgramKind.APP, 0, HostScope.ANY)

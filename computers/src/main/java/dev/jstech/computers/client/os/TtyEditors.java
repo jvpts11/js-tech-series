@@ -51,6 +51,7 @@ public final class TtyEditors {
         register("pace", PaceKeys::new);
         // UNIX System V's Snake, which takes the glass as the games of a system with no desktop did.
         register("snake", SnakeKeys::new);
+        register("kubiki", KubikiKeys::new);
         /*
          * vi is the same engine as vim, wearing a system's own voice: FreeBSD's nvi and UNIX System V's
          * original. Which of these a hand-over names is the machine's choice, made from the platform it runs

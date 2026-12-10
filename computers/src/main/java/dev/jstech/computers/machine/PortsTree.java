@@ -65,6 +65,7 @@ final class PortsTree {
             Map.entry("minesweeper", new Known("games", "")),
             Map.entry("solitaire", new Known("games", "")),
             Map.entry("snake", new Known("games", "")),
+            Map.entry("kubiki", new Known("games", "")),
             Map.entry("paint", new Known("graphics", "")),
             Map.entry("exposure", new Known("graphics", "")),
             Map.entry("soundfoundry", new Known("audio", "")),

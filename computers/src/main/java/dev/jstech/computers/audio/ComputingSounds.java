@@ -306,6 +306,16 @@ public final class ComputingSounds {
     public static final SoundKey PROGRAM_TONES = CONTENT.sound("computer/tones").made()
             .channel(AudioChannels.DEVICES).range(24).subtitle("Computer plays a tune").register();
 
+    /**
+     * Kubiki's tune, the Russian folk song Korobeiniki in an arrangement of the series' own: out of a sound card in
+     * four chip voices, two square leads, a triangle bass and noise for the drums, for as long as a game runs; and, on a
+     * machine with no card, its melody alone, beeped by the speaker in the case.
+     */
+    public static final SoundKey PROGRAM_KUBIKI_CARD = CONTENT.sound("program/kubiki_card").loop().stream()
+            .channel(AudioChannels.MUSIC).range(24).subtitle("Computer plays a game's tune").register();
+    public static final SoundKey PROGRAM_KUBIKI_CASE = CONTENT.sound("program/kubiki_case").loop().stream()
+            .channel(AudioChannels.DEVICES).range(16).subtitle("Computer beeps a game's tune").register();
+
     /*
      * The Unix desktops sound like the desktop, not the system under it, and KDE and GNOME sound like their older
      * selves on a Legacy machine, where they wear their older face too. A rule that names the Legacy era comes

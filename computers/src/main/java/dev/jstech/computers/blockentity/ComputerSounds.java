@@ -86,15 +86,19 @@ final class ComputerSounds implements IAudible {
     @Override
     public List<LoopRequest> loops() {
         final List<LoopRequest> own = machine.machineLoops();
-        if (!turning) {
+        final List<LoopRequest> game = machine.gameMusicLoops();
+        if (!turning && game.isEmpty()) {
             return own;
         }
-        final List<LoopRequest> all = new ArrayList<>(own.size() + 2);
-        all.add(LoopRequest.of(ComputingSounds.HARD_DRIVE_IDLE));
-        if (seeking) {
-            all.add(LoopRequest.of(ComputingSounds.HARD_DRIVE_SEEK));
+        final List<LoopRequest> all = new ArrayList<>(own.size() + game.size() + 2);
+        if (turning) {
+            all.add(LoopRequest.of(ComputingSounds.HARD_DRIVE_IDLE));
+            if (seeking) {
+                all.add(LoopRequest.of(ComputingSounds.HARD_DRIVE_SEEK));
+            }
         }
         all.addAll(own);
+        all.addAll(game);
         return all;
     }
 

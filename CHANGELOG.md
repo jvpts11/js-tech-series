@@ -13,6 +13,11 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 - (Computers) Snake on UNIX: UNIX System V comes with Snake, which takes the whole terminal: a Vintage computer runs
   UNIX with no desktop to open Snake's window in. Type `snake` at the prompt; the arrows turn the snake, N starts a new
   game and Q gives the terminal back.
+- (Computers) Kubiki, the falling blocks, from the Vintage on: pieces of four squares fall into a well, slide and turn,
+  and a row filled from wall to wall is cleared; every ten rows the pieces fall faster. A window on every desktop, and
+  the whole terminal on UNIX System V with `kubiki`. While a game runs the computer plays its tune, Korobeiniki in an
+  arrangement of the series' own: four chip voices through a sound card, or the melody beeped by the speaker in the
+  case on a machine without one. M turns it off.
 - (Computers) Recipe viewers: pointing at JEI's transfer button over a recipe, while the Pattern Studio is in front,
   marks green the cells whose items the computer's network can craft, as AE2's terminals do.
 - (Computers) IQL: INSERT takes from what the player typing it carries with FROM INVENTORY, on every system with a
@@ -37,10 +42,11 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   columns. Scripts and jobs can run it, so a job can clear Operations that are stuck.
 
 ### Changed
-- (Computers) Abandoned buildings: half of them, by default, are of an era earlier than their distance from the spawn
-  gives, each earlier era as likely, and none of a later one: a player who settles far from the spawn found only the
-  Advanced's buildings, and none of the Vintage's parts a survival game starts from. `survival.older_era_chance` sets
-  it; 0 keeps every building to the era of its distance.
+- (Computers) Solitaire comes with the Legacy's desktops, not the Vintage's.
+- (Computers) Abandoned buildings: each is of any of the eras it may be of, each as likely, wherever it stands; the
+  distance from the spawn no longer picks the era, so the Vintage's parts a survival game starts from and the
+  Advanced's are found near the spawn and far from it alike. The settings `survival.era_distances` and
+  `survival.older_era_chance` are gone.
 - (Computers) Σ# scripts: a script started at a prompt runs in the background and what it prints comes out at that
   terminal, and onto its glass while the terminal is closed; it printed nowhere.
 - (Computers) Processor load: the Task Manager, the System Monitor and the tray show how hard a machine worked over
@@ -136,6 +142,8 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   reboot waits a moment so "Rebooting into the new system" is read, said once and with no prompt under it while the
   machine closes down, and a refused reboot shows the `/etc/fstab` lines it read. A folder the system lays out, such
   as `lib64`, refuses a change in its own words, not the installer's.
+- (Computers) Solitaire and Snake: their windows opened smaller than what they draw, by the frame and the title bar,
+  so Solitaire's seventh column and the edge of Snake's arena were cut off.
 - (Computers) Terminals: what a statement takes from the player's inventory or hands to it shows on the hotbar under
   the glass at once, not only once the terminal is closed.
 - (Computers) Arch and Gentoo live media: booted on a machine whose disk still held another system, the session

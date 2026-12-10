@@ -24,10 +24,13 @@ public interface IDesktopApp {
     /** The window title. */
     String title();
 
-    /** The window's default content width in pixels. */
+    /**
+     * The window's default width in pixels, its frame included: a program that knows how much room it needs inside
+     * asks for {@link DesktopWindow#windowWidthFor} of it, or its content is cut by the frame's sides.
+     */
     int defaultWidth();
 
-    /** The window's default content height in pixels. */
+    /** The window's default height in pixels, title bar and frame included ({@link DesktopWindow#windowHeightFor}). */
     int defaultHeight();
 
     /** The smallest width a resize may shrink this window to, so its content never collapses. */

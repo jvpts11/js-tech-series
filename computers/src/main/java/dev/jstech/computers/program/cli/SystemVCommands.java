@@ -27,7 +27,7 @@ public final class SystemVCommands {
     }
 
     public static List<ICliCommand> all() {
-        return List.of(new InstallPkg(), new PaceCommand(), new SnakeCommand());
+        return List.of(new InstallPkg(), new PaceCommand(), new SnakeCommand(), new KubikiCommand());
     }
 
     /**

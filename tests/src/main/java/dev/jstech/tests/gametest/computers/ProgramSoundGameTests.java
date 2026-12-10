@@ -78,7 +78,36 @@ public final class ProgramSoundGameTests {
             }
             """;
 
+    /* Longer than one asking keeps a game's music on. */
+    private static final int MUSIC_LAPSES = 100;
+
     private ProgramSoundGameTests() {
+    }
+
+    /**
+     * A game's music plays while the game asks for it, and stops when the game says so, when the asking stops, or when
+     * the machine goes off.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void gameMusic_playsWhileAskedForAndStopsWhenTheAskingStops(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = computerWithMonitor(helper);
+        final ServerLevel level = helper.getLevel();
+        linked(helper, pc)
+                .thenExecute(() -> {
+                    pc.gameMusic(level, true);
+                    helper.assertTrue(pc.playsGameMusic(), "asked for, it plays");
+                    pc.gameMusic(level, false);
+                    helper.assertFalse(pc.playsGameMusic(), "told to stop, it stops at once");
+                    pc.gameMusic(level, true);
+                })
+                .thenExecuteAfter(MUSIC_LAPSES, () -> helper.assertFalse(pc.playsGameMusic(),
+                        "with nobody asking again, it stops by itself"))
+                .thenExecute(() -> {
+                    pc.gameMusic(level, true);
+                    pc.togglePower();
+                })
+                .thenWaitUntil(() -> helper.assertFalse(pc.playsGameMusic(), "a machine switched off plays nothing"))
+                .thenSucceed();
     }
 
     @GameTest(template = ARENA, timeoutTicks = 200)
