@@ -24,6 +24,10 @@ The name page has the heading "Configure the network", which is the installer's 
 
 The line at the bottom reads "<Tab> moves; <Space> selects; <Enter> activates buttons". On Debian, Tab and Space do nothing. Use UP and DOWN to move, and ENTER to choose.
 
+```drawing jsc:installer 97 The Debian installer's partitioning page.
+{"system":"jsc:debian","page":"disk","zoom":1.2,"zoom_x":50,"zoom_y":30}
+```
+
 1. Boot the computer from the install medium.
 2. Choose the disk, then press ENTER.
 3. Type the computer's name, then press ENTER.

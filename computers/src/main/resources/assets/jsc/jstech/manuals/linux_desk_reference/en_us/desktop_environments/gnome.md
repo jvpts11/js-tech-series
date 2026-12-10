@@ -18,6 +18,10 @@ On Transition, GNOME 2 has its own menu, with sections named Places, System, Pre
 
 GNOME gives its programs its own names, as the table shows. This PC is called About.
 
+```drawing jsc:desktop 97 GNOME on Fedora.
+{"system":"jsc:fedora","desktop":"jsc:gnome"}
+```
+
 Table: GNOME's own names
 
 | Program | Name on GNOME |

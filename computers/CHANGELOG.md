@@ -63,7 +63,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 ### Changed
 - Manuals: the Daemon Handbook draws FreeBSD's loader, its boot lines, its installer and GNOME on it,
   System V's installer and CDE, and Quince's installer, desktop and crash pages; the Frames Resource Kit draws the
-  desktop of each edition, the setups of XP, 10 and 11, XP's stop error, the MC-DOS prompt and the Command Prompt.
+  desktop of each edition, the setups of XP, 10 and 11, XP's stop error, the MC-DOS prompt and the Command Prompt;
+  the Linux Desk Reference draws the installers of Ubuntu, Debian, Fedora and Mint, Ubuntu's boot lines, and GNOME,
+  KDE Plasma, Cinnamon and CDE; Linux by Hand draws GRUB on Arch and on Gentoo.
 - Solitaire comes with the Legacy's desktops, not the Vintage's.
 - Abandoned buildings: each is of any of the eras it may be of, each as likely, wherever it stands; the
   distance from the spawn no longer picks the era, so the Vintage's parts a survival game starts from and the

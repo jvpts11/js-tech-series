@@ -21,6 +21,10 @@ A control with a small arrow at its head raises a subpanel: a tray that slides u
 > [!DEFINE] Subpanel
 > A tray that slides up out of a Front Panel control, and stays up until its arrow is pressed again.
 
+```drawing jsc:desktop 97 CDE on a Legacy machine running Debian.
+{"system":"jsc:debian","desktop":"jsc:cde","era":"legacy"}
+```
+
 ## Workspaces
 
 CDE has four workspaces, named One, Two, Three and Four. Each is a separate screen of the same desktop, and each can wear its own backdrop ([](jsc:cde_style_manager)).

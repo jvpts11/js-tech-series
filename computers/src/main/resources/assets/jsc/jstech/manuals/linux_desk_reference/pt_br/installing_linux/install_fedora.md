@@ -21,6 +21,10 @@ Table: As perguntas do instalador do Fedora
 
 A dica na parte de baixo do hub diz "Faça uma escolha entre as opções acima ['b' para começar a instalação, 'q' para sair, 'r' para atualizar]:". O 'q' e o 'r' não fazem nada aqui. Para sair, pressione F3 antes que qualquer coisa seja gravada em um disco.
 
+```drawing jsc:installer 97 O Installation Destination do Fedora, no terminal.
+{"system":"jsc:fedora","page":"disk","zoom":2}
+```
+
 1. Inicialize o computador a partir da mídia de instalação do Fedora.
 2. Pressione 1 para abrir a primeira pergunta.
 3. Responda e depois pressione ENTER.

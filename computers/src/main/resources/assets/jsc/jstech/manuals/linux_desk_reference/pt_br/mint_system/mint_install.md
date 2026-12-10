@@ -14,6 +14,10 @@ Abra o Install Linux Mint na área de trabalho ao vivo para iniciar o instalador
 > [!DEFINE] Install Linux Mint
 > O ícone da área de trabalho ao vivo que abre o instalador por cima da sessão.
 
+```drawing jsc:installer 97 O instalador do Linux Mint, escolhendo o disco.
+{"system":"jsc:linux_mint","page":"disk"}
+```
+
 Table: As telas do instalador
 
 | Tela | O que pergunta |

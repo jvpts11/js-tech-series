@@ -21,6 +21,10 @@ Um controle com uma pequena seta na cabeça abre um subpainel: uma bandeja que s
 > [!DEFINE] Subpainel
 > Uma bandeja que sobe de um controle do Front Panel e fica aberta até que a sua seta seja pressionada de novo.
 
+```drawing jsc:desktop 97 O CDE numa máquina Legacy rodando o Debian.
+{"system":"jsc:debian","desktop":"jsc:cde","era":"legacy"}
+```
+
 ## Espaços de trabalho
 
 A CDE tem quatro espaços de trabalho, chamados One, Two, Three e Four. Cada um é uma tela separada da mesma área de trabalho, e cada um pode ter o seu próprio plano de fundo ([](jsc:cde_style_manager)).

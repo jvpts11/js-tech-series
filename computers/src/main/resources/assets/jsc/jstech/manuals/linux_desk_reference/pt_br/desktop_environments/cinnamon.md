@@ -11,6 +11,10 @@ Cinnamon tem uma só aparência, em todo computador em que roda, então você nu
 
 O menu tem três partes: uma coluna à esquerda com os favoritos, depois as categorias, depois a lista de programas da categoria escolhida. As categorias são Sistema, Acessórios, Escritório e Preferências.
 
+```drawing jsc:desktop 97 O Cinnamon no Linux Mint.
+{"system":"jsc:linux_mint","desktop":"jsc:cinnamon"}
+```
+
 Table: As categorias
 
 | Categoria | O que contém |

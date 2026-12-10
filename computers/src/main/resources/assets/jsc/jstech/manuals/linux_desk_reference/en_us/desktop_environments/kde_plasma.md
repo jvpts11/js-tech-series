@@ -16,6 +16,10 @@ The panel sits along the bottom of the screen. On KDE Plasma, Kickoff is a two-p
 
 KDE gives seven programs their own names, as the table shows. The rest keep the names they have on every desktop ([](jsc:desktop_program_names)).
 
+```drawing jsc:desktop 97 KDE Plasma on Ubuntu.
+{"system":"jsc:ubuntu","desktop":"jsc:kde_plasma"}
+```
+
 Table: KDE's own names
 
 | Program | Name on KDE Plasma |

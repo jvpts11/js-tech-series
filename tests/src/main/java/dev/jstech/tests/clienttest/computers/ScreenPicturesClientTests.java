@@ -110,7 +110,19 @@ public final class ScreenPicturesClientTests {
                     new Picture("desktop", "{system:\"jsc:frames_xp\",windows:[{program:\"jsc:settings\",x:30,"
                             + "y:10,w:320,h:200}]}"),
                     new Picture("desktop", "{system:\"jsc:frames_7\",windows:[{program:\"jsc:task_manager\","
-                            + "x:40,y:10,w:280,h:210}]}")));
+                            + "x:40,y:10,w:280,h:210}]}")),
+            List.of(new Picture("installer", "{system:\"jsc:ubuntu\",page:\"welcome\"}"),
+                    new Picture("installer", "{system:\"jsc:debian\",page:\"disk\"}"),
+                    new Picture("installer", "{system:\"jsc:fedora\",page:\"disk\"}"),
+                    new Picture("boot_loader", "{system:\"jsc:arch\"}"),
+                    new Picture("crash", "{system:\"jsc:arch\",cause:\"init_killed\"}"),
+                    new Picture("desktop", "{system:\"jsc:linux_mint\",desktop:\"jsc:cinnamon\"}")),
+            List.of(new Picture("boot_loader", "{system:\"jsc:gentoo\"}"),
+                    new Picture("desktop", "{system:\"jsc:debian\",desktop:\"jsc:cde\",era:\"legacy\"}"),
+                    new Picture("desktop", "{system:\"jsc:ubuntu\",desktop:\"jsc:kde_plasma\"}"),
+                    new Picture("installer", "{system:\"jsc:ubuntu\",page:\"copy\",at:60}"),
+                    new Picture("boot", "{system:\"jsc:ubuntu\"}"),
+                    new Picture("desktop", "{system:\"jsc:fedora\",desktop:\"jsc:gnome\"}")));
 
     private ScreenPicturesClientTests() {
     }

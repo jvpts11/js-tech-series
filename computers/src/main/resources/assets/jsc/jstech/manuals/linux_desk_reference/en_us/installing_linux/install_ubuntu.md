@@ -21,6 +21,10 @@ Table: The pages of the Ubuntu installer
 | Copy | Installing system | Wait while the system is copied. The page shows each step. |
 | Done | Installation complete | Take the install medium out, then press ENTER to reboot. |
 
+```drawing jsc:installer 97 The Ubuntu installer's first page.
+{"system":"jsc:ubuntu","page":"welcome","zoom":1.6}
+```
+
 ```text
 {"text": "The foot of the screen shows the buttons \"[ Done ]  [ Back ]\" on the pages before the copy, and \"[ Reboot Now ]\" on the copy and done pages. The installers have no key that goes back one page, so check each page before you press ENTER."}
 ```

@@ -24,6 +24,10 @@ A página de nome tem o título "Configurar a rede", que é o texto do próprio 
 
 A linha de baixo diz "<Tab> move; <Espaço> seleciona; <Enter> ativa os botões". No Debian, Tab e Espaço não fazem nada. Use UP e DOWN para mover, e ENTER para escolher.
 
+```drawing jsc:installer 97 A página de particionamento do instalador do Debian.
+{"system":"jsc:debian","page":"disk","zoom":1.2,"zoom_x":50,"zoom_y":30}
+```
+
 1. Inicialize o computador a partir da mídia de instalação.
 2. Escolha o disco e depois pressione ENTER.
 3. Digite o nome do computador e depois pressione ENTER.

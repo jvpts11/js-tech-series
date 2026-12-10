@@ -10,6 +10,10 @@ Quando o instalador termina e o computador reinicia, o sistema instalado inicia 
 {"text": "A inicialização começa com \"Carregando Linux 6.8-jsc ...\" e \"Carregando ramdisk inicial ...\". As linhas que começam com \"[  OK  ]\" informam que um serviço foi iniciado. O sistema é executado pelo systemd."}
 ```
 
+```drawing jsc:boot 97 As linhas de boot do Ubuntu, os serviços iniciando.
+{"system":"jsc:ubuntu","zoom":2}
+```
+
 > [!DEFINE] Systemd
 > O gerenciador de serviços desses sistemas. Ele inicia os serviços na inicialização, em ordem.
 

@@ -10,6 +10,10 @@ When the installer has finished and the computer has rebooted, the installed sys
 {"text": "The boot begins with \"Loading Linux 6.8-jsc ...\" and \"Loading initial ramdisk ...\". The lines that begin with \"[  OK  ]\" report that a service started. The system is run by systemd."}
 ```
 
+```drawing jsc:boot 97 Ubuntu's boot lines, the services starting.
+{"system":"jsc:ubuntu","zoom":2}
+```
+
 > [!DEFINE] Systemd
 > The service manager of these systems. It starts the services at boot, in order.
 

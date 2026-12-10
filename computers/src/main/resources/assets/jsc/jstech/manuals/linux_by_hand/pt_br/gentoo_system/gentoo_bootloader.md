@@ -23,6 +23,10 @@ A parte --efi-directory=/efi deve informar o lugar onde a partição de sistema 
 
 O menu que o grub-mkconfig escreve tem uma entrada, chamada Gentoo. Essa entrada inicia o kernel que você compilou, e informa ao kernel a sua partição root pelo seu UUID.
 
+```drawing jsc:boot_loader 97 O GRUB no Gentoo, no próximo início.
+{"system":"jsc:gentoo"}
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] O bash diz "grub-install: comando não encontrado".

@@ -21,6 +21,10 @@ Table: As páginas do instalador do Ubuntu
 | Cópia | Instalando o sistema | Espere enquanto o sistema é copiado. A página mostra cada etapa. |
 | Concluído | Instalação concluída | Retire a mídia de instalação e depois pressione ENTER para reiniciar. |
 
+```drawing jsc:installer 97 A primeira página do instalador do Ubuntu.
+{"system":"jsc:ubuntu","page":"welcome","zoom":1.6}
+```
+
 ```text
 {"text": "O rodapé da tela mostra os botões \"[ Concluir ]  [ Voltar ]\" nas páginas antes da cópia, e \"[ Reiniciar Agora ]\" nas páginas de cópia e de conclusão. Os instaladores não têm nenhuma tecla que volte uma página, então confira cada página antes de pressionar ENTER."}
 ```

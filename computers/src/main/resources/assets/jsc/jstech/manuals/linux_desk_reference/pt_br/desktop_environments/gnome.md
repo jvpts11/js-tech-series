@@ -18,6 +18,10 @@ Na era Transition, o GNOME 2 tem seu próprio menu, com seções chamadas Locais
 
 O GNOME dá aos seus programas nomes próprios, como mostra a tabela. Este Computador se chama Sobre.
 
+```drawing jsc:desktop 97 O GNOME no Fedora.
+{"system":"jsc:fedora","desktop":"jsc:gnome"}
+```
+
 Table: Nomes próprios do GNOME
 
 | Programa | Nome no GNOME |
