@@ -95,7 +95,7 @@ Para SELECT e as outras ações, WHERE, ORDER BY e LIMIT escolhem quais tipos de
 > Coloque um nome de campo antes do operador, como qty.
 
 > [!PROBLEM] operador desconhecido: <text>
-> Use um dos operadores da tabela acima.
+> Use um dos operadores da {{table:-2}}.
 
 > [!PROBLEM] nenhum servidor chamado '<server>'
 > Confira o nome do servidor: QUERY servers os lista.

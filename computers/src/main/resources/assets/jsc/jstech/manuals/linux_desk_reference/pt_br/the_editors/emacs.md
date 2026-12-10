@@ -94,6 +94,6 @@ id: jsc:command/linux/emacs
 > Pressione n para voltar ao texto, depois salve com C-x C-s.
 
 > [!PROBLEM] A linha de baixo diz que C-s não está definido.
-> Este editor não tem comando para essa combinação. Use as combinações da tabela acima.
+> Este editor não tem comando para essa combinação. Use as combinações da {{table:-2}}.
 
 > [!SEE] jsc:vim, jsc:vi, jsc:ee

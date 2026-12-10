@@ -46,6 +46,6 @@ Toda forma da tabela começa com a palavra gateway: para ligar a leitura do gate
 > Execute o comando na linha de comando de um computador.
 
 > [!PROBLEM] O comando responde com a sua linha de uso.
-> A palavra depois do nome do Gateway não é uma que ele conhece. Use uma das formas da tabela acima.
+> A palavra depois do nome do Gateway não é uma que ele conhece. Use uma das formas da {{table:-1}}.
 
 > [!SEE] jsc:gateway_manager, jsc:gateway_permissions

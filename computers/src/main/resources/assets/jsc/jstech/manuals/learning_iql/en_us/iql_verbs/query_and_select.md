@@ -95,7 +95,7 @@ For SELECT and the other actions, WHERE, ORDER BY and LIMIT choose which item ty
 > Put a field name before the operator, such as qty.
 
 > [!PROBLEM] unknown operator: <text>
-> Use one of the operators in the table above.
+> Use one of the operators in {{table:-2}}.
 
 > [!PROBLEM] no server named '<server>'
 > Check the server's name: QUERY servers lists them.

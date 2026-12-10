@@ -60,7 +60,7 @@ Table: As respostas de SET BUS
 > Adicione uma palavra de ajuste depois do nome.
 
 > [!PROBLEM] um barramento não tem o ajuste <word>
-> Use um dos ajustes da tabela acima.
+> Use um dos ajustes da {{table:-2}}.
 
 > [!PROBLEM] token inesperado: <word>
 > Uma instrução tem um ajuste. Digite o próximo ajuste como uma nova instrução.

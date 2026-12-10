@@ -96,7 +96,7 @@ O Sigma não tem classes, nem objetos feitos com new, nem um tipo próprio para 
 > O Sigma tem funções e structs. Escreva uma função, e guarde os dados dela em uma struct, ou escreva o programa em Sigma#.
 
 > [!PROBLEM] O compilador diz que não há biblioteca com esse nome.
-> Use uma das bibliotecas da tabela acima, escrita em minúsculas.
+> Use uma das bibliotecas da {{table:-1}}, escrita em minúsculas.
 
 > [!PROBLEM] O compilador diz que uma struct tem um array, então vive na memória.
 > Declare um array da struct, como struct stock list[4];, ou peça um ao calloc, em vez de um valor sozinho dela.

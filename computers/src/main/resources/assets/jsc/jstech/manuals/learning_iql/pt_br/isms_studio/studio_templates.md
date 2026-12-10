@@ -28,7 +28,7 @@ Pressione [[Ctrl]]+[[Shift]]+[[M]] para preencher as lacunas da consulta atual. 
 
 ## Referência da IQL
 
-Pressione [[F1]] para abrir a Referência da IQL. Ela lista cada instrução com o que ela faz. A tabela abaixo traz a mesma lista, com o significado que o editor dá a cada linha.
+Pressione [[F1]] para abrir a Referência da IQL. Ela lista cada instrução com o que ela faz. A {{table}} traz a mesma lista, com o significado que o editor dá a cada linha.
 
 Table: Referência da IQL
 

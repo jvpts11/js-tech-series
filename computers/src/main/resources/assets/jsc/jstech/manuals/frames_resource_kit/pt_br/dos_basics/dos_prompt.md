@@ -57,7 +57,7 @@ Digite o nome de um comando, um espaço e /? para ler sua página. Digitar help 
 > Nenhum comando ou programa com esse nome está na pasta em que você está nem no caminho de pesquisa. Verifique a grafia, ou digite o caminho completo, como C:\\DOS\\HELLO. [Como encontrar um comando](jsc:finding_a_command) explica o resto.
 
 > [!PROBLEM] O prompt diz E:\\ O sistema não consegue encontrar a unidade especificada.
-> A máquina não tem unidade com essa letra. Digite uma das letras da tabela acima.
+> A máquina não tem unidade com essa letra. Digite uma das letras da {{table:-2}}.
 
 > [!PROBLEM] O prompt diz "D:\\ O dispositivo não está pronto."
 > A unidade não tem disco. Coloque um disco ou uma mídia na unidade ([](jsc:drives)).

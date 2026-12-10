@@ -96,7 +96,7 @@ Table: Modes of File.Open
 > Make the folder on a drive that supports folders.
 
 > [!PROBLEM] Open gives null.
-> Check that the mode is one listed above, that the path is not blank, and that a file read in mode r exists. A program may also hold only so many files at once: 8 on a Vintage machine, 20 on a Legacy machine and 64 on every other era. Close a file you no longer need.
+> Check that the mode is one {{table:-1}} lists, that the path is not blank, and that a file read in mode r exists. A program may also hold only so many files at once: 8 on a Vintage machine, 20 on a Legacy machine and 64 on every other era. Close a file you no longer need.
 
 > [!PROBLEM] The program stops and says that the file was opened with "r", which does not write.
 > Open the file in a mode that writes, such as w, a or r+.

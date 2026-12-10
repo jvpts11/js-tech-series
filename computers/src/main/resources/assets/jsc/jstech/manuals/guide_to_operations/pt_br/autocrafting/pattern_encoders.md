@@ -132,21 +132,21 @@ making: jsc:advanced_pattern_encoder
 > O disco está em uma bandeja aberta. Feche a bandeja com o botão de ejetar, ou empurre-a para dentro com a mão vazia.
 
 > [!PROBLEM] O codificador diz "Um codificador Vintage grava apenas disquetes."
-> Coloque uma mídia que a tabela acima lista para este codificador.
+> Coloque uma mídia que a {{table:-5}} lista para este codificador.
 
 > [!PROBLEM] O codificador diz "Um codificador Legacy grava apenas CDs."
-> Coloque uma mídia que a tabela acima lista para este codificador.
+> Coloque uma mídia que a {{table:-5}} lista para este codificador.
 
 > [!PROBLEM] O codificador diz "Um codificador Transition grava apenas DVDs e CDs."
-> Coloque uma mídia que a tabela acima lista para este codificador.
+> Coloque uma mídia que a {{table:-5}} lista para este codificador.
 
 > [!PROBLEM] O codificador diz "Este codificador grava DVDs, CDs e pen drives, não isso."
-> Coloque uma mídia que a tabela acima lista para este codificador.
+> Coloque uma mídia que a {{table:-5}} lista para este codificador.
 
 > [!PROBLEM] O codificador diz "Um codificador Advanced grava apenas discos Blu-ray e pen drives."
-> Coloque uma mídia que a tabela acima lista para este codificador.
+> Coloque uma mídia que a {{table:-5}} lista para este codificador.
 
 > [!PROBLEM] O codificador diz "Esse disco é somente leitura e não pode ser gravado."
-> Use um disco que possa ser gravado, como a tabela acima mostra.
+> Use um disco que possa ser gravado, como a {{table:-4}} mostra.
 
 > [!SEE] jsc:peripheral_cables, jsc:drives, jsc:pattern_studio, jsc:crafting_manager

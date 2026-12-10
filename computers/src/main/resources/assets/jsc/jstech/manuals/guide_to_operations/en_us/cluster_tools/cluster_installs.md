@@ -86,7 +86,7 @@ Cancel stops the job after the nodes being written. The nodes still in the queue
 > Wait for the job to finish, or cancel it with CANCEL JOB.
 
 > [!PROBLEM] Every node is skipped.
-> Read the reason in brackets after each node, and fix that reason. The table above lists them.
+> Read the reason in brackets after each node, and fix that reason. {{table:-2}} lists them.
 
 > [!PROBLEM] The install is gone after the world loads again.
 > Start the install again. A job does not survive a reload.

@@ -94,7 +94,7 @@ Table: Raw memory, in version 3
 ## If something goes wrong
 
 > [!PROBLEM] The compiler says a hole is not one printf has.
-> Use one of the holes listed above, such as %d for a whole number or %s for text.
+> Use one of the holes printf knows, such as %d for a whole number or %s for text.
 
 > [!PROBLEM] The compiler says a width or a precision cannot come from a value here.
 > Write the number into the format, as in %5d, instead of a star.

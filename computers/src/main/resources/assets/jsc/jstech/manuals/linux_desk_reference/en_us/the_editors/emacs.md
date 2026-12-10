@@ -94,6 +94,6 @@ id: jsc:command/linux/emacs
 > Press n to return to the text, then save with C-x C-s.
 
 > [!PROBLEM] The bottom row says C-s is undefined.
-> This editor has no command on that chord. Use the chords in the table above.
+> This editor has no command on that chord. Use the chords in {{table:-2}}.
 
 > [!SEE] jsc:vim, jsc:vi, jsc:ee

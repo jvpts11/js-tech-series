@@ -127,7 +127,7 @@ Each form of Markdown is a block of the manual:
 | `1.` a numbered list | Numbered steps. |
 | `-` a list | A paragraph for each item, after a bullet. |
 | A list whose first item opens with a box, `- [ ] Rocket ... on pad` | A checklist: each line a box to tick, its number, what to look at and, past a row of dots, what it should be. Three dots or more part the two; a line without them has its words alone. `[!]` in place of `[ ]` marks a line the manual's last revision changed, with a bar in the margin. |
-| `Table: caption` on its own line, then a table | A numbered table; its first row is its heads. A cell written as code, `` `KX-1` ``, is kept as it is written. |
+| `Table: caption` on its own line, then a table | A numbered table; its first row is its heads. A cell written as code, `` `KX-1` ``, is kept as it is written. A sentence names it by its number with `{{table}}` or `{{table:-1}}` ([What does not fit floats](#what-does-not-fit-floats)). |
 | `![caption](item:mymod:kiln)` alone on its line | The item's figure. |
 | `![caption](mymod:gui/guide/cutaway "120x80")` | A picture of a texture, at that size; `"0x80"` takes the column's width, and `"64x32 frames=8 ticks=2"` is a picture that moves. |
 | `> a quote` | A note. |
@@ -423,10 +423,26 @@ A table is laid out to fit the page, never the other way round:
   words would be left narrower than about nine letters), each row is laid out under the one before it instead: its
   first cell in the heading's colour with its second beside it, then each further cell set in beside its column's
   head. A table of error codes with what each says, means and how to fix it reads this way.
-- A table that fits on a page is never parted: when the room left on this page is too little, all of it moves to the
-  next. A table taller than a page runs on, its caption said again with "(continued)" and its head over each part,
-  and keeps at least three rows on either side of where it parts; a row taller than a page is cut between two of its
-  lines rather than run past the page's foot.
+- A table that does not fit the room left on its page parts at the foot when three of its rows fit there and three
+  go on (*changed 2026-12-10*), as a printed table does: its caption is said again with "(continued)" and its head
+  over the rest. A shorter one moves on to the next page whole. A table taller than a page runs on the same way; a row
+  taller than a page is cut between two of its lines rather than run past the page's foot.
+
+#### What does not fit floats
+
+*Added 2026-12-10.*
+
+A table or a figure (a picture, a scene, a listing, a session, a multiblock) that moves on whole would leave the room
+under it empty. When running text comes after it in its entry, that text fills the room instead, and the table or the
+figure opens the next column or page, as a printed book floats its figures. Tables and figures one after another
+float together and keep their order. One that a heading heads, or that a sentence ending in a colon introduces,
+reads on from it, so it moves on with them and does not float. A set of drawings keeps every view on its sheet.
+
+Since a table may then stand after words that come after it in the file, a sentence never says "the table below":
+it names the table by its number. `{{table}}` is written as the entry's next table ("Table 3-7"), `{{table:+2}}` as
+the one after that, `{{table:-1}}` as the table before the sentence and `{{table:-2}}` as the one before that, in
+the reader's language and in a help program's text alike. A table the entry does not have is printed as written,
+braces and all, so the slip is seen.
 
 Keep a table to what a reader looks up. Two or three columns read best; long explanations belong in the text, or in a
 table that will stack.

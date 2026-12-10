@@ -56,6 +56,7 @@ import dev.jstech.space.guide.MissionHandbook;
 import dev.jstech.tests.JsTests;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -108,6 +109,8 @@ public final class SeriesManualsGameTests {
     private static final Set<String> PROSE = Set.of("jsc");
     /** How many faults a failure names. */
     private static final int FAULTS_NAMED = 12;
+    /** A page left this share of its room empty, or more, before what moved on is a page wasted: a third. */
+    private static final int WASTED_SHARE = 3;
     /**
      * The books whose running text is held to the series' rules: each joins as its entries are written to them, the
      * Guide to Operations once it is written anew.
@@ -475,6 +478,51 @@ public final class SeriesManualsGameTests {
     }
 
     /*
+     * Every book of every mod, laid out as a player's game lays it: no page is left a third empty or more before a
+     * table or a figure that moved on to the next page while the running text after it could have filled that room,
+     * as a printed book floats its figures. What a sentence ending in a colon, or a heading, introduces goes on with
+     * it, and a set of drawings keeps each view on its sheet.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void everyBook_fillsTheRoomAMovedTableLeavesWithTheTextAfterIt(final GameTestHelper helper) {
+        final GuideLibrary library = library();
+        final IGuideText text = new MeasuredText();
+        final List<String> wrong = new ArrayList<>();
+        for (final GuideManual manual : library.manuals()) {
+            final GuideStyle style = library.style(manual.style()).orElse(null);
+            if (style == null || style.folios() == GuideStyle.Folios.DRAWING) {
+                continue;
+            }
+            final GuideBook book = GuideLayout.lay(manual, style, library.contentsOf(manual), text);
+            final int columns = Math.max(1, style.pages().columns());
+            final int tall = GuideLayout.bottom(style, 0) - GuideLayout.top(style);
+            for (int index = 0; index + 1 < book.pages().size(); index++) {
+                final List<GuidePiece> here = inReadingOrder(book.pages().get(index), style);
+                final List<GuidePiece> next = inReadingOrder(book.pages().get(index + 1), style);
+                if (here.isEmpty() || next.isEmpty() || !movesOnWhole(next.getFirst()) || goesOn(here, next)) {
+                    continue;
+                }
+                final int empty = emptyAtFoot(here, style, tall);
+                final GuidePiece.Text lastWords = here.reversed().stream()
+                        .filter(piece -> piece instanceof GuidePiece.Text words && words.size() == TextSize.BODY)
+                        .map(piece -> (GuidePiece.Text) piece).findFirst().orElse(null);
+                if (empty * WASTED_SHARE >= tall * columns && runningTextComesAfter(next)
+                        && (lastWords == null || !lastWords.text().strip().endsWith(":"))) {
+                    wrong.add(manual.id() + " leaves page " + book.pages().get(index).folio() + " "
+                            + 100 * empty / (tall * columns) + "% empty before " + named(next.getFirst())
+                            + ", after '" + (lastWords == null ? "" : lastWords.text()) + "', then '"
+                            + next.stream().filter(piece -> piece instanceof GuidePiece.Text words
+                                    && words.size() == TextSize.BODY).map(SeriesManualsGameTests::named).findFirst()
+                                    .orElse("") + "', the page before ending in " + named(here.getLast()));
+                }
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), wrong.size() + " pages wasted: "
+                + String.join("; ", wrong.subList(0, Math.min(FAULTS_NAMED, wrong.size()))));
+        helper.succeed();
+    }
+
+    /*
      * The books written to the series' rules of running text: every entry speaks to its reader, every number says what
      * it measures, and a word used before the entry explaining it leads there from its first use. A book is held to
      * them once its entries are written to them.
@@ -661,6 +709,102 @@ public final class SeriesManualsGameTests {
             }
         }
         return said;
+    }
+
+    /** The pieces of a page's text area as a reader meets them: column by column, each from the top down. */
+    private static List<GuidePiece> inReadingOrder(final GuideBook.Page page, final GuideStyle style) {
+        final int top = GuideLayout.top(style);
+        return page.pieces().stream().filter(piece -> piece.y() >= top)
+                .sorted(Comparator.comparingInt((GuidePiece piece) -> columnOf(piece, style))
+                        .thenComparingInt(GuidePiece::y).thenComparingInt(GuidePiece::x))
+                .toList();
+    }
+
+    private static int columnOf(final GuidePiece piece, final GuideStyle style) {
+        return style.pages().columns() > 1 && piece.x() >= GuideLayout.columnX(style, 1) ? 1 : 0;
+    }
+
+    /** The room left empty at the foot of a page: under the last column written in, and every column after it. */
+    private static int emptyAtFoot(final List<GuidePiece> pieces, final GuideStyle style, final int tall) {
+        final int last = columnOf(pieces.getLast(), style);
+        final int lowest = pieces.stream().filter(piece -> columnOf(piece, style) == last)
+                .mapToInt(piece -> bottomOf(piece, style)).max().orElseThrow();
+        return GuideLayout.bottom(style, last) - lowest + (style.pages().columns() - 1 - last) * tall;
+    }
+
+    /*
+     * Whether a page opens with the rest of a table that started on the page before, its number on both: that page
+     * ended where three of its rows were left to go on, and nothing moved on whole.
+     */
+    private static boolean goesOn(final List<GuidePiece> before, final List<GuidePiece> page) {
+        return page.getFirst() instanceof GuidePiece.Text number && before.stream().anyMatch(piece ->
+                piece instanceof GuidePiece.Text words && words.size() == TextSize.SMALL_BOLD
+                        && words.text().equals(number.text()));
+    }
+
+    /** What a piece is, as a failure names it: a table by its caption, anything else by its kind. */
+    private static String named(final GuidePiece piece) {
+        return piece instanceof GuidePiece.Text words ? words.text() : piece.getClass().getSimpleName();
+    }
+
+    /** Whether a piece opens what moves on to the next page whole: a table's caption, or a figure of any kind. */
+    private static boolean movesOnWhole(final GuidePiece piece) {
+        return switch (piece) {
+            case GuidePiece.Text words -> words.size() == TextSize.SMALL_BOLD && words.text().startsWith("Table ");
+            case GuidePiece.Scene scene -> true;
+            case GuidePiece.Picture picture -> true;
+            case GuidePiece.Custom custom -> true;
+            case GuidePiece.Listing listing -> true;
+            case GuidePiece.Session session -> true;
+            case GuidePiece.Views views -> true;
+            case GuidePiece.Plan plan -> true;
+            case GuidePiece.Switch toggle -> true;
+            case GuidePiece.Way way -> true;
+            default -> false;
+        };
+    }
+
+    /*
+     * Whether running text, a line of a paragraph, a step or a fix, comes after what opens the page before any other
+     * figure, table or heading: text that a line of would have fitted in the room the page before left.
+     */
+    private static boolean runningTextComesAfter(final List<GuidePiece> page) {
+        final GuidePiece first = page.getFirst();
+        for (int at = 1; at < page.size(); at++) {
+            final GuidePiece piece = page.get(at);
+            if (piece instanceof GuidePiece.Text words) {
+                if (words.size() == TextSize.HEADING || words.size() == TextSize.SMALL_BOLD
+                        && words.text().startsWith("Table ") && !piece.equals(first)) {
+                    return false;
+                }
+                if (words.size() == TextSize.BODY && !inABox(words, page) && !inARow(page, at)) {
+                    return true;
+                }
+            } else if (piece instanceof GuidePiece.Recipes || movesOnWhole(piece)) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /* Whether the words at {@code at} are a table's cell: the rule under their row comes before anything else. */
+    private static boolean inARow(final List<GuidePiece> page, final int at) {
+        for (final GuidePiece piece : page.subList(at + 1, page.size())) {
+            if (piece instanceof GuidePiece.Rule) {
+                return true;
+            }
+            if (!(piece instanceof GuidePiece.Text words) || words.size() == TextSize.HEADING
+                    || words.size() == TextSize.SMALL_BOLD) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** Whether a line stands in a box, as a warning's words do: a box moves on whole and may not fit a room. */
+    private static boolean inABox(final GuidePiece.Text words, final List<GuidePiece> page) {
+        return page.stream().anyMatch(piece -> piece instanceof GuidePiece.Box box && words.x() >= box.x()
+                && words.x() < box.x() + box.width() && words.y() >= box.y() && words.y() < box.y() + box.height());
     }
 
     /** How far down the page a piece reaches. */

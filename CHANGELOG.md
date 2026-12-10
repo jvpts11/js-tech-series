@@ -95,6 +95,13 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   the thirteen systems it asks for.
 - (Core) Recipe viewers: a recipe viewer's search box takes what is typed while a computer's screen is open, once it is
   clicked into.
+- (Core) Manuals: a table that does not fit the room left on its page parts at the foot when three of its rows fit and
+  three go on; a shorter table, or a figure, that moves on to the next page no longer leaves the room empty, as the
+  running text after it fills that room first. Some six hundred pages of the series' books were left a third empty or
+  more; they hold text now, and the books are some three hundred pages shorter.
+- (Core) Manuals: a sentence names a table by its number rather than by where it stands, so "Table 3-7" is right
+  wherever the table falls; a manual's Markdown writes `{{table}}` for the entry's next table and `{{table:-1}}` for
+  the one before.
 
 ### Fixed
 - (Computers) Monitors: a monitor in the world kept an old picture of its computer's console while nobody had the

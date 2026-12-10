@@ -11,7 +11,7 @@ This install uses kernel version 6.11.5. Its files carry the name 6.11.5-gentoo,
 1. Type emerge sys-kernel/gentoo-sources and press [[Enter]].
 2. Type eselect kernel list and press [[Enter]] to see the kernels.
 3. Type eselect kernel set 1 and press [[Enter]]. The command prints nothing.
-4. Build and install the kernel by one of the two routes in the table below.
+4. Build and install the kernel by one of the two routes in {{table}}.
 
 genkernel is a script that builds the whole kernel with one command. The by-hand route runs in /usr/src/linux, the folder that the kernel choice makes.
 

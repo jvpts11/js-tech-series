@@ -84,7 +84,7 @@ making: jsc:advanced_crafting_computer
 > It lives on the card. It went with the card to another computer, so put the card back.
 
 > [!PROBLEM] It drives fewer of your machines than you joined to it.
-> Each card drives only so many Crafting Interfaces, by its era (the table above). Put in another card, or a card of a newer era: the cards in one computer add up ([](jsc:crafting_cards)).
+> Each card drives only so many Crafting Interfaces, by its era ({{table:-1}}). Put in another card, or a card of a newer era: the cards in one computer add up ([](jsc:crafting_cards)).
 
 > [!PROBLEM] It is not on the network, though its cable touches it.
 > It takes the network only on its back, through the access cable of its era or an older one. Run that cable to a router ([](jsc:routers)).

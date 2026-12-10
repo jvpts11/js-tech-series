@@ -26,7 +26,7 @@ Todo minério mostra o símbolo e o nome do seu elemento na dica, e a tecla do m
 ## Se algo der errado
 
 > [!PROBLEM] Não acho nenhum minério da série.
-> Cave nas alturas deles, que a tabela acima dá: a maioria fica na pedra, os mais fundos só na ardósia profunda. Um terreno por onde você passou antes de o seu servidor pôr os minérios da série espalhados pode não ter nenhum: siga para um terreno ainda não visitado.
+> Cave nas alturas deles, que a {{table:-1}} dá: a maioria fica na pedra, os mais fundos só na ardósia profunda. Um terreno por onde você passou antes de o seu servidor pôr os minérios da série espalhados pode não ter nenhum: siga para um terreno ainda não visitado.
 
 > [!PROBLEM] O meu servidor põe os minérios em veios.
 > Então eles ficam em veios grandes e distantes, com um pouco solto entre eles. A página de veios do Technical Reference diz como achá-los ([](jscore:veins)).

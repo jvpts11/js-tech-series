@@ -9,7 +9,7 @@ O bootloader inicia o kernel que você compilou, e mostra o menu dos sistemas no
 O firmware decide onde o GRUB vai. A UEFI (Interface Unificada Extensível de Firmware) lê o GRUB a partir da partição de sistema EFI. A BIOS (sistema básico de entrada e saída) o encontra no próprio disco.
 
 1. Digite emerge --ask sys-boot/grub e pressione [[Enter]]. Responda à pergunta com Enter.
-2. Digite o comando de instalação do seu firmware, da tabela abaixo, e pressione [[Enter]].
+2. Digite o comando de instalação do seu firmware, da {{table}}, e pressione [[Enter]].
 3. Digite grub-mkconfig -o /boot/grub/grub.cfg e pressione [[Enter]].
 
 Table: O comando de instalação de cada firmware

@@ -11,7 +11,7 @@ Um programa pode parar enquanto é executado, quando encontra um erro que o impe
 
 Quando uma parada acontece, as threads do programa param e o programa libera os seus bloqueios. A mensagem é tudo o que você vê da parada. A maioria das mensagens não diz qual linha do programa a causou.
 
-A tabela abaixo numera as 15 paradas, para que você encontre cada uma. O jogo mostra apenas a mensagem, não o número. Neste capítulo, a memória de um programa é contada em megabytes (MB).
+A {{table}} numera as 15 paradas, para que você encontre cada uma. O jogo mostra apenas a mensagem, não o número. Neste capítulo, a memória de um programa é contada em megabytes (MB).
 
 Table: As 15 paradas
 

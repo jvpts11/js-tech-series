@@ -21,7 +21,7 @@ Table: The five editions and their machines
 | Frames 10 | Standard | USB stick |
 | Frames 11 | Advanced | USB stick |
 
-Own RAM is the random-access memory (RAM) that the running system keeps for itself before any program opens. Footprint is the space the system takes on its disk. Both are counted in megabytes (MB), and the table below gives them for each edition ([](jsc:frames_memory)).
+Own RAM is the random-access memory (RAM) that the running system keeps for itself before any program opens. Footprint is the space the system takes on its disk. Both are counted in megabytes (MB), and {{table}} gives them for each edition ([](jsc:frames_memory)).
 
 ```table
 {"caption": "Own RAM and footprint of each edition", "heads": ["Edition", "Own RAM (MB)", "Footprint (MB)"], "rows": [[{"words": "Frames 95"}, {"amount": 32, "unit": "MB"}, {"amount": 48, "unit": "MB"}], [{"words": "Frames XP"}, {"amount": 128, "unit": "MB"}, {"amount": 1536, "unit": "MB"}], [{"words": "Frames 7"}, {"amount": 1024, "unit": "MB"}, {"amount": 16384, "unit": "MB"}], [{"words": "Frames 10"}, {"amount": 3072, "unit": "MB"}, {"amount": 16384, "unit": "MB"}], [{"words": "Frames 11"}, {"amount": 8192, "unit": "MB"}, {"amount": 20480, "unit": "MB"}]]}

@@ -6,7 +6,7 @@ order: 506
 
 Redstone is the power signal of the world, with a strength from 0 to 15. A Redstone Interface links the machine to the redstone of the world, so a program can read a signal or emit one ([](jsc:redstone_interfaces)).
 
-This example finds an interface called Gate, sets it to read and to emit strength 15, and prints its name and its strength. You can match each line with the table below. It then finds an interface called Lever and prints its name.
+This example finds an interface called Gate, sets it to read and to emit strength 15, and prints its name and its strength. You can match each line with {{table}}. It then finds an interface called Lever and prints its name.
 
 ## The program
 

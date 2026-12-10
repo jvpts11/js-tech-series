@@ -67,7 +67,7 @@ With no tool running, [[Ctrl]]+[[C]] does nothing. The tools that take time are 
 ## If something goes wrong
 
 > [!PROBLEM] bash: pacstrap: command not found (Gentoo), or zsh: command not found: wget (Arch Linux).
-> The word is not a command of your system. Check the list of commands above: pacstrap belongs to Arch Linux, and wget to Gentoo.
+> The word is not a command of your system. Check {{table:-3}}: pacstrap belongs to Arch Linux, and wget to Gentoo.
 
 > [!PROBLEM] emerge: command not found, and the message says the package manager is the new system's.
 > Step into the new system first, with chroot /mnt/gentoo /bin/bash, then type emerge there ([the chapter Gentoo](jsc:gentoo)).

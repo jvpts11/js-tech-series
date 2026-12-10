@@ -67,7 +67,7 @@ Sem nenhuma ferramenta rodando, [[Ctrl]]+[[C]] não faz nada. As ferramentas que
 ## Se algo der errado
 
 > [!PROBLEM] bash: pacstrap: comando não encontrado (Gentoo), ou zsh: comando não encontrado: wget (Arch Linux).
-> A palavra não é um comando do seu sistema. Confira a lista de comandos acima: pacstrap é do Arch Linux, e wget é do Gentoo.
+> A palavra não é um comando do seu sistema. Confira a {{table:-3}}: pacstrap é do Arch Linux, e wget é do Gentoo.
 
 > [!PROBLEM] emerge: comando não encontrado, e a mensagem diz que o gerenciador de pacotes é do novo sistema.
 > Entre primeiro no novo sistema, com chroot /mnt/gentoo /bin/bash, e então digite emerge lá ([o capítulo Gentoo](jsc:gentoo)).

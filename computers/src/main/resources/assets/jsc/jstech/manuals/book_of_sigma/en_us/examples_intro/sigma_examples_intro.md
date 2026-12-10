@@ -27,7 +27,7 @@ Table: Options of sgsc
 | `--arch <isa>` | Chooses the instruction set. Without it, the default jsc:x86 is used. |
 | `--lang <version>` | Chooses the language version the program is checked against: 1 or 2. |
 
-The version decides which names a program may use. A program that uses a name from version 2 needs version 2. The table below gives the version each example needs.
+The version decides which names a program may use. A program that uses a name from version 2 needs version 2. {{table}} gives the version each example needs.
 
 Table: The examples
 

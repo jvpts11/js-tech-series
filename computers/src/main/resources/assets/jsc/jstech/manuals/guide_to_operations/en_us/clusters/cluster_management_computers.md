@@ -103,7 +103,7 @@ making: jsc:advanced_cluster_management_computer
 ## If something goes wrong
 
 > [!PROBLEM] The Cluster Manager reaches no machine.
-> The computer has no Cluster Interface Card, or the card does not reach the machines. The table above says what each card reaches.
+> The computer has no Cluster Interface Card, or the card does not reach the machines. {{table:-2}} says what each card reaches.
 
 > [!PROBLEM] The manager says "A Cluster Interface Card is required."
 > Put a Cluster Interface Card in the computer.

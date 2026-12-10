@@ -34,7 +34,7 @@ Um clique fora da lista fecha a caixa sem fazer nada. A tecla Escape também a f
 ## Desligando pela área de trabalho
 
 1. Abra o menu Iniciar.
-2. Clique no controle de energia da sua edição, como mostra a tabela acima.
+2. Clique no controle de energia da sua edição, como mostra a {{table:-2}}.
 3. Clique em Desligar, Reiniciar ou Fazer Logoff na caixa Energia.
 
 ## Fazendo logoff no Frames XP

@@ -35,9 +35,10 @@ import java.util.Set;
  *
  * <p>Every entry starts on a page of its own, so the page an item opens to is its own. A page may run in columns, the
  * text going on in the next column when one is full. A paragraph, a list of steps or recipes runs on where it does not
- * fit; a figure, a warning, the views of a block and a special block move on whole; a table moves on whole unless it is
- * taller than a page, and then runs on with its caption and head said again. A heading is never left alone at the foot
- * of a column.
+ * fit; a figure, a warning, the views of a block and a special block move on whole; a table parts at the foot when
+ * three of its rows fit and three go on, its caption and head said again, and moves on whole when it is shorter. A
+ * table or a figure that moves on floats: the running text after it fills the room it would leave, and it opens the
+ * next column. A heading is never left alone at the foot of a column.
  *
  * <p>Nothing here knows the game: text is measured and translated through {@link IGuideText}, so the layout is the same
  * piece of logic in the game and in a test.
@@ -69,6 +70,32 @@ public final class GuideLayout {
     private int modeGroups;
     /** Whether the ways of such a figure are being laid, which keep the room it took. */
     private boolean measuring;
+    /**
+     * The figures and tables that did not fit the room left and wait for the top of the next column while the running
+     * text after them fills that room, as a printed book floats its figures: one, or a run of them one after another,
+     * in their order; none when nothing waits.
+     */
+    private final List<GuideBlock> waiting = new ArrayList<>();
+    /** The entry being laid, which a waiting block is laid in when its turn comes. */
+    private GuideEntry layingEntry;
+    /** Whether the waiting block is being laid, so its own moving on does not lay it again. */
+    private boolean layingWaiting;
+    /** Whether the last move on to a new column laid what waited at its top. */
+    private boolean waitedAtTop;
+    /**
+     * Whether a block is being tried rather than laid, to learn if it would move on whole, and so whether it should
+     * wait: nothing moves on to another column while trying, and what the try placed is taken away after.
+     */
+    private boolean trying;
+    /** Whether the block being tried asked for its room yet, and whether that room would have moved it on. */
+    private boolean triedRoom;
+    private boolean wouldMove;
+    /** Where the pieces the try placed start, so a move on before any of them is a move on whole. */
+    private int triedFrom;
+    /** The blocks of the entry being laid, the one being laid, and how many tables the chapter had before the entry. */
+    private List<GuideBlock> entryBlocks = List.of();
+    private int blockAt;
+    private int tablesBefore;
     /** The words the tables laid so far had to cut, too wide for any room they had. */
     private final List<String> cut = new ArrayList<>();
     private List<GuidePiece> pieces = new ArrayList<>();
@@ -608,14 +635,177 @@ public final class GuideLayout {
                 this.y += PLATE_HEIGHT + BLOCK_GAP;
             }
         }
-        for (final GuideBlock block : entry.blocks()) {
+        this.layingEntry = entry;
+        this.entryBlocks = entry.blocks();
+        this.tablesBefore = this.tables;
+        for (int at = 0; at < entry.blocks().size(); at++) {
+            final GuideBlock block = entry.blocks().get(at);
+            this.blockAt = at;
+            if (!this.waiting.isEmpty() && this.mayWait(at)) {
+                // Something waits already: this one waits behind it, its turn after it, while the text goes on.
+                final int end = this.runEnd(at);
+                this.waiting.addAll(entry.blocks().subList(at, end + 1));
+                at = end;
+                continue;
+            }
+            if (!this.waiting.isEmpty() && kindOf(block) != Kind.FLOWS) {
+                this.layWaiting();
+            }
+            if (this.waiting.isEmpty() && this.mayWait(at) && this.wouldMoveOn(block, entry)) {
+                // It waits for the top of the next column with the figures and tables right after it, and the running
+                // text after them fills the room it would leave here empty.
+                final int end = this.runEnd(at);
+                this.waiting.addAll(entry.blocks().subList(at, end + 1));
+                at = end;
+                continue;
+            }
             this.block(block, entry);
         }
+        this.layWaiting();
+    }
+
+    /*
+     * Whether the block at {@code at} may wait for the next column when it does not fit here: a figure or a table,
+     * with the figures and tables right after it, followed by running text in its entry; and not one a heading heads
+     * or a sentence ending in a colon introduces, which read on into it and go on with it. A set of drawings keeps
+     * each view where its sheet puts it.
+     */
+    private boolean mayWait(final int at) {
+        final int after = this.runEnd(at) + 1;
+        if (this.drawings || kindOf(this.entryBlocks.get(at)) != Kind.FLOATS || after >= this.entryBlocks.size()
+                || kindOf(this.entryBlocks.get(after)) != Kind.FLOWS) {
+            return false;
+        }
+        final GuideBlock before = at > 0 ? this.entryBlocks.get(at - 1) : null;
+        return !(before instanceof GuideBlock.Heading) && !(before instanceof GuideBlock.Paragraph paragraph
+                && this.text.text(paragraph.key()).strip().endsWith(":"));
+    }
+
+    /* The last of the run of figures and tables one after another that starts at {@code at}. */
+    private int runEnd(final int at) {
+        int end = at;
+        while (end + 1 < this.entryBlocks.size() && kindOf(this.entryBlocks.get(end + 1)) == Kind.FLOATS) {
+            end++;
+        }
+        return end;
+    }
+
+    /*
+     * Whether a block would move on to the next column whole, learnt by trying it: laid where the cursor stands with
+     * nothing moving on, then taken away again, every count it moved put back.
+     */
+    private boolean wouldMoveOn(final GuideBlock block, final GuideEntry entry) {
+        final List<GuidePiece> page = this.pieces;
+        final int startY = this.y;
+        final int figuresBefore = this.figures;
+        final int tablesAt = this.tables;
+        final int listingsBefore = this.listings;
+        final int scenesBefore = this.entryScenes;
+        final int groupsBefore = this.modeGroups;
+        final int cutBefore = this.cut.size();
+        final int headingAt = this.headingFrom;
+        final int headingTall = this.headingHeight;
+        final Set<String> termsBefore = Set.copyOf(this.usedTerms);
+        this.triedFrom = page.size();
+        this.triedRoom = false;
+        this.wouldMove = false;
+        this.trying = true;
+        try {
+            this.block(block, entry);
+        } finally {
+            this.trying = false;
+            page.subList(this.triedFrom, page.size()).clear();
+            this.y = startY;
+            this.figures = figuresBefore;
+            this.tables = tablesAt;
+            this.listings = listingsBefore;
+            this.entryScenes = scenesBefore;
+            this.modeGroups = groupsBefore;
+            this.cut.subList(cutBefore, this.cut.size()).clear();
+            this.headingFrom = headingAt;
+            this.headingHeight = headingTall;
+            this.usedTerms.clear();
+            this.usedTerms.addAll(termsBefore);
+        }
+        return this.wouldMove;
+    }
+
+    /** Lays everything that waited, in its order, where the text has reached: nothing after it can fill a room. */
+    private void layWaiting() {
+        this.layWaiting(true);
+    }
+
+    /*
+     * Lays what waited, in its order, at the top of the column just opened: the first always, and each after it that
+     * fits under the one before; the rest, with {@code all} false, waits on for the next column while the text fills
+     * this one. Says whether anything was laid.
+     */
+    private boolean layWaiting(final boolean all) {
+        if (this.waiting.isEmpty()) {
+            return false;
+        }
+        this.layingWaiting = true;
+        try {
+            boolean first = true;
+            while (!this.waiting.isEmpty()) {
+                final GuideBlock block = this.waiting.getFirst();
+                if (!first && !all && this.wouldMoveOn(block, this.layingEntry)) {
+                    break;
+                }
+                this.waiting.removeFirst();
+                this.block(block, this.layingEntry);
+                first = false;
+            }
+        } finally {
+            this.layingWaiting = false;
+        }
+        return true;
+    }
+
+    /*
+     * What a block does at a column's foot: a figure or a table moves on whole and may float, running text runs on and
+     * may fill the room a floating one left, and the rest stays where the writer put it.
+     */
+    private static Kind kindOf(final GuideBlock block) {
+        return switch (block) {
+            case GuideBlock.Figure figure -> Kind.FLOATS;
+            case GuideBlock.Picture picture -> Kind.FLOATS;
+            case GuideBlock.Table table -> Kind.FLOATS;
+            case GuideBlock.Listing listing -> Kind.FLOATS;
+            case GuideBlock.Session session -> Kind.FLOATS;
+            case GuideBlock.Views views -> Kind.FLOATS;
+            case GuideBlock.Plan plan -> Kind.FLOATS;
+            case GuideBlock.Scene scene -> Kind.FLOATS;
+            case GuideBlock.Multiblock multiblock -> Kind.FLOATS;
+            case GuideBlock.Structure structure -> Kind.FLOATS;
+            case GuideBlock.Custom custom -> Kind.FLOATS;
+            case GuideBlock.Modes modes -> Kind.FLOATS;
+            case GuideBlock.Paragraph paragraph -> Kind.FLOWS;
+            case GuideBlock.Heading heading -> Kind.FLOWS;
+            case GuideBlock.Steps steps -> Kind.FLOWS;
+            case GuideBlock.Note note -> Kind.FLOWS;
+            case GuideBlock.Define define -> Kind.FLOWS;
+            case GuideBlock.SeeAlso see -> Kind.FLOWS;
+            case GuideBlock.Problems problems -> Kind.FLOWS;
+            case GuideBlock.Warning warning -> Kind.FLOWS;
+            case GuideBlock.Caution caution -> Kind.FLOWS;
+            case GuideBlock.Checklist checklist -> Kind.FLOWS;
+            case GuideBlock.Recipes recipes -> Kind.FLOWS;
+            case GuideBlock.Command command -> Kind.FLOWS;
+            case GuideBlock.Card card -> Kind.STAYS;
+            case GuideBlock.Break cut -> Kind.STAYS;
+        };
+    }
+
+    /* A sentence of the entry with the tables it names by number written as their numbers ({@link TableRefs}). */
+    private String said(final String key) {
+        return TableRefs.fill(this.text.text(key), this.entryBlocks, this.blockAt,
+                String.valueOf(this.chapterNumber), this.tablesBefore, this.text);
     }
 
     private void block(final GuideBlock block, final GuideEntry entry) {
         switch (block) {
-            case GuideBlock.Paragraph paragraph -> this.prose(this.text.text(paragraph.key()));
+            case GuideBlock.Paragraph paragraph -> this.prose(this.said(paragraph.key()));
             case GuideBlock.Heading heading -> this.heading(heading);
             case GuideBlock.Figure figure -> this.figure(figure);
             case GuideBlock.Picture picture -> this.picture(picture);
@@ -629,7 +819,7 @@ public final class GuideLayout {
             case GuideBlock.Define define -> this.define(define, entry);
             case GuideBlock.SeeAlso see -> this.seeAlso(see);
             case GuideBlock.Note note -> {
-                this.richLines(this.text.text(note.key()), 0, this.width, this.sized(TextSize.BODY),
+                this.richLines(this.said(note.key()), 0, this.width, this.sized(TextSize.BODY),
                         GuideStyle.ACCENT);
                 this.y += PARAGRAPH_GAP;
             }
@@ -835,11 +1025,11 @@ public final class GuideLayout {
     }
 
     /**
-     * A table, shaped to the column ({@link GuideTable}). One that fits on a page moves on whole when the room left
-     * here is too little, unless that would leave more than half of the page empty: then it parts here, as a longer
-     * one does. One taller than a page runs on, its caption said again with "(continued)" and its head again over each
-     * part, and leaves at least three rows on either side of a part's end; a row taller than a page is cut between two
-     * of its lines rather than run past the page's foot.
+     * A table, shaped to the column ({@link GuideTable}). One that does not fit the room left parts at the foot when
+     * three of its rows fit here and three go on, its caption said again with "(continued)" and its head again over
+     * the rest, as a printed table does; a shorter one moves on whole, and the running text after it may fill the room
+     * it leaves ({@link #mayWait}). One taller than a page runs on the same way; a row taller than a page is cut
+     * between two of its lines rather than run past the page's foot.
      */
     private void table(final GuideBlock.Table declared) {
         this.tables++;
@@ -863,9 +1053,8 @@ public final class GuideLayout {
         final int lead = (captioned ? this.captionHeight(label, caption) + CAPTION_GAP : 0) + table.headHeight();
         final int whole = lead + table.height();
         final int fitsHere = whole(table, 0, this.bottom() - this.y - lead);
-        // Moving on whole would leave more than half of this page empty: the table parts here instead.
-        final boolean partsHere = this.bottom() - this.y >= (this.bottom() - this.top) / 2
-                && fitsHere >= MIN_PART_ROWS && table.rows() - fitsHere >= MIN_PART_ROWS;
+        // Three rows of it fit here and three go on: the table parts at the foot rather than leave the room empty.
+        final boolean partsHere = fitsHere >= MIN_PART_ROWS && table.rows() - fitsHere >= MIN_PART_ROWS;
         if (whole <= this.bottom() - this.top) {
             if (!partsHere) {
                 this.ensure(whole);
@@ -1099,7 +1288,7 @@ public final class GuideLayout {
         int number = 0;
         for (final String key : steps.keys()) {
             number++;
-            final List<List<Run>> lines = this.richWrap(this.text.text(key), this.width - indent, body);
+            final List<List<Run>> lines = this.richWrap(this.said(key), this.width - indent, body);
             this.ensure(body.lineHeight());
             this.place(new GuidePiece.Text(this.x(), this.y, this.stepNumber(number), bold, GuideStyle.NUMBER, ""));
             this.placeRich(lines, indent, body, GuideStyle.INK);
@@ -1125,12 +1314,12 @@ public final class GuideLayout {
         final TextSize body = this.sized(TextSize.BODY);
         final TextSize bold = this.sized(TextSize.BOLD);
         final boolean headed = this.style.decor().headedNotices();
-        final List<List<Run>> lines = this.richWrap(this.text.text(key), this.width - 2 * BOX_PAD, body);
+        final List<List<Run>> lines = this.richWrap(this.said(key), this.width - 2 * BOX_PAD, body);
         final int bar = bold.lineHeight() + 2 * NOTICE_BAR_PAD;
         final int height = headed ? bar + 2 * BOX_PAD + lines.size() * body.lineHeight()
                 : 2 * BOX_PAD + bold.lineHeight() + lines.size() * body.lineHeight();
         if (height > this.bottom() - this.top) {
-            this.richLines(this.text.text(key), 0, this.width, body, colour);
+            this.richLines(this.said(key), 0, this.width, body, colour);
             this.y += PARAGRAPH_GAP;
             return;
         }
@@ -1258,7 +1447,7 @@ public final class GuideLayout {
             this.ensure(2 * body.lineHeight());
             this.lines(this.plainOf(this.text.text(problem.problemKey())), 0, this.width, this.sized(TextSize.BOLD),
                     GuideStyle.INK, "");
-            this.richLines(this.text.text(problem.fixKey()), indent, this.width - indent, body, GuideStyle.INK);
+            this.richLines(this.said(problem.fixKey()), indent, this.width - indent, body, GuideStyle.INK);
             this.y += small ? 3 : PARAGRAPH_GAP;
         }
     }
@@ -1269,7 +1458,7 @@ public final class GuideLayout {
         this.ensure(2 * body.lineHeight());
         this.indexLines.add(new PendingLine(term, entry.id(), "", true, this.body.size()));
         this.lines(term, 0, this.width, this.sized(TextSize.BOLD), GuideStyle.HEADING, "");
-        this.richLines(this.text.text(define.definitionKey()), FIX_INDENT, this.width - FIX_INDENT, body,
+        this.richLines(this.said(define.definitionKey()), FIX_INDENT, this.width - FIX_INDENT, body,
                 GuideStyle.INK);
         this.y += PARAGRAPH_GAP;
     }
@@ -1696,8 +1885,21 @@ public final class GuideLayout {
         if (this.measuring) {
             return;
         }
+        if (this.trying) {
+            // A block being tried moves nothing on: its first ask for room says whether it would move on whole.
+            if (!this.triedRoom) {
+                this.triedRoom = true;
+                this.wouldMove = this.y + height > this.bottom() && this.y > this.top;
+            }
+            return;
+        }
         if (this.y + height > this.bottom() && this.y > this.top) {
             this.nextColumn();
+            // What waited may stand at the top of that column now; what asked for room goes under it when it fits
+            // there, and on to the next column when it does not, as many as what waited fills.
+            while (this.waitedAtTop && this.y + height > this.bottom() && this.y > this.top) {
+                this.nextColumn();
+            }
         }
     }
 
@@ -1706,6 +1908,14 @@ public final class GuideLayout {
      * under it goes on too, at the top, so it is never left alone at the foot of the column before what it heads.
      */
     private void nextColumn() {
+        if (this.trying) {
+            // A block being tried moves nothing on; one that would move on before any of it stands here moves whole.
+            if (!this.triedRoom && this.pieces.size() == this.triedFrom) {
+                this.wouldMove = true;
+            }
+            this.triedRoom = true;
+            return;
+        }
         final List<GuidePiece> heading = new ArrayList<>();
         final int fromX = this.x();
         final int fromY = this.y - this.headingHeight;
@@ -1721,6 +1931,8 @@ public final class GuideLayout {
             this.startPage();
         }
         this.headingFrom = -1;
+        // What waited for this column opens it, before a heading carried on with what follows it.
+        this.waitedAtTop = !this.layingWaiting && !this.measuring && this.layWaiting(false);
         for (final GuidePiece piece : heading) {
             final GuidePiece.Text line = (GuidePiece.Text) piece;
             this.pieces.add(new GuidePiece.Text(line.x() - fromX + this.x(), line.y() - fromY + this.y, line.text(),
@@ -2200,5 +2412,15 @@ public final class GuideLayout {
     /** A row of the drawing list: a drawing's number, its title, and the entry it is. */
     /** A row of the drawing list: a drawing, or the title its section's drawings stand under. */
     private record DrawingRow(String number, String title, String target, boolean heading) {
+    }
+
+    /** What a block does at a column's foot ({@link #kindOf}). */
+    private enum Kind {
+        /** A figure or a table: it moves on whole, and may wait for the next column while text fills this one. */
+        FLOATS,
+        /** Running text: it runs on line by line, and may fill the room a waiting block left. */
+        FLOWS,
+        /** Neither: it stays where the writer put it, and lays a waiting block first. */
+        STAYS
     }
 }

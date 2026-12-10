@@ -7,7 +7,7 @@ icon: minecraft:raw_iron
 
 ## What it is
 
-Ores lie one of two ways, as the server chooses. As a world comes, they lie scattered through the rock, as the game's own ores and other mods' do: knots of some nine blocks of one ore, each kind between its own heights (the tables below). The metals of J's Computers' first era lie at some thirty-five blocks of each a chunk, near the surface; cobalt, silver and lithium at some twenty, deeper; the four of the deepslate at some nine; tin at some fifty. The game's own iron, copper and gold lie as the game lays them.
+Ores lie one of two ways, as the server chooses. As a world comes, they lie scattered through the rock, as the game's own ores and other mods' do: knots of some nine blocks of one ore, each kind between its own heights ({{table}} and {{table:+2}}). The metals of J's Computers' first era lie at some thirty-five blocks of each a chunk, near the surface; cobalt, silver and lithium at some twenty, deeper; the four of the deepslate at some nine; tin at some fifty. The game's own iron, copper and gold lie as the game lays them.
 
 A server can choose veins instead (`veins.enabled` in `jstech-balance.toml`). A vein is a body of ore dense at its middle and thinning to nothing at its edge, so one place holds nothing and the next holds hundreds of blocks of ore. Between the veins a little of each ore lies loose, in small knots of a handful of blocks: digging anywhere turns up some of every kind at its heights, enough to start with, never enough to live on.
 

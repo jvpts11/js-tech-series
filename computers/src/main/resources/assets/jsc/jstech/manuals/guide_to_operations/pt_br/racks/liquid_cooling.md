@@ -58,6 +58,6 @@ O CDU é colocado inteiro, como um rack ([](jsc:server_racks)): o bloco que voc�
 > Só um Rack de Supercomputador é resfriado com água. Resfrie um Rack de Servidores com Unidades de Refrigeração e Painéis de Ventilação ([](jsc:rack_equipment)).
 
 > [!PROBLEM] O Chiller ou a Torre de Resfriamento não se forma.
-> Falta um bloco ou um bloco está fora do lugar. Confira com a tabela acima, ou com um Projetor de Estruturas, com o terminal no lugar dele ([](jsc:building_chain_machines)).
+> Falta um bloco ou um bloco está fora do lugar. Confira com a {{table:-1}}, ou com um Projetor de Estruturas, com o terminal no lugar dele ([](jsc:building_chain_machines)).
 
 > [!SEE] jsc:rack_cooling_and_heat, jsc:server_racks

@@ -94,7 +94,7 @@ Table: Memória crua, na versão 3
 ## Se algo der errado
 
 > [!PROBLEM] O compilador diz que a lacuna não é uma que o printf tem.
-> Use uma das lacunas listadas acima, como %d para um número inteiro ou %s para texto.
+> Use uma das lacunas que o printf conhece, como %d para um número inteiro ou %s para texto.
 
 > [!PROBLEM] O compilador diz que uma largura ou uma precisão não pode vir de um valor aqui.
 > Escreva o número no formato, como em %5d, em vez de um asterisco.

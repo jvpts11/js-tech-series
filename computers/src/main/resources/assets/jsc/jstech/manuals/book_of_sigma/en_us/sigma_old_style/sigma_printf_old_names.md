@@ -76,7 +76,7 @@ The [old names in the library](jsc:standard_functions) page lists every old name
 > Use %s for text, or give a whole number to the hole.
 
 > [!PROBLEM] The compiler says '%q' is no hole printf has.
-> Use one of the holes in the table above.
+> Use one of the holes in {{table:-2}}.
 
 > [!PROBLEM] The compiler says 'strlen' needs version 2; this project is version 1.
 > Use a project that is held to version 2, or use printf, which every version has.

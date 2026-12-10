@@ -7,7 +7,7 @@ icon: minecraft:raw_iron
 
 ## O que é
 
-Os minérios ficam de um de dois jeitos, como o servidor escolher. Num mundo novo, ficam espalhados pela rocha, como os minérios do próprio jogo e os dos outros mods: nós de uns nove blocos de um minério, cada tipo entre as suas próprias alturas (as tabelas abaixo). Os metais da primeira era do J's Computers ficam em uns trinta e cinco blocos de cada por chunk, perto da superfície; o cobalto, a prata e o lítio em uns vinte, mais fundo; os quatro da ardósia profunda em uns nove; o estanho em uns cinquenta. O ferro, o cobre e o ouro do próprio jogo ficam como o jogo os põe.
+Os minérios ficam de um de dois jeitos, como o servidor escolher. Num mundo novo, ficam espalhados pela rocha, como os minérios do próprio jogo e os dos outros mods: nós de uns nove blocos de um minério, cada tipo entre as suas próprias alturas (a {{table}} e a {{table:+2}}). Os metais da primeira era do J's Computers ficam em uns trinta e cinco blocos de cada por chunk, perto da superfície; o cobalto, a prata e o lítio em uns vinte, mais fundo; os quatro da ardósia profunda em uns nove; o estanho em uns cinquenta. O ferro, o cobre e o ouro do próprio jogo ficam como o jogo os põe.
 
 Um servidor pode escolher veios no lugar disso (`veins.enabled` em `jstech-balance.toml`). Um veio é um corpo de minério denso no meio e que vai rareando até sumir na borda, então um lugar não tem nada e o seguinte tem centenas de blocos de minério. Entre os veios um pouco de cada minério fica solto, em pequenos nós de um punhado de blocos: cavar em qualquer lugar encontra um pouco de cada tipo nas suas alturas, o bastante para começar, nunca o bastante para viver disso.
 

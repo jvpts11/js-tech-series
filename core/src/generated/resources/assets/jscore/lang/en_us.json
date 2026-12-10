@@ -1891,6 +1891,7 @@
   "jscore.guide.site.recipe_by": "%s, made from %s (%s)",
   "jscore.guide.table": "Table %s.",
   "jscore.guide.table_continued": "%s (continued)",
+  "jscore.guide.table_ref": "Table %s",
   "jscore.guide.tear": "Tear out a copy of this page",
   "jscore.guide.tear_tip": "The page on the left, as a sheet to frame or hand on; the manual keeps it",
   "jscore.guide.tip.picked_up": "Picked up for the first time",

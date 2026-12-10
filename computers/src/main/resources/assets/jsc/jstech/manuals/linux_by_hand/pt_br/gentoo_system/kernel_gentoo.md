@@ -11,7 +11,7 @@ Esta instalação usa o kernel na versão 6.11.5. Os arquivos dele levam o nome 
 1. Digite emerge sys-kernel/gentoo-sources e pressione [[Enter]].
 2. Digite eselect kernel list e pressione [[Enter]] para ver os kernels.
 3. Digite eselect kernel set 1 e pressione [[Enter]]. O comando não imprime nada.
-4. Compile e instale o kernel por uma das duas rotas da tabela abaixo.
+4. Compile e instale o kernel por uma das duas rotas da {{table}}.
 
 genkernel é um script que compila o kernel inteiro com um único comando. A rota manual roda em /usr/src/linux, a pasta que a escolha do kernel define.
 

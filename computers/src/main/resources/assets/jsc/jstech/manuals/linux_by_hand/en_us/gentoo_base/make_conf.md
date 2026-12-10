@@ -48,7 +48,7 @@ A -j with no number counts as no setting, and a count below 1 becomes 1 compile.
 ## If something goes wrong
 
 > [!PROBLEM] Builds are slow, even on a strong machine.
-> The base file has no MAKEOPTS line, so every build runs one compile at a time. Add one, as shown above.
+> The base file has no MAKEOPTS line, so every build runs one compile at a time. Add one, as {{table:-1}} shows.
 
 > [!PROBLEM] Your MAKEOPTS line does nothing.
 > The line starts with #, which makes it a comment. Remove the # at the start of the line.

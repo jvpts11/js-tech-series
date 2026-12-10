@@ -27,7 +27,7 @@ Table: Opções do sgsc
 | `--arch <isa>` | Escolhe o conjunto de instruções. Sem essa opção, é usado o jsc:x86 padrão. |
 | `--lang <version>` | Escolhe a versão da linguagem em que o programa é verificado: 1 ou 2. |
 
-A versão decide quais nomes um programa pode usar. Um programa que usa um nome da versão 2 precisa da versão 2. A tabela abaixo indica a versão que cada exemplo exige.
+A versão decide quais nomes um programa pode usar. Um programa que usa um nome da versão 2 precisa da versão 2. A {{table}} indica a versão que cada exemplo exige.
 
 Table: Os exemplos
 

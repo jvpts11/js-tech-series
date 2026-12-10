@@ -132,21 +132,21 @@ making: jsc:advanced_pattern_encoder
 > The disc lies on an open tray. Close the tray with the eject button, or push it in with an empty hand.
 
 > [!PROBLEM] The encoder says "A Vintage encoder writes floppy disks only."
-> Put in a medium that the table above lists for this encoder.
+> Put in a medium that {{table:-5}} lists for this encoder.
 
 > [!PROBLEM] The encoder says "A Legacy encoder writes CDs only."
-> Put in a medium that the table above lists for this encoder.
+> Put in a medium that {{table:-5}} lists for this encoder.
 
 > [!PROBLEM] The encoder says "A Transition encoder writes DVDs and CDs only."
-> Put in a medium that the table above lists for this encoder.
+> Put in a medium that {{table:-5}} lists for this encoder.
 
 > [!PROBLEM] The encoder says "This encoder writes DVDs, CDs and USB sticks, not that."
-> Put in a medium that the table above lists for this encoder.
+> Put in a medium that {{table:-5}} lists for this encoder.
 
 > [!PROBLEM] The encoder says "An Advanced encoder writes Blu-ray discs and USB sticks only."
-> Put in a medium that the table above lists for this encoder.
+> Put in a medium that {{table:-5}} lists for this encoder.
 
 > [!PROBLEM] The encoder says "That disc is read-only and cannot be written."
-> Use a disc that can be written, as the table above shows.
+> Use a disc that can be written, as {{table:-4}} shows.
 
 > [!SEE] jsc:peripheral_cables, jsc:drives, jsc:pattern_studio, jsc:crafting_manager

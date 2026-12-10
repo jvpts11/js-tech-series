@@ -42,7 +42,7 @@ A few server boards also take the cards of an older bus: the Vintage server boar
 ## If something goes wrong
 
 > [!PROBLEM] It does not go into the case.
-> The case takes only some form factors, and only boards of its own era. Check the table above.
+> The case takes only some form factors, and only boards of its own era. Check {{table:-1}}.
 
 > [!PROBLEM] A part sits in the window but does nothing.
 > The board does not offer that slot. Use a board with more slots of that kind.

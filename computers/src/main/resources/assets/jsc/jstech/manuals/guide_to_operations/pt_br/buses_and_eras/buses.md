@@ -105,6 +105,6 @@ making: jsc:advanced_import_bus
 > A face já tem uma peça, ou um fio a atravessa. Escolha outra face do cabo.
 
 > [!PROBLEM] O barramento não move nada.
-> Confira os requisitos na tabela acima. A aba ACTIVITY mostra as retenções que o barramento teve, com os seus motivos ([](jsc:bus_activity)).
+> Confira os requisitos na {{table:-1}}. A aba ACTIVITY mostra as retenções que o barramento teve, com os seus motivos ([](jsc:bus_activity)).
 
 > [!SEE] jsc:bus_filters_and_tags, jsc:buses_by_era

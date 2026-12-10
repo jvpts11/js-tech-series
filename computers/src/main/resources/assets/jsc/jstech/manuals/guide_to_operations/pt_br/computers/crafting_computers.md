@@ -84,7 +84,7 @@ making: jsc:advanced_crafting_computer
 > Ela fica na placa. Foi junto com a placa para outro computador, então coloque a placa de volta.
 
 > [!PROBLEM] Ele comanda menos máquinas do que as que você ligou a ele.
-> Cada placa comanda só um certo número de Interfaces de Fabricação, conforme a era dela (a tabela acima). Coloque outra placa, ou uma placa de uma era mais nova: as placas de um computador se somam ([](jsc:crafting_cards)).
+> Cada placa comanda só um certo número de Interfaces de Fabricação, conforme a era dela (a {{table:-1}}). Coloque outra placa, ou uma placa de uma era mais nova: as placas de um computador se somam ([](jsc:crafting_cards)).
 
 > [!PROBLEM] Ele não está na rede, embora o cabo encoste nele.
 > Ele só aceita a rede na traseira, pelo cabo de acesso da era dele ou de uma mais antiga. Leve esse cabo até um roteador ([](jsc:routers)).

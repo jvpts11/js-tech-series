@@ -34,7 +34,7 @@ A click outside the list closes the dialog without doing anything. The Escape ke
 ## Shutting down from the desktop
 
 1. Open the Start menu.
-2. Click the power control of your edition, as the table above shows.
+2. Click the power control of your edition, as {{table:-2}} shows.
 3. Click Shut down, Restart or Log off in the Power dialog.
 
 ## Logging off on Frames XP

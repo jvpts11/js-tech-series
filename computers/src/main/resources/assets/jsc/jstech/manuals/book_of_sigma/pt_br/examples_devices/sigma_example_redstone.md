@@ -6,7 +6,7 @@ order: 506
 
 Redstone é o sinal de energia do mundo, com potência de 0 a 15. Uma Redstone Interface liga a máquina ao redstone do mundo, para que um programa leia um sinal ou emita um ([](jsc:redstone_interfaces)).
 
-Este exemplo encontra uma interface chamada Gate, define-a para ler e para emitir potência 15, e imprime o seu nome e a sua potência. Você pode associar cada linha com a tabela abaixo. Depois encontra uma interface chamada Lever e imprime o seu nome.
+Este exemplo encontra uma interface chamada Gate, define-a para ler e para emitir potência 15, e imprime o seu nome e a sua potência. Você pode associar cada linha com a {{table}}. Depois encontra uma interface chamada Lever e imprime o seu nome.
 
 ## O programa
 

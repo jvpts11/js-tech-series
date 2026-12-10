@@ -4,7 +4,7 @@ order: 308
 ---
 # O que significa cada erro de disco
 
-A maioria das mensagens começa com o nome da ferramenta, como fdisk, mkfs.ext4 ou mount. Quando uma ferramenta parar você, encontre a mensagem dela nas tabelas abaixo. Uma mensagem em frase comum, como Dispositivo não contém uma tabela de partições reconhecida, é informação e não uma recusa.
+A maioria das mensagens começa com o nome da ferramenta, como fdisk, mkfs.ext4 ou mount. Quando uma ferramenta parar você, encontre a mensagem dela da {{table}} à {{table:+4}}. Uma mensagem em frase comum, como Dispositivo não contém uma tabela de partições reconhecida, é informação e não uma recusa.
 
 O lsblk nunca recusa nada. Ele sempre mostra a tabela.
 

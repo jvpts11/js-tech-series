@@ -50,7 +50,7 @@ Table: Comandos que este sistema não tem
 ## Se algo der errado
 
 > [!PROBLEM] Você digita um comando que conhece de outro sistema, e o prompt não o reconhece.
-> Confira a tabela acima: alguns comandos pertencem a outros sistemas. Use o comando que este sistema tem.
+> Confira a {{table:-1}}: alguns comandos pertencem a outros sistemas. Use o comando que este sistema tem.
 
 > [!PROBLEM] O sistema inicia em um prompt, e você espera uma área de trabalho.
 > Uma área de trabalho é um programa que você instala. Em um computador Legacy ou mais recente, instale o CDE ([](jsc:cde_on_system_v)), depois reinicie o computador. A área de trabalho aparece na próxima inicialização.

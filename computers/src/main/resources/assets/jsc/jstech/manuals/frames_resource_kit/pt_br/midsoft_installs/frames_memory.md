@@ -78,6 +78,6 @@ Com RAM suficiente, em um disco rígido, o Frames XP em uma máquina Legacy inic
 > Desligue um monitor, ou feche um programa gráfico.
 
 > [!PROBLEM] O computador demora muito para iniciar.
-> A máquina está com pouca RAM. Adicione RAM até que ela tenha pelo menos o dobro da RAM própria do sistema, usando a tabela acima.
+> A máquina está com pouca RAM. Adicione RAM até que ela tenha pelo menos o dobro da RAM própria do sistema, usando a {{table:-1}}.
 
 > [!SEE] jsc:memory, jsc:frames_which_machine

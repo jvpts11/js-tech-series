@@ -11,7 +11,7 @@ A program can stop while it runs, when it meets an error it cannot go on from. T
 
 When a halt happens, the program's threads stop and the program lets go of its locks. The message is all you see of the stop. Most messages do not say which line of the program caused it.
 
-The table below numbers the 15 stops, so you can find each one. The game shows you only the message, not the number. In this chapter a program's memory is counted in megabytes (MB).
+{{table}} numbers the 15 stops, so you can find each one. The game shows you only the message, not the number. In this chapter a program's memory is counted in megabytes (MB).
 
 Table: The 15 stops
 

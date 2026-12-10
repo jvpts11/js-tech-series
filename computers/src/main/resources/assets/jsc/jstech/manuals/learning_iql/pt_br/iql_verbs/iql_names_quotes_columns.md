@@ -91,6 +91,6 @@ Um comentário começa com dois hifens, --, e vai até o fim da linha. Uma linha
 > Digite o nome como uma palavra só, sem espaço, depois de FROM ou TO.
 
 > [!PROBLEM] Uma linha que você espera está faltando na resposta.
-> Um campo que você digitou não existe na tabela, então a comparação dele é falsa. Confira a grafia com as tabelas acima.
+> Um campo que você digitou não existe na tabela, então a comparação dele é falsa. Confira a grafia com a {{table:-2}} e a {{table:-1}}.
 
 > [!SEE] jsc:query_and_select, jsc:clauses_priority_if_with

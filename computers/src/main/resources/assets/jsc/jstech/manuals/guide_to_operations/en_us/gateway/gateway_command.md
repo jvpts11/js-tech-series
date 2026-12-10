@@ -46,6 +46,6 @@ Every form in the table starts with the word gateway: to turn reading on for gat
 > Run the command from the command line of a computer.
 
 > [!PROBLEM] The command answers with its usage line.
-> The word after the Gateway's name is not one it knows. Use one of the forms in the table above.
+> The word after the Gateway's name is not one it knows. Use one of the forms in {{table:-1}}.
 
 > [!SEE] jsc:gateway_manager, jsc:gateway_permissions

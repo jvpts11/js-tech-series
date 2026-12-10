@@ -6,7 +6,7 @@ order: 17
 
 Quando uma montagem tem problemas, a tela de montagem de um servidor rack pode dizer quais são. A área de energia tem um rótulo, CHECKS. Passe o mouse sobre ele e cada problema da montagem aparece em uma linha.
 
-Torres e o Mainframe não listam os problemas. A dica de POWER deles dá só as três linhas genéricas de [A tela de montagem](jsc:assembly_screen), então use a tabela abaixo para achar a causa.
+Torres e o Mainframe não listam os problemas. A dica de POWER deles dá só as três linhas genéricas de [A tela de montagem](jsc:assembly_screen), então use a {{table}} para achar a causa.
 
 Quando nada está errado, a lista diz "Todas as verificações passaram" em verde. Sem placa-mãe ou fonte de energia no lugar, ela diz "Insira uma placa-mãe e uma PSU para começar".
 
@@ -41,7 +41,7 @@ Os números de cada linha mudam para acompanhar a sua montagem.
 
 ## Peças que ficam fora do seu slot
 
-Algumas peças nunca entram em um slot. Segure uma sobre o slot, e a janela diz qual regra a deixa de fora, como a tabela abaixo as lista.
+Algumas peças nunca entram em um slot. Segure uma sobre o slot, e a janela diz qual regra a deixa de fora, como a {{table}} as lista.
 
 Table: Peças que ficam de fora
 
@@ -62,7 +62,7 @@ Uma placa que o gabinete recusa deixa o computador sem montagem alguma. O mesmo 
 ## Se algo der errado
 
 > [!PROBLEM] Uma peça não entra no slot dela.
-> Segure-a sobre o slot para ler a regra que ela quebra, e encontre essa regra nas tabelas acima.
+> Segure-a sobre o slot para ler a regra que ela quebra, e encontre essa regra na {{table:-2}} e na {{table:-1}}.
 
 > [!PROBLEM] O servidor diz "Insira uma placa-mãe e uma PSU para começar".
 > Coloque uma placa-mãe que o gabinete aceite, e uma fonte de energia.

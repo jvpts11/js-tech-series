@@ -4,7 +4,7 @@ order: 308
 ---
 # What each disk error means
 
-Most messages start with the tool's name, such as fdisk, mkfs.ext4 or mount. When a tool stops you, find its message in the tables below. A message in a plain sentence, such as Device does not contain a recognized partition table, is information rather than a refusal.
+Most messages start with the tool's name, such as fdisk, mkfs.ext4 or mount. When a tool stops you, find its message in {{table}} to {{table:+4}}. A message in a plain sentence, such as Device does not contain a recognized partition table, is information rather than a refusal.
 
 lsblk never refuses anything. It always prints its table.
 

@@ -48,7 +48,7 @@ Um -j sem número conta como nenhuma configuração, e uma contagem abaixo de 1 
 ## Se algo der errado
 
 > [!PROBLEM] As compilações são lentas, mesmo em uma máquina potente.
-> O arquivo base não tem uma linha MAKEOPTS, então cada compilação roda uma compilação por vez. Adicione uma, como mostrado acima.
+> O arquivo base não tem uma linha MAKEOPTS, então cada compilação roda uma compilação por vez. Adicione uma, como mostra a {{table:-1}}.
 
 > [!PROBLEM] Sua linha MAKEOPTS não faz nada.
 > A linha começa com #, o que a torna um comentário. Remova o # do início da linha.

@@ -42,7 +42,7 @@ Algumas placas de servidor também aceitam as placas de um barramento mais antig
 ## Se algo der errado
 
 > [!PROBLEM] Ela não cabe no gabinete.
-> O gabinete aceita apenas alguns fatores de forma, e apenas placas da própria era. Confira a tabela acima.
+> O gabinete aceita apenas alguns fatores de forma, e apenas placas da própria era. Confira a {{table:-1}}.
 
 > [!PROBLEM] Uma peça fica na janela, mas não faz nada.
 > A placa não oferece esse slot. Use uma placa com mais slots desse tipo.

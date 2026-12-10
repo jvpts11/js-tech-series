@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # Quando um motor recusa
 
-Um motor responde a uma requisição que não consegue executar com uma mensagem curta, e a aba Serviços mostra as suas próprias mensagens. Encontre a sua mensagem nas tabelas abaixo, confira quando ela aparece e siga o que fazer.
+Um motor responde a uma requisição que não consegue executar com uma mensagem curta, e a aba Serviços mostra as suas próprias mensagens. Encontre a sua mensagem na {{table}} e na {{table:+2}}, confira quando ela aparece e siga o que fazer.
 
 Table: Mensagens dos motores e da aba Serviços
 

@@ -76,7 +76,7 @@ A página [nomes antigos na biblioteca](jsc:standard_functions) lista todos os n
 > Use %s para texto, ou dê um número inteiro à lacuna.
 
 > [!PROBLEM] O compilador diz que '%q' não é uma lacuna que printf tenha.
-> Use uma das lacunas da tabela acima.
+> Use uma das lacunas da {{table:-2}}.
 
 > [!PROBLEM] O compilador diz que 'strlen' precisa da versão 2; este projeto é da versão 1.
 > Use um projeto em uso na versão 2, ou use printf, que existe em todas as versões.

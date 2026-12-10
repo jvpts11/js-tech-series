@@ -103,7 +103,7 @@ making: jsc:advanced_cluster_management_computer
 ## Se algo der errado
 
 > [!PROBLEM] O Gerenciador de Cluster não alcança nenhuma máquina.
-> O computador não tem Placa de Interface de Cluster, ou a placa não alcança as máquinas. A tabela acima diz o que cada placa alcança.
+> O computador não tem Placa de Interface de Cluster, ou a placa não alcança as máquinas. A {{table:-2}} diz o que cada placa alcança.
 
 > [!PROBLEM] O gerenciador diz "É necessária uma Placa de Interface de Cluster."
 > Coloque uma Placa de Interface de Cluster no computador.

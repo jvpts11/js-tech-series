@@ -15,7 +15,7 @@ On Frames 7, the setup is a glass window titled "Install Frames". Its welcome pa
 
 1. Put the Frames 7 DVD in a DVD Drive that is joined to the computer.
 2. Turn the computer on, and choose "Frames 7 installer" in the firmware.
-3. Follow the pages in the table below, in the order the table gives them.
+3. Follow the pages in {{table}}, in the order it gives them.
 
 Table: The pages of Frames 7
 
@@ -77,7 +77,7 @@ The USB stick holds the system for Frames 10 and 11. It does not go into the com
 
 1. Plug the stick into the USB port of a Dock Station that is joined to the computer.
 2. Turn the computer on, and choose "Frames 10 installer" or "Frames 11 installer" in the firmware.
-3. Follow the pages of your edition, as the tables above show them.
+3. Follow the pages of your edition, as {{table:-4}}, {{table:-3}} and {{table:-2}} show them.
 
 ## If something goes wrong
 

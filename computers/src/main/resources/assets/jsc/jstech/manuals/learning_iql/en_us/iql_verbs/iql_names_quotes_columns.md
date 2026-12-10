@@ -91,6 +91,6 @@ A comment starts with two dashes, --, and runs to the end of the line. A line th
 > Type the name as one word, with no space, after FROM or TO.
 
 > [!PROBLEM] A row you expect is missing from the answer.
-> A field you typed does not exist in the table, so its comparison is false. Check the spelling against the tables above.
+> A field you typed does not exist in the table, so its comparison is false. Check the spelling against {{table:-2}} and {{table:-1}}.
 
 > [!SEE] jsc:query_and_select, jsc:clauses_priority_if_with

@@ -58,6 +58,6 @@ The CDU is placed whole, as a rack is ([](jsc:server_racks)): the block you plac
 > Only a Supercomputer Rack is cooled with water. Cool a Server Rack with Cooling Units and Vent Panels ([](jsc:rack_equipment)).
 
 > [!PROBLEM] The Chiller or the Cooling Tower is not formed.
-> A block is missing or out of place. Check it against the table above, or with a Structure Projector, with the terminal at its place ([](jsc:building_chain_machines)).
+> A block is missing or out of place. Check it against {{table:-1}}, or with a Structure Projector, with the terminal at its place ([](jsc:building_chain_machines)).
 
 > [!SEE] jsc:rack_cooling_and_heat, jsc:server_racks

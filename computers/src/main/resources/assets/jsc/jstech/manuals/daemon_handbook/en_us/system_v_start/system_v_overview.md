@@ -50,7 +50,7 @@ Table: Commands that this system lacks
 ## If something goes wrong
 
 > [!PROBLEM] You type a command you know from another system, and the prompt does not know it.
-> Check the table above: some commands belong to other systems. Use the command this system has.
+> Check {{table:-1}}: some commands belong to other systems. Use the command this system has.
 
 > [!PROBLEM] The system starts at a prompt, and you expect a desktop.
 > A desktop is a program you install. On a Legacy computer or a newer one, install CDE ([](jsc:cde_on_system_v)), then restart the computer. The desktop shows at the next boot.

@@ -105,6 +105,6 @@ making: jsc:advanced_import_bus
 > The face already holds a part, or a wire crosses it. Pick another face of the cable.
 
 > [!PROBLEM] The bus moves nothing.
-> Check the requirements in the table above. The Activity tab shows the holds the bus had, with their reasons ([](jsc:bus_activity)).
+> Check the requirements in {{table:-1}}. The Activity tab shows the holds the bus had, with their reasons ([](jsc:bus_activity)).
 
 > [!SEE] jsc:bus_filters_and_tags, jsc:buses_by_era

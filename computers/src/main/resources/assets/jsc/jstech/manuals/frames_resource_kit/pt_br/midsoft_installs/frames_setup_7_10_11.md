@@ -15,7 +15,7 @@ No Frames 7, o Setup é uma janela de vidro com o título "Instalar o Frames". A
 
 1. Coloque o DVD do Frames 7 em uma Unidade de DVD conectada ao computador.
 2. Ligue o computador e escolha "Frames 7 installer" no firmware.
-3. Siga as páginas da tabela abaixo, na ordem em que a tabela as apresenta.
+3. Siga as páginas da {{table}}, na ordem em que ela as apresenta.
 
 Table: As páginas do Frames 7
 
@@ -77,7 +77,7 @@ O pen drive USB guarda o sistema do Frames 10 e do 11. Ele não entra no computa
 
 1. Conecte o pen drive na porta USB de uma Estação de Dock conectada ao computador.
 2. Ligue o computador e escolha "Frames 10 installer" ou "Frames 11 installer" no firmware.
-3. Siga as páginas da sua edição, como as tabelas acima mostram.
+3. Siga as páginas da sua edição, como mostram a {{table:-4}}, a {{table:-3}} e a {{table:-2}}.
 
 ## Se algo der errado
 

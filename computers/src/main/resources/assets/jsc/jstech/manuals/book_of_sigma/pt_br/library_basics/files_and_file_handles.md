@@ -96,7 +96,7 @@ Table: Modos de File.Open
 > Crie a pasta em um disco que aceite pastas.
 
 > [!PROBLEM] Open devolve null.
-> Confira se o modo está na lista acima, se o caminho não está em branco e se um arquivo lido no modo r existe. Um programa também pode manter só uma certa quantidade de arquivos abertos ao mesmo tempo: 8 em uma máquina Vintage, 20 em uma máquina Legacy e 64 em todas as outras eras. Feche um arquivo que você não precise mais.
+> Confira se o modo está na {{table:-1}}, se o caminho não está em branco e se um arquivo lido no modo r existe. Um programa também pode manter só uma certa quantidade de arquivos abertos ao mesmo tempo: 8 em uma máquina Vintage, 20 em uma máquina Legacy e 64 em todas as outras eras. Feche um arquivo que você não precise mais.
 
 > [!PROBLEM] O programa para e diz que o arquivo foi aberto com "r", que não escreve.
 > Abra o arquivo em um modo que escreve, como w, a ou r+.

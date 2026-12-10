@@ -78,6 +78,6 @@ With enough RAM, on a hard disk, Frames XP on a Legacy machine boots in about 6 
 > Turn off a monitor, or close a graphics program.
 
 > [!PROBLEM] The computer takes a long time to start.
-> The machine is tight on RAM. Add RAM until it holds at least twice the system's own RAM, using the table above.
+> The machine is tight on RAM. Add RAM until it holds at least twice the system's own RAM, using {{table:-1}}.
 
 > [!SEE] jsc:memory, jsc:frames_which_machine

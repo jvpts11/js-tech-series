@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import dev.jstech.core.text.Text;
 import java.util.List;
@@ -228,9 +229,10 @@ class GuideLayoutTest {
 
     @Test
     void lay_carriesAHeadingOnWithTheTableItHeadsWhenTheTableMovesOn() {
-        // Room enough under the filler for the heading and a few lines, not for the ten rows that move on whole.
+        // Room enough under the filler for the heading and a few lines, not for the five rows, too few to part, that
+        // move on whole.
         final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
-                new GuideBlock.Custom("mod:filler", 80, ""), new GuideBlock.Heading("table.heading"), table(10))))));
+                new GuideBlock.Custom("mod:filler", 80, ""), new GuideBlock.Heading("table.heading"), table(5))))));
 
         final int first = book.pageOf("alpha:t").orElseThrow();
         assertFalse(book.pages().get(first).pieces().stream().anyMatch(piece -> piece instanceof GuidePiece.Text
@@ -249,6 +251,100 @@ class GuideLayoutTest {
 
         final GuideBook.Page first = book.pages().get(book.pageOf("alpha:t").orElseThrow());
         assertTrue(rules(first) >= 3, "the table starts under the filler, three rows at least, not on the next page");
+    }
+
+    @Test
+    void lay_partsATableAtTheFootWhenThreeRowsFitHereAndThreeGoOn() {
+        // Less than half the page is left, room for a few rows: the table starts here rather than leave it empty.
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                new GuideBlock.Custom("mod:filler", 70, ""), table(10))))));
+
+        final int first = book.pageOf("alpha:t").orElseThrow();
+        assertTrue(rules(book.pages().get(first)) >= 3, "three rows at least stand under the filler");
+        assertTrue(rules(book.pages().get(first + 1)) >= 3, "and three at least go on");
+        assertTrue(read(book.pages().get(first + 1).pieces()).contains("continued"),
+                () -> "the rest is captioned as the table continued: " + read(book.pages().get(first + 1).pieces()));
+    }
+
+    @Test
+    void lay_letsTheTextAfterAShortTableFillTheRoomTheTableLeft() {
+        final String after = "Words that run on after the table, line after line, to fill the room it left at the "
+                + "foot of the page and then go on under it.";
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                new GuideBlock.Custom("mod:filler", 110, ""), table(4), new GuideBlock.Paragraph("after.text"))))),
+                new FixedText(Map.of("after.text", after)));
+
+        final int first = book.pageOf("alpha:t").orElseThrow();
+        final GuideBook.Page here = book.pages().get(first);
+        assertEquals(0, rules(here), "four rows are too few to part: the table moves on whole");
+        assertTrue(read(here.pieces()).contains("Words that"),
+                () -> "the words after it fill the room it left: " + read(here.pieces()));
+        final GuidePiece.Text top = book.pages().get(first + 1).pieces().stream()
+                .filter(piece -> piece instanceof GuidePiece.Text).map(piece -> (GuidePiece.Text) piece)
+                .min(Comparator.comparingInt(GuidePiece.Text::y)).orElseThrow();
+        assertEquals("jscore.guide.table[1-1]", top.text(), "the table opens the next page");
+        assertEquals(GuideLayout.top(STYLE), top.y());
+        assertTrue(read(book.pages().get(first + 1).pieces()).contains("under it."),
+                "and the rest of the words go on under it");
+    }
+
+    @Test
+    void lay_letsTwoTablesOneAfterTheOtherWaitTogether() {
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                new GuideBlock.Custom("mod:filler", 110, ""), table(4), table(4),
+                new GuideBlock.Paragraph("after.text"))))), new FixedText(Map.of("after.text", "Words after both.")));
+
+        final int first = book.pageOf("alpha:t").orElseThrow();
+        assertTrue(read(book.pages().get(first).pieces()).contains("Words after both."),
+                "the words after the two tables fill the room they left");
+        final String next = read(book.pages().get(first + 1).pieces());
+        assertTrue(next.indexOf("jscore.guide.table[1-1]") < next.indexOf("jscore.guide.table[1-2]"),
+                () -> "and the two tables open the next page in their order: " + next);
+    }
+
+    @Test
+    void lay_laysEveryTableOnceAndInItsOrderWhateverWaits() {
+        final String words = "Words that run on, line after line, to fill whatever room a table left at the foot.";
+        for (int filler = 60; filler <= 140; filler += 5) {
+            final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                    new GuideBlock.Custom("mod:filler", filler, ""), new GuideBlock.Paragraph("one.text"), table(6),
+                    new GuideBlock.Paragraph("two.text"), table(8), new GuideBlock.Paragraph("three.text"),
+                    new GuideBlock.Define("term.word", "term.means"), new GuideBlock.Paragraph("four.text"))))),
+                    new FixedText(Map.of("one.text", words, "two.text", words, "three.text", words,
+                            "four.text", words)));
+            final List<String> captions = texts(book, "alpha:t").stream().map(GuidePiece.Text::text)
+                    .filter(text -> text.startsWith("jscore.guide.table[")).toList();
+            final int at = filler;
+            assertEquals(List.of("jscore.guide.table[1-1]", "jscore.guide.table[1-2]"), captions,
+                    () -> "each table once, in its order, under a filler of " + at + ": " + captions);
+        }
+    }
+
+    @Test
+    void lay_keepsATableWithTheSentenceThatIntroducesIt() {
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                new GuideBlock.Custom("mod:filler", 110, ""), new GuideBlock.Paragraph("intro.text"), table(4),
+                new GuideBlock.Paragraph("after.text"))))),
+                new FixedText(Map.of("intro.text", "Its numbers:", "after.text", "Words after it.")));
+
+        final GuideBook.Page here = book.pages().get(book.pageOf("alpha:t").orElseThrow());
+        assertTrue(read(here.pieces()).contains("Its numbers:"));
+        assertFalse(read(here.pieces()).contains("Words after it."),
+                "a sentence that reads on into the table is never followed by what comes after it");
+    }
+
+    @Test
+    void lay_writesTheTablesASentenceNamesAsTheirNumbers() {
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t",
+                new GuideBlock.Paragraph("before.text"), table(2), new GuideBlock.Paragraph("between.text"), table(2),
+                new GuideBlock.Paragraph("after.text"))))), new FixedText(Map.of("jscore.guide.table_ref", "T",
+                "before.text", "See {{table}}, {{table:+2}}.", "between.text", "{{table:-1}} or {{table}}.",
+                "after.text", "As {{table:-2}}, {{table:-1}}.")));
+
+        final String words = read(texts(book, "alpha:t").stream().map(GuidePiece.class::cast).toList());
+        assertTrue(words.contains("See T[1-1], T[1-2]."), words);
+        assertTrue(words.contains("T[1-1] or T[1-2]."), words);
+        assertTrue(words.contains("As T[1-1], T[1-2]."), words);
     }
 
     @Test

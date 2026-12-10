@@ -14,7 +14,7 @@ Todo tipo em Standard é um que o Sigma# também tem, sob o namespace que sempre
 
 1. No Sigma, escreva use standard; no topo do arquivo. No Sigma#, escreva uma linha using para cada namespace, como using System.IO.\*;.
 2. No Sigma#, abaixo das linhas using, escreva namespace, depois um nome seu e um ponto e vírgula, como namespace MyProgram;.
-3. Escreva o ponto de entrada do seu tipo de programa, como mostra a tabela abaixo.
+3. Escreva o ponto de entrada do seu tipo de programa, como mostra a {{table}}.
 
 Table: Onde um programa começa
 

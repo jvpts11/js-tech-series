@@ -86,7 +86,7 @@ Cancelar interrompe o job depois dos nós que estão sendo gravados. Os nós que
 > Espere o job terminar, ou cancele-o com CANCELAR JOB.
 
 > [!PROBLEM] Todos os nós são ignorados.
-> Leia o motivo entre colchetes depois de cada nó, e corrija esse motivo. A tabela acima os lista.
+> Leia o motivo entre colchetes depois de cada nó, e corrija esse motivo. A {{table:-2}} os lista.
 
 > [!PROBLEM] A instalação desaparece depois que o mundo é carregado de novo.
 > Inicie a instalação de novo. Um job não sobrevive a um recarregamento.
