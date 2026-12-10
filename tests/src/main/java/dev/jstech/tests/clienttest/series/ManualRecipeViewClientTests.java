@@ -43,6 +43,10 @@ public final class ManualRecipeViewClientTests {
     private static final float HALF_HELD = 0.35F;
     /* How far apart the points looked at for an item in the viewer's list are: less than half a slot. */
     private static final int SCAN_STEP = 6;
+    /* How long a viewer may take to list a search the first time, its index being built as the game starts. */
+    private static final int LISTED = 200;
+    /* How many ticks apart the search is asked again while the item is not listed. */
+    private static final int SEARCH_AGAIN = 10;
 
     private ManualRecipeViewClientTests() {
     }
@@ -95,6 +99,7 @@ public final class ManualRecipeViewClientTests {
     @ClientTest(timeoutTicks = 400)
     public static void manualKey_heldOverAnItemInTheViewersListOpensItsPage(final ClientTestContext ctx) {
         final ItemStack upgrade = new ItemStack(TestPress.UPGRADE.get());
+        final int[] waited = {0};
         ctx.afterTest(() -> {
             manualKey().setDown(false);
             search("");
@@ -103,8 +108,21 @@ public final class ManualRecipeViewClientTests {
         ctx.then(0, () -> ctx.mc().setScreen(new InventoryScreen(ctx.player())))
                 .thenAwaitScreen(AbstractContainerScreen.class, OPEN)
                 .thenAssert(0, () -> search(upgrade.getHoverName().getString()), "a viewer runs to search")
-                // A viewer still building its list as the test starts finds the upgrade once it is built.
-                .thenWaitUntil(() -> pointAtListed(ctx, upgrade), OPEN, "the upgrade is found in the viewer's list")
+                /*
+                 * A viewer still building its index as the test starts (EMI, as the first test of a run) answers the
+                 * first search with nothing and does not run it again by itself, so it is asked again now and then
+                 * until the upgrade is listed.
+                 */
+                .thenWaitUntil(() -> {
+                    if (pointAtListed(ctx, upgrade)) {
+                        return true;
+                    }
+                    if (++waited[0] % SEARCH_AGAIN == 0) {
+                        search("");
+                        search(upgrade.getHoverName().getString());
+                    }
+                    return false;
+                }, LISTED, "the upgrade is found in the viewer's list")
                 .then(2, () -> manualKey().setDown(true))
                 .thenWaitUntil(() -> GuideClient.holdProgress() > HALF_HELD, OPEN,
                         "the bar fills while the key is held over it")
