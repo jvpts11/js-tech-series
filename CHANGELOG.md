@@ -9,6 +9,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+## [0.6.7a] - 2026-12-10 - The Tetric Update
+
+Codename: Carbon.
+
 ### Added
 - (Computers) Snake on UNIX: UNIX System V comes with Snake, which takes the whole terminal: a Vintage computer runs
   UNIX with no desktop to open Snake's window in. Type `snake` at the prompt; the arrows turn the snake, N starts a new

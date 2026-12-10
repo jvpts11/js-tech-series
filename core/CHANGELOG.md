@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.7a] - 2026-12-10 - The Tetric Update
+
+Codename: Carbon.
+
 ### Changed
 - Recipe viewers: a recipe viewer's search box takes what is typed while a computer's screen is open, once it is
   clicked into.
