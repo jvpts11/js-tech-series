@@ -42,6 +42,8 @@ public final class ComputersGuide {
     public static final String TECH_LARPER_MANUAL = "jsc:tech_larper_manual";
     /** The field guide of a survival world: the energy, the ores, the chain and the first computer, in order. */
     public static final String PROGRAMMERS_SURVIVAL_GUIDE = "jsc:programmers_survival_guide";
+    /** OpenBSD's own book, from its installer's questions to its debugger, which an OpenBSD machine's help opens. */
+    public static final String SECURE_BY_DEFAULT = "jsc:secure_by_default";
     public static final String OPERATIONS_STYLE = "jsc:operations";
     /** What a listing of the network's query language names its language, as its files' extension does. */
     public static final String IQL = "iql";

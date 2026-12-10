@@ -28,7 +28,8 @@ Table: The help book of each system
 | MC-DOS and the Frames editions | The Frames Resource Kit |
 | Ubuntu, Debian, Fedora and Linux Mint | The Linux Desk Reference |
 | Arch Linux and Gentoo | Linux by Hand |
-| FreeBSD, OpenBSD and UNIX System V | The Daemon Handbook |
+| FreeBSD and UNIX System V | The Daemon Handbook |
+| OpenBSD | Secure by Default |
 | MC-NET | This Guide to Operations |
 
 Each book is in the library ([](jsc:library)). Help on a computer opens on the book of its system first ([](jsc:help_on_a_computer)).

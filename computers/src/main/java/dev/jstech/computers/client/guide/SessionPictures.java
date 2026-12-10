@@ -64,8 +64,9 @@ import org.jetbrains.annotations.Nullable;
  * the system's own era by default), {@code "beside"} (systems installed with it, for a menu that chooses between them),
  * {@code "name"} (the machine's name), {@code "at"} (how far through a screen that moves, in percent), {@code "cause"}
  * (a crash's: {@code memory}, {@code hardware}, {@code init_killed}, {@code thermal_trip}, {@code power_supply} or
- * {@code unstable_power}) and {@code "page"} (an installer's: {@code welcome}, {@code disk}, {@code name},
- * {@code components}, {@code copy} and the others its pages are called).
+ * {@code unstable_power}), {@code "page"} (an installer's: {@code welcome}, {@code disk}, {@code name},
+ * {@code components}, {@code copy} and the others its pages are called), and {@code "zoom"} and {@code "zoom_y"} (how
+ * many times larger the left of the glass is shown, for lines too small to read at a page's size, and how far down).
  */
 public final class SessionPictures implements IGuideBlockRenderer {
 
@@ -110,7 +111,7 @@ public final class SessionPictures implements IGuideBlockRenderer {
                      final int height, final CompoundTag data, final int mouseX, final int mouseY) {
         final AbstractComputerScreen<?> screen = this.pictures.kept(this.kind + data, () -> this.build.apply(data));
         if (screen != null) {
-            FacePictures.drawScreen(graphics, x, y, width, height, screen);
+            FacePictures.drawScreen(graphics, x, y, width, height, FacePictures.zoomOf(data), screen);
         }
     }
 

@@ -31,6 +31,7 @@ class HelpShelfTest {
         assertEquals(ComputersGuide.LINUX_BY_HAND, HelpShelf.bookFor(Platform.LINUX, InstallMode.SOURCE));
         assertEquals(ComputersGuide.DAEMON_HANDBOOK, HelpShelf.bookFor(Platform.FREEBSD, InstallMode.GUIDED));
         assertEquals(ComputersGuide.DAEMON_HANDBOOK, HelpShelf.bookFor(Platform.UNIX, InstallMode.GUIDED));
+        assertEquals(ComputersGuide.SECURE_BY_DEFAULT, HelpShelf.bookFor(Platform.OPENBSD, InstallMode.GUIDED));
         assertEquals(ComputersGuide.GUIDE_TO_OPERATIONS, HelpShelf.bookFor(Platform.MC_NET, InstallMode.GUIDED));
     }
 

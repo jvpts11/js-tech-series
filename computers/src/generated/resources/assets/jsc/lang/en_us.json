@@ -2306,6 +2306,7 @@
   "item.jsc.ram_simm_4": "Stratix Layer SIMM-4",
   "item.jsc.receiving_bus": "Crafting Receiving Bus",
   "item.jsc.receiving_bus.tooltip": "On the crafting cable, against a machine's output; takes back what its interface's jobs made",
+  "item.jsc.secure_by_default": "Secure by Default",
   "item.jsc.self_lit_panel": "Self-Lit Panel",
   "item.jsc.serial_console_card": "Serial Console Card",
   "item.jsc.server": "Server",

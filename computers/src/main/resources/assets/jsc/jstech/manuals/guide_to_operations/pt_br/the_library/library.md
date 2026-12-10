@@ -5,9 +5,9 @@ icon: jsc:guide_to_operations
 ---
 # A biblioteca
 
-Um livro é um item que você pode segurar. O Guia de Operações é o primeiro, e sete outros ficam ao lado dele: o Kit de Recursos do Frames, A Referência de Mesa do Linux, Linux à Mão, O Manual do Daemon, Aprendendo IQL, O Livro do Sigma e O Manual do Tech Larper. Cada livro abre o seu próprio manual quando você o usa, e cada um é escrito para uma família de sistemas, para uma linguagem ou para a mineração.
+Um livro é um item que você pode segurar. O Guia de Operações é o primeiro, e oito outros ficam ao lado dele: o Kit de Recursos do Frames, A Referência de Mesa do Linux, Linux à Mão, O Manual do Daemon, Seguro por Padrão, Aprendendo IQL, O Livro do Sigma e O Manual do Tech Larper. Cada livro abre o seu próprio manual quando você o usa, e cada um é escrito para uma família de sistemas, para uma linguagem ou para a mineração.
 
-Um manual é um destes oito livros, lido como páginas no jogo. Você vira as páginas e encontra os capítulos do mesmo jeito que lê este Guia.
+Um manual é um destes nove livros, lido como páginas no jogo. Você vira as páginas e encontra os capítulos do mesmo jeito que lê este Guia.
 
 Num jogo sem o J's Industrial, todo jogador também ganha o Guia de Sobrevivência do Programador na sua primeira entrada, junto com o Technical Reference: um guia de campo que leva um mundo survival do primeiro minério ao primeiro computador, em ordem.
 
@@ -25,11 +25,12 @@ Table: O primeiro livro de cada sistema
 | Arch Linux | Linux à Mão | Instalando à mão a partir da mídia ao vivo |
 | Gentoo | Linux à Mão | Compilando a partir do código-fonte |
 | FreeBSD e UNIX | O Manual do Daemon | Qualquer instalação |
+| OpenBSD | Seguro por Padrão | Qualquer instalação |
 | MC-NET | Guia de Operações | Qualquer instalação |
 
 Toda instalação Linux que não é guiada abre o Linux à Mão, ou seja, Arch Linux e Gentoo.
 
-Table: Os sete livros
+Table: Os oito livros
 
 | Livro | O que cobre |
 | --- | --- |
@@ -37,6 +38,7 @@ Table: Os sete livros
 | A Referência de Mesa do Linux | Fedora, Debian e Ubuntu, e o shell, as áreas de trabalho, os editores e a ajuda que eles compartilham com os outros livros UNIX. |
 | Linux à Mão | Instalando Arch Linux e Gentoo à mão, um passo de cada vez. |
 | O Manual do Daemon | FreeBSD e UNIX System V. |
+| Seguro por Padrão | O OpenBSD, do seu instalador ao seu depurador. |
 | Aprendendo IQL | A linguagem de consulta da rede, os seus motores e as suas ferramentas. |
 | O Livro do Sigma | Sigma e Sigma#, a sua biblioteca e as suas ferramentas. |
 | O Manual do Tech Larper | Minerar Teracoin: o minerador, os rigs, os ASICs e os pools. |
@@ -49,7 +51,7 @@ Table: Os sete livros
 > [!PROBLEM] Você não encontra um livro.
 > Abra a aba criativa J's Computers e procure entre os programas, ao lado do Guia.
 
-> [!SEE] jsc:book_frames_resource_kit, jsc:book_linux_desk_reference, jsc:book_linux_by_hand, jsc:book_daemon_handbook, jsc:book_learning_iql, jsc:book_of_sigma, jsc:book_tech_larper_manual, jsc:help_on_a_computer
+> [!SEE] jsc:book_frames_resource_kit, jsc:book_linux_desk_reference, jsc:book_linux_by_hand, jsc:book_daemon_handbook, jsc:book_secure_by_default, jsc:book_learning_iql, jsc:book_of_sigma, jsc:book_tech_larper_manual, jsc:help_on_a_computer
 
 > [!DEFINE] Manual
-> Um dos oito livros do J's Computers, lido como páginas no jogo.
+> Um dos nove livros do J's Computers, lido como páginas no jogo.

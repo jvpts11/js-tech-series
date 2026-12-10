@@ -113,7 +113,9 @@ the page is shown, so the picture is in the reader's language and never falls be
 lists systems installed with it, for a menu that chooses between them; `at` is how far through a screen that moves,
 in percent; `cause` is `memory`, `hardware`, `init_killed`, `thermal_trip`, `power_supply` or `unstable_power`;
 `page` is an installer's page (`welcome`, `disk`, `name`, `components`, `copy`...); `windows` lists the programs open,
-each `{"program": "jsc:solitaire", "x": 40, "y": 20, "w": 220, "h": 150}`.
+each `{"program": "jsc:solitaire", "x": 40, "y": 20, "w": 220, "h": 150}`. Every kind but the desktop also takes
+`zoom`, from 1 to 4: the picture then shows the left of the screen that many times larger, which a console's lines
+need to be read in a column, at its top unless `zoom_y` says how far down, from 0 at the top to 100 at the foot.
 
 ## With a datapack
 

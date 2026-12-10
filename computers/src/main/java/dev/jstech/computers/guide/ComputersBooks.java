@@ -23,8 +23,8 @@ import net.neoforged.fml.ModList;
 
 /**
  * The books of the systems and the languages, beside the Guide to Operations: the Frames Resource Kit, the Linux Desk
- * Reference, Linux by Hand, the Daemon Handbook, Learning IQL, the Book of Sigma, the Tech Larper Manual, and the
- * Programmer's Survival Guide of a world without J's Industrial. Each is dressed as the manuals of
+ * Reference, Linux by Hand, the Daemon Handbook, Secure by Default, Learning IQL, the Book of Sigma, the Tech Larper
+ * Manual, and the Programmer's Survival Guide of a world without J's Industrial. Each is dressed as the manuals of
  * its systems' time were, bound, papered and covered its own way, and each is an item a player can hold. What they
  * say is written in Markdown, under {@code assets/jsc/jstech/manuals/}, one folder for each book and language; here
  * are the items and the look.
@@ -53,6 +53,8 @@ public final class ComputersBooks {
             .named("The Book of Sigma").register();
     public static final ItemEntry<ManualItem> TECH_LARPER_MANUAL = book("tech_larper_manual",
             ComputersGuide.TECH_LARPER_MANUAL).named("The Tech Larper Manual").register();
+    public static final ItemEntry<ManualItem> SECURE_BY_DEFAULT = book("secure_by_default",
+            ComputersGuide.SECURE_BY_DEFAULT).named("Secure by Default").register();
     /**
      * The Programmer's Survival Guide: how a survival world starts on J's Computers' own chain, given with the
      * Technical Reference on a player's first join; only where J's Industrial is not installed.
@@ -69,7 +71,7 @@ public final class ComputersBooks {
      */
     public static Optional<ItemEntry<ManualItem>> ofManual(final String manual) {
         final List<ItemEntry<ManualItem>> books = new ArrayList<>(List.of(FRAMES_RESOURCE_KIT, LINUX_DESK_REFERENCE,
-                LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL));
+                LINUX_BY_HAND, DAEMON_HANDBOOK, LEARNING_IQL, BOOK_OF_SIGMA, TECH_LARPER_MANUAL, SECURE_BY_DEFAULT));
         PROGRAMMERS_SURVIVAL_GUIDE.ifPresent(books::add);
         for (final ItemEntry<ManualItem> book : books) {
             if (book.get().manual().equals(manual)) {
@@ -97,6 +99,32 @@ public final class ComputersBooks {
         bookOfSigma(guide);
         techLarperManual(guide);
         programmersSurvivalGuide(guide);
+        secureByDefault(guide);
+    }
+
+    /*
+     * A paperback as yellow as the release's CD: the black spine wrapped round and a black band over the top with the
+     * release, the game's own pufferfish on a black badge, the title in black, what it covers under a black rule, and
+     * the project at the foot.
+     */
+    private static void secureByDefault(final ModGuide guide) {
+        final String black = "#FF1B1A17";
+        final List<CoverPart> parts = board("#FFF2C21B", "#FFF8D95C", "#FFB8900E");
+        parts.add(CoverPart.fill(0, 0, 11, BOARD_HEIGHT, black));
+        parts.add(CoverPart.fill(10, 0, 1, BOARD_HEIGHT, "#FF3A372F"));
+        parts.add(CoverPart.fill(11, 0, 169, 30, black));
+        parts.add(CoverPart.fill(11, 30, 169, 1, "#FFB8900E"));
+        parts.add(CoverPart.words(PartKind.CENTRED, 11, 11, 169, 1, 1, "#FFF2C21B"));
+        parts.add(CoverPart.image(59, 40, 73, "jsc:gui/guide/openbsd_badge"));
+        parts.add(CoverPart.image(71, 52, 48, "minecraft:item/pufferfish"));
+        parts.add(CoverPart.words(PartKind.CENTRED, 11, 124, 169, 2, 2, black));
+        parts.add(CoverPart.words(PartKind.CENTRED, 11, 144, 169, 3, 2, black));
+        parts.add(CoverPart.fill(45, 166, 100, 1, black));
+        parts.add(CoverPart.words(PartKind.CENTRED_SMALL, 11, 172, 169, 4, 1, "#FF3B3729"));
+        parts.add(CoverPart.words(PartKind.CENTRED_SMALL, 11, 180, 169, 5, 1, "#FF3B3729"));
+        parts.add(CoverPart.words(PartKind.CENTRED_SMALL, 11, 202, 169, 6, 1, black));
+        guide.style("secure_by_default", style("jsc:guide/secure_by_default", thumbs(GuideStyle.Binding.GLUED,
+                GuideStyle.Board.PLAIN, false), parts));
     }
 
     /*

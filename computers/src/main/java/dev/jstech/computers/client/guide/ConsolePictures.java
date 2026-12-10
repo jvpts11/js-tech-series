@@ -30,7 +30,8 @@ import net.minecraft.resources.ResourceLocation;
  * A computer's text console as a manual pictures it: the glass of a monitor showing the lines the entry gives and the
  * prompt under them, drawn by what draws a console on a monitor in the world, so it looks as the reader will see it.
  * An entry gives {@code {"system": "jsc:openbsd", "lines": ["...", "..."], "prompt": "puffy# "}}, and may add an
- * {@code "era"}; what a console prints is the same in every language, so its lines are not translated.
+ * {@code "era"} and a {@code "zoom"}, which shows the left of the glass larger; what a console prints is the same in
+ * every language, so its lines are not translated.
  */
 public final class ConsolePictures implements IGuideBlockRenderer {
 
@@ -52,7 +53,7 @@ public final class ConsolePictures implements IGuideBlockRenderer {
         }
         final IMonitorPicture.Console console = new IMonitorPicture.Console(era, lines, data.getString("prompt"),
                 system == null ? null : system.platform(), FULL_SIZE);
-        FacePictures.intoGlass(graphics, x, y, width, height, () -> MonitorPainter.paint(graphics, MonitorGlass.WIDTH,
-                MonitorGlass.HEIGHT, console, BlockPos.ZERO, 0.0F));
+        FacePictures.intoGlass(graphics, x, y, width, height, FacePictures.zoomOf(data), () -> MonitorPainter.paint(
+                graphics, MonitorGlass.WIDTH, MonitorGlass.HEIGHT, console, BlockPos.ZERO, 0.0F));
     }
 }

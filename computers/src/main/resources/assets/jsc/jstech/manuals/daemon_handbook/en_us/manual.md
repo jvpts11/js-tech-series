@@ -1,13 +1,13 @@
 ---
 kind: manual
 style: jsc:daemon_handbook
-chapters: [jsc:freebsd, jsc:openbsd, jsc:system_v, jsc:quince, jsc:shell, jsc:unix_desktops, jsc:terminal_editors, jsc:finding_help]
+chapters: [jsc:freebsd, jsc:system_v, jsc:quince, jsc:shell, jsc:unix_desktops, jsc:terminal_editors, jsc:finding_help]
 cover: [The Daemon, Handbook, FreeBSD and UNIX System V, Daemon Foundation]
 priority: 50
 ---
 # The Daemon Handbook
 
-This handbook covers the UNIX systems, FreeBSD, OpenBSD and UNIX System V, and Quince's systems, the later of which are a UNIX underneath: how each one is installed and started, how programs are added, and how to work at its prompt.
+This handbook covers the UNIX systems, FreeBSD and UNIX System V, and Quince's systems, the later of which are a UNIX underneath: how each one is installed and started, how programs are added, and how to work at its prompt. OpenBSD has a book of its own, Secure by Default.
 
 The ribbon keeps the pages you were reading when you closed the book.
 

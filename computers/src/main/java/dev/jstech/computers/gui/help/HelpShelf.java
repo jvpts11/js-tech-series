@@ -34,7 +34,8 @@ public final class HelpShelf {
             case LINUX -> install == InstallMode.GUIDED ? ComputersGuide.LINUX_DESK_REFERENCE
                     : ComputersGuide.LINUX_BY_HAND;
             // Quince OS X and what came after it are a UNIX of the BSD line underneath, so Quince's chapter is there.
-            case UNIX, FREEBSD, OPENBSD, QUINCE -> ComputersGuide.DAEMON_HANDBOOK;
+            case UNIX, FREEBSD, QUINCE -> ComputersGuide.DAEMON_HANDBOOK;
+            case OPENBSD -> ComputersGuide.SECURE_BY_DEFAULT;
             case MC_NET -> ComputersGuide.GUIDE_TO_OPERATIONS;
         };
     }

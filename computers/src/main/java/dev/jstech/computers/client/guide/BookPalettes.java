@@ -102,6 +102,18 @@ public final class BookPalettes {
                     0xFFF4F0E6, 0xFFE6DFCC, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6A6A58, 0xFFCFE8CF,
                     0xFFE8B0B0, 0xFFE2731F));
 
+    /**
+     * The OpenBSD book's: a yellow cover with a black spine, a paper of the palest yellow, its headings and links in a
+     * deep ochre that reads on it, its thumb index in the cover's yellow, and what can go wrong on a pale yellow.
+     */
+    public static final Palette<GuidePalettes.Binder> SECURE_BY_DEFAULT = Palettes.declare(JsComputers.MODID,
+            "guide/secure_by_default", new GuidePalettes.Binder(
+                    0xFFF2C21B, 0xFFE0AE12, 0xFFFBFAF3, 0xFFEBE7D6, 0xFF1E1D1A, 0xFF6B665A, 0xFF6E4C00, 0xFF7A5400,
+                    0xFFD3C9A4, 0xFFF6E8B0, 0xFFFFF1C4, 0xFF3A3D44, 0xFFFBFAF3, 0xFF1E1D1A, 0xFFD9A800, 0xFF1E1D1A,
+                    0xFF8A3A12, 0xFF7A5400, 0xFF1E1D1A, 0xFFB88C00, 0xFFE4EBF2, 0xFF1B1A17, 0xFF1B1A17,
+                    0xFFF4F0E6, 0xFFE6DFCC, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6B665A, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFD9A800));
+
     private BookPalettes() {
     }
 }

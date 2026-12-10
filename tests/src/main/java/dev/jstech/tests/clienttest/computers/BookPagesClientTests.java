@@ -65,6 +65,11 @@ public final class BookPagesClientTests {
     }
 
     @ClientTest(timeoutTicks = TIMEOUT)
+    public static void secureByDefault_isPhotographed(final ClientTestContext ctx) {
+        photographed(ctx, ComputersGuide.SECURE_BY_DEFAULT);
+    }
+
+    @ClientTest(timeoutTicks = TIMEOUT)
     public static void learningIql_isPhotographed(final ClientTestContext ctx) {
         photographed(ctx, ComputersGuide.LEARNING_IQL);
     }

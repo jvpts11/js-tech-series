@@ -24,7 +24,8 @@ class BookPalettesTest {
 
     private static final List<Palette<GuidePalettes.Binder>> BOOKS = List.of(BookPalettes.FRAMES_RESOURCE_KIT,
             BookPalettes.LINUX_DESK_REFERENCE, BookPalettes.LINUX_BY_HAND, BookPalettes.DAEMON_HANDBOOK,
-            BookPalettes.LEARNING_IQL, BookPalettes.BOOK_OF_SIGMA, BookPalettes.TECH_LARPER_MANUAL);
+            BookPalettes.LEARNING_IQL, BookPalettes.BOOK_OF_SIGMA, BookPalettes.TECH_LARPER_MANUAL,
+            BookPalettes.SECURE_BY_DEFAULT);
 
     @Test
     void ink_readsOnThePaperOfEveryBook() {

@@ -60,7 +60,7 @@ public final class FirmwarePictures implements IGuideBlockRenderer {
         final FirmwareKind look = lookOf(data.getString("look"));
         final AbstractComputerScreen<?> screen = this.pictures.kept(data.getString("look"), () -> build(look));
         if (screen != null) {
-            FacePictures.drawScreen(graphics, x, y, width, height, screen);
+            FacePictures.drawScreen(graphics, x, y, width, height, FacePictures.zoomOf(data), screen);
         }
     }
 
