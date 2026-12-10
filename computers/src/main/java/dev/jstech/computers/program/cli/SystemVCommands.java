@@ -19,7 +19,7 @@ import java.util.List;
  *
  * <p>UNIX takes its programs from media and from nowhere else, so where the others have a manager that asks a
  * network, it has the tool of its day: put the medium in the drive and say {@code installpkg}. And where the others
- * have a desktop, it has PACE, its menus in frames.
+ * have a desktop, it has PACE, its menus in frames, and Snake on the whole terminal.
  */
 public final class SystemVCommands {
 
@@ -27,7 +27,7 @@ public final class SystemVCommands {
     }
 
     public static List<ICliCommand> all() {
-        return List.of(new InstallPkg(), new PaceCommand());
+        return List.of(new InstallPkg(), new PaceCommand(), new SnakeCommand());
     }
 
     /**

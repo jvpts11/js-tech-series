@@ -70,7 +70,7 @@ id: jsc:command/mc_dos/reboot
 
 ## date and mem
 
-date prints the day and the time by the world's clock. The first day is day 1. A day starts at 06:00 by that clock, so the hours of a day run from six in the morning.
+date prints the day and the time by the world's clock. The first day is day 0, as every clock of the machines counts it. A day starts at 06:00 by that clock, so the hours of a day run from six in the morning.
 
 > [!DEFINE] World clock
 > The one clock that the whole world uses. Jobs, and the times of files, are read from it.

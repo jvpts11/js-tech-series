@@ -40,6 +40,11 @@ public final class NamedBus {
             }
             return ExternalDataPort.at(level, cable.getBlockPos().relative(face), face.getOpposite());
         }
+
+        /** The name the bus carries, as the player wrote it on the bus; empty if it has gone meanwhile. */
+        public String name() {
+            return cable.getPart(face) instanceof AbstractBusPart bus ? bus.name() : "";
+        }
     }
 
     /**

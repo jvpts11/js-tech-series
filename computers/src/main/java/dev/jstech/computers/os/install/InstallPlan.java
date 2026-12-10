@@ -245,7 +245,8 @@ public final class InstallPlan {
 
     /*
      * In a free stretch: the EFI partition first under UEFI when the disk has none, then the system, then its swap
-     * after it when there is room for both and the table has room for both.
+     * after it when there is room for both and the table has room for both. A ZFS pool goes after its swap instead,
+     * as FreeBSD's installer lays them out: efi on p1, swap on p2, the pool on p3.
      */
     private static Plan inStretch(final InstallerFlow flow, final InstallerFlow.Disk disk, final DiskLayout layout,
                                   final long startMb, final long sizeMb) {
@@ -273,13 +274,22 @@ public final class InstallPlan {
         if (systemMb < footprint || systemMb <= 0L) {
             return Plan.refused(disk.slot(), Problem.NO_ROOM);
         }
+        final boolean swapFirst = swapMb > 0L && fs == FileSystemType.ZFS;
+        if (swapFirst) {
+            final DiskLayout.Change swap = next.create(at, swapMb, FileSystemType.SWAP, PartitionRole.DATA);
+            if (swap.ok()) {
+                next = swap.layout();
+                made.add(swap.number());
+                at += swapMb;
+            }
+        }
         final DiskLayout.Change system = next.create(at, systemMb, fs, PartitionRole.DATA);
         if (!system.ok()) {
             return Plan.refused(disk.slot(), problemOf(system.refusal()));
         }
         next = system.layout();
         made.add(system.number());
-        if (swapMb > 0L) {
+        if (swapMb > 0L && !swapFirst) {
             final DiskLayout.Change swap = next.create(at + systemMb, swapMb, FileSystemType.SWAP, PartitionRole.DATA);
             if (swap.ok()) {
                 next = swap.layout();

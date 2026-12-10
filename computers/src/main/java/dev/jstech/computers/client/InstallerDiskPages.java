@@ -395,7 +395,21 @@ final class InstallerDiskPages {
             rowMap.add(chooses ? i : -1);
             ty += step;
         }
+        // T on one disk does nothing, so the page says why: there is no disk to mirror it on.
+        if (!mirror && !hasMirrorDisk(flow)) {
+            paragraph(g, pen, of(InstallerScreenTexts.POOL_NO_SECOND), f.x(), ty + step / 2, f.w(), p.dim());
+        }
         return new Drawn(top, rowMap, List.of());
+    }
+
+    /** Whether a disk other than the one the system goes on is large enough to mirror it, as T looks for one. */
+    static boolean hasMirrorDisk(final InstallerFlow flow) {
+        for (final InstallerFlow.Disk disk : flow.disks()) {
+            if (disk.slot() != flow.targetSlot() && disk.sizeMb() >= flow.footprintMb()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

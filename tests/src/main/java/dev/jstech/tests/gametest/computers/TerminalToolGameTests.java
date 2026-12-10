@@ -59,6 +59,8 @@ public final class TerminalToolGameTests {
      * machine's tick and the test's may fall either way round within one tick.
      */
     private static final int EDGE = 2;
+    /** A desktop terminal window's shell session, apart from the machine's own prompt's. */
+    private static final int WINDOW = 3;
 
     private static final ResourceLocation MC_NET = ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "mc_net");
 
@@ -147,6 +149,37 @@ public final class TerminalToolGameTests {
     }
 
     /**
+     * A tool keeps the shell window it was started from, through a save too: that window's folder is where its line
+     * is typed again after a load, and where the prompt it gives back stands. Before, a desktop terminal's long make
+     * came back to a prompt at home, the machine's own prompt's folder, though the window stood in the port's.
+     */
+    @GameTest(template = ARENA)
+    public static void aTool_keepsTheShellWindowItWasStartedFrom(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity computer = machine(helper);
+        if (computer == null) {
+            return;
+        }
+        TestFetchCommand.forget(idOf(helper, computer));
+        final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
+        cli.useSession(WINDOW);
+        final CliShell.Response response = CliCommands.shellFor(cli, WIDTH).run(TestFetchCommand.NAME, cli);
+        if (response.started() == null) {
+            helper.fail("the test command did not leave a tool running");
+            return;
+        }
+        TerminalTools.started(computer, helper.getLevel(), TestFetchCommand.NAME, response.started(), WINDOW);
+        helper.assertTrue(computer.console().foreground().session() == WINDOW, "the tool knows its window");
+        final CompoundTag saved = new CompoundTag();
+        computer.console().save(saved);
+        computer.console().load(saved);
+        helper.assertTrue(computer.console().foreground().session() == WINDOW,
+                "and still does after a save; got " + computer.console().foreground().session());
+        computer.console().foreground().clear();
+        helper.assertTrue(computer.console().foreground().session() == 0, "a cleared one stands for no window");
+        helper.succeed();
+    }
+
+    /**
      * A server mounted in a rack is a machine like any other: what is left running in front of its terminal
      * runs to its end by itself, with nobody at the rack.
      */
@@ -182,7 +215,7 @@ public final class TerminalToolGameTests {
         if (response.started() == null) {
             helper.fail("the test command did not leave a tool running");
         }
-        return TerminalTools.started(computer, helper.getLevel(), TestFetchCommand.NAME, response.started());
+        return TerminalTools.started(computer, helper.getLevel(), TestFetchCommand.NAME, response.started(), 0);
     }
 
     private static String idOf(final GameTestHelper helper, final IComputerTerminalHost computer) {

@@ -107,7 +107,7 @@ public final class FederatedOperation implements INetworkOperation {
     /** How many ticks of its speed a line holds: how long an item takes to cross. */
     public static final int TRANSIT_TICKS = 20;
     /** What the Operation is, in the Operations tab and the log. */
-    public static final String KIND = "wan";
+    public static final String KIND = OperationRecord.KIND_FEDERATED;
     /* Ticks with nothing delivered, the far half done, before what is left on the line goes back. */
     private static final int STALL_LIMIT = 40;
     /* Where nothing goes back to: what an Operation takes or has made sends nothing of its own. */

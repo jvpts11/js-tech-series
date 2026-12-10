@@ -248,6 +248,37 @@ class SigmaCommandsTest {
     }
 
     @Test
+    void sgpackInit_namesTheProgramAStudioBuilt() {
+        this.computer.add(SigmaCommands.RUNTIME);
+        assertTrue(this.run("sgpack init Restock bin/Release/Restock.exe").contains("wrote package.cpk"));
+        final dev.jstech.computers.sigma.pack.Manifest made =
+                dev.jstech.computers.sigma.pack.Manifest.read(this.computer.files.get("package.cpk"));
+        assertEquals("bin/Release/Restock.exe", made.entry());
+        assertEquals(List.of("bin/Release/Restock.exe"), made.files());
+        assertTrue(made.problems().isEmpty(), () -> made.problems().toString());
+    }
+
+    @Test
+    void sgpackInit_withAProgramPutsItInPlaceOfTheOneAManifestNamed() {
+        this.computer.add(SigmaCommands.RUNTIME);
+        this.computer.files.put("package.cpk", """
+                name: report
+                version: 1.0.0
+                house: me
+                entry: report.asm
+                ram: 1
+                file: report.asm
+                file: readme.txt
+                """);
+        assertTrue(this.run("sgpack init report bin/Debug/report.exe").contains("wrote package.cpk"));
+        final dev.jstech.computers.sigma.pack.Manifest made =
+                dev.jstech.computers.sigma.pack.Manifest.read(this.computer.files.get("package.cpk"));
+        assertEquals("bin/Debug/report.exe", made.entry());
+        assertEquals(List.of("bin/Debug/report.exe", "readme.txt"), made.files());
+        assertEquals("me", made.house());
+    }
+
+    @Test
     void sgpackBuild_putsEveryNamedFileIntoOnePieceOfReadableText() {
         this.computer.add(SigmaCommands.RUNTIME);
         this.computer.files.put("package.cpk", """

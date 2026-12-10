@@ -28,6 +28,7 @@ import dev.jstech.computers.blockentity.WanGatewayBlockEntity;
 import dev.jstech.computers.operation.NetworkInsertOperation;
 import dev.jstech.computers.operation.payload.NetworkItemEntry;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.crafting.CraftingPayloads;
 import dev.jstech.computers.operation.payload.wan.FederationPayloads;
 import dev.jstech.computers.operation.payload.wan.FederationStatePayload;
 import dev.jstech.computers.storage.IDataSink;
@@ -39,6 +40,7 @@ import dev.jstech.computers.wan.PortSettings;
 import dev.jstech.computers.wan.WanFederation;
 import dev.jstech.computers.wan.WanRight;
 import dev.jstech.computers.wan.WanTexts;
+import dev.jstech.core.jstechseries.operation.OperationFailure;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.operation.OperationStatus;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -88,6 +90,17 @@ public final class FederatedOrdersGameTests {
     private static final StorageKey GOLD = StorageKey.of(Items.GOLD_INGOT);
 
     private FederatedOrdersGameTests() {
+    }
+
+    /** An Operation run across a federation line reads as the item it moves, as the network's own Operations do. */
+    @GameTest(template = ARENA)
+    public static void federatedRecord_isNamedByTheItemItMoves(final GameTestHelper helper) {
+        final OperationRecord record = new OperationRecord(UUID.randomUUID(), OperationRecord.TYPE_SELECT, GOLD, 8L,
+                8L, OperationRecord.STATUS_COMPLETED, OperationPriority.DEFAULT, List.of(), List.of(), 0L, 0L,
+                OperationFailure.NONE, FederatedOperation.KIND, "net2_wan_gateway", "");
+        final String named = record.name().getString();
+        helper.assertTrue(named.equals(GOLD.displayName().getString()), "it is named by its item; got " + named);
+        helper.succeed();
     }
 
     /** A fill for an order takes from the far network's stock under the right to fill its orders, as a FETCH. */
@@ -375,6 +388,44 @@ public final class FederatedOrdersGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(PLANKS) == 4L,
                         "the 4 made there went back to its storage, this network having none; "
                                 + far.networkIndex().available(PLANKS)))
+                .thenSucceed();
+    }
+
+    /**
+     * What a federated network makes for this one's orders is in this one's Crafting tab, and what one holds for them
+     * counts as in stock when an order is planned: before, the tab listed only this network's own recipes, so a craft
+     * only another network could make was never offered, and its plan showed every ingredient missing.
+     */
+    @GameTest(template = WAN_ARENA, timeoutTicks = 600)
+    public static void catalog_offersWhatAFederatedNetworkMakesAndCountsWhatItHolds(final GameTestHelper helper) {
+        final MainframeBlockEntity near = nearMainframe(helper);
+        nearGateway(helper);
+        final MainframeBlockEntity far = farMainframe(helper);
+        final WanGatewayBlockEntity farGateway = farGateway(helper);
+        farGateway.setPortSettings(FAR_PORT, farGateway.portSettings(FAR_PORT)
+                .with(WanRight.CRAFT_FOR, true).with(WanRight.FILL, true));
+        final ServerRackBlockEntity rack = farRack(helper);
+        final CraftingComputerBlockEntity cc = farCraftingComputer(helper);
+        line(helper);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(path(helper, near, far) != null, "federated"))
+                .thenExecute(() -> {
+                    rack.getServerStorage(0).insert(Items.OAK_LOG, 3);
+                    cc.loadPattern(CraftFiles.oakPlanks());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(far.networkIndex().available(LOG) == 3L
+                        && !far.networkPatterns().isEmpty(), "the far network holds logs and knows the planks"))
+                .thenWaitUntil(() -> helper.assertTrue(near.networkOperations().planner() != null,
+                        "this network has an engine to plan with"))
+                .thenExecute(() -> {
+                    final var catalog = CraftingPayloads.buildCraftCatalog(helper.getLevel(), near.networkUuid());
+                    helper.assertTrue(catalog.stream().anyMatch(entry -> entry.result().equals(PLANKS)),
+                            "the planks the far network makes are offered here; got " + catalog);
+                    final Map<StorageKey, Long> reach = FederatedSupply.withHoldings(Map.of(),
+                            FederatedSupply.offer(near));
+                    helper.assertTrue(reach.getOrDefault(LOG, 0L) == 3L,
+                            "the far logs count toward an order planned here; got " + reach);
+                })
                 .thenSucceed();
     }
 

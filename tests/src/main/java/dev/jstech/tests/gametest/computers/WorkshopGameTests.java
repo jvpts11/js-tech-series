@@ -139,6 +139,36 @@ public final class WorkshopGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A shift-click on a slot of the Workshop sends its stack to the inventory, as a container's does; it did nothing.
+     * The furnace's output so taken pays out the experience its smelting earned.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 100)
+    public static void shiftClick_sendsASlotsStackToTheInventory(final GameTestHelper helper) {
+        final TestWorldBuilder world = TestWorldBuilder.forGameTest(helper);
+        final PersonalComputerBlockEntity pc = world.placeRunningPersonalComputer(PC);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    install(pc, WorkshopCard.CRAFTING_TABLE);
+                    final ServerPlayer player = player(helper);
+                    final Workshop workshop = pc.workshop();
+                    workshop.put(Workshop.GRID + 4, new ItemStack(Items.STICK, 5));
+                    workshop.shiftTake(player, Workshop.GRID + 4);
+                    helper.assertTrue(workshop.slot(Workshop.GRID + 4).isEmpty()
+                                    && player.getInventory().countItem(Items.STICK) == 5,
+                            "the five sticks went to the inventory; left " + workshop.slot(Workshop.GRID + 4));
+                    workshop.put(Workshop.FURNACE_OUT, new ItemStack(Items.IRON_INGOT, 2));
+                    workshop.addExperience(1.4f);
+                    workshop.shiftTake(player, Workshop.FURNACE_OUT);
+                    helper.assertTrue(workshop.slot(Workshop.FURNACE_OUT).isEmpty()
+                                    && player.getInventory().countItem(Items.IRON_INGOT) == 2,
+                            "the furnace's ingots went too");
+                    helper.assertTrue(workshop.experienceEarned() == 0f, "and its experience was paid out");
+                    leave(helper, player);
+                })
+                .thenSucceed();
+    }
+
     /** The furnace smelts at the computer's pace with no fuel, and only while the computer is on. */
     @GameTest(template = ARENA, timeoutTicks = 400)
     public static void furnace_smeltsWhileTheComputerIsOn(final GameTestHelper helper) {

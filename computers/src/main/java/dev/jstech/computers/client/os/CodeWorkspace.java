@@ -42,6 +42,7 @@ import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What every editor in the mod has to do, whatever it looks like: know which programs are on the
@@ -782,9 +783,16 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         final Map<Integer, String> indentByClassLine = new HashMap<>();
         final TextDocument text = doc.area.document();
         for (final IProgrammingLanguage.Complaint complaint : doc.complaints) {
-            // The class, the interface and the missing method, in the order the complaint names them.
+            /*
+             * The class, the interface and the missing method, in the order the complaint names them; or, for an
+             * abstract method of a class it extends, the class and the method.
+             */
             final List<String> names = complaint.arguments();
-            if (!SigmaError.MISSING_INTERFACE_MEMBER.code().equals(complaint.code()) || names.size() < 3) {
+            final boolean ofInterface = SigmaError.MISSING_INTERFACE_MEMBER.code().equals(complaint.code())
+                    && names.size() >= 3;
+            final boolean ofAbstract = SigmaError.ABSTRACT_NOT_IMPLEMENTED.code().equals(complaint.code())
+                    && names.size() >= 2;
+            if (!ofInterface && !ofAbstract) {
                 continue;
             }
             final int classLine = complaint.line() - 1;
@@ -793,9 +801,10 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
             }
             final String classText = text.line(classLine);
             final String indent = " ".repeat(classText.length() - classText.stripLeading().length());
+            final String inner = indent + " ".repeat(doc.area.tabSize());
             indentByClassLine.put(classLine, indent);
-            stubsByClassLine.computeIfAbsent(classLine, k -> new ArrayList<>())
-                    .add(stubFor(names.get(1), names.get(2), indent + " ".repeat(doc.area.tabSize())));
+            stubsByClassLine.computeIfAbsent(classLine, k -> new ArrayList<>()).add(ofInterface
+                    ? stubFor(names.get(1), names.get(2), inner) : overrideFor(names.get(1), inner));
         }
         if (stubsByClassLine.isEmpty()) {
             return false;
@@ -850,21 +859,32 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
      * interface is known here, and any other interface is read from the open files.
      */
     private String stubFor(final String face, final String member, final String indent) {
+        return stub("public ", face.equals("IScript") ? null : declaredMethod(face, member), member, indent);
+    }
+
+    /**
+     * The override a class has to write for {@code member}, an abstract method of a class it extends, read from the
+     * open files: the compiler will not take the method without the word override.
+     */
+    private String overrideFor(final String member, final String indent) {
+        return stub("public override ", abstractMethod(member), member, indent);
+    }
+
+    /* A method {@code declared} as {@code member}, with an empty body that returns what its type needs. */
+    private static String stub(final String head, @Nullable final IDecl.MethodDecl declared, final String member,
+                               final String indent) {
         final int paren = member.indexOf('(');
         final String name = paren < 0 ? member : member.substring(0, paren);
         String returnType = "void";
         String parameters = "";
-        if (!face.equals("IScript")) {
-            final IDecl.MethodDecl declared = declaredMethod(face, member);
-            if (declared != null) {
-                returnType = declared.returnType().describe();
-                final StringBuilder params = new StringBuilder();
-                for (final IDecl.Parameter p : declared.parameters()) {
-                    params.append(params.isEmpty() ? "" : ", ").append(p.outward() ? "out " : "")
-                            .append(p.type().describe()).append(' ').append(p.name());
-                }
-                parameters = params.toString();
+        if (declared != null) {
+            returnType = declared.returnType().describe();
+            final StringBuilder params = new StringBuilder();
+            for (final IDecl.Parameter p : declared.parameters()) {
+                params.append(params.isEmpty() ? "" : ", ").append(p.outward() ? "out " : "")
+                        .append(p.type().describe()).append(' ').append(p.name());
             }
+            parameters = params.toString();
         }
         final String body = switch (returnType) {
             case "void" -> "";
@@ -873,11 +893,12 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
             case "string" -> "return \"\";";
             default -> "return null;";
         };
-        return indent + "public " + returnType + " " + name + "(" + parameters + ") {\n"
+        return indent + head + returnType + " " + name + "(" + parameters + ") {\n"
                 + (body.isEmpty() ? "" : indent + "    " + body + "\n") + indent + "}";
     }
 
     /** The declaration of {@code face}'s method described as {@code member}, in any open file, or null. */
+    @Nullable
     private IDecl.MethodDecl declaredMethod(final String face, final String member) {
         for (final Doc open : this.docs) {
             final SigmaFrontEnd.Result parsed = SigmaFrontEnd
@@ -886,11 +907,7 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
                 if (type instanceof IDecl.InterfaceDecl declared
                         && declared.name().equals(face)) {
                     for (final IDecl.MethodDecl method : declared.methods()) {
-                        final StringBuilder described = new StringBuilder(method.name()).append('(');
-                        for (int i = 0; i < method.parameters().size(); i++) {
-                            described.append(i > 0 ? ", " : "").append(method.parameters().get(i).type().describe());
-                        }
-                        if (described.append(')').toString().equals(member)) {
+                        if (described(method).equals(member)) {
                             return method;
                         }
                     }
@@ -898,6 +915,36 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
             }
         }
         return null;
+    }
+
+    /** The abstract method of a class described as {@code member}, in any open file, or null. */
+    @Nullable
+    private IDecl.MethodDecl abstractMethod(final String member) {
+        for (final Doc open : this.docs) {
+            final SigmaFrontEnd.Result parsed = SigmaFrontEnd
+                    .parse(new SourceFile(open.name(), open.area.text()));
+            for (final IDecl.ITypeDecl type : parsed.unit().types()) {
+                if (!(type instanceof IDecl.ClassDecl declared)) {
+                    continue;
+                }
+                for (final IDecl.IMemberDecl one : declared.members()) {
+                    if (one instanceof IDecl.MethodDecl method && method.modifiers().contains(IDecl.Modifier.ABSTRACT)
+                            && described(method).equals(member)) {
+                        return method;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /* A method as the compiler names it in a complaint: Work(int). */
+    private static String described(final IDecl.MethodDecl method) {
+        final StringBuilder described = new StringBuilder(method.name()).append('(');
+        for (int i = 0; i < method.parameters().size(); i++) {
+            described.append(i > 0 ? ", " : "").append(method.parameters().get(i).type().describe());
+        }
+        return described.append(')').toString();
     }
 
     /**
@@ -936,13 +983,17 @@ public final class CodeWorkspace implements CodeFileReplies.IReader {
         surveyFolder(this.folder);
     }
 
-    /** Asks the machine for every program in {@code dir} at once. */
+    /**
+     * Asks the machine for every program in {@code dir} at once, in the language of the file being worked on: the parts
+     * of a system written in Σ are .sg files, which a checker that read only .sgs found nothing of, and so it marked
+     * every call from one part into another as naming nothing.
+     */
     public void surveyFolder(final String dir) {
         this.surveyed.add(dir);
         CodeFileReplies.expectFolder(this, dir);
-        PacketDistributor.sendToServer(
-                new RequestFolderContentPayload(
-                        this.host, dir, ".sgs"));
+        final Doc doc = current();
+        final String suffix = doc != null && doc.path().toLowerCase(Locale.ROOT).endsWith(".sg") ? ".sg" : ".sgs";
+        PacketDistributor.sendToServer(new RequestFolderContentPayload(this.host, dir, suffix));
     }
 
     /** Saves the file being edited under another name, which then becomes the one being edited. */

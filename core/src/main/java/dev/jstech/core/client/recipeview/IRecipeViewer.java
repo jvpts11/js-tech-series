@@ -32,4 +32,12 @@ public interface IRecipeViewer {
 
     /** The item under the pointer in the viewer's own lists and recipe screens, or an empty stack. */
     ItemStack hovered();
+
+    /**
+     * Whether the player is typing into the viewer's own search box, so a screen that takes keys for itself leaves them
+     * to it. A viewer that cannot tell says no.
+     */
+    default boolean typing() {
+        return false;
+    }
 }

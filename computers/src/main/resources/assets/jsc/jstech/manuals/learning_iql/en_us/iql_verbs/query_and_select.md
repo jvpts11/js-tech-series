@@ -50,6 +50,8 @@ Table: The replies of SELECT
 
 A star asks for every item type at once: SELECT \* queues one move for each item type the network holds, up to 256 types. The reply then says "12 item types" or "1 item type".
 
+QUERY local shows what has reached this computer, and MOVE ... TO INVENTORY hands it to you ([](jsc:insert_delete_move_drop)). The item can also be written as the game shows it, in quotes: SELECT 64 "Iron Ingot" ([](jsc:iql_names_quotes_columns)).
+
 ## WHERE: choosing rows
 
 WHERE keeps only the rows that match a condition. A condition compares a field with a value, with an operator between them. qty > 100 keeps the rows whose quantity is over 100.

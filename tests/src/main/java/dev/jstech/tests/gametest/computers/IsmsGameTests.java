@@ -172,6 +172,28 @@ public final class IsmsGameTests {
                 .thenSucceed();
     }
 
+    /** A CRAFT names the Operation it started as every other statement does, so the tab can say it and stop it. */
+    @GameTest(template = ARENA, timeoutTicks = 400)
+    public static void run_namesTheCraftItStarted(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    net.cc().loadPattern(CraftFiles.oakPlanks());
+                    net.seed(Items.OAK_LOG, 4);
+                })
+                .thenWaitUntil(() -> helper.assertFalse(net.mainframe().networkPatterns().isEmpty(),
+                        "the network knows the planks recipe"))
+                .thenWaitUntil(() -> helper.assertTrue(indexed(net, Items.OAK_LOG) == 4L,
+                        "the network holds the logs"))
+                .thenExecute(() -> {
+                    final IqlResultPayload sent = run(helper, net, 1, 1, 0, "CRAFT 4 oak_planks");
+                    helper.assertTrue(sent.ok(), "the CRAFT is taken: " + GameText.resolve(sent.message()));
+                    helper.assertTrue(sent.started().size() == 1, "it names the craft it started; got "
+                            + sent.started());
+                })
+                .thenSucceed();
+    }
+
     /** A statement longer than a packet carries is cut on the way, and the packet still goes. */
     @GameTest(template = ARENA)
     public static void statement_longerThanAPacketIsCutNotCrashing(final GameTestHelper helper) {

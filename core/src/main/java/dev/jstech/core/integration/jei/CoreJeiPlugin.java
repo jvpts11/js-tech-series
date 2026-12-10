@@ -320,5 +320,12 @@ public final class CoreJeiPlugin implements IModPlugin {
             final ItemStack bookmarked = running.getBookmarkOverlay().getIngredientUnderMouse(VanillaTypes.ITEM_STACK);
             return bookmarked == null ? ItemStack.EMPTY : bookmarked;
         }
+
+        /* The ingredient list's search box has the keyboard. */
+        @Override
+        public boolean typing() {
+            final IJeiRuntime running = runtime;
+            return running != null && running.getIngredientListOverlay().hasKeyboardFocus();
+        }
     }
 }

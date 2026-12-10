@@ -39,9 +39,15 @@ public final class TerminalForeground {
     private ITtyProcess tool;
     private String line = "";
     private long startedAt;
+    /*
+     * The shell window it was started from, 0 for the machine's own prompt: the folder that window stands in is where
+     * the line is typed again after a load, and where the prompt it gives back stands.
+     */
+    private int session;
 
     private static final String LINE = "Line";
     private static final String STARTED = "Started";
+    private static final String SESSION = "Session";
     private static final String ANSWERS = "Answers";
     private static final String TICK = "Tick";
     private static final String TEXT = "Text";
@@ -58,15 +64,22 @@ public final class TerminalForeground {
         return this.tool != null || !this.line.isEmpty();
     }
 
+    /** The shell window the tool was started from, 0 for the machine's own prompt. */
+    public int session() {
+        return this.session;
+    }
+
     /**
      * Puts a tool in front of the terminal.
      *
-     * @param line what was typed to start it, which is what it is found again by
+     * @param line    what was typed to start it, which is what it is found again by
+     * @param session the shell window it was typed in, 0 for the machine's own prompt
      */
-    public void begin(final ITtyProcess tool, final String line, final long now) {
+    public void begin(final ITtyProcess tool, final String line, final long now, final int session) {
         this.tool = tool;
         this.line = line;
         this.startedAt = now;
+        this.session = session;
         this.answers.clear();
         tool.begin(now);
     }
@@ -127,6 +140,7 @@ public final class TerminalForeground {
     public void clear() {
         this.tool = null;
         this.line = "";
+        this.session = 0;
         this.answers.clear();
     }
 
@@ -168,6 +182,9 @@ public final class TerminalForeground {
         }
         tag.putString(LINE, this.line);
         tag.putLong(STARTED, this.startedAt);
+        if (this.session != 0) {
+            tag.putInt(SESSION, this.session);
+        }
         final ListTag told = new ListTag();
         for (final Answer answer : this.answers) {
             final CompoundTag one = new CompoundTag();
@@ -185,6 +202,7 @@ public final class TerminalForeground {
         this.clear();
         this.line = tag.getString(LINE);
         this.startedAt = tag.getLong(STARTED);
+        this.session = tag.getInt(SESSION);
         for (final Tag each : tag.getList(ANSWERS, Tag.TAG_COMPOUND)) {
             final CompoundTag one = (CompoundTag) each;
             this.answers.add(new Answer(one.getLong(TICK), one.getString(TEXT), one.getBoolean(UNSEEN)));

@@ -21,6 +21,7 @@ import dev.jstech.core.client.developer.ScreenGestures;
 import dev.jstech.core.client.gui.screen.CoreContainerScreen;
 import dev.jstech.core.client.live.TubeFilter;
 import dev.jstech.core.client.recipeview.IKeepsViewersClear;
+import dev.jstech.core.client.recipeview.RecipeViewers;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -69,6 +70,9 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
      */
     @Nullable
     private double[] agentPointer;
+    /* Where the pointer was drawn last frame, at the screen's own coordinates, for a key pressed over a thing. */
+    private double pointerX = OFF_GLASS;
+    private double pointerY = OFF_GLASS;
 
     static final int TASKBAR_H = 24;
     // Frames 11 taskbar: each centered item (Start + one per program) occupies this slot.
@@ -259,6 +263,8 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
                 window.getGuiScaledWidth(), window.getScreenWidth());
         final double my = agent != null ? agent[1] : finer(mouseY, minecraft.mouseHandler.ypos(),
                 window.getGuiScaledHeight(), window.getScreenHeight());
+        pointerX = mx;
+        pointerY = my;
         // Off the glass the pointer is over the monitor's frame, so nothing on the desktop lights under it.
         final boolean onGlass = view.onGlass(mx, my);
         final double lx = view.localX(mx);
@@ -314,17 +320,32 @@ public final class DesktopScreen extends CoreContainerScreen<DesktopMenu>
 
     @Override
     public boolean charTyped(final char c, final int modifiers) {
+        // While a recipe viewer's search box has the keyboard, what is typed is the viewer's.
+        if (RecipeViewers.typing()) {
+            return false;
+        }
         return input.typed(c) || super.charTyped(c, modifiers);
     }
 
-    /** A key is the desktop's ahead of the rest of the game only while something on it is being typed at. */
+    /**
+     * A key is the desktop's ahead of the rest of the game only while something on it is being typed at. Over a thing
+     * a recipe viewer can look up it goes to the game first, so the viewer's keys for its recipes and its uses work
+     * there as over a slot, though a search box has the keyboard; a key the viewer has no use for comes back to the
+     * desktop the ordinary way. A field being typed in keeps its letters wherever the pointer rests.
+     */
     @Override
     public boolean keyFirst(final int key, final int scanCode, final int modifiers) {
+        if (RecipeViewers.any() && !state.takesTyping() && keyUnderMouse(pointerX, pointerY) != null) {
+            return false;
+        }
         return input.keyFirst(key, scanCode, modifiers);
     }
 
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
+        if (RecipeViewers.typing()) {
+            return false;
+        }
         final DesktopInput.Click taken = input.key(key, scanCode, modifiers);
         return taken == DesktopInput.Click.CONTAINER ? super.keyPressed(key, scanCode, modifiers)
                 : taken == DesktopInput.Click.TAKEN;

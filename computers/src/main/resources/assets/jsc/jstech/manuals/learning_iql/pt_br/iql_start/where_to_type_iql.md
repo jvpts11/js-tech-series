@@ -70,7 +70,7 @@ A forma exata de chamá-la está em [Iql](jsc:iql_library), no Livro do Sigma.
 
 O Gerenciador de Automação ([](jsc:automation_manager)) não aceita IQL digitada. O formulário dele faz trabalho que se repete: Reabastecer abaixo, Fabricação em Lote, Mover ou IQL. Para o tipo IQL, você escolhe um arquivo .iql do disco do sistema do Mainframe, e define com que frequência ele roda no campo A cada (30s).
 
-Digitar IQL exige que o Midsoft IQL Server esteja rodando. Você o inicia e para com o comando iqlengine ([](jsc:engine_services)).
+Digitar IQL exige que o Midsoft IQL Server esteja rodando. Você o inicia e para com o comando iqlengine, digitado no prompt do Mainframe ([](jsc:engine_services)). Um PC não tem o comando; ele digita IQL assim que o servidor do Mainframe está rodando.
 
 ## Se algo der errado
 

@@ -9,7 +9,9 @@ The design behind it is in [Survival](design/survival.md).
 ## Abandoned buildings
 
 Twenty kinds of building lie abandoned across the Overworld, on land. Each is of one era, picked by its distance from
-the world's spawn: the Vintage near it, the Advanced far away, among the eras that building may be of.
+the world's spawn: the Vintage near it, the Advanced far away, among the eras that building may be of. Half of them, by
+default, are of an earlier era than their distance gives, so the Vintage's parts are found far from the spawn too;
+none is ever of a later one.
 
 | Building | Eras | Spacing (chunks) | What you find |
 | --- | --- | ---: | --- |
@@ -76,6 +78,7 @@ In `jscomputers-server.toml`:
 [survival]
 working_ruin_chance = 0.2                # the share of abandoned buildings that still work
 era_distances = [750, 1500, 3000, 5000]  # blocks from spawn where the Legacy, Transition, Standard and Advanced begin
+older_era_chance = 0.5                   # the chance a building is of an earlier era than its distance gives
 
 [villagers]
 programmer = true

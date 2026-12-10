@@ -49,6 +49,8 @@ public final class TtyEditors {
         // MC-DOS's menu shell and System V's PACE, which take the glass to draw screens of their own.
         register("dosshell", DosShellKeys::new);
         register("pace", PaceKeys::new);
+        // UNIX System V's Snake, which takes the glass as the games of a system with no desktop did.
+        register("snake", SnakeKeys::new);
         /*
          * vi is the same engine as vim, wearing a system's own voice: FreeBSD's nvi and UNIX System V's
          * original. Which of these a hand-over names is the machine's choice, made from the platform it runs

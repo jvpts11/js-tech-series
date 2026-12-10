@@ -29,10 +29,10 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * Σ and Σ#, as the machines of the series know them.
  *
- * <p>Two languages and one compiler: the smaller is a true subset of the full one, so each is the same compiler
- * told how much of the language a source may be. They are two entries in the registry all the same, because an
- * editor finds a language by what a file ends in, and a {@code .sg} file deserves its colours, its complaints and
- * its builds as much as a {@code .sgs} one does. Writing for an old machine is no reason to write without them.
+ * <p>Two languages of one family (computers/docs/design/sigma.md): Σ is written in functions, structs and pointers,
+ * with no classes, and Σ# is the one with classes; scc compiles the one and sgsc the other, and each refuses the
+ * other's files. They are two entries in the registry, because an editor finds a language by what a file ends in,
+ * and a {@code .sg} file deserves its colours, its complaints and its builds as much as a {@code .sgs} one does.
  *
  * <p>A language compiles and nothing else. What it compiles to is a listing, and a listing belongs to the machine
  * ({@link MachineListing}): the machine runs it, saves it and brings it back, so a machine knows nothing of scripts,

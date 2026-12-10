@@ -31,6 +31,7 @@ import dev.jstech.computers.operation.payload.RequestNetworkInteractorPayload;
 import dev.jstech.computers.operation.payload.RequestNiOperationsPayload;
 import dev.jstech.computers.operation.payload.RequestNiServersPayload;
 import dev.jstech.computers.operation.payload.SetSettingPayload;
+import dev.jstech.computers.operation.payload.crafting.CraftTexts;
 import dev.jstech.computers.printer.PrintLayout;
 import dev.jstech.computers.operation.payload.wan.FederationStatePayload;
 import dev.jstech.computers.storage.StorageKey;
@@ -153,7 +154,9 @@ import static dev.jstech.computers.client.os.NetworkInteractorTexts.ONE_RECIPE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.ONE_SERVER;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.ONE_STAGE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.ONE_STAGE_TIMED;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.ONE_TYPE;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.ON_THE_NETWORK;
+import static dev.jstech.computers.client.os.NetworkInteractorTexts.ON_THIS_COMPUTER;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.OPERATIONS;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.OPERATIONS_CAPTION;
 import static dev.jstech.computers.client.os.NetworkInteractorTexts.OPERATIONS_TAB;
@@ -979,8 +982,13 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         final String right = captionCount();
         final int rightW = Texts.smallWidth(font, right);
         // The caption stops short of the count, cut with an ellipsis: a long network's name ran over it.
-        Texts.small(g, font, Texts.clip(font, gridCaption(), Texts.smallFits(z.wellW() - 2 - rightW - 6)), cx + 1, cy,
-                skin.dim());
+        final int room = Texts.smallFits(z.wellW() - 2 - rightW - 6);
+        String caption = gridCaption();
+        // A federated network's name too long for "(FEDERATED)" after it shows alone: the tab says as much.
+        if (tab == TAB_FEDERATED && font.width(caption) > room) {
+            caption = federation.bareCaption();
+        }
+        Texts.small(g, font, Texts.clip(font, caption, room), cx + 1, cy, skin.dim());
         Texts.small(g, font, right, cx + z.wellW() - 1 - rightW, cy, skin.dim());
     }
 
@@ -1001,7 +1009,7 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
     /** The caption's right side: the count of what the tab lists. */
     private String captionCount() {
         return switch (tab) {
-            case TAB_LOCAL -> GameText.resolve(TYPES.with(localItems.size()));
+            case TAB_LOCAL -> types(localItems.size());
             case TAB_CRAFTING -> GameText.resolve((crafts.size() == 1 ? ONE_RECIPE : RECIPES).with(crafts.size()));
             case TAB_FAV -> GameText.resolve(STARRED.with(favourites.size()));
             case TAB_OPS -> ops.caption();
@@ -1020,20 +1028,22 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             renderFederationStatus(g, font, x, y, width);
             return;
         }
-        sx = statusSegment(g, font, sx, ty, GameText.resolve(online ? MAINFRAME_ONLINE : MAINFRAME_OFFLINE),
-                online ? InteractorPalette.get().online() : InteractorPalette.get().offline(), y, h);
-        sx = statusSegment(g, font, sx, ty, GameText.resolve(TYPES.with(networkItems.size())), skin.text(), y, h);
-        statusSegment(g, font, sx, ty,
-                GameText.resolve((serverCount == 1 ? ONE_SERVER : SERVERS_COUNT).with(serverCount)), skin.text(), y, h);
-        // The storage gauge, right: a small bar and the figures.
+        // The storage gauge, right: a small bar and the figures; the segments at the left stop short of it.
         final String figures = GameText.resolve(capacityItems > 0
                 ? USED_OF.with(DiskSpec.sizeLabel(usedMb), DiskSpec.sizeLabel(capacityMb))
                 : STORED.with(DiskSpec.sizeLabel(usedMb)));
         final int fw = Texts.smallWidth(font, figures);
         final int fx = x + width - 3 - fw;
+        final int bw = 30;
+        final int limit = capacityItems > 0 ? fx - 4 - bw - 4 : fx - 4;
+        sx = statusSegment(g, font, sx, ty, GameText.resolve(online ? MAINFRAME_ONLINE : MAINFRAME_OFFLINE),
+                online ? InteractorPalette.get().online() : InteractorPalette.get().offline(), y, h, limit);
+        sx = statusSegment(g, font, sx, ty, types(networkItems.size()), skin.text(), y, h, limit);
+        statusSegment(g, font, sx, ty,
+                GameText.resolve((serverCount == 1 ? ONE_SERVER : SERVERS_COUNT).with(serverCount)), skin.text(), y, h,
+                limit);
         Texts.small(g, font, figures, fx, ty, skin.dim());
         if (capacityItems > 0) {
-            final int bw = 30;
             final int bx = fx - 4 - bw;
             g.fill(bx, ty + 1, bx + bw, ty + 6, skin.fieldBg());
             Draw.outline(g, bx, ty + 1, bw, 5, skin.edge());
@@ -1053,18 +1063,20 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         }
         final FederationStatePayload.Peer peer = federation.peer();
         if (peer == null) {
-            statusSegment(g, font, x + 3, ty, federation.caption(), skin.dim(), y, h);
+            statusSegment(g, font, x + 3, ty, federation.caption(), skin.dim(), y, h, x + width - 3);
             return;
         }
-        int sx = statusSegment(g, font, x + 3, ty, InteractorFederation.statusOf(peer),
-                InteractorPalette.get().online(), y, h);
-        sx = statusSegment(g, font, sx, ty, GameText.resolve(TYPES.with(peer.types())), skin.text(), y, h);
-        statusSegment(g, font, sx, ty, GameText.resolve((peer.servers() == 1 ? ONE_SERVER : SERVERS_COUNT)
-                .with(peer.servers())), skin.text(), y, h);
         final String figures = GameText.resolve(peer.capacityMb() > 0
                 ? USED_OF.with(DiskSpec.sizeLabel(peer.usedMb()), DiskSpec.sizeLabel(peer.capacityMb()))
                 : STORED.with(DiskSpec.sizeLabel(peer.usedMb())));
-        Texts.small(g, font, figures, x + width - 3 - Texts.smallWidth(font, figures), ty, skin.dim());
+        final int fx = x + width - 3 - Texts.smallWidth(font, figures);
+        // The segments stop short of the figures at the right, cut to the room there is, as a narrow window has.
+        int sx = statusSegment(g, font, x + 3, ty, InteractorFederation.statusOf(peer),
+                InteractorPalette.get().online(), y, h, fx - 4);
+        sx = statusSegment(g, font, sx, ty, types(peer.types()), skin.text(), y, h, fx - 4);
+        statusSegment(g, font, sx, ty, GameText.resolve((peer.servers() == 1 ? ONE_SERVER : SERVERS_COUNT)
+                .with(peer.servers())), skin.text(), y, h, fx - 4);
+        Texts.small(g, font, figures, fx, ty, skin.dim());
     }
 
     /* The status bar of every federated network together: how many, the types they hold, their servers and storage. */
@@ -1080,24 +1092,40 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             used += peer.usedMb();
             capacity += peer.capacityMb();
         }
-        int sx = statusSegment(g, font, x + 3, ty, GameText.resolve(InteractorFederation.STATUS_ALL
-                .with(federation.peers().size())), InteractorPalette.get().online(), y, h);
-        sx = statusSegment(g, font, sx, ty, GameText.resolve(TYPES.with(federation.heldTypes())), skin.text(), y, h);
-        statusSegment(g, font, sx, ty, GameText.resolve((servers == 1 ? ONE_SERVER : SERVERS_COUNT).with(servers)),
-                skin.text(), y, h);
         final String figures = GameText.resolve(capacity > 0
                 ? USED_OF.with(DiskSpec.sizeLabel(used), DiskSpec.sizeLabel(capacity))
                 : STORED.with(DiskSpec.sizeLabel(used)));
-        Texts.small(g, font, figures, x + width - 3 - Texts.smallWidth(font, figures), ty, skin.dim());
+        final int fx = x + width - 3 - Texts.smallWidth(font, figures);
+        int sx = statusSegment(g, font, x + 3, ty, GameText.resolve(InteractorFederation.STATUS_ALL
+                .with(federation.peers().size())), InteractorPalette.get().online(), y, h, fx - 4);
+        sx = statusSegment(g, font, sx, ty, types(federation.heldTypes()), skin.text(), y, h, fx - 4);
+        statusSegment(g, font, sx, ty, GameText.resolve((servers == 1 ? ONE_SERVER : SERVERS_COUNT).with(servers)),
+                skin.text(), y, h, fx - 4);
+        Texts.small(g, font, figures, fx, ty, skin.dim());
     }
 
-    /** Draws one status segment and returns where the next begins; a thin rule closes it. */
+    /**
+     * Draws one status segment and returns where the next begins; a thin rule closes it. A segment that would run
+     * past {@code limit}, where what stands at the right begins, is cut to the room left, and with no room it is not
+     * drawn at all.
+     */
     private int statusSegment(final GuiGraphics g, final Font font, final int sx, final int ty, final String text,
-                              final int color, final int barY, final int barH) {
-        Texts.small(g, font, text, sx, ty, color);
-        final int end = sx + Texts.smallWidth(font, text) + 5;
+                              final int color, final int barY, final int barH, final int limit) {
+        final int room = limit - sx - 5;
+        if (room < Texts.smallWidth(font, "W..")) {
+            return sx;
+        }
+        final String shown = Texts.smallWidth(font, text) <= room ? text
+                : Texts.clip(font, text, Texts.smallFits(room));
+        Texts.small(g, font, shown, sx, ty, color);
+        final int end = sx + Texts.smallWidth(font, shown) + 5;
         g.fill(end, barY + 2, end + 1, barY + barH - 1, halfEdge());
         return end + 5;
+    }
+
+    /* How many kinds of thing a count is, in the one or in the many. */
+    private static String types(final int count) {
+        return GameText.resolve((count == 1 ? ONE_TYPE : TYPES).with(count));
     }
 
     /** The gauge's colour: green with room, amber past three quarters, red when nearly full. */
@@ -1866,11 +1894,17 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         return cardRow(g, font, px, py, dw, label, value, skin.dim(), skin.text());
     }
 
-    /** The same row in the colours given. */
+    /**
+     * The same row in the colours given. A value too long for the room after its label, as a gateway's name in a
+     * narrow window is, is cut short rather than drawn over the label.
+     */
     private int cardRow(final GuiGraphics g, final Font font, final int px, final int py, final int dw,
                         final String label, final String value, final int labelColour, final int valueColour) {
         Texts.small(g, font, label, px, py, labelColour);
-        Texts.small(g, font, value, px + dw - 12 - Texts.smallWidth(font, value), py, valueColour);
+        final int room = dw - 12 - Texts.smallWidth(font, label) - 6;
+        final String shown = Texts.smallWidth(font, value) <= room ? value
+                : Texts.clip(font, value, Texts.smallFits(Math.max(0, room)));
+        Texts.small(g, font, shown, px + dw - 12 - Texts.smallWidth(font, shown), py, valueColour);
         return py + 8;
     }
 
@@ -2053,6 +2087,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
         if (e.total() <= 0) {
             return GameText.resolve(craftEntryFor(e.key()) != null ? NOT_IN_STOCK_CRAFTABLE : NOT_IN_STOCK);
         }
+        // The Local tab lists the computer's own disks, which are not the network's storage.
+        if (tab == TAB_LOCAL) {
+            return GameText.resolve(ON_THIS_COMPUTER.with(amountLabel(e.key(), e.total())));
+        }
         if (e.shares().isEmpty()) {
             return GameText.resolve(IN_THE_NETWORK.with(amountLabel(e.key(), e.total())));
         }
@@ -2094,6 +2132,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
 
     /* An item's recipes as asked of one network: empty for this one, a federated one's id, or all of them. */
     private record RecipesOf(String network, StorageKey key) {
+    }
+
+    /* A row of a craft plan's cover, and whether its line says what the craft makes on the way. */
+    private record CoverRow(String text, boolean crafted) {
     }
 
     private void detailRequestPressed() {
@@ -3555,13 +3597,14 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
             final boolean choice = craftHasChoice();
             final int pitch = choice ? 10 : 12;
             final int w = craftPopup.width();
-            final List<String> cover = coverText(font, w - 12, Math.min(craftPlan.cover().size(), choice ? 1 : 2));
+            final List<CoverRow> cover = coverText(font, w - 12, Math.min(craftPlan.cover().size(), choice ? 1 : 2));
             final int room = Math.max(1, (h - cover.size() * 8) / pitch);
             final int shown = Math.min(room, craftPlan.rows().size());
             for (int i = 0; i < shown; i++) {
                 final CraftPlanPayload.Row row = craftPlan.rows().get(i);
                 final int color = row.satisfied() ? ctx.skin().text() : InteractorPalette.get().shortage();
-                DesktopItems.item(g, row.item(), px, ry - 2);
+                // A fluid, a chemical or matter is drawn by its own picture, as an item is by its model.
+                DesktopItems.data(g, font, row.key(), px, ry - 2, null);
                 Texts.small(g, font, Texts.clip(font, row.name().getString(), Texts.smallFits(w - 100)),
                         px + 18, ry, color);
                 final String counts = formatCount(row.have()) + " / " + formatCount(row.need());
@@ -3574,8 +3617,10 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
                         ctx.skin().dim());
                 ry += 8;
             }
-            for (final String line : cover) {
-                Texts.small(g, font, line, px + 1, ry, InteractorPalette.get().shortage());
+            for (final CoverRow line : cover) {
+                // What the craft makes on the way is no shortage; only what it cannot get is red.
+                Texts.small(g, font, line.text(), px + 1, ry,
+                        line.crafted() ? ctx.skin().dim() : InteractorPalette.get().shortage());
                 ry += 8;
             }
         }
@@ -3584,22 +3629,24 @@ public final class NetworkInteractorApp implements IInventoryBandApp {
          * The first {@code count} lines of what covers a shortfall, each broken onto at most two rows {@code width}
          * wide, the second cut only where more is left: on one row a line stopped mid-word, before it said how.
          */
-        private List<String> coverText(final Font font, final int width, final int count) {
-            final List<String> rows = new ArrayList<>();
+        private List<CoverRow> coverText(final Font font, final int width, final int count) {
+            final List<CoverRow> rows = new ArrayList<>();
             final int fits = Texts.smallFits(width);
             for (int i = 0; i < count; i++) {
-                final List<FormattedText> split = font.getSplitter().splitLines(
-                        GameText.resolve(craftPlan.cover().get(i)), fits, Style.EMPTY);
+                final Text line = craftPlan.cover().get(i);
+                final boolean crafted = CraftTexts.craftedFirst(line);
+                final List<FormattedText> split = font.getSplitter().splitLines(GameText.resolve(line), fits,
+                        Style.EMPTY);
                 if (split.isEmpty()) {
                     continue;
                 }
-                rows.add(split.getFirst().getString());
+                rows.add(new CoverRow(split.getFirst().getString(), crafted));
                 if (split.size() > 1) {
                     final StringBuilder rest = new StringBuilder();
                     for (final FormattedText part : split.subList(1, split.size())) {
                         rest.append(rest.isEmpty() ? "" : " ").append(part.getString().strip());
                     }
-                    rows.add(Texts.clip(font, rest.toString(), fits));
+                    rows.add(new CoverRow(Texts.clip(font, rest.toString(), fits), crafted));
                 }
             }
             return rows;

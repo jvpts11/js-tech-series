@@ -7,6 +7,7 @@
  */
 package dev.jstech.tests.gametest.computers;
 
+import com.mojang.authlib.GameProfile;
 import dev.jstech.computers.ComputingModule;
 import dev.jstech.computers.block.part.ExportBusPart;
 import dev.jstech.computers.block.part.ImportBusPart;
@@ -16,10 +17,13 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.IsmsSchemaPayload;
+import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.ServerCliComputer;
+import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.iql.IqlDefinition;
 import dev.jstech.computers.program.iql.IqlSavedObject;
 import dev.jstech.computers.storage.ServerStore;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.connect.Connection;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
@@ -28,14 +32,18 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.TestCables;
 import dev.jstech.tests.testkit.computers.TestCli;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
+import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -326,48 +334,13 @@ public final class NetworkIqlGameTests {
 
     @GameTest(template = ARENA)
     public static void iql_deleteToNamedBusExports(final GameTestHelper helper) {
-        final BlockPos m = new BlockPos(1, 2, 2);
-        final BlockPos rack = new BlockPos(2, 2, 3);
-        final MainframeBlockEntity mainframe = placeRunningMainframe(helper, m);
-        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
-        TestCables.lay(helper, new BlockPos(3, 2, 2), ComputingModule.HBW_CABLE);
-        TestCables.lay(helper, new BlockPos(4, 2, 2), ComputingModule.HBW_CABLE);
-        helper.setBlock(rack, ComputingModule.SERVER_RACK.get().defaultBlockState()
-                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.SOUTH));
-        if (!(helper.getBlockEntity(rack) instanceof ServerRackBlockEntity rackBe)) {
-            helper.fail("no server rack");
-            return;
-        }
-        TestWorldBuilder.mountDefaultServer(rackBe, 0);
-        final BlockPos cableEnd = new BlockPos(4, 2, 2);
-        if (helper.getBlockEntity(cableEnd) instanceof CableBlockEntity cable) {
-            final ExportBusPart bus = new ExportBusPart(HardwareEra.STANDARD);
-            cable.addPart(Direction.EAST, bus);
-            bus.setName("out"); // no filter, so it never auto-exports; the query drives it by name
-        }
-        final BlockPos barrel = new BlockPos(5, 2, 2);
-        helper.setBlock(barrel, net.minecraft.world.level.block.Blocks.BARREL);
-        helper.startSequence()
-                .thenExecuteAfter(SETTLE + 6, () ->
-                        rackBe.getServerStorage(0).insert(Items.COBBLESTONE, 200))
-                .thenExecuteAfter(10, () -> {
-                    // Run the export only after the network has indexed the server's stock.
-                    final var outcome = runIql(mainframe, new ServerCliComputer(mainframe, helper.getLevel()),
-                            "DELETE cobblestone TO out");
-                    helper.assertTrue(outcome.ok(), "DELETE TO a named bus should be accepted: " + outcome.message());
-                })
-                .thenExecuteAfter(40, () -> {
-                    long inBarrel = 0L;
-                    if (helper.getBlockEntity(barrel) instanceof net.minecraft.world.Container c) {
-                        for (int i = 0; i < c.getContainerSize(); i++) {
-                            if (c.getItem(i).is(Items.COBBLESTONE)) {
-                                inBarrel += c.getItem(i).getCount();
-                            }
-                        }
-                    }
-                    helper.assertTrue(inBarrel > 0L, "DELETE TO a named bus must export into its inventory; got " + inBarrel);
-                })
-                .thenSucceed();
+        deleteToNamedBus(helper, "out", "DELETE cobblestone TO out");
+    }
+
+    /* A name of two words is written in quotes after TO, as SET BUS takes one, and found whatever its capitals. */
+    @GameTest(template = ARENA)
+    public static void iql_deleteToABusNamedInQuotesExports(final GameTestHelper helper) {
+        deleteToNamedBus(helper, "exporter one", "DELETE 64 minecraft:cobblestone TO 'Exporter One'");
     }
 
     @GameTest(template = ARENA)
@@ -480,5 +453,192 @@ public final class NetworkIqlGameTests {
                                     + schema.views());
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * Every verb takes an item by the name the game shows, in quotes, in any case; QUERY local lists what the computer
+     * holds in its own storage, where the SELECT brought it, and QUERY locks what is locked on the network. Before,
+     * only an id named an item, and neither the computer's own storage nor the locks could be read in the language.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void iql_shownNamesAndTheLocalAndLocksTables(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        final StorageKey planks = StorageKey.of(new ItemStack(Items.OAK_PLANKS));
+        final ServerCliComputer[] cli = new ServerCliComputer[1];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> net.seed(Items.OAK_PLANKS, 100))
+                .thenWaitUntil(() -> helper.assertTrue(net.mainframe().networkIndex().available(planks) == 100L,
+                        "the network holds the planks"))
+                .thenExecute(() -> {
+                    cli[0] = new ServerCliComputer(net.cc(), helper.getLevel());
+                    final ICliComputer.StatementResult select = cli[0].runStatement("SELECT 10 \"oak planks\"", 50);
+                    helper.assertTrue(select.ok(), "SELECT takes the name shown: " + select.said().english());
+                    final ICliComputer.StatementResult unknown = cli[0].runStatement("CRAFT 1 \"Not A Thing\"", 50);
+                    helper.assertFalse(unknown.ok(), "a name nothing has is said: " + unknown.said().english());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(net.cc().localStore().count(planks) == 10L,
+                        "the computer holds the 10 planks; got " + net.cc().localStore().count(planks)))
+                .thenExecute(() -> {
+                    final ICliComputer.StatementResult local = cli[0].runStatement("QUERY local", 50);
+                    helper.assertTrue(local.ok() && local.rows().size() == 1
+                                    && local.rows().get(0).quantity() == 10L,
+                            "QUERY local lists what the computer holds; got " + local.rows());
+                    final ICliComputer.StatementResult lock = cli[0].runStatement("LOCK 5 \"Oak Planks\"", 50);
+                    helper.assertTrue(lock.ok(), "LOCK takes the name shown: " + lock.said().english());
+                    final ICliComputer.StatementResult locks = cli[0].runStatement("QUERY locks", 50);
+                    helper.assertTrue(locks.ok() && locks.rows().size() == 1 && locks.rows().get(0).quantity() == 5L,
+                            "QUERY locks lists the lock; got " + locks.rows());
+                    final ICliComputer.StatementResult unlock = cli[0].runStatement("UNLOCK \"Oak Planks\"", 50);
+                    helper.assertTrue(unlock.ok() && cli[0].runStatement("QUERY locks", 50).rows().isEmpty(),
+                            "UNLOCK takes the name shown and the lock is gone: " + unlock.said().english());
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * INSERT ... FROM INVENTORY takes what the player typing it carries into the network: a named item from wherever it
+     * is carried, and with {@code *} everything but the hotbar; QUERY inventory lists it. Where nobody types, as for a
+     * script or a service, nobody's inventory is taken. Before, a terminal-only machine had no way to put what a player
+     * carried into the network but a stack at a time from the hand.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void iql_insertFromInventoryTakesWhatThePlayerTypingCarries(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        final ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "inventory-test"));
+        final StorageKey piston = StorageKey.of(new ItemStack(Items.PISTON));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    player.getInventory().clearContent();
+                    player.getInventory().setItem(0, new ItemStack(Items.IRON_PICKAXE));
+                    player.getInventory().setItem(9, new ItemStack(Items.PISTON, 40));
+                    player.getInventory().setItem(10, new ItemStack(Items.COBBLESTONE, 64));
+                    final ServerCliComputer cli = new ServerCliComputer(net.mainframe(), helper.getLevel(), player);
+                    final ICliComputer.StatementResult listed = cli.runStatement("QUERY inventory", 50);
+                    helper.assertTrue(listed.ok() && listed.rows().size() == 3,
+                            "QUERY inventory lists the three stacks carried; got " + listed.rows());
+                    final ICliComputer.StatementResult took = cli.runStatement("INSERT 32 \"Piston\" FROM INVENTORY",
+                            50);
+                    helper.assertTrue(took.ok() && player.getInventory().getItem(9).getCount() == 8,
+                            "32 pistons leave the inventory by the name they show: " + took.said().english());
+                    final ICliComputer.StatementResult rest = cli.runStatement("INSERT * FROM INVENTORY", 50);
+                    helper.assertTrue(rest.ok() && player.getInventory().getItem(10).isEmpty()
+                                    && player.getInventory().getItem(0).is(Items.IRON_PICKAXE),
+                            "* takes the rest and leaves the hotbar: " + rest.said().english());
+                    final ICliComputer.StatementResult nobody = new ServerCliComputer(net.mainframe(),
+                            helper.getLevel()).runStatement("INSERT * FROM INVENTORY", 50);
+                    helper.assertFalse(nobody.ok(), "with nobody typing, nobody's inventory is taken");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(net.mainframe().networkIndex().available(piston) == 40L,
+                        "the network holds all 40 pistons; got " + net.mainframe().networkIndex().available(piston)))
+                .thenExecute(() -> player.getInventory().clearContent())
+                .thenSucceed();
+    }
+
+    /**
+     * MOVE ... TO INVENTORY hands the player typing it what the computer holds in its own storage, where a SELECT
+     * brought it: by the name it shows, or everything with {@code *}, never more than the inventory has room for, and
+     * to nobody where nobody types. Before, only the terminal's window could take things out of a computer.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void iql_moveToInventoryHandsWhatTheComputerHolds(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork net = TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        final ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "inventory-test"));
+        final StorageKey planks = StorageKey.of(new ItemStack(Items.OAK_PLANKS));
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    player.getInventory().clearContent();
+                    helper.assertTrue(net.cc().localStore().insert(planks, 100L) == 100L,
+                            "the computer keeps 100 planks on its own disks");
+                    final ServerCliComputer cli = new ServerCliComputer(net.cc(), helper.getLevel(), player);
+                    final ICliComputer.StatementResult some = cli.runStatement("MOVE 32 \"Oak Planks\" TO INVENTORY",
+                            50);
+                    helper.assertTrue(some.ok() && player.getInventory().countItem(Items.OAK_PLANKS) == 32
+                                    && net.cc().localStore().count(planks) == 68L,
+                            "32 planks leave the computer by the name they show: " + some.said().english());
+                    final ICliComputer.StatementResult nobody = new ServerCliComputer(net.cc(), helper.getLevel())
+                            .runStatement("MOVE * TO INVENTORY", 50);
+                    helper.assertFalse(nobody.ok() || net.cc().localStore().count(planks) != 68L,
+                            "with nobody typing, nothing is handed over");
+                    for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+                        if (player.getInventory().items.get(slot).isEmpty()) {
+                            player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+                        }
+                    }
+                    final ICliComputer.StatementResult full = cli.runStatement("MOVE * TO INVENTORY", 50);
+                    helper.assertTrue(full.ok() && net.cc().localStore().count(planks) == 36L,
+                            "a full inventory takes only what tops its planks up to a stack; got "
+                                    + net.cc().localStore().count(planks) + ": " + full.said().english());
+                    final ICliComputer.StatementResult none = cli.runStatement("MOVE * TO INVENTORY", 50);
+                    helper.assertFalse(none.ok(), "and then nothing more: " + none.said().english());
+                    player.getInventory().clearContent();
+                    final ICliComputer.StatementResult rest = cli.runStatement("MOVE * TO INVENTORY", 50);
+                    helper.assertTrue(rest.ok() && net.cc().localStore().count(planks) == 0L
+                                    && player.getInventory().countItem(Items.OAK_PLANKS) == 36,
+                            "* hands the rest: " + rest.said().english());
+                    player.getInventory().clearContent();
+                })
+                .thenSucceed();
+    }
+
+    /*
+     * A Mainframe, a rack server holding cobblestone and an Export Bus called {@code busName} onto a barrel; the bus
+     * has no filter, so it never exports on its own and only {@code statement} drives it, by its name.
+     */
+    private static void deleteToNamedBus(final GameTestHelper helper, final String busName, final String statement) {
+        final BlockPos m = new BlockPos(1, 2, 2);
+        final BlockPos rack = new BlockPos(2, 2, 3);
+        final MainframeBlockEntity mainframe = placeRunningMainframe(helper, m);
+        TestCables.lay(helper, new BlockPos(2, 2, 2), ComputingModule.HBW_CABLE);
+        TestCables.lay(helper, new BlockPos(3, 2, 2), ComputingModule.HBW_CABLE);
+        TestCables.lay(helper, new BlockPos(4, 2, 2), ComputingModule.HBW_CABLE);
+        helper.setBlock(rack, ComputingModule.SERVER_RACK.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        if (!(helper.getBlockEntity(rack) instanceof ServerRackBlockEntity rackBe)) {
+            helper.fail("no server rack");
+            return;
+        }
+        TestWorldBuilder.mountDefaultServer(rackBe, 0);
+        final BlockPos cableEnd = new BlockPos(4, 2, 2);
+        if (helper.getBlockEntity(cableEnd) instanceof CableBlockEntity cable) {
+            final ExportBusPart bus = new ExportBusPart(HardwareEra.STANDARD);
+            cable.addPart(Direction.EAST, bus);
+            bus.setName(busName);
+        }
+        final BlockPos barrel = new BlockPos(5, 2, 2);
+        helper.setBlock(barrel, net.minecraft.world.level.block.Blocks.BARREL);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 6, () ->
+                        rackBe.getServerStorage(0).insert(Items.COBBLESTONE, 200))
+                .thenExecuteAfter(10, () -> {
+                    // Run the export only after the network has indexed the server's stock.
+                    final var outcome = runIql(mainframe, new ServerCliComputer(mainframe, helper.getLevel()),
+                            statement);
+                    helper.assertTrue(outcome.ok(), "DELETE TO a named bus should be accepted: " + outcome.message());
+                })
+                .thenExecuteAfter(40, () -> {
+                    long inBarrel = 0L;
+                    if (helper.getBlockEntity(barrel) instanceof net.minecraft.world.Container c) {
+                        for (int i = 0; i < c.getContainerSize(); i++) {
+                            if (c.getItem(i).is(Items.COBBLESTONE)) {
+                                inBarrel += c.getItem(i).getCount();
+                            }
+                        }
+                    }
+                    helper.assertTrue(inBarrel > 0L,
+                            "DELETE TO a named bus must export into its inventory; got " + inBarrel);
+                })
+                .thenWaitUntil(() -> helper.assertFalse(deletes(mainframe).isEmpty(), "the DELETE settles in the log"))
+                .thenExecute(() -> helper.assertTrue(deletes(mainframe).stream()
+                                .flatMap(r -> r.moves().stream()).allMatch(row -> busName.equals(row.to())),
+                        // Its rows say the items went out through the bus, not back to the computer that asked.
+                        "a DELETE's rows name the bus as where the items went; got "
+                                + deletes(mainframe).stream().flatMap(r -> r.moves().stream()).toList()))
+                .thenSucceed();
+    }
+
+    private static List<OperationRecord> deletes(final MainframeBlockEntity mainframe) {
+        return mainframe.recentOperations().stream().filter(r -> r.type() == OperationRecord.TYPE_DELETE).toList();
     }
 }

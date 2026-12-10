@@ -248,6 +248,8 @@ public final class AbandonedBuildingGameTests {
                 AbandonedBuilding.ABANDONED_HOUSE, HardwareEra.VINTAGE, true));
         final BlockPos spawn = helper.getLevel().getSharedSpawnPos();
         try {
+            // Every building of its distance's era here; the older ones are the next test's.
+            ComputersServerConfig.FILE.set(AbandonedSettings.OLDER_ERA_CHANCE, 0.0);
             ComputersServerConfig.FILE.set(AbandonedSettings.WORKING_CHANCE, 1.0);
             helper.assertValueEqual(chooser.choose(helper.getLevel(), spawn, RandomSource.create(1),
                     templates).template(), AbandonedBuildings.template(AbandonedBuilding.ABANDONED_HOUSE,
@@ -263,6 +265,33 @@ public final class AbandonedBuildingGameTests {
                     "far out, the nearest era the house may be of, and none working");
         } finally {
             ComputersServerConfig.FILE.set(AbandonedSettings.WORKING_CHANCE, 0.2);
+            ComputersServerConfig.FILE.set(AbandonedSettings.OLDER_ERA_CHANCE, 0.5);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * A building may be of an era earlier than its distance gives, each earlier one as likely, never of a later one:
+     * a player far from the spawn found only the Advanced's buildings, and none of the Vintage's parts to start from.
+     */
+    @GameTest(template = SMALL)
+    public static void chooser_letsABuildingBeOfAnEarlierEraNeverALaterOne(final GameTestHelper helper) {
+        final double far = 6000.0;
+        try {
+            ComputersServerConfig.FILE.set(AbandonedSettings.OLDER_ERA_CHANCE, 0.5);
+            helper.assertValueEqual(AbandonedSettings.eraAt(far, 0.9, 0.0), HardwareEra.ADVANCED,
+                    "past the chance, the era of its distance");
+            helper.assertValueEqual(AbandonedSettings.eraAt(far, 0.1, 0.0), HardwareEra.VINTAGE,
+                    "within it, an earlier one: the first");
+            helper.assertValueEqual(AbandonedSettings.eraAt(far, 0.1, 0.99), HardwareEra.STANDARD,
+                    "or the last before its own, never its own");
+            helper.assertValueEqual(AbandonedSettings.eraAt(0.0, 0.0, 0.99), HardwareEra.VINTAGE,
+                    "at the spawn there is nothing earlier, and nothing later is ever drawn");
+            ComputersServerConfig.FILE.set(AbandonedSettings.OLDER_ERA_CHANCE, 0.0);
+            helper.assertValueEqual(AbandonedSettings.eraAt(far, 0.0, 0.0), HardwareEra.ADVANCED,
+                    "with no chance, always the era of its distance");
+        } finally {
+            ComputersServerConfig.FILE.set(AbandonedSettings.OLDER_ERA_CHANCE, 0.5);
         }
         helper.succeed();
     }

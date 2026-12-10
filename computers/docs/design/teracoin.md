@@ -69,8 +69,9 @@ Managing a fleet of rigs is this software, not a computer of its own ([Computers
 
 ## Blocks
 
-- A block comes out every **target time** (an estimate: 10 minutes, 12,000 ticks). Each second, each miner's chance of
-  finding it is its hashrate divided by the difficulty.
+- A block comes out every **target time** (an estimate: 2 minutes, 2,400 ticks, so the whole world earns about
+  1,500 TRC an hour once the difficulty has caught up with its miners). Each second, each miner's chance of finding it
+  is its hashrate divided by the difficulty.
 - The difficulty adjusts every 10 blocks to keep the target time: it is multiplied by the time those blocks should have
   taken over the time they took, never by more than 4 or less than a quarter at once, as the real one is. It starts at
   8,000,000 (one Transition rig of four cards, a block every ten minutes) and has a **floor** that grows with the
@@ -122,7 +123,7 @@ In `jscomputers-server.toml`:
 
 ```toml
 [teracoin]
-target_minutes = 10                      # a block's target time
+target_minutes = 2                       # a block's target time
 reward = 50                              # TRC a block, before any halving
 halving = true
 halving_blocks = 2100

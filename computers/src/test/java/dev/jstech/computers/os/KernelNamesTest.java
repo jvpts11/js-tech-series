@@ -16,6 +16,16 @@ import org.junit.jupiter.api.Test;
 class KernelNamesTest {
 
     @Test
+    void release_ofASystemInstalledByHandIsTheKernelItsInstallBuilt() {
+        assertEquals("6.11.5-gentoo", KernelNames.release(Platform.LINUX, "gentoo"));
+        assertEquals("6.11.5-arch1-1", KernelNames.release(Platform.LINUX, "arch"));
+        assertEquals(KernelNames.LINUX_VERSION, KernelNames.release(Platform.LINUX, "ubuntu"));
+        assertEquals(KernelNames.FREEBSD_RELEASE, KernelNames.release(Platform.FREEBSD, "freebsd"));
+        assertEquals("Linux gentoo-pc 6.11.5-gentoo #1 SMP x86_64 GNU/Linux",
+                KernelNames.everything(Platform.LINUX, "gentoo-pc", 64, Isas.X86_64.id(), "gentoo"));
+    }
+
+    @Test
     void architecture_namesTheMakersArchitectureOnFreeBsd() {
         assertEquals("vel64", KernelNames.architecture(Platform.FREEBSD, 64));
         assertEquals("IA-32", KernelNames.architecture(Platform.FREEBSD, 32));

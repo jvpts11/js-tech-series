@@ -119,6 +119,22 @@ public final class RecipeViewers {
         return ItemStack.EMPTY;
     }
 
+    /**
+     * Whether the player is typing into a viewer's search box: a screen that takes keys ahead of the game, as a
+     * computer's does, then leaves them to the viewer, or nobody could search it with such a screen open.
+     */
+    public static boolean typing() {
+        if (Minecraft.getInstance().level == null) {
+            return false;
+        }
+        for (final IRecipeViewer viewer : VIEWERS) {
+            if (viewer.typing()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /* A viewer opened over {@code from}: a screen that is not a container's is come back to. */
     private static void opened(@Nullable final Screen from) {
         returnTo = from == null || from instanceof AbstractContainerScreen<?> ? null : from;

@@ -92,7 +92,7 @@ The dialog of a single item also has an Update... button. It opens a window with
 
 ## Operations
 
-The Operations tab lists the network's [Operations](jsc:what_operations_are). The running ones come first, then the recent log, which keeps the last 32 Operations. A row shows its state in short form:
+The Operations tab lists the network's [Operations](jsc:what_operations_are). The running ones come first, then the recent log, which keeps the last 256 Operations. The tab's header counts both: the live ones and those in the log. A row shows its state in short form:
 
 Table: States in the Operations tab
 

@@ -11,6 +11,8 @@ import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.gui.layout.CrashLayout;
 import dev.jstech.computers.gui.layout.InstallerLayout;
 import dev.jstech.computers.operation.payload.InstallerActionPayload;
+import dev.jstech.computers.os.KernelNames;
+import dev.jstech.computers.os.Platform;
 import dev.jstech.computers.os.install.InstallerFlow;
 import dev.jstech.computers.os.install.InstallerPage;
 import dev.jstech.computers.os.install.OpenBsdInstall;
@@ -41,6 +43,8 @@ final class InstallerOpenBsd implements IOwnInstallerPage {
     private final BlockPos monitor;
     /* The machine's memory as its firmware last described it, which the layout's swap is the size of. */
     private final IntSupplier memoryMb;
+    /* How wide its processor is, as its firmware said: what the installer calls the machine, as the kernel does. */
+    private final IntSupplier cpuBits;
     /* What was typed on this page and refused, and what the installer said back, a line each. */
     private final List<OpenBsdInstall.Line> echoes = new ArrayList<>();
     private InstallerFlow flow;
@@ -62,11 +66,13 @@ final class InstallerOpenBsd implements IOwnInstallerPage {
     private static final int CARET_TICKS = 10;
 
     InstallerOpenBsd(final InstallerFlow flow, final BlockPos host, final BlockPos monitor,
-                     final Consumer<InstallerActionPayload> send, final IntSupplier memoryMb) {
+                     final Consumer<InstallerActionPayload> send, final IntSupplier memoryMb,
+                     final IntSupplier cpuBits) {
         this.send = send;
         this.host = host;
         this.monitor = monitor;
         this.memoryMb = memoryMb;
+        this.cpuBits = cpuBits;
         this.accept(flow, false);
     }
 
@@ -87,7 +93,7 @@ final class InstallerOpenBsd implements IOwnInstallerPage {
         final Colours c = PALETTE.get();
         g.fill(x, y, x + InstallerLayout.WIDTH, y + InstallerLayout.HEIGHT, c.ground());
         final List<OpenBsdInstall.Line> lines = OpenBsdInstall.lines(this.flow, this.answers, this.echoes, ticksDone,
-                this.memoryMb.getAsInt());
+                this.memoryMb.getAsInt(), KernelNames.architecture(Platform.OPENBSD, this.cpuBits.getAsInt()));
         final int first = Math.max(0, lines.size() - rows());
         int top = y + CrashLayout.CONSOLE_MARGIN;
         final int left = x + CrashLayout.CONSOLE_MARGIN;

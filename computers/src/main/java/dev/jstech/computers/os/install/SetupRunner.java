@@ -185,7 +185,7 @@ public final class SetupRunner {
         console.clearSetup();
         host.setChanged();
         pushWindow(host, level, pos, progress(pos, job, SetupProgressPayload.STATE_CANCELLED, WAS_CANCELLED.text()));
-        promptLines(level, pos, List.of(line((job.removing() ? CANCELLED_NOTHING_REMOVED
+        promptLines(level, pos, console, List.of(line((job.removing() ? CANCELLED_NOTHING_REMOVED
                 : CANCELLED_NOTHING_INSTALLED).text(), CliStyle.ERROR)), false);
     }
 
@@ -208,8 +208,8 @@ public final class SetupRunner {
             }
             pushWindow(host, level, pos, progress(pos, job, SetupProgressPayload.STATE_DONE, Text.EMPTY));
             // The bar reaches its end where it stands, then the lines that say what was done follow it.
-            promptLines(level, pos, List.of(line(bar(job), CliStyle.PLAIN)), !job.drawBar());
-            promptLines(level, pos, finished(job), false);
+            promptLines(level, pos, console, List.of(line(bar(job), CliStyle.PLAIN)), !job.drawBar());
+            promptLines(level, pos, console, finished(job), false);
             return;
         }
         if (job.ticksLeft() % PUSH_EVERY == 0) {
@@ -218,7 +218,7 @@ public final class SetupRunner {
             pushWindow(host, level, pos, progress(pos, job, SetupProgressPayload.STATE_RUNNING, Text.EMPTY));
             // The first drawing takes a line of its own; every one after it grows over that line.
             final boolean first = job.drawBar();
-            promptLines(level, pos, List.of(line(bar(job), CliStyle.PLAIN)), !first);
+            promptLines(level, pos, console, List.of(line(bar(job), CliStyle.PLAIN)), !first);
         }
     }
 
@@ -420,8 +420,16 @@ public final class SetupRunner {
      * Every prompt and every terminal window on that machine gets the lines, the Console of a Mainframe's terminal
      * among them, over the last line printed when {@code replaceLast} says so, which is how a bar grows in place.
      */
-    private static void promptLines(final ServerLevel level, final BlockPos pos,
+    private static void promptLines(final ServerLevel level, final BlockPos pos, final ComputerConsoleState console,
                                     final List<WireLine> lines, final boolean replaceLast) {
+        // The glass is what a monitor in the world shows: the bar grows there too, whether or not anybody watches.
+        if (!lines.isEmpty()) {
+            final List<WireLine> glass = new ArrayList<>(lines);
+            if (replaceLast) {
+                glass.set(0, new WireLine(glass.get(0).spans(), true));
+            }
+            console.printed(false, glass);
+        }
         for (final ServerPlayer player : level.players()) {
             if (player.containerMenu instanceof CommandPromptMenu prompt && pos.equals(prompt.hostPos())) {
                 PacketDistributor.sendToPlayer(player, new CommandOutputPayload(false, "", lines, "", "", replaceLast));

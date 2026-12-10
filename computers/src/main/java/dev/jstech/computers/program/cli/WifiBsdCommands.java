@@ -13,6 +13,7 @@ import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * FreeBSD's Wi-Fi at the prompt (computers/docs/design/wireless.md): {@code ifconfig} shows the interfaces, scans with
@@ -184,8 +185,10 @@ public final class WifiBsdCommands {
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.wifi.service.summary",
                 "start, stop or restart a system service");
         private static final TextKey USAGE = TextKey.of("jsc.cli.wifi.service.usage",
-                "-l | <script> start|stop|restart [interface]");
+                "-l | -e | <script> start|stop|restart [interface]");
         private static final TextKey LIST = TextKey.of("jsc.cli.wifi.service.list", "the scripts there are");
+        private static final TextKey ENABLED = TextKey.of("jsc.cli.wifi.service.enabled",
+                "the scripts that start with the system");
         private static final TextKey RESTART = TextKey.of("jsc.cli.wifi.service.restart",
                 "start wpa_supplicant again on what its configuration names");
         private static final TextKey MISSING = TextKey.of("jsc.cli.wifi.service.missing",
@@ -200,6 +203,12 @@ public final class WifiBsdCommands {
         private static final TextKey LINK_UP = TextKey.of("jsc.cli.wifi.service.link_up",
                 "wlan0: link state changed to UP");
         private static final String NETIF = "netif";
+        /* The base system's rc.d scripts, in the order service -l lists them, and the folder they live in. */
+        private static final List<String> SCRIPTS = List.of("cron", "devd", "dhclient", "hostname", "local", "netif",
+                "ntpd", "routing", "sendmail", "sshd", "syslogd", "wpa_supplicant");
+        private static final String RC_D = "/etc/rc.d/";
+        /* The scripts every system starts, whatever its installer was told. */
+        private static final Set<String> ALWAYS_ON = Set.of("devd", "hostname", "netif", "routing", "syslogd");
 
         @Override public String name() {
             return "service";
@@ -214,7 +223,8 @@ public final class WifiBsdCommands {
         }
 
         @Override public List<Example> examples() {
-            return List.of(new Example("service -l", LIST), new Example("service netif restart wlan0", RESTART));
+            return List.of(new Example("service -l", LIST), new Example("service -e", ENABLED),
+                    new Example("service netif restart wlan0", RESTART));
         }
 
         @Override public List<String> seeAlso() {
@@ -230,8 +240,22 @@ public final class WifiBsdCommands {
         }
 
         @Override public void run(final CliContext ctx) {
+            // -l lists every script there is, as FreeBSD's does; -e only those that start, by their paths.
             if (ctx.hasArgs() && "-l".equals(ctx.arg(0))) {
-                ctx.out().line(Text.literal(NETIF));
+                for (final String script : SCRIPTS) {
+                    ctx.out().line(Text.literal(script));
+                }
+                return;
+            }
+            if (ctx.hasArgs() && "-e".equals(ctx.arg(0))) {
+                final ICliComputer c = ctx.computer();
+                for (final String script : SCRIPTS) {
+                    final boolean on = ALWAYS_ON.contains(script) || "cron".equals(script) && c.cronEnabled()
+                            || "sshd".equals(script) && c.sshdEnabled();
+                    if (on) {
+                        ctx.out().line(Text.literal(RC_D + script));
+                    }
+                }
                 return;
             }
             if (ctx.argCount() < 2) {

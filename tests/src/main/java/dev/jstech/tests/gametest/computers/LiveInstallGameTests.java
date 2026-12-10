@@ -136,10 +136,16 @@ public final class LiveInstallGameTests {
                     "the machine keeps the name it was given: " + mainframe.console().computerName());
             helper.assertTrue("player@workshop ~ %".equals(term.prompt()),
                     "which is the name its own prompt now shows: " + term.prompt());
+            // Kept from the disk's root as every file is, so the system lists one etc folder, not two.
             final FilesystemContents disk = DiskFiles.of(mainframe.diskInSlot(0));
-            helper.assertTrue(disk.files().get("/etc/fstab") != null
-                            && disk.files().get("/etc/fstab").content().contains("# /dev/sda2"),
+            helper.assertTrue(disk.files().get("etc/fstab") != null
+                            && disk.files().get("etc/fstab").content().contains("# /dev/sda2"),
                     "and the table it wrote is on the disk it describes");
+            helper.assertTrue(disk.files().get("/etc/fstab") == null,
+                    "under the folder the system lists, not a second one: " + disk.files().keySet());
+            helper.assertTrue(disk.files().get("boot/grub/grub.cfg") != null
+                            && disk.files().get("boot/grub/grub.cfg").content().contains("menuentry"),
+                    "and the boot menu grub-mkconfig wrote is there too, not an empty file");
         }).thenSucceed();
     }
 
@@ -224,8 +230,8 @@ public final class LiveInstallGameTests {
                     "and the machine boots what was built: " + mainframe.installedOsId());
             // The build options are the system's and not the install's: every later build is built by them.
             final FilesystemContents disk = DiskFiles.of(mainframe.diskInSlot(0));
-            helper.assertTrue(disk.files().get(MakeOpts.PATH) != null
-                            && disk.files().get(MakeOpts.PATH).content().contains("-j64"),
+            helper.assertTrue(disk.files().get(MakeOpts.ON_DISK) != null
+                            && disk.files().get(MakeOpts.ON_DISK).content().contains("-j64"),
                     "and the build options written on the way are on the disk it installed to");
             helper.assertTrue(mainframe.console().isInstalled("jsc:screenfetch"),
                     "and so is the program that was merged inside it, asked for by its place in the tree");
@@ -292,6 +298,22 @@ public final class LiveInstallGameTests {
         term.type("q");
         helper.assertFalse(term.busy(), "the prompt comes back");
         helper.assertFalse(term.type("lsblk").contains("sda1"), "and nothing typed in there reached the disk");
+        helper.succeed();
+    }
+
+    /**
+     * A live medium booted on a machine whose disk still holds another system answers as the Linux it is: a word it
+     * has no program for is not found in its own words, not in the words of the OpenBSD on the disk.
+     */
+    @GameTest(template = ARENA)
+    public static void liveSession_overAnotherSystemAnswersAsLinux(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity computer = legacyWithDisk(helper);
+        helper.assertTrue(computer.installOs(osId("openbsd")), "OpenBSD is on the disk first");
+        computer.console().startLiveInstall(LiveInstallState.Distro.GENTOO);
+        final TerminalAt term = new TerminalAt(computer, helper.getLevel());
+        final String said = term.type("nothing-of-the-kind");
+        helper.assertTrue(said.contains("not found") && !said.contains("ksh"),
+                "the medium's shell does not find it, and is no ksh: " + said);
         helper.succeed();
     }
 

@@ -33,12 +33,14 @@ mod needs a program: everything the network does has its window ([Interface](int
   `Map`, `var`, `out`, `lock` and threads, windows. It is object-oriented **by rule**: all code lives inside a class. It
   is statically typed. Every file starts with the namespaces it uses (`using System.IO.*;`) and its own
   (`namespace Mine;`).
-- **Σ** is a true subset of Σ#: everything written in Σ is Σ# and compiles on a newer machine unchanged. It has classes
-  with inheritance, `virtual` and `override`, structs, enums, arrays, the loops, `out`, `is` and `as`. It has no
-  interfaces, records, delegates, events, properties, lambdas, `foreach`, `List`, `Map`, generics, `var`, `lock`,
-  threads, windows, `abstract` or interpolated strings, and every refusal says what to write instead. Its whole library
-  is one namespace, `Standard`. It prints with `printf` and has C's old names (`puts`, `gets`, `atoi`, `fopen`...), each
-  a library call written out in full; Σ# reads them too.
+- **Σ** is the other language of the family, written in functions, not classes: functions at the top of the file,
+  structs, arrays, pointers, enums, the loops and calls, and text kept in arrays of characters. It has no classes,
+  interfaces, records, delegates, events, properties, lambdas, `foreach`, `List`, `Map`, generics, `lock`, threads or
+  windows. Its files end in `.sg` and its compiler is `scc`; Σ#'s end in `.sgs` and its compiler is `sgsc`, and each
+  compiler refuses the other's files and says which one builds them. The two share a library and a runtime, and their
+  listings run on the same machines. Σ prints with `printf` and has C's old names (`puts`, `gets`, `atoi`,
+  `fopen`...); a system's kernel, drivers and init are written in it. The Σ with classes of the first releases is Σ#
+  now.
 - There is no garbage collector: `new` allocates, `dispose x;` frees.
 - **Errors:** an error (dividing by zero, reaching nothing, using what was freed, running out of memory, more than 1,024
   nested calls) stops the program where it is, and the message goes to the console. What can fail in normal use answers
@@ -46,7 +48,7 @@ mod needs a program: everything the network does has its window ([Interface](int
 - **Σ will never have exceptions or generics defined by the player.** That is the right philosophy for the language of
   the oldest machines, which answers or stops.
 
-**Language versions.** Σ and Σ# share a version number (Σ N is the subset of Σ# N). A version only adds: what version 1
+**Language versions.** Σ and Σ# share a version number. A version only adds: what version 1
 accepts, version 2 accepts and compiles to the same listing. The version a machine compiles is that of its installed
 compiler; a build can be held to an older version (`sgsc --lang 1`, or `langversion: 1` in the project), never a newer
 one, and what came later is refused where it was written. The editors follow the machine's compiler.
@@ -63,7 +65,10 @@ one, and what came later is refused where it was written. The editors follow the
 1. Install `sgsc` and `sigma` (from the Mirror or from a medium). On a Vintage machine, `scc` is the whole toolchain.
 2. Write `Low.sgs` on a disk of their computer, in one of the editors (below).
 3. `sgsc Low.sgs` gives `Low.asm`. Errors come with file, line, column and code (`Low.sgs(4,5): error S3057: ...`).
-4. `sigma run Low.asm`. The program is a **process** of that computer: it shows in the Task Manager and the System
+   A project in Virtual Studio builds `bin\Debug\Low.exe` or `bin\Release\Low.exe` instead (the bare name on a Unix,
+   `.app` on Quince), which runs by its own name at the prompt, as any program of the system does.
+4. `sigma run Low.asm`, or the built program by its name. The program is a **process** of that computer: it shows in the
+   Task Manager and the System
    Monitor, takes memory, spends credits every tick, writes to its console, and stops with `sigma stop`, from the Task
    Manager, or when it crashes. On a Vintage machine, which never has the runtime, the listing runs by its own name at
    the prompt, like a program of its time.
@@ -402,6 +407,6 @@ of machine), or a **component type** for programs' windows ([The API](api.md)).
 ## To build
 
 - **Generics defined by the player** (classes and methods with type parameters), in version 4, with no cycle set.
-  Σ# only has the built-in collections as generics. Σ stays a subset of Σ#.
+  Σ# only has the built-in collections as generics. Σ, written in functions, has none.
 - **`System.Robots`**, commanding J's Core's robots (queued tasks, with loops, conditions and sensing written in the
   program), designed now and built when J's Robotics exists.

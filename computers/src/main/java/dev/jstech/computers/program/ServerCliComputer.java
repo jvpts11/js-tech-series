@@ -176,8 +176,11 @@ public final class ServerCliComputer extends ServerCliNetwork {
 
     @Override
     public LiveTurn liveRun(final String line) {
-        // The live medium's reboot is a real one: the shell closes, the POST replays, the new system boots.
-        return installs().liveRun(line, this::requestReboot);
+        /*
+         * The live medium's reboot is a real one: the shell closes, the POST replays, the new system boots. It waits
+         * a moment first, so the installer's last line is read before the console goes.
+         */
+        return installs().liveRun(line, this::requestRebootAfterWords);
     }
 
     @Override
@@ -352,6 +355,16 @@ public final class ServerCliComputer extends ServerCliNetwork {
     @Override
     public List<OpenBsdServices.Daemon> daemons() {
         return hostBlock instanceof IOsHost machine ? OpenBsdServices.of(machine) : List.of();
+    }
+
+    @Override
+    public boolean cronEnabled() {
+        return host.console() != null && host.console().settings().cronEnabled();
+    }
+
+    @Override
+    public boolean sshdEnabled() {
+        return remoteAllowed();
     }
 
     @Override

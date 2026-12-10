@@ -362,6 +362,9 @@ final class InstallerScreenTexts {
     static final TextKey POOL_TYPE = TextKey.of("jsc.installer.screen.pool_type", "Pool Type/Disks:");
     static final TextKey POOL_STRIPE = TextKey.of("jsc.installer.screen.pool_stripe", "stripe: 1 disk");
     static final TextKey POOL_MIRROR = TextKey.of("jsc.installer.screen.pool_mirror", "mirror: 2 disks");
+    /* Why T leaves the pool on one disk: there is no other disk to mirror it on. */
+    static final TextKey POOL_NO_SECOND = TextKey.of("jsc.installer.screen.pool_no_second",
+            "A mirror needs a second disk at least as large as the system; this computer has none.");
     static final TextKey POOL_RESCAN = TextKey.of("jsc.installer.screen.pool_rescan", "Rescan Devices");
     static final TextKey POOL_DISK_INFO = TextKey.of("jsc.installer.screen.pool_disk_info", "Disk Info");
     static final TextKey POOL_NAME = TextKey.of("jsc.installer.screen.pool_name", "Pool Name");

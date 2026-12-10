@@ -186,26 +186,35 @@ final class ProgramWatches {
      * is low should not be told again every tick that it is still low. It rearms when the number goes
      * back the other way. The first look is only ever a reading, never a crossing, because a program
      * that starts up with the iron already low has not just seen it fall.
+     *
+     * <p>A total standing at the threshold, there from the first look or come up to it, is not yet past it: a
+     * WatchBelow of 8 on a network holding 8 fires when one is taken out, and a WatchAbove of 8 holding 8 when one more
+     * comes in.
      */
     private static boolean fires(final Watch watch, final long before, final long now, final boolean first) {
         return switch (watch.kind) {
             case CHANGE -> !first && before != now;
             case BELOW -> {
-                if (now > watch.threshold) {
+                if (now > watch.threshold || now == watch.threshold && (first || now > before)) {
                     watch.armed = true;
                     yield false;
                 }
-                final boolean go = watch.armed && !first;
-                watch.armed = false;
+                // A first look already past it is only a reading: the watch waits for the total to come back.
+                final boolean go = watch.armed && !first && now < before;
+                if (go || first) {
+                    watch.armed = false;
+                }
                 yield go;
             }
             case ABOVE -> {
-                if (now < watch.threshold) {
+                if (now < watch.threshold || now == watch.threshold && (first || now < before)) {
                     watch.armed = true;
                     yield false;
                 }
-                final boolean go = watch.armed && !first;
-                watch.armed = false;
+                final boolean go = watch.armed && !first && now > before;
+                if (go || first) {
+                    watch.armed = false;
+                }
                 yield go;
             }
         };

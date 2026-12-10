@@ -10,7 +10,7 @@ Toda Operação está em um dos oito estados a qualquer momento. A aba Processos
 Três estados indicam que a Operação ainda está em andamento: na fila, em execução e em espera. Os outros cinco são finais. Depois disso a Operação está concluída, e ela fica guardada no log ([](jsc:cancelling_and_the_log)).
 
 > [!DEFINE] log
-> A lista do Mainframe com as últimas 32 Operações que terminaram, da mais recente para a mais antiga.
+> A lista do Mainframe com as últimas 256 Operações que terminaram, da mais recente para a mais antiga.
 
 > [!DEFINE] retenção
 > Uma reserva de itens. Outras Operações que precisam desses itens esperam até a reserva acabar.

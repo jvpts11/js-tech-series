@@ -244,9 +244,12 @@ public final class InstallService {
         final ResourceLocation osId = ResourceLocation.fromNamespaceAndPath("jsc",
                 state.distro() == LiveInstallState.Distro.ARCH ? "arch" : "gentoo");
         final int target = state.targetIndex();
+        /*
+         * The session's own last word is that it reboots; whether it does is decided here, so the line the player
+         * reads is this service's: the error when the system could not be written, the one reboot line when it was.
+         */
         if (!computer.installOs(osId, target)) {
-            return new LiveTurn(false, followedBy(result, new CliLine(NOT_WRITTEN.text(), CliStyle.ERROR)), null,
-                    false);
+            return new LiveTurn(false, List.of(new CliLine(NOT_WRITTEN.text(), CliStyle.ERROR)), null, false);
         }
         computer.setBootDiskSlot(target);
         carryOver(computer, state, target);
@@ -259,14 +262,7 @@ public final class InstallService {
         this.terminal.console().clearLiveInstall();
         machine.setChanged();
         reboot.run();
-        return LiveTurn.said(followedBy(result, CliLine.plain(REBOOTING.text())));
-    }
-
-    /** What the installer printed for the last step, and one more line under it. */
-    private static List<CliLine> followedBy(final LiveTurn result, final CliLine last) {
-        final List<CliLine> out = new ArrayList<>(result.lines());
-        out.add(last);
-        return out;
+        return LiveTurn.said(List.of(CliLine.plain(REBOOTING.text())));
     }
 
     /**
@@ -300,7 +296,7 @@ public final class InstallService {
          */
         final String table = state.filesystemTable();
         if (!table.isEmpty()) {
-            writeSetting(computer, target, "/etc", "/etc/fstab", table);
+            writeSetting(computer, target, "etc/fstab", table);
         }
         /*
          * The build options go with it for the same reason: a system that builds what it installs goes on
@@ -308,12 +304,21 @@ public final class InstallService {
          */
         final String options = state.buildOptions();
         if (!options.isEmpty()) {
-            writeSetting(computer, target, "/etc/portage", MakeOpts.PATH, options);
+            writeSetting(computer, target, MakeOpts.ON_DISK, options);
+        }
+        // And the menu grub-mkconfig wrote, so the file the installed system lists is the one it boots by.
+        final String menu = state.bootloaderConfig();
+        if (!menu.isEmpty()) {
+            writeSetting(computer, target, "boot/grub/grub.cfg", menu);
         }
     }
 
-    /** Puts one of the system's own settings files on the disk it was written to, where that system keeps it. */
-    private static void writeSetting(final IOsHost computer, final int target, final String dir, final String path,
+    /**
+     * Puts one of the system's own settings files on the disk it was written to, where that system keeps it: from the
+     * disk's root and with no leading slash, as every file is kept, so it stands in the folder the system lists rather
+     * than in a second one of the same name.
+     */
+    private static void writeSetting(final IOsHost computer, final int target, final String path,
                                      final String content) {
         final int slot = target >= 0 ? target : computer.defaultInstallSlot();
         if (slot < 0) {
@@ -323,8 +328,14 @@ public final class InstallService {
         if (!DriveVolumes.isDisk(disk)) {
             return;
         }
-        final FilesystemContents was = DiskFiles.of(disk);
-        DiskFiles.set(disk, was.withDir("/etc").withDir(dir).with(new StoredFile(path, FileType.CFG, content)));
+        FilesystemContents now = DiskFiles.of(disk);
+        final String[] parts = path.split("/");
+        String dir = "";
+        for (int i = 0; i < parts.length - 1; i++) {
+            dir = dir.isEmpty() ? parts[i] : dir + "/" + parts[i];
+            now = now.withDir(dir);
+        }
+        DiskFiles.set(disk, now.with(new StoredFile(path, FileType.CFG, content)));
     }
 
     /**

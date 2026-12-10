@@ -113,7 +113,7 @@ Removing the engine that runs leaves the network with no engine, as a stop does.
 
 ## The iqlengine command
 
-The Midsoft IQL Server also has a command of its own, typed at a prompt: iqlengine. It takes one of four verbs.
+The Midsoft IQL Server also has a command of its own, typed at the Mainframe's prompt: iqlengine. It takes one of four verbs. The engine runs on the Mainframe, so the command is there and nowhere else: on a PC, the prompt answers that it does not know the word.
 
 Table: The iqlengine verbs
 

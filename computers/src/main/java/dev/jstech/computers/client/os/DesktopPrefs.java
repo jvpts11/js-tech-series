@@ -211,9 +211,9 @@ final class DesktopPrefs {
         return GameCalendar.hourOf(dayTime) * MINUTES_PER_HOUR + GameCalendar.minuteOf(dayTime);
     }
 
-    /** Which day of the world it is, counted from one, for a calendar page. */
+    /** Which day of the world it is, counted from zero as every machine's clock counts it, for a calendar page. */
     int dayOfWorld() {
         final Minecraft mc = Minecraft.getInstance();
-        return mc.level == null ? 1 : (int) (GameCalendar.day(mc.level.getDayTime()) % LAST_PAGE) + 1;
+        return mc.level == null ? 0 : (int) (GameCalendar.day(mc.level.getDayTime()) % (LAST_PAGE + 1));
     }
 }

@@ -579,6 +579,12 @@ public final class ShellView extends Panel implements ShellViews.IListener {
         if (this.editor != null) {
             return this.editor.charTyped(c);
         }
+        // A tool that asked for a key gets the one pressed at once, and nothing typed shows after its question.
+        if (this.keyboard.asksForAKey()) {
+            PacketDistributor.sendToServer(new DesktopShellRunPayload(this.host, String.valueOf(c), this.session,
+                    this.columns));
+            return true;
+        }
         // While a program has the terminal, what is typed is the program's to read when it asks.
         return super.charTyped(c);
     }
@@ -592,6 +598,14 @@ public final class ShellView extends Panel implements ShellViews.IListener {
              * a window is left with the mouse, so there is always another way out of this one.
              */
             this.editor.keyPressed(key, modifiers);
+            return true;
+        }
+        /*
+         * A tool that asked for one key has it from what is typed: Enter and Backspace edit or send no line under its
+         * question, so they go nowhere, as the Command Prompt's do. Ctrl+C below still stops it.
+         */
+        if (this.keyboard.asksForAKey() && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER
+                || key == GLFW.GLFW_KEY_BACKSPACE)) {
             return true;
         }
         if (key == GLFW.GLFW_KEY_C && ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0 || Screen.hasControlDown())

@@ -19,7 +19,7 @@ The Command Prompt has the same control through its interac command. The two for
 {"caption": "The Command Prompt commands", "rows": [[{"words": "Lists the Operations in flight, with their identifiers (IDs)"}, {"literal": "interac ops"}], [{"words": "Cancels one, by the start of its ID"}, {"literal": "interac cancel <id>"}]]}
 ```
 
-The Mainframe keeps a log of the Operations that settled. It holds the last 32 Operations, newest first. The Log tab of the Network Manager shows it under the title "Network log".
+The Mainframe keeps a log of the Operations that settled. It holds the last 256 Operations, newest first. The Log tab of the Network Manager shows it under the title "Network log".
 
 Table: What a row of the log shows
 

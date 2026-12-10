@@ -307,6 +307,7 @@ public final class SystemPartsTemplate {
                         } else if (line == "time") {
                             Screen.Write("tick " + Hardware.Syscall(SysTime, 0, 0, 0) + "\\n");
                         } else if (line == "exit") {
+                            Screen.Write("The shell has ended. Restart the computer to start it again.\\n");
                             return;
                         } else if (line != "") {
                             Screen.Write(line + ": no such command\\n");

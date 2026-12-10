@@ -44,11 +44,12 @@ class MsgsvcCommandTest {
         assertEquals(4, lines.length, said);
         assertTrue(lines[0].startsWith("#  CONVERSATION"), said);
         assertTrue(lines[1].startsWith("1  Everybody"), said);
-        assertTrue(lines[1].endsWith("Day 4, 12:00"), said);
+        // Days count from Day 0, as the game's calendar does: noon of the fourth day is Day 3.
+        assertTrue(lines[1].endsWith("Day 3, 12:00"), said);
         assertTrue(lines[2].startsWith("2  Alex, Dev"), said);
         assertTrue(lines[2].contains("      2"), said);
         assertTrue(lines[3].startsWith("3  Dev, Sam"), said);
-        assertTrue(lines[3].endsWith("Day 2, 18:00"), said);
+        assertTrue(lines[3].endsWith("Day 1, 18:00"), said);
     }
 
     @Test

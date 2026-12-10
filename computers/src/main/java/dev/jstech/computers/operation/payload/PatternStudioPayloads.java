@@ -289,6 +289,8 @@ public final class PatternStudioPayloads {
             }
         }
         studio.setGrid(grid, tags);
+        // A recipe brought in is a new draft: the name and note the last one was saved under are not its own.
+        studio.setBenchName("", "");
         studio.forget(PatternWorkbench.Kind.BENCH);
         studio.refreshPreview(level);
         host.setChanged();
@@ -307,6 +309,8 @@ public final class PatternStudioPayloads {
             return;
         }
         studio.applyProcessingCells(inputs, outputs, chances, tools);
+        // A recipe brought in is a new draft: the name and note the last one was saved under are not its own.
+        studio.setProcName("", "");
         studio.forget(PatternWorkbench.Kind.MACHINE);
         host.setChanged();
     }

@@ -23,6 +23,7 @@ import dev.jstech.computers.engine.NetworkEngines;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkInsertOperation;
+import dev.jstech.computers.operation.NetworkSelectOperation;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.network.NetworkLookup;
 import dev.jstech.computers.program.IqlEngine;
@@ -37,6 +38,7 @@ import dev.jstech.computers.program.iql.IqlParser;
 import dev.jstech.computers.program.iql.IqlRedstoneStatement;
 import dev.jstech.computers.program.iql.IqlTable;
 import dev.jstech.computers.program.iql.IqlUpdate;
+import dev.jstech.computers.program.iql.IqlVerb;
 import dev.jstech.computers.storage.ExternalDataPort;
 import dev.jstech.computers.storage.IDataSink;
 import dev.jstech.computers.storage.StorageKey;
@@ -54,6 +56,7 @@ import dev.jstech.core.uuid.NetworkUuid;
 import dev.jstech.core.uuid.NodeUuid;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -154,6 +157,11 @@ public final class IqlService {
             TextKey.of("jsc.service.iql.import_queued", "MOVE queued: import from %s");
     private static final TextKey READ_IS_NO_OPERATION =
             TextKey.of("jsc.service.iql.read_is_no_operation", "a read does not run as an operation");
+    private static final TextKey INVENTORY_NEEDS_PLAYER = TextKey.of("jsc.service.iql.inventory_needs_player",
+            "only the player typing at a prompt has an inventory to take from or hand to; a script or a job has none");
+    /** The verbs whose item may be written as the game shows it. */
+    private static final Set<IqlVerb> NAMED_ITEM_VERBS = EnumSet.of(IqlVerb.SELECT, IqlVerb.INSERT, IqlVerb.DELETE,
+            IqlVerb.DROP, IqlVerb.MOVE, IqlVerb.CRAFT, IqlVerb.LOCK, IqlVerb.UNLOCK, IqlVerb.UPDATE);
     private static final TextKey ONLY_IQL =
             TextKey.of("jsc.service.iql.only_iql", "%s: only .iql files can be run (got .%s)");
     private static final TextKey NO_EXTENSION = TextKey.of("jsc.service.iql.no_extension", "<none>");
@@ -361,12 +369,15 @@ public final class IqlService {
                 return amount;
             };
         }
+        // The bus a DELETE sends through is where its rows say the items went, not the computer that asked.
+        String deliveredTo = "";
         if ("DELETE".equals(verb) && op.to() != null && !op.to().isBlank()) {
             final NamedBus.Located bus = NamedBus.find(this.level, this.terminal.networkUuid(), op.to());
             if (bus == null) {
                 return ICliComputer.OpResult.fail(NO_BUS.with(op.to()));
             }
             target = bus.port();
+            deliveredTo = bus.name();
         }
         final List<StorageKey> keys = this.keysFor(op, null);
         if (keys.isEmpty()) {
@@ -384,8 +395,12 @@ public final class IqlService {
             if (stock.getOrDefault(key, 0L) <= 0L) {
                 continue;
             }
-            if (prioritize(mainframe.networkOperations().export(key, OperationsService.demand(op.quantity()), target,
-                    this.terminal.originLabel(MoveLabels.IQL)), op) != null) {
+            final NetworkSelectOperation export = mainframe.networkOperations().export(key,
+                    OperationsService.demand(op.quantity()), target, this.terminal.originLabel(MoveLabels.IQL));
+            if (export != null) {
+                export.deliveringTo(deliveredTo);
+            }
+            if (prioritize(export, op) != null) {
                 queued++;
             }
         }
@@ -505,13 +520,20 @@ public final class IqlService {
 
     /** The same, a read bringing back at most {@code rowLimit} rows when the statement sets no limit of its own. */
     public IqlEngine.Outcome run(final String statement, final int rowLimit) {
+        return this.run(statement, rowLimit, this.view());
+    }
+
+    /**
+     * The same, read and done through {@code view}: what a prompt hands it, which knows the player typing and so reads
+     * and takes from that player's inventory; this machine's own view otherwise.
+     */
+    public IqlEngine.Outcome run(final String statement, final int rowLimit, final IIqlView view) {
         final MainframeBlockEntity mainframe = this.mainframe();
         if (mainframe == null) {
             return new IqlEngine.Outcome(false, OperationsService.NO_MAINFRAME.text(), List.of());
         }
-        return mainframe.networkOperations().query(this.view(), statement, rowLimit);
+        return mainframe.networkOperations().query(view, statement, rowLimit);
     }
-
 
     /**
      * Runs an INSERT.
@@ -520,6 +542,10 @@ public final class IqlService {
      * machine's own storage into the network, and then the source name, if any, only says where it came from.
      */
     public ICliComputer.OpResult insert(final IqlOperation op) {
+        // Nobody's inventory is taken for a script, a job or a service: only what a player types takes from them.
+        if (op.fromInventory()) {
+            return ICliComputer.OpResult.fail(INVENTORY_NEEDS_PLAYER);
+        }
         final MainframeBlockEntity mainframe = this.mainframe();
         if (op.from() != null && !op.from().isBlank() && mainframe != null) {
             final NamedBus.Located bus = NamedBus.find(this.level, this.terminal.networkUuid(), op.from());
@@ -537,6 +563,10 @@ public final class IqlService {
      * Otherwise both sides name servers and it is an internal server-to-server move.
      */
     public ICliComputer.OpResult move(final IqlOperation op) {
+        // As with INSERT FROM INVENTORY, nobody is handed anything by a script, a job or a service.
+        if (op.toInventory()) {
+            return ICliComputer.OpResult.fail(INVENTORY_NEEDS_PLAYER);
+        }
         final NetworkUuid net = this.terminal.networkUuid();
         final MainframeBlockEntity mainframe = this.mainframe();
         if (mainframe == null || net == null) {
@@ -665,7 +695,8 @@ public final class IqlService {
      * <p>Every verb is answered here, on the machine's own services: the ones that move and make things go to the
      * work the prompt asks for through the same doors, and a read is refused, because a read is not an operation.
      */
-    public ICliComputer.OpResult execute(final IqlOperation op) {
+    public ICliComputer.OpResult execute(final IqlOperation asked) {
+        final IqlOperation op = this.byShownName(asked);
         return switch (op.verb()) {
             case SELECT -> this.select(op);
             case INSERT -> this.insert(op);
@@ -680,8 +711,25 @@ public final class IqlService {
             case ANALYZE, VACUUM, REINDEX -> this.operations.maintenance(op.verb());
             case UPDATE -> this.update(op);
             case BACKUP -> this.backup(op);
+            case CANCEL -> this.operations.cancel(op);
             case QUERY, COUNT -> ICliComputer.OpResult.fail(READ_IS_NO_OPERATION);
         };
+    }
+
+    /*
+     * An item written as the game shows it, "Oak Planks", stands for the kind of that name: the network's own first,
+     * then any item there is, so a CRAFT can ask for something the network has none of yet. An id, the wildcard, a
+     * pattern, the player's own inventory or a name nothing has is left as typed, and an unknown one is said as before.
+     */
+    private IqlOperation byShownName(final IqlOperation op) {
+        if (!NAMED_ITEM_VERBS.contains(op.verb()) || op.item().isEmpty() || op.isAnyItem() || op.byPattern()
+                || op.playersOwn() || StorageKey.byName(op.item()) != null) {
+            return op;
+        }
+        final NetworkUuid net = this.terminal.networkUuid();
+        final Map<StorageKey, Long> held = net == null ? Map.of() : NetworkStorage.of(this.level, net).query();
+        final StorageKey key = ItemNames.exactly(op.item(), held);
+        return key == null ? op : op.withItem(key.id());
     }
 
     /* Runs one of the Backup Service's jobs by its name now, as a timed backup's Automation Engine job does. */
@@ -719,12 +767,13 @@ public final class IqlService {
                 return ICliComputer.OpResult.fail(NO_SERVER.with(op.from()));
             }
         }
-        if (StorageKey.byName(op.item()) == null) {
+        final StorageKey named = StorageKey.byName(op.item());
+        if (named == null) {
             return ICliComputer.OpResult.fail(OperationsService.UNKNOWN_ITEM.with(op.item()));
         }
         final List<StorageKey> keys = this.variants(op, from, set.action());
         if (keys.isEmpty()) {
-            return ICliComputer.OpResult.fail(NOTHING_TO_UPDATE.with(op.item()));
+            return ICliComputer.OpResult.fail(NOTHING_TO_UPDATE.with(named.displayName().getString()));
         }
         final StorageKey key = keys.get(0);
         final ServerPlayer payer = Acting.current().map(id -> this.level.getServer().getPlayerList().getPlayer(id))
@@ -832,7 +881,7 @@ public final class IqlService {
     }
 
     /** The whole of this machine the engine is handed: what it reads, and what it asks to be done. */
-    private IIqlView view() {
+    public IIqlView view() {
         return new IIqlView() {
             @Override
             public List<ICliComputer.StoredItem> queryObject(final String object, final IIqlCondition where,

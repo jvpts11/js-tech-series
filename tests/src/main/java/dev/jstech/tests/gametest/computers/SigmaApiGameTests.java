@@ -483,6 +483,37 @@ public final class SigmaApiGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A script started at the terminal runs in the background and what it prints comes out at that terminal, onto its
+     * glass whether or not anybody has it open, as a background job's lines do: it printed nowhere at all.
+     */
+    @GameTest(template = ARENA)
+    public static void script_startedAtTheTerminalPrintsThere(final GameTestHelper helper) {
+        final TestWorldBuilder.CraftingNetwork wired =
+                TestWorldBuilder.forGameTest(helper).buildCraftingNetwork();
+        final CraftingComputerBlockEntity computer = wired.cc();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final MachinePrograms.Started started = computer.programs().start("watcher.asm", listing("""
+                            class Watcher : IScript {
+                                public void OnInit() {
+                                    Console.PrintLine("Watching Pistons");
+                                }
+                                public void OnTick() { }
+                                public void OnDestroy() { }
+                            }
+                            """), 1, computer);
+                    helper.assertTrue(started.ok(), "the script starts: " + started.message());
+                    computer.programs().printsAtTerminal(started.id());
+                })
+                .thenWaitUntil(() -> helper.assertTrue(computer.console().glass().stream()
+                                .anyMatch(line -> line.text().contains("Watching Pistons")),
+                        "what it printed is on the terminal's glass, with nobody at it"))
+                .thenExecute(() -> helper.assertTrue(computer.programs().held() == 0,
+                        "and the prompt is still the player's"))
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA)
     public static void watch_wakesAScriptWhenTheRealNetworkRunsLow(final GameTestHelper helper) {
         final TestWorldBuilder.CraftingNetwork wired =

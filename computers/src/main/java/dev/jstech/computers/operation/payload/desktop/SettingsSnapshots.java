@@ -16,6 +16,7 @@ import dev.jstech.computers.hardware.DiskSpec;
 import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.hardware.GpuSpec;
 import dev.jstech.computers.item.HardwareTooltip;
+import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.operation.payload.SettingsSnapshotPayload;
 import dev.jstech.computers.operation.payload.machine.MachineLabels;
@@ -82,12 +83,34 @@ final class SettingsSnapshots {
         for (final RamLedger.Swapped swapped : ledger.swapped()) {
             inSwap.put(swapped.entry(), swapped);
         }
+        /*
+         * What each holds of the processors about the last second: a program what its instructions spent, and the
+         * system what is left of the machine's load, the work it does itself (crafts, Operations, moving the network's
+         * items), as a real system's own process shows its kernel's work.
+         */
+        final MachinePrograms programs = computer.programs();
+        final double machineLoad = computer instanceof AbstractComputerBlockEntity machine ? machine.shownLoad() : 0.0;
+        double programsLoad = 0.0;
+        for (final RamLedger.Entry entry : ledger.entries()) {
+            if (entry.kind() == RamLedger.Kind.PROCESS && programs != null) {
+                programsLoad += programs.cpuShare(entry.id());
+            }
+        }
+        final double systemLoad = Math.max(0.0, machineLoad - programsLoad);
+        boolean systemShown = false;
         final List<SettingsSnapshotPayload.RamUse> ramUses = new ArrayList<>();
         for (final RamLedger.Entry entry : ledger.entries()) {
             final RamLedger.Swapped swapped = inSwap.get(entry);
+            double share = 0.0;
+            if (entry.kind() == RamLedger.Kind.PROCESS && programs != null) {
+                share = programs.cpuShare(entry.id());
+            } else if (entry.kind() == RamLedger.Kind.SYSTEM && !systemShown) {
+                share = systemLoad;
+                systemShown = true;
+            }
             ramUses.add(new SettingsSnapshotPayload.RamUse(entry.name(), entry.mb(), entry.heldBytes(),
                     entry.kind().serializedName(), entry.id(), swapped == null ? 0 : swapped.inSwapMb(),
-                    swapped == null ? 100 : swapped.speedPercent()));
+                    swapped == null ? 100 : swapped.speedPercent(), (int) Math.round(share * 100.0)));
         }
         final List<SettingsSnapshotPayload.ShareRow> shares = new ArrayList<>();
         for (final ComputerSettings.Share share : st.shares()) {

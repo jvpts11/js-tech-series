@@ -24,7 +24,7 @@ Table: O que cada lugar de uma instrução aceita
 
 | Onde ela fica na instrução | O que o IQL aceita ali |
 | --- | --- |
-| O item depois do verbo | Uma palavra simples. Texto entre aspas é recusado. |
+| O item depois do verbo | Uma palavra simples para o id, ou texto entre aspas para o nome que o jogo mostra, como "Oak Planks". |
 | O nome depois de FROM ou TO | Uma palavra simples, sem espaço. |
 | O nome de um barramento, interface ou roteador depois de SET ou RENAME | Uma palavra ou texto entre aspas, então 'Ore in' funciona. |
 | O nome de uma bigorna depois de SET NAME | Texto entre aspas, com no máximo 50 caracteres. |
@@ -32,7 +32,7 @@ Table: O que cada lugar de uma instrução aceita
 | O nome do campo no WHERE ou no IF | Uma palavra simples. |
 | O nome de uma instrução salva, depois de CREATE ou DROP | Uma palavra simples, com no máximo 64 caracteres. |
 
-Nomes de item não têm espaços, então um item é sempre uma palavra simples. Um nome de barramento pode ter espaços, então você o coloca entre aspas depois de SET: SET BUS 'Ore in' ON.
+O id de um item não tem espaços, então você o escreve como uma palavra simples: SELECT 32 oak_planks. O nome que o jogo mostra pode ter espaços, então você o coloca entre aspas: SELECT 32 "Oak Planks". Maiúsculas não importam em nenhum dos dois. O nome é procurado primeiro no que a rede tem, depois em todos os itens que existem, então CRAFT "Piston" funciona quando a rede ainda não tem nenhum pistão. Só o nome inteiro conta: "Planks" não é Oak Planks. O nome de um barramento também pode ter espaços, então você o coloca entre aspas depois de SET: SET BUS 'Ore in' ON.
 
 ## Colunas e campos
 
@@ -50,6 +50,11 @@ Table: As tabelas e suas colunas
 | `computers` | name, kind, era, state, os |
 | `events` | event, name, state, starts, ends |
 | `power` | server, row, watts, on |
+| `local` | item, qty, tag, enchant |
+| `locks` | item, qty, tag, enchant |
+| `inventory` | item, qty, slot, tag, enchant |
+
+A tabela `local` é o que este computador tem no seu armazenamento próprio, para onde um SELECT traz as coisas. A tabela `locks` é o que está bloqueado na rede. A tabela `inventory` é o que você carrega, e só um prompt em que você digita a lê ([](jsc:insert_delete_move_drop)).
 
 Um item tem mais campos do que a tabela mostra. Uma cláusula WHERE pode comparar qualquer um destes:
 
@@ -79,8 +84,8 @@ Um comentário começa com dois hifens, --, e vai até o fim da linha. Uma linha
 
 ## Se algo der errado
 
-> [!PROBLEM] esperava um item, recebeu: 'Old Faithful'
-> Ids de item não têm espaços. Digite o id do item como uma palavra simples, sem aspas.
+> [!PROBLEM] unknown item: Old Faithful
+> Nenhum item mostra esse nome nem tem esse id. Confira a grafia com o que o jogo mostra, ou faça QUERY items para ver a coluna item.
 
 > [!PROBLEM] esperava uma localização depois de FROM, recebeu: Ore in
 > Digite o nome como uma palavra só, sem espaço, depois de FROM ou TO.

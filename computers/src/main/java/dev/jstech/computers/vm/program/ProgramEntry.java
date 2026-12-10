@@ -8,6 +8,7 @@
 package dev.jstech.computers.vm.program;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * One program a machine is running: the number it lists it under, the file it was started from and the text that file
@@ -25,6 +26,9 @@ public record ProgramEntry<R extends IProgramRuntime>(int id, String file, Strin
      * shows up under its interpreter on any machine.
      */
     public static final String RUNTIME_NAME = "sigma";
+
+    /* What ends the file of a program built for the studios, which goes by its own name. */
+    private static final String EXE = ".exe";
 
     /** The start of a program nobody knows the start of: one read from a save that never said. */
     public static final long STARTED_UNKNOWN = -1L;
@@ -46,9 +50,20 @@ public record ProgramEntry<R extends IProgramRuntime>(int id, String file, Strin
         return this.startedAt != STARTED_UNKNOWN && now - this.startedAt >= ticks;
     }
 
-    /** What the machine lists it as: the name the program gave itself, or the runtime's that runs it. */
+    /**
+     * What the machine lists it as: the name the program gave itself; else, for a program built into an {@code .exe},
+     * its file's name, as a real system lists one; else the runtime's that runs it.
+     */
     public String name() {
         final String own = this.process.name();
-        return own != null && !own.isBlank() ? own : RUNTIME_NAME;
+        if (own != null && !own.isBlank()) {
+            return own;
+        }
+        final String path = this.file == null ? "" : this.file;
+        final String leaf = path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+        if (leaf.length() > EXE.length() && leaf.toLowerCase(Locale.ROOT).endsWith(EXE)) {
+            return leaf.substring(0, leaf.length() - EXE.length());
+        }
+        return RUNTIME_NAME;
     }
 }

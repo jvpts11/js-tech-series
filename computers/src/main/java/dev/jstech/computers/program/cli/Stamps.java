@@ -44,9 +44,9 @@ public final class Stamps {
         return String.format(Locale.ROOT, "Day %d  %s", day(ticks), clock(ticks));
     }
 
-    /** The world's day a moment falls on, counted from one as the panel's clock counts it: the first morning is 1. */
+    /** The world's day a moment falls on, counted from zero as every machine's clock counts it: the first is 0. */
     public static long day(final long ticks) {
-        return ticks / DAY + 1L;
+        return ticks / DAY;
     }
 
     /** The hour and minute on the world's clock at a moment, as {@code 08:15}. */

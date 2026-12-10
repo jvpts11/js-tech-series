@@ -16,8 +16,9 @@ import java.util.Locale;
  * made of: a count of days since the first one, and a time of day. So a stamp here reads {@code Day 214
  * 15:01:12}, which is true, where any date would have been made up.
  *
- * @param day    how many days the world has seen, the first being day 0, turning over at midnight
- * @param second how far into that day it is, in the world's own seconds
+ * @param day    how many days the world has seen, the first being day 0, turning over at dawn as every clock of the
+ *               machines turns it
+ * @param second the time of day on the clock, in the world's own seconds from midnight
  */
 public record WorldStamp(long day, int second) {
 
@@ -33,15 +34,21 @@ public record WorldStamp(long day, int second) {
      * The stamp for a reading of the world's day-time counter, the one that keeps counting across days.
      */
     public static WorldStamp of(final long dayTime) {
-        final long sinceMidnight = Math.max(0L, dayTime) + TICKS_TO_DAWN;
-        return new WorldStamp(sinceMidnight / TICKS_A_DAY,
-                (int) (sinceMidnight % TICKS_A_DAY * SECONDS_A_DAY / TICKS_A_DAY));
+        final long ticks = Math.max(0L, dayTime);
+        final long sinceMidnight = (ticks + TICKS_TO_DAWN) % TICKS_A_DAY;
+        // The day turns at dawn, as every clock of the machines turns it; the time reads from midnight.
+        return new WorldStamp(ticks / TICKS_A_DAY, (int) (sinceMidnight * SECONDS_A_DAY / TICKS_A_DAY));
     }
 
     /** The stamp that many game ticks later, which is when something started now will have ended. */
     public WorldStamp after(final long ticks) {
-        final long seconds = this.second + Math.max(0L, ticks) * SECONDS_A_DAY / TICKS_A_DAY;
-        return new WorldStamp(this.day + seconds / SECONDS_A_DAY, (int) (seconds % SECONDS_A_DAY));
+        return of(dayTime() + Math.max(0L, ticks));
+    }
+
+    /* The world's day-time counter this stamp was read off, back from its day and its clock. */
+    private long dayTime() {
+        final long sinceMidnight = (long) this.second * TICKS_A_DAY / SECONDS_A_DAY;
+        return this.day * TICKS_A_DAY + Math.floorMod(sinceMidnight - TICKS_TO_DAWN, TICKS_A_DAY);
     }
 
     /** The time alone, as a clock shows it. */

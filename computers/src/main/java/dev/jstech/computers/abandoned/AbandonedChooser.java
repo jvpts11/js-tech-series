@@ -27,12 +27,18 @@ final class AbandonedChooser implements ITemplateChooser {
     public Choice choose(final WorldGenLevel level, final BlockPos at, final RandomSource random,
                          final List<ResourceLocation> templates) {
         final AbandonedBuilding building = AbandonedBuildings.ofTemplate(templates.getFirst());
-        // Counted from the world's spawn, where a player starts: the Vintage near it, the Advanced far away.
+        /*
+         * Counted from the world's spawn, where a player starts: the Vintage near it, the Advanced far away, and an
+         * older building now and then anywhere, so a player who settles far out still finds what a survival game
+         * starts from. The random is the piece's own, so every chunk of the building draws the same.
+         */
         final BlockPos spawn = level.getLevelData().getSpawnPos();
         final double dx = at.getX() - spawn.getX();
         final double dz = at.getZ() - spawn.getZ();
         final double distance = Math.sqrt(dx * dx + dz * dz);
-        final Era era = nearest(AbandonedSettings.eras(building), AbandonedSettings.eraAt(distance));
+        final double roll = random.nextDouble();
+        final double pick = random.nextDouble();
+        final Era era = nearest(AbandonedSettings.eras(building), AbandonedSettings.eraAt(distance, roll, pick));
         final boolean working = random.nextDouble() < AbandonedSettings.workingChance();
         return new Choice(AbandonedBuildings.template(building, era, working),
                 List.of(new AbandonedMachines(building, era, working)));

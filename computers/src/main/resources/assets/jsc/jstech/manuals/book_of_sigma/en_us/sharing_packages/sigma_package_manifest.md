@@ -17,7 +17,7 @@ Table: Keys of a manifest
 | `name` | The package's name: lower case letters, digits and dashes, at most 32 characters. |
 | `version` | Three numbers with dots between them, such as 1.0.0. Each number has 1 to 4 digits. |
 | `house` | The software house the Mirror lists beside the package. |
-| `entry` | The listing the package runs. It ends in .asm and must also be named on a file line. |
+| `entry` | The program the package runs: a listing that ends in .asm, or what a project's build made, such as bin/Release/shop.exe. It must also be named on a file line. |
 | `icon` | One of the eight icons below. Without this line the icon is gear. |
 | `ram` | The memory the package asks for, in megabytes: a whole number of at least 1. |
 | `about` | An optional line about the package. The Mirror shows it in place of the name and version. |
@@ -39,12 +39,14 @@ Table: What sgpack init writes
 | `name` | The name you typed, in lower case, or program. |
 | `version` | `1.0.0` |
 | `house` | The computer's name, or unsigned when it has none. |
-| `entry` | The name with .asm added, such as shop.asm. |
+| `entry` | The program you named after the name, or else the name with .asm added, such as shop.asm. |
 | `icon` | `gear` |
 | `ram` | `1` |
 | `file` | The entry file, as the only file. |
 
-The command refuses to write over a manifest that is already there. It answers "package.cpk is already here; edit it, or delete it to start over".
+After the name you can name the program to run, such as sgpack init shop bin\Release\shop.exe. Package in Virtual Studio does this for you: it builds the startup project, then types sgpack init with the program the build made, and sgpack build.
+
+The command refuses to write over a manifest that is already there. It answers "package.cpk is already here; edit it, or delete it to start over". Given a program to run, it keeps the manifest and puts that program in place of the one it named.
 
 > [!DEFINE] Package
 > One program packed into a single text file, with its manifest and every file it carries.
@@ -67,7 +69,7 @@ The command refuses to write over a manifest that is already there. It answers "
 > Write the file name of the listing on the entry line, such as shop.asm.
 
 > [!PROBLEM] The build says package.cpk: entry: must be a compiled listing; got "shop.sgs".
-> Compile the source with the compiler ([](jsc:sigma_compile)), then name the .asm file it writes.
+> Compile the source with the compiler ([](jsc:sigma_compile)), then name the .asm file it writes, or build the project and name the program in its bin folder.
 
 > [!PROBLEM] The build says package.cpk: files: must include the entry, "shop.asm".
 > Add a file line with the same name as the entry.

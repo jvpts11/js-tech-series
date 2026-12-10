@@ -54,10 +54,12 @@ Table: What mines how much
 | Miner | Hashrate | Draws |
 | --- | --- | --- |
 | A Transition rig of four cards | about 13,600 H/s | its parts' watts |
-| A Standard rig of six cards | about 157,000 H/s | its parts' watts |
-| An Advanced rig of eight cards | about 467,000 H/s | its parts' watts |
+| A Standard rig of six GTX 1060s | about 157,000 H/s | its parts' watts |
+| An Advanced rig of eight RX 6600s | about 467,000 H/s | its parts' watts |
 | Forge S1 (Standard) | 1,000,000 H/s | 1,400 W |
 | Forge A2 (Advanced) | 10,000,000 H/s | 3,200 W |
+
+A rig makes what its cards make together, so the same rig makes more or less with other cards: eight RX 580s make about 233,000 H/s.
 
 ## How to make it
 

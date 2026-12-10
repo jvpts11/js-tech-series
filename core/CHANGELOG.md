@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+### Changed
+- Recipe viewers: a recipe viewer's search box takes what is typed while a computer's screen is open, once it is
+  clicked into.
+
 ## [0.6.6a] - 2026-12-08
 
 Codename: Carbon.

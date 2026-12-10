@@ -9,7 +9,7 @@ Applied Energistics 2 and Refined Storage keep their own storage networks. An in
 
 ## Placing one
 
-One face of the interface belongs to the other mod: its cable meets it there. The face opposite is a data port, where a data cable of your network meets it. The four other faces have the interface's lamps. Place it against the other mod's cable and that face is joined at once.
+One face of the interface belongs to the other mod: its cable meets it there. The face opposite is a data port, where a data cable of your network meets it. The four other faces have the interface's lamps. Place it against the other mod's cable and that face is joined at once. Place it against your own network's cable instead, and the data port meets that cable while the other mod's face looks away from it.
 
 In AE2 the interface takes a channel and a little power, as an ME Interface does. In Refined Storage it takes a little energy, as its own devices do.
 

@@ -9,7 +9,7 @@ O Applied Energistics 2 e o Refined Storage têm as suas próprias redes de arma
 
 ## Colocando uma
 
-Uma face da interface pertence ao outro mod: o cabo dele encosta ali. A face oposta é uma porta de dados, onde encosta um cabo de dados da sua rede. As outras quatro faces têm as lâmpadas da interface. Coloque-a encostada no cabo do outro mod e essa face se liga na hora.
+Uma face da interface pertence ao outro mod: o cabo dele encosta ali. A face oposta é uma porta de dados, onde encosta um cabo de dados da sua rede. As outras quatro faces têm as lâmpadas da interface. Coloque-a encostada no cabo do outro mod e essa face se liga na hora. Se a colocar encostada num cabo da sua própria rede, é a porta de dados que encosta nesse cabo, e a face do outro mod fica virada para o lado oposto.
 
 No AE2 a interface ocupa um canal e um pouco de energia, como uma ME Interface. No Refined Storage ela ocupa um pouco de energia, como os aparelhos dele.
 

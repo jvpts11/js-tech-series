@@ -47,6 +47,7 @@ final class ClusterManagerTexts {
     /* A job running on it: what it writes, how far it got, and the first node being written. */
     static final TextKey INSTALLING_JOB = TextKey.of("jsc.cluster_manager.installing_job", "Installing %s · %s of %s");
     static final TextKey CANCELLING = TextKey.of("jsc.cluster_manager.cancelling", "%s · cancelling");
+    static final TextKey WITH_SKIPPED = TextKey.of("jsc.cluster_manager.with_skipped", "%s · %s skipped");
     static final TextKey WITH_LANE = TextKey.of("jsc.cluster_manager.with_lane", "%s · %s %s%%");
 
     // The tables.

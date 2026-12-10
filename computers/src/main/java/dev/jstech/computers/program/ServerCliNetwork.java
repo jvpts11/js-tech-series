@@ -7,8 +7,11 @@
  */
 package dev.jstech.computers.program;
 
+import dev.jstech.computers.machine.IqlService;
+import dev.jstech.computers.machine.IqlTables;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.program.iql.IIqlCondition;
+import dev.jstech.computers.program.iql.IIqlView;
 import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlRedstoneStatement;
 import dev.jstech.computers.program.iql.IqlTable;
@@ -18,13 +21,16 @@ import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.wireless.WifiJoin;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwnerSupport;
+import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
@@ -160,18 +166,41 @@ abstract class ServerCliNetwork extends ServerCliFiles {
     @Override
     public List<StoredItem> queryObject(final String object, final IIqlCondition where, final String server,
                                         final int limit) {
-        return networkReads().queryObject(object, where, server, limit);
+        if (!IqlTables.INVENTORY_TABLE.equalsIgnoreCase(object)) {
+            return networkReads().queryObject(object, where, server, limit);
+        }
+        // What the player typing carries, a row a stack, with the slot it is in.
+        final List<StoredItem> rows = new ArrayList<>();
+        if (typist != null) {
+            final List<ItemStack> carried = typist.getInventory().items;
+            for (int slot = 0; slot < carried.size() && (limit <= 0 || rows.size() < limit); slot++) {
+                final ItemStack stack = carried.get(slot);
+                if (!stack.isEmpty() && IqlTables.keeps(where, IqlTables.inventoryRow(stack))) {
+                    rows.add(new StoredItem(GameText.of(stack.getHoverName()), stack.getCount(),
+                            Text.literal(Integer.toString(slot)),
+                            BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
+                }
+            }
+        }
+        return rows;
     }
 
     @Override
     public IqlTable queryTable(final String object, final IIqlCondition where, final String server, final int limit,
                                final String orderBy, final boolean descending) {
+        if (IqlTables.INVENTORY_TABLE.equalsIgnoreCase(object)) {
+            return IqlTables.inventory(typist, where, limit, orderBy, descending);
+        }
         return networkReads().queryTable(object, where, server, limit, orderBy, descending);
     }
 
+    /** The player typing has a table of their own, what they carry; anywhere else it is said why there is none. */
     @Override
     @Nullable
     public Text tableProblem(final String object) {
+        if (IqlTables.INVENTORY_TABLE.equalsIgnoreCase(object) && typist != null) {
+            return null;
+        }
         return networkReads().tableProblem(object);
     }
 
@@ -323,8 +352,19 @@ abstract class ServerCliNetwork extends ServerCliFiles {
         return iql().installed();
     }
 
+    /**
+     * An INSERT FROM INVENTORY takes from the player typing it and a MOVE TO INVENTORY hands to them, nobody else, so
+     * both are done here, where the shell knows who that is; the network's language itself, run by a script or a
+     * service, has nobody's inventory.
+     */
     @Override
     public OpResult execute(final IqlOperation op) {
+        if (op.fromInventory()) {
+            return operations().insertFromInventory(typist, op, MoveLabels.IQL);
+        }
+        if (op.toInventory()) {
+            return operations().moveToInventory(typist, op);
+        }
         return iql().execute(op);
     }
 
@@ -333,9 +373,48 @@ abstract class ServerCliNetwork extends ServerCliFiles {
         return IqlRedstoneSetter.apply(level, host, statement, by);
     }
 
+    /**
+     * A statement typed at this prompt is read and done through the machine's own view, except what is the player's:
+     * the {@code inventory} table, an INSERT FROM INVENTORY and a MOVE TO INVENTORY, which only the player typing has.
+     */
     @Override
     public StatementResult runStatement(final String statement, final int rowLimit) {
-        final IqlEngine.Outcome outcome = iql().run(statement, rowLimit);
+        final IqlService iql = iql();
+        final IIqlView machine = iql.view();
+        final IqlEngine.Outcome outcome = iql.run(statement, rowLimit, new IIqlView() {
+            @Override
+            public List<StoredItem> queryObject(final String object, final IIqlCondition where, final String server,
+                                                final int limit) {
+                return IqlTables.INVENTORY_TABLE.equalsIgnoreCase(object)
+                        ? ServerCliNetwork.this.queryObject(object, where, server, limit)
+                        : machine.queryObject(object, where, server, limit);
+            }
+
+            @Override
+            public IqlTable queryTable(final String object, final IIqlCondition where, final String server,
+                                       final int limit, final String orderBy, final boolean descending) {
+                return IqlTables.INVENTORY_TABLE.equalsIgnoreCase(object)
+                        ? ServerCliNetwork.this.queryTable(object, where, server, limit, orderBy, descending)
+                        : machine.queryTable(object, where, server, limit, orderBy, descending);
+            }
+
+            @Override
+            public Text tableProblem(final String object) {
+                return IqlTables.INVENTORY_TABLE.equalsIgnoreCase(object)
+                        ? ServerCliNetwork.this.tableProblem(object) : machine.tableProblem(object);
+            }
+
+            @Override
+            public OpResult execute(final IqlOperation operation) {
+                return operation.playersOwn() ? ServerCliNetwork.this.execute(operation)
+                        : machine.execute(operation);
+            }
+
+            @Override
+            public OpResult setRedstone(final IqlRedstoneStatement redstone, final String by) {
+                return machine.setRedstone(redstone, by);
+            }
+        });
         return new StatementResult(outcome.ok(), outcome.said(), outcome.rows());
     }
 }

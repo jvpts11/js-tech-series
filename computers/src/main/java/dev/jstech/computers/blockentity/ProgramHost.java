@@ -100,11 +100,15 @@ final class ProgramHost {
         return network == null ? 0L : network.stock(item);
     }
 
-    /** The prompt this machine's shell would show, a run at a time, in the colours the shell gives it. */
-    CliLine shellPromptLine() {
+    /**
+     * The prompt this machine's shell would show in shell window {@code session}, 0 for its own prompt, a run at a
+     * time, in the colours the shell gives it: in the folder that window stands in.
+     */
+    CliLine shellPromptLine(final int session) {
         if (this.machine instanceof IComputerTerminalHost host
                 && this.block.getLevel() instanceof ServerLevel server) {
             final ServerCliComputer shell = new ServerCliComputer(host, server);
+            shell.useSession(session);
             return SshTerminal.promptLine(shell, shell);
         }
         return CliLine.plain("");

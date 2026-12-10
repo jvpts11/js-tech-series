@@ -23,6 +23,7 @@ import static dev.jstech.computers.client.Printer3DTexts.LINKED;
 import static dev.jstech.computers.client.Printer3DTexts.NEEDS;
 import static dev.jstech.computers.client.Printer3DTexts.NOTE;
 import static dev.jstech.computers.client.Printer3DTexts.NOTHING;
+import static dev.jstech.computers.client.Printer3DTexts.ONE_ITEM;
 import static dev.jstech.computers.client.Printer3DTexts.NOW;
 import static dev.jstech.computers.client.Printer3DTexts.NOW_LINE;
 import static dev.jstech.computers.client.Printer3DTexts.NO_FILE;
@@ -153,7 +154,8 @@ public class Printer3DScreen extends AbstractComputerScreen<Printer3DMenu> {
         readout(g, x, y, Printer3DLayout.OUT_X, Printer3DLayout.LINKED_Y, Printer3DLayout.LOWER_W, LINKED,
                 printer.linkedName().isEmpty() ? "--" : printer.linkedName(), JsTechTheme.text());
         readout(g, x, y, Printer3DLayout.OUT_X, Printer3DLayout.PRINTED_Y, Printer3DLayout.LOWER_W, PRINTED,
-                GameText.resolve(ITEMS.with(printer.printed())), JsTechTheme.text());
+                GameText.resolve((printer.printed() == 1 ? ONE_ITEM : ITEMS).with(printer.printed())),
+                JsTechTheme.text());
     }
 
     @Override

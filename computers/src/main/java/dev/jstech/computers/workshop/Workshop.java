@@ -240,6 +240,33 @@ public final class Workshop {
         }
     }
 
+    /**
+     * A shift-click on slot {@code slot}, as a container's moves a stack: what of it the player's inventory has room
+     * for goes there, and the rest stays. The furnace's output, once taken whole, pays out what its smelting earned.
+     */
+    public void shiftTake(final ServerPlayer player, final int slot) {
+        if (slot < 0 || slot >= SLOTS) {
+            return;
+        }
+        final ItemStack here = slots.getStackInSlot(slot).copy();
+        if (here.isEmpty()) {
+            return;
+        }
+        // The inventory takes what it can and leaves the stack holding the rest.
+        player.getInventory().add(here);
+        slots.setStackInSlot(slot, here.isEmpty() ? ItemStack.EMPTY : here);
+        if (!here.isEmpty()) {
+            return;
+        }
+        switch (slot) {
+            case FURNACE_OUT -> payExperience(player);
+            case FURNACE_IN -> progress.set(0);
+            case ANVIL_LEFT -> setAnvilName("");
+            default -> {
+            }
+        }
+    }
+
     // crafting
 
     /** The recipe the grid makes now, or null. */

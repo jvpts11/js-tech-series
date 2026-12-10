@@ -321,8 +321,8 @@ public final class LiveInstallMatrixGameTests {
                     + (machine.console() == null ? "nothing" : machine.console().computerName()));
         }
         final FilesystemContents disk = DiskFiles.of(machine.diskInSlot(config.disks == Disks.TWO ? 1 : 0));
-        final String table = disk.files().get("/etc/fstab") == null ? ""
-                : disk.files().get("/etc/fstab").content();
+        final String table = disk.files().get("etc/fstab") == null ? ""
+                : disk.files().get("etc/fstab").content();
         if (!table.contains(config.distro == LiveInstallState.Distro.ARCH ? "# /dev/" + dev + "2" : "UUID=")) {
             failures.add(config + ": the filesystem table on the disk is " + table);
         }
@@ -330,8 +330,8 @@ public final class LiveInstallMatrixGameTests {
             failures.add(config + ": the program installed on the way is not there");
         }
         if (config.distro == LiveInstallState.Distro.GENTOO && !config.makeOpts.isEmpty()) {
-            final String options = disk == null || disk.files().get(MakeOpts.PATH) == null ? ""
-                    : disk.files().get(MakeOpts.PATH).content();
+            final String options = disk == null || disk.files().get(MakeOpts.ON_DISK) == null ? ""
+                    : disk.files().get(MakeOpts.ON_DISK).content();
             if (!options.contains(config.makeOpts)) {
                 failures.add(config + ": the build options on the disk are " + options);
             }

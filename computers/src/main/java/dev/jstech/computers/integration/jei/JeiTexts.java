@@ -19,6 +19,8 @@ final class JeiTexts {
 
     static final TextKey OPEN_STUDIO =
             TextKey.of("jsc.jei.open_studio", "Open the Pattern Studio to transfer recipes");
+    static final TextKey CRAFTABLE_CELLS =
+            TextKey.of("jsc.jei.craftable_cells", "The network crafts the ingredients marked green");
 
     private JeiTexts() {
     }

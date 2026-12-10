@@ -506,6 +506,14 @@ public final class ClusterManagerGameTests {
                             "a powered server with a system reads ONLINE; got " + nodes.get(0).state());
                     helper.assertTrue(nodes.get(1).state() == ClusterManagerStatePayload.STATE_BAY_OFF,
                             "a server whose bay is off reads BAY OFF; got " + nodes.get(1).state());
+                    // The section counts the servers it lists, the one off the network included.
+                    final var section = state.clusters().stream()
+                            .filter(c -> c.kind() == ClusterManagerStatePayload.KIND_DATACENTER).findFirst();
+                    helper.assertTrue(section.isPresent() && section.get().nodes() == 2,
+                            "the section's line counts both servers it lists; got "
+                                    + section.map(c -> c.nodes()).orElse(-1));
+                    helper.assertTrue(state.detail().sub().english().contains("2 servers"),
+                            "and so does its header; got " + state.detail().sub().english());
                     rack.toggleBayPower(1);
                 })
                 .thenExecuteAfter(4, () -> {

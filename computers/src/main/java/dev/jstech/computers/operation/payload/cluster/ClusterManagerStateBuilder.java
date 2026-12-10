@@ -130,9 +130,10 @@ public final class ClusterManagerStateBuilder {
                 total += store.capacityWeight();
             }
             final int mode = balanceModeId(level, ref.routerPos(), ref.face());
+            final int seated = seatedServers(level, ref);
             clusters.add(new ClusterManagerStatePayload.WireCluster(ClusterManagerStatePayload.KIND_DATACENTER, i,
-                    ref.label(), ref.section().serverCount() > 0, ref.section().serverCount(), used, total, mode,
-                    SECTION_LINE.with(racks(ref.section().rackCount()), ref.section().serverCount()),
+                    ref.label(), ref.section().serverCount() > 0, seated, used, total, mode,
+                    SECTION_LINE.with(racks(ref.section().rackCount()), seated),
                     cmc.reaches(RackChassis.RackType.SERVER)));
         }
         // The selected cluster in detail.
@@ -223,6 +224,21 @@ public final class ClusterManagerStateBuilder {
                 ClusterManagerStatePayload.WireDiagnostics.NONE);
     }
 
+    /*
+     * How many servers sit in the section's cabinets, switched on or off: what its list shows. The servers on the
+     * network are fewer while some have no system or a bay is off, and say only whether the section is online.
+     */
+    private static int seatedServers(final ServerLevel level,
+                                     final ClusterManagementComputerBlockEntity.SectionRef ref) {
+        int seated = 0;
+        for (final long rackLong : ref.section().rackPositions()) {
+            if (Loaded.blockEntity(level, BlockPos.of(rackLong)) instanceof ServerRackBlockEntity rack) {
+                seated += rack.computerSlots().size();
+            }
+        }
+        return seated;
+    }
+
     /* Fills {@code items} with the section's inventory and {@code dests} with where a move-out can go. */
     private static ClusterManagerStatePayload.Detail sectionDetail(
             final ClusterManagementComputerBlockEntity cmc, final ServerLevel level,
@@ -256,7 +272,7 @@ public final class ClusterManagerStateBuilder {
         final BlockPos rp = ref.routerPos();
         final ClusterManagerStatePayload.Detail detail = new ClusterManagerStatePayload.Detail(
                 ClusterManagerStatePayload.KIND_DATACENTER, selIndex, ref.label(),
-                SECTION_DETAIL.with(racks(ref.section().rackCount()), servers(ref.section().serverCount()),
+                SECTION_DETAIL.with(racks(ref.section().rackCount()), servers(seatedServers(level, ref)),
                         rp.getX(), rp.getY(), rp.getZ()),
                 ref.section().serverCount() > 0, balanceModeId(level, ref.routerPos(), ref.face()), nodes, List.of(),
                 diagnostics(level, ref.routerPos(), ref.face()));

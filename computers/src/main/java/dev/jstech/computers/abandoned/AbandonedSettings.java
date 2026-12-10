@@ -41,6 +41,16 @@ public final class AbandonedSettings {
                     + "Transition, the Standard and the Advanced begin: nearer than the first, they are of the "
                     + "Vintage.")
             .named("Era distances");
+    /**
+     * The chance a building is of an era earlier than its distance gives, so a player far from the spawn still finds
+     * the Vintage's parts a survival game starts from; never a later one, so the spawn's are never beyond it.
+     */
+    public static final ConfigKey<Double> OLDER_ERA_CHANCE = ConfigKey.number("survival.older_era_chance", 0.5)
+            .range(0.0, 1.0)
+            .comment("The chance an abandoned building is of an era earlier than its distance from the spawn gives, "
+                    + "each earlier era as likely as the others: a player far from the spawn still finds the "
+                    + "Vintage's parts. 0 keeps every building to the era of its distance.")
+            .named("Older buildings");
     private static final Map<AbandonedBuilding, Keys> KEYS = new EnumMap<>(AbandonedBuilding.class);
     private static final int MOST_SPACING = 1024;
 
@@ -67,7 +77,7 @@ public final class AbandonedSettings {
 
     /** Adds the settings to the server's file, with their sections. */
     public static ConfigFile.Builder addTo(final ConfigFile.Builder file) {
-        file.key(WORKING_CHANCE).key(ERA_DISTANCES)
+        file.key(WORKING_CHANCE).key(ERA_DISTANCES).key(OLDER_ERA_CHANCE)
                 .sectionNamed(STRUCTURES, "Abandoned buildings")
                 .sectionComment(STRUCTURES,
                         "Each abandoned building: whether it is laid, how far apart, of which eras.")
@@ -128,6 +138,22 @@ public final class AbandonedSettings {
             era++;
         }
         return HardwareEra.WITH_PARTS.get(era);
+    }
+
+    /**
+     * The era a building {@code distance} blocks from the world's spawn is of: the era of its distance, or, as often as
+     * the server says, one of the eras before it, each as likely as the others.
+     *
+     * @param roll a number from 0 to 1 that decides whether it is of an earlier era
+     * @param pick a number from 0 to 1 that picks which earlier one
+     */
+    public static Era eraAt(final double distance, final double roll, final double pick) {
+        final Era banded = eraAt(distance);
+        final int at = HardwareEra.WITH_PARTS.indexOf(banded);
+        if (at <= 0 || roll >= read(OLDER_ERA_CHANCE)) {
+            return banded;
+        }
+        return HardwareEra.WITH_PARTS.get(Math.min(at - 1, (int) (pick * at)));
     }
 
     /** The share of the buildings that still work. */

@@ -37,6 +37,8 @@ final class LiveChecklist {
             "no base system installed (pacstrap)");
     private static final TextKey NO_ROOT_IN_FSTAB = TextKey.of("jsc.install.live_checklist.no_root_in_fstab",
             "no root filesystem in /etc/fstab (blkid, then write the line)");
+    private static final TextKey FSTAB_READ = TextKey.of("jsc.install.live_checklist.fstab_read",
+            "/etc/fstab reads: %s (a root's line has / alone as its second field)");
     private static final TextKey NO_FSTAB = TextKey.of("jsc.install.live_checklist.no_fstab",
             "no filesystem table (genfstab -U /mnt >> /mnt/etc/fstab)");
     private static final TextKey NO_KERNEL = TextKey.of("jsc.install.live_checklist.no_kernel",
@@ -65,12 +67,13 @@ final class LiveChecklist {
      * Everything still missing, each by the step that provides it.
      *
      * @param tableByHand whether a table written by hand names a root, for the distribution that writes its own
+     * @param tableRead   that table's lines as the check read them, empty when it has none
      * @param chosenName  the name the machine was given, empty when it was given none
      * @param everyStep   whether this world asks for the whole handbook
      */
     static List<Text> missing(final LiveInstallState.Distro distro, final LiveProgress progress,
-                              final boolean tableByHand, final LiveDisks disks, final String chosenName,
-                              final boolean everyStep) {
+                              final boolean tableByHand, final String tableRead, final LiveDisks disks,
+                              final String chosenName, final boolean everyStep) {
         final boolean gentoo = distro == LiveInstallState.Distro.GENTOO;
         final List<Text> out = new ArrayList<>();
         if (!progress.base) {
@@ -78,6 +81,10 @@ final class LiveChecklist {
         }
         if (gentoo ? !tableByHand : !progress.fstab) {
             out.add((gentoo ? NO_ROOT_IN_FSTAB : NO_FSTAB).text());
+            // What the check read, so a line written wrong is seen as such rather than taken for no line at all.
+            if (gentoo && !tableRead.isEmpty()) {
+                out.add(FSTAB_READ.with(tableRead));
+            }
         }
         if (!progress.kernelBuilt) {
             out.add(NO_KERNEL.text());

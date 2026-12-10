@@ -133,6 +133,31 @@ public final class ScreenfetchGameTests {
         return false;
     }
 
+    /*
+     * The machine as it is: its memory in megabytes, not in the buffer items they are kept as; its disk in one unit,
+     * so less used than there is; the shell's own user; and how long it has been up since it came up, not the world.
+     */
+    @GameTest(template = ARENA)
+    public static void screenfetch_readsTheMachineAsItIs(final GameTestHelper helper) {
+        final MainframeBlockEntity machine = withSystem(helper, "freebsd");
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final String all = String.join("\n", fetch(helper, machine, "pkg install screenfetch",
+                            TermBuffer.MONITOR_COLUMNS).stream().map(CliLine::text).toList());
+                    helper.assertTrue(all.contains(machine.ramTotalMb() + " MB"),
+                            "its memory in megabytes, " + machine.ramTotalMb() + "; got\n" + all);
+                    helper.assertTrue(all.contains("root@"), "the BSD's shell is root; got\n" + all);
+                    final var info = new ServerCliComputer(machine, helper.getLevel()).systemInfo();
+                    helper.assertTrue(info.diskUsedMb() <= info.diskTotalMb() && info.diskTotalMb() > 0L,
+                            "the disk used is part of the disk; got " + info.diskUsedMb() + " of "
+                                    + info.diskTotalMb());
+                    helper.assertTrue(info.uptimeTicks() < helper.getLevel().getGameTime(),
+                            "uptime counts from when the system came up, not from the world's start; got "
+                                    + info.uptimeTicks());
+                })
+                .thenSucceed();
+    }
+
     /* Installs screenfetch with that command, from a Mirror on the machine itself, and runs it. */
     private static List<CliLine> fetch(final GameTestHelper helper, final MainframeBlockEntity machine,
                                        final String install, final int columns) {

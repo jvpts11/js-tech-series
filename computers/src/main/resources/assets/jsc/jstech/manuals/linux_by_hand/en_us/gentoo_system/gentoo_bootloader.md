@@ -21,7 +21,7 @@ Table: The install command for each firmware
 
 The --efi-directory=/efi part must name the place where the EFI system partition is mounted in the new system. The mount step put it at /mnt/gentoo/efi, which is /efi inside the new system.
 
-The menu that grub-mkconfig writes has one entry, named Gentoo Linux. The entry starts the kernel you built, and it gives the kernel your root partition by its UUID.
+The menu that grub-mkconfig writes has one entry, named Gentoo. The entry starts the kernel you built, and it gives the kernel your root partition by its UUID.
 
 ## If something goes wrong
 

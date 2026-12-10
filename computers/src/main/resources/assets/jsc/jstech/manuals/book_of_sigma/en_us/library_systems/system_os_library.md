@@ -6,6 +6,8 @@ order: 475
 
 You can write an operating system of your own in Sigma#. It is a class that implements ISystem, in the namespace System.OS. The machine runs it as its process 1, and draws its pages, its files and its windows for it, so even a weak machine keeps up.
 
+This page is about that class. You can also make a system in parts, as a real one is made: the Operating System template in Sigma writes a boot sector, a kernel, its drivers and init in Sigma, a shell in Sigma#, a small standard library and a setup, with the system's name, version and author in its .osproj. sigma build --os builds every part, and the system boots from its own sector.
+
 > [!DEFINE] System
 > The class that implements ISystem: it declares what the system is, and its events run the machine.
 

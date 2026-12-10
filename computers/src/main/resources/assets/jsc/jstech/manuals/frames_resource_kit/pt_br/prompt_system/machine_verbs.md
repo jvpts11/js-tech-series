@@ -70,7 +70,7 @@ id: jsc:command/mc_dos/reboot
 
 ## date and mem
 
-date imprime o dia e a hora pelo relógio do mundo. O primeiro dia é o dia 1. Um dia começa às 06:00 nesse relógio, então as horas de um dia vão das seis da manhã em diante.
+date imprime o dia e a hora pelo relógio do mundo. O primeiro dia é o dia 0, como todos os relógios das máquinas o contam. Um dia começa às 06:00 nesse relógio, então as horas de um dia vão das seis da manhã em diante.
 
 > [!DEFINE] Relógio do mundo
 > O único relógio que o mundo inteiro usa. Os trabalhos, e os horários dos arquivos, são lidos dele.

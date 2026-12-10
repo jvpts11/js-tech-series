@@ -35,8 +35,10 @@ Table: Columns of the process list
 | --- | --- |
 | Image Name or Process Name | The name of the program or the process. |
 | Mem Usage or Memory | How much memory the row uses. |
-| CPU | How much of the processor the row uses. |
+| CPU | How much of the processor the row used over about the last second. A program counts the instructions it ran. The system row counts the work the machine does itself: crafts, Operations, and moving items in and out of the network. |
 | Kind | What sort of row it is: system, desktop, service, program, script or graphics. |
+
+The CPU Usage figure is how hard the whole machine worked over about the last second, so a craft or a transfer that works in short bursts still shows.
 
 ## Performance and networking
 

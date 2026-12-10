@@ -99,6 +99,11 @@ public final class WorkshopPayloads {
                 shiftInsert(player, workshop, cards, payload.index(), payload.button());
                 menu.broadcastChanges();
             }
+            case WorkshopActionPayload.SHIFT_TAKE -> {
+                // Taking out is always allowed, as a click's is: what a card left behind must never be stuck.
+                workshop.shiftTake(player, payload.index());
+                menu.broadcastChanges();
+            }
             case WorkshopActionPayload.CRAFT -> {
                 if (WorkshopCard.CRAFTING_TABLE.in(cards)) {
                     final ItemStack made = workshop.craftResult(level);

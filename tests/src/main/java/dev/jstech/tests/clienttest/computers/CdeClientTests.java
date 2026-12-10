@@ -66,7 +66,9 @@ public final class CdeClientTests {
                 .then(SETTLE, () -> press(ctx, CdeFrontPanelLayout.Control.FILES))
                 .thenWaitUntil(() -> desktop(ctx).openWindowLabels().contains("File Manager"), SCREEN_WAIT,
                         "the Files control to open the File Manager")
-                .thenAssert(SETTLE, () -> desktop(ctx).shownWindowTitles().contains("File Manager"),
+                // CDE's File Manager is titled by its name, then the folder it is on.
+                .thenAssert(SETTLE, () -> desktop(ctx).shownWindowTitles().stream()
+                                .anyMatch(title -> title.startsWith("File Manager - ")),
                         "its title bar calls it what CDE calls it, not Files")
                 .thenScreenshot(SETTLE, "cde-file-manager")
                 .then(SETTLE, () -> clickAt(ctx,

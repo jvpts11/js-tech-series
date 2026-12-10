@@ -58,6 +58,17 @@ public final class StudioDebugGameTests {
             "    }",
             "}");
 
+    /* A program that asks for a line and prints what it was given. */
+    private static final String ASKS = String.join("\n",
+            "using System.IO.*; namespace Asks;",
+            "class Asks {",
+            "    static void Main() {",
+            "        Console.PrintLine(\"Which wood?\");",
+            "        string wood = Console.ReadLine();",
+            "        Console.PrintLine(\"Got \" + wood);",
+            "    }",
+            "}");
+
     private StudioDebugGameTests() {
     }
 
@@ -132,6 +143,36 @@ public final class StudioDebugGameTests {
                     helper.assertTrue(computer.programs().view().stream()
                             .noneMatch(one -> one.file().endsWith("Plant.asm")), "and the program, at once");
                 })
+                .thenSucceed();
+    }
+
+    /* A program that reads a line waits for it under the debugger, as it does run on its own, and goes on with it. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void aProgramUnderTheDebugger_waitsForTheLineItReads(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity computer = machine(helper);
+        final ServerPlayer player = FakePlayerFactory.get(helper.getLevel(), new GameProfile(UUID.randomUUID(),
+                "reader"));
+        final BlockPos host = computer.getBlockPos();
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
+                    cli.writeFile("/Asks.sgs", ASKS);
+                    CliCommands.shellFor(cli, 80).run("sgsc --debug /Asks.sgs -o /Asks.asm", cli);
+                    helper.assertTrue(cli.readFile("/Asks.asm").ok(), "the listing is built");
+                    DebugPayloads.handle(new DebugRequestPayload(host, DebugRequestPayload.START, "/Asks.asm",
+                            List.of()), player, helper.getLevel());
+                })
+                .thenExecuteAfter(SETTLE * 2, () -> {
+                    final DebugStatePayload asking = DebugPayloads.stateOf(player, helper.getLevel());
+                    helper.assertTrue(asking.status() == DebugStatePayload.RUNNING && asking.waiting(),
+                            "it waits for the line it reads, still running; got " + asking.status() + " waiting "
+                                    + asking.waiting());
+                    DebugPayloads.handle(new DebugRequestPayload(host, DebugRequestPayload.INPUT, "",
+                            List.of("oak")), player, helper.getLevel());
+                })
+                .thenExecuteAfter(SETTLE, () -> helper.assertTrue(computer.programs().view().stream()
+                                .noneMatch(one -> one.file().endsWith("Asks.asm")),
+                        "given the line, it went on to its end"))
                 .thenSucceed();
     }
 

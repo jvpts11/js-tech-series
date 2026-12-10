@@ -162,11 +162,14 @@ public final class FilePayloads {
                     for (final InstallerLayout.Entry e
                             : ProgramFilesProjection.list(computer, reqDir)) {
                         if (seen.add(e.path())) {
-                            // A generated folder stays; a generated file is the player's to delete, warned first.
+                            /*
+                             * A generated folder stays; a generated file is the player's to delete, warned first.
+                             * Both are the system's, which is what a refusal on the folder says.
+                             */
                             wire.add(new DiskFilesPayload.WireFile(e.path(),
                                     e.directory() ? "" : e.type().extension(),
                                     e.directory() ? 0L : ProgramFilesProjection.weightOf(computer, e.path()),
-                                    e.directory(), e.directory(), "", 0L, !e.directory()));
+                                    e.directory(), e.directory(), "", 0L, true));
                         }
                     }
                 }
@@ -236,13 +239,12 @@ public final class FilePayloads {
                 taken.add(letter);
             }
         }
-        char next = 'D';
-        for (final IMediaDrive drive : MachineMedia.of(computer, level).drives()) {
-            while (next <= 'Z' && taken.contains(next)) {
-                next++;
-            }
-            final String letter = next <= 'Z' ? String.valueOf(next) : "";
-            taken.add(next);
+        // Each removable drive at the letter it keeps, as the shell and every other window letter it.
+        final List<IMediaDrive> drives = MachineMedia.of(computer, level).drives();
+        final List<Character> driveLetters = DriveTable.mediaLetters(computer, drives, taken);
+        for (int d = 0; d < drives.size(); d++) {
+            final IMediaDrive drive = drives.get(d);
+            final String letter = d < driveLetters.size() ? String.valueOf(driveLetters.get(d)) : "";
             final ItemStack medium = drive.medium();
             if (medium.isEmpty()) {
                 // A drive with nothing in it is still listed, by what it is and with no size (WireVolume.noMedium).

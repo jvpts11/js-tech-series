@@ -19,6 +19,8 @@ import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -237,10 +239,13 @@ public final class BootMenuScreen extends AbstractComputerScreen<MonitorSessionM
     private void prompt(final GuiGraphics g, final int x, final int y) {
         final Colours c = PALETTE.get();
         g.fill(x, y, x + W, y + H, c.ground());
-        // Its own lines, which are a log in every language; the probe is the one the machine wrote for itself.
-        final String[] lines = {"Using drive 0, partition 3.", "Loading.....", GameText.resolve(this.menu.title()),
-                "disk: fd0 hd0+ cd0", ">> OpenBSD/IA-32 BOOT 3.65",
-                "boot> " + this.typed + ((this.blink / 10) % 2 == 0 ? "_" : "")};
+        /*
+         * Its own lines, which are a log in every language; the probe, the disks and the boot's own name for the
+         * machine are the lines the machine wrote for itself, one to a line of the title.
+         */
+        final List<String> lines = new ArrayList<>(List.of("Using drive 0, partition 3.", "Loading....."));
+        lines.addAll(List.of(GameText.resolve(this.menu.title()).split("\n")));
+        lines.add("boot> " + this.typed + ((this.blink / 10) % 2 == 0 ? "_" : ""));
         int ty = y + PROMPT_MARGIN;
         for (final String line : lines) {
             wall(g, line, x + PROMPT_MARGIN, ty, c.text());

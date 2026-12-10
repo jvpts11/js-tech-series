@@ -434,6 +434,10 @@ public final class ClusterManagerApp implements IDesktopApp {
         }
         final WireJob job = state.job();
         Text line = ClusterManagerTexts.INSTALLING_JOB.with(job.label(), job.done(), job.total());
+        // A node the install was not for (another processor, a bay off) is counted, so the line does not seem stuck.
+        if (job.skipped() > 0) {
+            line = ClusterManagerTexts.WITH_SKIPPED.with(line, job.skipped());
+        }
         if (job.cancelled()) {
             line = ClusterManagerTexts.CANCELLING.with(line);
         }

@@ -24,6 +24,12 @@ public final class KernelNames {
     /** The Linux kernel these machines run, named after the mod so it is plainly this world's own. */
     public static final String LINUX_VERSION = "6.8-jsc";
 
+    /** The kernel the by-hand install of Gentoo builds, which the system it installs runs from then on. */
+    public static final String GENTOO_KERNEL = "6.11.5";
+
+    /** The kernel package the by-hand install of Arch puts on, which the system it installs runs from then on. */
+    public static final String ARCH_RELEASE = "6.11.5-arch1-1";
+
     /** The FreeBSD release these machines run. */
     public static final String FREEBSD_RELEASE = "14.1-RELEASE";
 
@@ -157,9 +163,35 @@ public final class KernelNames {
         };
     }
 
+    /**
+     * The version a system of the distribution {@code distroId} runs: a Gentoo or an Arch installed by hand runs the
+     * kernel its install built, which its build and its boot loader named; every other one the release above.
+     */
+    public static String release(final Platform platform, final String distroId) {
+        if (platform == Platform.LINUX) {
+            switch (distroId) {
+                case "gentoo" -> {
+                    return GENTOO_KERNEL + "-gentoo";
+                }
+                case "arch" -> {
+                    return ARCH_RELEASE;
+                }
+                default -> {
+                    // The mod's own kernel, below.
+                }
+            }
+        }
+        return release(platform);
+    }
+
     /** The three together, as a system report gives them: the name, the release, the architecture. */
     public static String kernel(final Platform platform, final int bits, final String isa) {
         return name(platform) + " " + release(platform) + " " + architecture(platform, bits, isa);
+    }
+
+    /** The same, for a system of the distribution {@code distroId}, whose release may be one it built. */
+    public static String kernel(final Platform platform, final int bits, final String isa, final String distroId) {
+        return name(platform) + " " + release(platform, distroId) + " " + architecture(platform, bits, isa);
     }
 
     /**
@@ -168,6 +200,12 @@ public final class KernelNames {
      * @param host the name the machine answers to
      */
     public static String everything(final Platform platform, final String host, final int bits, final String isa) {
+        return everything(platform, host, bits, isa, "");
+    }
+
+    /** The same on a system of the distribution {@code distroId}, whose kernel may be one it built. */
+    public static String everything(final Platform platform, final String host, final int bits, final String isa,
+                                    final String distroId) {
         final String arch = architecture(platform, bits, isa);
         return switch (platform) {
             case QUINCE -> "Wallace " + host + " " + WALLACE_RELEASE + " Wallace Kernel Version " + WALLACE_RELEASE
@@ -178,7 +216,7 @@ public final class KernelNames {
             case OPENBSD -> "OpenBSD " + host + " " + OPENBSD_RELEASE + " " + OPENBSD_KERNEL_CONFIG + " " + arch;
             // System V gives the system, the node, the release, the version and the machine, and no more.
             case UNIX -> "UNIX " + host + " " + SYSTEM_V_RELEASE + " " + SYSTEM_V_VERSION + " " + arch;
-            default -> "Linux " + host + " " + LINUX_VERSION + " #1 SMP " + arch + " GNU/Linux";
+            default -> "Linux " + host + " " + release(platform, distroId) + " #1 SMP " + arch + " GNU/Linux";
         };
     }
 }

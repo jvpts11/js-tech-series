@@ -608,7 +608,7 @@ public final class MiningPanelApp implements IDesktopApp {
         ctx.skin().listRow(g, x, y, w, h, hovered, selected);
         TabbedWindowLook.cells(g, ctx, x, y, w, TabbedWindowLook.columns(x, w, 18, 42, 75),
                 TabbedWindowLook.grouped(block.height()), GameText.resolve(CryptoWalletTexts.WHEN_AT.with(
-                        GameCalendar.day(block.dayTime()) + 1, String.format(Locale.ROOT, "%02d:%02d",
+                        GameCalendar.day(block.dayTime()), String.format(Locale.ROOT, "%02d:%02d",
                                 GameCalendar.hourOf(block.dayTime()), GameCalendar.minuteOf(block.dayTime())))),
                 block.finder(), Trc.format(block.reward(), 2));
     }

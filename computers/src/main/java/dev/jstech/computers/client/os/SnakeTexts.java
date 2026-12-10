@@ -25,6 +25,9 @@ final class SnakeTexts {
     static final TextKey START_HINT = TextKey.of("jsc.snake.start_hint", "Arrow keys to start");
     static final TextKey SCORE_AND_BEST = TextKey.of("jsc.snake.score_and_best", "Score %s   Best %s");
     static final TextKey LENGTH = TextKey.of("jsc.snake.length", "Length %s");
+    // The terminal's Snake, which has no buttons: its keys are written on the glass.
+    static final TextKey TTY_KEYS = TextKey.of("jsc.snake.tty_keys", "Arrows: move   N: new game   Q: quit");
+    static final TextKey TTY_AGAIN = TextKey.of("jsc.snake.tty_again", "N for another");
 
     private SnakeTexts() {
     }

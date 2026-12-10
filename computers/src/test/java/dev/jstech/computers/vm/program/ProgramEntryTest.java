@@ -36,6 +36,17 @@ class ProgramEntryTest {
     }
 
     @Test
+    void name_ofANamelessBuiltProgramIsItsFilesName() {
+        final ProgramEntry<Quiet> built = new ProgramEntry<>(1, "/progs/Restock/bin/Debug/Restock.exe", "", 1,
+                new Quiet(""), IProgramParent.NONE, List.of(), ProgramPriority.MEDIUM);
+        final ProgramEntry<Quiet> windowsPath = new ProgramEntry<>(2, "C:\\progs\\Stock\\bin\\Release\\Stock.EXE", "",
+                1, new Quiet(""), IProgramParent.NONE, List.of(), ProgramPriority.MEDIUM);
+
+        assertEquals("Restock", built.name());
+        assertEquals("Stock", windowsPath.name());
+    }
+
+    @Test
     void entry_takesNoParentNoArgumentsAndMediumForWhatWasLeftOut() {
         final ProgramEntry<Quiet> bare = new ProgramEntry<>(1, "a.asm", "", 1, new Quiet(""), null, null, null);
 

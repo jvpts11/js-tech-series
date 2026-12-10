@@ -143,6 +143,15 @@ public final class IsmsClientTests {
                         "the DROP to take the one cobblestone", level -> "held=" + held(ctx, level, Items.COBBLESTONE))
                 .then(0, () -> expect(ctx, !studio(ctx).dialogOpen(),
                         "nothing asks before a DROP; got " + studio(ctx).dialogText()))
+                // A statement left without its semicolon runs on into the next line, where the refusal points.
+                .then(1, () -> {
+                    studio(ctx).typeScript("QUERY items\nQUERY servers;");
+                    ctx.key(GLFW.GLFW_KEY_F5);
+                })
+                .thenWaitUntil(() -> !studio(ctx).running()
+                                && studio(ctx).messageLines().stream().anyMatch(line -> line.startsWith("Line 2")),
+                        WORK_WAIT, "the refusal to name the line of the word it stopped at",
+                        () -> "messages=" + studio(ctx).messageLines())
                 .then(SETTLE, () -> leave(ctx))
                 .thenAwaitNoScreen(SCREEN_WAIT);
     }

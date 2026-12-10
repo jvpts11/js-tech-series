@@ -99,22 +99,33 @@ final class RackTerminals {
         }
 
         @Override
-        public CliLine prompt() {
+        public CliLine prompt(final int session) {
             final ServerRackBlockEntity rack = RackTerminals.this.rack;
             return rack.getLevel() instanceof ServerLevel level
-                    ? rack.asUnit(this.row, () -> new ServerCliComputer(rack, level).promptLine())
+                    ? rack.asUnit(this.row, () -> {
+                        final ServerCliComputer shell = new ServerCliComputer(rack, level);
+                        shell.useSession(session);
+                        return shell.promptLine();
+                    })
                     : CliLine.plain("");
         }
 
         @Override
-        public ITtyProcess remake(final ServerLevel level, final String line) {
+        public ITtyProcess remake(final ServerLevel level, final String line, final int session) {
             final ServerRackBlockEntity rack = RackTerminals.this.rack;
-            return rack.asUnit(this.row, () -> TerminalTools.remake(rack, level, line));
+            return rack.asUnit(this.row, () -> TerminalTools.remake(rack, level, line, session));
         }
 
         @Override
         public void changed() {
             RackTerminals.this.rack.setChanged();
+        }
+
+        // The rack's monitor shows the server its switch is turned to, and no other.
+        @Override
+        public boolean inSight(final ServerLevel level) {
+            final ServerRackBlockEntity rack = RackTerminals.this.rack;
+            return rack.shownRow() == this.row && IFedTerminal.nearAPlayer(level, rack.getBlockPos());
         }
     }
 }

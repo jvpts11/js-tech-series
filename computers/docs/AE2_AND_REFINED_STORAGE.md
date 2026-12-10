@@ -12,6 +12,7 @@ Interface), a steel plate, an etched board and a controller chip.
 One face of the interface is that mod's: its cable meets it there. The face opposite is a data port, where a data
 cable of our network meets it (the access and backbone lines of every era). The other four faces are the casing with
 its lamps. Placed against a block, the mod's face looks at it, so placed on the other mod's cable it is joined at once.
+Placed against a cable of our own network, the data port is the face that meets it, and the mod's face looks away.
 
 In AE2 the interface is a device that takes a channel and draws a little power from the ME network, as an ME Interface
 does. In Refined Storage it draws a little energy from the network, as its own devices do.

@@ -29,8 +29,10 @@ import org.jetbrains.annotations.Nullable;
  *                 empty while a tool is simply working, and empty from a machine with nothing new to say about
  *                 its prompt, in which case the terminal keeps the one it had
  * @param unseen   whether what is typed in answer is kept off the glass
+ * @param key      whether the question is answered by a key alone: each key goes to the tool as it is pressed, and
+ *                 no line is typed or shown
  */
-public record TerminalKeyboard(boolean busy, WireLine standing, boolean unseen) {
+public record TerminalKeyboard(boolean busy, WireLine standing, boolean unseen, boolean key) {
 
     /** Nothing in front: the prompt has the keyboard, and the terminal already knows what it looks like. */
     public static final TerminalKeyboard PROMPT = new TerminalKeyboard(false, new WireLine(List.of()), false);
@@ -40,13 +42,24 @@ public record TerminalKeyboard(boolean busy, WireLine standing, boolean unseen) 
                     ByteBufCodecs.BOOL, TerminalKeyboard::busy,
                     WireLine.STREAM_CODEC, TerminalKeyboard::standing,
                     ByteBufCodecs.BOOL, TerminalKeyboard::unseen,
+                    ByteBufCodecs.BOOL, TerminalKeyboard::key,
                     TerminalKeyboard::new);
+
+    /** A keyboard whose question, if any, is answered with a typed line. */
+    public TerminalKeyboard(final boolean busy, final WireLine standing, final boolean unseen) {
+        this(busy, standing, unseen, false);
+    }
 
     /** A tool in front, asking that or, with nothing asked, simply working. */
     public static TerminalKeyboard heldBy(@Nullable final TtyQuestion asking) {
         return asking == null
                 ? new TerminalKeyboard(true, new WireLine(List.of()), false)
-                : new TerminalKeyboard(true, WireLine.of(asking.text()), asking.masked());
+                : new TerminalKeyboard(true, WireLine.of(asking.text()), asking.masked(), asking.key());
+    }
+
+    /** Whether the tool in front asked for a key, which the terminal sends it as soon as it is pressed. */
+    public boolean asksForAKey() {
+        return asking() && this.key;
     }
 
     /** Nothing in front, and this is the prompt that has the keyboard, in its own colours. */

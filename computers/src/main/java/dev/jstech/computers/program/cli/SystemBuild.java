@@ -61,7 +61,7 @@ final class SystemBuild {
             "   setup.exe  autorun.inf  readme.txt  license.txt  sources\\install.img  sources\\setup.inf  support\\");
     private static final TextKey WHAT_NEXT = TextKey.of("jsc.cli.system_build.what_next",
             "Burn the image to a disc with Easy Disc Creator (Burn an image), copy the media folder to a USB stick,"
-                    + " or publish it to the Mirror: sgpack publish %s");
+                    + " or publish it to the Mirror: sgpack --publish %s");
     /** The folder a system's build writes its image and install files into, and the install files' own. */
     private static final String OUT = "out";
     private static final String MEDIA = "media";
@@ -148,10 +148,15 @@ final class SystemBuild {
             ctx.out().error(CliTexts.SAID_BY.with(verb, kept.failure()));
             return;
         }
+        sayMedium(ctx, kept);
+        writeOut(ctx, verb, folder, facts, kept.sizeMb());
+    }
+
+    /** Says which blank drive the build wrote the system's installer onto, when it found one to write. */
+    static void sayMedium(final CliContext ctx, final ICliSystems.Kept kept) {
         if (!kept.medium().isEmpty()) {
             ctx.out().ok(WRITING.with(kept.medium(), kept.sizeMb()));
         }
-        writeOut(ctx, verb, folder, facts, kept.sizeMb());
     }
 
     /*

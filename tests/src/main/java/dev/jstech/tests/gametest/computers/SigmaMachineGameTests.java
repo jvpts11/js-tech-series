@@ -48,6 +48,9 @@ public final class SigmaMachineGameTests {
     /* Below this a machine with nothing to do rests; a program spending every instruction works it to the full. */
     private static final int RESTING_PERCENT = 50;
     private static final int FULL_PERCENT = 100;
+    /* What two seconds of a program spending every instruction bring the last second's reading above. */
+    private static final int BUSY_PERCENT = 80;
+    private static final int A_SECOND = 20;
     private static final BlockPos AT = new BlockPos(2, 2, 2);
     /** The namespaces a script brings in, on one line so its source keeps its line numbers. */
     private static final String PRELUDE = "using System.*; using System.IO.*; using System.Machine.*; "
@@ -131,6 +134,39 @@ public final class SigmaMachineGameTests {
                                 && computer.drawnWatts() == computer.partsWatts(),
                         "a program that never stops works it to the full: " + computer.loadPercent() + "%, "
                                 + computer.drawnWatts() + " W of " + computer.partsWatts() + " W"))
+                .thenSucceed();
+    }
+
+    /**
+     * What the system monitors show is about the last second's work, and a program's own share is what its
+     * instructions spent: a busy program read as idle as a quiet one its size, and a craft's or a transfer's bursts
+     * hardly ever showed, read off one tick a second.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 300)
+    public static void load_theMonitorsShowTheLastSecondAndEachProgramItsOwnShare(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity computer = TestWorldBuilder.forGameTest(helper)
+                .placeRunningPersonalComputer(AT);
+        final int[] spinner = new int[1];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    helper.assertTrue(computer.shownLoadPercent() < RESTING_PERCENT,
+                            "at rest the monitors show little: " + computer.shownLoadPercent() + "%");
+                    spinner[0] = start(helper, computer, """
+                            class Spinner {
+                                static void Main() {
+                                    while (true) {
+                                    }
+                                }
+                            }
+                            """).id();
+                })
+                .thenExecuteAfter(A_SECOND * 2, () -> {
+                    helper.assertTrue(computer.shownLoadPercent() > BUSY_PERCENT,
+                            "two seconds of it fill the monitors' reading: " + computer.shownLoadPercent() + "%");
+                    final double share = computer.programs().cpuShare(spinner[0]);
+                    helper.assertTrue(share > BUSY_PERCENT / 100.0,
+                            "and the program's own share is nearly all of it: " + share);
+                })
                 .thenSucceed();
     }
 

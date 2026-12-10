@@ -103,7 +103,11 @@ once and the desktop the next time it starts, its shield on the panel while ther
 
 *Added 2026-11-10.*
 
-A player can write an operating system of their own in Σ#: a class that implements `ISystem` in the namespace
+A player can write an operating system of their own in two ways. The Operating System template in Σ makes one in
+parts, as a real system is made: a boot sector, a kernel, its drivers and `init` written in Σ, a shell in Σ#, a small
+standard library and a setup, with the system's name, version, author, era, instruction set and memory in its
+`.osproj`; `sigma build --os <folder>` builds every part, and the system boots from its own sector and starts its
+shell. Or, in Σ#, a system is a class that implements `ISystem` in the namespace
 `System.OS`, which declares its name, version, author, era, instruction set, memory and kernel. The machine runs it as
 its process 1; it draws its own boot page and its own panic page, starts its services and a desktop, and stands on one
 of the mod's kernels or on one of its own, whose scheduler, file system, drivers, memory rule and shell it chooses.
@@ -321,7 +325,7 @@ holds and what the book lost since, each loss once. What was taken out, exported
 *Added 2026-11-11.*
 
 **Teracoin** (TRC) is the world's cryptocurrency: one chain of blocks for the whole server, saved with the world. A
-block comes about every 10 minutes (the difficulty adjusts every 10 blocks, over a floor that grows with the world's
+block comes about every 2 minutes (the difficulty adjusts every 10 blocks, over a floor that grows with the world's
 days), pays 50 TRC, halving every 2,100 blocks, and one block in twenty also brings a rare item into the network
 storage of the machine that found it. A TRC divides into eight decimal places.
 

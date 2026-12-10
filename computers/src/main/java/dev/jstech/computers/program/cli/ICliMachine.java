@@ -207,6 +207,16 @@ public interface ICliMachine {
         return List.of();
     }
 
+    /** Whether the machine runs its scheduled jobs, which an installer's services page turns on as cron. */
+    default boolean cronEnabled() {
+        return false;
+    }
+
+    /** Whether the machine takes logins from the network, which an installer's services page turns on as sshd. */
+    default boolean sshdEnabled() {
+        return false;
+    }
+
     /**
      * Switches that daemon on or off for when the system comes up.
      *

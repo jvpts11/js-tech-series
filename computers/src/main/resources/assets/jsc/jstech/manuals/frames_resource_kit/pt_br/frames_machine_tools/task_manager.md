@@ -35,8 +35,10 @@ Table: Colunas da lista de processos
 | --- | --- |
 | Nome da Imagem ou Nome do Processo | O nome do programa ou do processo. |
 | Uso de Memória ou Memória | Quanta memória a linha usa. |
-| CPU | Quanto do processador a linha usa. |
+| CPU | Quanto do processador a linha usou mais ou menos no último segundo. Um programa conta as instruções que executou. A linha do sistema conta o trabalho que a própria máquina faz: crafts, Operations e mover itens para dentro e para fora da rede. |
 | Tipo | Que tipo de linha ela é: sistema, área de trabalho, serviço, programa, script ou gráficos. |
+
+O número de Uso da CPU é o quanto a máquina inteira trabalhou mais ou menos no último segundo, então um craft ou uma transferência que trabalha em rajadas curtas aparece mesmo assim.
 
 ## Desempenho e rede
 

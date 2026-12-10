@@ -15,6 +15,8 @@ import dev.jstech.computers.operation.payload.DesktopShellOutputPayload;
 import dev.jstech.computers.operation.payload.TerminalKeyboard;
 import dev.jstech.computers.operation.payload.WireLine;
 import dev.jstech.computers.operation.payload.program.ProgramKeyboard;
+import dev.jstech.computers.operation.payload.program.TerminalTools;
+import dev.jstech.computers.program.ComputerConsoleState;
 import dev.jstech.computers.program.cli.CliLine;
 import dev.jstech.computers.program.cli.CliStyle;
 import dev.jstech.computers.api.language.ILanguageProcess;
@@ -32,8 +34,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>This is what makes a program at a terminal behave like one anywhere else: its lines appear as it prints them
  * rather than all at once when it is over, and the prompt comes back the moment it returns. A program nobody is
- * watching still runs; there is simply nowhere for its lines to go. A computer has one terminal and so one feed; a
- * rack has one for every server in it.
+ * watching still runs, and its lines still go onto the terminal's glass, which a monitor in the world shows. A computer
+ * has one terminal and so one feed; a rack has one for every server in it.
  */
 final class ProgramFeed {
 
@@ -55,7 +57,12 @@ final class ProgramFeed {
     /** Sends what the program in front has printed since it was last asked, and the prompt once it has returned. */
     void push(final ServerLevel level) {
         final MachinePrograms programs = this.terminal.programs();
-        if (programs == null || programs.held() == 0) {
+        if (programs == null) {
+            this.asked = null;
+            return;
+        }
+        this.background(level, programs);
+        if (programs.held() == 0) {
             this.asked = null;
             return;
         }
@@ -85,10 +92,6 @@ final class ProgramFeed {
         if (fresh.isEmpty() && halt == null && !over && !askedAnew) {
             return;
         }
-        final List<ServerPlayer> viewers = this.terminal.watching(level);
-        if (viewers.isEmpty()) {
-            return;
-        }
         final List<WireLine> wire = new ArrayList<>();
         /*
          * The program wrote why it stopped on its own console as it halted, so that line is the one shown in the
@@ -102,6 +105,15 @@ final class ProgramFeed {
         }
         if (halt != null && !haltShown) {
             wire.add(new WireLine(halt, CliStyle.ERROR.id()));
+        }
+        // The glass is what a monitor in the world shows, whether or not anybody has the terminal open.
+        final ComputerConsoleState console = this.terminal.console();
+        if (console != null && !wire.isEmpty()) {
+            console.printed(false, wire);
+        }
+        final List<ServerPlayer> viewers = this.terminal.watching(level);
+        if (viewers.isEmpty()) {
+            return;
         }
         if (over) {
             say(viewers, wire, (given != null ? given : this.terminal.prompt()).text(), false, TerminalKeyboard.PROMPT,
@@ -122,6 +134,38 @@ final class ProgramFeed {
         if (!viewers.isEmpty()) {
             say(viewers, List.of(new WireLine(Text.literal(KILLED), CliStyle.PLAIN.id())),
                     this.terminal.prompt().text(), false, TerminalKeyboard.PROMPT, TerminalKeyboard.PROMPT);
+        }
+    }
+
+    /*
+     * What the programs started at this terminal in the background print comes out at it, between whatever else is on
+     * it, as a background job's lines do at the terminal it was started from; and onto the glass while nobody has the
+     * terminal open, since the program keeps running when its prompt is closed. Whoever has the keyboard keeps it.
+     */
+    private void background(final ServerLevel level, final MachinePrograms programs) {
+        final List<Text> fresh = programs.backgroundUnseen();
+        if (fresh.isEmpty()) {
+            return;
+        }
+        final List<WireLine> wire = new ArrayList<>();
+        for (final Text line : fresh) {
+            wire.add(new WireLine(line, CliStyle.PLAIN.id()));
+        }
+        final ComputerConsoleState console = this.terminal.console();
+        if (console != null) {
+            console.printed(false, wire);
+        }
+        final List<ServerPlayer> viewers = this.terminal.watching(level);
+        if (viewers.isEmpty()) {
+            return;
+        }
+        final var front = programs.held() == 0 ? null : programs.byId(programs.held());
+        final TerminalKeyboard tool = TerminalTools.keyboardOf(console);
+        if (front != null) {
+            say(viewers, wire, "", true, ProgramKeyboard.onDesktop(front.process()),
+                    ProgramKeyboard.atTerminal(front.process()));
+        } else {
+            say(viewers, wire, "", tool.busy(), tool, tool);
         }
     }
 

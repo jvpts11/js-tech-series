@@ -458,6 +458,11 @@ public final class NetworkManagerApp implements IDesktopApp {
         }
     }
 
+    /** Where the Wireless tab's {@code "name"} field, {@code "password"} field or {@code "apply"} stands; for tests. */
+    public int[] wirelessPoint(final String what) {
+        return wireless.point(what);
+    }
+
     /** Whether the Wireless tab has heard from the Mainframe; for tests. */
     public boolean wirelessReady() {
         return wireless.hasState();
@@ -1998,18 +2003,30 @@ public final class NetworkManagerApp implements IDesktopApp {
     @Override
     public boolean keyPressed(final int key, final int scanCode, final int modifiers) {
         final Popup dialog = openDialog();
-        return dialog != null && dialog.keyPressed(key, scanCode, modifiers);
+        if (dialog != null) {
+            return dialog.keyPressed(key, scanCode, modifiers);
+        }
+        return tab == TAB_WIRELESS && root.keyPressed(key, scanCode, modifiers);
     }
 
-    /* The network's name is typed in the Rename network dialog. */
+    /*
+     * The network's name is typed in the Rename network dialog, and the Wi-Fi's name and password in the Wireless tab's
+     * fields while that tab shows: a field of a tab that is hidden keeps the keyboard but must not take what is typed.
+     */
     @Override
     public boolean takesTyping() {
-        return renamePopup.isOpen();
+        if (renamePopup.isOpen()) {
+            return true;
+        }
+        return openDialog() == null && tab == TAB_WIRELESS && IDesktopApp.typingIn(root);
     }
 
     @Override
     public boolean charTyped(final char c) {
-        return renamePopup.isOpen() && renamePopup.charTyped(c);
+        if (renamePopup.isOpen()) {
+            return renamePopup.charTyped(c);
+        }
+        return openDialog() == null && tab == TAB_WIRELESS && root.charTyped(c);
     }
 
     /**

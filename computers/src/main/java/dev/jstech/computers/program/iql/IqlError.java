@@ -42,6 +42,12 @@ public final class IqlError extends IllegalArgumentException {
     static final TextKey MOVE_NEEDS_BOTH = TextKey.of("jsc.iql.error.move_needs_both",
             "MOVE is internal and needs both FROM and TO");
     static final TextKey NO_TO = TextKey.of("jsc.iql.error.no_to", "%s has no TO destination");
+    static final TextKey INVENTORY_ONLY_INSERT = TextKey.of("jsc.iql.error.inventory_only_insert",
+            "Only INSERT takes FROM INVENTORY: what you carry goes into the network");
+    static final TextKey INVENTORY_ONLY_MOVE = TextKey.of("jsc.iql.error.inventory_only_move",
+            "Only MOVE takes TO INVENTORY: what this computer holds comes to you");
+    static final TextKey INVENTORY_FROM_THIS_COMPUTER = TextKey.of("jsc.iql.error.inventory_from_this_computer",
+            "MOVE ... TO INVENTORY takes from this computer, with no FROM: a SELECT brings things here first");
     static final TextKey NOT_ON_READ = TextKey.of("jsc.iql.error.not_on_read", "%s is not valid on a read");
 
     // An UPDATE's SET.
@@ -81,6 +87,8 @@ public final class IqlError extends IllegalArgumentException {
     static final TextKey A_PATTERN_NAME = TextKey.of("jsc.iql.expected.pattern_name",
             "a pattern's name in quotes after PATTERN");
     static final TextKey A_BACKUP_JOB = TextKey.of("jsc.iql.expected.backup_job", "the name of a backup job");
+    static final TextKey AN_OPERATION_ID = TextKey.of("jsc.iql.expected.operation_id",
+            "an Operation's id, as QUERY operations shows it, or *");
     static final TextKey A_NETWORK = TextKey.of("jsc.iql.expected.network", "a network's name after TO NETWORK");
 
     // A condition.

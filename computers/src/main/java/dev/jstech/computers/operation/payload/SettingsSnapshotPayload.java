@@ -173,12 +173,16 @@ public record SettingsSnapshotPayload(
      *
      * <p>A window is ended by its name, but two scripts can be started from the same file and only the
      * number tells them apart, so the number travels for those and is 0 for everything else.
+     *
+     * <p>{@code cpuPercent} is its share of the processors about the last second: a program's by the instructions it
+     * spent, the system's the rest of the machine's load, nothing for a window or a service.
      */
-    public record RamUse(String label, int mb, long heldBytes, String kind, int id, int inSwapMb, int speedPercent) {
+    public record RamUse(String label, int mb, long heldBytes, String kind, int id, int inSwapMb, int speedPercent,
+                         int cpuPercent) {
 
-        /** Something with none of itself in swap. */
+        /** Something with none of itself in swap and no share of the processors. */
         public RamUse(final String label, final int mb, final long heldBytes, final String kind, final int id) {
-            this(label, mb, heldBytes, kind, id, 0, 100);
+            this(label, mb, heldBytes, kind, id, 0, 100, 0);
         }
     }
 
@@ -269,6 +273,7 @@ public record SettingsSnapshotPayload(
             buf.writeVarInt(r.id());
             buf.writeVarInt(r.inSwapMb());
             buf.writeVarInt(r.speedPercent());
+            buf.writeVarInt(Math.max(0, Math.min(100, r.cpuPercent())));
         }
         buf.writeVarInt(Math.min(p.shares.size(), MAX));
         for (int i = 0; i < p.shares.size() && i < MAX; i++) {
@@ -343,7 +348,7 @@ public record SettingsSnapshotPayload(
         final List<RamUse> ramUses = new ArrayList<>(ramUseCount);
         for (int i = 0; i < ramUseCount; i++) {
             ramUses.add(new RamUse(buf.readUtf(48), buf.readVarInt(), buf.readVarLong(), buf.readUtf(16),
-                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
         }
         final int shareCount = Math.min(buf.readVarInt(), MAX);
         final List<ShareRow> shares = new ArrayList<>(shareCount);

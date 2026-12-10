@@ -15,7 +15,7 @@ Toda construção guarda no baú principal um caminho para um sistema gráfico: 
 
 ## Qual construção fica onde
 
-Cada construção é de uma era, escolhida pela distância dela ao spawn do mundo: a Vintage a menos de 750 blocos, depois a Legacy a partir de 750 blocos, a Transition a partir de 1500 blocos, a Standard a partir de 3000 blocos e a Advanced a partir de 5000 blocos. Uma construção toma, entre as eras que ela pode ter, a mais próxima da era da sua distância. O espaçamento é a distância média entre duas construções do mesmo tipo.
+Cada construção é de uma era, escolhida pela distância dela ao spawn do mundo: a Vintage a menos de 750 blocos, depois a Legacy a partir de 750 blocos, a Transition a partir de 1500 blocos, a Standard a partir de 3000 blocos e a Advanced a partir de 5000 blocos. Metade das construções, por padrão, é de uma era anterior à que a sua distância dá, cada era anterior tão provável quanto as outras, então você encontra as peças da Vintage por mais longe do spawn que se instale; nenhuma construção é de uma era posterior à da sua distância. Uma construção toma, entre as eras que ela pode ter, a mais próxima da era sorteada. O espaçamento é a distância média entre duas construções do mesmo tipo.
 
 Table: Os vinte tipos de construção
 
@@ -58,6 +58,7 @@ Table: As configurações das construções
 | --- | --- | --- |
 | `survival.working_ruin_chance` | A parte das construções que ainda funcionam, de 0 a 1 | 0.2 |
 | `survival.era_distances` | As distâncias em blocos em que começam a Legacy, a Transition, a Standard e a Advanced | 750, 1500, 3000, 5000 |
+| `survival.older_era_chance` | A chance de uma construção ser de uma era anterior à que a sua distância dá; 0 mantém cada uma na era da sua distância | 0.5 |
 | `structures.<building>.enabled` | Se essa construção é posta | ligada |
 | `structures.<building>.spacing` | A quantos chunks uma da outra duas delas ficam, em média | a tabela acima |
 | `structures.<building>.eras` | As eras que ela pode ter, entre as que possui | todas as dela |

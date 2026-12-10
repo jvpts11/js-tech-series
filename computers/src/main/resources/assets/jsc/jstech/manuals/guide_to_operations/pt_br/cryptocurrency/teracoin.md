@@ -33,7 +33,7 @@ Table: As abas da carteira
 
 ## Blocos, a dificuldade e a recompensa
 
-Um bloco vem mais ou menos a cada dez minutos. A cada segundo, a chance de cada minerador achá-lo é o seu hashrate dividido pela dificuldade, que muda a cada dez blocos para manter esse ritmo. Um bloco paga 50 TRC, caindo pela metade a cada 2.100 blocos, e um bloco em vinte também traz um item raro, como um diamante, para o armazenamento da rede da máquina que o achou. As configurações do seu servidor podem dar outros números.
+Um bloco vem mais ou menos a cada dois minutos: quando há mineração bastante para manter esse ritmo, o mundo inteiro ganha uns 1.500 TRC por hora, divididos entre quem acha os blocos. A cada segundo, a chance de cada minerador achá-lo é o seu hashrate dividido pela dificuldade, que muda a cada dez blocos para manter esse ritmo. Um bloco paga 50 TRC, caindo pela metade a cada 2.100 blocos, e um bloco em vinte também traz um item raro, como um diamante, para o armazenamento da rede da máquina que o achou. As configurações do seu servidor podem dar outros números.
 
 ## Se algo der errado
 

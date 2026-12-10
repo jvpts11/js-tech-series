@@ -151,6 +151,13 @@ public final class UnixGameTests {
                     shell.run("cd ~", cli);
                     helper.assertTrue("player@unix:~ $".equals(cli.prompt()),
                             "and ~ is its own home; got " + cli.prompt());
+                    // A folder that is not there is said so in a Unix's own words, never the DOS prompt's.
+                    final String noCd = text(shell.run("cd nowhere/", cli));
+                    helper.assertTrue(noCd.contains("cd: nowhere/: No such file or directory"),
+                            "cd names the folder it could not find; got " + noCd);
+                    final String noLs = text(shell.run("ls nowhere/", cli));
+                    helper.assertTrue(noLs.contains("ls: nowhere/: No such file or directory"),
+                            "and ls says so too, where it printed nothing; got " + noLs);
                     final String everything = text(shell.run("uname -a", cli)).trim();
                     helper.assertTrue(everything.startsWith("UNIX unix 3.2 2 IA-"),
                             "uname gives the system, the node, the release, the version and the machine; got "
@@ -158,6 +165,29 @@ public final class UnixGameTests {
                     helper.assertTrue(text(shell.run("apt install vim", cli)).contains("not found")
                                     && text(shell.run("pkg install vim", cli)).contains("not found"),
                             "and no manager of another family is here");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Snake comes with UNIX and takes the whole terminal: a Vintage machine runs UNIX with no desktop to open Snake's
+     * window in, and the game could not be played on it at all.
+     */
+    @GameTest(template = ARENA)
+    public static void snake_comesWithTheSystemAndTakesTheTerminal(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity computer = vintage(helper, WHERE);
+        if (computer == null) {
+            return;
+        }
+        helper.assertTrue(computer.installOs(UNIX), "UNIX installs on the machine");
+        computer.setPowered(true);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
+                    final CliShell.Response played = CliCommands.shellFor(cli, 80).run("snake", cli);
+                    helper.assertTrue(played.handOver() != null && "snake".equals(played.handOver().editor()),
+                            "snake gives the terminal to the game, with nothing installed first; got "
+                                    + played.handOver());
                 })
                 .thenSucceed();
     }

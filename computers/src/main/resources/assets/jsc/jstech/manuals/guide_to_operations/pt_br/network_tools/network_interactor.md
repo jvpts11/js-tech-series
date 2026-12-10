@@ -92,7 +92,7 @@ A caixa de diálogo de um item único também tem um botão Atualizar... Ele abr
 
 ## Operações
 
-A aba Operações lista as [Operações](jsc:what_operations_are) da rede. As que estão em execução vêm primeiro, depois o log recente, que guarda as últimas 32 Operações. Cada linha mostra o seu estado de forma abreviada:
+A aba Operações lista as [Operações](jsc:what_operations_are) da rede. As que estão em execução vêm primeiro, depois o log recente, que guarda as últimas 256 Operações. O cabeçalho da aba conta as duas: as que estão em execução e as do log. Cada linha mostra o seu estado de forma abreviada:
 
 Table: Estados na aba Operações
 

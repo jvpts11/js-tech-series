@@ -15,6 +15,8 @@ Sem quantidade, ou com ALL, LOCK retém cada item livre daquele tipo. UNLOCK usa
 
 LOCK e UNLOCK funcionam sem motor. PRIORITY é aceito neles, mas não muda nada. O Gerenciador de Tarefas mostra o que está bloqueado ([](jsc:system_monitor_and_task_manager)).
 
+O QUERY locks lista o que está bloqueado na rede, uma linha por tipo com quantos estão retidos. Um WHERE e um ORDER BY funcionam nele como no QUERY items, então QUERY locks WHERE qty > 100 mostra as retenções grandes.
+
 Table: As respostas de LOCK e UNLOCK
 
 | Resposta | O que significa |

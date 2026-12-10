@@ -464,7 +464,7 @@ public final class BootSplashArt {
             g.pose().scale(4.0f, 4.0f, 1.0f);
             Draw.text(g, font, clock, 0, 0, c.ink());
             g.pose().popPose();
-            Draw.text(g, font, GameText.resolve(MonitorScreenTexts.DAY_OF_WORLD.with(GameCalendar.day(time) + 1)),
+            Draw.text(g, font, GameText.resolve(MonitorScreenTexts.DAY_OF_WORLD.with(GameCalendar.day(time))),
                     x + 18, y + h - 20, c.ink());
             return;
         }

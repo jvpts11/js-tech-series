@@ -12,9 +12,9 @@ Table: The four item verbs
 
 | Verb | Form and what it does |
 | --- | --- |
-| `INSERT` | INSERT [quantity] item [FROM bus]. Brings the items this computer holds into the network, or imports them from a bus. |
+| `INSERT` | INSERT [quantity] item [FROM bus] or [FROM INVENTORY]. Brings the items this computer holds into the network, imports them from a bus, or takes them from what you carry. |
 | `DELETE` | DELETE [quantity] item TO bus. Sends the items the network holds out to a bus. |
-| `MOVE` | MOVE [quantity] item FROM source TO destination. Carries items between two servers, or to and from a bus. |
+| `MOVE` | MOVE [quantity] item FROM source TO destination, or MOVE [quantity] item TO INVENTORY. Carries items between two servers, to and from a bus, or from this computer to you. |
 | `DROP` | DROP [quantity] item. Destroys the items the network holds. |
 
 ## INSERT
@@ -31,6 +31,36 @@ Table: The replies of INSERT
 | `MOVE queued: import from <bus>` | The import has started. The reply says MOVE, although you typed INSERT: that is the network's own wording. |
 | `nothing to import from <bus>` | The bus holds nothing to import. |
 | `the bus '<bus>' touches no inventory` | The bus has no chest or machine beside it to take from. |
+
+### From your inventory
+
+With FROM INVENTORY, INSERT takes the items from what you carry and puts them into the network. It works on every system with a prompt and a data cable, the Vintage ones included, and only for you, typing it at the prompt: a script, a job or a service has nobody's inventory to take from.
+
+```iql inventory.iql
+INSERT 32 "Piston" FROM INVENTORY
+INSERT * FROM INVENTORY
+INSERT * FROM INVENTORY WHERE item CONTAINS "ore"
+QUERY inventory
+```
+
+- Name the item by its id, such as piston or minecraft:piston, or by the name the game shows, in quotes, such as "Oak Log".
+- A named item is taken from wherever you carry it, the hotbar included.
+- With *, INSERT takes everything except the hotbar, your armour and your off hand, so the tools at hand stay with you.
+- A WHERE keeps only the stacks it matches, by the same columns as QUERY items: item, qty, tag, enchant and name.
+- QUERY inventory lists what you carry, one row a stack, with the slot it is in. Slots 0 to 8 are the hotbar.
+- A bus named inventory is written in quotes, FROM "inventory", and stays a bus.
+
+Table: The replies of INSERT FROM INVENTORY
+
+| Reply | What it means |
+| --- | --- |
+| `INSERT queued: <quantity> <item> -> network` | The items of one kind are on their way into the network. |
+| `INSERT queued: <n> items of <n> kinds from your inventory -> network` | Items of several kinds are on their way. |
+| `you carry no <item>` | You carry none of the item you named. |
+| `nothing in your inventory to put in; * leaves out the hotbar, the armour and the off hand` | INSERT * found nothing outside the hotbar. |
+| `nobody is at this machine to take anything from` | Nobody is typing at this prompt. |
+| `only the player typing at a prompt has an inventory to take from or hand to; a script or a job has none` | A script, a job or a studio ran the statement, not a player at a prompt. |
+| `Only INSERT takes FROM INVENTORY: what you carry goes into the network` | Another verb was given FROM INVENTORY. |
 
 ## DELETE
 
@@ -58,6 +88,40 @@ Table: The replies of MOVE
 | `no server or bus named '<name>'` | Neither a server nor a bus has that name. |
 | `the destination server is unavailable` | The destination cannot take items now. |
 | `could not start the MOVE` | The network did not start the move. |
+
+### To your inventory
+
+A SELECT brings items from the network to this computer's own storage. MOVE with TO INVENTORY and no FROM hands what this computer holds to you, so the two together take things out of the network and into your hands. It works on every system with a prompt and a data cable, the Vintage ones included, and only for you, typing it at the prompt.
+
+```iql to_inventory.iql
+SELECT 32 oak_planks
+MOVE 32 "Oak Planks" TO INVENTORY
+MOVE * TO INVENTORY
+MOVE * TO INVENTORY WHERE qty > 100
+```
+
+- Name the item by its id or by the name the game shows, in quotes, as with INSERT FROM INVENTORY.
+- With *, MOVE hands you everything this computer holds.
+- A WHERE keeps only the kinds it matches, by the columns of QUERY items.
+- Only as much as your inventory has room for leaves the computer. The rest stays in the computer, so nothing is dropped.
+- It is done at once, as the terminal's window does it. The network is not asked, so it does not wait in the Mainframe's queues.
+- The network's items never go straight to you: MOVE ... FROM a server TO INVENTORY is refused. SELECT them first.
+- Fluids stay in the computer, because an inventory holds stacks.
+- A bus named inventory is written in quotes, TO "inventory", and stays a bus.
+
+Table: The replies of MOVE TO INVENTORY
+
+| Reply | What it means |
+| --- | --- |
+| `MOVE: <quantity> <item> from this computer -> your inventory` | The items are in your inventory. |
+| `MOVE: <n> items of <n> kinds from this computer -> your inventory` | Items of several kinds are in your inventory. |
+| `...; the rest stays here, for want of room` | Your inventory filled up before all of it came out. |
+| `your inventory has no room: it stays in this computer` | Your inventory had no room for any of it. |
+| `this computer holds no <item>` | This computer has none of the item you named. SELECT it first. |
+| `this computer holds nothing to hand you; a SELECT brings things here from the network` | MOVE * found nothing in this computer. |
+| `nobody is at this machine to hand anything to` | Nobody is typing at this prompt. |
+| `Only MOVE takes TO INVENTORY: what this computer holds comes to you` | Another verb was given TO INVENTORY. |
+| `MOVE ... TO INVENTORY takes from this computer, with no FROM: a SELECT brings things here first` | The MOVE named a FROM. |
 
 ## DROP
 

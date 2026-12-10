@@ -46,7 +46,7 @@ Table: Records of Network
 
 A watch is kept by your program, not by the machine. Once each tick the machine is asked for the totals of everything being watched, and the watches that fire run in the order you set them.
 
-A watch does not fire on its first reading. A program that starts with a low total is not told that it fell. WatchBelow fires once when the total goes to the threshold or below, after it was above. It rearms when the total goes back above, so it can fire again. WatchAbove works the other way round.
+A watch does not fire on its first reading. A program that starts with a low total is not told that it fell. WatchBelow fires once when the total goes to the threshold or below, after it was above. A total that stands at the threshold, from the first reading or come up to it, is not past it yet: WatchBelow of 8 on a network holding 8 fires when one is taken out. It rearms when the total goes back above, or back up to the threshold, so it can fire again. WatchAbove works the other way round.
 
 The library has no call that stops a watch. Watches are kept when the world is saved and loaded again.
 

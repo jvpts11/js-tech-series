@@ -24,6 +24,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.teracoin.AutoPrints;
 import dev.jstech.computers.teracoin.FoundBlock;
+import dev.jstech.computers.teracoin.MinerSettings;
 import dev.jstech.computers.teracoin.MiningPools;
 import dev.jstech.computers.teracoin.TeracoinChain;
 import dev.jstech.computers.teracoin.TeracoinRules;
@@ -323,6 +324,26 @@ public final class TeracoinGameTests {
                             / GameCalendar.DAY_TICKS));
                 })
                 .thenExecute(() -> helper.assertTrue(asic.found() > 0, "and counts the block it found"))
+                .thenSucceed();
+    }
+
+    /* An ASIC set to its pool, with energy and no data cable, waits for a pool rather than mining alone. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void asic_setToAPoolWithNoNetworkWaitsForOne(final GameTestHelper helper) {
+        helper.setBlock(MACHINE, ComputingModule.ASIC_FORGE_A2.get());
+        final AsicBlockEntity asic = (AsicBlockEntity) helper.getBlockEntity(MACHINE);
+        final TeracoinChain.Keys keys = TeracoinState.of(helper.getLevel().getServer()).chain()
+                .createWallet(RANDOM);
+        helper.assertTrue(asic.setAddress(keys.address()), "its window takes the address");
+        helper.assertFalse(asic.alone(), "a new ASIC mines for its pool");
+        final IEnergyStorage line = helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK,
+                helper.absolutePos(MACHINE), null);
+        helper.assertTrue(line != null, "it takes energy");
+        helper.onEachTick(() -> line.receiveEnergy(ENERGY_A_TICK, false));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(asic.status() == MinerSettings.Status.NO_POOL,
+                        "with no network it has no pool, and says so; " + asic.status()))
+                .thenExecute(() -> helper.assertFalse(asic.mining(), "and it does not mine alone"))
                 .thenSucceed();
     }
 

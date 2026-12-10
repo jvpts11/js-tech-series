@@ -30,10 +30,10 @@ public record BootSequence(Text title, Text subtitle, List<Line> lines) {
     /**
      * How many steps a sequence may show.
      *
-     * <p>More than any system here prints, and worked from the glass: a screen of this size holds this many
-     * rows of the size these are drawn at, with the heading and the air around it already taken off.
+     * <p>More than any system here prints: OpenBSD's kernel and rc lines run to about thirty. The screen scrolls
+     * when they fill the glass, the oldest going off the top as a console's do, so the cap only bounds a packet.
      */
-    public static final int MOST_LINES = 20;
+    public static final int MOST_LINES = 48;
 
     /** Nothing to show: a system with no sequence of its own yet. */
     public static final BootSequence NONE = new BootSequence(Text.EMPTY, Text.EMPTY, List.of());

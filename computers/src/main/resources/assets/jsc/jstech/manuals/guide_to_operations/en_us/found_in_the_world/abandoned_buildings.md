@@ -15,7 +15,7 @@ Every building holds a way to a graphical system in its main chest: a system wit
 
 ## Which building lies where
 
-Each building is of one era, picked by its distance from the world's spawn: the Vintage nearer than 750 blocks, then the Legacy from 750 blocks, the Transition from 1500 blocks, the Standard from 3000 blocks and the Advanced from 5000 blocks. A building takes, among the eras it may be of, the one nearest the era of its distance. The spacing is the average distance between two buildings of the same kind.
+Each building is of one era, picked by its distance from the world's spawn: the Vintage nearer than 750 blocks, then the Legacy from 750 blocks, the Transition from 1500 blocks, the Standard from 3000 blocks and the Advanced from 5000 blocks. Half the buildings, by default, are of an earlier era than their distance gives instead, each earlier era as likely, so you find the Vintage's parts however far from the spawn you settle; no building is of a later era than its distance. A building takes, among the eras it may be of, the one nearest the era it drew. The spacing is the average distance between two buildings of the same kind.
 
 Table: The twenty kinds of building
 
@@ -58,6 +58,7 @@ Table: The settings of the buildings
 | --- | --- | --- |
 | `survival.working_ruin_chance` | The share of the buildings that still work, from 0 to 1 | 0.2 |
 | `survival.era_distances` | The distances in blocks where the Legacy, the Transition, the Standard and the Advanced begin | 750, 1500, 3000, 5000 |
+| `survival.older_era_chance` | The chance a building is of an earlier era than its distance gives; 0 keeps each to its distance's era | 0.5 |
 | `structures.<building>.enabled` | Whether that building is laid | on |
 | `structures.<building>.spacing` | How many chunks apart two of them are, on average | the table above |
 | `structures.<building>.eras` | The eras it may be of, among the ones it has | all of its own |

@@ -257,6 +257,15 @@ public final class ActiveDesktop {
         }
     }
 
+    /** Raises the error for a refused action on one of the folders the system itself lays out, such as lib64. */
+    public static void showSystemFolderLockedError() {
+        final DesktopState desktop = DesktopScreen.current();
+        if (desktop != null) {
+            desktop.notices().showError(GameText.resolve(DesktopTexts.ERROR),
+                    GameText.resolve(DesktopTexts.SYSTEM_FOLDER_LOCKED));
+        }
+    }
+
     /** Hangs a picture on the wall of the desktop that is up, which is what the paint program's last button does. */
     public static void setWallpaperToPicture(final String path) {
         final DesktopState desktop = DesktopScreen.current();

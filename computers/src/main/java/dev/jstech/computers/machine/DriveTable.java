@@ -72,6 +72,8 @@ public final class DriveTable {
     }
 
     private static final DriveTable NONE = new DriveTable(List.of());
+    /* What starts the name a removable drive's letter is remembered by, apart from the disks' volumes. */
+    private static final String READER = "reader:";
 
     private static final TextKey DRIVE_MISSING =
             TextKey.of("jsc.service.drive.missing", "%s:\\ The system cannot find the drive specified.");
@@ -122,9 +124,9 @@ public final class DriveTable {
                 }
             }
         }
-        // Then the removable drives at the letters left, in the order the machine keeps them.
+        // Then the removable drives, each at the letter it keeps, in the order the machine keeps them.
         final List<IMediaDrive> media = MachineMedia.of(computer, level).drives();
-        final List<Character> mediaLetters = mediaLetters(taken, media.size());
+        final List<Character> mediaLetters = mediaLetters(computer, media, taken);
         for (int i = 0; i < mediaLetters.size(); i++) {
             final IMediaDrive drive = media.get(i);
             table.add(new Drive(mediaLetters.get(i), drive.medium(), FilesystemKind.HIERARCHICAL, drive::commit));
@@ -138,26 +140,64 @@ public final class DriveTable {
      * and the prompt show them at, so a program that names a drive names it as they do.
      */
     public static List<Character> mediaLetters(final IOsHost computer, final ServerLevel level) {
-        final Set<Character> taken = new HashSet<>(volumeLetters(computer).values());
-        taken.add('C');
-        return mediaLetters(taken, MachineMedia.of(computer, level).drives().size());
+        return mediaLetters(computer, MachineMedia.of(computer, level).drives(),
+                new HashSet<>(volumeLetters(computer).values()));
     }
 
-    /* The letters left from D: after {@code taken}, one for each of {@code count} drives, as far as Z: goes. */
-    private static List<Character> mediaLetters(final Set<Character> taken, final int count) {
-        final List<Character> out = new ArrayList<>(count);
-        char letter = 'D';
-        for (int i = 0; i < count; i++) {
-            while (letter <= 'Z' && taken.contains(letter)) {
-                letter++;
+    /**
+     * The letter of each of {@code media}, in its order: the letter the drive was given before, while no volume of the
+     * machine's disks has it, else the lowest free one from D:, remembered by the drive from then on. A volume made on
+     * a disk afterwards takes a letter no drive keeps, so the DVD drive at D: stays at D:, as on Frames.
+     */
+    public static List<Character> mediaLetters(final IOsHost computer, final List<IMediaDrive> media,
+                                               final Set<Character> volumes) {
+        final Set<Character> taken = new HashSet<>(volumes);
+        taken.add('C');
+        final ComputerSettings settings = computer.console() == null ? null : computer.console().settings();
+        final Character[] letters = new Character[media.size()];
+        if (settings != null) {
+            for (int i = 0; i < letters.length; i++) {
+                final char kept = settings.driveLetter(readerId(media.get(i)));
+                if (kept >= 'D' && kept <= 'Z' && taken.add(kept)) {
+                    letters[i] = kept;
+                }
             }
-            if (letter > 'Z') {
+        }
+        char next = 'D';
+        boolean given = false;
+        for (int i = 0; i < letters.length; i++) {
+            if (letters[i] != null) {
+                continue;
+            }
+            while (next <= 'Z' && taken.contains(next)) {
+                next++;
+            }
+            if (next > 'Z') {
+                break;
+            }
+            taken.add(next);
+            letters[i] = next;
+            if (settings != null) {
+                settings.rememberDriveLetter(readerId(media.get(i)), next);
+                given = true;
+            }
+        }
+        if (given) {
+            computer.markChanged();
+        }
+        final List<Character> out = new ArrayList<>(letters.length);
+        for (final Character letter : letters) {
+            if (letter == null) {
                 break;
             }
             out.add(letter);
-            letter++;
         }
         return out;
+    }
+
+    /* What a removable drive's letter is remembered by: the reader it is, wherever its medium comes from. */
+    private static String readerId(final IMediaDrive drive) {
+        return READER + drive.volume().key();
     }
 
     /**
@@ -190,6 +230,12 @@ public final class DriveTable {
                 final char kept = settings.driveLetter(id);
                 if (kept >= 'D' && kept <= 'Z' && taken.add(kept)) {
                     out.put(place, kept);
+                }
+            });
+            // A letter a removable drive keeps is never given to a volume made after it.
+            settings.driveLetters().forEach((id, letter) -> {
+                if (id.startsWith(READER) && letter.length() == 1) {
+                    taken.add(letter.charAt(0));
                 }
             });
         }

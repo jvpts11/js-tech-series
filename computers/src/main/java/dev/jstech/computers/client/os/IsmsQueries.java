@@ -252,20 +252,23 @@ final class IsmsQueries {
         }
     }
 
-    /* A statement the network refused: the reason against its line, and the word it stopped at underlined. */
+    /*
+     * A statement the network refused: the reason against the line of the word it stopped at, which is the word
+     * underlined, or against the statement's first line when the language read it all and the network refused it.
+     */
     private void failed(final IsmsDocument doc, final IsmsDocument.Run run, final Text message) {
         run.failed = true;
         final IqlScript.Statement statement = run.current();
-        final int line = run.line();
-        doc.say(IsmsTexts.LINE_ERROR.with(line, message), IsmsDocument.Tone.BAD);
+        int line = run.line();
         if (statement != null) {
             final IqlParseResult parsed = IqlParser.tryParse(statement.text());
             if (!parsed.ok()) {
-                pointAt(doc, run.script, run.base, statement, parsed.position(), GameText.resolve(message));
+                line = pointAt(doc, run.script, run.base, statement, parsed.position(), GameText.resolve(message));
             } else {
                 mark(doc, line, 0, 0, GameText.resolve(message));
             }
         }
+        doc.say(IsmsTexts.LINE_ERROR.with(line, message), IsmsDocument.Tone.BAD);
     }
 
     private void finish(final IsmsDocument doc, final boolean cancelled) {

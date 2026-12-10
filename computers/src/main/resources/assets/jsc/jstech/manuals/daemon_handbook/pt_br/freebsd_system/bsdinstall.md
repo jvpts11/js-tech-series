@@ -43,9 +43,17 @@ Table: As escolhas para cada disco
 | Auto (UFS): usar o disco inteiro | O disco está vazio. |
 | Auto (UFS): usar o disco inteiro, apagando o que há nele | O disco tem um sistema ou arquivos. Os arquivos dele são apagados. |
 | Beside: dividir o disco com o sistema dele | O disco tem um sistema e espaço livre ao lado dele. |
+| Auto (ZFS): Guided Root-on-ZFS | Num computador Transition ou posterior, ao lado das escolhas UFS. |
 
 > [!DEFINE] UFS
 > O sistema de arquivos do disco que o bsdinstall grava no disco inteiro.
+
+## Auto (ZFS) e a página ZFS Configuration
+
+O Auto (ZFS) põe o sistema num pool ZFS, chamado zroot, no lugar do UFS. Ele abre a página ZFS Configuration antes de gravar qualquer coisa. As primeiras linhas dela são Install, que segue com a instalação, e Pool Type/Disks, que escolhe como o pool usa os discos: stripe usa 1 disco, e mirror guarda os mesmos arquivos em 2 discos. Um mirror precisa de um segundo disco no computador. A página também mostra o nome do pool, o esquema de partições e o tamanho da swap.
+
+> [!DEFINE] Pool ZFS
+> Os discos em que o ZFS guarda o sistema, como um lugar só. Um pool mirror guarda cada arquivo duas vezes, em dois discos.
 
 Antes de o instalador apagar um disco, ele pergunta "Apagar ada0?" e diz o que vai apagar. A caixa de diálogo diz "Isso não pode ser desfeito." Pressione Y para apagar, ou N para cancelar.
 

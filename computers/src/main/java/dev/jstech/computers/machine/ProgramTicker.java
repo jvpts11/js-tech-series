@@ -16,6 +16,7 @@ import dev.jstech.computers.vm.program.Values;
 import dev.jstech.computers.api.language.ILanguageProcess;
 import dev.jstech.core.schedule.TickScheduler;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,6 +49,18 @@ final class ProgramTicker {
     private int farewellLeft = MachinePrograms.FAREWELL_PER_TICK;
     /** The program a kernel the player wrote chose for the slice that ran last, which it is told when it ends. */
     private int ranLast;
+    /* The instructions each program spent this tick, by its number. */
+    private final Map<Integer, Integer> charged = new HashMap<>();
+    /*
+     * Each program's share of the processors about the last second, by its number, as a task manager shows it: what
+     * it spent of what the machine is worth, a twentieth of it replaced every tick.
+     */
+    private final Map<Integer, Double> shownShare = new HashMap<>();
+    /* The shares being worked out for the next tick, kept so that working them out allocates no map. */
+    private final Map<Integer, Double> settling = new HashMap<>();
+
+    /* How much of a program's shown share each tick replaces: a twentieth, so a second of work counts in full. */
+    private static final double SHOWN_STEP = 1.0 / 20.0;
 
     ProgramTicker(final ProgramTable<IMachineRuntime> table, final TerminalFocus focus, final IntConsumer ended) {
         this.table = table;
@@ -107,6 +120,20 @@ final class ProgramTicker {
      */
     int tick(final int credits, final long deadline, final ToLongFunction<String> stock,
              final Predicate<IProgramParent.Remote> waiting, final SchedulePolicy policy) {
+        this.charged.clear();
+        final int spent = this.run(credits, deadline, stock, waiting, policy);
+        this.settleShares(credits);
+        return spent;
+    }
+
+    /** A program's share of the processors about the last second, from nothing to all; nothing for one not running. */
+    double shownShare(final int id) {
+        return this.shownShare.getOrDefault(id, 0.0);
+    }
+
+    /* The tick itself, as tick describes it. */
+    private int run(final int credits, final long deadline, final ToLongFunction<String> stock,
+                    final Predicate<IProgramParent.Remote> waiting, final SchedulePolicy policy) {
         this.farewellLeft = MachinePrograms.FAREWELL_PER_TICK;
         if (stock != null && !this.table.isEmpty()) {
             this.deliverWatched(stock);
@@ -131,7 +158,8 @@ final class ProgramTicker {
         }
         final List<Slot> slots = new ArrayList<>(ready.size());
         for (final ProgramEntry<IMachineRuntime> one : ready) {
-            slots.add(Slot.of(one.process(), one.priority(), policy.highTwice()));
+            slots.add(Slot.of(one.process(), one.priority(), policy.highTwice(),
+                    used -> this.charged.merge(one.id(), used, Integer::sum)));
         }
         final ProgramEntry<IMachineRuntime> system = this.table.byId(MachinePrograms.SYSTEM_PID);
         final TickScheduler.Outcome ran;
@@ -218,6 +246,7 @@ final class ProgramTicker {
             }
             final ILanguageProcess.State state = one.process().state();
             if (!one.process().isService() && !this.focus.holds(one.id()) && one.process().waitingForInput()
+                    && !one.process().debugged()
                     && !(one.parent() instanceof IProgramParent.Local(final int parent)
                     && parent == MachinePrograms.SYSTEM_PID)) {
                 /*
@@ -225,6 +254,7 @@ final class ProgramTicker {
                  * in front gets what is typed, so nothing can ever reach this one. However it came to be
                  * here, it is stopped rather than kept for ever as something the machine is running. One the
                  * system a player wrote started waits on that system's tty, which puts it in front when it will.
+                 * A program under the debugger reads from the debugger's own console, which hands it the line.
                  */
                 this.farewell(one.process());
                 this.ended.accept(one.id());
@@ -259,6 +289,30 @@ final class ProgramTicker {
         }
     }
 
+    /*
+     * Moves each running program's shown share a twentieth of the way to what it spent of the machine's worth this
+     * tick, and forgets the programs no longer running.
+     */
+    private void settleShares(final int credits) {
+        // A machine running nothing has nothing to settle, which is most machines on most ticks.
+        if (this.table.isEmpty()) {
+            if (!this.shownShare.isEmpty()) {
+                this.shownShare.clear();
+            }
+            return;
+        }
+        // Worked out in a map kept for it, so a tick makes no new one.
+        this.settling.clear();
+        for (final ProgramEntry<IMachineRuntime> one : this.table.running()) {
+            final double share = credits <= 0 ? 0.0
+                    : Math.min(1.0, this.charged.getOrDefault(one.id(), 0) / (double) credits);
+            final double was = this.shownShare.getOrDefault(one.id(), 0.0);
+            this.settling.put(one.id(), was + (share - was) * SHOWN_STEP);
+        }
+        this.shownShare.clear();
+        this.shownShare.putAll(this.settling);
+    }
+
     /** Whether the program that started this one is still there to read what it left. */
     private boolean awaited(final ProgramEntry<IMachineRuntime> one, final Predicate<IProgramParent.Remote> waiting) {
         return switch (one.parent()) {
@@ -272,17 +326,24 @@ final class ProgramTicker {
      * One program as the tick deals it out: what it runs, whether it may be passed over, how many slices it takes a
      * round, and whether it waits for every other program to wait.
      */
-    private record Slot(IMachineRuntime process, boolean low, int weight, boolean idle) implements TickScheduler.ITask {
+    private record Slot(IMachineRuntime process, boolean low, int weight, boolean idle, IntConsumer spent)
+            implements TickScheduler.ITask {
 
-        /* A program at its priority; a high one takes two slices a round only where the kernel says so. */
-        static Slot of(final IMachineRuntime process, final ProgramPriority priority, final boolean highTwice) {
+        /*
+         * A program at its priority; a high one takes two slices a round only where the kernel says so. What it spends
+         * is told to {@code spent}, which is how the machine knows each program's share of its processors.
+         */
+        static Slot of(final IMachineRuntime process, final ProgramPriority priority, final boolean highTwice,
+                       final IntConsumer spent) {
             return new Slot(process, priority == ProgramPriority.LOW,
-                    highTwice && priority == ProgramPriority.HIGH ? 2 : 1, priority == ProgramPriority.IDLE);
+                    highTwice && priority == ProgramPriority.HIGH ? 2 : 1, priority == ProgramPriority.IDLE, spent);
         }
 
         @Override
         public int step(final int budget) {
-            return this.process.step(budget);
+            final int used = this.process.step(budget);
+            this.spent.accept(used);
+            return used;
         }
 
         @Override

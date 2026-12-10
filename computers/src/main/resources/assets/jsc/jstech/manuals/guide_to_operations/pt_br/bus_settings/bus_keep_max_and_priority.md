@@ -20,6 +20,8 @@ Table: Os ajustes de um barramento
 
 KEEP funciona de maneiras opostas nos dois barramentos. Um Barramento de Importação deixa essa quantidade de itens no baú para o qual está voltado e pega só o que estiver acima desse número. Um Barramento de Exportação enche o baú até esse número e então para.
 
+Um KEEP de zero significa não manter nada. Um Barramento de Importação então esvazia o baú, e um Barramento de Exportação envia todo item que o filtro deixa passar, enquanto a rede tiver algum e o baú tiver espaço. Para um Barramento de Exportação parar num número, ponha KEEP nesse número.
+
 MAX é o máximo que um movimento leva, não um total. Zero significa sem limite: o Barramento move o quanto a sua velocidade permite em um segundo, que são 20 ticks. A janela mostra "qualquer" com a nota "de cada vez" quando MAX é zero.
 
 ## Prioridade
@@ -43,6 +45,9 @@ Um barramento Transition não tem manter nem máximo para o barramento inteiro. 
 
 > [!PROBLEM] Um barramento de prioridade mais baixa espera.
 > Um barramento de prioridade mais alta na mesma rede quis a mesma coisa há pouco. Aumente a prioridade deste barramento ou diminua a do outro.
+
+> [!PROBLEM] Um Barramento de Exportação enviou todos os itens do seu tipo que a rede tinha.
+> O KEEP dele é zero, que é não manter nada. Ponha em KEEP quantos o baú deve ter, e o barramento para aí.
 
 > [!PROBLEM] A janela não tem a linha PRIORITY.
 > Só barramentos Standard ou superiores têm prioridade. Os barramentos Vintage, Legacy e Transition não.

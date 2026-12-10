@@ -46,7 +46,7 @@ Table: Registros de Network
 
 Um observador é mantido pelo seu programa, não pela máquina. A cada tick, a máquina é consultada sobre os totais de tudo o que está sendo observado, e os observadores que disparam rodam na ordem em que você os definiu.
 
-Um observador não dispara na sua primeira leitura. Um programa que começa com um total baixo não é avisado de que ele caiu. WatchBelow dispara uma vez quando o total chega ao limite ou abaixo dele, depois de ter estado acima. Ele se rearma quando o total volta a ficar acima, para que possa disparar de novo. WatchAbove funciona ao contrário.
+Um observador não dispara na sua primeira leitura. Um programa que começa com um total baixo não é avisado de que ele caiu. WatchBelow dispara uma vez quando o total chega ao limite ou abaixo dele, depois de ter estado acima. Um total parado no limite, desde a primeira leitura ou porque subiu até ele, ainda não passou dele: WatchBelow de 8 numa rede com 8 dispara quando um é tirado. Ele se rearma quando o total volta a ficar acima, ou sobe de novo até o limite, para que possa disparar de novo. WatchAbove funciona ao contrário.
 
 A biblioteca não tem uma chamada que pare um observador. Os observadores são mantidos quando o mundo é salvo e carregado de novo.
 

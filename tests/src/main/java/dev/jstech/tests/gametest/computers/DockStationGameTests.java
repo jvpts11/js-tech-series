@@ -123,6 +123,30 @@ public final class DockStationGameTests {
                 .thenSucceed();
     }
 
+    /* A removable drive keeps its letter when a disk is put in the computer after it: the new volume takes another. */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void stick_keepsItsLetterWhenADiskIsAddedAfterIt(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity pc = computer(helper);
+        helper.setBlock(DOCK, ComputingModule.DOCK_STATION.get());
+        final DockStationBlockEntity dock = (DockStationBlockEntity) helper.getBlockEntity(DOCK);
+        dock.insertMedia(new ItemStack(ComputingModule.USB_FLASH_DRIVE.get()));
+        helper.startSequence()
+                .thenExecuteAfter(LETTERS, () -> {
+                    helper.assertTrue(dock.letter(DockStationBlockEntity.USB) == 'D', "the stick is D:; got "
+                            + dock.letter(DockStationBlockEntity.USB));
+                    pc.getHardware().setStackInSlot(PersonalComputerBlockEntity.DISK_SLOTS_START + 1,
+                            disk(StorageTier.SSD));
+                })
+                .thenExecuteAfter(LETTERS, () -> {
+                    final List<DriveTable.Drive> drives = DriveTable.of(pc, helper.getLevel()).all();
+                    helper.assertTrue(dock.letter(DockStationBlockEntity.USB) == 'D',
+                            "the stick stays D: with the new disk in; got " + dock.letter(DockStationBlockEntity.USB));
+                    helper.assertTrue(drives.stream().filter(d -> d.drive() == 'D').count() == 1,
+                            "and no other drive is D:; got " + drives.stream().map(DriveTable.Drive::drive).toList());
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = ARENA, timeoutTicks = 200)
     public static void dockedDisk_takesFilesAsADrive(final GameTestHelper helper) {
         final PersonalComputerBlockEntity pc = computer(helper);

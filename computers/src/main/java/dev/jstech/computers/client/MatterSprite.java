@@ -51,6 +51,9 @@ public final class MatterSprite {
     private static final int CLOUD_ALPHA = 0xA0;
     private static final int PUFF_ALPHA = 0x60;
     private static final int HALF_GAS_ALPHA = 0x70;
+    /* How opaque the rim round a gas's cloud is, and how much of the gas's colour it keeps, in percent. */
+    private static final int RIM_ALPHA = 0xC0;
+    private static final int RIM_SHADE = 45;
     /* How long exotic matter takes to go round every colour, in milliseconds. */
     private static final long EXOTIC_CYCLE_MS = 6_000L;
 
@@ -69,17 +72,31 @@ public final class MatterSprite {
         }
     }
 
-    /* A gas: a cloud of its colour you can see through, its top puffs lighter still. */
+    /*
+     * A gas: a cloud of its colour you can see through, its top puffs lighter still, inside a rim of its colour
+     * darkened, so a pale gas such as oxygen still shows on a light window rather than fading into it.
+     */
     private static void cloud(final GuiGraphics g, final int x, final int y, final int colour) {
+        final int rim = FastColor.ARGB32.color(RIM_ALPHA, FastColor.ARGB32.red(colour) * RIM_SHADE / 100,
+                FastColor.ARGB32.green(colour) * RIM_SHADE / 100, FastColor.ARGB32.blue(colour) * RIM_SHADE / 100);
         for (int row = 0; row < CLOUD.length; row++) {
             for (int col = 0; col < CLOUD[row].length(); col++) {
                 final char at = CLOUD[row].charAt(col);
-                if (at != ' ') {
+                if (at == ' ' && (inCloud(row - 1, col) || inCloud(row + 1, col) || inCloud(row, col - 1)
+                        || inCloud(row, col + 1))) {
+                    g.fill(x + col, y + 2 + row, x + col + 1, y + 3 + row, rim);
+                } else if (at != ' ') {
                     final int alpha = at == '#' ? CLOUD_ALPHA : PUFF_ALPHA;
                     g.fill(x + col, y + 2 + row, x + col + 1, y + 3 + row, alpha << 24 | colour & 0xFFFFFF);
                 }
             }
         }
+    }
+
+    /* Whether the cloud's picture has a body or a puff at {@code row}, {@code col}; nothing past its edges. */
+    private static boolean inCloud(final int row, final int col) {
+        return row >= 0 && row < CLOUD.length && col >= 0 && col < CLOUD[row].length()
+                && CLOUD[row].charAt(col) != ' ';
     }
 
     /* A plasma: its colour at the edge of the swatch, brighter towards a white-hot centre. */

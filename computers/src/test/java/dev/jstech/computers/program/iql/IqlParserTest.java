@@ -137,6 +137,98 @@ class IqlParserTest {
     }
 
     @Test
+    void parse_quotedNamesAfterFromAndToKeepTheirSpaces() {
+        assertEquals("exporter one", IqlParser.parse("DELETE 64 minecraft:diorite TO 'exporter one'").to());
+        assertEquals("extern_1", IqlParser.parse("DELETE 64 diorite TO \"extern_1\"").to());
+        final IqlOperation move = IqlParser.parse("MOVE 8 iron_ingot FROM 'Ore Store' TO 'Smelter Line'");
+        assertEquals("Ore Store", move.from());
+        assertEquals("Smelter Line", move.to());
+        assertEquals("Cobble Farm", IqlParser.parse("INSERT 64 cobblestone FROM 'Cobble Farm'").from());
+        assertEquals("Raw Store", IqlParser.parse("UPDATE 8 raw_gold FROM 'Raw Store' SET SMELT").from());
+        assertEquals("Raw Store", IqlParser.parse("UPDATE 8 raw_gold SET SMELT FROM 'Raw Store'").from());
+    }
+
+    @Test
+    void parse_insertFromInventoryTakesWhatThePlayerCarries() {
+        final IqlOperation named = IqlParser.parse("INSERT 32 \"Piston\" FROM INVENTORY");
+        assertTrue(named.fromInventory());
+        assertEquals("Piston", named.item());
+        assertEquals(32L, named.quantity());
+        assertEquals("", named.from());
+        final IqlOperation all = IqlParser.parse("insert * from inventory where item like 'ore'");
+        assertTrue(all.fromInventory() && all.isAnyItem() && all.hasWhere());
+        // A bus named so is written in quotes, and is a bus.
+        final IqlOperation bus = IqlParser.parse("INSERT 8 dirt FROM 'inventory'");
+        assertEquals("inventory", bus.from());
+        assertFalse(bus.fromInventory());
+    }
+
+    @Test
+    void parse_onlyInsertTakesFromInventory() {
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("SELECT 3 dirt FROM INVENTORY"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("MOVE * FROM INVENTORY TO 'Store'"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("UPDATE 1 sword FROM INVENTORY SET REPAIR"));
+    }
+
+    @Test
+    void parse_moveToInventoryHandsWhatThisComputerHolds() {
+        final IqlOperation named = IqlParser.parse("MOVE 32 \"Oak Planks\" TO INVENTORY");
+        assertTrue(named.toInventory());
+        assertEquals("Oak Planks", named.item());
+        assertEquals(32L, named.quantity());
+        assertEquals("", named.from());
+        assertEquals("", named.to());
+        final IqlOperation all = IqlParser.parse("move * to inventory where qty > 10");
+        assertTrue(all.toInventory() && all.isAnyItem() && all.hasWhere());
+        final IqlOperation bus = IqlParser.parse("MOVE 8 dirt FROM ServerA TO 'inventory'");
+        assertEquals("inventory", bus.to());
+        assertFalse(bus.toInventory());
+    }
+
+    @Test
+    void parse_onlyMoveFromThisComputerHandsToInventory() {
+        // Nothing goes from the network straight to the player: a SELECT brings it to the computer first.
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("MOVE 8 dirt FROM ServerA TO INVENTORY"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("DELETE 32 oak_planks TO INVENTORY"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("UPDATE 1 sword SET REPAIR TO INVENTORY"));
+    }
+
+    @Test
+    void parse_everyVerbTakesTheNameTheGameShows() {
+        assertEquals("Oak Planks", IqlParser.parse("SELECT 32 \"Oak Planks\"").item());
+        assertEquals("Piston", IqlParser.parse("CRAFT 8 'Piston'").item());
+        assertEquals("Oak Log", IqlParser.parse("DELETE 4 \"Oak Log\" TO Chest").item());
+        assertEquals("Iron Ingot", IqlParser.parse("LOCK 5 \"Iron Ingot\"").item());
+        assertEquals("Iron Sword", IqlParser.parse("UPDATE 1 \"Iron Sword\" SET REPAIR").item());
+        // A pattern's name still comes after PATTERN, and empty quotes name nothing.
+        assertEquals("Logs to planks", IqlParser.parse("CRAFT 4 PATTERN 'Logs to planks'").pattern());
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("SELECT 3 \"  \""));
+    }
+
+    @Test
+    void parse_cancelTakesAnIdOrEveryOperationAWhereKeeps() {
+        final IqlOperation one = IqlParser.parse("CANCEL 3f2a9c1b");
+        assertEquals(IqlVerb.CANCEL, one.verb());
+        assertEquals("3f2a9c1b", one.item());
+        assertEquals("12345678", IqlParser.parse("cancel 12345678").item());
+        final IqlOperation some = IqlParser.parse("CANCEL * WHERE state = waiting AND item = piston LIMIT 2");
+        assertTrue(some.isAnyItem() && some.hasWhere());
+        assertEquals(2, some.limit());
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("CANCEL"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("CANCEL * TO Chest"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("CANCEL ' '"));
+        // One id is one Operation: a WHERE or a LIMIT is the wildcard's.
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("CANCEL 3f2a9c1b WHERE item = piston"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("CANCEL 3f2a9c1b LIMIT 1"));
+    }
+
+    @Test
+    void parse_emptyQuotesNameNoPlace() {
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("DELETE 64 diorite TO ''"));
+        assertThrows(IllegalArgumentException.class, () -> IqlParser.parse("INSERT 64 diorite FROM '  '"));
+    }
+
+    @Test
     void parse_insertImportsFromExternalSource() {
         final IqlOperation op = IqlParser.parse("INSERT 64 cobblestone FROM CobblestoneFarm");
         assertEquals("CobblestoneFarm", op.from());

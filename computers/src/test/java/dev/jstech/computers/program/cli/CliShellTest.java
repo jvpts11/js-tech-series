@@ -276,6 +276,15 @@ class CliShellTest {
     }
 
     @Test
+    void run_iqlComparisonsAreNotRedirections() {
+        computer.onNetwork = true;
+        final String query = joined("iql QUERY items WHERE qty > 100 ORDER BY qty DESC LIMIT 5");
+        assertEquals("QUERY items WHERE qty > 100 ORDER BY qty DESC LIMIT 5", computer.lastStatement, query);
+        final String fewer = joined("iql QUERY items WHERE qty < 8");
+        assertEquals("QUERY items WHERE qty < 8", computer.lastStatement, fewer);
+    }
+
+    @Test
     void run_operationQueryReadsStorageInsteadOfExecuting() {
         computer.onNetwork = true;
         computer.stock.add(new ICliComputer.StoredItem("cobblestone", 100));

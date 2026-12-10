@@ -18,6 +18,7 @@ import dev.jstech.core.client.gui.component.Button;
 import dev.jstech.core.client.gui.component.Checkbox;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Panel;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.core.palette.Palette;
 import dev.jstech.core.palette.PaletteHolder;
@@ -67,6 +68,8 @@ public final class BorderLinkApp implements IDesktopApp {
     /* Where the content stood when last drawn, which a click on the list of ports is read against. */
     private int left;
     private int top;
+    /* The content's right edge as last drawn, which a line of text is cut short at. */
+    private int right;
     private OsSkin skin = OsSkin.fallback();
 
     private static final int PORTS = 4;
@@ -165,6 +168,7 @@ public final class BorderLinkApp implements IDesktopApp {
                               final int height, final int mouseX, final int mouseY, final float partialTick) {
         this.left = x;
         this.top = y;
+        this.right = x + width - 4;
         if (Util.getMillis() - this.askedAt >= ASK_MS) {
             ask();
         }
@@ -357,9 +361,10 @@ public final class BorderLinkApp implements IDesktopApp {
         PacketDistributor.sendToServer(BorderLinkRequestPayload.ask(this.host));
     }
 
+    /* A line of the window, cut short at its right edge: networks with long names make long lines. */
     private void text(final GuiGraphics g, final Font font, final Text words, final int x, final int y,
                       final int colour) {
-        Draw.text(g, font, GameText.resolve(words), x, y, colour);
+        Draw.text(g, font, Texts.clip(font, GameText.resolve(words), Math.max(0, this.right - x)), x, y, colour);
     }
 
     /** BorderLink's colours, {@code jsc:app/borderlink}: a line that is up, and one that is down. */

@@ -113,7 +113,7 @@ Remover o motor em execução deixa a rede sem motor, como acontece com uma para
 
 ## O comando iqlengine
 
-O Midsoft IQL Server também tem um comando próprio, digitado em um prompt: iqlengine. Ele aceita um de quatro verbos.
+O Midsoft IQL Server também tem um comando próprio, digitado no prompt do Mainframe: iqlengine. Ele aceita um de quatro verbos. O motor roda no Mainframe, então o comando está lá e em nenhum outro lugar: num PC, o prompt responde que não conhece a palavra.
 
 Table: Os verbos do iqlengine
 

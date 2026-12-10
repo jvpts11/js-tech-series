@@ -37,6 +37,8 @@ Main must be static, in the class that holds it. A project is held to the versio
 
 A resident program has three methods that the machine calls. OnInit runs once when the program starts. OnTick runs once per game tick, and a new tick waits until the last OnTick has finished, so a slow OnTick never piles up. OnDestroy runs when the program is stopped, if the machine still has time to run it. In Sigma#, write public void for each of them in an IScript class. In Sigma, write the functions on_init, on_tick and on_stop, and leave out the ones you do not need.
 
+A resident program started at a prompt runs in the background and gives the prompt back at once. What it prints with Console.PrintLine comes out at the terminal it was started from, between the lines of whatever else you type there. It keeps running when you close that terminal, and its lines still go onto the terminal's glass, which a monitor in the world shows.
+
 A console program in Sigma is a function called main. It gives back an int, the program's exit code, where 0 means that all went well.
 
 ```sg Greeter.sg

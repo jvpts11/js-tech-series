@@ -33,8 +33,11 @@ public record TeracoinRules(long targetTicks, long reward, boolean halving, int 
     public static final long CONFIRM_TICKS = 12_000L;
     /** The ticks in a minute. */
     public static final long TICKS_PER_MINUTE = 1_200L;
-    /** The settings' defaults. */
-    public static final TeracoinRules DEFAULT = new TeracoinRules(10L * TICKS_PER_MINUTE, Trc.of(50), true, 2_100,
+    /**
+     * The settings' defaults. A block every two minutes: however many mine, the whole world earns about 1,500 TRC an
+     * hour once the difficulty has caught up with them.
+     */
+    public static final TeracoinRules DEFAULT = new TeracoinRules(2L * TICKS_PER_MINUTE, Trc.of(50), true, 2_100,
             100, 0.05);
 
     public TeracoinRules {

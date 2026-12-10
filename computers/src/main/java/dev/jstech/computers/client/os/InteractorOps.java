@@ -208,8 +208,14 @@ final class InteractorOps {
         final int nameX = x + 8 + font.width(type) + 3;
         final String st = rowWord(op, live);
         final int stW = font.width(st);
-        // One that crosses to a federated network says where, beside its status.
-        final String where = FederatedOperation.KIND.equals(op.kind()) ? op.machine() : "";
+        /*
+         * One that crosses to a federated network says where, beside its status, in at most half the room left after
+         * the kind and the status, so a long gateway name never runs back over the kind in a narrow window.
+         */
+        final String whereName = FederatedOperation.KIND.equals(op.kind()) ? op.machine() : "";
+        final int whereRoom = Math.max(0, (x + w - stW - 2 - nameX) / 2 - 6);
+        final String where = whereName.isEmpty() || whereRoom < font.width("W..") ? ""
+                : Texts.clip(font, whereName, whereRoom);
         final int whereW = where.isEmpty() ? 0 : font.width(where) + 6;
         Draw.text(g, font, Texts.trim(font, op.name().getString(), x + w - nameX - stW - whereW - 6), nameX, y + 2,
                 ctx.skin().text());
@@ -321,14 +327,26 @@ final class InteractorOps {
 
     /*
      * A craft's steps, one a line from {@code py} down to {@code bottom}: its number and its recipe's name on the
-     * left, its runs and where it has got to on the right, done in green, failed in red, running in amber.
+     * left, its runs and where it has got to on the right, done in green, failed in red, running in amber. Numbered as
+     * a failure counts them, what comes from federated networks first. Only whole lines are drawn; when they do not
+     * all fit, the last says how many more there are, and the step that failed is kept in sight.
      */
     private void renderCraftSteps(final GuiGraphics g, final Font font, final List<OperationRecord.SubRow> steps,
                                   final int px, final int top, final int dw, final int bottom) {
         final InteractorPalette.Colours c = InteractorPalette.get();
         final int numberW = Texts.smallWidth(font, "00 ");
+        final int fit = Math.max(0, (bottom - top - 2) / 9);
+        int from = 0;
+        int shown = Math.min(steps.size(), fit);
+        if (steps.size() > fit && fit > 1) {
+            shown = fit - 1;
+            final int failed = failedStep(steps);
+            if (failed >= shown) {
+                from = failed - shown + 1;
+            }
+        }
         int py = top;
-        for (int i = 0; i < steps.size() && py <= bottom - 9; i++) {
+        for (int i = from; i < from + shown; i++) {
             final OperationRecord.SubRow step = steps.get(i);
             final String state = GameText.resolve(NetworkInteractorTexts.STEP_STATE.with(step.moved(),
                     step.planned(), GameText.resolve(stepWord(step.state()))));
@@ -354,6 +372,21 @@ final class InteractorOps {
             Texts.small(g, font, state, px + dw - 10 - stateW, py, colour);
             py += 9;
         }
+        // Only where a row was kept for it: a pane with room for one line shows that step and nothing under it.
+        if (shown < steps.size() && shown > 0 && shown < fit) {
+            Texts.small(g, font, GameText.resolve(NetworkInteractorTexts.MORE.with(steps.size() - shown)), px, py,
+                    app.panelSkin().dim());
+        }
+    }
+
+    /* The first step that failed, or -1 when none has. */
+    private static int failedStep(final List<OperationRecord.SubRow> steps) {
+        for (int i = 0; i < steps.size(); i++) {
+            if (steps.get(i).state() == OperationRecord.SubRow.SUB_FAILED) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /*

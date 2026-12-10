@@ -10,6 +10,7 @@ package dev.jstech.computers.crafting;
 import dev.jstech.computers.JsComputers;
 import dev.jstech.computers.block.part.CraftingInterfacePart;
 import dev.jstech.computers.block.part.CraftingRouterPart;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.operation.ComputingOperations;
 import dev.jstech.computers.operation.IPersistentOperation;
@@ -29,6 +30,7 @@ import dev.jstech.core.machine.ProcessingMachineBlockEntity;
 import dev.jstech.core.persistence.SavedValue;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
+import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.Sizes;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.Arrays;
@@ -45,6 +47,8 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -128,6 +132,9 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     /** The machine stopped for a fault of its own, which its lamp shows: no energy, a blown fuse, overheating. */
     private static final TextKey MACHINE_FAULT = TextKey.of("jsc.operation.failure.machine_fault",
             "the machine making the %s stopped: %s");
+    /** The machine takes energy and holds none: any mod's machine that shows its energy, such as Mekanism's. */
+    private static final TextKey MACHINE_NO_POWER = TextKey.of("jsc.operation.failure.machine_no_power",
+            "the machine making the %s has no power");
     /** The machine had room for an input that never came: the network or the craft had no more of it. */
     private static final TextKey MACHINE_STARVED = TextKey.of("jsc.operation.failure.machine_starved",
             "the machine making the %s got no more %s");
@@ -259,6 +266,11 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
                 }
             }
         }
+        // The Crafting Computer feeding the machine works at it, as one at a bench does: it shows, heats, draws by it.
+        if (progressed && executor != null
+                && Loaded.blockEntity(level, executor) instanceof AbstractComputerBlockEntity computer) {
+            computer.reportLoad(1.0);
+        }
         /*
          * The machine is shared by every job on the interface: while any of them is fed or credited the machine is
          * moving, and a job queued behind another's inputs is not timed out for waiting its turn. A machine that says
@@ -302,6 +314,11 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     public String machineName() {
         final CraftingInterfacePart part = site == null ? null : site.part(level, CraftingInterfacePart.class);
         return part == null || floor == null ? "" : InterfaceNames.of(level, floor).title(part, site).english();
+    }
+
+    /** Whether it was given up on because its machine had no power: what a craft says of the step it fed. */
+    public boolean stoppedUnpowered() {
+        return MACHINE_NO_POWER.key().equals(cause.key());
     }
 
     /** The order this job was first fed in, against the other jobs and what settled ones are still owed. */
@@ -651,23 +668,62 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
     }
 
     /*
-     * Why the machine stood still so long it was given up on: a fault its lamp shows; else an input it had room for
-     * that never came; else it took nothing at all.
+     * Why the machine stood still so long it was given up on: a fault its lamp shows; else no power, which any mod's
+     * machine shows by its energy; else an input it had room for that never came; else an input still owed that the
+     * network has none of, whatever room the machine shows for it (a Mekanism machine offers no room for a gas on a
+     * side it does not take it from, so a chamber left without its oxygen read as one that took nothing); else it took
+     * nothing at all.
      */
     private OperationFailure stopCause(final CraftingInterfacePart part, final long now) {
         final Optional<MachineStatus> fault = machineFault();
         if (fault.isPresent()) {
             return OperationFailure.of(MACHINE_FAULT, resultName(), fault.get().text().english());
         }
+        // Before the inputs: a machine with no power has room for every one of them and takes none.
+        if (machineUnpowered()) {
+            return OperationFailure.of(MACHINE_NO_POWER, resultName());
+        }
         final IDataPort[] ports = inputPorts(part, now);
         final List<ProcessingPattern.ProcessingInput> inputs = pattern.inputs();
         for (int i = 0; ports != null && i < inputs.size(); i++) {
             final ProcessingPattern.ProcessingInput in = inputs.get(i);
-            if (!in.kept() && delivered[i] < lotsFed * in.amount() && ports[i].insert(in.key(), 1L, true) > 0) {
+            if (!in.kept() && delivered[i] < owedLots(in) * in.amount() && ports[i].insert(in.key(), 1L, true) > 0) {
+                return OperationFailure.of(MACHINE_STARVED, resultName(), in.key().displayName().getString());
+            }
+        }
+        final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
+        for (int i = 0; mainframe != null && i < inputs.size(); i++) {
+            final ProcessingPattern.ProcessingInput in = inputs.get(i);
+            if (!in.kept() && delivered[i] < owedLots(in) * in.amount()
+                    && mainframe.networkIndex().available(in.key()) <= 0L) {
                 return OperationFailure.of(MACHINE_STARVED, resultName(), in.key().displayName().getString());
             }
         }
         return OperationFailure.of(MACHINE_STOPPED, resultName());
+    }
+
+    /* The lots an input is owed for, as it is fed: an item lot by lot, a liquid or gas for every lot the job needs. */
+    private long owedLots(final ProcessingPattern.ProcessingInput in) {
+        return in.key().isItem() ? lotsFed : Math.max(lotsFed, lotsNeeded());
+    }
+
+    /*
+     * Whether the machine this job feeds takes energy and holds none, read through the energy capability any mod's
+     * machine offers: from the side the interface faces it on, else from no side in particular.
+     */
+    private boolean machineUnpowered() {
+        if (floor == null || site == null) {
+            return false;
+        }
+        final BlockPos at = floor.reach(site).machine();
+        if (at == null || !Loaded.at(level, at)) {
+            return false;
+        }
+        IEnergyStorage energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, at, site.face().getOpposite());
+        if (energy == null) {
+            energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, at, null);
+        }
+        return energy != null && energy.getMaxEnergyStored() > 0 && energy.getEnergyStored() <= 0;
     }
 
     /* The fault the machine this job feeds shows on its lamp (no energy, a blown fuse), if any. */
@@ -800,8 +856,7 @@ public final class NetworkProcessingOperation implements IPersistentOperation {
         long movedWeight = 0L;
         for (int i = 0; i < inputs.size() && movedWeight < budgetWeight; i++) {
             final ProcessingPattern.ProcessingInput in = inputs.get(i);
-            final long lots = in.key().isItem() ? lotsFed : Math.max(lotsFed, lotsNeeded());
-            long owed = in.kept() ? in.amount() - ports[i].count(in.key()) : lots * in.amount() - delivered[i];
+            long owed = in.kept() ? in.amount() - ports[i].count(in.key()) : owedLots(in) * in.amount() - delivered[i];
             if (owed <= 0 && !in.kept() && !in.key().isItem() && produced < requested
                     && idleTicks >= STARVED_TICKS && ports[i].count(in.key()) <= 0) {
                 owed = in.amount();

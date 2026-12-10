@@ -887,7 +887,7 @@ public final class BackupConsoleApp implements IDesktopApp {
     }
 
     private static String dayClock(final long clock) {
-        return GameText.resolve(BackupConsoleTexts.DAY_CLOCK.with(GameCalendar.day(clock) + 1,
+        return GameText.resolve(BackupConsoleTexts.DAY_CLOCK.with(GameCalendar.day(clock),
                 clockText(GameCalendar.hourOf(clock), GameCalendar.minuteOf(clock))));
     }
 
@@ -1406,7 +1406,7 @@ public final class BackupConsoleApp implements IDesktopApp {
     private static String holdsText(final BackupStatePayload.Tape tape) {
         final String job = tape.lastJob().isEmpty() ? GameText.resolve(BackupConsoleTexts.HELD_BY_HAND)
                 : tape.lastJob();
-        final long day = GameCalendar.day(tape.lastClock()) + 1;
+        final long day = GameCalendar.day(tape.lastClock());
         return GameText.resolve(tape.lastParts() > 1
                 ? BackupConsoleTexts.HOLDS_PART.with(job, day, tape.lastPart(), tape.lastParts())
                 : BackupConsoleTexts.HOLDS.with(job, day));

@@ -101,6 +101,10 @@ final class LiveDisks {
             "mount: bad usage");
     private static final TextKey MOUNT_TRY = TextKey.of("jsc.install.live_disks.mount_try",
             "Try 'mount /dev/<device> %s'.");
+    private static final TextKey MOUNT_UNKNOWN_OPTION = TextKey.of("jsc.install.live_disks.mount_unknown_option",
+            "mount: unrecognized option '%s'");
+    private static final TextKey MOUNT_HELP = TextKey.of("jsc.install.live_disks.mount_help",
+            "Try 'mount --help' for more information.");
     private static final TextKey NO_MOUNT_POINT = TextKey.of("jsc.install.live_disks.no_mount_point",
             "mount: %s: mount point does not exist.");
     private static final TextKey ROOT_FIRST = TextKey.of("jsc.install.live_disks.root_first",
@@ -282,6 +286,9 @@ final class LiveDisks {
             } else if (word.equals("-o") || word.equals("--options")) {
                 // Mount options such as rw or noatime are the flag's argument too, and never a device or a point.
                 i++;
+            } else if (word.startsWith("--") && !word.equals("--mkdir")) {
+                // An option it does not know, such as --rbind/sys run into its path, is refused, as the real one does.
+                return LiveTurn.refused(MOUNT_UNKNOWN_OPTION.with(word), MOUNT_HELP.text());
             } else if (!word.startsWith("-")) {
                 words.add(word);
             }

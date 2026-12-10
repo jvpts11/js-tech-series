@@ -50,6 +50,8 @@ Table: As respostas de SELECT
 
 Um asterisco pede todos os tipos de item de uma vez: SELECT \* coloca em fila uma movimentação para cada tipo de item que a rede possui, até 256 tipos. A resposta então diz "12 tipos de item" ou "1 tipo de item".
 
+O QUERY local mostra o que já chegou a este computador, e o MOVE ... TO INVENTORY o entrega a você ([](jsc:insert_delete_move_drop)). O item também pode ser escrito como o jogo o mostra, entre aspas: SELECT 64 "Iron Ingot" ([](jsc:iql_names_quotes_columns)).
+
 ## WHERE: escolhendo linhas
 
 WHERE mantém só as linhas que atendem a uma condição. Uma condição compara um campo com um valor, com um operador entre eles. qty > 100 mantém as linhas cuja quantidade é maior que 100.

@@ -350,10 +350,13 @@ public final class TaskManagerApp implements IDesktopApp {
         return (int) (heldBytes() / RamLedger.BYTES_PER_MB);
     }
 
-    /** This process's share of the machine's load, by what it holds. */
-    private int cpuOf(final RamUse use) {
-        final int total = Math.max(1, usedMb());
-        return (int) Math.round(cpu * (double) use.mb() / total);
+    /**
+     * This process's share of the processors about the last second, as the machine counts it: a program by the
+     * instructions it spent, the system by the work it does itself; nothing for a window or a service. It was the load
+     * shared out by what each holds, so a busy program read as idle as a quiet one its size.
+     */
+    private static int cpuOf(final RamUse use) {
+        return use.cpuPercent();
     }
 
     /**

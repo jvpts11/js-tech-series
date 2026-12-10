@@ -24,7 +24,7 @@ Table: What each place in a statement takes
 
 | Where it stands in the statement | What IQL takes there |
 | --- | --- |
-| The item after the verb | A plain word. Quoted text is refused. |
+| The item after the verb | A plain word for its id, or quoted text for the name the game shows, such as "Oak Planks". |
 | The name after FROM or TO | A plain word, with no space. |
 | The name of a bus, interface or router after SET or RENAME | A word or quoted text, so 'Ore in' works. |
 | The name of an anvil after SET NAME | Quoted text, at most 50 characters. |
@@ -32,7 +32,7 @@ Table: What each place in a statement takes
 | The field name in WHERE or IF | A plain word. |
 | The name of a saved statement, after CREATE or DROP | A plain word, at most 64 characters. |
 
-Item names have no spaces, so an item is always a plain word. A bus name can have spaces, so you put it in quotes after SET: SET BUS 'Ore in' ON.
+An item's id has no spaces, so you write it as a plain word: SELECT 32 oak_planks. The name the game shows can have spaces, so you put it in quotes: SELECT 32 "Oak Planks". Capitals do not matter in either. The name is looked for among what the network holds first, then among every item there is, so CRAFT "Piston" works when the network holds no piston yet. Only the whole name counts: "Planks" is not Oak Planks. A bus name can have spaces too, so you put it in quotes after SET: SET BUS 'Ore in' ON.
 
 ## Columns and fields
 
@@ -50,6 +50,11 @@ Table: The tables and their columns
 | `computers` | name, kind, era, state, os |
 | `events` | event, name, state, starts, ends |
 | `power` | server, row, watts, on |
+| `local` | item, qty, tag, enchant |
+| `locks` | item, qty, tag, enchant |
+| `inventory` | item, qty, slot, tag, enchant |
+
+The `local` table is what this computer holds in its own storage, where a SELECT brings things. The `locks` table is what is locked on the network. The `inventory` table is what you carry, and only a prompt you type at can read it ([](jsc:insert_delete_move_drop)).
 
 An item has more fields than its table shows. A WHERE clause can compare any of these:
 
@@ -79,8 +84,8 @@ A comment starts with two dashes, --, and runs to the end of the line. A line th
 
 ## If something goes wrong
 
-> [!PROBLEM] expected an item, got: 'Old Faithful'
-> Item ids have no spaces. Type the item's id as one plain word, with no quotes.
+> [!PROBLEM] unknown item: Old Faithful
+> No item shows that name or has that id. Check the spelling against what the game shows, or QUERY items for the item column.
 
 > [!PROBLEM] expected a location after FROM, got: Ore in
 > Type the name as one word, with no space, after FROM or TO.

@@ -4,7 +4,7 @@ order: 410
 ---
 # Os editores
 
-Você escreve um programa em Sigma em um editor de texto. Cinco programas abrem código Sigma: o Editor, o vim, o Virtual Studio, o Virtual Studio Code e o Exposure. Eles diferem em onde rodam e em quanto ajudam você.
+Você escreve um programa em Sigma em um editor de texto. Seis programas abrem código Sigma: o Editor, o vim, o Emacs, o Virtual Studio, o Virtual Studio Code e o Exposure. Eles diferem em onde rodam e em quanto ajudam você.
 
 Table: Onde cada editor roda
 
@@ -12,11 +12,12 @@ Table: Onde cada editor roda
 | --- | --- | --- |
 | Editor | As áreas de trabalho de Frames, Linux, FreeBSD e UNIX | Vem pré-instalado |
 | vim | O terminal de todos os sistemas | 8 MB de disco, 4 MB de memória |
+| Emacs | O terminal de todos os sistemas, dividido para ler juntos o código e o que o compilador disse | 24 MB de disco, 12 MB de memória |
 | Virtual Studio | Somente Frames | 512 MB de disco, 256 MB de memória |
 | Virtual Studio Code | Frames, Linux e FreeBSD | 128 MB de disco, 48 MB de memória |
 | Exposure | Frames, Linux e FreeBSD | 192 MB de disco, 64 MB de memória |
 
-O vim assume o terminal de onde foi iniciado, então funciona onde não há área de trabalho. O Virtual Studio, o Virtual Studio Code e o Exposure são instalados como qualquer outro programa ([](jsc:programs)). Os três precisam de um computador Legacy ou posterior. No Frames, também precisam do Frames XP ou posterior.
+O vim e o Emacs assumem o terminal de onde foram iniciados, então funcionam onde não há área de trabalho, em computadores de todas as eras desde a Vintage. O Virtual Studio, o Virtual Studio Code e o Exposure são instalados como qualquer outro programa ([](jsc:programs)). Os três precisam de um computador Legacy ou posterior. No Frames, também precisam do Frames XP ou posterior.
 
 O Virtual Studio é a oficina completa do Sigma# em uma só janela, e roda somente no Frames. Ele trabalha com projetos e soluções, e você pode ler sobre ele em [](jsc:virtual_studio).
 

@@ -69,7 +69,7 @@ public final class MinerRunner {
             return;
         }
         offer(level, host.networkUuid(), at, miner, new Miner(machineKey(host, level, at), Printers.machineName(host),
-                kindOf(host, build), hashes), found -> JscEvents.awardHost(host, JscEvents.BLOCK_FOUND, ""));
+                kindOf(host, build), hashes), false, found -> JscEvents.awardHost(host, JscEvents.BLOCK_FOUND, ""));
     }
 
     /**
@@ -77,9 +77,13 @@ public final class MinerRunner {
      * {@code network}: for the pool it chose (the network's first when it named none) or alone, the pool taking it
      * only once its owner accepts it when it takes only the miners it accepts. Its settings say how it stands after:
      * mining, or why not. A block its work finds is told to {@code found}; its rare item goes to its network's storage.
+     *
+     * <p>A miner that {@code needsPool}, an ASIC, set to a pool waits when its network has none, or it has no network;
+     * a computer's miner then mines alone.
      */
     public static void offer(final ServerLevel level, @Nullable final NetworkUuid network, final BlockPos at,
-                             final MinerSettings miner, final Miner who, final Consumer<FoundBlock> found) {
+                             final MinerSettings miner, final Miner who, final boolean needsPool,
+                             final Consumer<FoundBlock> found) {
         if (!TeracoinAddress.valid(miner.address())) {
             miner.stalled(MinerSettings.Status.NO_ADDRESS, "");
             return;
@@ -88,7 +92,7 @@ public final class MinerRunner {
         String poolName = "";
         if (!miner.alone()) {
             pool = MiningPools.chosen(level, network, miner.pool());
-            if (pool == null && !miner.pool().isEmpty()) {
+            if (pool == null && (needsPool || !miner.pool().isEmpty())) {
                 miner.stalled(MinerSettings.Status.NO_POOL, miner.pool());
                 return;
             }

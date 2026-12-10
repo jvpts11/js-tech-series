@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload;
 
+import dev.jstech.computers.machine.IqlTables;
 import dev.jstech.computers.operation.index.IndexHealth;
 import dev.jstech.core.id.IStableId;
 import dev.jstech.core.id.StableCodecs;
@@ -49,7 +50,8 @@ public record IsmsSchemaPayload(int window, Text network, String host, Engine en
     public static final int MAX_OTHER_TABLES = 64;
     public static final int MAX_COLUMNS = 32;
     private static final int MAX_NAME = 64;
-    private static final int MAX_TABLES = 8;
+    /* A count for each of the language's own tables, so a table added there is counted with no number to change. */
+    private static final int MAX_TABLES = IqlTables.TABLES.size();
     /** A saved object's body, which a statement of the language holds whole. */
     private static final int MAX_BODY = RunIqlPayload.MAX_LEN;
 

@@ -64,6 +64,13 @@ class CliLineTest {
     }
 
     @Test
+    void resolve_aRowWithRoomForOneSpace_endsAtTheEdge() {
+        // Label and value leave one column of eleven: the line is eleven long, not one past the terminal's edge.
+        final CliLine row = CliLine.of(CliSpan.plain("cde"), CliSpan.fill(11, true), CliSpan.plain("desktop"));
+        assertEquals("cde desktop", row.text());
+    }
+
+    @Test
     void resolve_aPad_startsTheNextCellAtItsColumnInEveryLanguage() {
         final CliLine row = CliLine.of(CliSpan.plain(MEMORY.text()), CliSpan.pad(16), CliSpan.plain("online"),
                 CliSpan.pad(26), CliSpan.plain("3"));

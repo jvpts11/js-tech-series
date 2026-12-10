@@ -54,10 +54,12 @@ Table: O que minera quanto
 | Minerador | Hashrate | Consome |
 | --- | --- | --- |
 | Um rig Transition de quatro placas | cerca de 13.600 H/s | os watts das suas peças |
-| Um rig Standard de seis placas | cerca de 157.000 H/s | os watts das suas peças |
-| Um rig Advanced de oito placas | cerca de 467.000 H/s | os watts das suas peças |
+| Um rig Standard de seis GTX 1060 | cerca de 157.000 H/s | os watts das suas peças |
+| Um rig Advanced de oito RX 6600 | cerca de 467.000 H/s | os watts das suas peças |
 | Forge S1 (Standard) | 1.000.000 H/s | 1.400 W |
 | Forge A2 (Advanced) | 10.000.000 H/s | 3.200 W |
+
+Um rig faz o que as suas placas fazem juntas, então o mesmo rig faz mais ou menos com outras placas: oito RX 580 fazem cerca de 233.000 H/s.
 
 ## Como fazer
 

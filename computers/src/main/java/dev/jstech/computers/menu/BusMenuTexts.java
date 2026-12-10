@@ -16,6 +16,10 @@ final class BusMenuTexts {
 
     static final TextKey ONE_HOURS_WINDOW = TextKey.of("jsc.bus.one_hours_window",
             "A bus holds only one hours window. Remove it first to set another.");
+    static final TextKey STOCK_NEEDS_ITEM = TextKey.of("jsc.bus.stock_needs_item",
+            "Write the item to watch first: its id, or a tag after #. Click the field with the item to write its id.");
+    static final TextKey STOCK_NO_SUCH_ITEM = TextKey.of("jsc.bus.stock_no_such_item",
+            "There is no item or tag called %s to watch.");
 
     private BusMenuTexts() {
     }

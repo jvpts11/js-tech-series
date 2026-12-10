@@ -274,7 +274,7 @@ public final class ConfigFileGameTests {
                 "install_by_hand.arch_every_step", "prompt.list_commands", "soundfoundry.catalog",
                 "soundfoundry.ethernet_kilobytes_per_second", "programs.outside_components",
                 "wireless.lost_device_hours", "survival.own_chain", "survival.working_ruin_chance",
-                "survival.era_distances"));
+                "survival.era_distances", "survival.older_era_chance"));
         // Each abandoned building's table of three, named by the building.
         for (final AbandonedBuilding building : AbandonedBuilding.values()) {
             for (final String key : List.of("enabled", "spacing", "eras")) {

@@ -14,6 +14,7 @@ import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.ServerServices;
 import dev.jstech.computers.config.ComputersServerConfig;
 import dev.jstech.computers.hardware.DiskSpec;
+import dev.jstech.computers.hardware.EraStorage;
 import dev.jstech.computers.machine.FileService;
 import dev.jstech.computers.machine.InstallService;
 import dev.jstech.computers.machine.IqlService;
@@ -49,7 +50,6 @@ import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.IKeptConversations;
 import dev.jstech.computers.registry.HardwareRegistry;
-import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.jstechseries.peripheral.IPeripheralOwner;
@@ -110,6 +110,7 @@ abstract class ServerCliShell implements ICliComputer {
     // Set by the reboot verb during a command run; the payload handler reads it once the shell returns.
     private boolean firmwareReboot;
     private boolean reboot;
+    private boolean rebootAfterWords;
 
     protected ServerCliShell(final IComputerTerminalHost host, final ServerLevel level,
                              @Nullable final ServerPlayer typist) {
@@ -127,6 +128,11 @@ abstract class ServerCliShell implements ICliComputer {
      */
     public void useSession(final int session) {
         this.session = session;
+    }
+
+    /** The terminal window's shell session this one speaks for, 0 for the machine's own prompt. */
+    public int session() {
+        return this.session;
     }
 
     @Override
@@ -225,7 +231,14 @@ abstract class ServerCliShell implements ICliComputer {
 
     @Override
     public Platform platform() {
-        final OsDef os = hostBlock instanceof IOsHost computer ? computer.installedOs() : null;
+        if (!(hostBlock instanceof IOsHost computer)) {
+            return Platform.LINUX;
+        }
+        // A machine booted from Arch's or Gentoo's live medium runs Linux, whatever system its disk still holds.
+        if (computer.console() != null && computer.console().liveInstall() != null) {
+            return Platform.LINUX;
+        }
+        final OsDef os = computer.installedOs();
         return os == null ? Platform.LINUX : os.platform();
     }
 
@@ -326,6 +339,20 @@ abstract class ServerCliShell implements ICliComputer {
         return reboot;
     }
 
+    /**
+     * Asks for a reboot that waits a moment, so the last line the command printed, such as an installer's "Rebooting
+     * into the new system", is read on the glass before the machine goes down.
+     */
+    public void requestRebootAfterWords() {
+        this.reboot = true;
+        this.rebootAfterWords = true;
+    }
+
+    /** Whether the reboot asked for waits until its last words have been read. */
+    public boolean rebootAfterWords() {
+        return rebootAfterWords;
+    }
+
     @Override
     public SystemInfo systemInfo() {
         if (!(hostBlock instanceof IOsHost computer) || computer.installedOs() == null) {
@@ -335,15 +362,17 @@ abstract class ServerCliShell implements ICliComputer {
         final ResourceLocation desktopId = computer.installedDesktopId();
         final DesktopEnvironmentDef chrome = desktopId == null ? null : OsRegistry.getDesktop(desktopId);
         final ItemStack systemDisk = computer.systemDisk();
-        final long totalMb = HardwareRegistry.disk(systemDisk) instanceof DiskSpec
-                ? DiskPartitions.capacityItems(systemDisk) * StorageKey.MB_EQ_PER_ITEM : 0L;
-        final long freeMb = computer.systemDiskFreeMb();
+        // In megabytes, as what is free is counted: a disk holds so many items, each the era's megabytes.
+        final long totalMb = HardwareRegistry.disk(systemDisk) instanceof DiskSpec spec
+                ? DiskPartitions.capacityItems(systemDisk) * EraStorage.mbPerItem(spec.era()) : 0L;
+        final long freeMb = Math.min(totalMb, computer.systemDiskFreeMb());
         final ComputerConsoleState console = host.console();
         return new SystemInfo(
                 os.id().getPath(),
                 os.displayName(),
                 shellFamily() == ShellFamily.POSIX
-                        ? KernelNames.kernel(os.platform(), computer.processorBits(), computer.processorIsa())
+                        ? KernelNames.kernel(os.platform(), computer.processorBits(), computer.processorIsa(),
+                                os.id().getPath())
                         : os.platform() == Platform.FRAMES ? KernelNames.frames(os.familyRank())
                         : "JSC " + os.id().getPath(),
                 hostname(),
@@ -351,21 +380,22 @@ abstract class ServerCliShell implements ICliComputer {
                 chrome != null ? chrome.displayName()
                         : NO_DESKTOP.with(KernelNames.terminal(os.platform())).english(),
                 computer.maxCpuMhz() + " MHz",
-                (int) Math.min(Integer.MAX_VALUE, computer.ramBuffer()),
+                computer.ramTotalMb(),
                 Math.max(0L, totalMb - freeMb),
                 totalMb,
                 console == null ? 0 : console.installed().size(),
-                level.getGameTime());
+                // Since the machine's system last came up: a reboot starts it again, as on a real one.
+                computer.upTicks(level.getGameTime()));
     }
 
     @Override
     public Text worldTime() {
         /*
-         * The world's own clock, read the way the game reads it: day one is the first day, and the hours run
-         * from six in the morning, which is when a day starts here.
+         * The world's own clock, read the way the game reads it: day zero is the first day, as every clock of the
+         * machines counts it, and the hours run from six in the morning, which is when a day starts here.
          */
         final long time = level.getDayTime();
-        final long day = time / 24000L + 1L;
+        final long day = time / 24000L;
         final long minutes = (time % 24000L) * 60L / 1000L + 6L * 60L;
         return WORLD_TIME.with(day, String.format(Locale.ROOT, "%02d:%02d", minutes / 60L % 24L, minutes % 60L));
     }

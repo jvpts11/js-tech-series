@@ -58,9 +58,9 @@ public final class SnapshotCommands {
         return null;
     }
 
-    /* The world's day a time falls on, counting from one, as the clocks on these machines do. */
+    /* The world's day a time falls on, counting from nought, as the clocks on these machines do. */
     private static long dayOf(final long ticks) {
-        return ticks / TICKS_PER_DAY + 1L;
+        return ticks / TICKS_PER_DAY;
     }
 
     /* The hour and minute of a time, the day starting at six in the morning. */
