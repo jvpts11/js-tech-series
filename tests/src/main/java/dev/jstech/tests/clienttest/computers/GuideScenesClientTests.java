@@ -31,6 +31,8 @@ public final class GuideScenesClientTests {
     private static final int DRAG_DOWN = 10;
     /** How many notches of the wheel bring it nearer. */
     private static final double NEARER = 2;
+    /** How many kinds of abandoned building the Guide draws, one structure each. */
+    private static final int BUILDINGS = 20;
 
     private GuideScenesClientTests() {
     }
@@ -211,9 +213,66 @@ public final class GuideScenesClientTests {
         closed(shown(ctx, "wireless", "scene_access_points"));
     }
 
-    /* Opens the Guide at the entry, shows the spread holding its scene and photographs it as the book shows it. */
+    @ClientTest(timeoutTicks = 300)
+    public static void upses_areDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "upses", "scene_upses"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void jobSites_areDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "computer_villagers", "scene_job_sites"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void electronicsWorkbenches_areDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "electronics_workbench", "scene_electronics_workbenches"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void personalComputers_areDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "personal_computers", "scene_personal_computers"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void printers3d_areDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "printers_3d", "scene_printers_3d"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void miningComputers_areDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "mining", "scene_mining_computers"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void asics_areDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "mining", 2, "scene_asics"));
+    }
+
+    /* Each abandoned building, read from the structure the game lays, drawn in turn on its page. */
+    @ClientTest(timeoutTicks = 1200)
+    public static void abandonedBuildings_areDrawn(final ClientTestContext ctx) {
+        ClientTestContext shown = ctx.then(0, () -> GuideClient.open(ComputersGuide.GUIDE_TO_OPERATIONS,
+                        "jsc:abandoned_buildings"))
+                .thenAwaitScreen(ManualScreen.class, OPEN);
+        for (int number = 1; number <= BUILDINGS; number++) {
+            final String scene = "jsc:abandoned_buildings#" + number;
+            shown = shown.then(SETTLE, () -> toScene(scene))
+                    .thenAssert(SETTLE, () -> manual().scenePoint(scene, false) != null,
+                            "abandoned building " + scene + " is drawn on its page")
+                    .thenScreenshot(2, "scene_building_" + number);
+        }
+        closed(shown);
+    }
+
+    /* Opens the Guide at the entry, shows the spread holding its first scene and photographs it. */
     private static ClientTestContext shown(final ClientTestContext ctx, final String entry, final String label) {
-        final String scene = scene(entry);
+        return shown(ctx, entry, 1, label);
+    }
+
+    /* Opens the Guide at the entry, shows the spread holding its scene of that number and photographs it. */
+    private static ClientTestContext shown(final ClientTestContext ctx, final String entry, final int number,
+                                           final String label) {
+        final String scene = "jsc:" + entry + "#" + number;
         return ctx.then(0, () -> GuideClient.open(ComputersGuide.GUIDE_TO_OPERATIONS, "jsc:" + entry))
                 .thenAwaitScreen(ManualScreen.class, OPEN)
                 .then(SETTLE, () -> toScene(scene))

@@ -16,6 +16,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 - Manuals: a sentence names a table by its number rather than by where it stands, so "Table 3-7" is right
   wherever the table falls; a manual's Markdown writes `{{table}}` for the entry's next table and `{{table:-1}}` for
   the one before.
+- Manuals: a structure's scene shows a structure its mod lays in the world, read from the same file the game
+  places, `data/<namespace>/structure/<path>.nbt`, where the manual ships no copy of its own under
+  `assets/<namespace>/jstech/structures/`.
 
 ## [0.6.6a] - 2026-12-08
 

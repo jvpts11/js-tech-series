@@ -42,6 +42,130 @@ Table: The twenty kinds of building
 | Datacenter | Legacy to Advanced | 112 chunks |
 | Supercomputing centre | Standard, Advanced | 160 chunks |
 
+## What each building looks like
+
+Each building is drawn here as the game lays it, in one of its eras, as one that still works. Drag it to turn it, and hide its top layers to see inside.
+
+```structure
+id: jsc:abandoned/abandoned_house/vintage_working
+caption: An abandoned house of the Vintage era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/ewaste_dump/legacy_working
+caption: An electronic waste dump of the Legacy era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/delivery_van/transition_working
+caption: An overturned delivery van of the Transition era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/computer_shop/standard_working
+caption: A computer shop of the Standard era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/lan_house/legacy_working
+caption: A LAN house of the Legacy era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/school/vintage_working
+caption: A school computer room of the Vintage era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/library/transition_working
+caption: A public library of the Transition era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/radio_tv/vintage_working
+caption: A radio and television station of the Vintage era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/telephone_exchange/legacy_working
+caption: A telephone exchange of the Legacy era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/university_lab/standard_working
+caption: A university lab of the Standard era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/bank/vintage_working
+caption: A bank of the Vintage era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/midsoft_office/transition_working
+caption: A Midsoft office of the Transition era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/software_house/standard_working
+caption: A software house office of the Standard era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/startup/transition_working
+caption: A startup building of the Transition era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/game_studio/legacy_working
+caption: A game studio of the Legacy era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/hacker_den/standard_working
+caption: A hacker's den of the Standard era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/electronics_factory/advanced_working
+caption: An electronics factory of the Advanced era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/mining_farm/standard_working
+caption: A crypto mining farm of the Standard era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/datacenter/advanced_working
+caption: A datacenter of the Advanced era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/supercomputing_centre/advanced_working
+caption: A supercomputing centre of the Advanced era.
+height: 150
+```
+
 ## What is inside
 
 Every chest draws 4 to 8 items from the table of its building and its era. Every block of every building is one you can get back by breaking it: the signs are the game's signs, the lights sea lanterns and lanterns, the cables the real cables of J's Computers.

@@ -9,6 +9,10 @@ shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc
 
 Everything electronic in a computer starts at an Electronics Workbench, one for each era from the Vintage to the Advanced. A bench assembles the parts of its era and of every era before it, and the bench of the next era. It is your own bench, used by hand: nothing reaches its trays through its sides, and no Crafting Interface works it.
 
+```scene
+{"blocks": [{"state": "jsc:vintage_electronics_workbench[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_electronics_workbench[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_electronics_workbench[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_electronics_workbench[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_electronics_workbench[facing=south]", "x": 4, "y": 0, "z": 0}], "caption": "The Electronics Workbenches, from the Vintage's on the left to the Advanced's. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
+```
+
 > [!DEFINE] Electronics Workbench
 > The bench of an era where the chain's parts are assembled by hand, from the ingredients laid in its nine trays.
 

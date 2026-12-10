@@ -42,6 +42,130 @@ Table: Os vinte tipos de construção
 | Datacenter | Legacy a Advanced | 112 chunks |
 | Centro de supercomputação | Standard, Advanced | 160 chunks |
 
+## Como é cada construção
+
+Cada construção aparece aqui como o jogo a põe, numa das suas eras, como uma que ainda funciona. Arraste-a para girá-la e esconda as camadas de cima para ver por dentro.
+
+```structure
+id: jsc:abandoned/abandoned_house/vintage_working
+caption: Uma casa abandonada da era Vintage.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/ewaste_dump/legacy_working
+caption: Um depósito de lixo eletrônico da era Legacy.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/delivery_van/transition_working
+caption: Uma van de entregas tombada da era Transition.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/computer_shop/standard_working
+caption: Uma loja de computadores da era Standard.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/lan_house/legacy_working
+caption: Uma LAN house da era Legacy.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/school/vintage_working
+caption: Uma sala de computadores de escola da era Vintage.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/library/transition_working
+caption: Uma biblioteca pública da era Transition.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/radio_tv/vintage_working
+caption: Uma emissora de rádio e TV da era Vintage.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/telephone_exchange/legacy_working
+caption: Uma central telefônica da era Legacy.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/university_lab/standard_working
+caption: Um laboratório de universidade da era Standard.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/bank/vintage_working
+caption: Um banco da era Vintage.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/midsoft_office/transition_working
+caption: Um escritório da Midsoft da era Transition.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/software_house/standard_working
+caption: Um escritório de software house da era Standard.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/startup/transition_working
+caption: Um prédio de startup da era Transition.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/game_studio/legacy_working
+caption: Um estúdio de jogos da era Legacy.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/hacker_den/standard_working
+caption: Um covil de hacker da era Standard.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/electronics_factory/advanced_working
+caption: Uma fábrica de eletrônicos da era Advanced.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/mining_farm/standard_working
+caption: Uma fazenda de mineração de cripto da era Standard.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/datacenter/advanced_working
+caption: Um datacenter da era Advanced.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/supercomputing_centre/advanced_working
+caption: Um centro de supercomputação da era Advanced.
+height: 150
+```
+
 ## O que há dentro
 
 Cada baú sorteia de 4 a 8 itens da tabela da sua construção e da sua era. Todo bloco de toda construção é um que você pode recuperar ao quebrá-lo: as placas são as placas do jogo, as luzes lanternas marinhas e lanternas, os cabos os cabos de verdade do J's Computers.

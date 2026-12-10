@@ -29,6 +29,10 @@ id: jsc:command/mc_net/miner
 
 The Mining Computer is a mining rig: an open frame that holds a mining board, a processor, memory, one power supply, one disk and graphics cards on risers, all in view. The Transition's stands in one block and takes 4 cards; the Standard's and the Advanced's are two blocks wide and take 6 and 8. It is a real computer, with no monitor needed: you reach it by ssh ([](jsc:remote_access)) or watch it in the Mining Panel.
 
+```scene
+{"blocks": [{"state": "jsc:mining_computer_transition[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:mining_computer_standard[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:mining_computer_advanced[facing=south]", "x": 6, "y": 0, "z": 0}], "caption": "The Mining Computers of the Transition, the Standard and the Advanced. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 The rig turns its front to you as you place it. The second block of a Standard or an Advanced rig stands on your left as you face its front, so leave that block clear: with anything in the way, nothing is placed, and particles show what blocks it. Every block of the rig takes energy, the access cable of its era or an older one, and a peripheral cable, on any face ([](jsc:power_supplies)).
 
 1. Place the Mining Computer and open it.
@@ -41,6 +45,10 @@ A riser takes the cards of its era or older. On a riser a card mines at its full
 ## The ASICs
 
 An ASIC is a block made only to mine, by Blockwright. It has no system: its window sets its payout address and its pool. Give it energy and put it on the network with a data cable; it mines while it has its watts.
+
+```scene
+{"blocks": [{"state": "jsc:asic_forge_s1[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:asic_forge_a2[facing=south]", "x": 2, "y": 0, "z": 0}], "caption": "The Blockwright Forge S1 and Forge A2. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.3}}
+```
 
 1. Place the ASIC, and bring energy and the access cable of its era, or of an older era, to any of its faces.
 2. Click it to open its window.

@@ -19,6 +19,10 @@ O armazenamento é o espaço dos próprios discos, contado em slots de armazenam
 
 Cada era tem o seu próprio Computador Pessoal. A partir da era Standard, você pode escolher um gabinete simples, um gabinete de Alto Desempenho ou um gabinete Estético. As eras Vintage, Legacy e Transition têm um gabinete cada.
 
+```scene
+{"blocks": [{"state": "jsc:vintage_personal_computer[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_personal_computer[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_personal_computer[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:personal_computer[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_personal_computer[facing=south]", "x": 4, "y": 0, "z": 0}], "caption": "Os Computadores Pessoais das cinco eras, da Vintage, à esquerda, à Advanced. Arraste-os para girá-los.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.35}}
+```
+
 Algumas placas servem ao programa Workshop, que oferece uma bancada de trabalho, uma fornalha, uma mesa de encantamento e uma bigorna em uma só janela. Cada placa funciona em um Computador Pessoal a partir da era Legacy, e cada uma consome 15 W de energia.
 
 Table: As placas do Workshop

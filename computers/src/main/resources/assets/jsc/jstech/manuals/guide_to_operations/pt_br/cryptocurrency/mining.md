@@ -29,6 +29,10 @@ id: jsc:command/mc_net/miner
 
 O Computador de Mineração é um rig de mineração: uma estrutura aberta que segura uma placa de mineração, um processador, memória, uma fonte, um disco e placas de vídeo em risers, tudo à vista. O da Transition ocupa um bloco e leva 4 placas; o da Standard e o da Advanced têm dois blocos de largura e levam 6 e 8. É um computador de verdade, sem precisar de monitor: você o alcança por ssh ([](jsc:remote_access)) ou o acompanha no Painel de Mineração.
 
+```scene
+{"blocks": [{"state": "jsc:mining_computer_transition[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:mining_computer_standard[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:mining_computer_advanced[facing=south]", "x": 6, "y": 0, "z": 0}], "caption": "Os Computadores de Mineração da Transition, da Standard e da Advanced. Arraste-os para girá-los.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 O rig vira a frente para você quando você o coloca. O segundo bloco de um rig Standard ou Advanced fica à sua esquerda quando você olha para a frente dele, então deixe esse bloco livre: com qualquer coisa no caminho, nada é colocado, e partículas mostram o que atrapalha. Todo bloco do rig aceita energia, o cabo de acesso da era dele ou de uma mais antiga, e um Cabo Periférico, em qualquer face ([](jsc:power_supplies)).
 
 1. Coloque o Computador de Mineração e abra-o.
@@ -41,6 +45,10 @@ Um riser leva as placas da sua era ou mais antigas. Num riser uma placa minera c
 ## Os ASICs
 
 Um ASIC é um bloco feito só para minerar, pela Blockwright. Ele não tem sistema: a sua janela define o endereço de pagamento e o pool. Dê energia a ele e ponha-o na rede com um cabo de dados; ele minera enquanto tiver os seus watts.
+
+```scene
+{"blocks": [{"state": "jsc:asic_forge_s1[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:asic_forge_a2[facing=south]", "x": 2, "y": 0, "z": 0}], "caption": "O Blockwright Forge S1 e o Forge A2. Arraste-os para girá-los.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.3}}
+```
 
 1. Coloque o ASIC, e leve energia e o cabo de acesso da era dele, ou de uma era mais antiga, a qualquer face dele.
 2. Clique nele para abrir a janela dele.

@@ -71,7 +71,9 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
   the firmware of each era, the self-test and GRUB on its starting pages, each game in its window, the Network
   Manager's Wireless tab and BorderLink's window, and shows in a scene the Crafting Computer, the Russet 128K, the
   printer, the scanner, the speaker, the drives, the Extended CD Drive, the Vinyl RW Drive, the Server Router, the HBW
-  Interface and the four access points.
+  Interface, the four access points, the Personal Computers and the UPSes of every era, the Electronics Workbenches,
+  the two job sites, the Mining Computers, the ASICs and the 3D printers, and each of the twenty abandoned buildings
+  as the game lays it.
 - Solitaire comes with the Legacy's desktops, not the Vintage's.
 - Abandoned buildings: each is of any of the eras it may be of, each as likely, wherever it stands; the
   distance from the spawn no longer picks the era, so the Vintage's parts a survival game starts from and the

@@ -850,8 +850,9 @@ public sealed interface GuideBlock {
      * A structure saved with the game's structure block, drawn as a scene the reader turns, brings nearer and peels
      * layer by layer, numbered with the figures: its blocks are read from the structure's file in the mod's assets,
      * {@code assets/<namespace>/jstech/structures/<path>.nbt}, as the manual is read, so building it in the game and
-     * saving it is how its scene is made. Where the file is missing, or holds a structure too big for a scene, it is
-     * left out.
+     * saving it is how its scene is made. With no such file, a structure the mod lays in the world is read from its
+     * own, {@code data/<namespace>/structure/<path>.nbt}. Where neither is found, or the file holds a structure too big
+     * for a scene, it is left out.
      *
      * @param structure  the structure's id, {@code namespace:path}
      * @param view       how the book first shows it, and what Reset goes back to

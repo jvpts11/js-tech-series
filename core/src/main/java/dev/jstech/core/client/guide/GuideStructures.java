@@ -11,6 +11,8 @@ import com.mojang.logging.LogUtils;
 import dev.jstech.core.guide.GuideBlock;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -25,18 +27,24 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforgespi.language.IModFileInfo;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 /**
  * The structures a manual's scenes are read from, on the player's game: a structure saved with the game's structure
- * block, shipped as {@code assets/<namespace>/jstech/structures/<path>.nbt}, read once and kept until the resources
- * are read again. Its palette's first state is the one each block takes, as the game places a structure.
+ * block, shipped as {@code assets/<namespace>/jstech/structures/<path>.nbt}, or else one the mod lays in the world,
+ * {@code data/<namespace>/structure/<path>.nbt}, read once and kept until the resources are read again. Its palette's
+ * first state is the one each block takes, as the game places a structure.
  */
 public final class GuideStructures {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String FOLDER = "jstech/structures/";
     private static final String NBT = ".nbt";
+    private static final String DATA = "data";
+    private static final String LAID = "structure";
     private static final Map<String, List<GuideBlock.SceneBlock>> READ = new ConcurrentHashMap<>();
 
     private GuideStructures() {
@@ -60,16 +68,33 @@ public final class GuideStructures {
         final ResourceLocation file = ResourceLocation.fromNamespaceAndPath(structure.getNamespace(),
                 FOLDER + structure.getPath() + NBT);
         final Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(file);
-        if (resource.isEmpty()) {
-            LOGGER.warn("The manual's scene of the structure {} finds no file at {}", id, file);
-            return List.of();
-        }
-        try (InputStream in = resource.get().open()) {
+        try (InputStream in = resource.isPresent() ? resource.get().open() : laid(structure)) {
+            if (in == null) {
+                LOGGER.warn("The manual's scene of the structure {} finds no file at {}, nor a structure its mod lays",
+                        id, file);
+                return List.of();
+            }
             return blocksOf(NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap()));
         } catch (final IOException | RuntimeException broken) {
             LOGGER.warn("The manual's scene of the structure {} cannot read {}: {}", id, file, broken.getMessage());
             return List.of();
         }
+    }
+
+    /*
+     * A structure a mod lays in the world, where the manual ships no copy of its own: the very file the game places,
+     * data/<namespace>/structure/<path>.nbt, read from the mod's files, so the scene never falls behind the building.
+     */
+    @Nullable
+    private static InputStream laid(final ResourceLocation structure) throws IOException {
+        for (final IModFileInfo mod : ModList.get().getModFiles()) {
+            final Path path = mod.getFile().findResource(DATA, structure.getNamespace(), LAID,
+                    structure.getPath() + NBT);
+            if (Files.isRegularFile(path)) {
+                return Files.newInputStream(path);
+            }
+        }
+        return null;
     }
 
     /* A structure's file as the game saves it: its size, its palette of states, and its blocks by palette index. */

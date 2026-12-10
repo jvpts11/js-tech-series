@@ -9,6 +9,10 @@ covers_family: jsc:upses
 
 A UPS keeps your computers running when the power goes. The MF PowerGuard is a whole block: you plug the energy cable into the inlet in the middle of its back or of either side, and every computer standing against it on any face draws from it.
 
+```scene
+{"blocks": [{"state": "jsc:vintage_ups[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_ups[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_ups[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_ups[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_ups[facing=south]", "x": 4, "y": 0, "z": 0}], "caption": "The MF PowerGuards of the Vintage, the Legacy, the Transition, the Standard and the Advanced, from left to right. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
+```
+
 > [!DEFINE] UPS
 > Uninterruptible power supply: a battery between the line and the computer, which carries the computer when the line goes.
 

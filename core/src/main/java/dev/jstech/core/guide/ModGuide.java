@@ -891,8 +891,9 @@ public final class ModGuide {
 
         /**
          * The structure of {@code id}, saved with the game's structure block and shipped in the mod's assets as
-         * {@code assets/<namespace>/jstech/structures/<path>.nbt}, as a scene of the figures, {@code height} pixels
-         * tall, peeled layer by layer; left out where its file is missing.
+         * {@code assets/<namespace>/jstech/structures/<path>.nbt}, or else one the mod lays in the world, read from
+         * {@code data/<namespace>/structure/<path>.nbt}, as a scene of the figures, {@code height} pixels tall, peeled
+         * layer by layer; left out where its file is missing.
          */
         public EntryBuilder structure(final String caption, final ResourceLocation id, final int height) {
             this.figures++;
