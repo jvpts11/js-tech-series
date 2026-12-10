@@ -6,7 +6,7 @@ order: 469
 
 Your program can reach Teracoin: the balance of any address, the wallets in your computer's files, the chain, your computer's own miner and the Mining Pools of its network. You do it through Wallet, Chain, Miner and Pool, built-in types of System.Teracoin. They came with Sigma# 3.
 
-Amounts are whole hundred-millionths of a TRC, as the chain keeps them: a TRC is 100000000 of them, and your program never rounds a coin away ({{table}}).
+Amounts are whole hundred-millionths of a TRC, as the chain keeps them: a TRC is 100000000 of them, and your program never rounds a coin away.
 
 {{table}} shows the members of Wallet and Chain:
 

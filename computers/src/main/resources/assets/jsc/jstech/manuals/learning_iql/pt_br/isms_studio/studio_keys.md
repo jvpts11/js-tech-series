@@ -6,7 +6,7 @@ order: 392
 
 A maioria das ações tem uma tecla. O menu escreve essa tecla ao lado do item, e o estúdio responde à mesma tecla. A primeira tabela lista as teclas de arquivos e texto.
 
-Quando você ler uma tecla escrita com sinal de mais, pressione as teclas juntas: [[Ctrl]]+[[Shift]]+[[S]] quer dizer segure Ctrl e Shift, depois pressione S ({{table}}).
+Quando você ler uma tecla escrita com sinal de mais, pressione as teclas juntas: [[Ctrl]]+[[Shift]]+[[S]] quer dizer segure Ctrl e Shift, depois pressione S.
 
 A {{table}} mostra os atalhos para arquivos e texto:
 

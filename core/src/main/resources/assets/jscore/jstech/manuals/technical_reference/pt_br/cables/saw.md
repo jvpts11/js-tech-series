@@ -16,7 +16,7 @@ Uma lâmina de ferro num cabo de madeira, a serra partilhada da série, e os mic
 
 ## Para que serve
 
-Construir com peças menores que um bloco e vestir cabos: várias peças, cabos e as partes neles dividem um mesmo espaço de bloco ({{table}}).
+Construir com peças menores que um bloco e vestir cabos: várias peças, cabos e as partes neles dividem um mesmo espaço de bloco.
 
 A {{table}} mostra as peças:
 

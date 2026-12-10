@@ -4,7 +4,7 @@ order: 465
 ---
 # Queue, Stack, Set, e Find e Sort com uma função
 
-O Sigma# 3 acrescenta três coleções à List e ao Map, no System.Collections, e duas chamadas numa lista que recebem uma função que você escreve com => ({{table}}).
+O Sigma# 3 acrescenta três coleções à List e ao Map, no System.Collections, e duas chamadas numa lista que recebem uma função que você escreve com =>.
 
 A {{table}} mostra as coleções novas:
 

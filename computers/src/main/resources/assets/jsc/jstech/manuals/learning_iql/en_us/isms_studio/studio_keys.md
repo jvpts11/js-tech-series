@@ -6,7 +6,7 @@ order: 392
 
 Most actions have a key. The menu writes that key beside the item, and the studio answers to the same key. The first table lists the keys for files and text.
 
-When you read a key written with a plus sign, press the keys together: [[Ctrl]]+[[Shift]]+[[S]] means hold Ctrl and Shift, then press S ({{table}}).
+When you read a key written with a plus sign, press the keys together: [[Ctrl]]+[[Shift]]+[[S]] means hold Ctrl and Shift, then press S.
 
 {{table}} shows the keys for files and text:
 

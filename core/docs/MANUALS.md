@@ -423,6 +423,10 @@ A table is laid out to fit the page, never the other way round:
   words would be left narrower than about nine letters), each row is laid out under the one before it instead: its
   first cell in the heading's colour with its second beside it, then each further cell set in beside its column's
   head. A table of error codes with what each says, means and how to fix it reads this way.
+- Before a table is stacked, a column of code may break its words after a dot, a bracket or a comma, as a printed
+  reference breaks a long name (*changed 2026-12-10*): `CraftRouter.Named(name)` beside what it does is written
+  `CraftRouter.` over `Named(name)`, and both columns stand side by side. A table that stands side by side with its
+  words whole keeps them whole.
 - A table that does not fit the room left on its page parts at the foot when three of its rows fit there and three
   go on (*changed 2026-12-10*), as a printed table does: its caption is said again with "(continued)" and its head
   over the rest. A shorter one moves on to the next page whole. A table taller than a page runs on the same way; a row

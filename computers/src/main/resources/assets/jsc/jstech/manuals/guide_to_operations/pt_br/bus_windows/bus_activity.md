@@ -8,7 +8,7 @@ A aba Atividade é o registro de um barramento. Cada linha é um movimento que o
 
 Cada movimento é uma Operação ([](jsc:what_operations_are)). O Terminal e o Gerenciador de Rede listam o mesmo log, então você pode ler esses movimentos no Gerenciador de Rede ([](jsc:network_manager)).
 
-Uma linha mostra a hora, o item com a quantidade depois de um x, um status à direita e o motivo abaixo do status ({{table}}).
+Uma linha mostra a hora, o item com a quantidade depois de um x, um status à direita e o motivo abaixo do status.
 
 A {{table}} mostra cada status:
 

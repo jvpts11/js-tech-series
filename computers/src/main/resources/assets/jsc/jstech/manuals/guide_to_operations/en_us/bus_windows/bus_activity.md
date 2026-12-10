@@ -8,7 +8,7 @@ The Activity tab is the log of one bus. Each line is a move the bus made, or a t
 
 Each move is an Operation ([](jsc:what_operations_are)). The terminal and the Network Manager list the same log, so you can read these moves in the Network Manager ([](jsc:network_manager)).
 
-A line shows the time, the item with its amount after an x, a status on the right, and the reason under the status ({{table}}).
+A line shows the time, the item with its amount after an x, a status on the right, and the reason under the status.
 
 {{table}} shows each status:
 

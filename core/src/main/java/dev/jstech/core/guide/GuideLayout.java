@@ -395,7 +395,15 @@ public final class GuideLayout {
     static boolean breaksBefore(final String word, final int at) {
         final char before = word.charAt(at - 1);
         final char after = word.charAt(at);
-        return BREAKS_AFTER.indexOf(before) >= 0 || Character.isLowerCase(before) && Character.isUpperCase(after);
+        return breaksAfterMark(word, at) || Character.isLowerCase(before) && Character.isUpperCase(after);
+    }
+
+    /**
+     * Whether a word may be broken at {@code at} after one of the marks code and paths break after, a name such as
+     * CraftRouter kept whole.
+     */
+    static boolean breaksAfterMark(final String word, final int at) {
+        return BREAKS_AFTER.indexOf(word.charAt(at - 1)) >= 0;
     }
 
     private GuideBook book(final GuideContents contents) {

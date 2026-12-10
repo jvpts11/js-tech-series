@@ -653,6 +653,19 @@ class GuideLayoutTest {
     }
 
     @Test
+    void lay_breaksALongNameOfCodeAfterItsDotRatherThanStackTheTable() {
+        // Whole, the name leaves the words beside it no room; broken after its dot, both columns stand side by side.
+        final GuideBook book = lay(new GuideContents(List.of(chapter("alpha", entry("alpha:t", commands(
+                List.of("CraftRouter.Named(name)", "The router with that name, or null when there is none.")))))));
+
+        assertTrue(book.pages().get(book.pageOf("alpha:t").orElseThrow()).pieces().stream()
+                .anyMatch(piece -> piece instanceof GuidePiece.Box), "the columns stand side by side under their head");
+        final List<String> code = texts(book, "alpha:t").stream().filter(text -> text.size() == TextSize.CODE)
+                .map(GuidePiece.Text::text).toList();
+        assertEquals(List.of("CraftRouter.", "Named(name)"), code, "the name breaks after its dot, its words whole");
+    }
+
+    @Test
     void wrap_breaksAPathOrCodeWhereItBreaksRatherThanBetweenTwoLetters() {
         // Six pixels a character: a line of 12 characters.
         final List<String> path = GuideLayout.wrap("/usr/ports/sysutils/screenfetch", 72, TextSize.CODE,

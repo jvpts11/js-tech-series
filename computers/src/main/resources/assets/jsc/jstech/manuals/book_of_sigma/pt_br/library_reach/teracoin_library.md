@@ -6,7 +6,7 @@ order: 469
 
 O seu programa pode chegar ao Teracoin: o saldo de qualquer endereço, as carteiras nos arquivos do seu computador, a cadeia, o próprio minerador do seu computador e os Mining Pools da rede dele. Você faz isso pelo Wallet, Chain, Miner e Pool, tipos embutidos do System.Teracoin. Eles vieram com o Sigma# 3.
 
-As quantias são centésimos-milionésimos inteiros de um TRC, como a cadeia as guarda: um TRC são 100000000 deles, e o seu programa nunca arredonda uma moeda para fora ({{table}}).
+As quantias são centésimos-milionésimos inteiros de um TRC, como a cadeia as guarda: um TRC são 100000000 deles, e o seu programa nunca arredonda uma moeda para fora.
 
 A {{table}} mostra os membros do Wallet e do Chain:
 

@@ -46,7 +46,7 @@ Table: Membros de Scanner
 | `Scanner.Capacity` | A capacidade da rede, em su. |
 | `Scanner.Overstressed` | Se a rede carrega mais estresse do que a sua capacidade. |
 
-Um scanner lê a rede dele uma vez por segundo, e não mostra nada enquanto a máquina a que está ligado não está ligada ({{table}}).
+Um scanner lê a rede dele uma vez por segundo, e não mostra nada enquanto a máquina a que está ligado não está ligada.
 
 A {{table}} mostra os membros de Train:
 

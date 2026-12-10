@@ -46,7 +46,7 @@ Table: Scanner members
 | `Scanner.Capacity` | The capacity of its network, in su. |
 | `Scanner.Overstressed` | Whether its network carries more stress than its capacity. |
 
-A scanner reads its network once a second, and shows nothing while the machine it is linked to is not running ({{table}}).
+A scanner reads its network once a second, and shows nothing while the machine it is linked to is not running.
 
 {{table}} shows the members of Train:
 

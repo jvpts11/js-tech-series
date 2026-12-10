@@ -4,7 +4,7 @@ order: 465
 ---
 # Queue, Stack, Set, and Find and Sort with a function
 
-Sigma# 3 adds three collections to List and Map, in System.Collections, and two calls on a list that take a function you write with => ({{table}}).
+Sigma# 3 adds three collections to List and Map, in System.Collections, and two calls on a list that take a function you write with =>.
 
 {{table}} shows the new collections:
 

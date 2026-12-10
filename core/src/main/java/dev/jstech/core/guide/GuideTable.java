@@ -16,7 +16,9 @@ import java.util.function.Function;
  * or, when they cannot stand side by side, each row laid out under the one before it.
  *
  * <p>Side by side, every column is at least as wide as its longest word, so no word is ever broken; the room left
- * over is shared out by how much each column holds, and a cell wraps between words only. Words are written small and a
+ * over is shared out by how much each column holds, and a cell wraps between words only. Where a long name of code
+ * would stack the table, a column of code breaks its words after a dot, a bracket or a comma instead, as a printed
+ * reference does, and stands beside the others. Words are written small and a
  * column of nothing but data in the code font, a line of either eight pixels, the code standing two pixels higher so
  * both sit on one baseline. When the longest words of the columns are wider together than the column of the page, or
  * a column of words would be left too narrow to read, the table is stacked instead: each row's first cell, in the
@@ -104,7 +106,12 @@ final class GuideTable {
                     && table.rows().stream().allMatch(row -> row.cells().get(at).data());
             sizes[column] = data ? TextSize.CODE : TextSize.SMALL;
         }
-        final int[] widths = widths(heads, cells, sizes, width, text);
+        // A long name of code alone would stack the table: broken where code breaks, as a printed reference breaks it,
+        // it keeps the columns side by side.
+        int[] widths = widths(heads, cells, sizes, width, text, false);
+        if (widths == null) {
+            widths = widths(heads, cells, sizes, width, text, true);
+        }
         return widths == null ? stacked(heads, cells, sizes, width, text)
                 : sideBySide(heads, cells, sizes, widths, width, text);
     }
@@ -198,20 +205,23 @@ final class GuideTable {
 
     /**
      * How wide each column is when they stand side by side, or null when they cannot: when their longest words are
-     * wider together than the room, or a column of words would be left too narrow to read.
+     * wider together than the room, or a column of words would be left too narrow to read. With {@code breakCode}, a
+     * word of a column of code needs only the room of its widest piece between two marks code breaks after.
      */
     private static int[] widths(final List<String> heads, final List<List<String>> cells, final TextSize[] sizes,
-                                final int width, final IGuideText text) {
+                                final int width, final IGuideText text, final boolean breakCode) {
         final int columns = heads.size();
         final int[] least = new int[columns];
         final int[] most = new int[columns];
         int leastSum = 0;
         int mostSum = 0;
         for (int column = 0; column < columns; column++) {
+            final boolean broken = breakCode && sizes[column] == TextSize.CODE;
             least[column] = widestWord(heads.get(column), TextSize.SMALL_BOLD, text);
             most[column] = text.width(heads.get(column), TextSize.SMALL_BOLD);
             for (final List<String> row : cells) {
-                least[column] = Math.max(least[column], widestWord(row.get(column), sizes[column], text));
+                least[column] = Math.max(least[column], broken ? widestPiece(row.get(column), sizes[column], text)
+                        : widestWord(row.get(column), sizes[column], text));
                 most[column] = Math.max(most[column], text.width(row.get(column), sizes[column]));
             }
             least[column] += 2 * PAD;
@@ -390,6 +400,25 @@ final class GuideTable {
         int widest = 0;
         for (final String word : words.split(" ")) {
             widest = Math.max(widest, text.width(word, size));
+        }
+        return widest;
+    }
+
+    /*
+     * How wide the widest piece of the words is, each word of code broken after the marks code breaks after (a dot, a
+     * bracket, a comma, a slash...): the least room a column of code needs, its words broken where they read on.
+     */
+    private static int widestPiece(final String words, final TextSize size, final IGuideText text) {
+        int widest = 0;
+        for (final String word : words.split(" ")) {
+            int from = 0;
+            for (int at = 1; at < word.length(); at++) {
+                if (GuideLayout.breaksAfterMark(word, at)) {
+                    widest = Math.max(widest, text.width(word.substring(from, at), size));
+                    from = at;
+                }
+            }
+            widest = Math.max(widest, text.width(word.substring(from), size));
         }
         return widest;
     }

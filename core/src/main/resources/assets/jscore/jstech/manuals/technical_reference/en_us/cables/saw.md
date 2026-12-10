@@ -16,7 +16,7 @@ A blade of iron on a wooden handle, the series' shared saw, and the microblocks 
 
 ## What it is for
 
-Building in pieces smaller than a block, and dressing cables: several pieces, cables and the parts on them share one block space ({{table}}).
+Building in pieces smaller than a block, and dressing cables: several pieces, cables and the parts on them share one block space.
 
 {{table}} shows the pieces:
 
