@@ -22,6 +22,10 @@ Um rack só é contado quando aceita o cabo desse trecho, que é o cabo da era d
 
 A interface não tem janela própria e não precisa de energia própria. Você acompanha o seu supercomputador, os slots e os nós dele no Gerenciador de Cluster ([](jsc:cluster_manager)).
 
+```scene
+{"blocks": [{"state": "jsc:hbw_interface", "x": 0, "y": 0, "z": 0}], "caption": "Uma HBW Interface. Arraste para girá-la.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 ## Como fazer
 
 A bancada de cada era monta a sua própria versão ([](jsc:electronics_workbench)). Aqui está a receita de cada era, da mais antiga à mais nova.

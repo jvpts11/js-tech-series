@@ -8,6 +8,10 @@ covers_family: jsc:speakers
 
 Um alto-falante toca o som do computador em outro lugar que não o monitor. O Vintage não tem alto-falante; o Legacy e as eras seguintes têm. Conecte um alto-falante ao computador com um Cabo Periférico. Ele usa uma saída de áudio da placa de som, ou da placa-mãe a partir do Transition, e cada saída de áudio alimenta dois alto-falantes.
 
+```scene
+{"blocks": [{"state": "jsc:speaker[facing=south,lit=false]", "x": 0, "y": 0, "z": 0}], "caption": "Uma caixa de som. Arraste para girá-la.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 Table: Os alto-falantes
 
 | Alto-falante | Era |

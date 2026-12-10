@@ -22,6 +22,10 @@ A rack counts only when it takes the cable of that run, which is the cable of it
 
 The interface has no window of its own and needs no energy of its own. You watch your supercomputer, its slots and its nodes in the Cluster Manager ([](jsc:cluster_manager)).
 
+```scene
+{"blocks": [{"state": "jsc:hbw_interface", "x": 0, "y": 0, "z": 0}], "caption": "An HBW Interface. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 ## How to make it
 
 The bench of each era assembles its own version ([](jsc:electronics_workbench)). Here is the recipe of each era, oldest first.

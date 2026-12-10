@@ -13,6 +13,10 @@ Ele só fabrica com uma Placa de Fabricação dentro: sem uma, ele não fabrica 
 
 Monte-o como um Computador Pessoal ([](jsc:personal_computers)). Ele aceita os mesmos tipos de peça, e tem estes:
 
+```scene
+{"blocks": [{"state": "jsc:crafting_computer[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Um Crafting Computer. Arraste para girá-lo.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 ```table
 {"caption": "O que um Computador de Fabricação tem", "rows": [[{"words": "Placa-mãe"}, {"literal": "1"}], [{"words": "Processadores"}, {"literal": "1"}], [{"words": "Memória"}, {"literal": "4"}], [{"words": "Placas PCI Express"}, {"literal": "4"}], [{"words": "Discos"}, {"literal": "2"}], [{"words": "Fonte de alimentação"}, {"literal": "1"}], [{"words": "Baias de unidades"}, {"literal": "2"}]]}
 ```

@@ -17,6 +17,10 @@ Coloque-o virado para você: a parte de trás dele, a face do lado oposto a voc�
 
 Um Roteador de Servidores gerencia um número de Racks de Servidores no total, entre as seções, que a sua era define: 4 no Legacy, 8 no Transition, 16 no Standard e 32 no Advanced. A sua janela mostra a era no canto e a contagem de racks contra esse orçamento. Os racks além dele são contados como não gerenciados, e o roteador mostra a contagem de racks em vermelho.
 
+```scene
+{"blocks": [{"state": "jsc:server_router[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Um Server Router. Arraste para girá-lo.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 Table: A janela do Roteador de Servidores
 
 | Parte | O que mostra |

@@ -17,6 +17,10 @@ Place it facing you: its back, the face away from you, is the uplink. The router
 
 A Server Router manages a number of Server Racks in all, across sections, which its era sets: 4 in the Legacy, 8 in the Transition, 16 in the Standard and 32 in the Advanced. Its window shows its era in the corner and its rack count against that budget. Racks past it are counted as unmanaged, and the router shows its rack count in red.
 
+```scene
+{"blocks": [{"state": "jsc:server_router[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A Server Router. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 Table: The Server Router's window
 
 | Part | What it shows |

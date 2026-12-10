@@ -156,6 +156,61 @@ public final class GuideScenesClientTests {
         closed(shown(ctx, "network_gateway", "scene_network_gateway"));
     }
 
+    @ClientTest(timeoutTicks = 300)
+    public static void craftingComputer_isDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "crafting_computers", "scene_crafting_computer"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void quinceAllInOne_isDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "quince_computers", "scene_quince_computer"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void printer_isDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "printers", "scene_printer"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void scanner_isDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "scanners", "scene_scanner"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void speaker_isDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "speakers", "scene_speaker"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void drives_areDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "drives", "scene_drives"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void extendedCdDrive_isDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "extended_cd_drives", "scene_extended_cd_drive"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void vinylRwDrive_isDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "vinyl_rw_drives", "scene_vinyl_rw_drive"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void serverRouter_isDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "server_router", "scene_server_router"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void hbwInterface_isDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "hbw_interface", "scene_hbw_interface"));
+    }
+
+    @ClientTest(timeoutTicks = 300)
+    public static void accessPoints_areDrawn(final ClientTestContext ctx) {
+        closed(shown(ctx, "wireless", "scene_access_points"));
+    }
+
     /* Opens the Guide at the entry, shows the spread holding its scene and photographs it as the book shows it. */
     private static ClientTestContext shown(final ClientTestContext ctx, final String entry, final String label) {
         final String scene = scene(entry);

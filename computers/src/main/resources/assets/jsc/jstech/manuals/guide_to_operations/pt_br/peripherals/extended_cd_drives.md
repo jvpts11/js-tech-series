@@ -8,6 +8,10 @@ covers_family: jsc:extended_cd_drives
 
 A Unidade de CD Estendida é uma torre duplicadora, de dois blocos de altura: uma bandeja que lê e sete bandejas que gravam, como as torres de verdade copiavam discos às dúzias. Ela trabalha sozinha, sem computador, pela sua própria tela.
 
+```scene
+{"blocks": [{"state": "jsc:legacy_extended_cd_drive[facing=south,half=lower]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_extended_cd_drive[facing=south,half=upper]", "x": 0, "y": 1, "z": 0}], "caption": "Um Legacy Extended CD Drive. Arraste para girá-lo.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 Table: As torres
 
 | Torre | Era | Copia |

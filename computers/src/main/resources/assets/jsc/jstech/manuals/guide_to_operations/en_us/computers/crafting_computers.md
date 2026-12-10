@@ -13,6 +13,10 @@ It crafts only with a Crafting Card in it: without one, it does not craft at all
 
 Build it as you would a Personal Computer ([](jsc:personal_computers)). It takes the same kinds of part, and it holds these:
 
+```scene
+{"blocks": [{"state": "jsc:crafting_computer[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A Crafting Computer. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 ```table
 {"caption": "What a Crafting Computer holds", "rows": [[{"words": "Motherboard"}, {"literal": "1"}], [{"words": "Processors"}, {"literal": "1"}], [{"words": "Memory"}, {"literal": "4"}], [{"words": "PCI Express cards"}, {"literal": "4"}], [{"words": "Disks"}, {"literal": "2"}], [{"words": "Power supply"}, {"literal": "1"}], [{"words": "Drive bays"}, {"literal": "2"}]]}
 ```

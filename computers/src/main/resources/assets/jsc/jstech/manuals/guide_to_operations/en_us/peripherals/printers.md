@@ -11,6 +11,10 @@ A printer puts a document on paper. Each era has its own printer, and each one d
 
 A picture can come out on paper too. A sheet with a picture can hang in an item frame, where it fills the face of the frame. Right-click a Printed Paper sheet to read it.
 
+```scene
+{"blocks": [{"state": "jsc:printer[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A printer. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 Table: The printers
 
 | Printer | Era | Ink | Colour |

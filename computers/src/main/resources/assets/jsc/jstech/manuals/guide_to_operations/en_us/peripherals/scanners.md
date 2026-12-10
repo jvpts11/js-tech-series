@@ -9,6 +9,10 @@ covers_family: jsc:scanners
 
 A scanner reads what lies on its glass into a file, on the computer at the other end of its peripheral cable. There is a flatbed scanner in each era. The item stays as it was: scanning only reads it.
 
+```scene
+{"blocks": [{"state": "jsc:scanner[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A scanner. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 ```table
 {"caption": "The scanners", "heads": ["Scanner", "Era", "A page takes"], "rows": [[{"words": "Pakard ScanJot"}, {"words": "Vintage"}, {"amount": 8, "unit": "s"}], [{"words": "Epsilon Perfecta 1240U"}, {"words": "Legacy"}, {"amount": 4, "unit": "s"}], [{"words": "Pakard ScanJot G4050"}, {"words": "Transition"}, {"amount": 2, "unit": "s"}], [{"words": "Epsilon Perfecta V600"}, {"words": "Standard"}, {"amount": 1, "unit": "s"}], [{"words": "Epsilon Perfecta V39"}, {"words": "Advanced"}, {"words": "0.5 s"}]]}
 ```

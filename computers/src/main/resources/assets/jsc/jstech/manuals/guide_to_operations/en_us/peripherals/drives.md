@@ -8,6 +8,10 @@ covers_family: jsc:drives
 
 A drive reads removable media: a disk or a disc that you put in, and take out again. You need drives to install systems and programs, and to carry files from one computer to another. Each drive is a peripheral, joined to its computer like any other device ([](jsc:peripheral_cables)).
 
+```scene
+{"blocks": [{"state": "jsc:floppy_drive[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:cd_drive[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:dvd_drive[facing=south]", "x": 2, "y": 0, "z": 0}], "caption": "A Floppy Drive, a CD Drive and a DVD Drive. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.2}}
+```
+
 > [!DEFINE] Linked drive
 > A drive joined to the computer, into which you put a disc or a stick, such as a CD Drive or a Dock Station.
 

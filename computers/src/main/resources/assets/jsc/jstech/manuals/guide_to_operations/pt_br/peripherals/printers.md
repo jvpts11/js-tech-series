@@ -11,6 +11,10 @@ Uma impressora coloca um documento no papel. Cada era tem sua própria impressor
 
 Uma imagem também pode sair no papel. Uma folha com imagem pode ser pendurada em um quadro de item, onde preenche a face do quadro. Clique com o botão direito em uma folha de Papel Impresso para lê-la.
 
+```scene
+{"blocks": [{"state": "jsc:printer[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Uma impressora. Arraste para girá-la.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 Table: As impressoras
 
 | Impressora | Era | Tinta | Cor |

@@ -13,6 +13,10 @@ To record, lay a music disc on its platter, the game's or another mod's, and pre
 
 To cut, lay a Blank Vinyl Record on the platter, pick a recording and press Cut. The drive cuts it, again in the song's time, and the cut is the original disc itself: music discs are rare, and they are the one thing a copy may make. Only a song that came from a disc goes onto a vinyl. Blank Vinyl Records are made at the Electronics Workbench, of 2 PVC sheets and 1 paper.
 
+```scene
+{"blocks": [{"state": "jsc:vinyl_rw_drive[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "A Vinyl RW Drive. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 > [!DEFINE] Platter
 > The turntable of the drive, where the record lies while it plays or is cut.
 

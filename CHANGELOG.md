@@ -72,7 +72,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   Management Studio, the Book of Sigma Virtual Studio, and the Programmer's Survival Guide shows the Crusher, the
   Induction Furnace, the Injection Moulder and the Vintage Lithography Station built; the Guide to Operations draws
   the firmware of each era, the self-test and GRUB on its starting pages, each game in its window, the Network
-  Manager's Wireless tab and BorderLink's window.
+  Manager's Wireless tab and BorderLink's window, and shows in a scene the Crafting Computer, the Russet 128K, the
+  printer, the scanner, the speaker, the drives, the Extended CD Drive, the Vinyl RW Drive, the Server Router, the HBW
+  Interface and the four access points.
 - (Computers) Solitaire comes with the Legacy's desktops, not the Vintage's.
 - (Computers) Abandoned buildings: each is of any of the eras it may be of, each as likely, wherever it stands; the
   distance from the spawn no longer picks the era, so the Vintage's parts a survival game starts from and the
