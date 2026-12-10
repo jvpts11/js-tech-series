@@ -1,0 +1,129 @@
+/*
+ * SPDX-License-Identifier: LGPL-3.0-only
+ *
+ * Copyright (C) 2026 jvpts11
+ *
+ * This file is part of J's Tech Series.
+ */
+package dev.jstech.tests.clienttest.computers;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.jstech.core.api.client.GuideBlockRenderers;
+import dev.jstech.tests.clienttest.ClientTest;
+import dev.jstech.tests.clienttest.ClientTestContext;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * The screens J's Computers draws on the manuals' pages, each kind for a few systems: built offscreen for an example
+ * machine and drawn where a page keeps room for them, six to a picture, so a look at the pictures says whether each
+ * screen is the one a computer shows.
+ */
+public final class ScreenPicturesClientTests {
+
+    private static final int OPEN = 20;
+    private static final int SETTLE = 10;
+    /* Where a board's pictures stand: three across, two down, each in a cell of this size. */
+    private static final int ACROSS = 3;
+    private static final int CELL_WIDTH = 150;
+    private static final int CELL_HEIGHT = 100;
+    private static final int GAP = 8;
+    private static final List<List<Picture>> BOARDS = List.of(
+            List.of(new Picture("post", "{era:\"vintage\",at:70}"), new Picture("post", "{era:\"standard\",at:90}"),
+                    new Picture("boot_loader", "{system:\"jsc:freebsd\"}"),
+                    new Picture("boot_loader", "{system:\"jsc:openbsd\"}"),
+                    new Picture("boot_loader", "{system:\"jsc:debian\",beside:[\"jsc:frames_xp\"]}"),
+                    new Picture("console", "{system:\"jsc:openbsd\",lines:[\"puffy# rcctl ls on\",\"cron\","
+                            + "\"pf\",\"pflogd\",\"sshd\",\"syslogd\"],prompt:\"puffy# \"}")),
+            List.of(new Picture("boot", "{system:\"jsc:openbsd\",name:\"puffy\"}"),
+                    new Picture("boot", "{system:\"jsc:freebsd\"}"), new Picture("boot", "{system:\"jsc:gentoo\"}"),
+                    new Picture("crash", "{system:\"jsc:openbsd\",cause:\"memory\"}"),
+                    new Picture("crash", "{system:\"jsc:frames_xp\",cause:\"hardware\"}"),
+                    new Picture("crash", "{system:\"jsc:debian\",cause:\"memory\"}")),
+            List.of(new Picture("installer", "{system:\"jsc:openbsd\",page:\"welcome\"}"),
+                    new Picture("installer", "{system:\"jsc:openbsd\",page:\"disk\"}"),
+                    new Picture("installer", "{system:\"jsc:openbsd\",page:\"copy\",at:40}"),
+                    new Picture("installer", "{system:\"jsc:frames_xp\",page:\"disk\"}"),
+                    new Picture("installer", "{system:\"jsc:linux_mint\",page:\"disk\"}"),
+                    new Picture("installer", "{system:\"jsc:freebsd\",page:\"components\"}")),
+            List.of(new Picture("desktop", "{system:\"jsc:frames_xp\",windows:[{program:\"jsc:solitaire\",x:60,"
+                            + "y:20,w:240,h:170}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:kubiki\",x:80,y:10,"
+                            + "w:200,h:220}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_7\"}"),
+                    new Picture("desktop", "{system:\"jsc:debian\",desktop:\"jsc:gnome\",windows:[{program:"
+                            + "\"jsc:minesweeper\",x:60,y:30,w:190,h:232}]}"),
+                    new Picture("desktop", "{system:\"jsc:openbsd\",desktop:\"jsc:kde_plasma\"}"),
+                    new Picture("desktop", "{system:\"jsc:frames_95\",windows:[{program:\"jsc:snake\",x:60,y:20,"
+                            + "w:220,h:170}]}")),
+            List.of(new Picture("desktop", "{system:\"jsc:frames_xp\",windows:[{program:\"jsc:borderlink\",x:20,"
+                            + "y:10,w:330,h:200}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:network_manager\","
+                            + "x:20,y:10,w:340,h:210}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_7\",windows:[{program:\"jsc:files\",x:30,y:20,"
+                            + "w:300,h:180}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_xp\",windows:[{program:\"jsc:command_prompt\","
+                            + "x:30,y:20,w:300,h:180}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:isms\",x:20,y:10,"
+                            + "w:340,h:210}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:interactor\",x:20,"
+                            + "y:10,w:340,h:210}]}")));
+
+    private ScreenPicturesClientTests() {
+    }
+
+    @ClientTest(timeoutTicks = 400)
+    public static void everyKind_drawsTheScreenOfItsSystem(final ClientTestContext ctx) {
+        ClientTestContext chain = ctx;
+        for (int board = 0; board < BOARDS.size(); board++) {
+            final List<Picture> pictures = BOARDS.get(board);
+            chain = chain.then(0, () -> Minecraft.getInstance().setScreen(new Board(pictures)))
+                    .thenAwaitScreen(Board.class, OPEN)
+                    .thenScreenshot(SETTLE, "screen-pictures-" + board);
+        }
+        chain.then(0, () -> Minecraft.getInstance().setScreen(null)).thenAwaitNoScreen(OPEN);
+    }
+
+    /** A picture a page asks for: the kind of drawing and its data, as a manual's file writes it. */
+    private record Picture(String kind, String data) {
+
+        CompoundTag tag() {
+            try {
+                return TagParser.parseTag(this.data);
+            } catch (final CommandSyntaxException e) {
+                throw new IllegalStateException("not a tag: " + this.data, e);
+            }
+        }
+    }
+
+    /** A plain screen standing pictures in a grid, each drawn by its kind's renderer into the room a page would keep. */
+    private static final class Board extends Screen {
+
+        private final List<Picture> pictures;
+
+        Board(final List<Picture> pictures) {
+            super(Component.empty());
+            this.pictures = pictures;
+        }
+
+        @Override
+        public void render(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
+            graphics.fill(0, 0, this.width, this.height, 0xFF202428);
+            final int left = (this.width - ACROSS * CELL_WIDTH - (ACROSS - 1) * GAP) / 2;
+            for (int at = 0; at < this.pictures.size(); at++) {
+                final Picture picture = this.pictures.get(at);
+                final int x = left + at % ACROSS * (CELL_WIDTH + GAP);
+                final int y = GAP + at / ACROSS * (CELL_HEIGHT + GAP + 10);
+                graphics.drawString(this.font, picture.kind(), x, y, 0xFFE0E0E0, false);
+                GuideBlockRenderers.get(ResourceLocation.fromNamespaceAndPath("jsc", picture.kind())).draw(graphics,
+                        this.font, x, y + 10, CELL_WIDTH, CELL_HEIGHT, picture.tag(), mouseX, mouseY);
+            }
+        }
+    }
+}

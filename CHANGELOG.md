@@ -20,6 +20,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   case on a machine without one. M turns it off.
 - (Computers) Recipe viewers: pointing at JEI's transfer button over a recipe, while the Pattern Studio is in front,
   marks green the cells whose items the computer's network can craft, as AE2's terminals do.
+- (Computers) Manuals: a page can picture a computer's screens as the game draws them, built for an example machine
+  as the page is shown: the power-on test, the boot menu or a system's own loader, a system coming up, a crash, a page
+  of an installer, a text console, and a desktop with its programs' windows open. The pictures read in the reader's
+  language and never fall behind the screens they show; the kinds a page names are listed in the modpack guide.
 - (Computers) IQL: INSERT takes from what the player typing it carries with FROM INVENTORY, on every system with a
   prompt and a data cable, the Vintage ones included: `INSERT 32 "Piston" FROM INVENTORY` by the id or the name the
   game shows, `INSERT * FROM INVENTORY` everything but the hotbar, the armour and the off hand, and a WHERE to keep

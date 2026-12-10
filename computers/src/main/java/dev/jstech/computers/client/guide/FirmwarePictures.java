@@ -21,16 +21,12 @@ import dev.jstech.computers.os.FirmwareKind;
 import dev.jstech.computers.os.InstallMode;
 import dev.jstech.computers.registry.HardwareRegistry;
 import dev.jstech.core.api.client.IGuideBlockRenderer;
-import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.jstechseries.tier.EraCodecs;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
-import java.lang.ref.WeakReference;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -39,7 +35,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
@@ -56,41 +51,24 @@ public final class FirmwarePictures implements IGuideBlockRenderer {
     /** The kind of drawing a manual names to picture a firmware. */
     public static final ResourceLocation KIND = ResourceLocation.fromNamespaceAndPath("jsc", "firmware");
 
-    /* The setups built so far, one a look, and the language they were built in. */
-    private final Map<FirmwareKind, AbstractComputerScreen<?>> built = new EnumMap<>(FirmwareKind.class);
-    private String builtIn = "";
-    /* Who the setups were built for: each holds that player's inventory, and through it their world. */
-    private WeakReference<Player> builtFor = new WeakReference<>(null);
+    /* The setups built so far, one a look. */
+    private final FacePictures<AbstractComputerScreen<?>> pictures = new FacePictures<>();
 
     @Override
     public void draw(final GuiGraphics graphics, final Font font, final int x, final int y, final int width,
                      final int height, final CompoundTag data, final int mouseX, final int mouseY) {
-        final Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null) {
-            return;
-        }
-        final String language = minecraft.getLanguageManager().getSelected();
-        if (!language.equals(this.builtIn) || this.builtFor.get() != minecraft.player) {
-            this.built.clear();
-            this.builtIn = language;
-            this.builtFor = new WeakReference<>(minecraft.player);
-        }
         final FirmwareKind look = lookOf(data.getString("look"));
-        final AbstractComputerScreen<?> screen = this.built.computeIfAbsent(look, FirmwarePictures::build);
-        final float scale = Math.min(width / (float) MonitorGlass.WIDTH, height / (float) MonitorGlass.HEIGHT);
-        final int shownWidth = Math.round(MonitorGlass.WIDTH * scale);
-        final int shownHeight = Math.round(MonitorGlass.HEIGHT * scale);
-        final int left = x + (width - shownWidth) / 2;
-        final int top = y + (height - shownHeight) / 2;
-        Draw.pushScissor(graphics, left, top, left + shownWidth, top + shownHeight);
-        graphics.pose().pushPose();
-        graphics.pose().translate(left, top, 0.0F);
-        graphics.pose().scale(scale, scale, 1.0F);
-        // The screen lays itself out round the glass, as on a game window; the glass falls on the picture.
-        graphics.pose().translate(-MonitorGlass.BESIDE / 2.0F, -MonitorGlass.ABOVE_AND_BELOW / 2.0F, 0.0F);
-        screen.paintFace(graphics, 0.0F);
-        graphics.pose().popPose();
-        Draw.popScissor(graphics);
+        final AbstractComputerScreen<?> screen = this.pictures.kept(data.getString("look"), () -> build(look));
+        if (screen != null) {
+            FacePictures.drawScreen(graphics, x, y, width, height, screen);
+        }
+    }
+
+    /** The firmware's description of the example machine of an era, which the pictures of its other screens read. */
+    static FirmwareStatePayload stateFor(final Era era) {
+        final FirmwareKind look = FirmwareKind.forEra(era);
+        return new FirmwareStatePayload(BlockPos.ZERO, EraCodecs.placeOf(era), machine(look, era), 0, -1,
+                entries(look), FirmwareStatePayload.RaidInfo.ABSENT);
     }
 
     private static FirmwareKind lookOf(final String look) {

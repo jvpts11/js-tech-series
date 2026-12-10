@@ -94,6 +94,27 @@ shipping a folder for its language; a page its language lacks is read in English
 its item exists, every player is handed it with the Technical Reference on their first join, and a computer's help
 lists it. A pack with J's Industrial has none of that, and follows the Industrial's own manuals instead.
 
+*Added 2026-12-10.* A page can picture a computer's screens as the game draws them, built for an example machine as
+the page is shown, so the picture is in the reader's language and never falls behind the game. In Markdown, a
+`drawing` picture names the kind and gives its data as JSON:
+
+| Kind | What it shows | Its data |
+| --- | --- | --- |
+| `jsc:firmware` | The firmware's setup | `look`: `cli_bios`, `blue_bios` or `uefi` |
+| `jsc:post` | The power-on self test | `era`, `at` |
+| `jsc:boot_loader` | The boot menu, or a system's own loader | `system`, `beside` |
+| `jsc:boot` | A system coming up, its log or its picture | `system`, `name`, `at` |
+| `jsc:crash` | A system stopping | `system`, `cause` |
+| `jsc:installer` | A page of a system's installer | `system`, `page`, `at` |
+| `jsc:console` | A text console | `system`, `lines`, `prompt` |
+| `jsc:desktop` | A desktop, with windows open on it | `system`, `desktop`, `windows` |
+
+`system` is a system's id (`jsc:openbsd`); `era` is the machine's (`legacy`), the system's own by default; `beside`
+lists systems installed with it, for a menu that chooses between them; `at` is how far through a screen that moves,
+in percent; `cause` is `memory`, `hardware`, `init_killed`, `thermal_trip`, `power_supply` or `unstable_power`;
+`page` is an installer's page (`welcome`, `disk`, `name`, `components`, `copy`...); `windows` lists the programs open,
+each `{"program": "jsc:solitaire", "x": 40, "y": 20, "w": 220, "h": 150}`.
+
 ## With a datapack
 
 A datapack is a folder in the world's `datapacks` folder, holding a `pack.mcmeta` and a `data` folder; Minecraft's
