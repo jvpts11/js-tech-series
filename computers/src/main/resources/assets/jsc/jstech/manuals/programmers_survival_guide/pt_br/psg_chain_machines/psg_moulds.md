@@ -21,4 +21,10 @@ making: jsc:mould_blank
 
 Um molde nunca se gasta: um molde serve a todo corpo da sua peça. Os gabaritos de placa, nos quais as placas são montadas, e as matrizes de extrusão das capas dos cabos se cortam do mesmo jeito. Da Legacy em diante, um computador ligado à injetora corta os moldes das eras seguintes.
 
+```multiblock
+id: jsc:chain/injection_moulder
+caption: A Injetora, montada
+height: 160
+```
+
 > [!SEE] jsc:mould_cutting, jsc:board_machines

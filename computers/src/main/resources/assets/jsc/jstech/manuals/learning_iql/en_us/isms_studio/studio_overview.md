@@ -27,6 +27,10 @@ Table: Look by era
 
 ## The parts of the window
 
+```drawing jsc:desktop 97 The Studio on Frames 10: the Object Explorer on the left, a query window on the right.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:isms","x":10,"y":6,"w":360,"h":226}],"zoom":1.3}
+```
+
 Table: Part of the window
 
 | Part | What it holds |

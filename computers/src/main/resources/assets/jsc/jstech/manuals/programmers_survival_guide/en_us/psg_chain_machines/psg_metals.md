@@ -28,6 +28,12 @@ Gases go in Iron Gas Pipes and liquids in Copper Pipes, both J's Core's; each ma
 > [!DEFINE] Phototool
 > The film a board's traces are etched through. The Vintage's is made at your bench from a Blank Film, which is PVC and silver dust.
 
+```multiblock
+id: jsc:chain/induction_furnace
+caption: The Induction Furnace, built
+height: 160
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] A recipe asks for something no machine of mine makes.

@@ -24,6 +24,10 @@ Virtual Studio is the whole Sigma# workshop in one window, and it runs on Frames
 > [!DEFINE] solution
 > A folder that groups several projects, with one file that lists them.
 
+```drawing jsc:desktop 97 Virtual Studio's Start Window on Frames 10.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:virtual_studio","x":10,"y":6,"w":360,"h":226}],"zoom":1.3}
+```
+
 Table: Keys of Virtual Studio
 
 | Key | What it does |

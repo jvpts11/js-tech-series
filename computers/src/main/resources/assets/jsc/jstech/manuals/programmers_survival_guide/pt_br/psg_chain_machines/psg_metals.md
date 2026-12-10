@@ -28,6 +28,12 @@ Os gases vão em Canos de Gás de Ferro e os líquidos em Canos de Cobre, ambos 
 > [!DEFINE] Fotoferramenta
 > O filme pelo qual as trilhas de uma placa são gravadas. A da Vintage é feita na sua bancada a partir de um Filme Virgem, que é PVC e pó de prata.
 
+```multiblock
+id: jsc:chain/induction_furnace
+caption: O Forno de Indução, montado
+height: 160
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] Uma receita pede algo que nenhuma máquina minha faz.

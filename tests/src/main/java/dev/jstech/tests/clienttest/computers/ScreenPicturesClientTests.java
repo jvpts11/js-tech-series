@@ -122,7 +122,19 @@ public final class ScreenPicturesClientTests {
                     new Picture("desktop", "{system:\"jsc:ubuntu\",desktop:\"jsc:kde_plasma\"}"),
                     new Picture("installer", "{system:\"jsc:ubuntu\",page:\"copy\",at:60}"),
                     new Picture("boot", "{system:\"jsc:ubuntu\"}"),
-                    new Picture("desktop", "{system:\"jsc:fedora\",desktop:\"jsc:gnome\"}")));
+                    new Picture("desktop", "{system:\"jsc:fedora\",desktop:\"jsc:gnome\"}")),
+            List.of(new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:isms\",x:10,y:6,"
+                            + "w:360,h:226}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:iqlengine\",x:10,y:6,"
+                            + "w:360,h:226}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:virtual_studio\",x:10,y:6,"
+                            + "w:360,h:226}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:crypto_wallet\",x:10,y:6,"
+                            + "w:360,h:226}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:mining_panel\",x:10,y:6,"
+                            + "w:360,h:226}]}"),
+                    new Picture("desktop", "{system:\"jsc:frames_10\",windows:[{program:\"jsc:knot\",x:10,y:6,"
+                            + "w:360,h:226}]}")));
 
     private ScreenPicturesClientTests() {
     }

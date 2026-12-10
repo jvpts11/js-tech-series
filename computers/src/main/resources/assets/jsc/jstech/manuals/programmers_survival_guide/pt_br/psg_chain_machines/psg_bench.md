@@ -38,4 +38,10 @@ making: jscore:multiblock_builder
 
 A sua primeira máquina. Ele tritura um minério em dois minérios triturados, e alguns minérios dão um segundo metal no caminho: gálio do alumínio, índio e germânio do zinco, háfnio do zircônio, enxofre do zinco e do chumbo. Uma fornalha derrete os minérios triturados em lingotes. Os seus rolos são de manganês, os seus acionamentos giram com motores elétricos feitos na sua bancada, e as suas carcaças levam zinco e ferro.
 
+```multiblock
+id: jsc:chain/crusher
+caption: O Britador, montado
+height: 160
+```
+
 > [!SEE] jsc:building_chain_machines, jsc:ore_and_metal_machines, jsc:electronics_workbench

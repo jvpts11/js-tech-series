@@ -27,6 +27,10 @@ Table: Visual por era
 
 ## As partes da janela
 
+```drawing jsc:desktop 97 O Studio no Frames 10: o Object Explorer à esquerda, uma janela de consulta à direita.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:isms","x":10,"y":6,"w":360,"h":226}],"zoom":1.3}
+```
+
 Table: Parte da janela
 
 | Parte | O que guarda |

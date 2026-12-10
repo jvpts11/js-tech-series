@@ -68,7 +68,9 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
   System V's installer and CDE, and Quince's installer, desktop and crash pages; the Frames Resource Kit draws the
   desktop of each edition, the setups of XP, 10 and 11, XP's stop error, the MC-DOS prompt and the Command Prompt;
   the Linux Desk Reference draws the installers of Ubuntu, Debian, Fedora and Mint, Ubuntu's boot lines, and GNOME,
-  KDE Plasma, Cinnamon and CDE; Linux by Hand draws GRUB on Arch and on Gentoo.
+  KDE Plasma, Cinnamon and CDE; Linux by Hand draws GRUB on Arch and on Gentoo; Learning IQL draws the IQL Server
+  Management Studio, the Book of Sigma Virtual Studio, and the Programmer's Survival Guide shows the Crusher, the
+  Induction Furnace, the Injection Moulder and the Vintage Lithography Station built.
 - (Computers) Solitaire comes with the Legacy's desktops, not the Vintage's.
 - (Computers) Abandoned buildings: each is of any of the eras it may be of, each as likely, wherever it stands; the
   distance from the spawn no longer picks the era, so the Vintage's parts a survival game starts from and the

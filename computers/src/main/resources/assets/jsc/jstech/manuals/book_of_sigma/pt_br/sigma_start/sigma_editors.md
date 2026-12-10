@@ -24,6 +24,10 @@ O Virtual Studio é a oficina completa do Sigma# em uma só janela, e roda somen
 > [!DEFINE] solução
 > Uma pasta que agrupa vários projetos, com um arquivo que os lista.
 
+```drawing jsc:desktop 97 A Start Window do Virtual Studio no Frames 10.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:virtual_studio","x":10,"y":6,"w":360,"h":226}],"zoom":1.3}
+```
+
 Table: Teclas do Virtual Studio
 
 | Tecla | O que faz |

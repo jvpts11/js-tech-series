@@ -28,4 +28,10 @@ Every chip is printed through its mask. The Optical Polisher makes a mask plate 
 
 A wafer gives chips of several classes, as real chips are sorted by how fast they run: each part asks for its class, and the plain chips go into boards.
 
+```multiblock
+id: jsc:chain/lithography_vintage
+caption: The Vintage Lithography Station, built
+height: 160
+```
+
 > [!SEE] jsc:silicon_machines, jsc:lithography_stations, jsc:chip_factory_machines
