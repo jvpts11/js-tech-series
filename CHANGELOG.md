@@ -9,6 +9,10 @@ subject, as in "(Computers) Racks and servers:", and each mod has a changelog of
 
 ## [Unreleased]
 
+## [0.6.8a] - 2026-12-13
+
+Codename: Carbon.
+
 ### Fixed
 - (Computers) Loading: J's Computers failed to load, and the game with it, on a Java runtime without the module that
   holds Java's default random number generator (`jdk.random`), as some launchers' runtimes are: the crash report named

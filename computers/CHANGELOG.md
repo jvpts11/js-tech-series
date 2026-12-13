@@ -6,6 +6,10 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.8a] - 2026-12-13
+
+Codename: Carbon.
+
 ### Fixed
 - Loading: J's Computers failed to load, and the game with it, on a Java runtime without the module that
   holds Java's default random number generator (`jdk.random`), as some launchers' runtimes are: the crash report named
