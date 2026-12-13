@@ -32,6 +32,9 @@ Belts move items in sight, one lane per belt. Each block draws energy, its motor
 
 - When the way out is blocked, items **back up**, as on a real belt.
 - Players and mobs standing on a belt are carried along.
+- A belt is laid **piece by piece**, a block a piece, its surface at 6/16 of a block; a slope is a stair of four steps.
+  The Rubber Belt Conveyor is black rubber with cleats, in graphite channels on feet. Each belt piece, and the
+  elevator's head, has a small low-voltage power entry.
 - A belt keeps its items as **compressed queues**, not as entities, so thousands of items on belts weigh nothing on the
   server's ticks.
 
@@ -39,11 +42,11 @@ Belts move items in sight, one lane per belt. Each block draws energy, its motor
 
 | Block | Tier | What it does |
 | --- | --- | --- |
-| Splitter | T1 | one belt into two, in turn |
+| Splitter | T1 | one belt into front, left and right, in turn |
 | Merger | T1 | two belts into one |
-| Pusher | T1 | pushes from the belt into the inventory beside it |
-| Puller | T1 | pulls from the inventory beside it onto the belt |
-| Bucket Elevator | T1 | lifts items straight up, 1 to 16 blocks, as the grain elevators of the 1880s |
+| Pusher | T1 | pushes from the belt into the inventory beside it; the wrench turns its side |
+| Puller | T1 | pulls from the inventory beside it onto the belt; the wrench turns its side |
+| Bucket Elevator | T1 | lifts or lowers items straight, 1 to 16 blocks, by the way it is fed (at the foot it lifts, at the head it lowers), as the grain elevators of the 1880s; its buckets show in a window |
 | Photoelectric Sensor | T2 | gives a redstone pulse for each item that passes: it counts and detects |
 | Filter Splitter | T2 | turns aside one chosen item |
 | RFID Sorter | T4 | sorts by tag instead of item by item |
@@ -53,12 +56,19 @@ Belts move items in sight, one lane per belt. Each block draws energy, its motor
 Belts carry a lot over a short way; **pneumatic tubes** carry less, far. Capsules are shot through tubes by compressed
 air, as Paris' pneumatic post (1866) and the tubes of department stores and hospitals did.
 
-- **Stations have an address.** A sending station takes items (from a Puller, a machine, a belt) and sends them in a
-  **capsule** to a receiving station, which unloads into an inventory or onto a belt.
-- **Routing by filter**, pushing only: iron goes to station 3, coal to station 7, everything else to station 1.
+- **Stations have an address.** The **Pneumatic Station** (T2) is a big block, one wide and two high, with no energy:
+  items in on the left, out on the right, the tube on any face, the air on the back. Its address runs from 0001 to
+  9999 (0000 is none), one station per address on a run (a second one shows a fault). A sending station takes items
+  (from a Puller, a machine, a belt) and sends them in a **capsule** to a receiving station, which unloads into an
+  inventory or onto a belt; a comparator reads its outlet. The **Capsule Tube** is a square clear tube with brass
+  collars; its junctions are diverters.
+- **Routing by filter**, pushing only: iron goes to station 3, coal to station 7, everything else to station 1. A
+  station has eight routes, each by one of J's Core's filters (exact, fuzzy, tag, mod), and one for everything else;
+  a route to 0000 keeps the capsule in. A capsule with nowhere to go returns to its sender.
 - **Capsules are physical.** A capsule carries up to 4 stacks, a station sends one a second, and the trip takes time by
   distance, about 20 blocks a second.
-- The air comes from the **Compressed Air Line** ([Machines](machines.md)); without air, the stations stop.
+- The air comes from the **Compressed Air Line** ([Machines](machines.md)), 100 mB a send, a station's port holding
+  ten sends; without air, the stations wait.
 - Capsule tubes are their own line of J's Core's cable block.
 - With J's Computers installed, the network can tell a station to send a capsule, through the Industrial Controller
   Computer ([Computers](computers.md)). The asking, the index and the crafting stay J's Computers'.
@@ -68,6 +78,7 @@ air, as Paris' pneumatic post (1866) and the tubes of department stores and hosp
 For whoever plays without J's Computers:
 
 - the **Silo** (T1, a multiblock of variable size) holds one item by the thousand, as grain and cement silos;
-- the **Crate** (T1) is a big box of one item.
+- the **Crate** (T1) holds 32 stacks of one item, with no screen: use it to put in or take out, and the items show
+  inside.
 
 Robot arms, guided vehicles and forklifts belong to J's Robotics and J's Transport.

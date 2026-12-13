@@ -21,7 +21,10 @@ A tier is defined by the circuit the player can make ([Tiers and circuits](tiers
 
 **Real history, real names, real units.** Each tier has the machines of its time, with their real names and the year
 they were born; energy is in joules, watts and volts, fluids in cubic metres, chemistry in real reactions with their
-real proportions. The player learns, along the way, how the real world is built.
+real proportions. The player learns, along the way, how the real world is built. The names and years are history's;
+the machines look as machines of today do (graphite frames, steel panels, glass), so the mod looks like the rest of
+the series. Only the T0, the hand-worked age, looks like its time; where the old design was the period itself (the
+steam engine, the windmill), it gets today's equivalent.
 
 **Circuits are the progression; research is a second gate.** Making a tier's circuit opens the tier. Research only gates
 frontier science, as real discoveries in their real order ([Science](science.md)).
@@ -40,6 +43,9 @@ fails; containment of exotic matter stops taking more and releases nothing.
 radius around a block. Effects over an area exist only as immersion: the Microgravity Chamber's zero gravity, the
 Aleph's laws.
 
+**Recipes follow rules, and a guard checks them.** No loops, tier order, no dead ends, every thing its own item, one
+result per recipe in a station, no tedium gates, everything automates from the T1 ([Recipes](recipes.md)).
+
 **Many machines, or fewer upgraded ones.** Upgrades make a machine faster or thriftier, rarely both; spreading a factory
 out costs room and materials, packing it tight costs energy. Both are fair ways to play ([Machines](machines.md)).
 
@@ -53,7 +59,7 @@ the series; J's Industrial makes, moves and uses them. Its own pages:
 
 - the world and its materials: [Materials](materials.md), [Minerals](minerals.md), [The world](world.md);
 - making things: [Metallurgy](metallurgy.md), [Tiers and circuits](tiers-and-circuits.md), [Machines](machines.md),
-  [Chemistry](chemistry.md), [Clean Room](clean-room.md);
+  [Chemistry](chemistry.md), [Clean Room](clean-room.md), [Recipes](recipes.md);
 - moving things: [Energy](energy.md), [Fluids and gases](fluids-and-gases.md), [Conveyors](conveyors.md);
 - the frontier: [Science](science.md), [Nuclear](nuclear.md), [Exotic materials](exotic-materials.md),
   [The Aleph](aleph.md);

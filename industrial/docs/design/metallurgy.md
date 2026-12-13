@@ -40,7 +40,7 @@ Every level is optional, and each is better than the one before:
 | --- | --- | --- | --- |
 | 1. The furnace (the start) | an element's **"X ore"** and the simple minerals (native metals, oxides, carbonates) | vanilla's furnace or the Electric Furnace | **1 ingot**, no byproducts, as in vanilla |
 | 2. The Macerator (T1) | any mineral | ground, then smelted | **2 dusts**, with a little of its byproducts |
-| 3. The family's route (later) | any mineral | the real process of its family | **more yield** and **all** its byproducts |
+| 3. The family's route (T2) | any mineral | the real process of its family | **4 metal from a raw ore** by the routes that concentrate it first (sulfides, copper by leaching, aluminium by the Bayer process), **3** by direct reduction (oxides, carbonates), and **all** its byproducts |
 
 **Sulfides and arsenides don't go in a furnace**: like the real ones, they have to be roasted first. At the start, a
 player smelts the "X ore" that every vein holds ([The world](world.md)) and the simple minerals; the rest of the vein is
@@ -48,7 +48,16 @@ worth processing properly later. That is what the "X ore" is for. The rule is th
 any mineral, a sulfide too, into the dusts of what it is mined for, and those dusts go in a furnace.
 
 **Byproducts come in fixed proportions**: at each level, a share of what the mineral holds of each, counted by the
-machine, never by chance. The Macerator gets a quarter of them; the family's route gets them all.
+machine, never by chance. The Macerator gets a quarter of them; the family's route gets them all: the volatile ones
+out of the Electrostatic Precipitator, by the gas they leave in, the noble ones out of the leach's residue or with
+the metal.
+
+**A metal no early furnace melts** (titanium, vanadium, platinum, tungsten, chromium, aluminium) never comes out as
+a dust at the second level, as the main element or as a byproduct: its mineral gives a **concentrate** (wolframite
+and tungsten ore give wolframite dust, chromite gives chromite dust), and as a byproduct it waits for the family's
+route: magnetite's titanium and vanadium and pentlandite's platinum come only by the third level.
+
+The game's blast furnace smelts the same things as the furnace, twice as fast; nothing is made only in it.
 
 The routes of level 3, by family ([Materials](materials.md)):
 
@@ -61,8 +70,14 @@ The routes of level 3, by family ([Materials](materials.md)):
 - **gold**: cyanidation, then activated carbon;
 - **arsenides**: arsenic comes out as a byproduct, and has to be handled with care.
 
-The exact yields (3 or 4 per family at level 3) and the machine of every step are decided with [Machines](machines.md)
-and [Chemistry](chemistry.md).
+The steps of the third level: the Macerator's crushing setting (a raw ore into 2 crushed ore); the Vibrating Screen (4
+crushed into 3 fines, the oversize back to the Macerator as the raw ore); the Flotation Cell (fines and 250 mB of
+water into a concentrate, a tailings for each two, an item); the Roasting Furnace (a concentrate into its calcine and
+its gas); the Leaching Tank and the Electrowinning Cell (copper, zinc, nickel), or the Electric Furnace's reduction
+with coke dust (lead, the pyrite's iron, the oxides and carbonates, a calcine into 2 metal, two crushed oxide into
+3); the Calciner (carbonates, their carbon dioxide); the Bayer Digester and the Hall-Héroult Potline (aluminium); the
+Submerged Arc Furnace (silicon, ferrochrome). The machines are in [Machines](machines.md) and
+[Chemistry](chemistry.md).
 
 ### Forms, and who makes them
 
@@ -74,8 +89,8 @@ and [Chemistry](chemistry.md).
 | Wire | ingot | **Draw Plate** | **Wire Drawer (T1)**; Industrial Wire Drawer (T3, multiblock, for superconducting wire) | 1 → 2 |
 | Coil | wire | crafting table | Coil Winder (T1) | 4 wires → 1 |
 | Spring | wire | | Coil Winder, spring mode | 1 → 1 |
-| Rod | ingot | | Lathe (T1, 1 → 1); Extruder (T2) | 1 → 2 |
-| Bolt, gear, profiles | rod, plate | crafting table | Extruder or Hydraulic Press with the form's **die** | by form |
+| Rod | ingot | **Draw Plate** | Lathe (T1); Extruder (T2) | 1 → 2 |
+| Bolt, gear, profiles | rod, plate, ingot | crafting table | Extruder or Hydraulic Press with the form's **die** | a rod into 4 bolts, a plate into a gear, an ingot into 2 profiles |
 | Frame | rods | crafting table | | |
 | Dust | ingot | **Mortar** | Macerator | 1 → 1 |
 | Nugget, block | ingot | crafting table, 9 for 1 as in vanilla | | |
@@ -85,8 +100,10 @@ and [Chemistry](chemistry.md).
   two of three where it makes one of one (two plates of three ingots).
 - **The Wire Drawer comes at T1**, because the T1 circuit already needs copper wire; the big multiblock one is for the
   special wires of later tiers.
-- **Dies** decide the shape of the small parts in the Extruder and the Hydraulic Press (bolts, gears, profiles), instead
-  of one machine per part, as real factories do. The dies are made of hot-work tool steel (below).
+- **Dies** decide the shape of the small parts in the Extruder and the Hydraulic Press (bolts, gears, profiles, the
+  crankshaft), instead of one machine per part, as real factories do. A die serves both and wears after 1,000 parts.
+  From the T2 the dies are of **hard metal** (tungsten carbide cemented with cobalt, 1926), an insert ground to the
+  part it copies in an iron case; hot-work tool steel (below) makes them from the T3.
 - The **Precision Tooling** upgrade raises the yields ([Machines](machines.md)).
 
 ### Scraps
@@ -106,7 +123,7 @@ alloy's scraps go back to the same alloy.
 ### Steel
 
 Steel is the **gate of the T3**: there is no steel before it, and the big multiblocks are made of it. The multiblocks
-before it are of brick, wood and iron, like the Coke Oven. Steel is made by the real chain:
+before it are of brick, wood and iron, like the Coke Oven, and nothing is named for steel before the T3. Steel is made by the real chain:
 
 | Step | Machine | In | Out |
 | --- | --- | --- | --- |
@@ -118,7 +135,10 @@ before it are of brick, wood and iron, like the Coke Oven. Steel is made by the 
 - The limestone comes from vanilla's calcite; the oxygen from the T1 electrolyser.
 - **Slag** is not waste: it makes cement and paving, a material for J's Civil Works when both mods are installed.
 - Pig iron also casts into **cast iron**: heavy blocks and parts.
-- Before steel, a clay **bloomery** gives **wrought iron**, the real iron of the first smiths.
+- Before steel, **wrought iron** is the iron of the first two tiers: the clay Bloomery makes it by hand at the T0; at
+  the T1 the Electric Furnace refines the game's iron into it, with no oxygen (burning the carbon out with oxygen is
+  the Oxygen Converter's, at the T3). It is the structural iron of the T0 and T1 (riveted plates, casings, straps,
+  chains, rivets); from the T2 the game's iron is used. Ground, it gives iron dust back.
 
 ### Alloys
 
@@ -146,7 +166,7 @@ sintering for magnets and carbides, the folding forge for Damascus) is decided w
 | Cupronickel | copper 3, nickel 1 | heat exchangers, pipes |
 | Constantan | copper, nickel | thermocouples, resistors |
 | Manganin | copper, manganese, nickel | precision resistors |
-| Nichrome | nickel 4, chromium 1 | heating elements (the electric furnaces) |
+| Nichrome | nickel 4, chromium 1 (at the T2, of nickel and ferrochrome) | heating elements (the electric furnaces) |
 | Invar | iron, nickel | precision instruments |
 | Pewter | tin, antimony, copper | utensils, decoration |
 | Sterling silver | silver 92.5 %, copper | contacts, decoration |
@@ -157,18 +177,18 @@ sintering for magnets and carbides, the folding forge for Damascus) is decided w
 | Zamak | zinc, aluminium, magnesium, copper | die castings |
 | Wood's metal, Field's metal, Rose's metal | bismuth, lead, tin, indium... | melt at 60 to 100 °C: thermal fuses, sprinklers |
 
-**Irons and steels** (T3 on, except wrought iron)
+**Irons and steels** (T3 on, except wrought iron and the T2's cast iron)
 
 | Alloy | Made of | Use |
 | --- | --- | --- |
-| Wrought iron | iron with almost no carbon, from the bloomery | chains, railings, early structures |
-| Cast iron, nodular cast iron, white cast iron | from pig iron | heavy blocks; pipes and crankshafts; wear parts |
+| Wrought iron | iron with almost no carbon, from the Bloomery (T0) or refined from iron in the Electric Furnace (T1) | chains, rivets, the structure of the first two tiers |
+| Cast iron, nodular cast iron, white cast iron | from pig iron; at the T2, iron melted with coke in the Induction Furnace | heavy blocks; pipes and crankshafts; wear parts |
 | Steel | the chain above | the gate of the T3 |
 | Stainless steel | iron, chromium, nickel, manganese | chemistry, clean rooms |
 | Surgical stainless steel | stainless with molybdenum | implants and prostheses (with J's Robotics) |
 | High-strength low-alloy steel | steel with vanadium and niobium | structures, heavy multiblocks |
 | High-speed steel | steel with tungsten, molybdenum, vanadium | cutting tools |
-| Hot-work tool steel | steel with chromium, molybdenum, vanadium | the dies of the Extruder and the Press |
+| Hot-work tool steel | steel with chromium, molybdenum, vanadium | the dies of the Extruder and the Press from the T3 (the T2's are of hard metal) |
 | Bearing steel | high-carbon chromium steel | bearings |
 | Spring steel | high-carbon tempered steel | springs |
 | Hadfield steel | steel with 13 % manganese | wear: crusher hammers, rails (with J's Transport) |
@@ -206,7 +226,7 @@ sintering for magnets and carbides, the folding forge for Damascus) is decided w
 | Stellite | cobalt, chromium, tungsten | drill bits, valve seats |
 | Cobalt-chromium | cobalt, chromium | implants, prostheses |
 | High-entropy alloy | cobalt, chromium, iron, manganese, nickel | cryogenic tanks; it gets tougher in the cold |
-| Tungsten carbide | tungsten, carbon | cutting tools, the drill bits of the Core Miner |
+| Tungsten carbide | tungsten, carbon | from the T2, as hard metal: the dies, the derrick's insert bit, the power tools' teeth; cutting tools, the drill bits of the Core Miner |
 | Tungsten heavy alloy | tungsten, nickel, iron | radiation shielding, counterweights |
 | Tungsten-copper | tungsten, copper | heat sinks, electrodes |
 | Tungsten-rhenium | tungsten, rhenium | thermocouples for extreme heat, filaments |
@@ -231,8 +251,8 @@ sintering for magnets and carbides, the folding forge for Damascus) is decided w
 
 | Magnet | Made of | When |
 | --- | --- | --- |
-| Ferrite | iron oxide with strontium or barium | the first |
-| Alnico | aluminium, nickel, cobalt, iron | the strong magnet before rare earths |
+| Ferrite | iron oxide with strontium or barium | the first cheap magnet, from the T3 (1952) |
+| Alnico | aluminium, nickel, cobalt, iron | the T2's magnet, the strong magnet before rare earths |
 | Samarium-cobalt | samarium, cobalt | stands heat |
 | Neodymium (NdFeB) | neodymium, iron, boron | the strongest |
 | Mu-metal | nickel, iron, molybdenum | magnetic shielding for the accelerators |

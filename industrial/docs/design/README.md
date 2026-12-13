@@ -33,7 +33,8 @@ For using the mod rather than building it, the player and developer guides are o
 | [The Aleph](aleph.md) | The dimension of other physical laws. |
 | [Tools and armour](tools-and-armour.md) | Materials, utility and powered tools, protective suits, exo-suits and modules. |
 | [With J's Computers](computers.md) | The ICC, machines that become computers, Operations, programs. |
-| [Manuals](manuals.md) | Plant Drawings. |
+| [Recipes](recipes.md) | The rules every recipe obeys, and every recipe of the T0 to T2. |
+| [Manuals](manuals.md) | Plant Drawings, the trades' books and the creative tabs by tier. |
 | [Advancements](advancements.md) | The mod's advancements. |
 | [Sound](sound.md) | What industry sounds like. |
 | [Formulas](formulas.md) | Every formula in one place. |
@@ -55,7 +56,7 @@ describes it.
 - The three levels of ore processing, forms with hand tools and dies, per-metal scraps, the steel chain and about 100
   alloys. [Metallurgy](metallurgy.md)
 - The circuits of every tier and the machines that make them in quantity. [Tiers and circuits](tiers-and-circuits.md)
-- J's Energy: voltage classes, loss by distance, ten cables and five overhead lines, fuses and the wrong class, the
+- J's Energy: voltage classes, loss by distance, eleven cables and five overhead lines, fuses and the wrong class, the
   generators and power stations, storage, transformers, converters, control blocks and tools, shocks, lightning and
   stripped cables. [Energy](energy.md)
 - What every machine has, fifteen upgrades, the Central Cooling Plant and the Compressed Air Plant, multiblock ports,
@@ -82,7 +83,10 @@ describes it.
   modules. [Tools and armour](tools-and-armour.md)
 - With J's Computers: the ICC and its Fieldbus Cards, machines that become computers, Operations and industrial
   programs. [With J's Computers](computers.md)
-- Plant Drawings by sections, with models, system diagrams and safety data sheets. [Manuals](manuals.md)
+- Every recipe of the T0 to T2 and the rules they obey. [Recipes](recipes.md)
+- Plant Drawings by sections, with models and system diagrams, and the trades' books: the Prospector's Field Book,
+  the Chemist's Handbook, the Electrician's Handbook, Metals and Alloys and the Safety Data Sheets; the creative tabs
+  by tier. [Manuals](manuals.md)
 - About sixty advancements. [Advancements](advancements.md)
 - The sounds of industry. [Sound](sound.md)
 - The API for add-ons. [The API](api.md)

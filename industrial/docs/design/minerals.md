@@ -13,6 +13,12 @@ electrum and cassiterite, in J's Core's catalogue, each with its ore in the rock
 mineral. Each is declared by its formula, its family, its rocks and its byproducts; its traces at their real grade,
 counted as the series counts traces ([Materials](materials.md)). The rest of the list joins the same way.
 
+The T0 to T2 use these: hematite, magnetite, siderite, pyrite, chalcopyrite, cuprite, malachite, electrum,
+cassiterite, galena, sphalerite, pentlandite, wolframite, scheelite, chromite, sperrylite, gibbsite, halite, sylvite,
+gypsum, fluorite, apatite, borax, monazite and cinnabar, with the X ores of tin, lead, zinc, nickel and tungsten. The
+rest wait for the later tiers. A byproduct that is a metal no early furnace melts (titanium, vanadium, platinum,
+tungsten, chromium, aluminium) comes out only by the family's route, never from the Macerator.
+
 ## To build
 
 **"X ore"** marks the generic ore of the element ([Materials](materials.md)): vanilla's for iron, copper and gold, J's
@@ -192,7 +198,7 @@ Core's for the others. **No X ore** marks the elements whose minerals are their 
 | Rhodonite | MnSiO₃; pink | calcite | none |
 | Bixbyite | (Mn,Fe)₂O₃ | andesite, tuff | none |
 
-**Tungsten** (tungsten ore)
+**Tungsten** (tungsten ore, which no furnace smelts: it grinds into wolframite dust)
 
 | Mineral | Formula | Typical setting | Byproducts |
 | --- | --- | --- | --- |

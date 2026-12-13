@@ -33,8 +33,8 @@ J's Industrial is played on its own from T0 to T9. Nothing in it needs another m
 
 | Tier | Circuit | What it is | How it is made |
 | --- | --- | --- | --- |
-| T0 | **Mechanical** | logic of cams and gears, with no electricity | by hand |
-| T1 | **Electromechanical** | relays | by hand |
+| T0 | **Mechanical** | logic of cams and gears, with no electricity: the Mechanical Circuit (two gears and a cam on an oak board) and the Clockwork Circuit (the same on a bronze plate), which count as one | by hand |
+| T1 | **Electromechanical** | relays | by hand, with the soldering iron |
 | T2 | **Vacuum tube** | thermionic valves on a printed board: a tungsten filament, glass and a Kovar seal | by hand, with the soldering iron |
 | T3 | **Transistor** | discrete silicon transistors, grown in the Czochralski furnace, on a printed board | the Precision Assembler |
 | T4 | **Integrated** | the first made by lithography, with the ultraviolet light of mercury lamps | the [Clean Room](clean-room.md) |
@@ -61,13 +61,19 @@ time:
   ingredients, faster and with more yield than the crafting table. The **relays** come from the **Coil Winder**
   ([Metallurgy](metallurgy.md)), which already winds their coils.
 - **Vacuum tube** (T2), a small line, as in the factories of the 1950s:
-  1. **printed boards**: a phenolic laminate (from petrochemistry) with copper foil, etched with ferric chloride in the
-     **Etching Tank**;
-  2. **tubes**: the glass bulb, the tungsten filament and the Kovar seal come together in the Assembler, and the
-     **Vacuum Pump** (T2) takes the air out. The same pump later serves the vacuum furnace and the Clean Room;
+  1. **printed boards**: a phenolic laminate (paper in phenolic resin, from the Laminating Press) with copper foil,
+     etched with ferric chloride in the **Etching Tank** into a **Printed Board**;
+  2. **tubes**: the glass bulb (the Bulb Machine), the tungsten filament (sintered under hydrogen) and the Kovar seal
+     (Kovar from the Induction Furnace) come together in the Assembler, and the **Vacuum Pump** (T2) takes the air
+     out; a tube comes only from the pump. The same pump later serves the vacuum furnace and the Clean Room;
   3. **soldering**: the **Wave Soldering Machine** (T2) solders a whole board at once, which is what made printed boards
      possible to produce in quantity.
 - **Transistor** (T3): the **Precision Assembler**.
+
+A powered machine is built with the circuit of its tier. The machines that make the first vacuum tube circuit (the
+Glass Furnace, the Bulb Machine, the Sintering Furnace, the Induction Furnace, the Vacuum Pump, the Etching Tank, the
+Rolling Mill, the Laminating Press, the Chemical Reactor and the Electrolytic Cell) take the T1 circuit, since they
+make the first T2 one.
 - **Integrated and beyond:** the Clean Room.
 
 With J's Computers installed, its Crafting Computers and Crafting Interfaces automate these machines like any other.

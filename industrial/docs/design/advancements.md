@@ -15,7 +15,7 @@ About sixty advancements, in four tabs, each with its own root:
 
 | Tab | What they are about |
 | --- | --- |
-| Foundation | T0 to T2: the first machines, power, steel, chemistry |
+| Foundation | T0 to T2: the first machines, power, metals, chemistry |
 | Industrialisation | T3 to T5: multiblocks, the grid, the Clean Room, nuclear power |
 | Discovery | research and accelerators, one for each major discovery |
 | Transcendence | T6 to T9 and the Aleph |
@@ -24,7 +24,7 @@ Some of them:
 
 | Advancement | When | The reference |
 | --- | --- | --- |
-| Pearl Street | the first Steam Engine | Edison's power station, 1882 |
+| Pearl Street | the first steam engine making power | Edison's power station, 1882 |
 | War of the Currents | the first transformer | Edison against Westinghouse and Tesla |
 | Bessemer Would Be Proud | the first steel | |
 | The Italian Navigator Has Landed | the first critical reactor | Compton's coded message after Chicago Pile-1, 1942 |

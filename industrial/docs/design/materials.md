@@ -8,8 +8,12 @@ one by one, are in [Minerals](minerals.md); where they lie in the world is in [T
 
 J's Industrial does not own its materials. They live in **J's Core's shared catalogue**, so every mod of the series, and
 any other mod, agrees on what copper dust or a lithium ingot is. J's Industrial gives them their industrial recipes; a
-mod used without J's Industrial makes the ones it needs by a simpler path of its own. The same goes for the liquids and
-gases more than one mod uses (diesel, kerosene, hydrogen, helium, xenon...) and for generic components (servomotors,
+mod used without J's Industrial makes the ones it needs by a simpler path of its own: J's Core's easy recipes, each
+with the condition "J's Industrial is not loaded", so with J's Industrial installed its chain replaces them and
+without it each mod plays alone (the upgrades of the T3 to T5 keep their easy recipes until J's Industrial makes
+those tiers). Every recipe of J's Industrial asks for ores and materials by their common tags, and everything the
+series registers carries them, so other mods' ores and metals work in its recipes and its own in theirs. The same
+goes for the liquids and gases more than one mod uses (diesel, kerosene, hydrogen, helium, xenon...) and for generic components (servomotors,
 electric motors, LEDs, antennas, magnetic heads...).
 
 ## What exists today
@@ -58,7 +62,9 @@ A material is of a **kind**, decided by its **state at room temperature**, and i
   mercury inside its ore, which come out as liquid when the block is broken.
 - **Forms are a registry too**, open to any mod. Forms added when a real use appears; the frame (the casing of
   multiblocks), lenses, boules and wafers are already in the base set. Metals get **scraps**, a form J's Industrial
-  adds ([Metallurgy](metallurgy.md)); whether ores go through crushed and purified stages is decided with the machines.
+  adds ([Metallurgy](metallurgy.md)); ores go through stages of their own at the third level, each its own item: **crushed ore**, **fines**,
+  **concentrate**, **calcine**, **cathode**, **sponge** and **residue**; the chemistry adds **pellets**, **tablets**,
+  **extrudates**, **gauze**, **flakes** and **powder** (a polymer as its reactor makes it).
 - **A form only exists if an installed mod declares it uses it.** Mods declare their needs while the game starts, and
   the Core registers the union. Every form carries the common tag `c:<forms>/<material>` (`c:dusts/copper`,
   `c:plates/titanium`), so a recipe that asks for the tag takes the item from any mod. Forms the game already has (the
@@ -136,7 +142,7 @@ with their vanilla ids. GregTech replaces the iron ore with one of its own, and 
 series avoids.
 
 - Every element has its **"X ore"**: vanilla's for iron, copper and gold (the vanilla blocks themselves), and a block of
-  J's Core (`c:ores/tin`) for the others.
+  J's Core (`c:ores/tin`) for the others: at the T0 to T2, tin, lead, zinc, nickel and tungsten.
 - **And** every element has its **real minerals** as ore blocks of their own: hematite, magnetite, siderite... for iron.
 - A vein holds its minerals **and** the "X ore" of their elements ([The world](world.md)). A vein of hematite has both
   hematite and iron ore.

@@ -101,13 +101,17 @@ Both are in [Tools and armour](tools-and-armour.md).
 Oil is a **physical** thing in the world, as it is in the ground: it fills **reservoir rock**, porous blocks soaked in
 it (oil sandstone, oil shale), under a **cap rock** that holds it in.
 
-- Each block of reservoir rock holds an amount of oil. A **pump** on the surface, with its well going down to the
-  reservoir, drains the blocks one by one, and an empty block turns back into plain rock.
+- Each block of reservoir rock holds an amount of oil. A **Well Pump** (a pumpjack) or an **Oil Derrick** on the
+  surface, with its well going down to the reservoir, drains the blocks one by one, and an empty block turns back
+  into plain rock: a drained oil sandstone becomes sandstone. A derrick spends no energy while the well flows by its
+  own pressure, but only 6 of the 10 mB it lifts reach the pipe.
 - It is finite and visible: digging into a reservoir shows it, and nothing floods the mine.
-- At the surface there are **oil sands** and **oil shale**, which are mined and processed (as in Alberta).
+- At the surface there are **oil sands** and **oil shale**, which are mined, not pumped, and processed (as in
+  Alberta). The oil rocks (oil sandstone, oil shale, cap rock, oil sands) are met from the T2.
 - Reservoirs are kept in J's Core's data over areas, so other mods read them.
 - **Natural gas** (J's Geology's) and **brines** (lithium and bromine, in desert salt flats) lie the same way, in their
-  own reservoir rock. With J's Geology installed, its seismic prospecting also finds J's Industrial's oil.
+  own reservoir rock: the Well Pump brings up what the reservoir under it holds, and lithium brine lies under deserts
+  and badlands. With J's Geology installed, its seismic prospecting also finds J's Industrial's oil.
 
 Reservoir sizes, how often they appear and the pump's rate are decided with [Chemistry](chemistry.md) and
 [Implementation](implementation.md).

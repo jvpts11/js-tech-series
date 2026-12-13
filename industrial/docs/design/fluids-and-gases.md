@@ -59,6 +59,13 @@ in [Chemistry](chemistry.md); the states of matter themselves in [Materials](mat
 
 - **Machines push what they make**, as the discharge pumps of real machines do: a pipe from one machine's output to
   another's input just works. **Pumps** are for taking fluids from the world.
+- **Pipes are passive.** A machine's output feeds the inputs it reaches first, then fills tanks; tanks feed inputs; the
+  highest priority goes first and equals take turns. Two tanks do not pour into each other unless an end is set to
+  pull. A wrench sets an end to push, pull or off; sneaking with it opens the end's screen: mode, priority, rate,
+  channel, filter and redstone.
+- **Each kind of pipe takes its own lane** across the block, so different pipes run side by side in one block: the
+  Copper Pipe in the middle, gas pipes on the top lane, Cast Iron in the middle, PVC on the left, Rubber-Lined at the
+  bottom. A valve takes the lane and kind of the line it stands on.
 - **Every pipe has a top flow**, and a run carries up to its worst pipe's. Fluids are not lost along a pipe, and there
   is no length limit: in real life a fluid only loses pressure, and that only matters over tens of kilometres.
 
@@ -92,9 +99,16 @@ radioactive); the cryogenic and the hot are the state a fluid is held in, not it
 | acid | sulfuric, hydrochloric and nitric acids | hurts on contact |
 | radioactive | uranium hexafluoride (toxic and corrosive as well) | radiation ([Materials](materials.md)) |
 
-To deal with them: the **Gas Detector**, a block that gives a redstone signal when a cloud reaches it; a handheld
-detector, a gas mask and a respirator ([Tools and armour](tools-and-armour.md)); and the **Extraction Fan**, which
-pushes air one way and clears a room of a cloud.
+To deal with them (all T2):
+
+- the **Gas Detector**, a block with no energy, alarms at real limits: a toxic gas at 5 % and 15 % of its IDLH, a
+  flammable one at 10 % and 20 % of its lower explosive limit, oxygen falling to 19.5 % and 18 %. It gives a signal of
+  15 on every side, and a comparator reads the worst gas against its alarm; its horn sounds until acknowledged, and a
+  test button runs it for 3 seconds. Wired to a Redstone Valve, it shuts the line;
+- the **Extraction Fan**, 100 W of low voltage, moves 1,500 m³ an hour and draws a cloud within 8 blocks, with a
+  sealed motor that does not ignite it;
+- the **Portable Gas Detector**, the gas mask with its ABEK filter and the respirator
+  ([Tools and armour](tools-and-armour.md)).
 
 ### Pipes
 
@@ -103,8 +117,8 @@ pushes air one way and clears a room of a cloud.
 | Pipe | Tier | Top flow | Takes | In real life |
 | --- | --- | --- | --- | --- |
 | Copper Pipe | T1 | 100 mB/t | up to 200 °C | soldered copper plumbing |
-| Cast Iron Pipe | T2 | 200 | up to 400 °C | the water and steam mains of the 19th century |
-| PVC Pipe | T2 | 200 | **acids**, but only up to 60 °C | PVC stands acids and softens with heat |
+| Cast Iron Pipe | T2 | 200 | any liquid but acids, up to 400 °C | the water and steam mains; made of iron melted with coke |
+| PVC Pipe | T2 | 200 | **acids**, and any liquid, but only up to 60 °C | PVC stands acids and softens with heat |
 | Steel Pipe | T3 | 400 | up to 500 °C | |
 | Stainless Steel Pipe | T3 | 400 | up to 600 °C, and **corrosives** | |
 | Refractory Launder | T3 | 200 | **molten metal**, up to 1,700 °C | the refractory-lined channels of steel mills |
@@ -123,10 +137,9 @@ pushes air one way and clears a room of a cloud.
 
 The **Copper Pipe**, the **Iron Gas Pipe** and the **Vacuum-Jacketed Pipe** are J's Core's **basic lines**: any mod
 uses them on its own, with recipes of vanilla materials, as J's Space carries its propellants with no other mod. J's
-Industrial adds every other pipe, and may give them industrial recipes in place of the Core's, behind the setting "J's
-Industrial makes the basic lines", off as it comes.
+Industrial adds every other pipe; with it installed, its industrial recipes replace the Core's easy ones.
 
-**Slurries:** the **Rubber-Lined Pipe** (T2, 200) and the **Ceramic-Lined Pipe** (T3, 400, which wears much more
+**Slurries:** the **Rubber-Lined Pipe** (T2, 200, which also takes any liquid to 80 °C) and the **Ceramic-Lined Pipe** (T3, 400, which wears much more
 slowly).
 
 **Plasma:** the **Magnetic Plasma Conduit** (T4), for cold plasma, the MHD generator's and plasma etching's; the
@@ -140,7 +153,7 @@ slowly).
 | Sodium Heat Pipe | T4 | 1,000 °C | 1 MW, as in space reactors |
 | Lithium Heat Pipe | T5 | 1,500 °C | 10 MW |
 
-**Compressed air:** the **Compressed Air Line** (T2).
+**Compressed air:** the **Compressed Air Line** (T2, light blue), which carries only air at 7 bar.
 
 ### Tanks
 
@@ -153,9 +166,9 @@ done with **multiblocks of variable size** ([Machines](machines.md)).
 
 | Tank | Tier | What it is |
 | --- | --- | --- |
-| Barrel | T0 | one block, 200 mB, a real barrel |
+| Wooden Cask | T0 | one block, 200 mB, oak with wrought iron hoops and a wooden tap |
 | Riveted Iron Tank | T1 | a riveted multiblock of variable size |
-| Rubber-Lined Tank | T2 | a multiblock for acids |
+| Rubber-Lined Tank | T2 | a multiblock (3 by 3 by 3 to 9 by 9 by 8) for acids and corrosives, and any liquid to 80 °C; its fume scrubber lets no fumes out |
 | Steel Tank | T3 | a welded multiblock, larger; the tank of refineries |
 | Stainless Tank | T3 | a multiblock for corrosives |
 | Holding Furnace | T3 | keeps metal molten, spending heat |
@@ -173,14 +186,19 @@ done with **multiblocks of variable size** ([Machines](machines.md)).
 
 **Other states**
 
-- **Agitated Tank** (T2, slurries): it stirs the slurry so it doesn't settle; without energy, the slurry settles and has
-  to be stirred again.
-- **Steam Accumulator** (T2, heat): it keeps steam for peaks, as Ruths' accumulator of the 1920s.
+- **Agitated Tank** (T2, slurries, a multiblock 3 to 9 wide and 3 to 8 high): it stirs the slurry so it doesn't
+  settle, on 0.25 kW a cubic metre; without energy the slurry settles in 30 seconds, nothing comes out while it is
+  settled, and stirring it back takes 10 seconds. Its Dump Valve empties a settled tank.
+- **Steam Accumulator** (T2, heat, a multiblock 3 by 3 and 4 to 12 long): it keeps steam for peaks, as Ruths'
+  accumulator of the 1920s, about 10,000 mB a block of length, with no energy; its safety valve keeps it from
+  bursting and loses what it vents, and a gauge reads 4 to 16 bar.
 - **Plasma Containment Ring** (T5): it holds plasma in a magnetic torus while it has energy. If the energy fails, the
   plasma escapes in a hot burst.
 
-**To carry by hand:** the bucket (vanilla), the **Jerrycan** (T2, 20 litres), the **Gas Cylinder** (T2, 200 bar) and the
-**Dewar Flask** (T4, for cryogenic liquids).
+**To carry by hand:** the bucket (vanilla); the **Jerrycan** (T2, 20 mB, filled and emptied by use, which never pours
+into the world); the **Gas Cylinder** (J's Core's, 10,000 mB, which is 50 litres at 200 bar, filled from a 200 bar
+line and emptied into a gas inlet); and the **Dewar Flask** (T2, Dewar, 1892: 1,000 mB of a liquefied gas). The
+Vacuum-Jacketed Pipe and the Cryogenic Tank stay at the T4.
 
 **Rules**
 
@@ -196,9 +214,10 @@ done with **multiblocks of variable size** ([Machines](machines.md)).
 
 | Pump | Tier | What it does |
 | --- | --- | --- |
-| Water Pump | T1 | endless water from a source next to it |
-| Drainage Pump | T2 | sucks up fluid blocks around it: a flooded mine, lava, and **leaks**, so it cleans up an oil or acid spill |
-| Well Pump | T2 | oil, gas and brines from their reservoirs, with its well going down to them ([The world](world.md)); its numbers are in [Chemistry](chemistry.md) |
+| Water Pump | T1 | endless water from a source next to it, 1,000 mB a second |
+| Drainage Pump | T2 | sucks up fluid blocks within 4 blocks around and below it: a flooded mine, lava, and **leaks**, so it cleans up an oil or acid spill |
+| Well Pump | T2 | a pumpjack (multiblock): oil, gas and brines from their reservoirs, with its well going down to them ([The world](world.md)), drilled with drilling mud; its numbers are in [Chemistry](chemistry.md) |
+| Oil Derrick | T2 | a drilling rig (multiblock) that drills twice as fast and flows with no energy while the reservoir's pressure lasts, losing part of what it lifts in its jet; it spends drill bits ([Chemistry](chemistry.md)) |
 
 **Valves and instruments**
 
@@ -206,10 +225,10 @@ done with **multiblocks of variable size** ([Machines](machines.md)).
 | --- | --- | --- |
 | Manual Valve | T1 | opens and closes by hand |
 | Check Valve | T1 | lets fluid through one way only |
-| Redstone Valve | T2 | opens and closes by signal |
-| Filter Valve | T2 | lets only one fluid through, to send each fluid of a shared run to its machine |
-| Flow Meter | T2 | shows the flow and the total so far; a comparator reads it |
-| Pressure Relief Valve | T3 | opens above a pressure the player sets and vents to the air, or to a discharge pipe |
+| Redstone Valve | T2 | opens when powered (a wrench reverses it); a comparator reads 15 open and 0 shut |
+| Filter Valve | T2 | lets only one fluid through, to send each fluid of a shared run to its machine; set by using a container of the fluid on it, which is not emptied, and cleared with an empty hand; a refused fluid waits or takes another branch |
+| Flow Meter | T2 | with no energy, shows the flow both ways and the total so far, with a reset button; a comparator reads it against the pipe's top flow |
+| Pressure Relief Valve | T2 | opens above a pressure the player sets and vents to the air, or to a discharge pipe |
 
 The multimeters of [Energy](energy.md) also read pipes: their content, flow, temperature and pressure. With J's
 Computers installed, the network can open and close valves ([Computers](computers.md)).
@@ -225,7 +244,7 @@ Air is free, taken in as the Water Pump takes water.
 
 | Machine | Tier | What it does |
 | --- | --- | --- |
-| Air Separation Unit (multiblock, variable size) | T2 | compressed air into nitrogen, oxygen and argon (Linde, 1902) |
+| Air Separation Unit (multiblock, 6 to 12 high) | T2 | compressed air into nitrogen and oxygen (Linde, 1902; the double column, 1910), the argon staying in the nitrogen; from 9 high a side column gives argon. Each layer above 6 takes 2,000 mB more air a cycle; the carbon dioxide is frozen out and swept away with the waste nitrogen; it takes 30 seconds to cool down again after a stop |
 | Noble Gas Extension, part of the same unit | T3 | neon, krypton and xenon as well |
 
 The main shares are the real ones: 78.08% nitrogen, 20.95% oxygen, 0.93% argon and 0.04% carbon dioxide. **The rare
@@ -245,7 +264,7 @@ Helium-3, from the decay of tritium, is in [Nuclear](nuclear.md).
 
 | Machine | Tier | What it liquefies | In real life |
 | --- | --- | --- | --- |
-| Air Liquefier | T2 | air, nitrogen, oxygen | the Linde-Hampson cycle, 1895 |
+| Air Liquefier (multiblock, a filling station) | T2 | air, nitrogen, oxygen: 7,000 mB of gas become 10 mB of liquid, filled into Dewar Flasks | the Linde-Hampson cycle, 1895 |
 | Gas Liquefier | T3 | argon and methane as well (liquefied natural gas) | the Claude cycle, with an expansion engine, 1902 |
 | Helium Liquefier | T4 | helium, at −269 °C | Collins' cryostat, 1947 (Kamerlingh Onnes first liquefied it in 1908) |
 | Reliquefier | T4 | stands against a cryogenic tank and returns what boils off | |

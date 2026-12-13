@@ -141,15 +141,15 @@ Real radiation reaches a body in two ways, and the Core's radiation keeps both:
 
 | Item | Tier | Protects from | In real life |
 | --- | --- | --- | --- |
-| Geiger Counter | T2 | it measures: it clicks and shows the rate on screen | Geiger and Müller, 1928 |
-| Dosimeter | T3 | it adds up the dose taken and warns | the film badges of the 1940s |
-| Lead Apron / Lead Armour | T2 | **a little** of the external dose; it is heavy and slows the wearer | the lead aprons of X-ray rooms |
+| Geiger Counter | T2 | it measures: it clicks and shows the rate on screen; J's Core's shared item | Geiger and Müller, 1928 |
+| Dosimeter | T3 | it adds up the dose taken and warns; J's Core's shared item, worn in a pocket | the film badges of the 1940s |
+| Lead Apron / Lead Armour | T2 | most of the external dose (the apron takes 90 % off); it is heavy (about 6 kg) and slows the wearer by 10 %; nothing against contamination | the lead aprons of X-ray rooms |
 | Hazmat Suit and respirator | T3 | almost all **contamination**; little external dose | |
 | Advanced Hazmat Suit | T4 | more contamination, for longer | |
 | Full Containment Suit, with its own air | T5 | **all contamination**, and some external dose | |
-| Potassium Iodide | T2 | **radioactive iodine** from fallout: taken before, the thyroid doesn't absorb it | what is handed out to people near nuclear plants |
+| Potassium Iodide | T2 | **radioactive iodine** from fallout: six tablets eaten at once halve the dose from contamination for 20 minutes (a game day), and do not stack; nothing against the external dose | what is handed out to people near nuclear plants |
 | Decontamination Shower | T3 | it washes contamination off; the water that runs off is low-level waste | |
-| Lead Bricks | T2 | shielding, as blocks | |
+| Lead Bricks | T2 | shielding, as blocks, by lead's density (11,340 kg/m³), with a slab and stairs | |
 
 The **Hot Cell** (T4) is a shielded room with **master-slave manipulators**, where sources and fuel are handled without
 taking dose, as in real laboratories: for a whole room what Lead Shielding ([Machines](machines.md)) does for one

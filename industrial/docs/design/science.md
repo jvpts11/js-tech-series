@@ -169,8 +169,8 @@ Accelerators came from 1930 on, and each generation made real discoveries:
 
 | Accelerator | Tier | What it is | What it gives | In real life |
 | --- | --- | --- | --- | --- |
-| Electrostatic Accelerator | T2 | a high-voltage generator that fires protons | the first particle data | Cockcroft and Walton, 1932: lithium and a proton into two helium |
-| Cyclotron (multiblock) | T2 | a huge disc magnet with two "dees" | **proton-rich isotopes**; particle data | Lawrence, 1932 |
+| Electrostatic Accelerator | T3 | a high-voltage generator that fires protons | the first particle data | Cockcroft and Walton, 1932: lithium and a proton into two helium |
+| Cyclotron (multiblock) | T3 | a huge disc magnet with two "dees" | **proton-rich isotopes**; particle data | Lawrence, 1932 |
 | Heavy-Ion Cyclotron | T4 | the same, with beams of **calcium-48** | superheavy elements by **hot fusion** | Dubna's U-400 made elements 113 to 118, up to oganesson in 2002 to 2006 |
 | Synchrotron (a ring of **variable size**) | T3 | magnets in a ring; **a larger ring gives more energy**, as in real physics (energy grows with field times radius) | particle data; with the superconducting magnets of the T4, **synchrotron light**: X-rays for crystal data | 1945; the superconducting Tevatron, 1983 |
 | Linear Accelerator (of **variable length**) | T4 | **longer gives more energy** | superheavy elements by **cold fusion**, on lead and bismuth targets | Darmstadt's UNILAC made elements 107 to 112; RIKEN's made nihonium in 2004 |
