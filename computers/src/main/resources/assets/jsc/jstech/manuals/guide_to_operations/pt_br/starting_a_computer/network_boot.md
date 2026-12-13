@@ -7,6 +7,8 @@ icon: jsc:mainframe
 
 Da era Legacy em diante, o firmware pode iniciar o instalador de um sistema pela rede, a partir do Mirror do Mainframe da rede ([](jsc:mirror)). Você não precisa de mídia em nenhuma unidade: o instalador vem pelo cabo, e a instalação corre como a partir de uma mídia.
 
+A {{table}} mostra a inicialização pela rede em cada era.
+
 Table: Inicialização pela rede em cada era
 
 | Era | Onde você encontra | O que abre |

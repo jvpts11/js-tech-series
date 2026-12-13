@@ -19,7 +19,7 @@ O Gateway mostra o estado deste lado na sua tela e com o comando gateway. Ele di
 
 ## Eventos que o Gateway envia
 
-O Gateway envia eventos aos computadores do ComputerCraft, para que um programa possa esperar por eles em vez de perguntar sem parar.
+O Gateway envia eventos aos computadores do ComputerCraft, para que um programa possa esperar por eles em vez de perguntar sem parar ({{table}}).
 
 Table: Eventos que o Gateway envia
 

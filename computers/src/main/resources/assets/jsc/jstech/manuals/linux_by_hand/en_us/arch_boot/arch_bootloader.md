@@ -28,13 +28,15 @@ Table: The packages for the boot loader
 1. Make sure you are inside the new system.
 2. Type pacman -S grub efibootmgr and press [[Enter]].
 3. Press [[Enter]] or type Y at the question, and wait until the install finishes.
-4. Type the grub-install command for your firmware, from the table below, and press [[Enter]].
+4. Type the grub-install command for your firmware, from {{table}}, and press [[Enter]].
 
 ```session
 {"lines": [{"prompt": "[root@archiso /]# ", "text": "pacman -S grub efibootmgr", "typed": true}, {"text": ":: Proceed with installation? [Y/n]"}], "look": "jsc:guide/terminal/zsh", "title": "Arch Linux"}
 ```
 
 There are two kinds of firmware: the older Basic Input/Output System (BIOS) and the newer Unified Extensible Firmware Interface (UEFI). The table shows the install for each.
+
+{{table}} shows the install for each firmware.
 
 Table: The install for each firmware
 

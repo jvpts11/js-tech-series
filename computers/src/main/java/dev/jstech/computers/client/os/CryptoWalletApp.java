@@ -874,7 +874,7 @@ public final class CryptoWalletApp implements IDesktopApp {
     }
 
     private static String when(final long dayTime) {
-        return GameText.resolve(CryptoWalletTexts.WHEN_AT.with(GameCalendar.day(dayTime) + 1,
+        return GameText.resolve(CryptoWalletTexts.WHEN_AT.with(GameCalendar.day(dayTime),
                 String.format(Locale.ROOT, "%02d:%02d", GameCalendar.hourOf(dayTime),
                         GameCalendar.minuteOf(dayTime))));
     }

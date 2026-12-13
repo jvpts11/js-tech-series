@@ -14,6 +14,8 @@ Em vez disso, um programa pode perguntar antes com uma forma Try, ou deixar que 
 > [!DEFINE] Forma Try
 > Uma chamada da biblioteca que devolve true ou false para sucesso, e escreve o seu resultado por out.
 
+A {{table}} mostra as formas Try.
+
 Table: As formas Try
 
 | Chamada | Devolve |
@@ -26,6 +28,8 @@ Table: As formas Try
 | `Map.TryGet(key, out value)` | Um bool: se a chave está lá, e o seu valor por out |
 
 Uma parada é diferente. O programa para na hora, escreve uma mensagem no seu console e não continua. Sem exceções, nada captura uma parada; num programa Sigma# 3 que as usa, a maioria das paradas é lançada como uma exceção que ele pode capturar. A lista completa das mensagens está na [página de paradas do runtime](jsc:sigma_runtime_stops).
+
+A {{table}} mostra as paradas que a própria linguagem causa.
 
 Table: Paradas que a própria linguagem causa
 

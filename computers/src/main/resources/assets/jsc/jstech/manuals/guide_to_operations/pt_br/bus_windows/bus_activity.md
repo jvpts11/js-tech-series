@@ -10,6 +10,8 @@ Cada movimento é uma Operação ([](jsc:what_operations_are)). O Terminal e o G
 
 Uma linha mostra a hora, o item com a quantidade depois de um x, um status à direita e o motivo abaixo do status.
 
+A {{table}} mostra cada status:
+
 Table: Status
 
 | Status | O que significa |
@@ -18,6 +20,8 @@ Table: Status
 | `COMPLETED_PARTIAL` | Parte do movimento foi concluída. O resto fica no barramento e é enviado de novo. |
 | `WAITING` | O barramento segurou, porque o baú manteve a quantidade KEEP dele ou uma condição não se cumpriu. |
 | `RESOURCE_LOCKED` | Sem espaço: a rede está cheia para um Barramento de Importação, ou o baú está cheio para um Barramento de Exportação. |
+
+O motivo embaixo do status diz por quê, com uma destas palavras:
 
 Table: Motivo
 

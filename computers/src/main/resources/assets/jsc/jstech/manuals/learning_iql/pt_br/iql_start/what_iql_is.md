@@ -38,6 +38,8 @@ Quando uma instrução pede trabalho, a rede a transforma numa Operação. Uma O
 
 Tome SELECT 64 iron_ingot. Isso pede à rede que traga 64 lingotes de ferro até você. É uma Operação. A resposta apenas diz que a Operação está na fila. Os itens chegam até você conforme a rede trabalha nela.
 
+A {{table}} mostra as partes de uma instrução.
+
 Table: As partes de uma instrução
 
 | Parte | O que é | Exemplo |

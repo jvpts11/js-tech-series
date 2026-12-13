@@ -15,6 +15,8 @@ Storage is never corrupted in normal play. Two things corrupt it: a network conf
 
 Corrupted items still take their room on the disk, and This PC and the Storage Insights show how much of each disk is corrupted, in red. Corruption can also hit a system's own files, and a system missing the file that starts it does not start. The private part of a Personal Computer is never touched.
 
+{{table}} shows how hurt a disk gets:
+
 Table: How hurt a disk gets
 
 | Corrupted | What it does |
@@ -22,6 +24,8 @@ Table: How hurt a disk gets
 | Up to half | Only the items, waiting for the Defrag |
 | Over half | Bad sectors take what goes over half: at 70%, the disk holds a fifth less |
 | Over nine tenths | The disk dies, with all it held |
+
+Every system has its own Defrag, named and started this way:
 
 Table: The Defrag on each system
 
@@ -36,6 +40,8 @@ Table: The Defrag on each system
 > The Defrag of Frames 95, XP and 7; Frames 10 and 11 call it Optimize Drives.
 
 When you run the Defrag, a pass tries every corrupted item once. What comes back is part of your disk again; what does not is lost. Every pass also mends a quarter of the bad sectors left. While a pass runs, the computer keeps working, but that disk answers the network twice as slowly.
+
+{{table}} shows a pass on each kind of disk.
 
 Table: A pass on each kind of disk
 

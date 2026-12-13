@@ -8,6 +8,8 @@ Um programa pode iniciar outros programas, perguntar quais programas rodam na m�
 
 Program é o tipo do próprio programa e dos programas que ele inicia. Program.Start devolve um Handle: um valor que se refere ao novo processo pelo seu número.
 
+A {{table}} mostra os membros de programa.
+
 Table: Membros de programa
 
 | Membro | O que faz |
@@ -32,6 +34,8 @@ Um programa iniciado por outro programa recebe 1 megabyte (MB) de memória, o he
 ## Processo
 
 Um Process é um Handle para um programa em uma máquina. Você obtém um a partir de Start, de Current e de Processes em outra máquina.
+
+A {{table}} mostra os membros de processo.
 
 Table: Membros de processo
 

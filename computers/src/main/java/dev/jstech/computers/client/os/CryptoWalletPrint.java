@@ -500,7 +500,7 @@ final class CryptoWalletPrint {
             return GameText.resolve(CryptoWalletTexts.AUTO_NEVER);
         }
         final long dayTime = auto.lastDayTime();
-        return GameText.resolve(CryptoWalletTexts.AUTO_LAST.with(auto.lastCount(), GameCalendar.day(dayTime) + 1,
+        return GameText.resolve(CryptoWalletTexts.AUTO_LAST.with(auto.lastCount(), GameCalendar.day(dayTime),
                 String.format(Locale.ROOT, "%02d:%02d", GameCalendar.hourOf(dayTime), GameCalendar.minuteOf(dayTime)),
                 String.format(Locale.ROOT, "%,d", auto.lastBlock())));
     }

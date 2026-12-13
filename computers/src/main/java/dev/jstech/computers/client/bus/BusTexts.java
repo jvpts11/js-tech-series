@@ -24,7 +24,8 @@ final class BusTexts {
     static final TextKey EXTERNAL_TITLE = TextKey.of("jsc.bus.screen.external_title", "EXTERNAL STORAGE BUS");
     static final TextKey HOLDS = TextKey.of("jsc.bus.screen.holds", "HOLDS");
     static final TextKey HOLDS_VALUE = TextKey.of("jsc.bus.screen.holds_value", "%s slots, %s used");
-    static final TextKey HOLDS_NOTE = TextKey.of("jsc.bus.screen.holds_note", "shown to the network as its storage");
+    static final TextKey HOLDS_NOTE = TextKey.of("jsc.bus.screen.holds_note",
+            "The network shows what the inventory holds as part of its own storage");
     static final TextKey NOTHING_FACED = TextKey.of("jsc.bus.screen.nothing_faced", "no inventory before it");
     static final TextKey SEES = TextKey.of("jsc.bus.screen.sees", "SEES");
     static final TextKey ACCESS = TextKey.of("jsc.bus.screen.access", "ACCESS");
@@ -35,7 +36,7 @@ final class BusTexts {
             "The network sees and uses all of it. 10x slower than its own storage.");
     static final TextKey EXTERNAL_NOTE = TextKey.of("jsc.bus.screen.external_note",
             "10x slower than the network's own storage.");
-    static final TextKey FILL_FIRST = TextKey.of("jsc.bus.screen.fill_first", "fill this before lower ones");
+    static final TextKey FILL_FIRST = TextKey.of("jsc.bus.screen.fill_first", "first if higher");
     static final TextKey NOTHING_TO_SET = TextKey.of("jsc.bus.screen.nothing_to_set",
             "Nothing to set: the network sees and uses all of the inventory.");
     static final TextKey RECEIVING_SOFTWARE = TextKey.of("jsc.bus.screen.receiving_software",
@@ -76,8 +77,8 @@ final class BusTexts {
     static final TextKey KEEP = TextKey.of("jsc.bus.screen.min", "KEEP");
     static final TextKey MAX = TextKey.of("jsc.bus.screen.max", "MAX");
     static final TextKey ANY = TextKey.of("jsc.bus.screen.any", "any");
-    static final TextKey KEEP_NOTE_IMPORT = TextKey.of("jsc.bus.screen.keep_note_import", "left in the chest");
-    static final TextKey KEEP_NOTE_EXPORT = TextKey.of("jsc.bus.screen.keep_note_export", "kept in the chest");
+    static final TextKey KEEP_NOTE_IMPORT = TextKey.of("jsc.bus.screen.keep_note_import", "left in chest");
+    static final TextKey KEEP_NOTE_EXPORT = TextKey.of("jsc.bus.screen.keep_note_export", "kept in chest");
     static final TextKey MAX_NOTE = TextKey.of("jsc.bus.screen.max_note", "a time");
     static final TextKey STEP_HINT = TextKey.of("jsc.bus.screen.step_hint", "Shift: by 16");
     static final TextKey MODE = TextKey.of("jsc.bus.screen.mode", "MODE");
@@ -91,6 +92,8 @@ final class BusTexts {
     static final TextKey PRIORITY = TextKey.of("jsc.bus.screen.priority", "PRIORITY");
     static final TextKey PRIORITY_HINT = TextKey.of("jsc.bus.screen.priority_hint",
             "When buses want the same thing, the higher goes first");
+    static final TextKey PRIORITY_HINT_EXTERNAL = TextKey.of("jsc.bus.screen.priority_hint_external",
+            "Where the network stores first: a higher priority fills before a lower one, the faster on a tie");
     static final TextKey CONDITIONS = TextKey.of("jsc.bus.screen.conditions", "CONDITIONS");
     static final TextKey COND_STOCK = TextKey.of("jsc.bus.screen.cond_stock",
             "only while the network holds under %s %s");

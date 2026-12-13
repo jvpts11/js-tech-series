@@ -16,12 +16,16 @@ Um instrumento de mão da família da sonda de rede, para o redstone e para os s
 
 Ler o redstone num fio e descobrir quais frequências se ouvem onde você está: de quem são, de onde vêm, com que qualidade chegam e o que levam.
 
+A {{table}} mostra suas páginas:
+
 Table: Suas páginas
 
 | Propriedade | Valor |
 | --- | --- |
 | Aqui | A força no fio que ela lê, de 15, com o pico desde que você a ligou, e as frequências ouvidas onde você está |
 | Rádio | As frequências de novo, uma escolhida e contada por inteiro: o dono, de onde vem, as barras e o valor |
+
+Cada frequência que a sonda lista mostra estes dados:
 
 Table: O que uma frequência mostra
 

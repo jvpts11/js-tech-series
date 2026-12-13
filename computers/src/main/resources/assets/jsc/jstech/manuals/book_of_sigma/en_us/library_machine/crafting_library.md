@@ -6,6 +6,8 @@ order: 451
 
 A crafting interface holds patterns and asks the network for crafts. A crafting router, on the same crafting cable, decides which inputs it carries, by its filter. The machines themselves are explained in [](jsc:crafting_interfaces) and [](jsc:pattern_encoders).
 
+{{table}} shows the members of CraftInterface:
+
 Table: CraftInterface members
 
 | Member | What it does |
@@ -17,6 +19,8 @@ Table: CraftInterface members
 | `CraftInterface.Pause()` | Pauses the interface. |
 | `CraftInterface.Resume()` | Resumes the interface. |
 | `CraftInterface.Route(pattern, input, router)` | Sends one input of a pattern through one router of the interface's own cable. A null router routes that input by the routers' filters. |
+
+A CraftRouter is read and set through these members:
 
 Table: CraftRouter members
 

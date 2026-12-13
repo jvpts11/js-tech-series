@@ -6,6 +6,8 @@ order: 465
 
 O Sigma# 3 acrescenta três coleções à List e ao Map, no System.Collections, e duas chamadas numa lista que recebem uma função que você escreve com =>.
 
+A {{table}} mostra as coleções novas:
+
 Table: As coleções novas
 
 | Membro | O que faz |
@@ -14,6 +16,8 @@ Table: As coleções novas
 | `Stack<T>.Push(value), Pop(), Peek()` | Uma pilha devolve primeiro o que recebeu por último. |
 | `Set<T>.Add(value), Remove(value), Items()` | Um conjunto guarda cada valor uma vez. Add dá não quando ele já tinha o valor; Items lista os valores na ordem em que chegaram. |
 | `Count, Contains(value), Clear()` | Nas três, como numa lista. |
+
+As duas chamadas de uma lista que recebem uma função escrita com => são estas:
 
 Table: Uma lista com uma função
 

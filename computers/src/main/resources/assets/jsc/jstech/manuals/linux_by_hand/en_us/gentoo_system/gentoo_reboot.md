@@ -13,6 +13,8 @@ The reboot is the last step. Before it starts the new system, the machine checks
 
 The machine always checks the items in the first table. Each missing item prints with its fix in brackets.
 
+{{table}} shows what is always checked.
+
 Table: Always checked
 
 | Missing item | What the machine says |
@@ -23,7 +25,7 @@ Table: Always checked
 | No bootloader | no bootloader (grub-install) |
 | No GRUB menu | nothing for the bootloader to start (grub-mkconfig -o /boot/grub/grub.cfg) |
 
-With install_by_hand.gentoo_every_step set to true, the machine also checks the items in the second table.
+With install_by_hand.gentoo_every_step set to true, the machine also checks the items in the second table ({{table}}).
 
 Table: Checked when every step is asked
 

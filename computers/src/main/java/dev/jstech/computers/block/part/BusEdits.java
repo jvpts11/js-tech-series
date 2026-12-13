@@ -72,6 +72,12 @@ public final class BusEdits {
         };
     }
 
+    /** The kind of condition a change asks for, whether or not what it names is there; null for no kind at all. */
+    @Nullable
+    public static BusCondition.Kind conditionKind(final BusEditPayload edit) {
+        return StableIds.of(BusCondition.Kind.class).find(edit.slot());
+    }
+
     /**
      * The condition a change asks for, or null when it names nothing that can be waited for: an item or a tag that
      * is not there, a count under one, an hour off the clock, a bus with no name.

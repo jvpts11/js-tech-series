@@ -15,6 +15,8 @@ Most lines name a partition by its universally unique identifier (UUID), which t
 
 Print the table first if you want to check it. The printed table is the same text the redirection writes, so what you see is what the file gets.
 
+{{table}} shows the lines of the printed table.
+
 Table: The lines of the table
 
 | Line | What it says |

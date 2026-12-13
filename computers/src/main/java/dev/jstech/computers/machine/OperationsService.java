@@ -11,15 +11,19 @@ import dev.jstech.computers.advancement.JscEvents;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.crafting.PatternsByName;
 import dev.jstech.computers.engine.CraftRequest;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.engine.EngineVerb;
 import dev.jstech.computers.operation.DataHandoff;
 import dev.jstech.computers.operation.INetworkOperation;
 import dev.jstech.computers.operation.MoveLabels;
 import dev.jstech.computers.operation.NetworkStorage;
 import dev.jstech.computers.operation.payload.OperationRecord;
+import dev.jstech.computers.operation.payload.terminal.TerminalHosts;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.program.cli.ICliNetwork;
+import dev.jstech.computers.program.iql.IqlOperation;
 import dev.jstech.computers.program.iql.IqlVerb;
+import dev.jstech.computers.storage.LocalStore;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.computers.wan.FederatedSends;
@@ -34,13 +38,20 @@ import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.ShortId;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
@@ -96,6 +107,30 @@ public final class OperationsService {
             TextKey.of("jsc.service.operations.no_room_for", "the network has no room for %s");
     private static final TextKey NOTHING_IN_HAND =
             TextKey.of("jsc.service.operations.nothing_in_hand", "there is nothing in your hand to store");
+    // INSERT ... FROM INVENTORY: what the player typing carries, into the network.
+    private static final TextKey CARRYING_NONE =
+            TextKey.of("jsc.service.operations.carrying_none", "you carry no %s");
+    private static final TextKey NOTHING_TO_INSERT = TextKey.of("jsc.service.operations.nothing_to_insert",
+            "nothing in your inventory to put in; * leaves out the hotbar, the armour and the off hand");
+    private static final TextKey INSERT_KINDS_QUEUED = TextKey.of("jsc.service.operations.insert_kinds_queued",
+            "INSERT queued: %s items of %s kinds from your inventory -> network");
+    private static final TextKey NOBODY_TO_HAND = TextKey.of("jsc.service.operations.nobody_to_hand",
+            "nobody is at this machine to hand anything to");
+    private static final TextKey HOLDS_NOTHING_TO_HAND = TextKey.of("jsc.service.operations.holds_nothing_to_hand",
+            "this computer holds nothing to hand you; a SELECT brings things here from the network");
+    private static final TextKey NO_ROOM_TO_HAND = TextKey.of("jsc.service.operations.no_room_to_hand",
+            "your inventory has no room: it stays in this computer");
+    private static final TextKey MOVED_TO_INVENTORY = TextKey.of("jsc.service.operations.moved_to_inventory",
+            "MOVE: %s %s from this computer -> your inventory");
+    private static final TextKey MOVED_KINDS_TO_INVENTORY =
+            TextKey.of("jsc.service.operations.moved_kinds_to_inventory",
+                    "MOVE: %s items of %s kinds from this computer -> your inventory");
+    private static final TextKey MOVED_SOME_TO_INVENTORY = TextKey.of("jsc.service.operations.moved_some_to_inventory",
+            "MOVE: %s %s from this computer -> your inventory; the rest stays here, for want of room");
+    private static final TextKey MOVED_KINDS_SOME_TO_INVENTORY =
+            TextKey.of("jsc.service.operations.moved_kinds_some_to_inventory",
+                    "MOVE: %s items of %s kinds from this computer -> your inventory; the rest stays here, "
+                            + "for want of room");
     private static final TextKey NOBODY_TO_FILL =
             TextKey.of("jsc.service.operations.nobody_to_fill", "nobody is at this machine to fill anything for");
     private static final TextKey NOTHING_TO_FILL =
@@ -135,6 +170,10 @@ public final class OperationsService {
     private static final TextKey CANCELLED = TextKey.of("jsc.service.operations.cancelled", "cancelled %s %s");
     private static final TextKey NOT_IN_FLIGHT =
             TextKey.of("jsc.service.operations.not_in_flight", "no operation %s in flight (see 'ops')");
+    private static final TextKey CANCELLED_MANY = TextKey.of("jsc.service.operations.cancelled_many",
+            "cancelled %s operations");
+    private static final TextKey NOTHING_TO_CANCEL = TextKey.of("jsc.service.operations.nothing_to_cancel",
+            "no operation in flight matches; QUERY operations lists them");
     private static final TextKey NO_PRIORITY =
             TextKey.of("jsc.service.operations.no_priority", "no such priority: %s");
     private static final TextKey WHICH_OPERATION =
@@ -365,12 +404,132 @@ public final class OperationsService {
         final DataHandoff.Outcome outcome = DataHandoff.intoNetwork(mainframe, this.level, net, player,
                 DataHandoff.inventory(player, player.getInventory().selected), count, false,
                 this.terminal.originLabel(origin), () -> { });
+        if (outcome == DataHandoff.Outcome.DEPOSITED) {
+            showInventory(player);
+        }
         return switch (outcome) {
             case DEPOSITED -> ICliComputer.OpResult.ok(INSERT_QUEUED.with(count, name));
             case NO_ROOM -> ICliComputer.OpResult.fail(NO_ROOM_FOR.with(name));
             case NO_DISPATCHER -> ICliComputer.OpResult.fail(NO_MAINFRAME);
             default -> ICliComputer.OpResult.fail(NOTHING_IN_HAND);
         };
+    }
+
+    /**
+     * {@code INSERT [qty] item FROM INVENTORY}: what {@code player}, the one typing it, carries into the network, as
+     * many as asked for or all of it, the stacks {@code op}'s WHERE keeps. An item is named by its id or by the name it
+     * shows, and taken from wherever it is carried; {@code *} takes everything but the hotbar, the armour and the off
+     * hand, which a player keeps to hand. Nobody's inventory is taken for a script or a service: there is no player.
+     */
+    public ICliComputer.OpResult insertFromInventory(@Nullable final ServerPlayer player, final IqlOperation op,
+                                                     final String origin) {
+        if (player == null) {
+            return ICliComputer.OpResult.fail(NOBODY_TO_TAKE);
+        }
+        final NetworkUuid net = this.terminal.networkUuid();
+        final MainframeBlockEntity mainframe = this.mainframe();
+        if (net == null || mainframe == null) {
+            return ICliComputer.OpResult.fail(NO_MAINFRAME);
+        }
+        final boolean every = op.isAnyItem();
+        long wanted = op.quantity() > 0L ? op.quantity() : Long.MAX_VALUE;
+        final List<ItemStack> carried = player.getInventory().items;
+        long moved = 0L;
+        final Set<Item> kinds = new HashSet<>();
+        String named = "";
+        for (int slot = every ? Inventory.getSelectionSize() : 0; slot < carried.size() && wanted > 0L; slot++) {
+            final ItemStack stack = carried.get(slot);
+            if (stack.isEmpty() || !every && !isNamed(stack, op.item())
+                    || !IqlTables.keeps(op.where(), IqlTables.inventoryRow(stack))) {
+                continue;
+            }
+            final int count = (int) Math.min(wanted, stack.getCount());
+            final Item kind = stack.getItem();
+            final String name = stack.getHoverName().getString();
+            final DataHandoff.Outcome outcome = DataHandoff.intoNetwork(mainframe, this.level, net, player,
+                    DataHandoff.inventory(player, slot), count, false, this.terminal.originLabel(origin), () -> { });
+            if (outcome == DataHandoff.Outcome.NO_DISPATCHER) {
+                // The Mainframe went mid-way: what already left is on its way, and is said, rather than a failure.
+                if (moved > 0L) {
+                    break;
+                }
+                return ICliComputer.OpResult.fail(NO_MAINFRAME);
+            }
+            if (outcome == DataHandoff.Outcome.DEPOSITED) {
+                moved += count;
+                wanted -= count;
+                kinds.add(kind);
+                named = name;
+            }
+        }
+        if (moved <= 0L) {
+            return ICliComputer.OpResult.fail(every ? NOTHING_TO_INSERT.text() : CARRYING_NONE.with(op.item()));
+        }
+        showInventory(player);
+        return ICliComputer.OpResult.ok(kinds.size() == 1 ? INSERT_QUEUED.with(moved, named)
+                : INSERT_KINDS_QUEUED.with(moved, kinds.size()));
+    }
+
+    /**
+     * {@code MOVE [qty] item TO INVENTORY}: what this computer holds in its own storage, handed to {@code player}, the
+     * one typing it, as many as asked for or all of it, the kinds {@code op}'s WHERE keeps. An item is named by its id
+     * or by the name it shows, and {@code *} hands everything.
+     *
+     * <p>Only as much as the inventory has room for leaves the computer, so nothing is dropped, and it is done at once,
+     * as the terminal's own window does it. The network is not asked: its items come here by a SELECT first. A fluid
+     * stays, since an inventory holds stacks.
+     */
+    public ICliComputer.OpResult moveToInventory(@Nullable final ServerPlayer player, final IqlOperation op) {
+        if (player == null) {
+            return ICliComputer.OpResult.fail(NOBODY_TO_HAND);
+        }
+        final LocalStore store = this.terminal.localStore();
+        final boolean every = op.isAnyItem();
+        long wanted = op.quantity() > 0L ? op.quantity() : Long.MAX_VALUE;
+        long moved = 0L;
+        int kinds = 0;
+        boolean matched = false;
+        boolean cutShort = false;
+        String named = "";
+        // view() is a copy, so taking from the store while walking it is safe.
+        for (final Map.Entry<StorageKey, Long> entry : store.view().entrySet()) {
+            final StorageKey key = entry.getKey();
+            if (wanted <= 0L) {
+                break;
+            }
+            if (!key.isItem() || !every && !isNamed(key.stack(1), op.item())
+                    || !IqlTables.keeps(op.where(), IqlTables.storedRow(key, entry.getValue()))) {
+                continue;
+            }
+            matched = true;
+            final long asked = Math.min(wanted, entry.getValue());
+            final long handed = handOver(store, player, key, asked);
+            if (handed < asked) {
+                cutShort = true;
+            }
+            if (handed > 0L) {
+                moved += handed;
+                wanted -= handed;
+                kinds++;
+                named = key.displayName().getString();
+            }
+        }
+        if (moved <= 0L) {
+            if (matched) {
+                return ICliComputer.OpResult.fail(NO_ROOM_TO_HAND);
+            }
+            return ICliComputer.OpResult.fail(every ? HOLDS_NOTHING_TO_HAND.text() : HOLDS_NONE.with(op.item()));
+        }
+        if (this.terminal instanceof AbstractComputerBlockEntity machine) {
+            machine.reportLoad(1.0); // the computer reads its disks out to the player, as its window would
+        }
+        showInventory(player);
+        if (kinds == 1) {
+            return ICliComputer.OpResult.ok((cutShort ? MOVED_SOME_TO_INVENTORY : MOVED_TO_INVENTORY)
+                    .with(moved, named));
+        }
+        return ICliComputer.OpResult.ok((cutShort ? MOVED_KINDS_SOME_TO_INVENTORY : MOVED_KINDS_TO_INVENTORY)
+                .with(moved, kinds));
     }
 
     /** Fills the container the player is holding with a fluid or chemical the network has. */
@@ -557,6 +716,36 @@ public final class OperationsService {
         return ICliComputer.OpResult.fail(NOT_IN_FLIGHT.with(wanted));
     }
 
+    /**
+     * {@code CANCEL id} cancels the Operation in flight with that id; {@code CANCEL *} every one in flight that
+     * {@code op}'s WHERE keeps, read by the columns of the operations table, at most its LIMIT of them. One that
+     * settles meanwhile is left as it ended, so it is not counted.
+     */
+    public ICliComputer.OpResult cancel(final IqlOperation op) {
+        if (!op.isAnyItem()) {
+            return this.cancel(op.item());
+        }
+        if (this.mainframe() == null) {
+            return ICliComputer.OpResult.fail(NO_MAINFRAME);
+        }
+        int cancelled = 0;
+        for (final ICliComputer.ActiveOp live : this.list()) {
+            if (op.limit() > 0 && cancelled >= op.limit()) {
+                break;
+            }
+            if (IqlTables.keeps(op.where(), IqlTables.operationRow(live)) && this.cancel(live.id()).ok()) {
+                cancelled++;
+            }
+        }
+        return cancelled == 0 ? ICliComputer.OpResult.fail(NOTHING_TO_CANCEL)
+                : ICliComputer.OpResult.ok(CANCELLED_MANY.with(cancelled));
+    }
+
+    /** What this computer holds in its own storage: every kind, with how many. */
+    public Map<StorageKey, Long> heldHere() {
+        return this.terminal.localStore().view();
+    }
+
     /** Asks the network to move an Operation in flight to another priority; one that has settled cannot be hurried. */
     public ICliComputer.OpResult reprioritise(final String id, final String priority) {
         final MainframeBlockEntity mainframe = this.mainframe();
@@ -635,5 +824,60 @@ public final class OperationsService {
                 .map(pos -> Loaded.blockEntity(this.level, BlockPos.of(pos)) instanceof MainframeBlockEntity mf
                         ? mf : null)
                 .orElse(null);
+    }
+
+    /*
+     * Up to {@code asked} of {@code key} out of the computer's storage into the player's inventory, never more than it
+     * has room for; whatever did not fit after all goes back to the storage it came from. How many were handed over.
+     */
+    private static long handOver(final LocalStore store, final ServerPlayer player, final StorageKey key,
+                                 final long asked) {
+        final int maxStack = Math.max(1, key.stack(1).getMaxStackSize());
+        final long fits = Math.min(asked, TerminalHosts.inventoryRoomFor(player, key, maxStack));
+        if (fits <= 0L) {
+            return 0L;
+        }
+        final long taken = store.extract(key, fits);
+        long left = taken;
+        while (left > 0L) {
+            final int batch = (int) Math.min(left, maxStack);
+            final ItemStack out = key.stack(batch);
+            player.getInventory().add(out); // leaves in out what did not fit
+            final int placed = batch - out.getCount();
+            left -= placed;
+            if (placed <= 0) {
+                break;
+            }
+        }
+        if (left > 0L) {
+            // Back where it came from; what the store will not take back after all goes at the player's feet.
+            long dropped = left - store.insert(key, left);
+            while (dropped > 0L) {
+                final int batch = (int) Math.min(dropped, maxStack);
+                player.drop(key.stack(batch), false);
+                dropped -= batch;
+            }
+        }
+        return taken - left;
+    }
+
+    /*
+     * Tells the typist's game what their inventory now holds. The screen they type at holds none of their slots, so
+     * the game would only hear of the change once it was closed, and the hotbar under the glass would show the old
+     * counts until then.
+     */
+    private static void showInventory(final ServerPlayer player) {
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    /*
+     * Whether {@code name} names what {@code stack} is: its id whole or without its namespace, or the name the game
+     * shows for it, in any case.
+     */
+    private static boolean isNamed(final ItemStack stack, final String name) {
+        final String asked = name.strip();
+        final ResourceLocation id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return asked.equalsIgnoreCase(id.toString()) || asked.equalsIgnoreCase(id.getPath())
+                || asked.equalsIgnoreCase(stack.getHoverName().getString());
     }
 }

@@ -6,6 +6,8 @@ order: 408
 
 Compiling turns your source file into a listing that a computer can run. You compile on the command line with the compiler of your language: sgsc for Sigma#, and scc for Sigma.
 
+{{table}} shows the two compilers.
+
 Table: The two compilers
 
 | Command | Language | Instruction set by default |
@@ -18,6 +20,8 @@ Both commands take the same options. Type the command with no file, and it shows
 ```session
 {"lines": [{"prompt": "player@pc:~$ ", "text": "sgsc", "typed": true}, {"text": "usage: sgsc <file.sgs> [more.sgs ...] [-o <out.asm>] [--arch <isa>] [--lang <version>]"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}
 ```
+
+{{table}} shows the options of sgsc and scc.
 
 Table: The options of sgsc and scc
 

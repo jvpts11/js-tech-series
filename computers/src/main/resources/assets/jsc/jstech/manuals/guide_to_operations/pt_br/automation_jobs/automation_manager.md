@@ -37,6 +37,8 @@ A janela descobre o tipo de um job pela sua instrução e pelo seu gatilho, ent�
 3. Preencha os campos que o tipo mostra.
 4. Clique em Criar job. Os campos são limpos, e o novo job aparece na lista.
 
+A {{table}} mostra os quatro tipos.
+
 Table: Os quatro tipos
 
 | Tipo | Campos | O que o job faz |

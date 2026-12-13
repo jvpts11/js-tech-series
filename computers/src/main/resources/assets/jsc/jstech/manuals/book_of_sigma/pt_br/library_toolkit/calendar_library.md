@@ -6,6 +6,8 @@ order: 466
 
 O Calendar lê o calendário do mundo onde a máquina está, e um Stopwatch cronometra um trecho do seu programa. Os dois ficam no System.Utils e vieram com o Sigma# 3.
 
+A {{table}} mostra os membros do Calendar:
+
 Table: Membros do Calendar
 
 | Membro | O que dá |
@@ -14,6 +16,8 @@ Table: Membros do Calendar
 | `Calendar.Day, Calendar.Week, Calendar.Year` | Qual dia, semana e ano é, contados a partir de 0. |
 | `Calendar.DayOfWeek, Calendar.DayOfSeason` | O dia dentro da semana e dentro da estação, a partir de 0. |
 | `Calendar.Season` | spring, summer, autumn ou winter. |
+
+Um Stopwatch cronometra um trecho do seu programa com estes membros:
 
 Table: Membros do Stopwatch
 

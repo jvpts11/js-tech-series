@@ -9,6 +9,10 @@ shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc
 
 Tudo o que é eletrônico num computador começa numa Bancada de Eletrônica, uma para cada era, da Vintage à Advanced. Uma bancada monta as peças da sua era e de todas as eras anteriores, e a bancada da era seguinte. É a sua própria bancada, usada à mão: nada chega às suas bandejas pelos lados, e nenhuma Crafting Interface a opera.
 
+```scene
+{"blocks": [{"state": "jsc:vintage_electronics_workbench[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_electronics_workbench[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_electronics_workbench[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_electronics_workbench[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_electronics_workbench[facing=south]", "x": 4, "y": 0, "z": 0}], "caption": "As Bancadas de Eletrônica, da Vintage, à esquerda, à Advanced. Arraste-as para girá-las.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
+```
+
 > [!DEFINE] Bancada de Eletrônica
 > A bancada de uma era onde as peças da cadeia são montadas à mão, com os ingredientes postos nas suas nove bandejas.
 
@@ -17,6 +21,8 @@ Ponha cada ingrediente que a peça pede numa bandeja só dele, em qualquer bande
 A bancada trabalha como uma fornalha: cada peça leva o seu tempo, e você pode fechar a janela enquanto isso. A peça pronta espera na bandeja da peça até você pegá-la, e a bancada começa a próxima enquanto as bandejas ainda tiverem o bastante.
 
 Ela puxa energia pela tomada das costas e por nenhum outro lugar, enquanto trabalha. A régua de tomada da janela tem uma luz acesa enquanto a energia chega à bancada, o que ela consome e a energia que guarda. As peças de cada era são um tipo de receita próprio, que os visualizadores de receitas mostram com as bancadas que as fazem.
+
+A {{table}} mostra cada bancada, o seu consumo enquanto trabalha e onde ela é feita.
 
 Table: Cada bancada, o seu consumo enquanto trabalha e onde ela é feita
 

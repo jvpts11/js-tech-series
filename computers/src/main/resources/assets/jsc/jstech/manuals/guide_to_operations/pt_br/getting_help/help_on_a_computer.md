@@ -7,6 +7,8 @@ icon: jsc:guide_to_operations
 
 Toda área de trabalho tem um programa de Ajuda, com um nome próprio. Ele vem com a área de trabalho, então você não precisa instalá-lo. Ele lê os manuais da série e, ao lado deles, as páginas de manual dos próprios comandos da máquina. Este manual não está só nas suas mãos: todo computador também pode lê-lo.
 
+A {{table}} mostra a ajuda de cada área de trabalho.
+
 Table: Ajuda de cada área de trabalho
 
 | Área de trabalho | O nome da Ajuda é |

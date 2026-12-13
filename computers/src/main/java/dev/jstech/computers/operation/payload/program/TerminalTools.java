@@ -69,7 +69,8 @@ public final class TerminalTools {
         }
         final TerminalForeground front = console.foreground();
         final long now = level.getGameTime();
-        front.findAgain(typed -> remake(host, level, typed), now);
+        final int session = front.session();
+        front.findAgain(typed -> remake(host, level, typed, session), now);
         if (front.tool() == null) {
             return null;
         }
@@ -88,17 +89,18 @@ public final class TerminalTools {
     /**
      * Puts the tool a command left running in front of that machine's terminal, and plays its opening.
      *
-     * @param line what was typed to start it, which is how it is found again after a load
+     * @param line    what was typed to start it, which is how it is found again after a load
+     * @param session the shell window it was typed in, 0 for the machine's own prompt
      */
     public static Turn started(final IComputerTerminalHost host, final ServerLevel level, final String line,
-                               final ITtyProcess tool) {
+                               final ITtyProcess tool, final int session) {
         final ComputerConsoleState console = host.console();
         if (console == null) {
             return new Turn(List.of(), TerminalKeyboard.PROMPT, true);
         }
         final long now = level.getGameTime();
         final WireSink out = new WireSink();
-        console.foreground().begin(tool, line, now);
+        console.foreground().begin(tool, line, now, session);
         final boolean ended = console.foreground().advance(now, out);
         changed(host);
         return new Turn(out.lines(), keyboardOf(console), ended);
@@ -126,11 +128,14 @@ public final class TerminalTools {
      * Makes again the tool a line started, by typing the line again where nobody can see.
      *
      * <p>Safe because a tool does what it was run for only at its end: the machine is as it was when the line
-     * was first typed, so the same line makes the same tool.
+     * was first typed, so the same line makes the same tool. It is typed in the shell window it was first typed
+     * in, which stands in the same folder.
      */
     @Nullable
-    public static ITtyProcess remake(final IComputerTerminalHost host, final ServerLevel level, final String line) {
+    public static ITtyProcess remake(final IComputerTerminalHost host, final ServerLevel level, final String line,
+                                     final int session) {
         final ServerCliComputer computer = new ServerCliComputer(host, level);
+        computer.useSession(session);
         return CliCommands.shellFor(computer, TermBuffer.MONITOR_COLUMNS).run(line, computer).started();
     }
 

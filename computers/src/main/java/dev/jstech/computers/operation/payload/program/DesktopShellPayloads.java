@@ -8,6 +8,7 @@
 package dev.jstech.computers.operation.payload.program;
 
 import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.client.os.ShellViews;
 import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.menu.IMonitorMenu;
@@ -154,8 +155,8 @@ public final class DesktopShellPayloads {
              * once; the rest arrives from the machine's own tick.
              */
             if (response.started() != null) {
-                final TerminalTools.Turn opening =
-                        TerminalTools.started(host, level, payload.line(), response.started());
+                final TerminalTools.Turn opening = TerminalTools.started(host, level, payload.line(),
+                        response.started(), payload.session());
                 wire.addAll(opening.lines());
                 keyboard = opening.keyboard();
                 busy = busy || keyboard.busy();
@@ -179,8 +180,9 @@ public final class DesktopShellPayloads {
     /**
      * Carries out a reboot the typed command asked for, from a desktop or a terminal alike: the screen closes
      * and the monitor either enters the firmware setup ({@code reboot --firmware}) or replays the POST after the
-     * system has closed down. Returns whether a reboot was requested, in which case the container is already
-     * closed and the caller sends no reply.
+     * system has closed down. Returns whether a reboot was carried out, in which case the container is already
+     * closed and the caller sends no reply. A reboot with last words is not carried out yet: it returns false, so
+     * the reply holding those words goes out, and the machine reboots once they have been read.
      */
     static boolean handleReboot(final ServerPlayer player, final ServerLevel level, final BlockPos monitorPos,
             final BlockPos hostPos, final ServerCliComputer computer) {
@@ -192,6 +194,21 @@ public final class DesktopShellPayloads {
         if (!computer.rebootRequested()) {
             return false;
         }
+        // A reboot with last words, such as an installer's, waits until they have been read on the glass.
+        if (computer.rebootAfterWords() && level.getBlockEntity(hostPos) instanceof AbstractComputerBlockEntity m) {
+            m.rebootAfterWords(player, monitorPos);
+            return false;
+        }
+        rebootNow(player, level, monitorPos, hostPos);
+        return true;
+    }
+
+    /**
+     * Restarts the machine at {@code hostPos} and takes {@code player}, who asked for it, to its closing-down, or to
+     * the self-test when it has nothing to show on its way down.
+     */
+    public static void rebootNow(final ServerPlayer player, final ServerLevel level, final BlockPos monitorPos,
+                                 final BlockPos hostPos) {
         /*
          * The system closes down in front of whoever is watching and the self-test follows when it has
          * finished; one with nothing to show on its way down starts over at once, and then the POST is opened
@@ -207,12 +224,11 @@ public final class DesktopShellPayloads {
             if (be.goingDown()) {
                 player.closeContainer();
                 MonitorBlock.openSystemDown(player, level, monitorPos, hostPos, be);
-                return true;
+                return;
             }
         }
         player.closeContainer();
         MonitorBlock.openPost(player, level, monitorPos, hostPos);
-        return true;
     }
 
     /**

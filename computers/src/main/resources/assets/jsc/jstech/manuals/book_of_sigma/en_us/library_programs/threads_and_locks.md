@@ -8,6 +8,8 @@ A thread is a line of work inside one program. Threads of one program share its 
 
 Thread exists only in Sigma#. Sigma has no threads, and it has no lock statement either.
 
+{{table}} shows the members of Thread.
+
 Table: Thread members
 
 | Member | What it does |

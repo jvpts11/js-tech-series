@@ -17,6 +17,8 @@ Run that cable from the encoder to the computer that runs the Pattern Studio. Ri
 
 A bench pattern goes into a card, and a machine pattern goes into the interface of its machine. The plain Pattern Encoder is the Standard one, and each era has its own encoder.
 
+{{table}} shows the media each encoder writes:
+
 Table: Media each encoder writes
 
 | Encoder era | Media it writes |
@@ -26,6 +28,8 @@ Table: Media each encoder writes
 | Transition | DVD-RW and CD-RW |
 | Standard | DVD-RW, CD-RW and USB Flash Drive |
 | Advanced | BD-RE and USB Flash Drive |
+
+Not every medium can hold a pattern; this is what an encoder writes:
 
 Table: The media of patterns
 
@@ -66,6 +70,8 @@ The queue holds up to 8 burns. A burn is refused when the queue is full. The fil
 
 The bay is locked while a burn runs, so you cannot take the disc out until the burn has finished. The panel reads "Not linked" when no computer is joined, and "Linked to" with the computer's name when one is.
 
+{{table}} shows the panel of the encoder:
+
 Table: The panel of the encoder
 
 | Line on the panel | What it means |
@@ -79,6 +85,8 @@ Table: The panel of the encoder
 | Done, then the file's name | The file is on the medium. |
 | Cancelled | The burn was stopped before it finished. |
 | Write failed, with the reason | The write did not finish: the medium is full, or there is no medium. |
+
+When the encoder refuses what you do, it says so with one of these messages:
 
 Table: Messages of the encoder
 
@@ -132,21 +140,21 @@ making: jsc:advanced_pattern_encoder
 > The disc lies on an open tray. Close the tray with the eject button, or push it in with an empty hand.
 
 > [!PROBLEM] The encoder says "A Vintage encoder writes floppy disks only."
-> Put in a medium that the table above lists for this encoder.
+> Put in a medium that {{table:-5}} lists for this encoder.
 
 > [!PROBLEM] The encoder says "A Legacy encoder writes CDs only."
-> Put in a medium that the table above lists for this encoder.
+> Put in a medium that {{table:-5}} lists for this encoder.
 
 > [!PROBLEM] The encoder says "A Transition encoder writes DVDs and CDs only."
-> Put in a medium that the table above lists for this encoder.
+> Put in a medium that {{table:-5}} lists for this encoder.
 
 > [!PROBLEM] The encoder says "This encoder writes DVDs, CDs and USB sticks, not that."
-> Put in a medium that the table above lists for this encoder.
+> Put in a medium that {{table:-5}} lists for this encoder.
 
 > [!PROBLEM] The encoder says "An Advanced encoder writes Blu-ray discs and USB sticks only."
-> Put in a medium that the table above lists for this encoder.
+> Put in a medium that {{table:-5}} lists for this encoder.
 
 > [!PROBLEM] The encoder says "That disc is read-only and cannot be written."
-> Use a disc that can be written, as the table above shows.
+> Use a disc that can be written, as {{table:-4}} shows.
 
 > [!SEE] jsc:peripheral_cables, jsc:drives, jsc:pattern_studio, jsc:crafting_manager

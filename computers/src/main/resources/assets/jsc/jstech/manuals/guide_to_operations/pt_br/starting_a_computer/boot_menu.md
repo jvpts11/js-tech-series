@@ -33,6 +33,10 @@ Em um servidor, a configuração boot.show_boot_menu decide se a máquina para n
 > [!DEFINE] Gerenciador de inicialização
 > O menu de início próprio do sistema, exibido antes de o sistema começar. Ele deixa você escolher um dos sistemas de um disco.
 
+```drawing jsc:boot_loader 97 O GRUB, um gerenciador de boot, escolhendo entre o Debian e o Frames XP.
+{"system":"jsc:debian","beside":["jsc:frames_xp"]}
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] F12 não faz nada.

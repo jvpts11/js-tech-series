@@ -13,6 +13,8 @@ Sound comes from the board or from a sound card. A Vintage or Legacy board has n
 
 The Artisan Tone Blaster family gives you the sound cards. Each one fits one era and one bus.
 
+{{table}} shows the sound cards.
+
 Table: The sound cards
 
 | Sound card | Era | Bus |

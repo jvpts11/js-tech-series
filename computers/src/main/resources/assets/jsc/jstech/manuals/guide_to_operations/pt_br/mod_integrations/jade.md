@@ -10,7 +10,7 @@ Quando o Jade está instalado, o plugin desta série para ele é ativado. Um blo
 
 ## O que a caixa diz
 
-As máquinas do J's Industrial, e toda outra máquina feita sobre o J's Core, dizem o que estão fazendo.
+As máquinas do J's Industrial, e toda outra máquina feita sobre o J's Core, dizem o que estão fazendo ({{table}}).
 
 Table: Linhas numa máquina
 

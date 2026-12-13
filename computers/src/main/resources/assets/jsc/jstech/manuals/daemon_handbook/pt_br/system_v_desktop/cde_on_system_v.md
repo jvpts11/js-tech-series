@@ -8,6 +8,8 @@ A CDE, o Common Desktop Environment, é a única área de trabalho que o UNIX Sy
 
 A CDE é um programa, então você a instala a partir da sua própria mídia, um CD. Depois de instalada, o computador inicia nela após uma reinicialização. O resto da CDE, o seu painel, os seus menus e as suas ferramentas, é explicado em [](jsc:cde).
 
+A {{table}} mostra a CDE no System V em resumo.
+
 ```table
 {"caption": "A CDE no System V em resumo", "rows": [[{"words": "Era de hardware necessária"}, {"words": "Legacy ou mais novo"}], [{"words": "Espaço no disco"}, {"amount": 32, "unit": "MB"}], [{"words": "Memória enquanto roda"}, {"amount": 16, "unit": "MB"}], [{"words": "Mídia de instalação"}, {"words": "CD, lido por uma Unidade de CD"}], [{"words": "Instalada com"}, {"words": "installpkg cde"}], [{"words": "Sistemas que a executam"}, {"words": "UNIX System V, FreeBSD e Linux"}]]}
 ```
@@ -18,6 +20,10 @@ A CDE é um programa, então você a instala a partir da sua própria mídia, um
 4. Reinicie o computador. A área de trabalho inicia na próxima inicialização.
 
 A área de trabalho tem um painel elevado no centro inferior da tela, com quatro espaços de trabalho chamados One, Two, Three e Four. Os seus programas incluem um gerenciador de arquivos, que o painel chama de Arquivos, um editor de texto, um terminal, uma calculadora, um medidor de desempenho, o Gerenciador de Estilos e o Visualizador de Ajuda.
+
+```drawing jsc:desktop 97 O CDE numa máquina Legacy rodando o System V.
+{"system":"jsc:unix","desktop":"jsc:cde","era":"legacy"}
+```
 
 ## Se algo der errado
 

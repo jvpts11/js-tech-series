@@ -13,7 +13,7 @@ Being on the same network is what lets you reach another computer. The secure sh
 
 A machine answers to its host name, the name its owner gave it, the start of its node id, or the name of its system, as long as that name picks out exactly one machine. You can reach the Mainframe, the Personal Computers of the network and the servers in the racks. You cannot reach the computer you sit at.
 
-Access needs no password: being on the same network is what grants it.
+Access needs no password: being on the same network is what grants it ({{table}}).
 
 Table: Messages of ssh
 

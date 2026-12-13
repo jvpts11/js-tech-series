@@ -6,6 +6,8 @@ order: 204
 
 MC-DOS is the Vintage system that works at the prompt ([](jsc:the_systems)). You install it from a medium only: a floppy disk, put in a Floppy Drive. The installer copies the system to a disk you choose, and then the computer starts from that disk.
 
+{{table}} shows what you need.
+
 ```table
 {"caption": "What you need", "rows": [[{"words": "Install medium"}, {"words": "The MC-DOS floppy disk, from the creative tabs."}], [{"words": "Drive"}, {"words": "A Floppy Drive joined to the computer ([](jsc:drives))."}], [{"words": "Room on the disk"}, {"words": "4 megabytes (MB) free on the disk you install on."}], [{"words": "Random-access memory (RAM)"}, {"words": "1 megabyte (MB) while MC-DOS runs."}]]}
 ```
@@ -18,6 +20,8 @@ The firmware is the program on the motherboard that starts the computer ([](jsc:
 4. Move the cursor to a disk with the arrow keys. Type a name in "Computer name:" if you want one, then press [[Enter]].
 5. Wait while the bar fills. The page says "Setup is copying MC-DOS to the disk."
 6. Read "MC-DOS Setup is complete." and press [[Enter]] to restart.
+
+{{table}} shows the four pages of Setup.
 
 ```table
 {"caption": "The four pages of Setup", "heads": ["Page", "Heading on the screen", "Keys at the foot"], "rows": [[{"words": "Welcome"}, {"words": "Welcome to Setup."}, {"literal": "ENTER=Continue  F3=Exit"}], [{"words": "Settings"}, {"words": "Setup will use the following settings:"}, {"literal": "ENTER=Continue  F3=Exit"}], [{"words": "Copy"}, {"words": "Setup is copying MC-DOS to the disk."}, {"words": "none"}], [{"words": "Done"}, {"words": "MC-DOS Setup is complete."}, {"literal": "ENTER=Restart"}]]}

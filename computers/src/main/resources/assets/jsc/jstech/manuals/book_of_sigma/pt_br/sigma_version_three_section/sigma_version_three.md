@@ -6,6 +6,8 @@ order: 428
 
 Um projeto fica preso a uma versão da sua linguagem, que você escolhe nas configurações dele. A versão 3 é a mais nova. Ela traz as palavras e as formas da tabela, e uma compilação presa à versão 2 recusa cada uma delas onde está escrita, com o código S3057 ou S2014.
 
+A {{table}} mostra o que a versão três traz.
+
 Table: O que a versão 3 traz
 
 | O quê | Sigma | Sigma# |

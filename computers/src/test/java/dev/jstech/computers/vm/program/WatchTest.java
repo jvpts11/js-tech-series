@@ -95,6 +95,39 @@ class WatchTest {
     }
 
     @Test
+    void watchBelow_startedAtTheThresholdTellsItWhenOneIsTakenOut() {
+        final Process process = start("        Network.WatchBelow(\"iron\", 8, Told);");
+        hold(process, 8);
+        hold(process, 8);
+        hold(process, 7);
+        hold(process, 6);
+        // At the threshold it is not past it yet: the first one taken out is the crossing, and the only one told.
+        assertEquals(List.of("iron 8 -> 7"), process.console());
+    }
+
+    @Test
+    void watchBelow_reachedAtTheThresholdIsToldOnceAndNotAgainBelowIt() {
+        final Process process = start("        Network.WatchBelow(\"iron\", 8, Told);");
+        hold(process, 9);
+        hold(process, 8);
+        hold(process, 8);
+        hold(process, 7);
+        hold(process, 5);
+        hold(process, 8);
+        hold(process, 7);
+        assertEquals(List.of("iron 9 -> 8", "iron 8 -> 7"), process.console());
+    }
+
+    @Test
+    void watchAbove_startedAtTheThresholdTellsItWhenOneMoreComesIn() {
+        final Process process = start("        Network.WatchAbove(\"iron\", 8, Told);");
+        hold(process, 8);
+        hold(process, 9);
+        hold(process, 10);
+        assertEquals(List.of("iron 8 -> 9"), process.console());
+    }
+
+    @Test
     void watchAbove_tellsItOnTheWayUp() {
         final Process process = start("        Network.WatchAbove(\"iron\", 500, Told);");
         hold(process, 100);

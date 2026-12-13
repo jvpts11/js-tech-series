@@ -25,6 +25,8 @@ O Create Aeronautics constrói naves que voam com os seus blocos. Um computador 
 
 Com o Create instalado, cinco blocos entram na aba criativa, da era Vintage em diante. Cada um é um aparelho que um programa encontra pelo nome que você digita na tela dele. Você faz cada um na Electronics Workbench Vintage ([](jsc:electronics_workbench)), com a peça do Create com que ele trabalha, uma placa gravada e um chip controlador; o visualizador de receitas mostra o que cada um leva.
 
+A {{table}} mostra os blocos para o Create.
+
 Table: Os blocos para o Create
 
 | Bloco | O que faz |
@@ -51,6 +53,8 @@ O Create também vê o que as redes federadas com a sua deixam a sua rede ver, e
 
 A rede lista o que os blocos do Create lhe dizem em tabelas do IQL ([](jsc:the_network)).
 
+A {{table}} mostra as tabelas do Create:
+
 Table: As tabelas do Create
 
 | Tabela | O que contém |
@@ -60,6 +64,8 @@ Table: As tabelas do Create
 | `create_trains` | Cada trem que um Monitor de Estação observa: para onde vai, quando chega, a carga e se está retido. |
 | `create_schedule` | Os horários desses trens, um cartão por linha. |
 | `create_stock` | O que a rede logística do Create tem, por um Uplink Logístico. |
+
+Estas instruções leem e comandam as máquinas do Create pelo IQL:
 
 Table: O Create em IQL
 

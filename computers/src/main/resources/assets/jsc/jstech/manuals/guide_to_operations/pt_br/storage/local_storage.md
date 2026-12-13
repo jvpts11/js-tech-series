@@ -34,6 +34,8 @@ A rede não lê os discos de um computador a menos que você permita. Cada disco
 > [!DEFINE] Por mil
 > Partes de mil: 1.000 é o disco inteiro, 100 é um décimo dele.
 
+A {{table}} mostra o compartilhamento público de um disco.
+
 Table: Compartilhamento público de um disco
 
 | Compartilhamento, em por mil | O que a rede faz |

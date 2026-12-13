@@ -9,6 +9,8 @@ Settings is where you change how your Frames works: its look, its sound, its net
 
 Frames 7 and Frames 10 open Settings on a home page. On Frames 7 the home page is a list of categories, and on Frames 10 it is a grid of tiles. The other editions open on their first page.
 
+{{table}} shows the pages of Settings.
+
 Table: The pages of Settings
 
 | Page | What you do there |

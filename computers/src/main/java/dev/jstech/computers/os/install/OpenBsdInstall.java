@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.os.install;
 
+import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.boot.DiskCheck;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
@@ -164,15 +165,16 @@ public final class OpenBsdInstall {
      *                  stand before the question it asks again
      * @param ticksDone how far the copy has run, which is how far each set's bar has got
      * @param memoryMb  the machine's memory, which the layout's swap is the size of; zero when unknown
+     * @param arch      what OpenBSD calls the machine's processor, vel64 or IA-32, as its kernel and its login name it
      */
     public static List<Line> lines(final InstallerFlow flow, final Answers answers, final List<Line> echoes,
-                                   final int ticksDone, final int memoryMb) {
+                                   final int ticksDone, final int memoryMb, final String arch) {
         final List<Line> out = new ArrayList<>();
         final int stage = flow.stageIndex();
         if (stage < indexOf(flow, InstallerPage.MIRROR)) {
-            first(flow, answers, out);
+            first(flow, answers, out, arch);
         } else if (stage < indexOf(flow, InstallerPage.COPY)) {
-            second(flow, answers, out, memoryMb);
+            second(flow, answers, out, memoryMb, arch);
         } else {
             third(flow, out, ticksDone);
         }
@@ -241,11 +243,12 @@ public final class OpenBsdInstall {
     }
 
     /* The first screen: the welcome, the name, the services and the root disk. */
-    private static void first(final InstallerFlow flow, final Answers answers, final List<Line> out) {
+    private static void first(final InstallerFlow flow, final Answers answers, final List<Line> out,
+                              final String arch) {
         final int stage = flow.stageIndex();
         out.add(Line.of(CONTROL_KEYS.text()));
         out.add(Line.of(Text.EMPTY));
-        out.add(Line.of(WELCOME.with("OpenBSD/IA-32 7.5")));
+        out.add(Line.of(WELCOME.with("OpenBSD/" + arch + " " + KernelNames.OPENBSD_RELEASE)));
         if (stage <= indexOf(flow, InstallerPage.WELCOME)) {
             return;
         }
@@ -300,7 +303,7 @@ public final class OpenBsdInstall {
 
     /* The second screen: the disk laid out, and where the sets come from and which go. */
     private static void second(final InstallerFlow flow, final Answers answers, final List<Line> out,
-                               final int memoryMb) {
+                               final int memoryMb, final String arch) {
         final InstallerFlow.Disk disk = flow.target();
         final String label = disk == null ? "wd0" : disk.label();
         final boolean beside = beside(flow);
@@ -335,7 +338,7 @@ public final class OpenBsdInstall {
         if (flow.useMirror()) {
             out.add(Line.of(HTTP_SERVER.with(flow.mirrorHost())));
         }
-        out.add(Line.of(PATHNAME.with("7.5/IA-32")));
+        out.add(Line.of(PATHNAME.with(KernelNames.OPENBSD_RELEASE + "/" + arch)));
         out.add(Line.of(Text.EMPTY));
         out.add(Line.of(SELECT_1.text()));
         out.add(Line.of(SELECT_2.text()));

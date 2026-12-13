@@ -347,10 +347,12 @@ public final class BootLines {
         if (manager == BootManager.BOOT_PROMPT) {
             /*
              * OpenBSD's boot reaches no firmware: its page is headed with the memory it probed, below a megabyte and
-             * above.
+             * above, the disks it found, and its own name for the machine, which its kernel and its login give too.
              */
             return out.title(Text.literal("probing: pc0 com0 apm mem[639K " + Math.max(0, machine.ramTotalMb() - 1)
-                    + "M a20=on]")).build(countdownTicks);
+                    + "M a20=on]\ndisk: fd0 hd0+ cd0\n>> OpenBSD/"
+                    + KernelNames.architecture(Platform.OPENBSD, machine.processorBits()) + " BOOT 3.65"))
+                    .build(countdownTicks);
         }
         if (FirmwareKind.forEra(machine.installedEra() != null ? machine.installedEra() : HardwareEra.STANDARD)
                 == FirmwareKind.UEFI) {

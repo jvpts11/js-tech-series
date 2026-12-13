@@ -21,6 +21,8 @@ The tree comes from a dated snapshot of the repository. Portage checks the snaps
 
 The profile sets the defaults that every build follows. Choose one from this table.
 
+{{table}} shows the profiles.
+
 Table: The profiles
 
 | Number | Profile |
@@ -42,6 +44,8 @@ The update command compiles every package of the world that is out of date. Each
 
 > [!DEFINE] USE flag
 > A switch that turns an optional feature of a program on or off when it is built.
+
+{{table}} shows the packages of the world.
 
 Table: The packages of the world
 

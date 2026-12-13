@@ -7,6 +7,8 @@ icon: jsc:personal_computer
 
 The Fab tab follows the chain from the ore to the chip, and on to a whole computer. A machine of the chain credits its operator: you, when you are the last player who placed it or used its terminal.
 
+{{table}} shows the Fab achievements.
+
 Table: The Fab achievements
 
 | Achievement | What it asks | How it is earned |

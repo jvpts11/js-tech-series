@@ -19,6 +19,8 @@ You make a failover member in three steps, and the screen tells you which role t
 2. Wire the failover Mainframe to the same segment as its owner.
 3. Check that the screen reads STANDBY.
 
+{{table}} shows the roles of the Mainframes.
+
 Table: The roles of the Mainframes
 
 | Role | What it does |

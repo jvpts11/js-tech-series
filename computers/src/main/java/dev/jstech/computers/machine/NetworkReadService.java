@@ -293,8 +293,32 @@ public final class NetworkReadService {
             case "computers" -> this.queryRows("computers", where, limit, "name", null, "kind");
             case "recipes" -> this.queryRows("recipes", where, limit, "recipe", null, "where");
             case "disks" -> this.queryRows("disks", where, limit, "disk", "used", "server");
+            case IqlTables.LOCAL_TABLE -> this.held(this.operations.heldHere(), where, limit);
+            case "locks" -> this.held(this.locked(), where, limit);
             default -> this.listRows(object, where, limit);
         };
+    }
+
+    /*
+     * A store's kinds as a listing, the largest first, named as the game shows them: what this computer holds, or what
+     * is locked on the network. A WHERE reads them by the items table's columns.
+     */
+    private List<ICliComputer.StoredItem> held(final Map<StorageKey, Long> held, @Nullable final IIqlCondition where,
+                                               final int limit) {
+        return held.entrySet().stream()
+                .filter(entry -> IqlTables.keeps(where, IqlTables.storedRow(entry.getKey(), entry.getValue())))
+                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
+                .limit(Math.max(limit, 0))
+                .map(entry -> new ICliComputer.StoredItem(GameText.of(entry.getKey().displayName()), entry.getValue(),
+                        Text.EMPTY, entry.getKey().registryId().toString()))
+                .toList();
+    }
+
+    /* What is locked on this computer's network, as its Mainframe keeps it. */
+    private Map<StorageKey, Long> locked() {
+        final NetworkUuid net = this.terminal.networkUuid();
+        final MainframeBlockEntity mainframe = net == null ? null : NetworkLookup.resolveMainframe(this.level, net);
+        return mainframe == null ? Map.of() : mainframe.lockedTypes();
     }
 
     /*

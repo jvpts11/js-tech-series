@@ -35,6 +35,8 @@ File.Read stops the program when the file is missing or cannot be read. The cons
 
 A FILE is a file the program has opened. It came in version 2, and all its members are version 2 too. The program works on its own copy of the text, and nothing reaches the disk until you call Close, or until the program ends with the file still open.
 
+{{table}} shows the members of FILE.
+
 Table: FILE members
 
 | Member | What it does |
@@ -96,7 +98,7 @@ Table: Modes of File.Open
 > Make the folder on a drive that supports folders.
 
 > [!PROBLEM] Open gives null.
-> Check that the mode is one listed above, that the path is not blank, and that a file read in mode r exists. A program may also hold only so many files at once: 8 on a Vintage machine, 20 on a Legacy machine and 64 on every other era. Close a file you no longer need.
+> Check that the mode is one {{table:-1}} lists, that the path is not blank, and that a file read in mode r exists. A program may also hold only so many files at once: 8 on a Vintage machine, 20 on a Legacy machine and 64 on every other era. Close a file you no longer need.
 
 > [!PROBLEM] The program stops and says that the file was opened with "r", which does not write.
 > Open the file in a mode that writes, such as w, a or r+.

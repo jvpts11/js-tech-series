@@ -23,6 +23,10 @@ The file program is called File Explorer. It opens on Quick access and has a nav
 {"caption": "Frames 10 at a glance", "rows": [[{"words": "Minimum era"}, {"words": "Standard"}], [{"words": "Install medium"}, {"words": "USB stick, in the Dock Station"}], [{"words": "Footprint"}, {"amount": 16384, "unit": "MB"}], [{"words": "RAM held"}, {"amount": 3072, "unit": "MB"}], [{"words": "Version line"}, {"words": "Frames NT 10.0"}]]}
 ```
 
+```drawing jsc:desktop 97 Frames 10, with Kubiki open.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:kubiki","x":80,"y":10,"w":200,"h":220}]}
+```
+
 ## Installing Frames 10
 
 1. Put the Frames 10 install stick in the Dock Station ([](jsc:dock_station)).

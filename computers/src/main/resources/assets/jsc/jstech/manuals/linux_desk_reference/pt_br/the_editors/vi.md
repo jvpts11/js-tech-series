@@ -13,6 +13,8 @@ A máquina escolhe qual vi você recebe, e você não pode mudar isso. O FreeBSD
 
 As palavras diferem das do Vim. O vi não tem linha de nome própria: a linha de baixo mostra só as mensagens abaixo, então não há nome de arquivo nem texto -- INSERT --. Ele não mostra cor.
 
+A {{table}} mostra as palavras de cada voz.
+
 Table: As palavras de cada voz
 
 | Quando | FreeBSD (nvi) | UNIX System V |

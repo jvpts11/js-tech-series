@@ -17,6 +17,8 @@ Normalmente o listcmd não existe, porque cada sistema ensina os próprios coman
 
 No modo single-player, é o mesmo arquivo, na pasta serverconfig do seu mundo.
 
+A {{table}} mostra onde fica a opção:
+
 Table: Onde fica a opção
 
 | Configuração | Valor |
@@ -25,6 +27,8 @@ Table: Onde fica a opção
 | Pasta | serverconfig, dentro da pasta do mundo |
 | Chave | `prompt.list_commands` |
 | Padrão | `false` |
+
+A lista tem duas partes:
 
 Table: As duas partes da lista
 

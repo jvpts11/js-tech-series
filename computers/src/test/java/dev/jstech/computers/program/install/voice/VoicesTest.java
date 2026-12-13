@@ -307,7 +307,9 @@ class VoicesTest {
     void worldStamp_readsTheDayAndTheTimeOffTheWorld() {
         assertEquals("Day 0 06:00:00", WorldStamp.of(0).dated());
         assertEquals("Day 0 12:00:00", WorldStamp.of(6_000).dated());
-        assertEquals("Day 1 00:00:00", WorldStamp.of(18_000).dated());
+        // Midnight is still the day that began at dawn: the next one begins at the next dawn.
+        assertEquals("Day 0 00:00:00", WorldStamp.of(18_000).dated());
+        assertEquals("Day 1 06:00:00", WorldStamp.of(24_000).dated());
         assertEquals("Day 214 12:00:00", NOON_ON_DAY_214.dated());
         assertEquals("Day 214 12:19:12", NOON_ON_DAY_214.after(320).dated(), "sixteen seconds of play is 19 minutes");
     }

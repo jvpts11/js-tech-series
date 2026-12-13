@@ -124,6 +124,21 @@ public final class FederatedSupply {
     }
 
     /**
+     * {@code stock} with what every network of {@code offer} holds and lets this one fill its orders from added to it:
+     * what an order can count on, which a plan shown before the order is made counts on too.
+     */
+    public static Map<StorageKey, Long> withHoldings(final Map<StorageKey, Long> stock, final Offer offer) {
+        if (offer.isEmpty()) {
+            return stock;
+        }
+        final Map<StorageKey, Long> reach = new HashMap<>(stock);
+        for (final Source source : offer.sources()) {
+            source.stock().forEach((key, amount) -> reach.merge(key, amount, Long::sum));
+        }
+        return reach;
+    }
+
+    /**
      * The plan of {@code demand} of {@code key} drawing on {@code offer} where {@code stock} and the patterns leave it
      * short, and what it brings in; null when it is not short, or still is. Reads only what it is given, so it runs
      * off the main thread.

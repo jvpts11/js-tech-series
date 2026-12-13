@@ -275,7 +275,8 @@ public final class FreeBsdGameTests {
                             "pkg says what it will install and fetches it; got " + fetched);
                     TestWorldBuilder.finishSetup(mainframe, helper.getLevel(), helper.absolutePos(WHERE));
                     final String out = text(shell.run("screenfetch", cli));
-                    helper.assertTrue(out.contains("player@freebsd"), "the header is user@host; got " + out);
+                    // The user its shell is: root, as the prompt says.
+                    helper.assertTrue(out.contains("root@freebsd"), "the header is user@host; got " + out);
                     helper.assertTrue(out.contains("OS: FreeBSD vel64"), "the OS line names Velocion's architecture");
                     helper.assertTrue(out.contains("Kernel: FreeBSD 14.1-RELEASE vel64"), "and so does the kernel's");
                     helper.assertTrue(out.contains("(pkg)"), "the packages are counted by pkg");

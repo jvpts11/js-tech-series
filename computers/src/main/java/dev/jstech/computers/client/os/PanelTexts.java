@@ -16,7 +16,8 @@ final class PanelTexts {
 
     static final TextKey NETWORK_CONNECTED = TextKey.of("jsc.panel.network_connected", "Network connected");
     static final TextKey NO_NETWORK = TextKey.of("jsc.panel.no_network", "No network");
-    static final TextKey RAM = TextKey.of("jsc.panel.ram", "RAM %s");
+    // What the meter counts against is the machine's RAM and the swap behind it, so it says both.
+    static final TextKey RAM = TextKey.of("jsc.panel.ram", "RAM and swap %s");
     static final TextKey CLOSE_ALL = TextKey.of("jsc.panel.close_all", "Close all");
     // The Start button's word: capitalised on the grey panel, in lower case on the green pill.
     static final TextKey START = TextKey.of("jsc.panel.start", "Start");

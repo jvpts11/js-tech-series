@@ -182,6 +182,10 @@ public final class ProgramService {
             programs.hold(launch.id());
             return ICliComputer.OpResult.ok("");
         }
+        // One that does not take the terminal runs in the background, and what it prints comes out here.
+        if (one != null) {
+            programs.printsAtTerminal(launch.id());
+        }
         return ICliComputer.OpResult.ok(launch.said());
     }
 

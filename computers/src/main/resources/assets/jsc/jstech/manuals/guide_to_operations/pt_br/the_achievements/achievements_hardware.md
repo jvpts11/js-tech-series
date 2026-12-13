@@ -7,6 +7,8 @@ icon: jsc:mainframe
 
 A aba Hardware recompensa a montagem. A sua raiz é o primeiro passo, e as outras pedem que você monte computadores que funcionem, preencha racks, ligue monitores e controle clusters inteiros. A tabela diz o que cada uma pede e como o jogo a verifica.
 
+A {{table}} mostra as conquistas de Hardware.
+
 Table: As conquistas de Hardware
 
 | Conquista | O que pede | Como é ganha |

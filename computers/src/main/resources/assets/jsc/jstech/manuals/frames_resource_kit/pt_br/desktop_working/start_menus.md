@@ -9,6 +9,8 @@ O Menu Iniciar é onde você encontra os programas dos seus Frames. Clique no bo
 
 Cada edição do Frames desenha o seu Menu Iniciar no próprio estilo. Todas elas listam os seus programas, e cada uma tem um controle de energia na parte de baixo.
 
+A {{table}} mostra os menus Iniciar.
+
 Table: Os menus Iniciar
 
 | Edição | Botão Iniciar | O que o menu contém |

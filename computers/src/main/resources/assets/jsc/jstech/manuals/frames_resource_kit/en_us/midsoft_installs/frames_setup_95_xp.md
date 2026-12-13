@@ -34,6 +34,8 @@ Table: The pages of Frames 95
 
 Frames XP comes on the same CD and starts the same way: choose "Frames XP installer" in the firmware. Its pages are different, and its disk page lists the keys you need.
 
+{{table}} shows the keys on the Frames XP disk page:
+
 Table: The keys on the Frames XP disk page
 
 | Key | What it does |
@@ -41,6 +43,8 @@ Table: The keys on the Frames XP disk page
 | `ENTER` | Installs the system on the chosen disk. |
 | `E` | Erases the chosen disk, after you confirm it twice. |
 | `F3` | Quits the setup. |
+
+These are the pages the Frames XP setup goes through, and the words each one shows:
 
 Table: The pages of Frames XP
 
@@ -51,6 +55,10 @@ Table: The pages of Frames XP
 | Copy | "Please wait while Setup copies files to the disk." |
 | Install | "Installing Frames", with the steps Installing Frames and Finalizing installation. |
 | Done | "Setup is finished.", and the key ENTER restarts the computer. |
+
+```drawing jsc:installer 97 Frames XP's setup asks for the disk.
+{"system":"jsc:frames_xp","page":"disk"}
+```
 
 ## Choosing the disk
 

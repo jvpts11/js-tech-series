@@ -176,6 +176,11 @@ final class NetworkCommands {
             return List.of("operation", "op", "sql");
         }
 
+        // WHERE qty > 100 compares; it is not the shell's redirection to a file named 100.
+        @Override public boolean takesLineAsStatement() {
+            return true;
+        }
+
         @Override public Text summary() {
             return SUMMARY.text();
         }

@@ -35,6 +35,7 @@ import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -146,6 +147,12 @@ public final class MachinePrograms {
      */
     @Nullable
     private CliLine heldPrompt;
+    /*
+     * The programs started at the terminal that did not take it, a script for one, by number, with how much of what
+     * each printed the terminal has shown: what they print comes out at that terminal, as a background job's lines do
+     * at the one it was started from, closed or not, for as long as they run.
+     */
+    private final Map<Integer, Long> background = new LinkedHashMap<>();
 
     /** Programs with no machine around them, where nothing on another machine can be told anything. */
     public MachinePrograms() {
@@ -326,6 +333,54 @@ public final class MachinePrograms {
     /** What the held program has printed since this was last asked, and never the same line twice. */
     public List<Text> unseen() {
         return this.focus.unseen();
+    }
+
+    /**
+     * The share of the machine's processors the program of that number has used about the last second, from nothing
+     * to all, by the instructions it spent: what a task manager shows beside it. Nothing for one not running.
+     */
+    public double cpuShare(final int id) {
+        return this.ticker.shownShare(id);
+    }
+
+    /**
+     * Says the program of that number was started at the terminal without taking it: what it prints comes out at the
+     * terminal, while the prompt stays the player's.
+     */
+    public void printsAtTerminal(final int id) {
+        // From its first line: what it printed as it started is what it printed at this terminal too.
+        this.background.put(id, 0L);
+    }
+
+    /**
+     * What the programs running in the background at the terminal have printed since this was last asked, oldest
+     * program first, and never the same line twice. One that has ended is let go of once its last lines are read.
+     */
+    public List<Text> backgroundUnseen() {
+        if (this.background.isEmpty()) {
+            return List.of();
+        }
+        final List<Text> fresh = new ArrayList<>();
+        final Iterator<Map.Entry<Integer, Long>> each = this.background.entrySet().iterator();
+        while (each.hasNext()) {
+            final Map.Entry<Integer, Long> shown = each.next();
+            final ProgramEntry<IMachineRuntime> one = this.table.byId(shown.getKey());
+            if (one == null) {
+                each.remove();
+                continue;
+            }
+            final List<Text> kept = one.process().consoleText();
+            final long written = one.process().written();
+            final int lines = (int) Math.min(written - shown.getValue(), kept.size());
+            shown.setValue(written);
+            if (lines > 0) {
+                fresh.addAll(kept.subList(kept.size() - lines, kept.size()));
+            }
+            if (!running(one.process())) {
+                each.remove();
+            }
+        }
+        return fresh;
     }
 
     /**
@@ -730,6 +785,7 @@ public final class MachinePrograms {
     private static final String ARGS = "args";
     private static final String PRIORITY = "priority";
     private static final String STARTED = "started";
+    private static final String BACKGROUND = "background";
 
     /**
      * Writes every running program down.
@@ -776,6 +832,9 @@ public final class MachinePrograms {
             each.put(ARGS, args);
             each.putString(PRIORITY, one.priority().serializedName());
             each.putLong(STARTED, one.startedAt());
+            if (this.background.containsKey(one.id())) {
+                each.putBoolean(BACKGROUND, true);
+            }
             final CompoundTag state = new CompoundTag();
             one.process().save(state);
             each.put(STATE, state);
@@ -804,6 +863,7 @@ public final class MachinePrograms {
      * installed, or whose language does not take what it wrote, is left out alone.
      */
     public void load(final CompoundTag tag, final BlockEntity machine) {
+        this.background.clear();
         final ListTag written = tag.getList(PROGRAMS, Tag.TAG_COMPOUND);
         final Map<String, String> listings = tag.getInt(FORMAT_KEY) == FORMAT ? listingsOf(tag) : null;
         if (listings == null || !namesOnlyWhatItHolds(written, listings)) {
@@ -837,6 +897,10 @@ public final class MachinePrograms {
                         each.getInt(HEAP), process, parentOf(each), args,
                         ProgramPriority.named(each.getString(PRIORITY)),
                         each.contains(STARTED) ? each.getLong(STARTED) : ProgramEntry.STARTED_UNKNOWN));
+                // Still printing at the terminal; what it printed before the save has been shown already.
+                if (each.getBoolean(BACKGROUND)) {
+                    this.background.put(each.getInt(ID), process.written());
+                }
             }
         }
         // The program the terminal held may not have come back, and the terminal cannot stay pointed at nothing.

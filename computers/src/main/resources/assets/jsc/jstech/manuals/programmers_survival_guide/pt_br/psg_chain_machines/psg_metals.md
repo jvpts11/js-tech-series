@@ -7,6 +7,8 @@ icon: jsc:chemical_reactor_vessel
 
 Com o Britador funcionando, construa estas, mais ou menos nesta ordem. A página de cada uma no Technical Reference mostra a sua forma e as suas receitas.
 
+A {{table}} mostra as máquinas de metais e de química.
+
 Table: As máquinas de metais e de química
 
 | Máquina | O que ela dá |
@@ -27,6 +29,12 @@ Os gases vão em Canos de Gás de Ferro e os líquidos em Canos de Cobre, ambos 
 
 > [!DEFINE] Fotoferramenta
 > O filme pelo qual as trilhas de uma placa são gravadas. A da Vintage é feita na sua bancada a partir de um Filme Virgem, que é PVC e pó de prata.
+
+```multiblock
+id: jsc:chain/induction_furnace
+caption: O Forno de Indução, montado
+height: 160
+```
 
 ## Se algo der errado
 

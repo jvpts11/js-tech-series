@@ -46,6 +46,7 @@ import dev.jstech.computers.os.fs.SystemTree;
 import dev.jstech.computers.os.player.PlayerDesktop;
 import dev.jstech.computers.os.player.PlayerSystems;
 import dev.jstech.computers.power.UpsReading;
+import dev.jstech.computers.wireless.WifiInReach;
 import dev.jstech.core.client.motion.MotionClock;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.motion.MotionKinds;
@@ -123,6 +124,15 @@ final class DesktopState {
     private final VolumePopup volumePopup = new VolumePopup(this);
     /** The Wi-Fi picker its network icon, or Quince's AirPort, opens, in the form this desktop gives it. */
     private final WifiPopup wifiPopup = new WifiPopup(this);
+    /*
+     * A Wi-Fi shown for a manual's picture, with no machine in the world to tell it: whether there is one, and the
+     * signal of the network it is on, -1 for none.
+     */
+    private boolean exampleWifi;
+    private int exampleSignal = -1;
+    /** The machine's era as it was handed in, which a desktop with no machine in the world to ask is drawn in. */
+    @Nullable
+    private final Era givenEra;
     /** The bars the Linux desktops put their open windows on, and the period panel drawn out of relief. */
     private final LinuxPanels linuxPanels = new LinuxPanels(this);
     /** The Frames systems' two: the classic bottom taskbar, and Frames 11's centered band of icons. */
@@ -237,6 +247,7 @@ final class DesktopState {
         this.osId = osId;
         this.desktopId = desktopId;
         this.memory = new DesktopMemory(this, osId, era, windows, ramTotalMb, ramReservedMb);
+        this.givenEra = era;
         this.layouts = new WindowLayouts(this, host);
         this.opener = new ProgramOpener(this, host, monitorPos, desktopId);
         this.chrome = OsRegistry.getDesktop(desktopId);
@@ -675,20 +686,48 @@ final class DesktopState {
 
     /** Whether the host has a Wi-Fi card, which makes its network icon the Wi-Fi's and opens its picker. */
     boolean hasWifiCard() {
+        if (exampleWifi) {
+            return true;
+        }
         final AbstractComputerBlockEntity computer = hostComputer();
         return computer != null && computer.clientWifiCard();
     }
 
     /** How strong the host's Wi-Fi is, in whole percent, as its block entity tells the client; -1 off Wi-Fi. */
     int wifiSignal() {
+        if (exampleWifi) {
+            return exampleSignal;
+        }
         final AbstractComputerBlockEntity computer = hostComputer();
         return computer == null ? -1 : computer.clientWifiSignal();
     }
 
     /** Whether the host's Wi-Fi radio is on. */
     boolean wifiRadio() {
+        if (exampleWifi) {
+            return true;
+        }
         final AbstractComputerBlockEntity computer = hostComputer();
         return computer != null && computer.clientWifiRadio();
+    }
+
+    /**
+     * Shows the Wi-Fi picker open on {@code networks}, as a manual pictures it: the machine has a card with its radio
+     * on, it is on the network among them marked connected, and the picker stands at {@code stage} with
+     * {@code picked} opened and {@code typed} in its password, asking the machine nothing.
+     */
+    void showWifiExample(final List<WifiInReach> networks, final String picked, final WifiPopup.Stage stage,
+                         final String typed) {
+        exampleWifi = true;
+        exampleSignal = networks.stream().filter(WifiInReach::connected).mapToInt(WifiInReach::signal).findFirst()
+                .orElse(-1);
+        wifiPopup.showExample(networks, picked, stage, typed);
+    }
+
+    /** The era the machine was handed in with, for a desktop with no machine in the world to ask; null for none. */
+    @Nullable
+    Era givenEra() {
+        return givenEra;
     }
 
     /** The machine's memory as the desktop weighs it, for the meter and its tooltip. */

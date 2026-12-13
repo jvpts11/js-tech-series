@@ -45,6 +45,8 @@ EXPLAIN CRAFT 64 iron_ingot
 
 The answer is a table with one row for each step of the plan. Its columns are these.
 
+{{table}} shows the columns of an explained plan:
+
 Table: The columns of an explained plan
 
 | Column | What it shows |
@@ -54,6 +56,8 @@ Table: The columns of an explained plan
 | estimate | The cost in ticks, worked out before anything runs. |
 | actual | Blank until the plan runs. Then it shows the time the step took. |
 | hints | The hints that shaped the step. |
+
+Each step of the plan is one of these:
 
 Table: The steps of a plan
 

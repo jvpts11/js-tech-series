@@ -18,6 +18,8 @@ A bench pattern holds items only. You put fluids and chemicals into machine patt
 
 A machine pattern says what goes into a machine and what comes out. You write its inputs and its outputs, and each one has an amount per run: an input of 1 means one of that item each time the machine runs.
 
+{{table}} shows the parts of a machine pattern.
+
 Table: Parts of a machine pattern
 
 | Part | What it holds |

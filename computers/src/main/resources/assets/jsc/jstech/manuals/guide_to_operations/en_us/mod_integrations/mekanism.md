@@ -10,6 +10,8 @@ A chemical moves through the network and sits on disks, counted in millibuckets 
 
 The network names a chemical by its registry id, with the prefix chemical/. The oxygen of Mekanism, for example, is named chemical/mekanism:oxygen.
 
+{{table}} shows the chemical names.
+
 Table: Chemical names
 
 | Name | What it names |

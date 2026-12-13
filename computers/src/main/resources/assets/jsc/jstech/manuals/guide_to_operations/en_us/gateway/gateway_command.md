@@ -9,6 +9,8 @@ The gateway command manages the Gateways from the command line of a computer. It
 1. Type gateway list to see the Gateways on this computer's ports.
 2. Type gateway, the Gateway's name, then status, perms, computers or log, to see its details, as in gateway gateway-1 perms.
 
+{{table}} shows the forms of the command.
+
 Table: The forms of the command
 
 | You type | What it does |
@@ -46,6 +48,6 @@ Every form in the table starts with the word gateway: to turn reading on for gat
 > Run the command from the command line of a computer.
 
 > [!PROBLEM] The command answers with its usage line.
-> The word after the Gateway's name is not one it knows. Use one of the forms in the table above.
+> The word after the Gateway's name is not one it knows. Use one of the forms in {{table:-1}}.
 
 > [!SEE] jsc:gateway_manager, jsc:gateway_permissions

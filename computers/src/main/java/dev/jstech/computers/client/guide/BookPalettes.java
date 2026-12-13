@@ -102,6 +102,42 @@ public final class BookPalettes {
                     0xFFF4F0E6, 0xFFE6DFCC, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6A6A58, 0xFFCFE8CF,
                     0xFFE8B0B0, 0xFFE2731F));
 
+    /**
+     * The OpenBSD book's: a yellow cover with a black spine, a paper of the palest yellow, its headings and links in a
+     * deep ochre that reads on it, its thumb index in the cover's yellow, and what can go wrong on a pale yellow.
+     */
+    public static final Palette<GuidePalettes.Binder> SECURE_BY_DEFAULT = Palettes.declare(JsComputers.MODID,
+            "guide/secure_by_default", new GuidePalettes.Binder(
+                    0xFFF2C21B, 0xFFE0AE12, 0xFFFBFAF3, 0xFFEBE7D6, 0xFF1E1D1A, 0xFF6B665A, 0xFF6E4C00, 0xFF7A5400,
+                    0xFFD3C9A4, 0xFFF6E8B0, 0xFFFFF1C4, 0xFF3A3D44, 0xFFFBFAF3, 0xFF1E1D1A, 0xFFD9A800, 0xFF1E1D1A,
+                    0xFF8A3A12, 0xFF7A5400, 0xFF1E1D1A, 0xFFB88C00, 0xFFE4EBF2, 0xFF1B1A17, 0xFF1B1A17,
+                    0xFFF4F0E6, 0xFFE6DFCC, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6B665A, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFD9A800));
+
+    /**
+     * The Wi-Fi booklet's: a teal cover, white pages, its headings and links in the cover's teal and a deeper one, its
+     * thumb index in teal with white numbers, and the lighter teal of its waves for the band and the ribbon.
+     */
+    public static final Palette<GuidePalettes.Binder> WIRELESS_HANDBOOK = Palettes.declare(JsComputers.MODID,
+            "guide/wireless_handbook", new GuidePalettes.Binder(
+                    0xFF0E6F7A, 0xFF17808C, 0xFFFCFDFD, 0xFFE6EEEF, 0xFF1A2326, 0xFF62737A, 0xFF0E6F7A, 0xFF0B5F69,
+                    0xFFB5D0D4, 0xFFD8EEF0, 0xFFDDF3F5, 0xFF3A3D44, 0xFFFCFDFD, 0xFF1A2326, 0xFF0E6F7A, 0xFFFFFFFF,
+                    0xFF8A3A12, 0xFF0B5F69, 0xFF1A2326, 0xFF2AA3B0, 0xFFE4EBF2, 0xFF08484F, 0xFF08484F,
+                    0xFFF1F6F7, 0xFFDCE8EA, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF62737A, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFF2AA3B0));
+
+    /**
+     * The BorderLink binder's: a red vinyl cover, white pages on silver rings, its headings and links in the maker's
+     * red, and white plastic tabs with their numbers in red.
+     */
+    public static final Palette<GuidePalettes.Binder> BORDERLINK_GUIDE = Palettes.declare(JsComputers.MODID,
+            "guide/borderlink_guide", new GuidePalettes.Binder(
+                    0xFFA8161C, 0xFFBD252B, 0xFFFEFEFE, 0xFFECECEC, 0xFF1C1C1C, 0xFF6D6767, 0xFFA8161C, 0xFF8E1218,
+                    0xFFD6C6C6, 0xFFF5DDDD, 0xFFFBE8E8, 0xFFC8C8C8, 0xFFFEFEFE, 0xFF1C1C1C, 0xFFF4F1F1, 0xFFA8161C,
+                    0xFF8A3A12, 0xFF8E1218, 0xFF1C1C1C, 0xFFC8343A, 0xFFE4EBF2, 0xFF6E0D11, 0xFF6E0D11,
+                    0xFFF7F4F4, 0xFFEDE3E3, 0xFF1F3F8A, 0xFF0F6E66, 0xFF9A3B16, 0xFF7A2D8A, 0xFF6D6767, 0xFFCFE8CF,
+                    0xFFE8B0B0, 0xFFC8343A));
+
     private BookPalettes() {
     }
 }

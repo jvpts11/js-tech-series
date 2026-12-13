@@ -19,6 +19,8 @@ Aqui está cada Operação que a rede conhece, e o que ela faz. A maioria dos no
 > [!DEFINE] cartão de uso pessoal
 > Uma placa de oficina no computador que pede um UPDATE. A placa faz o trabalho para esse computador.
 
+A {{table}} mostra todas as Operações.
+
 Table: Todas as Operações
 
 | Operação | O que faz | Um exemplo |
@@ -43,6 +45,8 @@ Cada nome da primeira coluna é um verbo do IQL ([](jsc:query_and_select)), exce
 O programa Rede envia a maioria delas para você quando você clica, então você não precisa digitá-las. No IQL você pode dizer exatamente o que quer ([](jsc:iql)).
 
 O UPDATE funciona em três etapas. O item é retirado da rede com um SELECT, a placa trabalha nele, e o resultado é devolvido com um INSERT. A placa é uma placa de oficina no computador que pediu ([](jsc:workshop)).
+
+A {{table}} mostra as placas do UPDATE.
 
 Table: As placas do UPDATE
 

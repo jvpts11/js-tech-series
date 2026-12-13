@@ -54,6 +54,8 @@ ORDER BY ordena as linhas por um campo antes de serem mostradas. DESC inverte a 
 3. Digite iql CRAFT 64 torch e pressione [[Enter]].
 4. Leia a resposta: ela diz que o CRAFT está na fila.
 
+A {{table}} mostra seu primeiro trabalho.
+
 Table: Seu primeiro trabalho
 
 | Você digita | A resposta |

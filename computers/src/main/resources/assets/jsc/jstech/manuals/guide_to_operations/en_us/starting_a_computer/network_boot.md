@@ -7,6 +7,8 @@ icon: jsc:mainframe
 
 From the Legacy era on, the firmware can start the installer of a system through the network, from the Mirror of the network's Mainframe ([](jsc:mirror)). You need no medium in a drive: the installer comes over the cable, and the install runs as it does from a medium.
 
+{{table}} shows the network boot of each era.
+
 Table: Network boot in each era
 
 | Era | Where you find it | What it opens |

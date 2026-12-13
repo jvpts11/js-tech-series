@@ -31,8 +31,8 @@ Table: As conquistas de sistemas
 | I Use Arch BTW (desafio) | Instale o Arch Linux manualmente a partir da mídia ao vivo e inicialize-o. | A primeira inicialização do Arch Linux, instalado manualmente a partir da mídia ao vivo. |
 | Não Gostou? Recompile! (desafio) | Compile o Gentoo a partir do código-fonte e inicialize-o. | A primeira inicialização do Gentoo, compilado a partir do código-fonte. |
 | Distro Hopper (desafio) | Instale e inicialize as cinco distribuições. | Uma de cada: Ubuntu, Debian, Fedora, Arch Linux e Gentoo. |
-| LARPer Profissional (desafio) | Execute o screenfetch em todos os sistemas em que ele instala. | Execute o screenfetch em cada um de onze sistemas: Ubuntu, Debian, Fedora, Arch Linux, Gentoo, FreeBSD, Frames 95, Frames XP, Frames 7, Frames 10 e Frames 11. |
-| Feito a Partir de Ports (desafio) | Compile um programa a partir da árvore de ports do FreeBSD e instale-o. | Um programa compilado a partir da árvore de ports é instalado. |
+| LARPer Profissional (desafio) | Execute o screenfetch em todos os sistemas em que ele instala. | Execute o screenfetch em cada um de treze sistemas: Ubuntu, Debian, Fedora, Arch Linux, Gentoo, Linux Mint, FreeBSD, OpenBSD, Frames 95, Frames XP, Frames 7, Frames 10 e Frames 11. |
+| Feito a Partir de Ports (desafio) | Compile um programa a partir da árvore de ports de um BSD, do FreeBSD ou do OpenBSD, e instale-o. | Um programa compilado a partir da árvore de ports é instalado. |
 | Clockwork (desafio) | Faça o cron executar uma tarefa no UNIX em hardware Vintage. | Uma tarefa cron agendada roda em uma máquina Vintage com UNIX instalado; uma tarefa configurada para rodar uma vez só não conta. |
 | Pressione DEL para Entrar na Configuração (tarefa) | Abra o Setup do firmware de um computador. | Você abre o Setup a partir de um monitor. |
 | O Melhor dos Dois Mundos (meta) | Inicialize um de dois sistemas que compartilham um disco, pelo Menu de Inicialização. | No Menu de Inicialização você escolhe um entre dois ou mais sistemas no mesmo disco. |

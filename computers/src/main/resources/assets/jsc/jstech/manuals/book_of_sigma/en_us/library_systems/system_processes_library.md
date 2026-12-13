@@ -6,6 +6,8 @@ order: 477
 
 With these you read the machine your system runs on, and run its programs. Any program can read the machine with them, and only a player's system has services of its own.
 
+{{table}} shows the members of Processes:
+
 Table: Processes members
 
 | Member | What it does |
@@ -16,6 +18,8 @@ Table: Processes members
 | `Processes.SetPriority(pid, level)` | high, normal, low or idle. |
 | `Processes.Yield()` | Gives the rest of the turn to the next program. |
 | `Processes.Current` | The process that asks. |
+
+The room on the system's disk and in the machine's memory is read with these members:
 
 Table: Disk and Memory members
 
@@ -29,6 +33,8 @@ Table: Disk and Memory members
 | `Memory.Refuse, Memory.GoDown` | What OnOutOfMemory gives to refuse, and to go down. |
 | `Memory.Alloc, AllocZeroed, Resize and Free` | The program's own raw memory, which pointers reach, from version 3, as the page on pointers shows. |
 | `Memory.Copy, Fill and Compare` | Bytes of raw memory moved, set or compared, one instruction for every 64 of them. |
+
+Services, and the devices the system drives, are handled with these members:
 
 Table: Services and Drivers members
 

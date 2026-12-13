@@ -14,7 +14,9 @@ Every type in Standard is one Sigma# also has, under the namespace it has always
 
 1. In Sigma, write use standard; at the top of the file. In Sigma#, write a using line for each namespace, such as using System.IO.\*;.
 2. In Sigma#, below the using lines, write namespace, then a name of your own and a semicolon, such as namespace MyProgram;.
-3. Write the entry point of your kind of program, as the table below shows.
+3. Write the entry point of your kind of program, as {{table}} shows.
+
+{{table}} shows where a program starts:
 
 Table: Where a program starts
 
@@ -22,6 +24,8 @@ Table: Where a program starts
 | --- | --- | --- |
 | A console program | `int main(void)` | `static void Main()` |
 | A script | The functions on_init, on_tick and on_stop | A class that implements IScript, with OnInit, OnTick and OnDestroy. |
+
+The two languages reach different names and are built by different compilers:
 
 Table: The two languages
 

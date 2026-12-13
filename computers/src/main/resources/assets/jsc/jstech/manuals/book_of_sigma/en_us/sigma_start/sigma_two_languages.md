@@ -47,6 +47,8 @@ Each computer runs one instruction set (ISA): the basic operations its processor
 > [!DEFINE] instruction set (ISA)
 > The basic operations a processor knows. A listing is built for one set, and a computer runs it only if its processor knows that set.
 
+{{table}} shows the three instruction sets.
+
 Table: The three instruction sets
 
 | Name | Width | Runs listings built for |

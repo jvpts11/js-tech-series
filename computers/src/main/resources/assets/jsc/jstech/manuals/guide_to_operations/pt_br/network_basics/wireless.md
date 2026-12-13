@@ -15,6 +15,12 @@ A partir da era Legacy, um computador pequeno pode entrar na rede sem cabo próp
 > [!DEFINE] Placa Wi-Fi
 > Uma placa de expansão que liga um computador pequeno à rede por um access point em vez de um cabo.
 
+```scene
+{"balloons": [{"detail": "Fica numa mesa; o seu cabo entra por trás.", "number": 1, "part": {"box": [2, 0, 3, 14, 4, 13], "x": 0, "y": 1, "z": 0}, "text": "O da Legacy"}, {"detail": "Preto brilhante, com três antenas.", "number": 2, "part": {"box": [2, 0, 3, 14, 4, 13], "x": 1, "y": 1, "z": 0}, "text": "O da Transition"}, {"detail": "Fica pendurado no teto, na sua placa.", "number": 3, "part": {"box": [3, 13, 3, 13, 16, 13], "x": 2, "y": 1, "z": 0}, "text": "O da Standard"}, {"detail": "Fica numa parede, na sua placa.", "number": 4, "part": {"box": [2, 2, 0, 14, 14, 3], "x": 3, "y": 1, "z": 1}, "text": "O da Advanced"}], "blocks": [{"state": "minecraft:spruce_planks", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_access_point[facing=south,mount=desk]", "x": 0, "y": 1, "z": 0}, {"state": "minecraft:spruce_planks", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_access_point[facing=south,mount=desk]", "x": 1, "y": 1, "z": 0}, {"state": "minecraft:smooth_stone", "x": 2, "y": 2, "z": 0}, {"state": "jsc:standard_access_point[facing=south,mount=ceiling]", "x": 2, "y": 1, "z": 0}, {"state": "minecraft:smooth_stone", "x": 3, "y": 1, "z": 0}, {"state": "jsc:advanced_access_point[facing=south,mount=wall]", "x": 3, "y": 1, "z": 1}], "caption": "Os quatro pontos de acesso: o da Legacy e o da Transition nas suas mesas, o da Standard sob um teto e o da Advanced numa parede. Arraste para girá-los.", "height": 120, "view": {"pitch": -12.0, "yaw": -20.0, "zoom": 1.6}}
+```
+
+A {{table}} mostra os access points.
+
 Table: Os access points
 
 | Era | Padrão | Alcance | Velocidade |
@@ -85,5 +91,7 @@ making: jsc:advanced_access_point
 
 > [!PROBLEM] Um access point de fixar não vai para onde você clica.
 > Ele diz o porquê acima da sua barra de itens. Ele vai no teto ou numa parede, nunca no chão: para uma mesa, use o do Legacy ou o do Transition. Onde ele se prende tem de ser uma face sólida, ou um bloco de cabo que traz a ele uma linha que ele aceita.
+
+O Manual da Rede Sem Fio trata de tudo isso a fundo, com a lista de cada sistema desenhada como ele a mostra ([](jsc:wifi_handbook_overview)).
 
 > [!SEE] jsc:routers, jsc:data_cables, jsc:network_manager

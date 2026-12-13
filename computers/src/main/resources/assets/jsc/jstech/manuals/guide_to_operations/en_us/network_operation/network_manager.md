@@ -13,6 +13,8 @@ Its eight tabs show the network from eight sides. Each one is a way of asking th
 
 Over the tabs stands the network's line: its name, its id, and how many nodes it has. Rename... gives the network a name, which the Network Interactor, BorderLink and the Wi-Fi go by; typing net name "a name" in the Mainframe's shell does the same.
 
+{{table}} shows the eight tabs.
+
 Table: The eight tabs
 
 | Tab | What it shows |
@@ -29,6 +31,10 @@ Table: The eight tabs
 On the Map, drag a node with the mouse to move it, drag with the middle button to pan, and turn the wheel to zoom. The legend lists the lines in use: access, backbone, long distance and high compute.
 
 The Processes tab lists the work the network is doing right now. Each Operation has its own priority and its own record of how much it has moved ([](jsc:what_operations_are)).
+
+```drawing jsc:desktop 97 The Network Manager on its Wireless tab.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:network_manager","x":6,"y":6,"w":360,"h":220,"example":"wireless"}],"zoom":1.25}
+```
 
 ## The network's events
 

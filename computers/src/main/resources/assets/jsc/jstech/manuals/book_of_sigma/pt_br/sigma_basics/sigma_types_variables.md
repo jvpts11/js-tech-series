@@ -8,6 +8,8 @@ Uma variável é uma posição com nome que guarda um valor. O seu tipo diz que 
 
 Cada declaração nomeia exatamente uma variável. Escreva int total = 0; para declarar uma; uma linha como int a, b; é recusada.
 
+A {{table}} mostra os tipos embutidos.
+
 Table: Tipos embutidos
 
 | Tipo | Guarda | Exemplo |

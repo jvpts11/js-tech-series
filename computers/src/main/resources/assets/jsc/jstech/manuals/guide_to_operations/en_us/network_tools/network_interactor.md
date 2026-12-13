@@ -64,7 +64,7 @@ The Prio button sets the [priority](jsc:priorities) of the request. It cycles th
 
 Press [[/]] on the grid to move to the search field. Type part of a name, and the list shows the items whose names match. [[Esc]] leaves the field. The Sort button cycles A-Z, MOST and LEAST: alphabetical, largest total first, or smallest total first. The Mod and Category buttons open menus that narrow the list to one mod, or one category of items.
 
-The search and the filters apply to the tab you are on, not to the Status or the Operations tab.
+The search and the filters apply to the tab you are on, not to the Status or the Operations tab ({{table}}).
 
 Table: Keys on the grid
 
@@ -92,7 +92,7 @@ The dialog of a single item also has an Update... button. It opens a window with
 
 ## Operations
 
-The Operations tab lists the network's [Operations](jsc:what_operations_are). The running ones come first, then the recent log, which keeps the last 32 Operations. A row shows its state in short form:
+The Operations tab lists the network's [Operations](jsc:what_operations_are). The running ones come first, then the recent log, which keeps the last 256 Operations. The tab's header counts both: the live ones and those in the log. A row shows its state in short form:
 
 Table: States in the Operations tab
 

@@ -58,7 +58,7 @@ public final class TerminalAt {
             out.append(said.text()).append('\n');
         }
         if (response.started() != null) {
-            out.append(wire(TerminalTools.started(this.host, this.level, line, response.started()).lines()));
+            out.append(wire(TerminalTools.started(this.host, this.level, line, response.started(), 0).lines()));
         }
         return out.toString();
     }

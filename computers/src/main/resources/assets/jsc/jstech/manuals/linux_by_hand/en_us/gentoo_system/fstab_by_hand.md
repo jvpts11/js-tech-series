@@ -12,6 +12,8 @@ The root line names the root partition by its universally unique identifier (UUI
 {"steps": ["Type blkid >> /etc/fstab and press [[Enter]].", "Type nano /etc/fstab and press [[Enter]].", "Find the line of the root partition, and cut it down to UUID=<its uuid>  /  ext4  noatime  0 1.", "Save the file and close nano."]}
 ```
 
+{{table}} shows the fields of the root line.
+
 Table: The fields of the root line
 
 | Field | Value | What it means |

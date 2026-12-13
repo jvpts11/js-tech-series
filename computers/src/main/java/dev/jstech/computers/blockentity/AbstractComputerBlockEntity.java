@@ -54,6 +54,7 @@ import dev.jstech.computers.machine.MachinePrograms;
 import dev.jstech.computers.machine.MachineServices;
 import dev.jstech.computers.machine.NetworkReadService;
 import dev.jstech.computers.machine.RemoteComputerService;
+import dev.jstech.computers.menu.IMonitorMenu;
 import dev.jstech.computers.menu.MonitorSessionMenu;
 import dev.jstech.computers.monitor.VideoMemory;
 import dev.jstech.computers.operation.payload.DesktopBalloonPayload;
@@ -62,6 +63,7 @@ import dev.jstech.computers.operation.payload.OpenSystemBootPayload;
 import dev.jstech.computers.operation.payload.crash.MemoryAskPayload;
 import dev.jstech.computers.operation.payload.ScreenSessions;
 import dev.jstech.computers.operation.payload.UiWindowPayload;
+import dev.jstech.computers.operation.payload.program.DesktopShellPayloads;
 import dev.jstech.computers.os.HostScope;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.player.SystemRun;
@@ -163,6 +165,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Shared base for every computer that is a BLOCK (Personal Computer, Mainframe, Crafting Computer, and
@@ -238,8 +241,17 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private final TerminalFeed terminalFeed = TerminalFeed.of(this);
     /** What sends whoever is at its terminal what the program in front of it prints. */
     private final ProgramFeed programFeed = new ProgramFeed(IFedTerminal.of(this));
+    /**
+     * A reboot asked for at a terminal that waits until its last words have been read, such as an installer's
+     * "Rebooting into the new system", with who asked for it and the monitor they were at; null when none waits. Kept
+     * for a moment only, so it is not saved.
+     */
+    @Nullable
+    private PendingReboot pendingReboot;
     /** What it sounds like as a machine: its power button, its start-up, its hard drive. */
     private final ComputerSounds sounds = new ComputerSounds(this);
+    /** The music of a game played on it, while the game asks for it. */
+    private final GameMusic gameMusic = new GameMusic(this);
     /** What its system's sound plays through, and where it comes out. */
     private final ComputerAudioHost audio = new ComputerAudioHost(this);
     /** The voices of its sound hardware and the sounds holding them; before the music, which takes them. */
@@ -317,6 +329,8 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
 
     /** How often the system it boots is looked at again for the players who see it: once a second. */
     private static final int OS_CHECK_TICKS = 20;
+    /** How long a reboot with last words waits, so they are read: two seconds. */
+    private static final int REBOOT_WORDS_TICKS = 40;
     /** How often the memory in use is told to the players who see the machine: twice a second. */
     private static final int RAM_PUBLISH_TICKS = 10;
     /* The bits of its heat's flags as its screen is told them. */
@@ -863,6 +877,24 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      */
     public List<LoopRequest> machineLoops() {
         return List.of();
+    }
+
+    /**
+     * A game played on the machine asks for its music, or for it to stop. It plays from the sound card or, with none,
+     * from the speaker in the case, and stops by itself unless the game asks again within a few seconds.
+     */
+    public void gameMusic(final ServerLevel level, final boolean on) {
+        gameMusic.ask(level, on);
+    }
+
+    /** Whether a game's music plays on the machine now, on whichever side reads it. */
+    public boolean playsGameMusic() {
+        return !gameMusic.loops().isEmpty();
+    }
+
+    /* The game's music the client keeps running, read from what the server sent. */
+    List<LoopRequest> gameMusicLoops() {
+        return gameMusic.loops();
     }
 
     /**
@@ -1962,8 +1994,31 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return installOs(osId, -1);
     }
 
+    /**
+     * Reboots in a moment rather than now, for {@code player} at {@code monitorPos}: what a terminal's reboot does
+     * when its command still has a last line to show, so the line is read before the console closes.
+     */
+    public void rebootAfterWords(final ServerPlayer player, final BlockPos monitorPos) {
+        if (level != null) {
+            pendingReboot = new PendingReboot(player.getUUID(), monitorPos.immutable(),
+                    level.getGameTime() + REBOOT_WORDS_TICKS);
+        }
+    }
+
     /** Moves whatever is running in front of this computer's terminal along, and tells whoever is watching. */
     public void tickTerminal(final ServerLevel level) {
+        final PendingReboot due = pendingReboot;
+        if (due != null && level.getGameTime() >= due.at()) {
+            pendingReboot = null;
+            final ServerPlayer asked = level.getServer().getPlayerList().getPlayer(due.player());
+            // Whoever asked is taken along only while still at that monitor; one who has left is not pulled back.
+            if (asked != null && asked.containerMenu instanceof IMonitorMenu at
+                    && due.monitor().equals(at.monitorPos())) {
+                DesktopShellPayloads.rebootNow(asked, level, due.monitor(), worldPosition);
+            } else {
+                restart();
+            }
+        }
         terminalFeed.tick(level);
         PeripheralReconciler.reconcile(this, level, worldPosition.asLong());
         // Whether its players still know the system it boots is checked once a second, a change sent at once.
@@ -2198,7 +2253,20 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
                 running ? (int) Math.round(ComputerEnergy.lineWatts(parts, build.psu())) : 0,
                 ThermalModel.shown(heat.reading().celsius(), ThermalState.MOST_SHOWN),
                 (int) Math.round(heat.ambient()), computer.cooled(), readings.joulesToday(now),
-                running ? host.load().percent() : 0);
+                running ? host.load().shownPercent() : 0);
+    }
+
+    /**
+     * How hard it has worked about the last second, in whole percent, as its system monitors show it: a tick between
+     * a craft's steps or a transfer's moves is not a machine at rest.
+     */
+    public int shownLoadPercent() {
+        return isRunning() ? host.load().shownPercent() : 0;
+    }
+
+    /** That load from nothing to all, which its programs and its own work share between them on its process list. */
+    public double shownLoad() {
+        return isRunning() ? host.load().shown() : 0.0;
     }
 
     /** What its power draws as its open assembly screen was last told: its parts, its supply, the line, in watts. */
@@ -2528,6 +2596,7 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
      */
     protected void tickSounds(final ServerLevel level) {
         sounds.tick(level);
+        gameMusic.tick(level);
         music.tick(level);
         musicDownloads.tick(level);
         programSounds.tick(level);
@@ -2690,9 +2759,12 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         return host.networkStock(item);
     }
 
-    /** The prompt this machine's shell would show, a run at a time, in the colours the shell gives it. */
-    CliLine shellPromptLine() {
-        return host.shellPromptLine();
+    /**
+     * The prompt this machine's shell would show in shell window {@code session}, 0 for its own prompt, a run at a
+     * time, in the colours the shell gives it.
+     */
+    CliLine shellPromptLine(final int session) {
+        return host.shellPromptLine(session);
     }
 
     /**
@@ -2830,6 +2902,10 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
     private record Hosted(String process, long device) {
     }
 
+    /* A reboot that waits for its last words: who asked for it, at which monitor, and the game tick it is due. */
+    private record PendingReboot(UUID player, BlockPos monitor, long at) {
+    }
+
     /** Where the machine stands on the network: saved whole, and whether it is on one sent to the players. */
     private final class AttachmentPart implements IFieldPart {
 
@@ -2872,11 +2948,13 @@ public abstract class AbstractComputerBlockEntity extends SyncedBlockEntity
         @Override
         public void writeClient(final CompoundTag tag, final HolderLookup.Provider registries) {
             sounds.saveForClient(tag);
+            gameMusic.saveForClient(tag);
         }
 
         @Override
         public void readClient(final CompoundTag tag, final HolderLookup.Provider registries) {
             sounds.loadFromClient(tag);
+            gameMusic.loadFromClient(tag);
         }
     }
 }

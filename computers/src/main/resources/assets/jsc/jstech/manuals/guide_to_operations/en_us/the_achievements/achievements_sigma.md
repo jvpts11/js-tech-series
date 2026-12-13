@@ -9,6 +9,8 @@ Sigma and Sigma# are the two programming languages of the computers, and the Sig
 
 Most Sigma achievements of a program credit the operator of the machine it runs on. The compile and run commands credit the player who typed them.
 
+{{table}} shows the Sigma achievements.
+
 Table: The Sigma achievements
 
 | Achievement | What it asks | How it is earned |

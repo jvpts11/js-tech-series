@@ -9,8 +9,10 @@ The bootloader starts the kernel you built, and it shows the menu of the systems
 The firmware decides where GRUB goes. UEFI (Unified Extensible Firmware Interface) reads it from the EFI system partition. BIOS (basic input/output system) finds it on the disk itself.
 
 1. Type emerge --ask sys-boot/grub and press [[Enter]]. Answer the question with Enter.
-2. Type the install command for your firmware, from the table below, and press [[Enter]].
+2. Type the install command for your firmware, from {{table}}, and press [[Enter]].
 3. Type grub-mkconfig -o /boot/grub/grub.cfg and press [[Enter]].
+
+{{table}} shows the install command for each firmware.
 
 Table: The install command for each firmware
 
@@ -21,7 +23,11 @@ Table: The install command for each firmware
 
 The --efi-directory=/efi part must name the place where the EFI system partition is mounted in the new system. The mount step put it at /mnt/gentoo/efi, which is /efi inside the new system.
 
-The menu that grub-mkconfig writes has one entry, named Gentoo Linux. The entry starts the kernel you built, and it gives the kernel your root partition by its UUID.
+The menu that grub-mkconfig writes has one entry, named Gentoo. The entry starts the kernel you built, and it gives the kernel your root partition by its UUID.
+
+```drawing jsc:boot_loader 97 GRUB on Gentoo, at the next start.
+{"system":"jsc:gentoo"}
+```
 
 ## If something goes wrong
 

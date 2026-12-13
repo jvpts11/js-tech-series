@@ -19,7 +19,7 @@ O Prompt de Comando tem o mesmo controle pelo comando interac. As duas formas da
 {"caption": "Os comandos do Prompt de Comando", "rows": [[{"words": "Lista as Operações em andamento, com os seus identificadores (IDs)"}, {"literal": "interac ops"}], [{"words": "Cancela uma, pelo início do seu ID"}, {"literal": "interac cancel <id>"}]]}
 ```
 
-O Mainframe guarda um log das Operações que foram concluídas. Ele mantém as últimas 32 Operações, da mais nova para a mais antiga. A aba Log do Gerenciador de Rede a mostra sob o título "Log da rede".
+O Mainframe guarda um log das Operações que foram concluídas. Ele mantém as últimas 256 Operações, da mais nova para a mais antiga. A aba Log do Gerenciador de Rede a mostra sob o título "Log da rede".
 
 Table: O que uma linha do log mostra
 

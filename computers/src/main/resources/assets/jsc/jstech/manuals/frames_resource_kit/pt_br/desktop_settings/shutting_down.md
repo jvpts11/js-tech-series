@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 Quando terminar, você pode encerrar a sessão, desligar a máquina ou reiniciá-la. Cada edição tem o seu próprio controle para isso, e a maioria deles abre a mesma caixa de energia.
 
+A {{table}} mostra o controle de energia de cada edição.
+
 Table: O controle de energia de cada edição
 
 | Edição | Onde fica |
@@ -21,6 +23,8 @@ Table: O controle de energia de cada edição
 
 A caixa Energia é uma lista curta com o título "Energia". Ela tem três linhas, nesta ordem, e cada linha mostra uma dica curta abaixo do nome.
 
+A {{table}} mostra as linhas da caixa Energia.
+
 Table: As linhas da caixa Energia
 
 | Linha | O que faz |
@@ -34,7 +38,7 @@ Um clique fora da lista fecha a caixa sem fazer nada. A tecla Escape também a f
 ## Desligando pela área de trabalho
 
 1. Abra o menu Iniciar.
-2. Clique no controle de energia da sua edição, como mostra a tabela acima.
+2. Clique no controle de energia da sua edição, como mostra a {{table:-2}}.
 3. Clique em Desligar, Reiniciar ou Fazer Logoff na caixa Energia.
 
 ## Fazendo logoff no Frames XP

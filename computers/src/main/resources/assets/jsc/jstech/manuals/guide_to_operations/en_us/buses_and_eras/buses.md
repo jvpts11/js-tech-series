@@ -52,6 +52,8 @@ To take a bus off, sneak and use a wrench on it, such as the Basic Wrench. The b
 
 A bus moves only when every requirement in this table holds. Check them in the bus's window when a bus stays still.
 
+{{table}} shows what a bus needs before it moves.
+
 Table: What a bus needs before it moves
 
 | Requirement | What it means |
@@ -105,6 +107,6 @@ making: jsc:advanced_import_bus
 > The face already holds a part, or a wire crosses it. Pick another face of the cable.
 
 > [!PROBLEM] The bus moves nothing.
-> Check the requirements in the table above. The Activity tab shows the holds the bus had, with their reasons ([](jsc:bus_activity)).
+> Check the requirements in {{table:-1}}. The Activity tab shows the holds the bus had, with their reasons ([](jsc:bus_activity)).
 
 > [!SEE] jsc:bus_filters_and_tags, jsc:buses_by_era

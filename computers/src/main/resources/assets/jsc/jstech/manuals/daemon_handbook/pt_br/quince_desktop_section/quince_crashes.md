@@ -11,6 +11,10 @@ Os sistemas clássicos mostram a bomba: uma caixa com uma bomba e as palavras "S
 > [!DEFINE] Bomba
 > A caixa em que os sistemas clássicos entram em pane, com o número do erro.
 
+```drawing jsc:crash 97 A bomba do Quince OS 9, depois que um programa ficou sem memória.
+{"system":"jsc:quince_os_9","cause":"memory"}
+```
+
 Table: Os números da bomba
 
 | Número | O que deu errado |
@@ -18,5 +22,9 @@ Table: Os números da bomba
 | `25` | A memória acabou. |
 | `02` | Uma peça foi tirada de baixo de um programa rodando. |
 | `01` | Qualquer outra coisa. |
+
+```drawing jsc:crash 97 A página do Quince OS X que pede para reiniciar, em quatro línguas.
+{"system":"jsc:quince_os_x","cause":"memory"}
+```
 
 > [!SEE] jsc:quince_memory

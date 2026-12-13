@@ -13,6 +13,8 @@ O reboot é o último passo. Antes de iniciar o novo sistema, a máquina verific
 
 A máquina sempre verifica os itens da primeira tabela. Cada item faltante é impresso com sua correção entre colchetes.
 
+A {{table}} mostra o que é sempre verificado.
+
 Table: Sempre verificado
 
 | Item faltando | O que a máquina diz |
@@ -23,7 +25,7 @@ Table: Sempre verificado
 | Sem bootloader | nenhum bootloader (grub-install) |
 | Sem menu do GRUB | nada para o bootloader iniciar (grub-mkconfig -o /boot/grub/grub.cfg) |
 
-Com install_by_hand.gentoo_every_step definido como true, a máquina também verifica os itens da segunda tabela.
+Com install_by_hand.gentoo_every_step definido como true, a máquina também verifica os itens da segunda tabela ({{table}}).
 
 Table: Verificado quando todos os passos são pedidos
 

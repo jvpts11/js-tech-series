@@ -13,6 +13,8 @@ O que um programa ocupa cresce com a era da máquina em que roda, porque o softw
 
 A memória livre é o total da máquina menos tudo o que está ocupado. Quando um programa precisa de mais do que está livre, toda edição do Frames trava: ela não recusa o programa. Isso vale para uma janela, para um programa iniciado no prompt e para um serviço. As edições mais novas avisam antes, como mostra a tabela.
 
+A {{table}} mostra o que acontece quando a memória enche.
+
 Table: O que acontece quando a memória enche
 
 | Edição | Kernel | O que acontece |
@@ -30,6 +32,10 @@ Cada edição cai na sua própria página. O Frames 95 mostra "A fatal exception
 
 A página aparece em todo monitor que mostra o computador, e teclas e cliques não fazem nada enquanto ela está na tela. Os programas que o computador rodava param. A página fica 4,2 segundos no Frames 95, 6 segundos no XP, 8 segundos no 7 e 10 segundos no 10 e no 11. Depois o computador recomeça pelo autoteste, numa sessão vazia.
 
+```drawing jsc:crash 97 O erro de parada do Frames XP, MEMORY_MANAGEMENT.
+{"system":"jsc:frames_xp","cause":"memory"}
+```
+
 ## A página vermelha
 
 Uma peça retirada de um computador em funcionamento também derruba o sistema: um pente de memória, uma placa de expansão ou o disco de onde o sistema roda. O Frames mostra a mesma página em vermelho, e o Frames 10 e o 11 dizem o nome da peça. Se o computador ainda tem o que precisa para funcionar, ele recomeça depois da página. Se não tem, o monitor apaga. Retirar o processador, a placa-mãe ou a fonte desliga o computador na hora, sem página.
@@ -39,6 +45,8 @@ Programas gráficos também precisam de memória de vídeo. Quando uma janela pr
 ## RAM apertada e o tempo de inicialização
 
 Uma máquina está apertada para um sistema quando tem menos do que o dobro da RAM própria dele. Uma inicialização apertada leva uma vez e meia mais tempo. Você pode ver o limite de cada edição na tabela.
+
+A {{table}} mostra a memória abaixo da qual cada edição fica apertada.
 
 ```table
 {"caption": "Memória abaixo da qual cada edição fica apertada", "heads": ["Edição", "Apertada abaixo de"], "rows": [[{"words": "Frames 95"}, {"amount": 64, "unit": "MB"}], [{"words": "Frames XP"}, {"amount": 256, "unit": "MB"}], [{"words": "Frames 7"}, {"amount": 2048, "unit": "MB"}], [{"words": "Frames 10"}, {"amount": 6144, "unit": "MB"}], [{"words": "Frames 11"}, {"amount": 16384, "unit": "MB"}]]}
@@ -78,6 +86,6 @@ Com RAM suficiente, em um disco rígido, o Frames XP em uma máquina Legacy inic
 > Desligue um monitor, ou feche um programa gráfico.
 
 > [!PROBLEM] O computador demora muito para iniciar.
-> A máquina está com pouca RAM. Adicione RAM até que ela tenha pelo menos o dobro da RAM própria do sistema, usando a tabela acima.
+> A máquina está com pouca RAM. Adicione RAM até que ela tenha pelo menos o dobro da RAM própria do sistema, usando a {{table:-1}}.
 
 > [!SEE] jsc:memory, jsc:frames_which_machine

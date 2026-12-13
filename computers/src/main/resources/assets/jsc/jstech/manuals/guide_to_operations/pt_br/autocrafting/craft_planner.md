@@ -17,6 +17,8 @@ O Planejador de Fabricação não vem com nenhum sistema. Instale-o pela mídia 
 3. Leia o plano: os passos, as etapas e os ingredientes, com o que a rede tem.
 4. Pressione Fabricar para iniciar a fabricação.
 
+A {{table}} mostra os textos do Planejador de Fabricação.
+
 Table: Os textos do Planejador de Fabricação
 
 | O texto | O que significa |

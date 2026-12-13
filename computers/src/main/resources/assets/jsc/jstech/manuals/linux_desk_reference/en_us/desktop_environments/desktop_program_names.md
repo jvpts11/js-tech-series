@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 Each desktop calls its programs by its own names. The program is the same one: the Editor on KDE Plasma is Kate, and it is the same text editor under any desktop. Find a program in the table under the name your desktop shows.
 
+{{table}} shows the names under each desktop.
+
 Table: The names under each desktop
 
 | Program | KDE Plasma | GNOME | Cinnamon | CDE |

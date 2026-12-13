@@ -9,6 +9,8 @@ shows: [jsc:mask_plate, jsc:ceramic_package, jsc:memory_chip_vintage, jsc:etched
 
 On the way from the ore to a computer's parts, the chain makes parts of its own. You assemble each at the Electronics Workbench of its era or a later one ([](jsc:electronics_workbench)), and find it on the tab of the era it first appears in.
 
+{{table}} shows the chain's parts.
+
 Table: The chain's parts
 
 | Parts | From |

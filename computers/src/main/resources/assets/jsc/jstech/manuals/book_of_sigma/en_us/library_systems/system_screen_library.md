@@ -6,6 +6,8 @@ order: 476
 
 With these you draw your system's pages: the page it shows while it comes up, the page it shows when it goes down, and its own text screen. Only the system itself, process 1, draws its boot and panic pages.
 
+{{table}} shows the members of Boot:
+
 Table: Boot members
 
 | Member | What it does |
@@ -14,6 +16,8 @@ Table: Boot members
 | `Boot.Line(text)` | Writes the line under the progress bar. |
 | `Boot.Progress(percent)` | Fills the progress bar, from 0 to 100 percent (%). |
 | `Boot.Done()` | Says the system is up, which ends the boot page. |
+
+The page your system shows when it goes down is drawn with these members:
 
 Table: Panic members
 
@@ -24,6 +28,8 @@ Table: Panic members
 | `Panic.Colours(background, text)` | The colours of your own panic page, each written #RRGGBB. |
 | `Panic.RebootAfter(seconds)` | Restarts the machine that many seconds after it goes down. With none, the page stays until you restart the machine. |
 
+Your system writes on its own text screen with these members:
+
 Table: Screen members
 
 | Member | What it does |
@@ -33,6 +39,8 @@ Table: Screen members
 | `Screen.Cursor(column, row)` | Moves the cursor. |
 | `Screen.Colours(text, background)` | The colours of what is written next: one of the 16 named colours, or #RRGGBB. |
 | `Screen.Columns, Screen.Rows` | The size of the screen: 80 columns by 25 rows. |
+
+What is typed, and where the mouse goes, reach your programs through these members:
 
 Table: Input members
 

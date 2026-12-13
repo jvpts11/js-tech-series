@@ -243,6 +243,12 @@ public final class InteractorFederation {
                 : CAPTION.with(peer.shownName().toUpperCase(Locale.ROOT)));
     }
 
+    /** The caption with no "(FEDERATED)" after the name, for a window too narrow for both: the tab says as much. */
+    String bareCaption() {
+        final FederationStatePayload.Peer peer = all() ? null : peer();
+        return peer == null ? caption() : peer.shownName().toUpperCase(Locale.ROOT);
+    }
+
     /** How many types the networks shown together hold: what they can only craft, held by none, is not counted. */
     int heldTypes() {
         int held = 0;

@@ -1038,9 +1038,12 @@ public class MainframeBlockEntity extends AbstractCabinetComputerBlockEntity {
                 ? computer.craftingThroughput() : 0L;
     }
 
-    /** Takes an Operation on: the scheduler holds it, ticks it and writes it down when it settles. */
+    /**
+     * Takes an Operation on: the scheduler holds it, ticks it and writes it down when it settles. A craft comes in
+     * here, and is counted among what a statement started as every other Operation is.
+     */
     void takeOn(final INetworkOperation operation) {
-        scheduler.track(operation);
+        track(operation);
     }
 
     /** The virtual-thread runtime, made if this is the first thing that needs it. */

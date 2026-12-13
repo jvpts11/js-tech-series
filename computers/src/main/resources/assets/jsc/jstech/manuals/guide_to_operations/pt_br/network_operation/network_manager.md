@@ -13,6 +13,8 @@ Suas oito abas mostram a rede por oito lados. Cada uma é uma forma de perguntar
 
 Acima das abas fica a linha da rede: o seu nome, o seu id e quantos nós ela tem. Renomear... dá um nome à rede, pelo qual o Network Interactor, o BorderLink e o Wi-Fi a chamam; digitar net name "um nome" no shell do Mainframe faz o mesmo.
 
+A {{table}} mostra as oito abas.
+
 Table: As oito abas
 
 | Aba | O que mostra |
@@ -29,6 +31,10 @@ Table: As oito abas
 No Mapa, arraste um nó com o mouse para movê-lo, arraste com o botão do meio para deslocar a visão, e gire a roda para dar zoom. A legenda lista as linhas em uso: acesso, backbone, longa distância e alta computação.
 
 A aba Processos lista o trabalho que a rede está fazendo agora. Cada Operação tem a sua própria prioridade e o seu próprio registro de quanto já andou ([](jsc:what_operations_are)).
+
+```drawing jsc:desktop 97 O Network Manager na sua aba Wireless.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:network_manager","x":6,"y":6,"w":360,"h":220,"example":"wireless"}],"zoom":1.25}
+```
 
 ## Os eventos da rede
 

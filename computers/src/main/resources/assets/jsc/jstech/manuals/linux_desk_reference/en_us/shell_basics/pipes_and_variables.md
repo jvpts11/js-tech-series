@@ -12,6 +12,8 @@ A pipe, written with a bar, takes what the command on its left prints and gives 
 
 The shell reads a bar or an ampersand only as a word of its own. Written as ls|grep x, the whole thing is one word, and no pipe is made.
 
+{{table}} shows the operators.
+
 Table: Operators
 
 | Operator | What it does |
@@ -51,6 +53,8 @@ A variable is a name that stands for a text value. You give it a value with NAME
 > A name that stands for a text value, such as USER for the login name.
 
 A name holds only letters, digits and underscores, and it does not start with a digit. The set command gives a value on every machine. The export command makes a value visible to the programs the shell runs, and unset forgets a name.
+
+{{table}} shows the names the machine answers to.
 
 Table: Names the machine answers
 

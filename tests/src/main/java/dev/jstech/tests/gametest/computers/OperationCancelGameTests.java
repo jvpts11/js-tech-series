@@ -22,6 +22,7 @@ import dev.jstech.computers.operation.payload.OperationRecord;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
 import dev.jstech.computers.program.cli.CliShell;
+import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.jstechseries.operation.OperationBalance;
 import dev.jstech.core.util.ShortId;
@@ -106,6 +107,47 @@ public final class OperationCancelGameTests {
                 })
                 .thenExecuteAfter(60, () -> helper.assertTrue(StorageNetworkFixture.count(lateDest) == 60,
                         "the freed items served the later pull; got " + StorageNetworkFixture.count(lateDest)))
+                .thenSucceed();
+    }
+
+    /**
+     * The network's language calls Operations off as the interactor's cancel does: CANCEL with an id, as QUERY
+     * operations shows it, or CANCEL * with a WHERE over the operations table's columns, and CANCEL * alone every one
+     * in flight. Before, a script or a job had no way to call off an Operation that was stuck.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void iqlCancel_callsOffOperationsByIdOrByWhere(final GameTestHelper helper) {
+        final MainframeBlockEntity mainframe = StorageNetworkFixture.storageNetwork(helper);
+        final NetworkSelectOperation[] queued = new NetworkSelectOperation[2];
+        final ServerCliComputer[] cli = new ServerCliComputer[1];
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE + 4, () -> StorageNetworkFixture.rack(helper)
+                        .getServerStorage(0).insert(Items.COBBLESTONE, 100))
+                .thenExecuteAfter(2, () -> {
+                    pull(helper, mainframe, StorageNetworkFixture.fullHandler(), 10, "full"); // holds the queue
+                    queued[0] = pull(helper, mainframe, new ItemStackHandler(9), 10, "one");
+                    queued[1] = pull(helper, mainframe, new ItemStackHandler(9), 20, "two");
+                })
+                .thenExecuteAfter(4, () -> {
+                    cli[0] = new ServerCliComputer(mainframe, helper.getLevel());
+                    final String id = ShortId.of(queued[0].operationId().toString());
+                    final ICliComputer.StatementResult one = cli[0].runStatement("CANCEL " + id, 50);
+                    helper.assertTrue(one.ok(), "CANCEL <id> calls one off: " + one.said().english());
+                    final ICliComputer.StatementResult some = cli[0].runStatement("CANCEL * WHERE requested = 20",
+                            50);
+                    helper.assertTrue(some.ok(), "CANCEL * calls off what its WHERE keeps: " + some.said().english());
+                    final ICliComputer.StatementResult none = cli[0].runStatement("CANCEL * WHERE requested = 999",
+                            50);
+                    helper.assertFalse(none.ok(), "and says so when nothing matches: " + none.said().english());
+                })
+                .thenExecuteAfter(2, () -> {
+                    final List<OperationRecord> live = mainframe.activeOperationRecords();
+                    helper.assertTrue(live.size() == 1, "only the stalled one is left in flight; got " + live);
+                    final ICliComputer.StatementResult rest = cli[0].runStatement("CANCEL *", 50);
+                    helper.assertTrue(rest.ok(), "CANCEL * alone calls off the rest: " + rest.said().english());
+                })
+                .thenExecuteAfter(2, () -> helper.assertTrue(mainframe.activeOperationRecords().isEmpty(),
+                        "nothing is left in flight; got " + mainframe.activeOperationRecords()))
                 .thenSucceed();
     }
 

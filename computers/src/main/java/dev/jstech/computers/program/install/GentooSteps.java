@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.install;
 
+import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.program.install.voice.ArchiveVoice;
 import dev.jstech.computers.program.install.voice.FetchVoice;
 import dev.jstech.computers.program.install.voice.GentooProfiles;
@@ -39,8 +40,8 @@ final class GentooSteps {
     /** The archive of a base system, as the Mirror names it. */
     static final String STAGE3 = "stage3-vel64-openrc.tar.xz";
 
-    /** The kernel the sources are of. */
-    static final String KERNEL = "6.11.5";
+    /** The kernel the sources are of, which the system installed runs and names. */
+    static final String KERNEL = KernelNames.GENTOO_KERNEL;
 
     private static final String SOURCES_DIR = "/usr/src/linux";
 
@@ -55,6 +56,8 @@ final class GentooSteps {
     /** How big a snapshot of the package tree is, and how many files it unpacks to. */
     private static final int TREE_MB = 48;
     private static final int TREE_FILES = 214_483;
+    /** How many lines of a hand-written filesystem table a refusal shows back. */
+    private static final int FSTAB_LINES_SHOWN = 3;
 
     /** What bringing a fresh base system up to date merges: three real packages, two upgraded and one new. */
     private static final String[][] WORLD = {
@@ -389,6 +392,25 @@ final class GentooSteps {
             }
         }
         return false;
+    }
+
+    /**
+     * The lines of the table that are not comments, as they were written, joined with a bar: what a refusal shows so
+     * the player sees what the check read, such as a mount point run into its device for a missing space. Empty for
+     * no table, or one of comments only.
+     */
+    String fstabLinesRead() {
+        final String table = this.files.read(this.files.inNewSystem("/etc/fstab"));
+        if (table == null) {
+            return "";
+        }
+        final List<String> read = new ArrayList<>();
+        for (final String line : table.split("\n")) {
+            if (!line.isBlank() && !line.trim().startsWith("#") && read.size() < FSTAB_LINES_SHOWN) {
+                read.add(line.trim());
+            }
+        }
+        return String.join(" | ", read);
     }
 
     /** Why a kernel cannot be built yet, or null when it can. */

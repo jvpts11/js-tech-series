@@ -21,13 +21,15 @@ Table: As cinco edições e suas máquinas
 | Frames 10 | Standard | Pen drive USB |
 | Frames 11 | Advanced | Pen drive USB |
 
-RAM própria é a memória de acesso aleatório (RAM) que o sistema em execução reserva para si antes de qualquer programa abrir. Ocupação é o espaço que o sistema ocupa no disco. Ambas são contadas em megabytes (MB), e a tabela abaixo as informa para cada edição ([](jsc:frames_memory)).
+RAM própria é a memória de acesso aleatório (RAM) que o sistema em execução reserva para si antes de qualquer programa abrir. Ocupação é o espaço que o sistema ocupa no disco. Ambas são contadas em megabytes (MB), e a {{table}} as informa para cada edição ([](jsc:frames_memory)).
 
 ```table
 {"caption": "RAM própria e ocupação de cada edição", "heads": ["Edição", "RAM própria (MB)", "Ocupação (MB)"], "rows": [[{"words": "Frames 95"}, {"amount": 32, "unit": "MB"}, {"amount": 48, "unit": "MB"}], [{"words": "Frames XP"}, {"amount": 128, "unit": "MB"}, {"amount": 1536, "unit": "MB"}], [{"words": "Frames 7"}, {"amount": 1024, "unit": "MB"}, {"amount": 16384, "unit": "MB"}], [{"words": "Frames 10"}, {"amount": 3072, "unit": "MB"}, {"amount": 16384, "unit": "MB"}], [{"words": "Frames 11"}, {"amount": 8192, "unit": "MB"}, {"amount": 20480, "unit": "MB"}]]}
 ```
 
 Um disco mede seu espaço em itens, e um item ocupa 1 MB em um disco Vintage, 16 MB em um disco Legacy e 256 MB em um disco da era Transition ou mais nova. Por isso o mesmo sistema ocupa menos itens em um disco mais novo. A ocupação conta itens inteiros, arredondados para cima ([](jsc:disks)).
+
+A {{table}} mostra os itens que cada edição ocupa em um disco.
 
 Table: Itens que cada edição ocupa em um disco
 

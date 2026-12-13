@@ -63,6 +63,42 @@
             }
           ],
           "name": "jsc:vintage_peripheral_cable"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:frames_resource_kit"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:linux_desk_reference"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:linux_by_hand"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:daemon_handbook"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:secure_by_default"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:learning_iql"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:book_of_sigma"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:wireless_handbook"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "jsc:borderlink_guide"
         }
       ],
       "rolls": {

@@ -97,7 +97,8 @@ public final class MinerTool implements ITtyProcess {
     @Override
     @Nullable
     public TtyQuestion asking() {
-        return over ? null : new TtyQuestion(CliLine.of(MinerTexts.PRESS_Q, CliStyle.DIM), false);
+        // Q alone stops it, as it says: the terminal sends each key at once and shows nothing typed.
+        return over ? null : new TtyQuestion(CliLine.of(MinerTexts.PRESS_Q, CliStyle.DIM), false, true);
     }
 
     @Override

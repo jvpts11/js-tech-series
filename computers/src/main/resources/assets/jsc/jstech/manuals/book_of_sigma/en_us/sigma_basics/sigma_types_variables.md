@@ -8,6 +8,8 @@ A variable is a named place that holds a value. Its type says what kind of value
 
 Each declaration names exactly one variable. Write int total = 0; to declare one; a line such as int a, b; is refused.
 
+{{table}} shows the built-in types.
+
 Table: Built-in types
 
 | Type | Holds | Example |

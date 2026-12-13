@@ -17,6 +17,7 @@ import dev.jstech.computers.client.os.NetworkManagerApp;
 import dev.jstech.computers.hardware.DiskSize;
 import dev.jstech.computers.hardware.StorageTier;
 import dev.jstech.computers.wireless.AccessPointMount;
+import dev.jstech.computers.wireless.NetworkWifi;
 import dev.jstech.tests.clienttest.ClientTest;
 import dev.jstech.tests.clienttest.ClientTestContext;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
@@ -28,6 +29,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The Network Manager's pages on a Frames XP Mainframe (computers/docs/design/network.md): its Devices with how long
@@ -46,6 +48,8 @@ public final class NetworkManagerClientTests {
     private static final BlockPos PLAYER_AT_MONITOR = new BlockPos(8, 2, 2);
     private static final ResourceLocation FRAMES_XP =
             ResourceLocation.fromNamespaceAndPath(JsComputers.MODID, "frames_xp");
+    private static final String WIFI_NAME = "Plant Floor";
+    private static final String WIFI_PASSWORD = "copper42";
 
     private NetworkManagerClientTests() {
     }
@@ -65,6 +69,33 @@ public final class NetworkManagerClientTests {
                 .then(0, () -> ctx.clickDesktop(manager(ctx).tabPoint("wireless")))
                 .thenWaitUntil(() -> manager(ctx).wirelessReady(), SCREEN_WAIT, "the Wireless tab to hear its Wi-Fi")
                 .thenScreenshot(PAGE_WAIT, "wireless");
+    }
+
+    /*
+     * The Wi-Fi is named and given a password as a player does it: a click into each field of the Wireless tab and
+     * the keys typed, which the window hands to the field that has the keyboard, then Apply.
+     */
+    @ClientTest(timeoutTicks = 2400)
+    public static void wirelessTab_takesTheWifiNameAndPasswordTyped(final ClientTestContext ctx) {
+        mainframeDesktop(ctx)
+                .thenWaitUntilServer(level -> mainframe(ctx, level).networkUuid() != null, SCREEN_WAIT,
+                        "the Mainframe to own its network", level -> "running " + mainframe(ctx, level).isRunning())
+                .then(SETTLE, () -> DesktopScreen.requestOpen(NetworkManagerApp.TITLE))
+                .thenWaitUntil(() -> manager(ctx) != null, SCREEN_WAIT, "the Network Manager to open")
+                .then(SETTLE * 4, () -> ctx.clickDesktop(manager(ctx).tabPoint("wireless")))
+                .thenWaitUntil(() -> manager(ctx).wirelessReady(), SCREEN_WAIT, "the Wireless tab to hear its Wi-Fi")
+                .then(PAGE_WAIT, () -> {
+                    ctx.clickDesktop(manager(ctx).wirelessPoint("name"));
+                    ctx.key(GLFW.GLFW_KEY_A, GLFW.GLFW_MOD_CONTROL);
+                    ctx.type(WIFI_NAME);
+                    ctx.clickDesktop(manager(ctx).wirelessPoint("password"));
+                    ctx.key(GLFW.GLFW_KEY_A, GLFW.GLFW_MOD_CONTROL);
+                    ctx.type(WIFI_PASSWORD);
+                })
+                .then(SETTLE, () -> ctx.clickDesktop(manager(ctx).wirelessPoint("apply")))
+                .thenWaitUntilServer(level -> typedWifiSet(ctx, level), SCREEN_WAIT,
+                        "the typed Wi-Fi name and password to be set on the network",
+                        level -> "the network's Wi-Fi is " + wifi(ctx, level));
     }
 
     /** A Frames XP Mainframe brought up at its desktop on a monitor. */
@@ -103,6 +134,15 @@ public final class NetworkManagerClientTests {
 
     private static MainframeBlockEntity mainframe(final ClientTestContext ctx, final ServerLevel level) {
         return TestWorldBuilder.at(level, ctx.origin()).blockEntity(COMPUTER, MainframeBlockEntity.class);
+    }
+
+    private static boolean typedWifiSet(final ClientTestContext ctx, final ServerLevel level) {
+        final NetworkWifi.Wifi wifi = wifi(ctx, level);
+        return WIFI_NAME.equals(wifi.name()) && WIFI_PASSWORD.equals(wifi.password());
+    }
+
+    private static NetworkWifi.Wifi wifi(final ClientTestContext ctx, final ServerLevel level) {
+        return NetworkWifi.of(level.getServer(), mainframe(ctx, level).networkUuid());
     }
 
     @Nullable

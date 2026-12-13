@@ -8,7 +8,7 @@ The network sets limits on what one statement can take. Some limits cut a result
 
 Others refuse the statement, or stop it part way, and show a message.
 
-The table gives each limit and what happens when you pass it.
+The table gives each limit and what happens when you pass it ({{table}}).
 
 Table: The limits of IQL
 

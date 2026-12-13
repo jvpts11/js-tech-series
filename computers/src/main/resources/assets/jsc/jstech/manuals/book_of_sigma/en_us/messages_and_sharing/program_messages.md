@@ -31,6 +31,8 @@ Network.Computers lists the computers on the network. Network.Computer(name) giv
 
 A program on another computer is reached with the remote calls below. Before any of them works, the other computer must be on the network and switched on. It must also take programs from other computers: the remote setting decides that, and it is on by default. Set it to on or off. A remote Start also needs a computer that runs programs.
 
+{{table}} shows the calls on another computer.
+
 Table: Calls on another computer
 
 | Call | Price in instructions | What it does |
@@ -47,6 +49,8 @@ A remote program's Process value carries the other computer's host name in Proce
 ## Shared folders
 
 A computer shares a folder with the network from its prompt, with the config command. The share takes the folder's own name. It is read only, unless you add write.
+
+{{table}} shows the sharing commands.
 
 Table: Sharing commands
 

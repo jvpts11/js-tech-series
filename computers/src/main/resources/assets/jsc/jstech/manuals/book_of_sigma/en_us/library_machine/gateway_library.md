@@ -10,6 +10,8 @@ Gateway and its records live in the namespace External.ComputerCraft, so a file 
 
 The Gateway and its records used to be in System. They moved to External.ComputerCraft, so a program written before that needs the `using` line of its namespace added.
 
+{{table}} shows the members of Gateway:
+
 Table: Gateway members
 
 | Member | What it does |
@@ -26,6 +28,8 @@ Table: Gateway members
 | `Gateway.Reboot(id)` | Reboots the computer with that number. |
 | `Gateway.Send(id, text)` | Sends a message to that computer. |
 | `Gateway.OnMessage(handler)` | Sets the handler that runs for each message from a ComputerCraft computer. |
+
+What the Gateway gives back comes in these records:
 
 Table: Records of the Gateway
 

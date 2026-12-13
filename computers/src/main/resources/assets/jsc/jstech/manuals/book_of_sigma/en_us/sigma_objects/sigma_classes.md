@@ -6,6 +6,8 @@ order: 417
 
 A class is a blueprint, and an object is a thing made from it. You declare a class with the word class, and you make an object of it with new. A program declares its types at the top of a namespace, and each type can hold fields, constructors and methods.
 
+{{table}} shows the kinds of type.
+
 Table: The kinds of type
 
 | Kind | How its values behave | Sigma | Sigma# |

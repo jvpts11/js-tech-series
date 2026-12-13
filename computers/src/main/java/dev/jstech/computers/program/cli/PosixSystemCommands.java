@@ -76,9 +76,12 @@ final class PosixSystemCommands {
                     return;
                 }
             }
+            // A system installed by hand runs the kernel its install built, and says so.
+            final ICliComputer.SystemInfo system = ctx.computer().systemInfo();
+            final String distro = system == null ? "" : system.distroId();
             if (asked.indexOf("a") >= 0) {
                 ctx.out().line(KernelNames.everything(platform, ctx.computer().hostname(), bits,
-                        ctx.computer().processorIsa()));
+                        ctx.computer().processorIsa(), distro));
                 return;
             }
             // Asked nothing, it names the kernel, which is what -s alone says.
@@ -91,7 +94,7 @@ final class PosixSystemCommands {
                 said.add(ctx.computer().hostname());
             }
             if (wanted.indexOf('r') >= 0) {
-                said.add(KernelNames.release(platform));
+                said.add(KernelNames.release(platform, distro));
             }
             if (wanted.indexOf('m') >= 0) {
                 said.add(KernelNames.architecture(platform, bits, ctx.computer().processorIsa()));

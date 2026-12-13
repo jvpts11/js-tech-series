@@ -14,6 +14,8 @@ Seu programa cria a caixa de diálogo, a mostra sobre uma janela que está abert
 > [!DEFINE] Janela de origem
 > A janela sobre a qual uma caixa de diálogo fica.
 
+A {{table}} mostra os membros da caixa de diálogo.
+
 Table: Membros da caixa de diálogo
 
 | Membro | O que faz |

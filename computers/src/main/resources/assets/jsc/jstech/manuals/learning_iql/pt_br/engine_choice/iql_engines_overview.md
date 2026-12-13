@@ -18,6 +18,8 @@ Um Mainframe novo vem com o Midsoft IQL Server instalado e rodando, na versão d
 > [!DEFINE] Dialeto
 > A variante de IQL que um motor fala. Todo dialeto aceita a linguagem central, então as mesmas instruções centrais funcionam em todos os motores.
 
+A {{table}} mostra os motores.
+
 Table: Os motores
 
 | Motor | Dialeto | Eras | Extras |

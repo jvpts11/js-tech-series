@@ -112,6 +112,15 @@ final class NetworkWirelessView {
         return data != null;
     }
 
+    /** The middle of the Wi-Fi's name field, of its password field, or of Apply, by {@code what}; for tests. */
+    int[] point(final String what) {
+        return switch (what) {
+            case "password" -> passwordField.center();
+            case "apply" -> apply.center();
+            default -> nameField.center();
+        };
+    }
+
     /** How many access points the network has, as the server last said; for the line over the tabs. */
     int points() {
         return data == null ? 0 : data.points().size();

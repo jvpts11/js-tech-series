@@ -16,6 +16,8 @@ O Prophet YourIQL é o motor que mantém um nível por você. Em vez de pedir um
 > [!DEFINE] Observador
 > Uma instrução que espera uma condição, e depois executa uma ação quando a condição se torna verdadeira.
 
+A {{table}} mostra as versões do Prophet YourIQL por idade.
+
 Table: Versões do Prophet YourIQL por idade
 
 | Idade do Mainframe | Versão do Prophet YourIQL |
@@ -52,6 +54,8 @@ KEEP steel_ingot >= 10000
 KEEP Tin Ingot >= 128
 ```
 
+A {{table}} mostra as formas de nomear o item.
+
 Table: As formas de nomear o item
 
 | Você escreve | Exemplo | Quer dizer |
@@ -84,7 +88,7 @@ Se nada na rede consegue fabricar o item, o estado mostra Não é possível mant
 
 ## As configurações
 
-O Prophet Reactive Console define três coisas para este motor.
+O Prophet Reactive Console define três coisas para este motor ({{table}}).
 
 Table: As configurações do Prophet YourIQL
 

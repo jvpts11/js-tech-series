@@ -42,7 +42,7 @@ The POWER button's tooltip names the parts a computer needs. Without a graphics 
 
 ## Reading the window
 
-The title in the header tells you which computer you are looking at.
+The title in the header tells you which computer you are looking at ({{table}}).
 
 Table: Title in the header
 
@@ -55,7 +55,7 @@ Table: Title in the header
 | `SERVER` | A server in a Server Rack. |
 | `SUPERCOMPUTER NODE` | A supercomputer node in a Server Rack. |
 
-The word in the top right tells you the state of the computer.
+The word in the top right tells you the state of the computer ({{table}}).
 
 Table: The state word
 
@@ -66,7 +66,7 @@ Table: The state word
 | `ONLINE` | Green | The build is valid, and the computer is switched on and runs. |
 | `NO FIRMWARE` | Amber | The computer is switched on, but its board has no firmware: its fans turn and nothing more ([](jsc:motherboards)). |
 
-Three lamps show what the computer is doing.
+Three lamps show what the computer is doing ({{table}}).
 
 Table: The lamps
 

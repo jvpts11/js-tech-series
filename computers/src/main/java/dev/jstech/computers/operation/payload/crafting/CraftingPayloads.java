@@ -10,6 +10,7 @@ package dev.jstech.computers.operation.payload.crafting;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.CraftPlannerApp;
+import dev.jstech.computers.client.os.NetworkCraftables;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.computers.client.portable.PortableApps;
 import dev.jstech.computers.crafting.AnyTagResolver;
@@ -36,6 +37,7 @@ import dev.jstech.computers.operation.payload.crafting.CraftPlanMath.PlanPreview
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.operation.IOperationResult;
 import dev.jstech.core.jstechseries.operation.OperationPriority;
 import dev.jstech.core.jstechseries.operation.OperationStatus;
@@ -114,6 +116,8 @@ public final class CraftingPayloads {
     }
 
     private static void handleCraftCatalog(final CraftCatalogPayload payload, final Player player) {
+        // A recipe viewer marks what the network crafts from it, whichever window asked.
+        NetworkCraftables.accept(payload.entries());
         if (player.containerMenu instanceof ComputerTerminalMenu menu) {
             menu.setCraftCatalog(payload.entries());
         } else {
@@ -167,8 +171,9 @@ public final class CraftingPayloads {
     private static List<CraftCatalogPayload.Entry> assembleCraftCatalog(
             final ServerLevel level, final NetworkUuid net, final MainframeBlockEntity mainframe,
             final ICraftPlanning planner) {
-        final var stock = NetworkStorage
-                .of(level, net).query();
+        // What the order may draw on: the network's stock and what the networks it is federated with hold for it.
+        final FederatedSupply.Offer offer = FederatedSupply.offer(mainframe);
+        final var stock = FederatedSupply.withHoldings(NetworkStorage.of(level, net).query(), offer);
         // "Any" cells are judged against what the network holds, the way a craft would resolve them.
         final var patterns = AnyTagResolver
                 .resolveAll(mainframe.networkPatterns(), stock);
@@ -230,6 +235,21 @@ public final class CraftingPayloads {
             entries.put(key, new CraftCatalogPayload.Entry(key, dot, recipe.multi().isPresent(),
                     TextBounds.clip(label, CraftCatalogPayload.MAX_LABEL)));
         }
+        /*
+         * What another network makes for this one's orders: a network it is federated with that crafts for them, or
+         * AE2 or Refined Storage joined to it. Each goes by the name of who makes it, and an order of it is made there.
+         */
+        for (final FederatedSupply.Source source : offer.sources()) {
+            for (final StorageKey key : source.makes()) {
+                if (entries.size() >= CraftCatalogPayload.MAX_ENTRIES) {
+                    return List.copyOf(entries.values());
+                }
+                if (!entries.containsKey(key)) {
+                    entries.put(key, new CraftCatalogPayload.Entry(key, CraftCatalogPayload.DOT_GREEN, false,
+                            TextBounds.clip(source.name(), CraftCatalogPayload.MAX_LABEL)));
+                }
+            }
+        }
         return List.copyOf(entries.values());
     }
 
@@ -264,7 +284,13 @@ public final class CraftingPayloads {
             return;
         }
         final var machines = mainframe.networkProcessingPatterns();
-        final var stock = NetworkStorage.of(level, network).query();
+        /*
+         * What the order may draw on besides the network's own stock: the networks it is federated with and another
+         * mod's joined to it, as the order itself falls back on them. Read here, on the main thread.
+         */
+        final FederatedSupply.Offer offer = FederatedSupply.offer(mainframe);
+        final var own = NetworkStorage.of(level, network).query();
+        final var stock = FederatedSupply.withHoldings(own, offer);
         /*
          * Which recipe to plan with: the one asked for, else the one the machine asking remembers the
          * player picking for the item, else the first that can deliver, so a loop of patterns (zinc ingots from
@@ -316,7 +342,7 @@ public final class CraftingPayloads {
          * a dispatcher the plan is made here and now instead.
          */
         final Supplier<PlanPreview> preview =
-                () -> planPreview(planner, key, quantity, patterns, pinned, stock);
+                () -> planPreview(planner, key, quantity, patterns, pinned, own, offer);
         final Consumer<PlanPreview> reply = made ->
                 PacketDistributor.sendToPlayer(player, new CraftPlanPayload(result, quantity, made.rows(),
                         made.feasible(), made.maxFeasible(), estimateTicks(level, mainframe, made.plan()),
@@ -478,8 +504,18 @@ public final class CraftingPayloads {
         };
         final CraftRequest request = CraftRequest.of(resultKey, payload.quantity(), payload.partial(),
                 host.originLabel(MoveLabels.TERMINAL), settled);
-        final var op = mainframe.networkOperations().craft(payload.recipe() >= 0 ? request.withRecipe(payload.recipe())
-                : request.preferringMultiStage(payload.multiStage()));
+        INetworkOperation op = mainframe.networkOperations().craft(payload.recipe() >= 0
+                ? request.withRecipe(payload.recipe()) : request.preferringMultiStage(payload.multiStage()));
+        /*
+         * Nothing on this network makes it: a federated network that crafts for its orders makes it, or AE2, Refined
+         * Storage or Create's logistics joined to this network does, as an order typed at a prompt goes.
+         */
+        if (op == null) {
+            op = FederatedSupply.craftThere(mainframe, resultKey, payload.quantity());
+        }
+        if (op == null) {
+            op = FederatedSupply.craftForeign(mainframe, resultKey, payload.quantity());
+        }
         if (op != null) {
             op.setPriority(payload.priority());
             asked.set(op);

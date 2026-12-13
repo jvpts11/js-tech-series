@@ -8,7 +8,7 @@ A rede define limites para o que uma instrução pode pegar. Alguns limites encu
 
 Outros recusam a instrução, ou a param no meio do caminho, e mostram uma mensagem.
 
-A tabela mostra cada limite e o que acontece quando você passa dele.
+A tabela mostra cada limite e o que acontece quando você passa dele ({{table}}).
 
 Table: Os limites do IQL
 

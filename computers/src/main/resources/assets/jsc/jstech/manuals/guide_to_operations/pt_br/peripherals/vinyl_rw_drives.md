@@ -13,6 +13,10 @@ Para gravar, ponha um disco de música no prato, do jogo ou de outro mod, e aper
 
 Para cortar, ponha um Disco de Vinil Virgem no prato, escolha uma gravação e aperte Cortar. A unidade a corta, de novo no tempo da música, e o corte é o próprio disco original: discos de música são raros, e são a única coisa que uma cópia pode fazer. Só uma música que veio de um disco vai para um vinil. Discos de Vinil Virgens são feitos na Bancada de Eletrônica, com 2 folhas de PVC e 1 papel.
 
+```scene
+{"blocks": [{"state": "jsc:vinyl_rw_drive[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Um Vinyl RW Drive. Arraste para girá-lo.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 > [!DEFINE] Prato
 > O prato giratório da unidade, onde o disco fica enquanto toca ou é cortado.
 

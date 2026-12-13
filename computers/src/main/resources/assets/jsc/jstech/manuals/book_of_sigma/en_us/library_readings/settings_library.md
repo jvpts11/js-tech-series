@@ -16,7 +16,7 @@ Table: Settings members
 | `Settings.Names()` | The names of every setting the program keeps. |
 | `Settings.Path` | Where the settings are kept, written as the system writes paths. |
 
-Each program keeps its settings under the name of the class it was started from, so two programs never share one.
+Each program keeps its settings under the name of the class it was started from, so two programs never share one ({{table}}).
 
 Table: Where each system keeps them
 

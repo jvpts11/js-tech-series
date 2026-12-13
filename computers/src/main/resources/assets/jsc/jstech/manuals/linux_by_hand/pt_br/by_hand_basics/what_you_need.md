@@ -17,6 +17,8 @@ Quatro coisas precisam estar prontas antes de você começar. Cada uma tem uma r
 
 Primeiro, o computador precisa ser de era Legacy ou mais recente. A era é a da placa-mãe do computador, não a das peças que você põe nele. Um computador Vintage não consegue instalar nenhum dos dois sistemas.
 
+A {{table}} mostra o que você precisa.
+
 Table: O que você precisa
 
 | Item | De onde vem | Se estiver faltando |

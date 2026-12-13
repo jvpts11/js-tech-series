@@ -9,6 +9,8 @@ The Mainframe carries three kinds of software: an engine that decides the networ
 
 The services of a Mainframe are on or off. They serve only while the Mainframe is powered, and they are removed when its disk is formatted.
 
+{{table}} shows the engines of the Mainframe.
+
 Table: The engines of the Mainframe
 
 | Engine | What it does |

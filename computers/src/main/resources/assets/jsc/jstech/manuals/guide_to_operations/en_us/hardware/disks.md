@@ -22,6 +22,8 @@ There are three kinds of disk, and they differ in speed. The hard disk is the sl
 > [!DEFINE] Latency
 > The ticks a disk waits before it starts a transfer. The table gives the defaults.
 
+{{table}} shows the kinds of disk.
+
 ```table
 {"caption": "The kinds of disk", "heads": ["Kind", "Speed", "Wait before a transfer (default)", "Power"], "rows": [[{"words": "Hard disk (HDD)"}, {"literal": "x1"}, {"words": "10 ticks"}, {"amount": 6, "unit": "W"}], [{"words": "Solid-state drive (SSD)"}, {"literal": "x4"}, {"words": "3 ticks"}, {"amount": 3, "unit": "W"}], [{"words": "NVMe"}, {"literal": "x16"}, {"words": "1 tick"}, {"amount": 5, "unit": "W"}]]}
 ```

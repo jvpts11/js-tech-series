@@ -14,6 +14,8 @@ A portable is a computer you carry: a PDA in the Legacy and the Transition, a sm
 > [!DEFINE] Mobile Device Charging Dock
 > The dock of an era that holds one portable of its era and charges its battery.
 
+{{table}} shows the portables.
+
 Table: The portables
 
 | Device | Era | System |
@@ -40,6 +42,8 @@ Its apps come from its store, the Frames Marketplace, the Quince Store or the Dr
 The network app is a smaller Network Interactor. Stock lists the network's items; pick one and Request puts it into your portable's own storage, never straight into your inventory. Device shows what that storage holds: Take brings it to your inventory, Return gives it back, and Deposit lists your inventory row by row. Craft makes what the network can make, plans it first if you like, and shows the jobs running. A portable holds what its storage holds over the item size of its era's disk, less its system: 4 items on the Hightide Pocket, 112 items on the Standard's qPhone, about a thousand items on the qPad Pro.
 
 The Alerts app chooses which of the network's five kinds of alert reach your portable, and the items it watches, each with the level below which it tells you. Turn on Alerts on the HUD in your client settings to see them on your screen too.
+
+{{table}} shows the five kinds of alert.
 
 Table: The five kinds of alert
 

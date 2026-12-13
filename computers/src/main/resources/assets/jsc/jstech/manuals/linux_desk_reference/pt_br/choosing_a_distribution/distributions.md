@@ -8,13 +8,15 @@ Um sistema Linux existe em muitas versões, e cada versão é chamada de distrib
 
 Cada um dos três é um sistema Legacy: ele exige hardware Legacy ou mais recente. Os três inicializam o mesmo kernel, chamado 6.8-jsc, e diferem no disco que ocupam, na memória de acesso aleatório (RAM) que mantêm enquanto executam e no gerenciador de pacotes que usam. Os números abaixo são do próprio jogo, não os requisitos exatos de uma máquina real.
 
+A {{table}} mostra as três distribuições.
+
 ```table
 {"caption": "As três distribuições", "heads": ["Distribuição", "Disco que ocupa", "RAM durante a execução", "Gerenciador de pacotes"], "rows": [[{"words": "Ubuntu"}, {"amount": 8192, "unit": "MB"}, {"amount": 48, "unit": "MB"}, {"literal": "apt"}], [{"words": "Debian"}, {"amount": 4096, "unit": "MB"}, {"amount": 24, "unit": "MB"}, {"literal": "apt"}], [{"words": "Fedora"}, {"amount": 8192, "unit": "MB"}, {"amount": 48, "unit": "MB"}, {"literal": "dnf"}]]}
 ```
 
 O número do disco é o espaço que o sistema ocupa para si, antes de qualquer programa ou área de trabalho. Um disco com menos espaço livre do que isso não consegue receber o sistema: veja [](jsc:installing_linux_keys).
 
-Uma distribuição inicia no seu console de texto, a tela com um prompt. Uma área de trabalho, a tela gráfica com janelas e menus, é um pacote que você adiciona depois. As três áreas de trabalho estão na tabela abaixo.
+Uma distribuição inicia no seu console de texto, a tela com um prompt. Uma área de trabalho, a tela gráfica com janelas e menus, é um pacote que você adiciona depois. As três áreas de trabalho estão na {{table}}.
 
 ```table
 {"caption": "Áreas de trabalho que você pode adicionar", "heads": ["Área de trabalho", "Comando", "Disco para instalar", "RAM durante a execução"], "rows": [[{"words": "KDE Plasma"}, {"literal": "kde-plasma"}, {"amount": 256, "unit": "MB"}, {"amount": 224, "unit": "MB"}], [{"words": "GNOME"}, {"literal": "gnome"}, {"amount": 192, "unit": "MB"}, {"amount": 256, "unit": "MB"}], [{"words": "Cinnamon"}, {"literal": "cinnamon"}, {"amount": 160, "unit": "MB"}, {"amount": 160, "unit": "MB"}]]}

@@ -23,6 +23,8 @@ public final class MakeOpts {
 
     /** Where the file is, by the system's own name for it. */
     public static final String PATH = "/etc/portage/make.conf";
+    /** The same file as a disk keeps it, from its root and with no leading slash, as every other file is kept. */
+    public static final String ON_DISK = "etc/portage/make.conf";
 
     /** The line that sets them, from the start of a line so that one commented out sets nothing. */
     private static final Pattern JOBS = Pattern.compile("(?m)^\\s*MAKEOPTS\\s*=\\s*\"?[^\"\\n]*-j\\s*(\\d+)");

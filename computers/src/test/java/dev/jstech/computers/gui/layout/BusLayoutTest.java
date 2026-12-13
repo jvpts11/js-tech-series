@@ -42,6 +42,15 @@ class BusLayoutTest {
     }
 
     @Test
+    void conditionEditor_givesTheStockItemTheWholeLineAndItsCountTheRoomBeforeAdd() {
+        // An id as long as minecraft:iron_ingot, at the six pixels a letter of the game's font takes, fits the field.
+        assertTrue(BusLayout.EDIT_FIELD_W - 6 >= "minecraft:iron_ingot".length() * 6,
+                "field " + BusLayout.EDIT_FIELD_W);
+        assertTrue(BusLayout.EDIT_PLUS_X + BusLayout.STEP_W < BusLayout.EDIT_ADD_X,
+                "the count ends before ADD: " + (BusLayout.EDIT_PLUS_X + BusLayout.STEP_W));
+    }
+
+    @Test
     void configureHeight_neverPassesWhatAScreenHolds() {
         for (final BusLayout.Window window : BusLayout.Window.values()) {
             for (final Era era : HardwareEra.SERIES) {

@@ -8,8 +8,9 @@ The design behind it is in [Survival](design/survival.md).
 
 ## Abandoned buildings
 
-Twenty kinds of building lie abandoned across the Overworld, on land. Each is of one era, picked by its distance from
-the world's spawn: the Vintage near it, the Advanced far away, among the eras that building may be of.
+Twenty kinds of building lie abandoned across the Overworld, on land. Each is of one of the eras that building may be
+of, drawn as it is laid, each as likely as the others; its distance from the world's spawn has no say, so the
+Vintage's parts and the Advanced's are found near the spawn and far from it alike.
 
 | Building | Eras | Spacing (chunks) | What you find |
 | --- | --- | ---: | --- |
@@ -40,6 +41,10 @@ vines, their computers open with half their parts in their seats.
 
 - **Loot:** every chest draws 4 to 8 things from its building's table of its era: the era's parts, blank media,
   peripheral cables, what the building is known for, and boxed software (a Midsoft office only Midsoft's).
+- **The books of the systems and the languages** (*added 2026-12-10*) turn up in the chests of a library, a university
+  lab, a Midsoft office and a software house office: the Frames Resource Kit, the Linux Desk Reference, Linux by Hand,
+  the Daemon Handbook, Secure by Default, Learning IQL, the Book of Sigma, The Wireless Handbook and the BorderLink
+  Administrator's Guide. A computer's help prints them too, on the Large Scale Printer.
 - **A graphical system is always within reach:** each building's main chest holds a system with its own desktop, or
   in the Vintage UNIX System V and CDE for it.
 - **The hardware box** is a carton printed with its era's machine: a few of a computer's parts, or one graphics card.
@@ -75,7 +80,6 @@ In `jscomputers-server.toml`:
 ```toml
 [survival]
 working_ruin_chance = 0.2                # the share of abandoned buildings that still work
-era_distances = [750, 1500, 3000, 5000]  # blocks from spawn where the Legacy, Transition, Standard and Advanced begin
 
 [villagers]
 programmer = true

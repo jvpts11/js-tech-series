@@ -19,6 +19,8 @@ heads: Unit | Era | Adds to the heat budget
 
 The rack's temperature follows the same rules as a computer's ([](jsc:cooling)): the surroundings plus 60 °C times the load over the heat budget. Up to 80 °C every machine runs at full speed. From 90 °C every machine slows down by the same share, just enough to hold the rack at 90 °C, and never below 25%. At 100 °C, when not even 25% holds the heat, every machine in the rack shuts down at once, and no bay switches on until the rack has cooled below 60 °C.
 
+{{table}} shows some loads, in the plains.
+
 Table: Some loads, in the plains
 
 | Load | Heat budget | Temperature | Share of speed |

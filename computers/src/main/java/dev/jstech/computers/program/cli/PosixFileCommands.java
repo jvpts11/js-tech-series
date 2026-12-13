@@ -74,7 +74,7 @@ final class PosixFileCommands {
             }
             final ICliComputer.FsResult result = ctx.computer().listDisk(dos(ctx, dir));
             if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
+                ctx.out().error(CliTexts.SAID_BY.with(name(), said(result, dir)));
                 return;
             }
             final List<ICliComputer.FsEntry> entries = result.entries();
@@ -151,7 +151,7 @@ final class PosixFileCommands {
             final String target = ctx.hasArgs() ? ctx.rest(0) : "~";
             final ICliComputer.FsResult result = ctx.computer().changeDir(dos(ctx, target));
             if (!result.ok()) {
-                ctx.out().error(CliTexts.SAID_BY.with(name(), result.message()));
+                ctx.out().error(CliTexts.SAID_BY.with(name(), said(result, target)));
             }
         }
     }
@@ -661,5 +661,15 @@ final class PosixFileCommands {
     /** A path as it was typed, turned into the form the drives understand, by the tree that system keeps. */
     private static String dos(final CliContext ctx, final String posixPath) {
         return PosixPath.toDos(ctx.computer().tree(), posixPath);
+    }
+
+    /*
+     * Why a command on {@code typed} failed: a path that is not there named as the player typed it, not as the drive
+     * stores it; anything else as the drive said it.
+     */
+    private static Text said(final ICliComputer.FsResult result, final String typed) {
+        final boolean missing = result.message() instanceof Text.Translated translated
+                && translated.key().key().equals(CliTexts.NO_SUCH_FILE.key());
+        return missing ? CliTexts.NO_SUCH_FILE.with(typed) : result.message();
     }
 }

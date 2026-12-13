@@ -21,6 +21,8 @@ A Quince faz os seus próprios computadores e os seus próprios sistemas para el
 > [!DEFINE] quinceOS
 > O sistema mais novo da Quince, para o Q1, o Q2 e o Q3, os chips da própria Quince.
 
+A {{table}} mostra os sistemas.
+
 Table: Os sistemas
 
 | Sistema | Primeira era | Processadores | Disco | Memória |

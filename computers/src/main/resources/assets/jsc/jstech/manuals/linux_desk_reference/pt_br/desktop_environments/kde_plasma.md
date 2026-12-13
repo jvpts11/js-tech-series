@@ -16,6 +16,10 @@ O painel fica ao longo da parte de baixo da tela. No KDE Plasma, o Kickoff é um
 
 O KDE dá aos sete programas os seus próprios nomes, como mostra a tabela. Os demais mantêm os nomes que têm em todas as áreas de trabalho ([](jsc:desktop_program_names)).
 
+```drawing jsc:desktop 97 O KDE Plasma no Ubuntu.
+{"system":"jsc:ubuntu","desktop":"jsc:kde_plasma"}
+```
+
 Table: Nomes próprios do KDE
 
 | Programa | Nome no KDE Plasma |

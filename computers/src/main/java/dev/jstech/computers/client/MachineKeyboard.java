@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.client;
 
+import dev.jstech.core.client.recipeview.RecipeViewers;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -45,6 +46,10 @@ public final class MachineKeyboard {
     }
 
     public static void pressed(final ScreenEvent.KeyPressed.Pre event) {
+        // A recipe viewer's search box the player clicked into is typed at, not the glass behind it.
+        if (RecipeViewers.typing()) {
+            return;
+        }
         if (event.getScreen() instanceof ITakesKeysFirst glass
                 && glass.keyFirst(event.getKeyCode(), event.getScanCode(), event.getModifiers())) {
             // Used, so it ends here: nothing else hears it, and the game does not offer it to the screen again.

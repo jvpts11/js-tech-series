@@ -32,6 +32,8 @@ Digite um CRAFT ou um SELECT e depois pressione [[F7]] para Explain, ou [[Shift]
 
 O plano é uma árvore de caixas. Cada caixa é um passo, com o seu nome e o seu tempo. Antes de a fabricação rodar, uma caixa mostra "est <n> s", a estimativa em segundos (20 ticks formam um segundo). Depois de Explain Analyze, ela mostra "est <n> s, actual <n> s".
 
+A {{table}} mostra o texto numa caixa.
+
 Table: O texto numa caixa
 
 | Texto | O que o passo faz |
@@ -51,6 +53,8 @@ Um plano parcial mostra "faz <n> de <n> solicitados". Um plano que não pode ser
 ## Estatísticas
 
 A aba Estatísticas mostra o que o planejador mediu nesta rede. Pressione Colher Estatísticas para medir de novo. A resposta diz "estatísticas colhidas: <n> tipos de item em <n> servidores, <n> receitas cronometradas".
+
+A {{table}} mostra as estatísticas.
 
 Table: As estatísticas
 
@@ -80,6 +84,8 @@ Table: As regras próprias do planejador
 ## Dicas
 
 Uma dica vai depois de um CRAFT e muda o plano dele. As dicas embutidas são estas. As dicas são explicadas por completo em [as dicas do NextgreIQL](jsc:nextgre_hints).
+
+A {{table}} mostra as dicas embutidas.
 
 Table: As dicas embutidas
 

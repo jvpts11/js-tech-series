@@ -8,9 +8,11 @@
 package dev.jstech.tests.gametest.computers;
 
 import dev.jstech.computers.blockentity.PersonalComputerBlockEntity;
+import dev.jstech.computers.operation.payload.program.TerminalTools;
 import dev.jstech.computers.program.Programs;
 import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.CliCommands;
+import dev.jstech.computers.program.cli.CliShell;
 import dev.jstech.computers.teracoin.MinerSettings;
 import dev.jstech.computers.teracoin.TeracoinAddress;
 import dev.jstech.computers.teracoin.TeracoinState;
@@ -96,6 +98,31 @@ public final class MinerGameTests {
                     reload(helper, computer);
                     helper.assertFalse(computer.console().miner().running(now),
                             "a miner stopped with Q is not started by a reload");
+                })
+                .thenSucceed();
+    }
+
+    /*
+     * In front of a terminal the miner asks for a key, so the terminal sends each key as it is pressed and shows
+     * nothing typed after "Press Q to stop.": Q alone stops it, and any other key does nothing.
+     */
+    @GameTest(template = ARENA)
+    public static void miner_inFrontOfATerminal_takesQAloneAndNoLine(final GameTestHelper helper) {
+        final PersonalComputerBlockEntity computer = TestWorldBuilder.forGameTest(helper).placeRunningPersonalComputer(AT);
+        helper.startSequence()
+                .thenExecuteAfter(SETTLE, () -> {
+                    computer.console().install(Programs.MINER.toString());
+                    final ServerCliComputer cli = new ServerCliComputer(computer, helper.getLevel());
+                    final String line = "miner --address " + wallet(helper);
+                    final CliShell.Response ran = CliCommands.shellFor(cli, 120).run(line, cli);
+                    helper.assertTrue(ran.started() != null, "the miner takes the terminal");
+                    TerminalTools.started(computer, helper.getLevel(), line, ran.started(), 0);
+                    helper.assertTrue(TerminalTools.keyboardOf(computer.console()).asksForAKey(),
+                            "it asks for a key, which the terminal sends as it is pressed");
+                    TerminalTools.typed(computer, helper.getLevel(), "x");
+                    helper.assertTrue(computer.console().foreground().running(), "another key leaves it mining");
+                    TerminalTools.typed(computer, helper.getLevel(), "q");
+                    helper.assertFalse(computer.console().foreground().running(), "Q alone stops it");
                 })
                 .thenSucceed();
     }

@@ -11,6 +11,8 @@ Midsoft Diagnostics (MSD) lê o hardware do computador e mostra do que ele é fe
 3. Na lista, escolha uma porta com as setas, depois pressione [[E]] para ativar o dispositivo dela ou [[D]] para desativá-lo.
 4. Pressione [[Enter]] ou [[Esc]] para fechar a lista. Pressione [[F3]] na tela principal para devolver o terminal.
 
+A {{table}} mostra os botões da tela principal.
+
 Table: Os botões da tela principal
 
 | Botão | O que mostra |
@@ -26,6 +28,8 @@ Table: Os botões da tela principal
 
 Somente Portas LPT e Portas COM abrem uma lista. Os outros botões mostram o que encontraram, e Enter não faz nada neles.
 
+A {{table}} mostra as colunas de uma lista de portas:
+
 Table: As colunas de uma lista de portas
 
 | Coluna | O que mostra |
@@ -33,6 +37,8 @@ Table: As colunas de uma lista de portas
 | Porta | O nome da porta, como COM1 ou LPT1. |
 | Conectado | O dispositivo na porta, ou (none) quando nada está conectado. |
 | Estado | Ligado, ou Desligado (desativado) para um dispositivo que você desativou. |
+
+Você se move pelo MSD com estas teclas:
 
 Table: As chaves
 

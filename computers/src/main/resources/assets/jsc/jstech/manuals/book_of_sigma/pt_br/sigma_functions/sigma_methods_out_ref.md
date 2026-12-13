@@ -6,6 +6,8 @@ order: 416
 
 Um método é um trecho de código com nome que você chama pelo nome, muitas vezes com valores para trabalhar. Seu cabeçalho diz o que o método devolve, seu nome e seus parâmetros. Seu corpo guarda as instruções que rodam. Um método que não devolve nada tem void como tipo de resultado.
 
+A {{table}} mostra as formas de um método.
+
 Table: As formas de um método
 
 | Forma | Significado |

@@ -6,6 +6,35 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.7a] - 2026-12-10 - The Tetric Update
+
+Codename: Carbon.
+
+### Changed
+- Recipe viewers: a recipe viewer's search box takes what is typed while a computer's screen is open, once it is
+  clicked into.
+- Manuals: a table that does not fit the room left on its page parts at the foot when three of its rows fit and
+  three go on; a shorter table, or a figure, that moves on to the next page no longer leaves the room empty, as the
+  running text after it fills that room first. Some six hundred pages of the series' books were left a third empty or
+  more; they hold text now, and the books are some three hundred pages shorter.
+- Manuals: a sentence names a table by its number rather than by where it stands, so "Table 3-7" is right
+  wherever the table falls; a manual's Markdown writes `{{table}}` for the entry's next table and `{{table:-1}}` for
+  the one before.
+- Technical Reference: a table that came straight after another now has a sentence of its own saying what it
+  holds, and a table that moves on to the next page is named by its number in the text before it.
+- Manuals: a table that a long name of code would stack, row under row, breaks the name after a dot, a bracket
+  or a comma instead, as a printed reference does, and keeps its columns side by side, as long as its words keep
+  three or four to a line; narrower, they read better stacked. Some seventy tables of the series' books read side by
+  side again, most of the Book of Sigma's lists of members among them.
+- Manuals: a structure's scene shows a structure its mod lays in the world, read from the same file the game
+  places, `data/<namespace>/structure/<path>.nbt`, where the manual ships no copy of its own under
+  `assets/<namespace>/jstech/structures/`.
+
+### Fixed
+- Manuals: a table's cell written as several pieces of code, `` `inb`, `outb` ``, showed the marks between
+  them, as `` inb`, `outb ``; it reads as code, `inb, outb`, in the Book of Sigma, Learning IQL, the Guide to
+  Operations and the Technical Reference alike.
+
 ## [0.6.6a] - 2026-12-08
 
 Codename: Carbon.

@@ -211,6 +211,8 @@ final class OpenBsdCommands {
         private static final List<Integer> SIZES_KB = List.of(612, 1204);
         /* How many kilobytes the Mirror sends in a second. */
         private static final int KB_PER_SECOND = 1000;
+        /* The fewest stars a progress bar is drawn with, however narrow the terminal. */
+        private static final int MIN_BAR = 5;
 
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.openbsd.syspatch.summary",
                 "install the release's patches from the network mirror");
@@ -306,6 +308,12 @@ final class OpenBsdCommands {
             }
         }
 
+        /* One progress line of a fetch done: the file, a full bar of that many stars, its size and its time. */
+        private static String progress(final String file, final String bar, final int kb) {
+            return String.format(Locale.ROOT, "%-38s %4s |%s| %5d KB    00:%02d", file, "100%", bar, kb,
+                    kb / KB_PER_SECOND);
+        }
+
         /* Every patch not installed yet, fetched, verified and installed, then the kernel linked anew. */
         private void install(final CliContext ctx, final int installed) {
             if (installed >= PATCHES.size() || !reachesMirror(ctx)) {
@@ -313,9 +321,10 @@ final class OpenBsdCommands {
             }
             for (int at = installed; at < PATCHES.size(); at++) {
                 final int kb = SIZES_KB.get(at);
-                ctx.out().line(String.format(Locale.ROOT, "%-38s %4s |%s| %5d KB    00:%02d",
-                        "Get/Verify syspatch75-" + PATCHES.get(at) + ".tgz", "100%", "*".repeat(25), kb,
-                        kb / KB_PER_SECOND));
+                final String file = "Get/Verify syspatch75-" + PATCHES.get(at) + ".tgz";
+                // The bar takes what the line leaves of the terminal's width, as ftp's does, so the line never wraps.
+                final int rest = progress(file, "", kb).length();
+                ctx.out().line(progress(file, "*".repeat(Math.max(MIN_BAR, ctx.out().width() - 1 - rest)), kb));
                 ctx.out().line(INSTALLING.with(PATCHES.get(at)));
             }
             ctx.out().line(RELINKING);

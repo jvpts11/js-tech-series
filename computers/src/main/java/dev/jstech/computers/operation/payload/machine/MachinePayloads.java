@@ -15,6 +15,7 @@ import dev.jstech.computers.audio.ProgramCue;
 import dev.jstech.computers.audio.SystemSound;
 import dev.jstech.computers.block.IKvmScreenOpener;
 import dev.jstech.computers.block.MonitorBlock;
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.RedstoneInterfaceBlockEntity;
 import dev.jstech.computers.blockentity.ServerRackBlockEntity;
 import dev.jstech.computers.blockentity.SpeakerBlockEntity;
@@ -31,6 +32,7 @@ import dev.jstech.computers.menu.ServerRackMenu;
 import dev.jstech.computers.menu.SpeakerMenu;
 import dev.jstech.computers.operation.payload.ClientPayloadHandlers;
 import dev.jstech.computers.operation.payload.ComputerAccess;
+import dev.jstech.computers.operation.payload.GameMusicPayload;
 import dev.jstech.computers.operation.payload.KvmSelectPayload;
 import dev.jstech.computers.monitor.IMonitorPictureSink;
 import dev.jstech.computers.monitor.IScreen;
@@ -81,6 +83,8 @@ public final class MachinePayloads {
                 ComputerAccess.machine(MachineSoundPayload::hostPos), MachinePayloads::handleMachineSound);
         ComputerAccess.accept(registrar, TestSoundPayload.TYPE, TestSoundPayload.STREAM_CODEC,
                 ComputerAccess.machine(TestSoundPayload::hostPos), MachinePayloads::handleTestSound);
+        ComputerAccess.accept(registrar, GameMusicPayload.TYPE, GameMusicPayload.STREAM_CODEC,
+                ComputerAccess.machine(GameMusicPayload::hostPos), MachinePayloads::handleGameMusic);
         ComputerAccess.onMenu(registrar, RenameSpeakerPayload.TYPE, RenameSpeakerPayload.STREAM_CODEC,
                 SpeakerMenu.class, SpeakerMenu::speakerPos, RenameSpeakerPayload::speakerPos,
                 MachinePayloads::handleRenameSpeaker);
@@ -140,6 +144,14 @@ public final class MachinePayloads {
             case SystemSound system when system == SystemSound.BEEP -> host.bell(level);
             case SystemSound system -> host.systemSound(level, system);
             case ProgramCue program -> host.programSound(level, program);
+        }
+    }
+
+    /* A game on the machine asks for its music or for it to stop. */
+    private static void handleGameMusic(final GameMusicPayload payload, final ServerPlayer player,
+                                        final ServerLevel level) {
+        if (level.getBlockEntity(payload.hostPos()) instanceof AbstractComputerBlockEntity machine) {
+            machine.gameMusic(level, payload.on());
         }
     }
 

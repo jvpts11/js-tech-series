@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.program.install;
 
+import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.program.install.voice.FetchVoice;
 import dev.jstech.computers.program.install.voice.PacmanVoices;
 import dev.jstech.core.text.Text;
@@ -30,8 +31,8 @@ final class ArchSteps {
     private final LiveDisks disks;
     private final LiveProgress progress;
 
-    /** The kernel release this medium installs, which its boot images are named after. */
-    static final String RELEASE = "6.11.5-arch1-1";
+    /** The kernel release this medium installs, which its boot images are named after and the system runs. */
+    static final String RELEASE = KernelNames.ARCH_RELEASE;
 
     /** How long building both boot images takes on the slowest processor there is, in megahertz-seconds. */
     private static final long IMAGES_WORK = 18_000L;

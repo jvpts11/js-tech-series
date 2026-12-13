@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 The Application Manager is CDE's program list. It groups the programs in folders, so you find a program by its group. Open it from the Applications control on the Front Panel, or from the first row of the Applications subpanel.
 
+{{table}} shows the groups.
+
 Table: The groups
 
 | Group | What it holds |

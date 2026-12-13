@@ -24,6 +24,8 @@ Instale o mod. Nada mais é preciso, e nada dele carrega enquanto o mod está au
 3. Converse com o Simple Voice Chat. Uma voz de um jogador ou de um lugar chega abafada através de paredes e mais fraca em ar rarefeito, e fica muda através do vácuo, como todo outro som. Uma voz de lugar nenhum, como a de um grupo ou a de um rádio, é deixada como está. O que você ouve é mudado no seu próprio jogo.
 4. Jogue com um mod de shaders. A luz colorida fica igual com o Sodium, o Embeddium e o Iris e sem eles. Sob um pacote de shaders no Iris ou no Oculus, as estruturas móveis são entregues ao pacote como entidades, então o pacote as desenha como suas.
 
+A {{table}} mostra como um marcador aparece.
+
 Table: Como um marcador aparece
 
 | Mapa | Como fica |

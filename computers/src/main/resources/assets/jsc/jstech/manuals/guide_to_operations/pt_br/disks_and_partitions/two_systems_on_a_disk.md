@@ -5,7 +5,7 @@ icon: jsc:disk_vaultis_trench_20m
 ---
 # Dois sistemas num disco
 
-Cada instalador pergunta a você onde o sistema vai, do jeito que o de verdade perguntava, e pode pô-lo ao lado de outro sistema no mesmo disco.
+Cada instalador pergunta a você onde o sistema vai, do jeito que o de verdade perguntava, e pode pô-lo ao lado de outro sistema no mesmo disco ({{table}}).
 
 Table: Onde cada instalador põe o seu sistema
 

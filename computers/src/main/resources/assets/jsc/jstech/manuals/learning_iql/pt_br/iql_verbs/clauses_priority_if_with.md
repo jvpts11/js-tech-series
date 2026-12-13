@@ -42,6 +42,8 @@ NORMAL significa MEDIUM. O hífen é lido como sublinhado, e as maiúsculas não
 
 IF executa a instrução só quando uma condição se cumpre. A condição usa as palavras de uma condição WHERE ([](jsc:query_and_select)). A rede a verifica contra o seu estoque do item nomeado antes de a instrução ser executada.
 
+A {{table}} mostra os campos que um IF pode verificar.
+
 Table: Os campos que um IF pode verificar
 
 | Campo | O que a verificação compara |

@@ -66,7 +66,7 @@ Escreva o nome, depois AS e a instrução que o job executa, depois EVERY com um
 
 ## Acompanhando os jobs
 
-A aba Processos do Gerenciador de Tarefas ([](jsc:system_monitor_and_task_manager)) lista primeiro o motor da rede e depois cada job com o seu estado.
+A aba Processos do Gerenciador de Tarefas ([](jsc:system_monitor_and_task_manager)) lista primeiro o motor da rede e depois cada job com o seu estado ({{table}}).
 
 Table: Estados de um job
 

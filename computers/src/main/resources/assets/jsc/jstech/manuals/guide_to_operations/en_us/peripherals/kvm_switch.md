@@ -18,6 +18,8 @@ Each computer of the rack is a channel. A rack with one computer needs no KVM Sw
 > [!DEFINE] Channel
 > One computer of a rack, chosen on the bar of a KVM Switch.
 
+{{table}} shows the channel bar.
+
 Table: The channel bar
 
 | Part | What it shows |

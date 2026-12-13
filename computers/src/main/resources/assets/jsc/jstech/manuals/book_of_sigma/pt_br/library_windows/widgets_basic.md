@@ -6,6 +6,8 @@ order: 471
 
 Um widget é uma parte de uma janela. Os mais simples mostram texto, e os outros recebem o que o jogador digita ou clica. Criar um widget não custa nada. Mudar um valor que o jogador vê custa créditos, veja [](jsc:call_costs).
 
+A {{table}} mostra os widgets básicos.
+
 Table: Widgets básicos
 
 | Widget | Cria | Valores | Eventos |

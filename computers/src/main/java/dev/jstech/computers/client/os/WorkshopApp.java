@@ -190,7 +190,8 @@ public final class WorkshopApp implements IInventoryBandApp {
                 .setWells(true)
                 .setRenderer((g, ctx, i, cx, cy, w, h, over) -> drawStack(g, ctx, craftResult(), cx, cy,
                         CRAFT_RESULT, 0))
-                .setOnClick((i, button, shift) -> send(WorkshopActionPayload.CRAFT, 0)));
+                // A shift-click on the result crafts all it can, as on a crafting table.
+                .setOnClick((i, button, shift) -> send(WorkshopActionPayload.CRAFT, shift ? 1 : 0)));
         furnaceIn = root.add(cells(1, Workshop.FURNACE_IN));
         furnaceOut = root.add(cells(1, Workshop.FURNACE_OUT));
         enchantItem = root.add(cells(1, Workshop.ENCHANT_ITEM));
@@ -734,8 +735,10 @@ public final class WorkshopApp implements IInventoryBandApp {
                 .setWells(true)
                 .setRenderer((g, ctx, i, cx, cy, w, h, over) -> drawStack(g, ctx,
                         state == null ? ItemStack.EMPTY : state.slot(first + i), cx, cy, SLOT, first + i))
+                // A shift-click sends the stack to the inventory, as a container slot's does.
                 .setOnClick((i, button, shift) -> PacketDistributor.sendToServer(new WorkshopActionPayload(host,
-                        monitorPos, WorkshopActionPayload.CLICK, first + i, button, "")));
+                        monitorPos, shift ? WorkshopActionPayload.SHIFT_TAKE : WorkshopActionPayload.CLICK, first + i,
+                        button, "")));
     }
 
     private void drawStack(final GuiGraphics g, final UiContext ctx, final ItemStack stack, final int cx,

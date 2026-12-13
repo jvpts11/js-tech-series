@@ -45,6 +45,8 @@ EXPLAIN CRAFT 64 iron_ingot
 
 A resposta é uma tabela com uma linha para cada passo do plano. Suas colunas são estas.
 
+A {{table}} mostra as colunas de um plano explicado:
+
 Table: As colunas de um plano explicado
 
 | Coluna | O que mostra |
@@ -54,6 +56,8 @@ Table: As colunas de um plano explicado
 | estimativa | O custo em ticks, calculado antes de qualquer coisa rodar. |
 | real | Em branco até o plano rodar. Depois mostra o tempo que o passo levou. |
 | dicas | As dicas que moldaram o passo. |
+
+Cada passo do plano é um destes:
 
 Table: Os passos de um plano
 

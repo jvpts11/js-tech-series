@@ -14,6 +14,8 @@ The computer must be on the same network. A host name that matches several machi
 > [!DEFINE] Node id
 > The machine's own identifier. Use it in place of a host name that matches several machines.
 
+{{table}} shows the fields of RemoteComputer:
+
 Table: Fields of RemoteComputer
 
 | Field | What it holds |
@@ -24,6 +26,8 @@ Table: Fields of RemoteComputer
 | `RemoteComputer.Os` | The system the computer runs. |
 | `RemoteComputer.Online` | Yes when the computer is on. |
 
+Once your program has a RemoteComputer, it acts on that computer through these calls:
+
 Table: Calls on a RemoteComputer
 
 | Call | What it does |
@@ -32,6 +36,8 @@ Table: Calls on a RemoteComputer
 | `RemoteComputer.Shell(line)` | Runs a line at that computer's prompt, and gives back the lines it printed. |
 | `RemoteComputer.Send(id, text)` | Sends a message to a process on that computer. Gives false when it cannot. |
 | `RemoteComputer.Processes()` | The processes on that computer, as a list of Process. |
+
+When the other computer will not do what you ask, your program gets one of these messages:
 
 Table: Refusals from another computer
 

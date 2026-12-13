@@ -21,6 +21,8 @@ A fila de uma placa nunca roda mais rápido que os processadores do Mainframe. A
 
 As placas vão nos slots de expansão da placa-mãe ([Placas de expansão](jsc:expansion_cards)). Uma placa em um slot mais antigo roda mais devagar do que sua dica de ferramenta diz. A tabela mostra quanto da sua velocidade ela mantém.
 
+A {{table}} mostra uma placa em um slot de expansão mais antigo.
+
 Table: Uma placa em um slot de expansão mais antigo
 
 | Slot em comparação com a placa | Velocidade que a placa mantém |
@@ -37,6 +39,8 @@ Há 76 placas, da VGA-256 à Envya Vertex RTX 5090. Passe o cursor sobre uma pla
 ## Memória de vídeo para os monitores
 
 Um monitor é contado em blocos da sua tela grande. Seu custo de memória de vídeo é o número de blocos vezes o custo de um bloco na sua era.
+
+A {{table}} mostra a memória de vídeo de um bloco de monitor.
 
 Table: Memória de vídeo para um bloco de monitor
 

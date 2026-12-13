@@ -19,6 +19,10 @@ The file window of Frames 7 shows Computer with its drives grouped as hard disk 
 {"caption": "Frames 7 at a glance", "rows": [[{"words": "Minimum era"}, {"words": "Transition"}], [{"words": "Install medium"}, {"words": "DVD, in the DVD Drive"}], [{"words": "Footprint"}, {"amount": 16384, "unit": "MB"}], [{"words": "RAM held"}, {"amount": 1024, "unit": "MB"}], [{"words": "Version line"}, {"words": "Frames NT 6.1"}]]}
 ```
 
+```drawing jsc:desktop 97 Frames 7 and its superbar.
+{"system":"jsc:frames_7"}
+```
+
 ## Installing Frames 7
 
 1. Put the Frames 7 DVD in the DVD Drive, and start the computer from it. If the computer does not start from it, open the Boot Menu ([](jsc:boot_menu)).

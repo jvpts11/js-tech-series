@@ -8,6 +8,8 @@ Um programa começa em um único lugar, e o compilador precisa encontrar esse lu
 
 O assistente oferece quatro tipos de projeto, e cada um existe nas duas linguagens. Você escolhe o tipo e a linguagem e, em seguida, dá um nome ao projeto.
 
+A {{table}} mostra os quatro tipos de projeto.
+
 Table: Os quatro tipos de projeto
 
 | Tipo | O que é |

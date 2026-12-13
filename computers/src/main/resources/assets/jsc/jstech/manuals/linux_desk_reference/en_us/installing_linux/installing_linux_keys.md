@@ -6,6 +6,8 @@ order: 289
 
 The three installers share one set of keys. The entries above say which key each step needs; this entry lists them all, with what each one does.
 
+{{table}} shows the keys in the Linux installers.
+
 Table: Keys in the Linux installers
 
 | Key | What it does |

@@ -13,6 +13,8 @@ The machine chooses which vi you get, and you cannot change it. FreeBSD gets nvi
 
 The words differ from Vim's. vi keeps no name row of its own: its bottom row shows only the messages below, so there is no file name and no -- INSERT -- text. It shows no colour.
 
+{{table}} shows the words of each voice.
+
 Table: The words of each voice
 
 | When | FreeBSD (nvi) | UNIX System V |

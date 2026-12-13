@@ -21,6 +21,8 @@ A card's queue never runs faster than the processors of the Mainframe. A card wh
 
 Cards go in the board's expansion slots ([Expansion cards](jsc:expansion_cards)). A card in an older slot runs slower than its tooltip says. The table shows how much of its speed it keeps.
 
+{{table}} shows a card in an older slot.
+
 Table: A card in an older slot
 
 | Slot compared with the card | Speed the card keeps |
@@ -37,6 +39,8 @@ There are 76 cards, from the VGA-256 to the Envya Vertex RTX 5090. Hover a card 
 ## Video memory for the monitors
 
 A monitor is counted in blocks of its big screen. Its video memory cost is its number of blocks, times the cost of one block in its era.
+
+{{table}} shows the video memory one block of a monitor takes.
 
 Table: Video memory for one block of a monitor
 

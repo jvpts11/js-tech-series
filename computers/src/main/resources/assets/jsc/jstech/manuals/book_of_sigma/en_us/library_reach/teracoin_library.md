@@ -8,6 +8,8 @@ Your program can reach Teracoin: the balance of any address, the wallets in your
 
 Amounts are whole hundred-millionths of a TRC, as the chain keeps them: a TRC is 100000000 of them, and your program never rounds a coin away.
 
+{{table}} shows the members of Wallet and Chain:
+
 Table: Wallet and Chain members
 
 | Member | What it does |
@@ -18,6 +20,8 @@ Table: Wallet and Chain members
 | `Chain.Height` | How many blocks the chain has. |
 | `Chain.Difficulty` | How hard the next block is to find. |
 | `Chain.Reward` | What finding the next block pays. |
+
+The machine's own miner is read and set through these members:
 
 Table: Miner members
 
@@ -30,6 +34,8 @@ Table: Miner members
 | `Miner.Background` | Yes while it runs in the background. |
 | `Miner.SetAddress(address), Miner.UsePool(name), Miner.MineAlone()` | Sets the address it pays, the pool it mines for (empty for the network's first), or mining alone. |
 | `Miner.Start(), Miner.Stop()` | Runs it in the background, and stops it. Start gives no when it has no address to pay. |
+
+The Mining Pools of the network are read through these members:
 
 Table: Pool members
 

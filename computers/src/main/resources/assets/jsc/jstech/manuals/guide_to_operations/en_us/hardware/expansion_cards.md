@@ -43,6 +43,8 @@ A network card with a fibre port. A Mainframe or a Cluster Management Computer w
 
 Four Integra Phi coprocessors add computing power to the nodes of a supercomputer. Only a supercomputer node takes one, and only one per node. A rack server of another kind refuses it ([Server racks and servers](jsc:server_racks)).
 
+{{table}} shows the Integra Phi coprocessors.
+
 Table: The Integra Phi coprocessors
 
 | Coprocessor | Cores and clock | Power | Supercomputer slots |
@@ -69,6 +71,8 @@ Vaultis makes a RAID controller and a read cache for each era's slot. In a serve
 ## Network Anchor Cards
 
 A Network Anchor Card keeps the chunks round its computer loaded while the computer runs, so the machines there go on working when you are far away. Any computer takes one, and a server in a rack too: the rack then keeps the chunks round it for the farthest card of its running servers.
+
+{{table}} shows the Network Anchor Cards.
 
 ```table
 {"caption": "The Network Anchor Cards", "heads": ["Era", "Slot", "Keeps loaded", "Draws"], "rows": [[{"words": "Vintage"}, {"words": "ISA"}, {"words": "The computer's chunk"}, {"amount": 5, "unit": "W"}], [{"words": "Legacy"}, {"words": "PCI"}, {"words": "The computer's chunk"}, {"amount": 8, "unit": "W"}], [{"words": "Transition"}, {"words": "PCI-e 2.0"}, {"words": "3 by 3 chunks"}, {"amount": 10, "unit": "W"}], [{"words": "Standard"}, {"words": "PCI-e 3.0"}, {"words": "3 by 3 chunks"}, {"amount": 12, "unit": "W"}], [{"words": "Advanced"}, {"words": "PCI-e 4.0"}, {"words": "5 by 5 chunks"}, {"amount": 15, "unit": "W"}]]}

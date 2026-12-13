@@ -10,6 +10,8 @@ A linha de baixo mostra as teclas a usar. Leia essa linha com atenção: algumas
 
 O instalador passa por suas páginas em ordem, e ENTER avança de cada página. A página de software só aparece quando um Mirror responde.
 
+A {{table}} mostra as páginas do instalador do Debian.
+
 Table: As páginas do instalador do Debian
 
 | Página | Título na página | O que você faz |
@@ -23,6 +25,10 @@ Table: As páginas do instalador do Debian
 A página de nome tem o título "Configurar a rede", que é o texto do próprio instalador. O campo dessa página é o nome do computador, e o nome vira o nome de host.
 
 A linha de baixo diz "<Tab> move; <Espaço> seleciona; <Enter> ativa os botões". No Debian, Tab e Espaço não fazem nada. Use UP e DOWN para mover, e ENTER para escolher.
+
+```drawing jsc:installer 97 A página de particionamento do instalador do Debian.
+{"system":"jsc:debian","page":"disk","zoom":1.2,"zoom_x":50,"zoom_y":30}
+```
 
 1. Inicialize o computador a partir da mídia de instalação.
 2. Escolha o disco e depois pressione ENTER.

@@ -8,6 +8,8 @@ From version 3, Sigma# has exceptions. throw stops the step it is in and throws 
 
 A try protects a block. Each catch after it names a type of exception and takes the ones of that type, or of a type standing on it; the first that fits runs. A finally runs whichever way the block is left: at its end, by a return, a break or a jump, or by an exception. A throw written alone in a catch throws on the exception that catch took.
 
+{{table}} shows the exceptions the language has.
+
 Table: The exceptions the language has
 
 | Type | Thrown when |

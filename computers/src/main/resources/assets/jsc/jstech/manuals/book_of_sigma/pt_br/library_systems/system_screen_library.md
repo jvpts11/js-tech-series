@@ -6,6 +6,8 @@ order: 476
 
 Com estes você desenha as páginas do seu sistema: a que ele mostra enquanto inicia, a que mostra quando cai, e a própria tela de texto. Só o próprio sistema, o processo 1, desenha as páginas de inicialização e de pane dele.
 
+A {{table}} mostra os membros de Boot:
+
 Table: Membros de Boot
 
 | Membro | O que faz |
@@ -14,6 +16,8 @@ Table: Membros de Boot
 | `Boot.Line(text)` | Escreve a linha embaixo da barra de progresso. |
 | `Boot.Progress(percent)` | Enche a barra de progresso, de 0 a 100 por cento (%). |
 | `Boot.Done()` | Diz que o sistema está no ar, o que encerra a página de inicialização. |
+
+A página que o seu sistema mostra quando cai é desenhada com estes membros:
 
 Table: Membros de Panic
 
@@ -24,6 +28,8 @@ Table: Membros de Panic
 | `Panic.Colours(background, text)` | As cores da sua página de pane própria, cada uma escrita #RRGGBB. |
 | `Panic.RebootAfter(seconds)` | Reinicia a máquina esse número de segundos depois que ela cai. Sem isso, a página fica até você reiniciar a máquina. |
 
+O seu sistema escreve na própria tela de texto com estes membros:
+
 Table: Membros de Screen
 
 | Membro | O que faz |
@@ -33,6 +39,8 @@ Table: Membros de Screen
 | `Screen.Cursor(column, row)` | Move o cursor. |
 | `Screen.Colours(text, background)` | As cores do que for escrito em seguida: uma das 16 cores com nome, ou #RRGGBB. |
 | `Screen.Columns, Screen.Rows` | O tamanho da tela: 80 colunas por 25 linhas. |
+
+O que se digita, e para onde o mouse vai, chega aos seus programas por estes membros:
 
 Table: Membros de Input
 

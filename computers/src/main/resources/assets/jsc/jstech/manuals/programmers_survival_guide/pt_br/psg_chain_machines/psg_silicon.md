@@ -28,4 +28,10 @@ Cada chip é impresso pela sua máscara. A Polidora Óptica faz uma placa de má
 
 Um wafer dá chips de várias classes, como os chips de verdade são separados por quão rápido funcionam: cada peça pede a sua classe, e os chips comuns vão para as placas.
 
+```multiblock
+id: jsc:chain/lithography_vintage
+caption: A Estação de Litografia Vintage, montada
+height: 160
+```
+
 > [!SEE] jsc:silicon_machines, jsc:lithography_stations, jsc:chip_factory_machines

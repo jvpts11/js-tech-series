@@ -19,6 +19,7 @@ import dev.jstech.computers.operation.payload.CraftPlanPayload;
 import dev.jstech.computers.operation.payload.CraftPlannerPayload;
 import dev.jstech.computers.operation.payload.RequestCraftPlannerPayload;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.util.Sizes;
 import dev.jstech.core.uuid.NetworkUuid;
 import java.util.HashMap;
@@ -86,7 +87,9 @@ public final class CraftPlannerPayloads {
         }
         final var patterns = mf.networkPatterns();
         final var machines = mf.networkProcessingPatterns();
-        final Map<StorageKey, Long> stock = mf.networkIndex().snapshot();
+        // What the order may draw on: the network's stock, and what the networks federated with it hold for its orders.
+        final Map<StorageKey, Long> stock = FederatedSupply.withHoldings(mf.networkIndex().snapshot(),
+                FederatedSupply.offer(mf));
         final var plan = planner.plan(key, quantity, patterns, machines, stock);
         final var whole = wholePlan(planner, plan, key, quantity, patterns, machines, stock);
         if (whole.steps().isEmpty()) {

@@ -1,0 +1,19 @@
+{
+  "banner": "#FFD9483E",
+  "frame": "#FF5A5F6E",
+  "grid": "#FF2E323D",
+  "hint": "#FFE8E0CC",
+  "hintBand": "#D014161C",
+  "label": "#FF9AA2B4",
+  "overInk": "#FFFFFFFF",
+  "overShade": "#C0000000",
+  "shapeI": "#FFC8423B",
+  "shapeJ": "#FF3D6EA8",
+  "shapeL": "#FFC26A35",
+  "shapeO": "#FF3F8F8A",
+  "shapeS": "#FF6E8F3A",
+  "shapeT": "#FFD8A23A",
+  "shapeZ": "#FF8C4E7E",
+  "value": "#FFEDE6D6",
+  "well": "#FF1C1F27"
+}

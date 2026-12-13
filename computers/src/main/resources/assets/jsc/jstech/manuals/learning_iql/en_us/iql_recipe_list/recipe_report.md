@@ -24,13 +24,15 @@ Table: What the recipe needs
 2. Type iql QUERY stock_report to read the report.
 3. To keep the results in a file, open the IQL Server Management Studio, run the query, and choose Results to File.
 
+{{table}} shows the lines for a report.
+
 ```table
 {"caption": "Lines for a report", "rows": [[{"words": "Save it"}, {"literal": "CREATE VIEW stock_report AS QUERY items WHERE qty > 0 ORDER BY qty DESC LIMIT 20"}], [{"words": "Read it"}, {"literal": "QUERY stock_report"}], [{"words": "Drop it"}, {"literal": "DROP VIEW stock_report"}]]}
 ```
 
 The view's name can be at most 64 characters long. Do not name a view after a table: QUERY items would then run your view, not the items table.
 
-Results to File writes the grid of results as a comma-separated values (CSV) file, a plain text table that spreadsheets open.
+Results to File writes the grid of results as a comma-separated values (CSV) file, a plain text table that spreadsheets open ({{table}}).
 
 Table: The tables you can read
 

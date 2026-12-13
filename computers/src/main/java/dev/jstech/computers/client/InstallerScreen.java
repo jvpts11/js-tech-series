@@ -400,8 +400,10 @@ public final class InstallerScreen extends AbstractComputerScreen<MonitorSession
             return this.own;
         }
         final IntSupplier memory = () -> this.state == null ? 0 : this.state.machine().ramMb();
+        // A machine the firmware has not described yet is taken for a 64-bit one until it is.
+        final IntSupplier bits = () -> this.state == null ? 64 : this.state.machine().cpuBits();
         return chrome == InstallerChrome.TERMINAL
-                ? new InstallerOpenBsd(this.flow, this.computerPos, this.monitorPos, this::send, memory)
+                ? new InstallerOpenBsd(this.flow, this.computerPos, this.monitorPos, this::send, memory, bits)
                 : new InstallerMint(this.flow, this.computerPos, this.monitorPos, this::send, memory);
     }
 

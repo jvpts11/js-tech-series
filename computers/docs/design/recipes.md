@@ -1133,7 +1133,8 @@ tablets; and its case, PVC, polycarbonate, aluminium, or the qPhone X's steel.
 - **The Guide to Operations** is a binder, as the first computers' manuals were, made at the Crafting Table from
   the Vintage on: `PVC P / SR P / PVC P`, the PVC covers, the rings (a steel rod) and the pages.
 - **The books of the systems and the languages** (the Frames Resource Kit, the Linux Desk Reference, Linux by
-  Hand, the Daemon Handbook, Learning IQL, the Book of Sigma) are printed by the Large Scale Printer, as every
+  Hand, the Daemon Handbook, Secure by Default, Learning IQL, the Book of Sigma, The Wireless Handbook, the
+  BorderLink Administrator's Guide) are printed by the Large Scale Printer, as every
   book is, 3 paper each, from the help of a computer whose system has them ([Manuals](manuals.md)). They also
   turn up in libraries, offices and universities. The Technical Reference is J's Core's.
 - **The job sites**, as vanilla's: two things of the trade on 4 planks of any wood. The Programmer's Desk is

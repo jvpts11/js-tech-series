@@ -9,6 +9,8 @@ Cada servidor é um chassi do seu próprio tipo. O chassi define sua altura, sua
 
 Toda era tem três: um servidor 1U, um Servidor de Armazenamento 2U, com o maior número de baias de disco, e um Servidor de Computação 2U, com o maior número de processadores. O de uma era mais nova tem mais daquilo para que foi feito. Um servidor ainda só usa tantos processadores quantos soquetes a sua placa tiver.
 
+A {{table}} mostra os servidores.
+
 ```table
 source: jsc:servers
 caption: Servidores

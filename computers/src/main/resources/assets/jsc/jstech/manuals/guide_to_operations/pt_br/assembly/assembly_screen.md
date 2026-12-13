@@ -42,7 +42,7 @@ A dica do botão POWER informa quais peças um computador precisa. Sem uma placa
 
 ## Lendo a janela
 
-O título no cabeçalho diz qual computador você está olhando.
+O título no cabeçalho diz qual computador você está olhando ({{table}}).
 
 Table: Título no cabeçalho
 
@@ -55,7 +55,7 @@ Table: Título no cabeçalho
 | `SERVER` | Um servidor em um Rack de Servidores. |
 | `SUPERCOMPUTER NODE` | Um nó de supercomputador em um Rack de Servidores. |
 
-A palavra no canto superior direito diz o estado do computador.
+A palavra no canto superior direito diz o estado do computador ({{table}}).
 
 Table: A palavra de estado
 
@@ -66,7 +66,7 @@ Table: A palavra de estado
 | `ONLINE` | Verde | A compilação é válida, e o computador está ligado e rodando. |
 | `NO FIRMWARE` | Âmbar | O computador está ligado, mas a placa dele não tem firmware: as ventoinhas giram e nada mais ([](jsc:motherboards)). |
 
-Três lâmpadas mostram o que o computador está fazendo.
+Três lâmpadas mostram o que o computador está fazendo ({{table}}).
 
 Table: As lâmpadas
 

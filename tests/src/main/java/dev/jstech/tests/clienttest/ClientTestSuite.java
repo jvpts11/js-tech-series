@@ -167,6 +167,7 @@ import dev.jstech.tests.clienttest.computers.UpdateBadgeClientTests;
 import dev.jstech.tests.clienttest.computers.UpdateClientTests;
 import dev.jstech.tests.clienttest.computers.VintageShellsClientTests;
 import dev.jstech.tests.clienttest.computers.VolumeClientTests;
+import dev.jstech.tests.clienttest.computers.ScreenPicturesClientTests;
 import dev.jstech.tests.clienttest.computers.WifiPickerClientTests;
 import dev.jstech.tests.clienttest.computers.WorkshopClientTests;
 import dev.jstech.tests.clienttest.computers.WreckedMachineClientTests;
@@ -619,6 +620,7 @@ public final class ClientTestSuite {
             UsbStickClientTests.class,
             VolumeClientTests.class,
             WifiPickerClientTests.class,
+            ScreenPicturesClientTests.class,
             WreckedMachineClientTests.class,
             UnixClientTests.class,
             UnixFreeBsdEditorsClientTests.class,

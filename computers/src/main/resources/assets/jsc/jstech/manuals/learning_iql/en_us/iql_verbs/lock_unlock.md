@@ -15,6 +15,8 @@ With no quantity, or with ALL, LOCK holds every free item of that kind. UNLOCK u
 
 LOCK and UNLOCK work with no engine. PRIORITY is accepted on them, but it changes nothing. The Task Manager shows what is locked ([](jsc:system_monitor_and_task_manager)).
 
+QUERY locks lists what is locked on the network, a row a kind with how many are held. A WHERE and an ORDER BY work on it as on QUERY items, so QUERY locks WHERE qty > 100 shows the large holds.
+
 Table: The replies of LOCK and UNLOCK
 
 | Reply | What it means |

@@ -549,7 +549,8 @@ public class MonitorBlock extends DeviceBlock implements IFaceConnector, IEraCha
         final List<OpenKvmPayload.Channel> channels = new ArrayList<>();
         for (final int slot : rack.computerSlots()) {
             final ItemStack stack = rack.getServers().getStackInSlot(slot);
-            final String custom = ServerItem.customName(stack);
+            // The machine's own name, as its desktop and the Cluster Manager show it.
+            final String custom = rack.unitName(slot);
             channels.add(new OpenKvmPayload.Channel(slot,
                     custom.isEmpty() ? MonitorTexts.KVM_BAY.with(slot + 1) : Text.literal(custom),
                     rack.bayPowerOn(slot)

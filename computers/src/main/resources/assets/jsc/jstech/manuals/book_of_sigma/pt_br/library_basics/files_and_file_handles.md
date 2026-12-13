@@ -35,6 +35,8 @@ File.Read interrompe o programa quando o arquivo está ausente ou não pode ser 
 
 Um FILE é um arquivo que o programa abriu. Ele surgiu na versão 2, e todos os seus membros também são da versão 2. O programa trabalha com a cópia própria do texto, e nada chega ao disco até você chamar Close, ou até o programa terminar com o arquivo ainda aberto.
 
+A {{table}} mostra os membros de FILE.
+
 Table: Membros de FILE
 
 | Membro | O que faz |
@@ -96,7 +98,7 @@ Table: Modos de File.Open
 > Crie a pasta em um disco que aceite pastas.
 
 > [!PROBLEM] Open devolve null.
-> Confira se o modo está na lista acima, se o caminho não está em branco e se um arquivo lido no modo r existe. Um programa também pode manter só uma certa quantidade de arquivos abertos ao mesmo tempo: 8 em uma máquina Vintage, 20 em uma máquina Legacy e 64 em todas as outras eras. Feche um arquivo que você não precise mais.
+> Confira se o modo está na {{table:-1}}, se o caminho não está em branco e se um arquivo lido no modo r existe. Um programa também pode manter só uma certa quantidade de arquivos abertos ao mesmo tempo: 8 em uma máquina Vintage, 20 em uma máquina Legacy e 64 em todas as outras eras. Feche um arquivo que você não precise mais.
 
 > [!PROBLEM] O programa para e diz que o arquivo foi aberto com "r", que não escreve.
 > Abra o arquivo em um modo que escreve, como w, a ou r+.

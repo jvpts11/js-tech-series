@@ -17,6 +17,10 @@ Frames 95 is cooperative. Each program keeps the processor until it gives it up,
 {"caption": "Frames 95 at a glance", "rows": [[{"words": "Minimum era"}, {"words": "Legacy"}], [{"words": "Install medium"}, {"words": "CD, in the CD Drive"}], [{"words": "Footprint"}, {"amount": 48, "unit": "MB"}], [{"words": "RAM held"}, {"amount": 32, "unit": "MB"}], [{"words": "Version line"}, {"words": "Frames 4.00.950"}]]}
 ```
 
+```drawing jsc:desktop 97 Frames 95, a file window open on its desktop.
+{"system":"jsc:frames_95","windows":[{"program":"jsc:files","x":40,"y":20,"w":260,"h":170}]}
+```
+
 ## Installing Frames 95
 
 1. Put the Frames 95 CD in the CD Drive, and start the computer from it. If the computer does not start from it, open the Boot Menu ([](jsc:boot_menu)).

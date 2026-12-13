@@ -31,7 +31,7 @@ id: jsc:command/linux/apt
 3. Type apt install and the command name, then press ENTER.
 4. Wait until the progress bar of the install is full.
 
-An install prints these lines, in this order, before its progress bar.
+An install prints these lines, in this order, before its progress bar ({{table}}).
 
 Table: What apt prints for an install
 

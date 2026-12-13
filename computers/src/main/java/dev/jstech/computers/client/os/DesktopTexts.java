@@ -28,6 +28,8 @@ final class DesktopTexts {
     static final TextKey INSTALLER_LOCKED = TextKey.of("jsc.desktop.installer_locked",
             "This file is part of the installer and cannot be changed, copied or deleted. Run the setup program to"
                     + " install it.");
+    static final TextKey SYSTEM_FOLDER_LOCKED = TextKey.of("jsc.desktop.system_folder_locked",
+            "The system or one of its programs lays out this folder, so it cannot be renamed, moved or deleted.");
     static final TextKey LOW_MEMORY = TextKey.of("jsc.desktop.low_memory", "Low on memory");
     static final TextKey LOW_MEMORY_BODY = TextKey.of("jsc.desktop.low_memory_body",
             "This computer is running out of RAM for programs. %s needs %s MB and only %s MB are free.");

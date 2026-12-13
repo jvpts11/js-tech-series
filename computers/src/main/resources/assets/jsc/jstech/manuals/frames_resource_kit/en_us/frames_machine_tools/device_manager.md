@@ -8,6 +8,8 @@ The Device Manager lists the hardware of the machine and the port each piece is 
 
 Its look follows the edition. On Frames 95 it sits in System Properties, under the name System. On Frames XP it is a console window, with the views in its View menu. On Frames 11 the views are a switch in its menu row.
 
+{{table}} shows the views:
+
 Table: Views
 
 | View | What the list groups by |
@@ -15,6 +17,8 @@ Table: Views
 | Devices by type | What each device is. |
 | Devices by connection | How each device is connected. |
 | Devices by port | The port each device is plugged into. |
+
+The window's menus hold these entries; some are there only as the real window has them, and do nothing:
 
 Table: Menus of the window
 

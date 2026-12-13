@@ -26,6 +26,11 @@ import java.util.Objects;
  * {@code pattern} is the name of the pattern a {@code CRAFT ... PATTERN 'name'} asks for the result of, when an item's
  * id alone cannot say which of its kinds is meant (an empty server and one built and given its firmware share one);
  * empty for every other statement, and {@code item} is empty with it.
+ *
+ * <p>{@code fromInventory} is an INSERT's {@code FROM INVENTORY}: it takes from what the player typing it carries, not
+ * from a bus or a server, and {@code from} is empty with it. {@code toInventory} is a MOVE's {@code TO INVENTORY}: it
+ * hands that player what this computer holds in its own storage, and {@code from} and {@code to} are empty with it.
+ * Nothing goes from the network straight to a player: a SELECT brings it to the computer first.
  */
 public record IqlOperation(IqlVerb verb,
                            long quantity,
@@ -39,7 +44,9 @@ public record IqlOperation(IqlVerb verb,
                            int limit,
                            OperationPriority priority,
                            IqlUpdate update,
-                           String pattern) {
+                           String pattern,
+                           boolean fromInventory,
+                           boolean toInventory) {
 
     /** Quantity sentinel for {@code ALL}. */
     public static final long ALL = -1L;
@@ -52,6 +59,9 @@ public record IqlOperation(IqlVerb verb,
 
     /** Item wildcard for "any item", matching every item type (e.g. {@code MOVE * FROM A TO B}). */
     public static final String ANY_ITEM = "*";
+
+    /** The word after FROM or TO that names the inventory of the player typing, written without quotes. */
+    public static final String INVENTORY = "INVENTORY";
 
     /** Whether {@link #item} is the {@code *} wildcard (every item type) rather than a concrete item. */
     public boolean isAnyItem() {
@@ -83,7 +93,18 @@ public record IqlOperation(IqlVerb verb,
     /** A bare action: a verb, a quantity ({@link #ALL}/{@link #NONE} or a count), and an item. */
     public static IqlOperation action(final IqlVerb verb, final long quantity, final String item) {
         return new IqlOperation(verb, quantity, item, "", "", null, null, "", false, NO_LIMIT,
-                OperationPriority.DEFAULT, null, "");
+                OperationPriority.DEFAULT, null, "", false, false);
+    }
+
+    /** Whether it takes from, or hands to, the player typing it: only a prompt has one. */
+    public boolean playersOwn() {
+        return fromInventory || toInventory;
+    }
+
+    /** The same statement about {@code other}: what an item named as the game shows it becomes once found. */
+    public IqlOperation withItem(final String other) {
+        return new IqlOperation(verb, quantity, other, from, to, where, guard, orderBy, orderByDescending, limit,
+                priority, update, pattern, fromInventory, toInventory);
     }
 
     /** Whether it asks for what a pattern of the network makes, by the pattern's name, rather than for an item. */

@@ -11,6 +11,8 @@ O netsh é o shell de rede do Frames, a partir do XP. O contexto wlan dele veio 
 > [!DEFINE] Perfil
 > O que o Frames guarda de uma rede Wi-Fi em que já entrou: o nome e a chave.
 
+A {{table}} mostra os verbos do wlan.
+
 Table: Os verbos do wlan
 
 | Verbo | O que faz |

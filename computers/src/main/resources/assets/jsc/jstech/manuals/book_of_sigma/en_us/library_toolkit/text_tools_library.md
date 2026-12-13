@@ -6,6 +6,8 @@ order: 462
 
 Joining texts with + makes a new text every time. When you build a long text a piece at a time, use a StringBuilder: each piece is added at the same cost, however long the text already is. Both types live in System.Text and came with Sigma# 3.
 
+{{table}} shows the members of StringBuilder.
+
 Table: StringBuilder members
 
 | Member | What it does |

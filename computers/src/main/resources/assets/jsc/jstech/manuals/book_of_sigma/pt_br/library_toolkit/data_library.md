@@ -6,6 +6,8 @@ order: 463
 
 Os textos muitas vezes carregam dados: um documento JSON, uma tabela CSV, um código. Estes tipos os leem, todos no System.Text, e vieram com o Sigma# 3. Ler custa o que as instruções custam.
 
+A {{table}} mostra os membros do Json e do JsonValue.
+
 Table: Membros do Json e do JsonValue
 
 | Membro | O que dá |

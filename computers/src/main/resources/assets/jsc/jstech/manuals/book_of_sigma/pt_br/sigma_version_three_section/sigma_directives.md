@@ -6,6 +6,8 @@ order: 431
 
 Uma diretiva é uma linha que começa com # e fala com o compilador, não com a máquina. Com #if, uma parte de um arquivo só é compilada quando um símbolo está definido. As linhas deixadas de fora não são lidas, então podem conter qualquer coisa.
 
+A {{table}} mostra as diretivas:
+
 Table: As diretivas
 
 | Escrito como | O que faz |
@@ -16,6 +18,8 @@ Table: As diretivas
 | `#endif` | Termina o #if. |
 | `#define SYMBOL, #undef SYMBOL` | Define um símbolo, ou tira um, daquela linha até o fim do arquivo. |
 | `#error text, #warning text` | Para a compilação com esse texto, ou o informa e continua. |
+
+O compilador define alguns símbolos sozinho, para que um mesmo arquivo possa ser compilado de forma diferente para cada máquina:
 
 Table: Os símbolos que o compilador define
 

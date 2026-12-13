@@ -399,8 +399,7 @@ public class CraftingInterfaceScreen extends AbstractComputerScreen<CraftingInte
             Draw.outline(g, x + CraftingInterfaceLayout.LABEL_X, y, CraftingInterfaceLayout.ROW_W,
                     CraftingInterfaceLayout.MAPPING_H, JsTechTheme.red());
         }
-        final ItemStack icon = input.key().isItem() ? input.key().stack(1) : ItemStack.EMPTY;
-        BusDraw.cell(g, x + CraftingInterfaceLayout.LABEL_X, y + 1, icon, false);
+        BusDraw.cell(g, x + CraftingInterfaceLayout.LABEL_X, y + 1, input.key());
         final int textX = x + CraftingInterfaceLayout.LABEL_X + CraftingInterfaceLayout.CELL + 4;
         final int room = CraftingInterfaceLayout.PICK_X - CraftingInterfaceLayout.LABEL_X - CraftingInterfaceLayout.CELL
                 - 8;

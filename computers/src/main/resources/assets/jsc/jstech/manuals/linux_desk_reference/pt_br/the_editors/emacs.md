@@ -22,6 +22,8 @@ Letras, dígitos e símbolos são digitados no arquivo. [[Enter]] começa uma no
 2. Pressione [[Ctrl]]+[[X]], depois [[Ctrl]]+[[C]], para sair do editor.
 3. Se a linha de baixo fizer uma pergunta, responda com y ou n.
 
+A {{table}} mostra as combinações e os comandos.
+
 Table: Combinações e comandos
 
 | Teclas | O que faz | Mensagem na linha de baixo |
@@ -94,6 +96,6 @@ id: jsc:command/linux/emacs
 > Pressione n para voltar ao texto, depois salve com C-x C-s.
 
 > [!PROBLEM] A linha de baixo diz que C-s não está definido.
-> Este editor não tem comando para essa combinação. Use as combinações da tabela acima.
+> Este editor não tem comando para essa combinação. Use as combinações da {{table:-2}}.
 
 > [!SEE] jsc:vim, jsc:vi, jsc:ee

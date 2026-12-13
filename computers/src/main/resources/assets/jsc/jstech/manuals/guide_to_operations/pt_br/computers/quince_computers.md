@@ -8,6 +8,10 @@ covers_family: jsc:quince_computers
 
 A Quince faz os seus próprios computadores, do Russet 128K do Vintage ao qRusset colorido do Advanced. Cada um é um Computador Pessoal em tudo menos no gabinete: você instala um sistema nele, roda programas e alcança a rede a partir dele ([](jsc:personal_computers)).
 
+```scene
+{"blocks": [{"state": "jsc:russet_128k[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "O Russet 128K, o primeiro all-in-one da Quince. Arraste para girá-lo.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 Table: Os computadores da Quince por era
 
 | Era | All-in-ones | Torres e o Studio |

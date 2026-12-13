@@ -60,7 +60,7 @@ Table: The replies of SET BUS
 > Add one setting word after the name.
 
 > [!PROBLEM] a bus has no setting <word>
-> Use one of the settings in the table above.
+> Use one of the settings in {{table:-2}}.
 
 > [!PROBLEM] unexpected token: <word>
 > A statement has one setting. Type the next setting as a new statement.

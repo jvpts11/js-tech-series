@@ -13,6 +13,12 @@ Ele só fabrica com uma Placa de Fabricação dentro: sem uma, ele não fabrica 
 
 Monte-o como um Computador Pessoal ([](jsc:personal_computers)). Ele aceita os mesmos tipos de peça, e tem estes:
 
+```scene
+{"blocks": [{"state": "jsc:crafting_computer[facing=south]", "x": 0, "y": 0, "z": 0}], "caption": "Um Crafting Computer. Arraste para girá-lo.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
+A {{table}} mostra o que um Computador de Fabricação tem.
+
 ```table
 {"caption": "O que um Computador de Fabricação tem", "rows": [[{"words": "Placa-mãe"}, {"literal": "1"}], [{"words": "Processadores"}, {"literal": "1"}], [{"words": "Memória"}, {"literal": "4"}], [{"words": "Placas PCI Express"}, {"literal": "4"}], [{"words": "Discos"}, {"literal": "2"}], [{"words": "Fonte de alimentação"}, {"literal": "1"}], [{"words": "Baias de unidades"}, {"literal": "2"}]]}
 ```
@@ -84,7 +90,7 @@ making: jsc:advanced_crafting_computer
 > Ela fica na placa. Foi junto com a placa para outro computador, então coloque a placa de volta.
 
 > [!PROBLEM] Ele comanda menos máquinas do que as que você ligou a ele.
-> Cada placa comanda só um certo número de Interfaces de Fabricação, conforme a era dela (a tabela acima). Coloque outra placa, ou uma placa de uma era mais nova: as placas de um computador se somam ([](jsc:crafting_cards)).
+> Cada placa comanda só um certo número de Interfaces de Fabricação, conforme a era dela (a {{table:-1}}). Coloque outra placa, ou uma placa de uma era mais nova: as placas de um computador se somam ([](jsc:crafting_cards)).
 
 > [!PROBLEM] Ele não está na rede, embora o cabo encoste nele.
 > Ele só aceita a rede na traseira, pelo cabo de acesso da era dele ou de uma mais antiga. Leve esse cabo até um roteador ([](jsc:routers)).

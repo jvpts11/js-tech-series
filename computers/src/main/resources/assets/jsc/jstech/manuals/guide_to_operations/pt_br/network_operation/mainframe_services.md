@@ -9,6 +9,8 @@ O Mainframe carrega três tipos de software: um motor que decide o trabalho da r
 
 Os serviços de um Mainframe estão ligados ou desligados. Eles só funcionam enquanto o Mainframe estiver energizado, e são removidos quando o seu disco é formatado.
 
+A {{table}} mostra os motores do Mainframe.
+
 Table: Os motores do Mainframe
 
 | Motor | O que faz |

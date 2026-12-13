@@ -17,6 +17,8 @@ Normally listcmd does not exist, because each system teaches its own commands in
 
 In single-player, it is the same file, in the serverconfig folder of your world.
 
+{{table}} shows where the switch is:
+
 Table: Where the switch is
 
 | Setting | Value |
@@ -25,6 +27,8 @@ Table: Where the switch is
 | Folder | serverconfig, inside the world's folder |
 | Key | `prompt.list_commands` |
 | Default | `false` |
+
+The list has two parts:
 
 Table: The two parts of the list
 

@@ -59,6 +59,8 @@ public final class MarkdownBlocks {
     private static final String CAPTION = "Table:";
     private static final String BULLET_MARK = "• ";
     private static final String CELLS = "|";
+    /** The mark around a piece of code. */
+    private static final String CODE = "`";
     private static final String FRAMES = "frames";
     private static final String TICKS = "ticks";
     private static final int TITLE_LEVEL = 1;
@@ -395,11 +397,15 @@ public final class MarkdownBlocks {
         }
     }
 
-    /* A cell: words as written, or a literal left as it is when written as code. */
+    /*
+     * A cell: words as written, or a literal left as it is when written as code; several pieces of code written in
+     * one cell, `inb`, `outb`, are one literal of them all and the words between them, their marks left out.
+     */
     private static GuideBlock.GuideValue value(final String cell) {
         final String bare = cell.strip();
-        if (bare.length() > 1 && bare.startsWith("`") && bare.endsWith("`")) {
-            return new GuideBlock.GuideValue.Literal(bare.substring(1, bare.length() - 1));
+        if (bare.length() > 1 && bare.startsWith(CODE) && bare.endsWith(CODE)) {
+            final String inside = bare.substring(1, bare.length() - 1);
+            return new GuideBlock.GuideValue.Literal(inside.contains(CODE) ? inside.replace(CODE, "") : inside);
         }
         return new GuideBlock.GuideValue.Words(MarkdownText.of(bare));
     }

@@ -7,6 +7,8 @@ icon: jsc:personal_computer
 
 A aba Teracoin acompanha a moeda: uma carteira, a mineração, os pools e as impressoras 3D. Uma carteira conta para o jogador que a criou, e um minerador para o operador da sua máquina.
 
+A {{table}} mostra as conquistas da Teracoin.
+
 Table: As conquistas da Teracoin
 
 | Conquista | O que pede | Como é ganha |

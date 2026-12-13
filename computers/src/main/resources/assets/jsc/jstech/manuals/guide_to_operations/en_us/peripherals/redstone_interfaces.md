@@ -23,6 +23,8 @@ The interface has two modes. Its signal strength runs from 0 to 15 in either mod
 > [!DEFINE] Signal strength
 > How strong a redstone signal is, from 0 to 15.
 
+{{table}} shows the two modes.
+
 Table: The two modes
 
 | Mode | What it does | What the window shows |

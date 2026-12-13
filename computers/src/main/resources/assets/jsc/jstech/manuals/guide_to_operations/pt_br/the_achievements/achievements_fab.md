@@ -7,6 +7,8 @@ icon: jsc:personal_computer
 
 A aba Fab segue a cadeia do minério ao chip, e daí a um computador inteiro. Uma máquina da cadeia dá o crédito ao seu operador: você, quando é o último jogador que a colocou ou usou o terminal dela.
 
+A {{table}} mostra as conquistas do Fab.
+
 Table: As conquistas do Fab
 
 | Conquista | O que pede | Como é ganha |

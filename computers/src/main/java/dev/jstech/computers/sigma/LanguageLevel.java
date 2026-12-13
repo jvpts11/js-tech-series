@@ -12,13 +12,14 @@ import java.util.Locale;
 /**
  * How much of the language a source is allowed to be.
  *
- * <p>There are two languages and one compiler. The smaller one is what the earliest machines can be programmed
- * in at all, and it is a true subset: everything written in it is also the full language, so a program carried
- * from an old machine to a new one compiles there untouched, and nothing has to be ported forward.
+ * <p>There are two languages of one family. Σ is what the earliest machines can be programmed in at all, and what a
+ * system's kernel and drivers are written in: functions, structs, pointers, arrays, loops and calls, with no
+ * classes. Σ# is the one with classes, threads, collections and code handed around as a value. A source says which
+ * it is by what it ends in, and each compiler refuses the other's files.
  *
  * <p>The cut is not about what is hard to compile. It is about what those machines were: no threads, no
- * collections of their own, nothing that hands a piece of code around as a value. What is left is a class, a
- * struct, an array, a loop and a call, which is what the people who owned them had.
+ * collections of their own, nothing that hands a piece of code around as a value, which is what the people who
+ * owned them had.
  */
 public enum LanguageLevel {
 

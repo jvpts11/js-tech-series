@@ -47,6 +47,8 @@ Cada computador executa um conjunto de instruções (ISA): as operações básic
 > [!DEFINE] Conjunto de instruções (ISA)
 > As operações básicas que um processador conhece. Uma listagem é feita para um conjunto, e um computador só a executa se o seu processador conhecer esse conjunto.
 
+A {{table}} mostra os três conjuntos de instruções.
+
 Table: Os três conjuntos de instruções
 
 | Nome | Largura | Executa listagens compiladas para |

@@ -8,6 +8,8 @@ An operator is a symbol that combines values: + adds two numbers, and == asks wh
 
 When one line has several operators, precedence decides which one is worked out first. Multiplication binds tighter than addition, so 2 + 3 \* 4 is 14, not 20. Parentheses override the order: (2 + 3) \* 4 is 20.
 
+{{table}} shows the precedence of the operators.
+
 Table: Operator precedence
 
 | Group | Operators, loosest group first |
@@ -31,6 +33,8 @@ The arithmetic operators are + for adding, - for subtracting, \* for multiplying
 
 The + operator joins text. When one side is text, the result is text, so "y = " + y puts the number after the words. The comparison operators < <= > >= work on numbers only. To put two texts in order, use string.Compare, as the text page explains.
 
+{{table}} shows what == compares:
+
 Table: What == compares
 
 | Kind of value | What it compares |
@@ -40,6 +44,8 @@ Table: What == compares
 | Text | The characters, one after another. |
 | Struct and record | Each field, one after another. |
 | Class object | Whether both names point to the same object, not what it holds. |
+
+The logical and bitwise operators work on these values:
 
 Table: Logical and bitwise operators
 

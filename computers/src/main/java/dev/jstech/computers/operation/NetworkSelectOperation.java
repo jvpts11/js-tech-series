@@ -67,6 +67,8 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
     private boolean timedOut;
     @Nullable
     private BooleanSupplier abortWhen;
+    /* Where the items go when that is not whoever asked; empty when the asker is where they go. */
+    private String deliveredTo = "";
 
     public NetworkSelectOperation(final ServerLevel level, final NetworkUuid network, final StorageKey key,
                                   final long demand, final IDataSink destination,
@@ -288,6 +290,15 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
         return destinationLabel;
     }
 
+    /**
+     * Names where the items go when that is not whoever asked: the bus a DELETE sends them out through. The rows of
+     * the Operation then say that place, while it is still counted as asked by the label it was made with.
+     */
+    public NetworkSelectOperation deliveringTo(final String place) {
+        deliveredTo = place == null ? "" : place.strip();
+        return this;
+    }
+
     @Override
     public OperationRecord toRecord() {
         return buildRecord(status(), false);
@@ -302,8 +313,8 @@ public final class NetworkSelectOperation extends AbstractTransferOperation {
 
     private OperationRecord buildRecord(final byte recordStatus, final boolean includeSubs) {
         final List<OperationRecord.MoveRow> moves = new ArrayList<>();
-        movedPerServer.forEach((server, moved) ->
-                moves.add(new OperationRecord.MoveRow(nodeLabel(server), moved, destinationLabel)));
+        final String to = deliveredTo.isEmpty() ? destinationLabel : deliveredTo;
+        movedPerServer.forEach((server, moved) -> moves.add(new OperationRecord.MoveRow(nodeLabel(server), moved, to)));
         final List<OperationRecord.SubRow> subs = includeSubs ? subRows() : List.of();
         return new OperationRecord(operationId, recordType, key, demand, movedTotal,
                 recordStatus, priority(), List.copyOf(moves), subs).withCause(cause());

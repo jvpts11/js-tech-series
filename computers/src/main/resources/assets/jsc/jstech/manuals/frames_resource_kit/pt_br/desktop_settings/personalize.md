@@ -9,6 +9,8 @@ Personalizar é a página onde você muda a aparência da área de trabalho. Voc
 
 O item [Efeitos](jsc:effects) fica no topo desta página. Ele leva aos efeitos da sua edição.
 
+A {{table}} mostra o que Personalizar oferece, por edição.
+
 Table: O que Personalizar oferece, por edição
 
 | Edição | As linhas desta página |

@@ -16,12 +16,16 @@ A handheld instrument of the network probe's family, for redstone and for signal
 
 Reading the redstone on a wire, and finding which frequencies are heard where you stand: whose they are, where they come from, how well they arrive and what they carry.
 
+{{table}} shows its pages:
+
 Table: Its pages
 
 | Property | Value |
 | --- | --- |
 | Here | The strength on the wire it reads, out of 15, with its peak since you linked it, and the frequencies heard where you stand |
 | Radio | The frequencies again, one chosen and told in full: its owner, where it comes from, its bars and its value |
+
+Each frequency the probe lists shows these facts:
 
 Table: What a frequency shows
 

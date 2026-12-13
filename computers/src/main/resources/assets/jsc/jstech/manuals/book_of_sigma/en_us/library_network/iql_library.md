@@ -8,6 +8,8 @@ IQL is the network's query language. One IQL statement asks for something, or ch
 
 Iql lets a program send those statements itself, instead of you typing them at a prompt. Every Iql call needs a network with a Mainframe. Only Sigma# programs can use it.
 
+{{table}} shows the members of Iql.
+
 Table: Iql members
 
 | Member | What it does |

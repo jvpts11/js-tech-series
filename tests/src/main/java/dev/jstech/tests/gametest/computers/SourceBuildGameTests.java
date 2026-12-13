@@ -136,8 +136,8 @@ public final class SourceBuildGameTests {
                     fourJobs.installMirror();
                     final ItemStack disk = fourJobs.systemDisk();
                     final FilesystemContents was = DiskFiles.of(disk);
-                    DiskFiles.set(disk, was.withDir("/etc").withDir("/etc/portage")
-                            .with(new StoredFile(MakeOpts.PATH, FileType.CFG, "MAKEOPTS=\"-j4\"")));
+                    DiskFiles.set(disk, was.withDir("etc").withDir("etc/portage")
+                            .with(new StoredFile(MakeOpts.ON_DISK, FileType.CFG, "MAKEOPTS=\"-j4\"")));
                     slow.type("emerge mines");
                     quick.type("emerge mines");
                 })
@@ -168,8 +168,8 @@ public final class SourceBuildGameTests {
                     // Every core it has, or the test sits through two minutes of one of them compiling a toolkit.
                     final ItemStack disk = machine.systemDisk();
                     final FilesystemContents was = DiskFiles.of(disk);
-                    DiskFiles.set(disk, was.withDir("/etc").withDir("/etc/portage")
-                            .with(new StoredFile(MakeOpts.PATH, FileType.CFG, "MAKEOPTS=\"-j6\"")));
+                    DiskFiles.set(disk, was.withDir("etc").withDir("etc/portage")
+                            .with(new StoredFile(MakeOpts.ON_DISK, FileType.CFG, "MAKEOPTS=\"-j6\"")));
                     helper.assertTrue(term.type("emerge no-such-category/no-such-thing").contains("unable to locate"),
                             "a name the tree does not have is not found");
                     term.type("emerge --ask kde-plasma/plasma-meta");

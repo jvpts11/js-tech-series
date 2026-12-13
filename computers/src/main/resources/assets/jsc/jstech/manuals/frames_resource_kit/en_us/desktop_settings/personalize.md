@@ -9,6 +9,8 @@ Personalize is the page where you change how the desktop looks. You choose a wal
 
 The [Effects](jsc:effects) entry sits at the top of this page. It leads to the effects of your edition.
 
+{{table}} shows what Personalize offers, by edition.
+
 Table: What Personalize offers, by edition
 
 | Edition | The rows of this page |

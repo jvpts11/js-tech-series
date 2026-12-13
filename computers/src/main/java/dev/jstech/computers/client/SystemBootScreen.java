@@ -26,6 +26,8 @@ import dev.jstech.core.palette.PaletteHolder;
 import dev.jstech.core.palette.Palettes;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.jstechseries.tier.HardwareEra;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
@@ -119,8 +121,21 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
 
     /** Whether the desktop's own loading screen has taken the glass from the system's lines, for a test to ask. */
     public boolean desktopSplashUp() {
+        return splashFollows() && systemThrough() >= DesktopSplashArt.FROM;
+    }
+
+    /* Whether a desktop's loading screen takes the glass part of the way through, which the lines finish before. */
+    private boolean splashFollows() {
         return !checking() && !this.endsDark && !this.splash.coversDesktop()
-                && DesktopSplashArt.has(this.who.desktopId()) && systemThrough() >= DesktopSplashArt.FROM;
+                && DesktopSplashArt.has(this.who.desktopId());
+    }
+
+    /*
+     * The ticks the wall's lines share out: the whole wait, or only the part before a desktop's loading screen
+     * takes the glass, so the system's last lines are read before it does.
+     */
+    private int wallTotal() {
+        return splashFollows() ? Math.max(1, systemTotal() * DesktopSplashArt.FROM / 100) : systemTotal();
     }
 
     /** Whether the glass shows the check of the disks, which comes before the system's own lines, for a test to ask. */
@@ -292,9 +307,37 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
         final int labelAt = x + SystemBootLayout.MARGIN + markColumn();
         final int valueAt = x + SystemBootLayout.MARGIN + valueColumn();
         // Each step appears once the machine has got that far, so the screen fills as the work is done.
-        final int shown = this.sequence.shownAt(systemTicks(), systemTotal());
+        final int shown = this.sequence.shownAt(systemTicks(), wallTotal());
+        /*
+         * The rows those steps take: a step with no answer that runs past the glass goes on in the row under it, as
+         * a console's log line does, rather than losing its end.
+         */
+        final List<WallRow> rows = new ArrayList<>();
         for (int i = 0; i < shown; i++) {
             final BootSequence.Line line = this.sequence.lines().get(i);
+            final String label = GameText.resolve(line.label());
+            if (line.value().isEmpty()) {
+                // Only a line too long for the glass is broken, so one that fits keeps its spaces as written.
+                final int room = x + W - SystemBootLayout.MARGIN - labelAt;
+                final List<String> broken = wallWidth(label) > room ? wallWrap(label, room) : List.of();
+                final List<String> wrapped = broken.isEmpty() ? List.of(label) : broken;
+                for (int part = 0; part < wrapped.size(); part++) {
+                    rows.add(new WallRow(line, wrapped.get(part), part == 0));
+                }
+            } else {
+                rows.add(new WallRow(line, label, true));
+            }
+        }
+        // When they fill the glass the wall scrolls, the oldest going off the top, as a console does.
+        final int fit = Math.max(1, (y + H - SystemBootLayout.WALL_TOP - ty) / SystemBootLayout.LINE_STEP);
+        for (int r = Math.max(0, rows.size() - fit); r < rows.size(); r++) {
+            final WallRow row = rows.get(r);
+            final BootSequence.Line line = row.line();
+            if (!row.first()) {
+                wall(g, wallClip(row.text(), x + W - SystemBootLayout.MARGIN - labelAt), labelAt, ty, text);
+                ty += SystemBootLayout.LINE_STEP;
+                continue;
+            }
             if (!line.mark().isEmpty()) {
                 wall(g, line.mark(), x + SystemBootLayout.MARGIN, ty, line.good() ? good : dim);
             }
@@ -304,7 +347,7 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
              */
             final int room = (line.value().isEmpty() ? x + W - SystemBootLayout.MARGIN
                     : valueAt - SystemBootLayout.VALUE_GAP) - labelAt;
-            final String label = GameText.resolve(line.label());
+            final String label = row.text();
             wall(g, wallClip(label, room), labelAt, ty, text);
             if (!line.value().isEmpty()) {
                 /*
@@ -379,5 +422,9 @@ public final class SystemBootScreen extends AbstractComputerScreen<MonitorSessio
     /** The screen's colours, as the palette above names them. */
     private record Colours(int ground, int tubeText, int tubeDim, int tubeGood, int text, int dim, int good,
                            int barTrack, int barFill) {
+    }
+
+    /* One row of the wall: the step it belongs to, its words, and whether it is the step's first row. */
+    private record WallRow(BootSequence.Line line, String text, boolean first) {
     }
 }

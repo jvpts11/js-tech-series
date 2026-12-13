@@ -11,6 +11,8 @@ Ubuntu has its own installer. You start it from its install medium, the disc or 
 
 The installer goes through its pages in order, and ENTER goes on from each page. The desktop page appears only when a Mirror answers.
 
+{{table}} shows the pages of the Ubuntu installer.
+
 Table: The pages of the Ubuntu installer
 
 | Page | Heading on the page | What you do |
@@ -20,6 +22,10 @@ Table: The pages of the Ubuntu installer
 | Desktop | Desktop environment | Choose a desktop or none, then press ENTER. |
 | Copy | Installing system | Wait while the system is copied. The page shows each step. |
 | Done | Installation complete | Take the install medium out, then press ENTER to reboot. |
+
+```drawing jsc:installer 97 The Ubuntu installer's first page.
+{"system":"jsc:ubuntu","page":"welcome","zoom":1.6}
+```
 
 ```text
 {"text": "The foot of the screen shows the buttons \"[ Done ]  [ Back ]\" on the pages before the copy, and \"[ Reboot Now ]\" on the copy and done pages. The installers have no key that goes back one page, so check each page before you press ENTER."}

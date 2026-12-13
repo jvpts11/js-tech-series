@@ -8,6 +8,8 @@ O Unix mostra todo o armazenamento de um computador como uma única árvore de p
 
 Por baixo dos panos, o armazenamento mantém o modelo DOS (Disk Operating System) de letras de unidade, e o shell faz a tradução. O disco do sistema é C: e é a pasta raiz. Outro disco aparece como uma pasta dentro de /media no Linux e no FreeBSD, ou dentro de /mnt no UNIX System V.
 
+A {{table}} mostra as pastas que você usa.
+
 Table: Pastas que você usa
 
 | Pasta | Linux e FreeBSD | UNIX System V |

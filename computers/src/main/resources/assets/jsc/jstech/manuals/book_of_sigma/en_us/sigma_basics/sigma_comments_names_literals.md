@@ -26,6 +26,8 @@ Sigma refuses some of these words, even though the language knows them. The tabl
 
 A literal is a value written out in the program, such as the number 42, the number 0.5, true, or a text in double quotes. Each literal has a type, and the table shows which one. Numbers are written in plain decimal digits. A number with an exponent, such as 1e5, or with underscores, such as 1_000, is not a number the language can read.
 
+{{table}} shows the literals.
+
 Table: Literals
 
 | Written as | Type | What it means |
@@ -42,6 +44,8 @@ Table: Literals
 
 Inside a text or a character, a backslash starts an escape. The letter after the backslash says what goes into the text, as the table shows.
 
+{{table}} shows the escapes.
+
 Table: Escapes
 
 | Letter after a backslash | Puts in |
@@ -55,6 +59,8 @@ Table: Escapes
 | `'` | A single quote. |
 
 A text must close on the line where it starts. A text can also have holes filled from values, written with a dollar sign in front of the quotes, and that form belongs to Sigma# only.
+
+{{table}} shows what Sigma has, and what Sigma# adds:
 
 Table: What Sigma has, and what Sigma# adds
 
@@ -78,6 +84,8 @@ Table: What Sigma has, and what Sigma# adds
 | Old names, such as printf | Yes | Yes |
 | Version 3: const, goto, the INTERCAL words, #if and pointers | Yes | Yes |
 | Version 3: exceptions, tuples, unsafe and the small forms of C# | No | Yes |
+
+A name or a literal the compiler cannot read gives one of these errors:
 
 Table: Errors in names and literals
 

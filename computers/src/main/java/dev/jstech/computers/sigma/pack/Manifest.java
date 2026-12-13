@@ -122,10 +122,15 @@ public record Manifest(String name, String version, String house, String entry, 
         return found;
     }
 
-    /* Whether a file can be what a package runs: a listing, or a program built to an .exe or an .app. */
+    /*
+     * Whether a file can be what a package runs: a listing, a program built to an .exe or an .app, or one a studio
+     * built for a Unix into its project's bin folder, which goes by its bare name.
+     */
     private static boolean runsAsEntry(final String entry) {
         final String lower = entry.toLowerCase(Locale.ROOT);
-        return lower.endsWith(".asm") || lower.endsWith(".exe") || lower.endsWith(".app");
+        final String leaf = lower.substring(lower.lastIndexOf('/') + 1);
+        return lower.endsWith(".asm") || lower.endsWith(".exe") || lower.endsWith(".app")
+                || lower.startsWith("bin/") && !leaf.isEmpty() && leaf.indexOf('.') < 0;
     }
 
     /** Writes it back out, in the order a person would want to read it. */
@@ -180,10 +185,30 @@ public record Manifest(String name, String version, String house, String entry, 
                 said.getOrDefault("about", ""), said.getOrDefault("kind", PROGRAM));
     }
 
-    /** A manifest for a project that has just been started. */
+    /** A manifest for a project that has just been started, whose program is the listing of its name. */
     public static Manifest fresh(final String name, final String house) {
-        final String entry = name + ".asm";
+        return fresh(name, house, name + ".asm");
+    }
+
+    /**
+     * A manifest for a project that has just been started, whose program is {@code entry}: what a studio's build made,
+     * bin/Release/Restock.exe, or a listing.
+     */
+    public static Manifest fresh(final String name, final String house, final String entry) {
         return new Manifest(name, "1.0.0", house, entry, DEFAULT_ICON, 1, List.of(entry), "");
+    }
+
+    /** The same, running {@code program} instead, which takes the place of the old one among its files. */
+    public Manifest withEntry(final String program) {
+        final List<String> kept = new ArrayList<>();
+        kept.add(program);
+        for (final String file : this.files) {
+            if (!file.equals(this.entry) && !file.equals(program)) {
+                kept.add(file);
+            }
+        }
+        return new Manifest(this.name, this.version, this.house, program, this.icon, this.minRamMb, List.copyOf(kept),
+                this.about, this.kind);
     }
 
     /** The same, with these files in it. */

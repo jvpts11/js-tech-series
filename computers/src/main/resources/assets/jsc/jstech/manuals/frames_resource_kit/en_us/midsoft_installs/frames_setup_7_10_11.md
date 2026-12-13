@@ -15,7 +15,7 @@ On Frames 7, the setup is a glass window titled "Install Frames". Its welcome pa
 
 1. Put the Frames 7 DVD in a DVD Drive that is joined to the computer.
 2. Turn the computer on, and choose "Frames 7 installer" in the firmware.
-3. Follow the pages in the table below, in the order the table gives them.
+3. Follow the pages in {{table}}, in the order it gives them.
 
 Table: The pages of Frames 7
 
@@ -45,6 +45,8 @@ Table: The pages of Frames 10
 
 Frames 11 uses cards, in a window titled "Frames 11 Setup". Each card has its own buttons: Next and Back, and Erase disk on the disk page. The welcome card asks nothing: it has one button, Install now.
 
+{{table}} shows the pages of Frames 11.
+
 Table: The pages of Frames 11
 
 | Page | What it shows |
@@ -55,9 +57,15 @@ Table: The pages of Frames 11
 | Copy | "Installing Frames 11", with the steps Copying files, Creating the system folders, Adding the built-in programs and Setting up the boot entry. |
 | Done | "Setup is finished." The button on this card is Restart. |
 
+```drawing jsc:installer 97 Frames 11 installing, its steps ticked off as they end.
+{"system":"jsc:frames_11","page":"copy","at":50}
+```
+
 ## The disk page
 
 On the disk page of all three editions, Setup lists the disks and the partitions of each in a table with the columns Disk, Size, Free and Holds. Under the list are the links Refresh, Delete, Format, New and Extend, and under them a line that says what Next will do with the row you picked.
+
+{{table}} shows the links under the list of partitions.
 
 Table: The links under the list of partitions
 
@@ -71,13 +79,17 @@ Table: The links under the list of partitions
 
 New opens a row with a size box, the unit MB, and the buttons Apply and Cancel. Type how much of the free space the new partition takes. The rest stays unallocated, for another partition later. While the size box is open, only Refresh and that New stay lit.
 
+```drawing jsc:installer 97 Frames 10's disk page, the links under its list.
+{"system":"jsc:frames_10","page":"disk"}
+```
+
 ## The USB stick
 
 The USB stick holds the system for Frames 10 and 11. It does not go into the computer: it goes into the USB port of a Dock Station, and the Dock Station must be joined to the computer. The stick's tooltip says "Plug into a linked Dock Station", and a hint says to run the setup program or to install from This PC.
 
 1. Plug the stick into the USB port of a Dock Station that is joined to the computer.
 2. Turn the computer on, and choose "Frames 10 installer" or "Frames 11 installer" in the firmware.
-3. Follow the pages of your edition, as the tables above show them.
+3. Follow the pages of your edition, as {{table:-4}}, {{table:-3}} and {{table:-2}} show them.
 
 ## If something goes wrong
 

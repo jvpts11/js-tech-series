@@ -10,6 +10,8 @@ QUERY reads the network and shows you what it holds. It moves nothing. SELECT is
 
 Name the object after QUERY: the table you want to read. You can also write an item, or a star for every item.
 
+{{table}} shows the objects you can query.
+
 Table: Objects you can query
 
 | Object | What the rows are |
@@ -39,6 +41,8 @@ SELECT takes items out of the network. You type a quantity, the item and, if you
 2. To take from one server only, add FROM and the server's name as one word.
 3. Press [[Enter]], then read the reply.
 
+{{table}} shows the replies of SELECT.
+
 Table: The replies of SELECT
 
 | Reply | What it means |
@@ -50,9 +54,13 @@ Table: The replies of SELECT
 
 A star asks for every item type at once: SELECT \* queues one move for each item type the network holds, up to 256 types. The reply then says "12 item types" or "1 item type".
 
+QUERY local shows what has reached this computer, and MOVE ... TO INVENTORY hands it to you ([](jsc:insert_delete_move_drop)). The item can also be written as the game shows it, in quotes: SELECT 64 "Iron Ingot" ([](jsc:iql_names_quotes_columns)).
+
 ## WHERE: choosing rows
 
 WHERE keeps only the rows that match a condition. A condition compares a field with a value, with an operator between them. qty > 100 keeps the rows whose quantity is over 100.
+
+{{table}} shows the operators.
 
 ```table
 {"caption": "Operators", "heads": ["Operator", "What it tests"], "rows": [[{"literal": "=  or  =="}, {"words": "Equal. Numbers compare as numbers; words compare without regard to capitals."}], [{"literal": "!="}, {"words": "Not equal."}], [{"literal": "<  >  <=  >="}, {"words": "Less than, more than, at most, at least."}], [{"literal": "contains"}, {"words": "The text holds the word, without regard to capitals."}], [{"literal": "has"}, {"words": "The same test as contains."}], [{"literal": "like"}, {"words": "A pattern, where * stands for any run of characters."}]]}
@@ -67,6 +75,8 @@ QUERY items WHERE name contains "rare" AND NOT damaged = true
 ## ORDER BY and LIMIT
 
 ORDER BY sorts the rows by one field: smallest first, or A to Z for words. ASC is the default, and DESC sorts the other way. LIMIT keeps only the first rows. It takes a row count, not a percentage.
+
+{{table}} shows how you sort a QUERY.
 
 Table: Sorting a QUERY
 
@@ -93,7 +103,7 @@ For SELECT and the other actions, WHERE, ORDER BY and LIMIT choose which item ty
 > Put a field name before the operator, such as qty.
 
 > [!PROBLEM] unknown operator: <text>
-> Use one of the operators in the table above.
+> Use one of the operators in {{table:-2}}.
 
 > [!PROBLEM] no server named '<server>'
 > Check the server's name: QUERY servers lists them.

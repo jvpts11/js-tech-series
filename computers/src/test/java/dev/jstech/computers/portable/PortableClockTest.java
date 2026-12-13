@@ -22,9 +22,9 @@ class PortableClockTest {
     }
 
     @Test
-    void day_countsFromOne() {
-        assertEquals(1L, PortableClock.day(0L));
-        assertEquals(1L, PortableClock.day(23_999L));
-        assertEquals(128L, PortableClock.day(127L * 24_000L + 5L));
+    void day_countsFromZero() {
+        assertEquals(0L, PortableClock.day(0L));
+        assertEquals(0L, PortableClock.day(23_999L));
+        assertEquals(127L, PortableClock.day(127L * 24_000L + 5L));
     }
 }

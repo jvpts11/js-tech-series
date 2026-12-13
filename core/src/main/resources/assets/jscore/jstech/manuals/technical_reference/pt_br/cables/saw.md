@@ -18,6 +18,8 @@ Uma lâmina de ferro num cabo de madeira, a serra partilhada da série, e os mic
 
 Construir com peças menores que um bloco e vestir cabos: várias peças, cabos e as partes neles dividem um mesmo espaço de bloco.
 
+A {{table}} mostra as peças:
+
 Table: As peças
 
 | Propriedade | Valor |
@@ -27,6 +29,8 @@ Table: As peças
 | Poste | Uma barra ao longo de uma aresta do bloco, ou pelo seu meio |
 | Canto | Um cubo num canto do bloco |
 | Fachada | Uma cobertura junta com um cabo: esconde o cabo atrás dela, que continua funcionando |
+
+Onde você põe a serra ao lado de uma peça na grade de fabricação decide como ela corta:
 
 Table: Onde a serra fica na grade de fabricação
 

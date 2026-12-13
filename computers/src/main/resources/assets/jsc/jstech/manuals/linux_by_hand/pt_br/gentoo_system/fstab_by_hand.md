@@ -12,6 +12,8 @@ A linha raiz identifica a partição raiz pelo seu identificador universalmente 
 {"steps": ["Digite blkid >> /etc/fstab e pressione [[Enter]].", "Digite nano /etc/fstab e pressione [[Enter]].", "Encontre a linha da partição raiz, e reduza-a a UUID=<uuid dela>  /  ext4  noatime  0 1.", "Salve o arquivo e feche o nano."]}
 ```
 
+A {{table}} mostra os campos da linha raiz.
+
 Table: Os campos da linha raiz
 
 | Campo | Valor | O que significa |

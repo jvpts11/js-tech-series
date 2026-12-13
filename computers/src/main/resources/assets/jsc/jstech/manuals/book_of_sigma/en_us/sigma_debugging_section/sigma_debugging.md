@@ -8,6 +8,8 @@ A debugger runs your program and stops it where you ask: at a breakpoint, which 
 
 The debugger reads lines that only a build for it carries. Build with sgsc --debug at the prompt, with the Debug configuration in Virtual Studio, or with Start Debugging in Virtual Studio Code. Such a build also defines DEBUG, so code inside #if DEBUG is compiled in.
 
+{{table}} shows how you debug in each studio.
+
 Table: Debugging in the studios
 
 | Key | What it does |
@@ -21,6 +23,8 @@ Table: Debugging in the studios
 | `Shift+F5` | Stop Debugging: ends the program at once. |
 
 Virtual Studio shows the variables in Locals and Watch, the calls in Call Stack, and what the program printed in Output. Its Diagnostic Tools show the credits the program has spent, split between the calls it made and the steps themselves. Virtual Studio Code shows the same in its Run and Debug view and its Debug Console. The status bar turns orange while you debug.
+
+{{table}} shows the commands of sgdb.
 
 Table: The commands of sgdb
 

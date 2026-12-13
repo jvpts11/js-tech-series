@@ -11,6 +11,10 @@ The classic systems show the bomb: a box with a bomb and the words "Sorry, a sys
 > [!DEFINE] Bomb
 > The box the classic systems crash onto, with the error's number.
 
+```drawing jsc:crash 97 Quince OS 9's bomb, after a program ran out of memory.
+{"system":"jsc:quince_os_9","cause":"memory"}
+```
+
 Table: The bomb's numbers
 
 | Number | What went wrong |
@@ -18,5 +22,9 @@ Table: The bomb's numbers
 | `25` | The memory ran out. |
 | `02` | A part was taken out from under a running program. |
 | `01` | Anything else. |
+
+```drawing jsc:crash 97 Quince OS X's page asking you to restart, in four languages.
+{"system":"jsc:quince_os_x","cause":"memory"}
+```
 
 > [!SEE] jsc:quince_memory

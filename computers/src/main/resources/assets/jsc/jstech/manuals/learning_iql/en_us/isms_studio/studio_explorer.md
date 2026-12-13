@@ -38,6 +38,8 @@ Each entry under Locks shows the item and its quantity, as an item name with x a
 > [!DEFINE] Lock
 > A hold on items, so that other Operations cannot take them.
 
+{{table}} shows the menu of each node.
+
 Table: The menu of each node
 
 | Node | Menu items | Statement it runs |

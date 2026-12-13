@@ -38,4 +38,10 @@ making: jscore:multiblock_builder
 
 Your first machine. It crushes an ore into two crushed ores, and some ores give a second metal on the way: gallium from aluminium, indium and germanium from zinc, hafnium from zirconium, sulfur from zinc and lead. A furnace smelts the crushed ores into ingots. Its rolls are of manganese, its drives turn on electric motors made at your bench, and its casings take zinc and iron.
 
+```multiblock
+id: jsc:chain/crusher
+caption: The Crusher, built
+height: 160
+```
+
 > [!SEE] jsc:building_chain_machines, jsc:ore_and_metal_machines, jsc:electronics_workbench

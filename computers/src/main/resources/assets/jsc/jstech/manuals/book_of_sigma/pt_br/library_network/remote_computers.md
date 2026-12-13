@@ -14,6 +14,8 @@ O computador precisa estar na mesma rede. Um nome de host que corresponda a vár
 > [!DEFINE] ID do nó
 > O identificador próprio da máquina. Use-o no lugar de um nome de host que corresponde a várias máquinas.
 
+A {{table}} mostra os campos de RemoteComputer:
+
 Table: Campos de RemoteComputer
 
 | Campo | O que guarda |
@@ -24,6 +26,8 @@ Table: Campos de RemoteComputer
 | `RemoteComputer.Os` | O sistema que o computador executa. |
 | `RemoteComputer.Online` | Sim quando o computador está ligado. |
 
+Depois que o seu programa tem um RemoteComputer, ele age naquele computador por estas chamadas:
+
 Table: Chamadas em um RemoteComputer
 
 | Chamada | O que faz |
@@ -32,6 +36,8 @@ Table: Chamadas em um RemoteComputer
 | `RemoteComputer.Shell(line)` | Executa uma linha no prompt desse computador e devolve as linhas que ele imprimiu. |
 | `RemoteComputer.Send(id, text)` | Envia uma mensagem a um processo nesse computador. Devolve false quando não consegue. |
 | `RemoteComputer.Processes()` | Os processos desse computador, como uma lista de Process. |
+
+Quando o outro computador não faz o que você pede, o seu programa recebe uma destas mensagens:
 
 Table: Recusas de outro computador
 

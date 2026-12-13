@@ -30,9 +30,11 @@ Table: Quem minera quanto
 | --- | --- | --- |
 | O processador de um computador | a sua capacidade | os watts do computador |
 | Um rig da Transition com quatro placas | cerca de 13.600 H/s | os watts das suas peças |
-| Um rig da Standard com seis placas | cerca de 157.000 H/s | os watts das suas peças |
-| Um rig da Advanced com oito placas | cerca de 467.000 H/s | os watts das suas peças |
+| Um rig da Standard com seis GTX 1060 | cerca de 157.000 H/s | os watts das suas peças |
+| Um rig da Advanced com oito RX 6600 | cerca de 467.000 H/s | os watts das suas peças |
 | ASIC Forge S1 (Standard) | 1.000.000 H/s | 1.400 W |
 | ASIC Forge A2 (Advanced) | 10.000.000 H/s | 3.200 W |
+
+Um rig faz o que as suas placas fazem juntas, então o mesmo rig faz mais ou menos com outras placas: oito RX 580 fazem cerca de 233.000 H/s.
 
 > [!SEE] jsc:teracoin, jsc:larper_miner_prompt, jsc:larper_mining_pool

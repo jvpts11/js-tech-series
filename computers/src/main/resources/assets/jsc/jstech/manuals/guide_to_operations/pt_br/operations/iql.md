@@ -15,6 +15,8 @@ O IQL se parece com a linguagem de bancos de dados. Algumas linhas mostram a ide
 
 Uma instrução começa com um verbo. Uma ação precisa de uma quantidade e de um item, e pode acrescentar outras cláusulas. Uma pergunta começa com QUERY ou SHOW. A quantidade é um número, ou ALL para tudo o que a rede guarda desse item. Porcentagens como 50% não são suportadas.
 
+A {{table}} mostra a forma de uma ação.
+
 ```table
 {"caption": "A forma de uma ação", "rows": [[{"words": "Início"}, {"literal": "VERB [quantity] item"}], [{"words": "Depois, em qualquer ordem"}, {"literal": "[FROM place] [TO place] [WHERE condition] [IF condition] [ORDER BY field] [LIMIT n] [PRIORITY level]"}]]}
 ```

@@ -12,6 +12,10 @@ It installs from a USB stick in the [Dock Station](jsc:dock_station), and it kee
 {"caption": "Frames 11 at a glance", "rows": [[{"words": "Minimum era"}, {"words": "Advanced"}], [{"words": "Install medium"}, {"words": "USB stick, in the Dock Station"}], [{"words": "Footprint"}, {"amount": 20480, "unit": "MB"}], [{"words": "RAM held"}, {"amount": 8192, "unit": "MB"}], [{"words": "Version line"}, {"words": "Frames NT 10.0"}]]}
 ```
 
+```drawing jsc:desktop 97 Frames 11 and its centred taskbar.
+{"system":"jsc:frames_11"}
+```
+
 ## Installing Frames 11
 
 1. Put the Frames 11 USB stick in the Dock Station, and start the computer from it. If the computer does not start from it, open the Boot Menu ([](jsc:boot_menu)).

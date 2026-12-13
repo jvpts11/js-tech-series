@@ -52,6 +52,8 @@ Para tirar um barramento, agache e use uma chave inglesa nele, como a Chave Ingl
 
 Um barramento só se move quando todos os requisitos desta tabela valem. Confira-os na janela do barramento quando um barramento fica parado.
 
+A {{table}} mostra o que um barramento precisa antes de se mover.
+
 Table: O que um barramento precisa antes de se mover
 
 | Requisito | O que significa |
@@ -105,6 +107,6 @@ making: jsc:advanced_import_bus
 > A face já tem uma peça, ou um fio a atravessa. Escolha outra face do cabo.
 
 > [!PROBLEM] O barramento não move nada.
-> Confira os requisitos na tabela acima. A aba ACTIVITY mostra as retenções que o barramento teve, com os seus motivos ([](jsc:bus_activity)).
+> Confira os requisitos na {{table:-1}}. A aba ACTIVITY mostra as retenções que o barramento teve, com os seus motivos ([](jsc:bus_activity)).
 
 > [!SEE] jsc:bus_filters_and_tags, jsc:buses_by_era

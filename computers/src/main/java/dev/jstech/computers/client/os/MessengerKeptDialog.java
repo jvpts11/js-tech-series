@@ -268,7 +268,7 @@ public final class MessengerKeptDialog implements IDesktopApp {
     }
 
     private static String saidAt(final long clock) {
-        return GameText.resolve(SocialTexts.KEPT_SAID_AT.with(GameCalendar.day(clock) + 1L,
+        return GameText.resolve(SocialTexts.KEPT_SAID_AT.with(GameCalendar.day(clock),
                 String.format(Locale.ROOT, "%02d:%02d", GameCalendar.hourOf(clock), GameCalendar.minuteOf(clock))));
     }
 }

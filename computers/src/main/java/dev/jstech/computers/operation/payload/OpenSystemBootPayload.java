@@ -39,8 +39,13 @@ public record OpenSystemBootPayload(BlockPos hostPos, BlockPos monitorPos, int r
                                     BootSequence sequence, boolean endsDark, BootSplash splash,
                                     BootIdentity who, DiskCheck check) implements CustomPacketPayload {
 
-    /** The longest a step's words may be; anything past it is a sentence, not a step. */
+    /** The longest a name or a mark may be; anything past it is a sentence, not a name. */
     public static final int MAX_TEXT = 64;
+    /**
+     * The longest a line of the wall may be, a kernel's log line among them: OpenBSD's booting line runs past ninety
+     * characters, and the screen wraps what does not fit rather than losing it.
+     */
+    public static final int MAX_LINE = 160;
 
     public static final CustomPacketPayload.Type<OpenSystemBootPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "open_system_boot"));
@@ -126,10 +131,10 @@ public record OpenSystemBootPayload(BlockPos hostPos, BlockPos monitorPos, int r
     }
 
     /*
-     * Words that are data are cut the same way. A declared sentence is not, since what it says is put together
-     * at the other end; what goes into it is held to size by the text codec.
+     * Words that are data are cut too, at a line's length. A declared sentence is not, since what it says is put
+     * together at the other end; what goes into it is held to size by the text codec.
      */
     private static Text clip(final Text text) {
-        return text instanceof Text.Literal literal ? Text.literal(clip(literal.value())) : text;
+        return text instanceof Text.Literal literal ? Text.literal(TextBounds.clip(literal.value(), MAX_LINE)) : text;
     }
 }

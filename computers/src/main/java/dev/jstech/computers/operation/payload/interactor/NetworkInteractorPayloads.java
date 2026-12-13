@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.interactor;
 
+import dev.jstech.computers.blockentity.AbstractComputerBlockEntity;
 import dev.jstech.computers.blockentity.MainframeBlockEntity;
 import dev.jstech.computers.client.os.NetworkInteractorApp;
 import dev.jstech.computers.engine.CraftRequest;
@@ -31,6 +32,7 @@ import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.storage.DataContainers;
 import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
+import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.jstechseries.network.NetworkSystem;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.uuid.NetworkUuid;
@@ -237,6 +239,7 @@ public final class NetworkInteractorPayloads {
         if (host == null) {
             return;
         }
+        worked(host);
         final int slot = payload.slot();
         if (slot < 0 || slot >= player.getInventory().getContainerSize()) {
             return;
@@ -270,6 +273,7 @@ public final class NetworkInteractorPayloads {
         if (host == null || payload.amount() <= 0L) {
             return;
         }
+        worked(host);
         // Clamp the client-supplied amount so a spoofed packet cannot ask the dispatcher for Long.MAX.
         final long safeAmount = Math.min(payload.amount(), Integer.MAX_VALUE);
         final StorageKey key = payload.key();
@@ -356,6 +360,7 @@ public final class NetworkInteractorPayloads {
         if (host == null) {
             return;
         }
+        worked(host);
         /*
          * Left click deposits the whole stack as items; a right-click hands over ONE: one item, or what a
          * held container holds, and a held empty container over a fluid or chemical entry fills from it. A held
@@ -411,9 +416,25 @@ public final class NetworkInteractorPayloads {
          * The shared entry point runs a machine or multi-stage recipe directly, else plans a recursive
          * craft; refreshNi resends the Network Interactor now and again when the operation settles.
          */
-        mainframe.networkOperations().craft(CraftRequest.of(payload.result(), safeAmount, true,
+        final var op = mainframe.networkOperations().craft(CraftRequest.of(payload.result(), safeAmount, true,
                 host.originLabel(MoveLabels.INTERACTOR), refreshNi));
+        // Nothing here makes it: a federated network that crafts for its orders does, or another mod's joined here.
+        if (op == null && FederatedSupply.craftThere(mainframe, payload.result(), safeAmount) == null) {
+            FederatedSupply.craftForeign(mainframe, payload.result(), safeAmount);
+        }
+        worked(host);
         refreshNi.run();
+    }
+
+    /*
+     * The computer the player works at does its share of what it asks of the network, as a network's client does: it
+     * sends the order and reads the items in or writes them out, which its processors show for the moment it takes.
+     * The moving itself is the Mainframe's queues' work, which its own load shows.
+     */
+    private static void worked(final Object host) {
+        if (host instanceof AbstractComputerBlockEntity machine) {
+            machine.reportLoad(1.0);
+        }
     }
 
     private static void handleNetworkInteractor(final NetworkInteractorPayload payload, final Player player) {

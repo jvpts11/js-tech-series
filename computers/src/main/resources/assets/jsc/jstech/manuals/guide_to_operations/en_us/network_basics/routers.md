@@ -9,6 +9,8 @@ covers_family: jsc:routers
 
 A router is where the lines of a network meet. Each era has its own, and a router joins its era's access line to its backbone: your small computers on one side, the Mainframe and the racks on the other. It takes the cables of its own era and of every earlier one, on any of its six faces, and all of them become one network. A router extends a network; it never splits one. When your network must reach further, you add a router.
 
+{{table}} shows the routers.
+
 Table: The routers
 
 | Router | Era | What it takes |

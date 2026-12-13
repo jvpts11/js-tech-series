@@ -15,6 +15,8 @@ O app Messenger se instala da era Standard em diante, e fala com o Serviço de M
 
 Os Mapas desenham a terra à sua volta com o norte para cima. Gire a roda do mouse sobre ele para aproximar o mapa ou afastá-lo.
 
+A {{table}} mostra o que os Mapas marcam.
+
 Table: O que os Mapas marcam
 
 | Marca | O que é |
@@ -29,6 +31,8 @@ Um nome que cobriria outro é deixado de fora, então aproxime o mapa quando as 
 ## Tirar uma foto
 
 A câmera vem com os smartphones e os tablets. A tela dela mostra o que você vê, com os terços riscados por cima e a resolução da sua era em cima. Aperte o obturador embaixo para tirar a foto, sem mão e sem HUD nela. A última foto fica à esquerda do pé, e um clique nela abre a galeria.
+
+A {{table}} mostra a câmera por era.
 
 Table: A câmera por era
 

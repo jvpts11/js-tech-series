@@ -34,6 +34,8 @@ Table: As páginas do Frames 95
 
 O Frames XP vem no mesmo CD e inicia do mesmo jeito: escolha "Frames XP installer" no firmware. Suas páginas são diferentes, e sua página de disco lista as teclas de que você precisa.
 
+A {{table}} mostra as teclas da página de disco do Frames XP:
+
 Table: As teclas da página de disco do Frames XP
 
 | Chave | O que faz |
@@ -41,6 +43,8 @@ Table: As teclas da página de disco do Frames XP
 | `ENTER` | Instala o sistema no disco escolhido. |
 | `E` | Apaga o disco escolhido, depois que você confirmar duas vezes. |
 | `F3` | Sai da instalação. |
+
+Estas são as páginas pelas quais a instalação do Frames XP passa, e as palavras que cada uma mostra:
 
 Table: As páginas do Frames XP
 
@@ -51,6 +55,10 @@ Table: As páginas do Frames XP
 | Cópia | "Aguarde enquanto o Setup copia os arquivos para o disco." |
 | Instalação | "Instalando o Frames", com as etapas Instalando o Frames e Finalizando a instalação. |
 | Concluído | "O Setup terminou.", e a tecla ENTER reinicia o computador. |
+
+```drawing jsc:installer 97 O setup do Frames XP pede o disco.
+{"system":"jsc:frames_xp","page":"disk"}
+```
 
 ## Escolhendo o disco
 

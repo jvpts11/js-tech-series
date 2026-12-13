@@ -16,6 +16,8 @@ A gateway is a block wider than a Mainframe: four blocks wide, two tall and two 
 
 There is one gateway for each era: the WAN Gateway Computer (Standard), and the Vintage, Legacy, Transition and Advanced ones. Each takes an MTX motherboard of its own era, as a Mainframe does.
 
+{{table}} shows what a gateway holds.
+
 ```table
 {"caption": "What a gateway holds", "rows": [[{"words": "Motherboard"}, {"literal": "1 MTX"}], [{"words": "Processors"}, {"literal": "up to 4"}], [{"words": "Memory"}, {"literal": "up to 8"}], [{"words": "Expansion cards"}, {"literal": "up to 6, of them up to 4 WAN Interface Cards"}], [{"words": "Disks"}, {"literal": "up to 4"}], [{"words": "Power supply"}, {"literal": "1"}]]}
 ```
@@ -70,6 +72,12 @@ What a line does depends on where the Mainframes are. With a Mainframe on one si
 > The WAN Gateway Computer's own service, which carries its long-distance lines and says what each far side may do here.
 
 Each port decides what the network at its far end may do here. A new port lets the far side see, and nothing more. Relay lets the networks behind the far side reach through this one, up to three lines away. The rest are rights, and you set each one at this gateway, for the port the far network comes in by.
+
+```drawing jsc:desktop 97 BorderLink's window on a Standard gateway.
+{"system":"jsc:frames_xp","windows":[{"program":"jsc:borderlink","x":6,"y":6,"w":330,"h":200,"example":"ports"}],"zoom":1.5}
+```
+
+{{table}} shows what a port lets the far network do here.
 
 Table: What a port lets the far network do here
 
@@ -159,5 +167,7 @@ making: jsc:advanced_wan_gateway
 
 > [!PROBLEM] Your overflow is not kept on the other network.
 > Turn on `store` for the port, in that gateway's BorderLink. The far network also needs room for it.
+
+The BorderLink Administrator's Guide goes through all of it in depth ([](jsc:fed_overview)).
 
 > [!SEE] jsc:mainframes, jsc:expansion_cards, jsc:network_interactor, jsc:operations_catalogue

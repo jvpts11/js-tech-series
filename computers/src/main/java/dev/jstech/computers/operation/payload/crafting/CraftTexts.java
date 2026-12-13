@@ -7,6 +7,7 @@
  */
 package dev.jstech.computers.operation.payload.crafting;
 
+import dev.jstech.core.text.Text;
 import dev.jstech.core.text.TextHolder;
 import dev.jstech.core.text.TextKey;
 
@@ -15,10 +16,11 @@ import dev.jstech.core.text.TextKey;
  * language generator loads every class that declares sentences, on a server as well, where windows do not exist.
  */
 @TextHolder
-final class CraftTexts {
+public final class CraftTexts {
 
+    /* A shortfall the plan crafts on the way, which is no shortage: it reads so, and is not shown in red. */
     static final TextKey CRAFTED_FIRST = TextKey.of("jsc.craft.cover.crafted_first",
-            "Missing %s %s · crafted first from %s (%s pattern)");
+            "Crafted first: %s %s from %s (%s pattern)");
     static final TextKey CRAFT_IT_FIRST = TextKey.of("jsc.craft.cover.craft_it_first",
             "Missing %s %s · a pipeline runs on stock, craft it first (%s pattern)");
     static final TextKey NOTHING_MAKES_IT = TextKey.of("jsc.craft.cover.nothing_makes_it",
@@ -49,5 +51,11 @@ final class CraftTexts {
     static final TextKey JOB = TextKey.of("jsc.craft_manager.job", "%s x%s");
 
     private CraftTexts() {
+    }
+
+    /** Whether a line of a plan's cover says what the craft makes on the way, rather than what it cannot get. */
+    public static boolean craftedFirst(final Text line) {
+        // By the key's name alone: a line that came over the wire may carry its English differently.
+        return line instanceof Text.Translated translated && translated.key().key().equals(CRAFTED_FIRST.key());
     }
 }

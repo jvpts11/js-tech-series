@@ -205,7 +205,7 @@ public final class MsgsvcCommand implements ICliCommand {
     /* When a conversation was last spoken in, by the world's clock. */
     private static Text saidAt(final IKeptConversations kept, final MessengerLog.Conversation conversation) {
         final long clock = kept.clockAt(conversation.lastAt());
-        return SAID_AT.with(GameCalendar.day(clock) + 1L, String.format(Locale.ROOT, "%02d:%02d",
+        return SAID_AT.with(GameCalendar.day(clock), String.format(Locale.ROOT, "%02d:%02d",
                 GameCalendar.hourOf(clock), GameCalendar.minuteOf(clock)));
     }
 

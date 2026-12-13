@@ -21,6 +21,8 @@ Quince makes its own computers and its own systems for them. Each system runs on
 > [!DEFINE] quinceOS
 > Quince's newest system, for the Q1, Q2 and Q3, Quince's own chips.
 
+{{table}} shows the systems.
+
 Table: The systems
 
 | System | First era | Processors | Disk | Memory |

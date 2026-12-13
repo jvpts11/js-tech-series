@@ -20,6 +20,8 @@ Um rack tira 1.000 W pelo ar, mais as suas Unidades de Refrigeração e Painéis
 5. Ligue **água** comum na entrada FILL da torre: ela evapora um milibalde para cada dez que resfria.
 6. Para encher os circuitos no começo, ligue água comum em qualquer entrada COLD: ela conta como Água Fria.
 
+A {{table}} mostra o que cada máquina faz na carga máxima.
+
 Table: O que cada máquina faz na carga máxima
 
 | Máquina | Resfria | Gasta |
@@ -34,6 +36,8 @@ A janela do rack mostra uma **gota** antes do estado enquanto a água o resfria:
 ## As formas das máquinas
 
 O Chiller e a Torre de Resfriamento são máquinas da cadeia: você monta cada uma bloco a bloco, com o terminal no lugar do terminal, como [Montando uma máquina da cadeia](jsc:building_chain_machines) explica, e um Projetor de Estruturas mostra as formas delas para você ([](jscore:structure_projector)).
+
+A {{table}} mostra os blocos de cada máquina.
 
 Table: Os blocos de cada máquina
 
@@ -58,6 +62,6 @@ O CDU é colocado inteiro, como um rack ([](jsc:server_racks)): o bloco que voc�
 > Só um Rack de Supercomputador é resfriado com água. Resfrie um Rack de Servidores com Unidades de Refrigeração e Painéis de Ventilação ([](jsc:rack_equipment)).
 
 > [!PROBLEM] O Chiller ou a Torre de Resfriamento não se forma.
-> Falta um bloco ou um bloco está fora do lugar. Confira com a tabela acima, ou com um Projetor de Estruturas, com o terminal no lugar dele ([](jsc:building_chain_machines)).
+> Falta um bloco ou um bloco está fora do lugar. Confira com a {{table:-1}}, ou com um Projetor de Estruturas, com o terminal no lugar dele ([](jsc:building_chain_machines)).
 
 > [!SEE] jsc:rack_cooling_and_heat, jsc:server_racks

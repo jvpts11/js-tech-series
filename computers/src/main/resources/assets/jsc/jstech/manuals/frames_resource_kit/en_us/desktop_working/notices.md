@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 A notice is a message that the desktop or a program sends you. Frames has three kinds of notice, and each one asks something different of you. A dialog waits for your answer. A balloon says one thing and goes away by itself. A toast is the Frames 10 form of the balloon.
 
+{{table}} shows the kinds of notice.
+
 Table: The kinds of notice
 
 | Kind | What it does | Where it appears |
@@ -40,6 +42,8 @@ Each notice goes into a list, with the newest first. The list keeps up to 12 not
 The Action Center is a dark pane down the right edge of the screen. Open it with the Action Center button at the far right of the taskbar, and close it with the same button. Opening it marks the notices as read.
 
 The list is headed "Notifications", with "Clear all" beside it, and each notice opens its program when you click it. If there are no notices, the pane says "No new notifications". Four quick actions sit along its foot.
+
+{{table}} shows the quick actions.
 
 Table: The quick actions
 

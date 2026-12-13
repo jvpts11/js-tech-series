@@ -60,6 +60,7 @@ final class NetworkInteractorTexts {
     static final TextKey OPERATIONS_CAPTION = TextKey.of("jsc.interactor.operations_caption", "OPERATIONS");
     static final TextKey NETWORK_STORAGE = TextKey.of("jsc.interactor.network_storage", "NETWORK STORAGE");
     static final TextKey TYPES = TextKey.of("jsc.interactor.types", "%s types");
+    static final TextKey ONE_TYPE = TextKey.of("jsc.interactor.one_type", "%s type");
     static final TextKey ONE_RECIPE = TextKey.of("jsc.interactor.one_recipe", "%s recipe");
     static final TextKey RECIPES = TextKey.of("jsc.interactor.recipes", "%s recipes");
     static final TextKey STARRED = TextKey.of("jsc.interactor.starred", "%s starred");
@@ -123,6 +124,7 @@ final class NetworkInteractorTexts {
     static final TextKey NOT_IN_STOCK_CRAFTABLE =
             TextKey.of("jsc.interactor.not_in_stock_craftable", "not in stock · craftable");
     static final TextKey IN_THE_NETWORK = TextKey.of("jsc.interactor.in_the_network", "%s in the network");
+    static final TextKey ON_THIS_COMPUTER = TextKey.of("jsc.interactor.on_this_computer", "%s on this computer");
     static final TextKey IN_THE_NETWORK_ON = TextKey.of("jsc.interactor.in_the_network_on", "%s in the network · %s");
     /* An exact amount with its unit, the number already grouped: "1,248 items". */
     static final TextKey ONE_ITEM_EXACT = TextKey.of("jsc.interactor.one_item_exact", "%s item");

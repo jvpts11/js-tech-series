@@ -35,6 +35,14 @@ class LiveDisksTest {
     }
 
     @Test
+    void mount_refusesAnOptionRunIntoItsPathForALackingSpace() {
+        final LiveTurn turn = this.disks.mount(words("mount --rbind/sys/mnt/gentoo/sys"), this.files);
+
+        assertFalse(turn.ok());
+        assertTrue(turn.text().contains("unrecognized option '--rbind/sys/mnt/gentoo/sys'"), turn.text());
+    }
+
+    @Test
     void mount_anOptionsFlagTakesItsArgumentToo() {
         final LiveTurn turn = this.disks.mount(words("mount -o rw /dev/sda2 /mnt"), this.files);
 

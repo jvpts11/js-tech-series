@@ -7,7 +7,11 @@
  */
 package dev.jstech.computers.client.bus;
 
+import dev.jstech.computers.client.ChemicalSprite;
+import dev.jstech.computers.client.FluidSprite;
+import dev.jstech.computers.client.MatterSprite;
 import dev.jstech.computers.gui.layout.BusLayout;
+import dev.jstech.computers.storage.StorageKey;
 import dev.jstech.core.client.gui.component.Draw;
 import dev.jstech.core.client.gui.component.Grounds;
 import dev.jstech.core.jstechseries.theme.client.JsTechTheme;
@@ -165,6 +169,22 @@ final class BusDraw {
                         FastColor.ARGB32.green(ground), FastColor.ARGB32.blue(ground)));
                 g.pose().popPose();
             }
+        }
+    }
+
+    /** A cell of {@link BusLayout#CELL} with any kind of data in it: an item's model, a fluid's, a gas's picture. */
+    static void cell(final GuiGraphics g, final int x, final int y, final StorageKey key) {
+        if (key.isItem()) {
+            cell(g, x, y, key.stack(1), false);
+            return;
+        }
+        JsTechTheme.slot(g, x + 1, y + 1);
+        if (key.isMatter()) {
+            MatterSprite.draw(g, key, x + 1, y + 1);
+        } else if (key.isChemical()) {
+            ChemicalSprite.draw(g, key, x + 1, y + 1);
+        } else {
+            FluidSprite.draw(g, key.fluidPrototype(), x + 1, y + 1);
         }
     }
 

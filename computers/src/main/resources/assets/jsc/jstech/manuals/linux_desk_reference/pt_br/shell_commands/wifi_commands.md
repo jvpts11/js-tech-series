@@ -13,6 +13,8 @@ Um computador com placa Wi-Fi entra na rede por um access point em vez de um cab
 
 O comando nmcli do NetworkManager lista as redes ao alcance, a mais forte primeiro, e entra numa. Dê a senha uma vez, depois da palavra password; uma rede em que já entrou precisa só do nome. Digitado sozinho, o nmcli diz em que rede a placa está.
 
+A {{table}} mostra o que o nmcli faz.
+
 Table: O que o nmcli faz
 
 | Palavras | O que faz |

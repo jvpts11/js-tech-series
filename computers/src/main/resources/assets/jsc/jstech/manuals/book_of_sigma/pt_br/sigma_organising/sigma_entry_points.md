@@ -15,6 +15,8 @@ Todo programa tem exatamente um ponto de início. Quando você executa um progra
 > [!DEFINE] Programa residente
 > Um programa que inicia e depois fica ativo, executando os seus métodos a cada tick do jogo até ser parado.
 
+A {{table}} mostra os dois tipos de programa.
+
 Table: Os dois tipos de programa
 
 | Tipo | Começa com | Termina quando |
@@ -22,7 +24,7 @@ Table: Os dois tipos de programa
 | Programa de console | `static void Main()` no Sigma#, `int main(void)` no Sigma | Main retorna. |
 | Programa residente | Uma classe que implementa IScript no Sigma#, as funções on_init e on_tick no Sigma | Ele chama Program.Exit, ou exit no Sigma, ou o programa é removido. |
 
-Um arquivo sem ponto de início é recusado, e também é recusado um arquivo com mais de um.
+Um arquivo sem ponto de início é recusado, e também é recusado um arquivo com mais de um ({{table}}).
 
 Table: As formas de Main
 
@@ -36,6 +38,8 @@ Table: As formas de Main
 Main precisa ser static, na classe que o contém. Um projeto está preso à versão que indica, então uma forma de Main que uma versão posterior acrescenta é recusada em um projeto anterior.
 
 Um programa residente tem três métodos que a máquina chama. OnInit executa uma vez, quando o programa começa. OnTick executa uma vez por tick do jogo, e um novo tick espera até que o último OnTick termine, então um OnTick lento nunca se acumula. OnDestroy executa quando o programa é parado, se a máquina ainda tiver tempo para executá-lo. No Sigma#, escreva public void em cada um deles dentro de uma classe IScript. No Sigma, escreva as funções on_init, on_tick e on_stop, e deixe de fora as que você não precisa.
+
+Um programa residente iniciado num prompt roda em segundo plano e devolve o prompt na hora. O que ele imprime com Console.PrintLine sai no terminal de onde foi iniciado, entre as linhas do que mais você digitar ali. Ele continua rodando quando você fecha esse terminal, e as suas linhas continuam indo para a tela do terminal, que um monitor no mundo mostra.
 
 Um programa de console em Sigma é uma função chamada main. Ela devolve um int, o código de saída do programa, em que 0 quer dizer que tudo correu bem.
 

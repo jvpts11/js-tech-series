@@ -6,6 +6,8 @@ order: 428
 
 A project is held to a version of its language, which you choose in its settings. Version 3 is the newest. It brings the words and forms in the table, and a build held to version 2 refuses each of them where it is written, with the code S3057 or S2014.
 
+{{table}} shows what version three brings.
+
 Table: What version 3 brings
 
 | What | Sigma | Sigma# |

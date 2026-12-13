@@ -43,6 +43,8 @@ Uma placa de rede com uma porta de fibra. Um Mainframe ou um Computador de Geren
 
 Quatro coprocessadores Integra Phi somam poder de computação aos nós de um supercomputador. Só um nó de supercomputador aceita um, e só um por nó. Um servidor de rack de outro tipo recusa ([Racks de servidores e servidores](jsc:server_racks)).
 
+A {{table}} mostra os coprocessadores Integra Phi.
+
 Table: Os coprocessadores Integra Phi
 
 | Coprocessador | Núcleos e clock | Potência | Slots de supercomputador |
@@ -69,6 +71,8 @@ A Vaultis faz uma controladora RAID e um cache de leitura para o slot de cada er
 ## Placas de Ancoragem de Rede
 
 Uma Placa de Ancoragem de Rede mantém carregados os chunks ao redor do seu computador enquanto ele roda, para que as máquinas ali continuem trabalhando quando você está longe. Qualquer computador aceita uma, e um servidor num rack também: o rack então mantém os chunks ao redor dele pela placa de maior alcance dos seus servidores ligados.
+
+A {{table}} mostra as Placas de Ancoragem de Rede.
 
 ```table
 {"caption": "As Placas de Ancoragem de Rede", "heads": ["Era", "Slot", "Mantém carregado", "Consumo"], "rows": [[{"words": "Vintage"}, {"words": "ISA"}, {"words": "O chunk do computador"}, {"amount": 5, "unit": "W"}], [{"words": "Legacy"}, {"words": "PCI"}, {"words": "O chunk do computador"}, {"amount": 8, "unit": "W"}], [{"words": "Transition"}, {"words": "PCI-e 2.0"}, {"words": "3 por 3 chunks"}, {"amount": 10, "unit": "W"}], [{"words": "Standard"}, {"words": "PCI-e 3.0"}, {"words": "3 por 3 chunks"}, {"amount": 12, "unit": "W"}], [{"words": "Advanced"}, {"words": "PCI-e 4.0"}, {"words": "5 por 5 chunks"}, {"amount": 15, "unit": "W"}]]}

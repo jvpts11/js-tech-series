@@ -17,6 +17,10 @@ O Quince System vem em três disquetes: Install 1, System Tools e Utilities. A d
 
 O Quince OS 9, o Quince OS X e o seu Server vêm num CD (disco compacto). O instalador deles passa pelas páginas em ordem: as boas-vindas, o que ler primeiro, a licença, o disco onde instalar e o tipo de instalação. Aperte Continuar em cada uma, Concordo na licença, e Instalar depois de escolher o disco.
 
+```drawing jsc:installer 97 O instalador do Quince OS X, na sua Introduction.
+{"system":"jsc:quince_os_x","page":"welcome"}
+```
+
 ## O quinceOS e a sua recuperação
 
 Num computador com um dos chips da Quince, aperte Options na tela de inicialização. Ela abre a recuperação do quinceOS, que oferece três coisas: Reinstalar o quinceOS põe uma cópia nova do sistema no disco, o Utilitário de Disco verifica o disco de inicialização com os Primeiros Socorros, e Disco de Inicialização escolhe o disco de onde o computador inicia.

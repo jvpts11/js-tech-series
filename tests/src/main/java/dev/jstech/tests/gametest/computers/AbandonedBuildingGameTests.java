@@ -62,6 +62,9 @@ import dev.jstech.core.worldgen.structure.ITemplateChooser;
 import dev.jstech.core.worldgen.structure.TemplateChoosers;
 import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestComputerLoad;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -86,6 +89,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.DyeColor;
@@ -138,7 +142,8 @@ public final class AbandonedBuildingGameTests {
     private static final int SHOWN = 8;
     private static final BlockPos FOOT = new BlockPos(1, 1, 1);
     private static final int FAR = 6000;
-    private static final int NEAR_LEGACY = 800;
+    /* How many buildings a chooser test draws at one place: enough for every era to turn up. */
+    private static final int DRAWS = 200;
     /* The ground layer the template stands on: every cell of the mock sits a block higher in it. */
     private static final int GROUND = 1;
     /* The factory's Lithography Station: its terminal, its peripheral port, its computer behind it. */
@@ -158,6 +163,8 @@ public final class AbandonedBuildingGameTests {
     /* The racks' warm water given each of the supercomputing centre's CDUs, in millibuckets, and the time it takes. */
     private static final int CDU_WATER = 400;
     private static final int CENTRE_PLANT_TICKS = 1200;
+    /** How many books of the systems and the languages turn up in a library. */
+    private static final int BOOKS = 9;
 
     private AbandonedBuildingGameTests() {
     }
@@ -241,29 +248,63 @@ public final class AbandonedBuildingGameTests {
         helper.succeed();
     }
 
+    /**
+     * A building is of any era it may be of, wherever it stands: at the spawn and far from it every era turns up, and
+     * it works as often as the server says.
+     */
     @GameTest(template = SMALL)
-    public static void chooser_picksTheEraByDistanceAndWorkingAsTheServerSays(final GameTestHelper helper) {
+    public static void chooser_picksAnyEraWhereverTheBuildingStands(final GameTestHelper helper) {
         final ITemplateChooser chooser = TemplateChoosers.get(AbandonedBuildings.CHOOSER).orElseThrow();
-        final List<ResourceLocation> templates = List.of(AbandonedBuildings.template(
-                AbandonedBuilding.ABANDONED_HOUSE, HardwareEra.VINTAGE, true));
+        final AbandonedBuilding dump = AbandonedBuilding.EWASTE_DUMP;
+        final List<ResourceLocation> templates = List.of(AbandonedBuildings.template(dump, HardwareEra.VINTAGE,
+                true));
         final BlockPos spawn = helper.getLevel().getSharedSpawnPos();
         try {
             ComputersServerConfig.FILE.set(AbandonedSettings.WORKING_CHANCE, 1.0);
-            helper.assertValueEqual(chooser.choose(helper.getLevel(), spawn, RandomSource.create(1),
-                    templates).template(), AbandonedBuildings.template(AbandonedBuilding.ABANDONED_HOUSE,
-                    HardwareEra.VINTAGE, true), "near the spawn, the Vintage, and every one working");
-            helper.assertValueEqual(chooser.choose(helper.getLevel(), spawn.offset(NEAR_LEGACY, 0, 0),
-                    RandomSource.create(1), templates).template(), AbandonedBuildings.template(
-                    AbandonedBuilding.ABANDONED_HOUSE, HardwareEra.LEGACY, true),
-                    "past the first distance, the Legacy");
+            for (final BlockPos at : List.of(spawn, spawn.offset(FAR, 0, FAR))) {
+                final Set<ResourceLocation> drawn = new HashSet<>();
+                for (int seed = 0; seed < DRAWS; seed++) {
+                    drawn.add(chooser.choose(helper.getLevel(), at, RandomSource.create(seed), templates).template());
+                }
+                for (final Era era : dump.eras()) {
+                    helper.assertTrue(drawn.contains(AbandonedBuildings.template(dump, era, true)), "a working "
+                            + era.path() + " dump turns up " + (at.equals(spawn) ? "at the spawn" : "far from it"));
+                }
+            }
             ComputersServerConfig.FILE.set(AbandonedSettings.WORKING_CHANCE, 0.0);
-            helper.assertValueEqual(chooser.choose(helper.getLevel(), spawn.offset(FAR, 0, FAR),
-                    RandomSource.create(1), templates).template(), AbandonedBuildings.template(
-                    AbandonedBuilding.ABANDONED_HOUSE, HardwareEra.LEGACY, false),
-                    "far out, the nearest era the house may be of, and none working");
+            final ResourceLocation ruin = chooser.choose(helper.getLevel(), spawn, RandomSource.create(1), templates)
+                    .template();
+            helper.assertTrue(dump.eras().stream().anyMatch(era -> AbandonedBuildings.template(dump, era, false)
+                    .equals(ruin)), "with no chance of working, a ruin: " + ruin);
         } finally {
             ComputersServerConfig.FILE.set(AbandonedSettings.WORKING_CHANCE, 0.2);
         }
+        helper.succeed();
+    }
+
+    /*
+     * The books of the systems and the languages turn up in a library, a university's lab and an office: every table
+     * of those buildings names each of them, and a bank's names none.
+     */
+    @GameTest(template = SMALL)
+    public static void books_turnUpInLibrariesOfficesAndUniversities(final GameTestHelper helper) throws IOException {
+        final List<String> wrong = new ArrayList<>();
+        for (final AbandonedBuilding building : AbandonedBuilding.values()) {
+            for (final Era era : building.eras()) {
+                final String table = lootFile(helper, AbandonedLoot.table(building, era));
+                for (final ResourceLocation book : AbandonedLoot.books(building)) {
+                    if (!table.contains("\"" + book + "\"")) {
+                        wrong.add(AbandonedLoot.table(building, era) + " lacks " + book);
+                    }
+                }
+            }
+        }
+        helper.assertTrue(wrong.isEmpty(), "every book where it turns up: " + wrong);
+        helper.assertValueEqual(AbandonedLoot.books(AbandonedBuilding.LIBRARY).size(), BOOKS,
+                "the six books of the systems and the languages, and the three of OpenBSD, Wi-Fi and BorderLink");
+        helper.assertTrue(AbandonedLoot.books(AbandonedBuilding.BANK).isEmpty()
+                && !lootFile(helper, AbandonedLoot.table(AbandonedBuilding.BANK, HardwareEra.STANDARD))
+                .contains("book_of_sigma"), "a bank holds none of them");
         helper.succeed();
     }
 
@@ -1130,5 +1171,18 @@ public final class AbandonedBuildingGameTests {
     private static LootTable lootTable(final GameTestHelper helper, final ResourceLocation id) {
         return helper.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(
                 Registries.LOOT_TABLE, id));
+    }
+
+    /* A loot table's file as the server read it, empty where there is none. */
+    private static String lootFile(final GameTestHelper helper, final ResourceLocation id) throws IOException {
+        final ResourceLocation file = ResourceLocation.fromNamespaceAndPath(id.getNamespace(),
+                "loot_table/" + id.getPath() + ".json");
+        final Optional<Resource> resource = helper.getLevel().getServer().getResourceManager().getResource(file);
+        if (resource.isEmpty()) {
+            return "";
+        }
+        try (InputStream in = resource.get().open()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 }

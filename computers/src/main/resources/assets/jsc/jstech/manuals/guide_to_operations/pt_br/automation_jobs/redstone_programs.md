@@ -15,6 +15,8 @@ Se você der a uma segunda interface um nome que a primeira já tem, a janela a 
 
 A instrução SET REDSTONE faz uma interface ler ou emitir. O livro do IQL a explica por completo ([](jsc:set_redstone)).
 
+A {{table}} mostra as instruções SET REDSTONE.
+
 Table: Instruções SET REDSTONE
 
 | Instrução | O que faz |
@@ -28,6 +30,8 @@ A potência vai de 0 a 15. Uma instrução digitada em um prompt marca o ajuste 
 ## A partir do Sigma
 
 Um programa Sigma alcança uma interface por meio de redstone("Gate"). O livro do Sigma explica a sua biblioteca ([](jsc:redstone_library)).
+
+A {{table}} mostra as chamadas que o Sigma faz a uma interface.
 
 Table: O Sigma chama uma interface
 

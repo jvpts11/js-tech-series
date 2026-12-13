@@ -70,7 +70,7 @@ The exact way to call it is in [Iql](jsc:iql_library), in the Book of Sigma.
 
 The Automation Manager ([](jsc:automation_manager)) does not take typed IQL. Its form makes work that repeats: Restock below, Batch Craft, Move, or IQL. For the IQL kind, you pick a .iql file from the Mainframe's system disk, and you set how often it runs in the field Every (30s).
 
-Typing IQL needs the Midsoft IQL Server running. You start and stop it with the command iqlengine ([](jsc:engine_services)).
+Typing IQL needs the Midsoft IQL Server running. You start and stop it with the command iqlengine, typed at the Mainframe's prompt ([](jsc:engine_services)). A PC does not have the command; it types IQL once the Mainframe's server runs.
 
 ## If something goes wrong
 

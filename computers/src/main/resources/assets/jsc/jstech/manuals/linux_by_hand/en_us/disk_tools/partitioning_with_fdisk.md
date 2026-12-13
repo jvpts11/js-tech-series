@@ -10,6 +10,8 @@ The editor works in memory. Nothing reaches the disk until you type w, so you ca
 
 > [!WARNING] Writing with w replaces the disk's partition table, and the partitions it held before are gone.
 
+{{table}} shows the commands of fdisk.
+
 Table: The commands of fdisk
 
 | Letter | What it does |

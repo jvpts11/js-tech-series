@@ -19,6 +19,8 @@ heads: Unidade | Era | Acrescenta ao orçamento de calor
 
 A temperatura do rack segue as mesmas regras que a de um computador ([](jsc:cooling)): o ambiente mais 60 °C vezes a carga dividida pelo orçamento de calor. Até 80 °C todas as máquinas rodam em velocidade total. A partir de 90 °C todas as máquinas desaceleram na mesma proporção, só o bastante para manter o rack em 90 °C, e nunca abaixo de 25%. A 100 °C, quando nem 25% segura o calor, todas as máquinas do rack desligam na hora, e nenhuma baia liga até o rack esfriar abaixo de 60 °C.
 
+A {{table}} mostra algumas cargas, nas planícies.
+
 Table: Algumas cargas, nas planícies
 
 | Carga | Orçamento de calor | Temperatura | Proporção da velocidade |

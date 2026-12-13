@@ -12,6 +12,8 @@ When the check passes, the installer copies the new system onto the disk that ho
 1. Type exit and press [[Enter]]. The prompt shows the live medium again.
 2. Type reboot and press [[Enter]].
 
+{{table}} shows what the check looks for.
+
 Table: What the check looks for
 
 | Missing part | The message it prints |

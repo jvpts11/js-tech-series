@@ -6,6 +6,8 @@ order: 468
 
 Um computador construído sobre uma estrutura móvel do J's Core, um navio, um dirigível ou uma carroça, pode pilotá-la. O seu programa diz ao piloto automático da estrutura para onde ir, e lê o que um sensor de voo leria onde o computador está. Você faz as duas coisas pelo Navigation, um tipo embutido do System.Navigation. O Navigation veio com o Sigma# 3.
 
+A {{table}} mostra as leituras do Navigation:
+
 Table: Leituras do Navigation
 
 | Membro | O que dá |
@@ -20,6 +22,8 @@ Table: Leituras do Navigation
 | `Navigation.Pitch, Navigation.Roll` | Quanto o nariz está para cima e quanto ela se inclina para o lado, em graus. |
 | `Navigation.Heading` | Para onde aponta, em graus a partir do norte, girando pelo leste. |
 | `Navigation.AboveGround, Navigation.ClearAhead` | A que distância para baixo está o chão, e a que distância à frente está o primeiro bloco sólido, em metros, até 64 metros. |
+
+Para pilotar a estrutura, o seu programa dá estes comandos:
 
 Table: Comandos do Navigation
 

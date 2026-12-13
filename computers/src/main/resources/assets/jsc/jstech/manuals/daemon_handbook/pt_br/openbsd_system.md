@@ -1,6 +1,0 @@
----
-kind: section
-chapter: jsc:openbsd
-order: 79
----
-# O sistema

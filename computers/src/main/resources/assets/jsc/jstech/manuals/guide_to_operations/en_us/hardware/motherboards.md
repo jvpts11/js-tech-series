@@ -13,11 +13,15 @@ Hover a board and its tooltip tells you the rest. It names the board's form fact
 > [!DEFINE] Form factor
 > The size and mounting standard of a board. It decides which cases take the board.
 
+{{table}} shows the lines of the tooltip.
+
 ```table
 {"caption": "The lines of the tooltip", "heads": ["Line", "What it tells you"], "rows": [[{"literal": "<form factor> form factor"}, {"words": "The size of the board, which decides which case takes it."}], [{"literal": "<n>x <socket>  |  <n> RAM (<kinds>)  |  <n>x <bus>"}, {"words": "The processor slots and their socket. The memory slots and the kinds of memory it takes. The expansion slots and their bus."}], [{"literal": "On-board audio"}, {"words": "Boards from the Transition on have sound of their own."}], [{"literal": "Seats parts of its own era only"}, {"words": "The board takes parts of its own era only."}], [{"literal": "Has a screen output of its own, for its console"}, {"words": "A server board drives a monitor by itself, so a server built on it needs no graphics card and keeps its expansion slots for other cards. Every other board says it has none: a monitor on it needs a graphics card, or a processor with graphics."}], [{"literal": "Firmware: <kind>"}, {"words": "The firmware on the board, its era's: a text BIOS, a blue BIOS or a UEFI ([](jsc:firmware))."}], [{"literal": "No firmware on this board"}, {"words": "A board with nothing on it yet. A computer built on it turns its fans and nothing more, until a Preinstaller writes its firmware ([](jsc:computer_making_machines))."}]]}
 ```
 
 Each computer takes only some boards. The table shows which ones, and the board's era must match the computer's era too.
+
+{{table}} shows the boards each computer takes.
 
 Table: The boards each computer takes
 
@@ -42,7 +46,7 @@ A few server boards also take the cards of an older bus: the Vintage server boar
 ## If something goes wrong
 
 > [!PROBLEM] It does not go into the case.
-> The case takes only some form factors, and only boards of its own era. Check the table above.
+> The case takes only some form factors, and only boards of its own era. Check {{table:-1}}.
 
 > [!PROBLEM] A part sits in the window but does nothing.
 > The board does not offer that slot. Use a board with more slots of that kind.

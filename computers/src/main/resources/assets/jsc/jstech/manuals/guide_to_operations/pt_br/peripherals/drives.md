@@ -8,6 +8,10 @@ covers_family: jsc:drives
 
 Uma unidade lê mídias removíveis: um disquete ou um disco óptico que você coloca e depois retira. Você precisa de unidades para instalar sistemas e programas, e para levar arquivos de um computador para outro. Cada unidade é um periférico, ligado ao seu computador como qualquer outro dispositivo ([](jsc:peripheral_cables)).
 
+```scene
+{"blocks": [{"state": "jsc:floppy_drive[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:cd_drive[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:dvd_drive[facing=south]", "x": 2, "y": 0, "z": 0}], "caption": "Um Floppy Drive, um CD Drive e um DVD Drive. Arraste para girá-los.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.2}}
+```
+
 > [!DEFINE] Unidade vinculada
 > Uma unidade ligada ao computador, na qual você coloca um disco ou um pen drive, como a Unidade de CD ou a Estação de Encaixe.
 

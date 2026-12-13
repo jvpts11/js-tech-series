@@ -21,6 +21,10 @@ Table: The questions of the Fedora installer
 
 The hint at the foot of the hub reads "Please make a selection from the above ['b' to begin installation, 'q' to quit, 'r' to refresh]:". The 'q' and 'r' do nothing here. To quit, press F3 before anything is written to a disk.
 
+```drawing jsc:installer 97 Fedora's Installation Destination, at the terminal.
+{"system":"jsc:fedora","page":"disk","zoom":2}
+```
+
 1. Boot the computer from the Fedora install medium.
 2. Press 1 to open the first question.
 3. Answer it, then press ENTER.

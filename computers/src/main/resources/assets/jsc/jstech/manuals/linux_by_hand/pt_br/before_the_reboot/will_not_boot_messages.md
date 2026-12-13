@@ -8,6 +8,8 @@ Uma recusa é o comando reboot avisando que não reiniciou a máquina. Nada se p
 
 As linhas aparecem no shell ativo depois que você digita reboot, cada uma exatamente como mostrada na tabela. A tabela diz o que cada linha significa e o que você faz a respeito.
 
+A {{table}} mostra as linhas que o comando reboot imprime.
+
 Table: As linhas que o comando reboot imprime
 
 | A linha | O que significa | A solução |

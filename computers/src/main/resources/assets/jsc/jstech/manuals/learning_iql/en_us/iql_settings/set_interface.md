@@ -8,6 +8,8 @@ A Crafting Interface holds the patterns and asks the network for crafts. A Craft
 
 These statements change an interface or a router, or their names. When a name has spaces, you write it in quotes.
 
+{{table}} shows the statements for interfaces and routers:
+
 Table: The statements for interfaces and routers
 
 | Statement | What it does |
@@ -22,6 +24,8 @@ Table: The statements for interfaces and routers
 | `PAUSE INTERFACE 'x'` | Pauses the interface. |
 | `RESUME INTERFACE 'x'` | Starts the paused interface again. |
 | `RENAME INTERFACE 'x' TO 'new name'` | Gives the interface a new name. RENAME ROUTER does the same for a router. |
+
+The network answers each statement with one of these replies:
 
 Table: The replies
 

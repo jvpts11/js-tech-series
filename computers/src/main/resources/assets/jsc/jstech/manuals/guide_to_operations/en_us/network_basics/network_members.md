@@ -9,6 +9,8 @@ Not every block that touches a cable is a member of the network. The network sor
 
 A block of Category A carries the network but is not a member of it, the way a cable is. A block of Category B is one the network can read for its state, but never give work to. A block of Category C is where the work happens: only these receive work from the Mainframe.
 
+{{table}} shows the three categories.
+
 Table: The three categories
 
 | Category | Has an identity | Gets Operations | Examples |

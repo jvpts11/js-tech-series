@@ -51,6 +51,8 @@ A card goes into a slot of its own bus. The PCI card also goes into an AGP or a 
 
 Hover over a card to read its tooltip. Each line of the tooltip tells you one thing.
 
+{{table}} shows the tooltip of a card.
+
 ```table
 {"caption": "The tooltip of a card", "heads": ["Line of the tooltip", "What it tells you"], "rows": [[{"words": "Crafting accelerator (FPGA)"}, {"words": "The kind of card: a crafting accelerator, built on a field-programmable gate array (FPGA)."}], [{"words": "Threads  -  N threads"}, {"words": "How many stages the card runs at once."}], [{"words": "Throughput  -  Nx CPU"}, {"words": "The card's speed as a multiple of the computer's processor (CPU) capacity."}], [{"words": "Drives N Crafting Interfaces"}, {"words": "How many interfaces the card drives."}], [{"words": "ROM  -  N of M bench recipes"}, {"words": "How many bench recipes the card keeps, out of how many it can keep."}], [{"words": "Recipe lines, then \"and N more\""}, {"words": "The names of up to 8 bench recipes, then how many are left out."}]]}
 ```

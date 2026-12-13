@@ -115,7 +115,7 @@ public abstract class AbstractBusScreen<T extends AbstractBusMenu> extends Abstr
         nameBox.setBordered(false);
         nameBox.setTextShadow(false);
         nameBox.setMaxLength(AbstractBusPart.MAX_NAME_LENGTH);
-        nameBox.setTextColor(JsTechTheme.text());
+        nameBox.setTextColor(theme.text());
         // Set the value before the responder so restoring it (open, or a window resize) sends no packet.
         nameBox.setValue(nameValue != null ? nameValue : menu.busName());
         nameBox.setResponder(this::onNameChanged);
@@ -130,6 +130,13 @@ public abstract class AbstractBusScreen<T extends AbstractBusMenu> extends Abstr
         // The state arrives after the screen opens, and the Configure rows it brings set how tall the window is.
         imageHeight = heightOf(tab);
         place();
+        /*
+         * The skin comes with that state too: a field coloured when the window opened kept the first frame's ink, which
+         * on a light skin is the faint grey of an empty field's hint. Each field takes the skin's ink as it now is.
+         */
+        final int ink = theme.text();
+        nameBox.setTextColor(ink);
+        configure.widgets().forEach(box -> box.setTextColor(ink));
     }
 
     @Override
@@ -191,6 +198,10 @@ public abstract class AbstractBusScreen<T extends AbstractBusMenu> extends Abstr
 
     @Override
     public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        // An item on the cursor clicked onto the stock field writes its id there, as the field's hint says.
+        if (button == 0 && tab == BusLayout.TAB_CONFIGURE && configure.writeCarried(mouseX, mouseY)) {
+            return true;
+        }
         if (overField(mouseX, mouseY)) {
             return super.mouseClicked(mouseX, mouseY, button);
         }

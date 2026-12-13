@@ -108,6 +108,22 @@ class MarkdownBlocksTest {
     }
 
     @Test
+    void parse_readsSeveralPiecesOfCodeInACellAsOneLiteralWithoutTheirMarks() {
+        final GuideBlock.Table table = assertInstanceOf(GuideBlock.Table.class, parse("""
+                Table: The calls
+
+                | Calls | What they do |
+                | --- | --- |
+                | `inb(port)`, `outb(port, value)` | Read and write a port. |
+                | `return -1;` and `last_error()` | Give the error back. |
+                """).blocks().get(0));
+        assertEquals(new GuideBlock.GuideValue.Literal("inb(port), outb(port, value)"),
+                table.rows().get(0).cells().get(0));
+        assertEquals(new GuideBlock.GuideValue.Literal("return -1; and last_error()"),
+                table.rows().get(1).cells().get(0));
+    }
+
+    @Test
     void parse_readsAnItemsFigureAndAPictureTheSizeItsTitleSays() {
         final List<GuideBlock> blocks = parse("""
                 ![The kiln, from the front](item:mymod:kiln)

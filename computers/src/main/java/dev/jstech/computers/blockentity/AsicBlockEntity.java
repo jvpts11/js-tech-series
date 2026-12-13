@@ -266,7 +266,7 @@ public class AsicBlockEntity extends SyncedBlockEntity implements INetworkMember
         final String node = membership.node().value().toString();
         MinerRunner.offer(level, network(), worldPosition, miner,
                 new MinerRunner.Miner(node, model.name() + " " + ShortId.of(node),
-                        MinerKinds.asic(model.era().path()), model.hashrate()),
+                        MinerKinds.asic(model.era().path()), model.hashrate()), true,
                 block -> {
                     found.set(found.get() + 1);
                     JscEvents.awardOperator(this, JscEvents.BLOCK_FOUND);

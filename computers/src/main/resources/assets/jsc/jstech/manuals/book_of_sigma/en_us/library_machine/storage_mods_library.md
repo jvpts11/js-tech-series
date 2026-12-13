@@ -12,6 +12,8 @@ The programs call the interface block a Network Bridge. The ME Computational Int
 
 To get something only the other mod makes, call `MeNetwork.Craft(item, count)` or `RsNetwork.Craft(item, count)`. The other mod makes it, and what it makes comes to your network, as it does for an order you place yourself. The CraftJob or RsCraftJob it gives back tells you how far the craft has come.
 
+{{table}} shows the members of MeNetwork:
+
 Table: MeNetwork members
 
 | Member | What it does |
@@ -27,6 +29,8 @@ Table: MeNetwork members
 | `MeStack.Item`, `MeStack.Amount` | One kind of item the ME system holds, and how many. |
 | `MeCpu.Name`, `MeCpu.Busy`, `MeCpu.Bytes` | A crafting processor's name, whether it is crafting now, and its storage in bytes. |
 
+The CraftJob you get back follows the craft through these members:
+
 Table: CraftJob members
 
 | Member | What it does |
@@ -37,7 +41,7 @@ Table: CraftJob members
 | `CraftJob.Brought` | How many have come to your network so far. |
 | `CraftJob.Failure` | Why the craft stopped short, or empty text while it goes on or after it finished. |
 
-RsNetwork has the same members as MeNetwork, with RsStack and RsCraftJob, but no CraftingCpus: Refined Storage keeps no crafting processors apart.
+RsNetwork has the same members as MeNetwork, with RsStack and RsCraftJob, but no CraftingCpus: Refined Storage keeps no crafting processors apart ({{table}}).
 
 Table: RsNetwork members
 

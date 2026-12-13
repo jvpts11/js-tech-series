@@ -8,6 +8,8 @@ Every type of a program belongs to a namespace, which is a name that groups type
 
 The library is grouped into namespaces as well. A program that wants a library type writes a using line at the top of the file, before the namespace line. using System.IO.\*; brings in everything in System.IO, and using System.IO.Console; brings in one type only.
 
+{{table}} shows the namespaces you will meet.
+
 Table: Namespaces you will meet
 
 | Namespace | Holds |

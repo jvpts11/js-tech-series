@@ -14,6 +14,8 @@ A path is the address of a file or a folder: the folder names, with a backslash 
 
 Read a path from left to right. The forms below are the ones the prompt understands.
 
+{{table}} shows the forms of a path.
+
 Table: Forms of a path
 
 | Form | What it means |
@@ -42,6 +44,8 @@ A switch changes what the command does. You write it the way that command takes 
 
 > [!DEFINE] Switch
 > An option word after a command's name, written the way that command takes it.
+
+{{table}} shows the switches of the DOS family.
 
 Table: Switches of the DOS family
 

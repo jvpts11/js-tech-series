@@ -42,6 +42,9 @@ public final class CliTexts {
             TextKey.of("jsc.cli.dos.bad_syntax", "The syntax of the command is incorrect.");
     public static final TextKey PATH_NOT_FOUND =
             TextKey.of("jsc.cli.dos.path_not_found", "The system cannot find the path specified.");
+    /* The same said by a Unix command, in its own words, with the path it was asked for; it puts its name in front. */
+    public static final TextKey NO_SUCH_FILE =
+            TextKey.of("jsc.cli.unix.no_such_file", "%s: No such file or directory");
     public static final TextKey FILE_NOT_FOUND =
             TextKey.of("jsc.cli.dos.file_not_found", "The system cannot find the file specified.");
 

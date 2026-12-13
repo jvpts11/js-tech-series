@@ -8,6 +8,10 @@ covers_family: jsc:speakers
 
 A speaker plays a computer's sound somewhere other than the monitor. The Vintage has no speaker; the Legacy and the later eras do. Join a speaker to the computer with a peripheral cable. It takes an audio output of the sound card, or of the board from the Transition on, and each audio output drives two speakers.
 
+```scene
+{"blocks": [{"state": "jsc:speaker[facing=south,lit=false]", "x": 0, "y": 0, "z": 0}], "caption": "A speaker. Drag it to turn it.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.4}}
+```
+
 Table: The speakers
 
 | Speaker | Era |

@@ -6,6 +6,8 @@ order: 260
 
 A few commands work on the network itself, so the prompt offers them only on the computer that keeps that part of the network. Type one anywhere else, and the prompt says it does not know the command.
 
+{{table}} shows where each command is offered.
+
 Table: Where each command is offered
 
 | Command | Offered on |
@@ -44,6 +46,8 @@ The Mainframe keeps the storage index: its list of which disks hold which items,
 
 > [!DEFINE] Ghost entry
 > An item the storage index still lists, though no disk holds it any more.
+
+{{table}} shows how you look after the index.
 
 Table: Looking after the index
 

@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 Um aviso é uma mensagem que a área de trabalho ou um programa envia a você. O Frames tem três tipos de aviso, e cada um pede algo diferente de você. Um diálogo espera a sua resposta. Um balão diz uma coisa e some sozinho. Um toast é a forma do balão no Frames 10.
 
+A {{table}} mostra os tipos de notificação.
+
 Table: Os tipos de notificação
 
 | Tipo | O que faz | Onde aparece |
@@ -40,6 +42,8 @@ Cada notificação vai para uma lista, com a mais recente primeiro. A lista guar
 A Central de Ações é um painel escuro na borda direita da tela. Abra-o com o botão Central de Ações no canto direito da barra de tarefas, e feche-o com o mesmo botão. Ao abri-lo, as notificações são marcadas como lidas.
 
 A lista tem o título "Notificações", com "Limpar tudo" ao lado, e cada notificação abre o seu programa quando você clica nela. Se não houver notificações, o painel diz "Nenhuma notificação nova". Quatro ações rápidas ficam ao longo do rodapé.
+
+A {{table}} mostra as ações rápidas.
 
 Table: As ações rápidas
 

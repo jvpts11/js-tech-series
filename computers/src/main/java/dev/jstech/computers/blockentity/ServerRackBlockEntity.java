@@ -718,6 +718,18 @@ public class ServerRackBlockEntity extends SyncedBlockEntity
     }
 
     /**
+     * The name of the machine mounted at {@code slot}, one name wherever it is shown: the one its system was given,
+     * as its own desktop shows it, else the one on the server; empty for a machine nobody named.
+     */
+    public String unitName(final int slot) {
+        final ComputerConsoleState console = consoleOf(slot);
+        if (console != null && !console.computerName().isEmpty()) {
+            return console.computerName();
+        }
+        return ServerItem.customName(servers.getStackInSlot(slot));
+    }
+
+    /**
      * Whether the machine at {@code slot} runs the given server service. Services are what give a
      * server its role: the hardware decides what it can do, the software decides what it does.
      */

@@ -28,6 +28,8 @@ Dê partida numa nave construída inteira num [estaleiro](jsspace:shipyard): ela
 7. [[J]] troca o piloto automático: POUSO, ÓRBITA, ACOPLA e desligado. Segurar qualquer tecla do comando devolve o comando a você.
 8. Levante do assento com a tecla de agachar ([[Shift Esquerdo]]): o acelerador fecha, e a nave desce devagar e fica estacionada.
 
+A {{table}} mostra o HUD.
+
 Table: O HUD
 
 | Onde | O que mostra |

@@ -8,6 +8,8 @@ Há duas formas de adicionar software a um sistema Unix, e este verbete diz qual
 
 Um gerenciador de pacotes funciona só no sistema que o usa. Remover software nesses sistemas é trabalho do gerenciador de pacotes: não há comando de desinstalação aqui, porque uninstall é um comando do DOS. Se você não tem certeza de como um comando chegou aqui, digite which, e ele diz se o sistema ou um pacote o colocou ali.
 
+A {{table}} mostra os gerenciadores de pacotes.
+
 Table: Gerenciadores de pacotes
 
 | Sistema | Gerenciador | Seus verbos |

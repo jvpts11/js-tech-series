@@ -56,6 +56,8 @@ final class WifiPopup {
     private boolean searching;
     /* A join was sent, its answer not back yet. */
     private boolean waiting;
+    /* The picker shows an example for a manual's picture: it asks the machine nothing, and drops from its icon. */
+    private boolean example;
     private boolean wrong;
     private boolean keysDiffer;
     private long askedAt;
@@ -139,6 +141,22 @@ final class WifiPopup {
         requestState();
     }
 
+    /**
+     * Opens the picker on {@code networks} as a manual pictures it: at {@code stage}, with the network {@code picked}
+     * opened in it and {@code typed} in its password. It asks the machine nothing, and a menu drops from its icon
+     * wherever the desktop draws it.
+     */
+    void showExample(final List<WifiInReach> networks, final String picked, final Stage stage, final String typed) {
+        this.open = true;
+        this.example = true;
+        this.networks = List.copyOf(networks);
+        this.picked = picked;
+        clearTyping();
+        this.password.append(typed);
+        // Only GNOME 3 opens on a system menu first.
+        this.stage = stage == Stage.MENU && look() != Look.GNOME3 ? Stage.LIST : stage;
+    }
+
     void close() {
         open = false;
         stage = Stage.LIST;
@@ -200,7 +218,9 @@ final class WifiPopup {
         if (!open || look == null) {
             return;
         }
-        if (!waiting && System.currentTimeMillis() - askedAt > ASK_EVERY_MILLIS) {
+        if (example) {
+            anchorX = iconX(look, sw);
+        } else if (!waiting && System.currentTimeMillis() - askedAt > ASK_EVERY_MILLIS) {
             requestState();
         }
         final Font font = ctx.font();
@@ -558,6 +578,15 @@ final class WifiPopup {
 
     private Optional<WifiInReach> pickedNetwork() {
         return networks.stream().filter(n -> n.network().equals(picked)).findFirst();
+    }
+
+    /* Where the icon a menu drops from stands on a desktop {@code sw} wide, as a click on it finds it. */
+    private int iconX(final Look look, final int sw) {
+        return switch (look) {
+            case GNOME2 -> desktop.transitionPanels().gnome2NetworkX(sw);
+            case MENU_EXTRA, QUINCEOS -> QuinceBars.fanX(desktop.textFont(), 0, sw, QuinceBars.clock());
+            default -> 0;
+        };
     }
 
     /* Puts the list where its system put it: at the icon it came from, or in the middle of the screen. */

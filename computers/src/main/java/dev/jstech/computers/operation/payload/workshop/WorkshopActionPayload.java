@@ -44,6 +44,8 @@ public record WorkshopActionPayload(BlockPos host, BlockPos monitorPos, int acti
     public static final int ANVIL_TAKE = 7;
     /** The window closed: the grid, the enchanting item and the anvil's two go back to the player. */
     public static final int CLOSED = 8;
+    /** A shift-click on Workshop slot {@code index}: its stack goes to the player's inventory, as much as fits. */
+    public static final int SHIFT_TAKE = 9;
 
     public static final CustomPacketPayload.Type<WorkshopActionPayload> TYPE =
             new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("jsc", "workshop_action"));

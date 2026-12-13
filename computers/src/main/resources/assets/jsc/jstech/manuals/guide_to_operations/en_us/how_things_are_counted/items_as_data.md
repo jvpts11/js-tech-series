@@ -12,6 +12,8 @@ How much room an item takes depends on the era of the disk, because older comput
 > [!DEFINE] Item size
 > The room an item takes on a disk: 1 MB in the Vintage, 16 MB in the Legacy, 256 MB from the Transition on.
 
+{{table}} shows the disk sizes in items, from the Transition on.
+
 Table: Disk sizes in items, from the Transition on
 
 | Disk | Items |

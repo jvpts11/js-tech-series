@@ -1,0 +1,13 @@
+{
+  "about": [
+    "jstests.guide.manual.styled_wireless_handbook.about1"
+  ],
+  "chapters": [
+    "jstests",
+    "jstests:shared"
+  ],
+  "id": "jstests:styled_wireless_handbook",
+  "priority": -3,
+  "style": "jsc:wireless_handbook",
+  "title": "jstests.guide.manual.styled_wireless_handbook.title"
+}

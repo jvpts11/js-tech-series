@@ -42,6 +42,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -128,6 +129,29 @@ public final class PatternStudioGameTests {
         studio.applyProcessingCells(List.of(new PatternWorkbench.DataCell(StorageKey.of(Items.RAW_IRON), 1, false)),
                 List.of(new PatternWorkbench.DataCell(dust, 1, false)));
         helper.assertTrue(studio.outputChance(0) == 100, "a transfer with no chances comes every run");
+        helper.succeed();
+    }
+
+    /**
+     * A recipe brought from the viewer is a new draft, and goes by no name the last draft was saved under: the old
+     * name stayed, and a new pattern was saved as furnace_2.craft beside the furnace one.
+     */
+    @GameTest(template = ARENA)
+    public static void transfer_dropsTheNameTheLastDraftWentBy(final GameTestHelper helper) {
+        final CraftingComputerBlockEntity cc = TestWorldBuilder.forGameTest(helper)
+                .placeRunningCraftingComputer(new BlockPos(2, 2, 2));
+        final PatternWorkbench studio = cc.studio();
+        studio.setProcName("furnace", "smelts iron");
+        studio.setBenchName("chest", "");
+        PatternStudioPayloads.applyProcessingCells(cc,
+                List.of(new PatternWorkbench.DataCell(StorageKey.of(Items.RAW_IRON), 1, false)),
+                List.of(new PatternWorkbench.DataCell(StorageKey.of(Items.IRON_INGOT), 1, false)),
+                List.of(100), List.of());
+        helper.assertTrue(studio.procName().isEmpty(),
+                "the machine draft's old name is gone; got " + studio.procName());
+        PatternStudioPayloads.applyBenchGrid(cc, helper.getLevel(),
+                Collections.nCopies(9, new ItemStack(Items.OAK_PLANKS)), "");
+        helper.assertTrue(studio.benchName().isEmpty(), "the bench draft's too; got " + studio.benchName());
         helper.succeed();
     }
 

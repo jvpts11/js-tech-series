@@ -20,6 +20,8 @@ A rack takes away 1,000 W by air, plus its Cooling Units and Vent Panels. With c
 5. Pipe plain **water** into the tower's FILL inlet: it evaporates a millibucket for every ten it cools.
 6. To fill the loops at first, pipe plain water into any COLD inlet: it is taken as Cold Water.
 
+{{table}} shows what each machine does at full load.
+
 Table: What each machine does at full load
 
 | Machine | Cools | Uses |
@@ -34,6 +36,8 @@ The rack's window shows a **drop** before its state while water cools it: blue w
 ## The machines' shapes
 
 The Chiller and the Cooling Tower are chain machines: you build each block by block, with its terminal at the terminal's place, as [Building a chain machine](jsc:building_chain_machines) tells you, and a Structure Projector shows you their shapes ([](jscore:structure_projector)).
+
+{{table}} shows the blocks of each machine.
 
 Table: The blocks of each machine
 
@@ -58,6 +62,6 @@ The CDU is placed whole, as a rack is ([](jsc:server_racks)): the block you plac
 > Only a Supercomputer Rack is cooled with water. Cool a Server Rack with Cooling Units and Vent Panels ([](jsc:rack_equipment)).
 
 > [!PROBLEM] The Chiller or the Cooling Tower is not formed.
-> A block is missing or out of place. Check it against the table above, or with a Structure Projector, with the terminal at its place ([](jsc:building_chain_machines)).
+> A block is missing or out of place. Check it against {{table:-1}}, or with a Structure Projector, with the terminal at its place ([](jsc:building_chain_machines)).
 
 > [!SEE] jsc:rack_cooling_and_heat, jsc:server_racks

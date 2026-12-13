@@ -6,6 +6,8 @@ order: 464
 
 Sigma# 3 adds what your program needs to find its way around the disks: taking paths apart, the folders, a file's size and when it last changed, and being told when it changes. Path and Directory live in System.IO, beside File.
 
+{{table}} shows the members of Path:
+
 Table: Path members
 
 | Member | What it gives |
@@ -14,6 +16,8 @@ Table: Path members
 | `Path.FileName(path)` | The name at the end of the path. |
 | `Path.Extension(path)` | The name's ending with its dot, such as .log, or empty text. |
 | `Path.Folder(path)` | The folder the path is in. |
+
+Folders, and the facts of a file, are handled with these members:
 
 Table: Directory and File members
 

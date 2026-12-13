@@ -15,6 +15,8 @@ If you name a second interface with a name the first one has, the window refuses
 
 The SET REDSTONE statement makes an interface read or emit. The IQL book explains it in full ([](jsc:set_redstone)).
 
+{{table}} shows the SET REDSTONE statements.
+
 Table: SET REDSTONE statements
 
 | Statement | What it does |
@@ -28,6 +30,8 @@ The strength runs from 0 to 15. A statement typed at a prompt marks the setting 
 ## From Sigma
 
 A Sigma program reaches an interface through redstone("Gate"). The Sigma book explains its library ([](jsc:redstone_library)).
+
+{{table}} shows the calls Sigma makes on an interface.
 
 Table: Sigma calls on an interface
 

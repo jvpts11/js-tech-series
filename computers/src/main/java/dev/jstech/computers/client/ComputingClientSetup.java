@@ -63,6 +63,7 @@ import dev.jstech.computers.client.bus.CraftingRouterScreen;
 import dev.jstech.computers.client.bus.ReceivingBusScreen;
 import dev.jstech.computers.client.os.ActiveDesktop;
 import dev.jstech.computers.client.os.DesktopScreen;
+import dev.jstech.computers.client.os.NetworkCraftables;
 import dev.jstech.computers.client.os.SigmaImages;
 import dev.jstech.computers.client.os.StudioDebug;
 import dev.jstech.computers.item.CabinetBlockItem;
@@ -130,6 +131,7 @@ public final class ComputingClientSetup {
         SigmaImages.clear();
         PortableViews.clear();
         PortableApps.clear();
+        NetworkCraftables.clear();
     }
 
     /** A printed picture in an item frame shows on it, as a map does. */

@@ -14,6 +14,8 @@ Clique em uma célula preenchida com o cursor vazio para esvaziá-la. O botão L
 
 O botão Carregar funciona somente em um Computador de Fabricação, porque só esse computador carrega receitas ([](jsc:crafting_computers)).
 
+A {{table}} mostra as abas do Studio.
+
 Table: As abas do Studio
 
 | Aba | O que ela grava |

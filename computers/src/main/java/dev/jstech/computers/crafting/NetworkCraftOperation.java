@@ -299,6 +299,9 @@ public final class NetworkCraftOperation implements IPersistentOperation {
     /** A machine step no Crafting Interface held: the step's number of all, its recipe. */
     private static final TextKey STEP_UNHELD = TextKey.of("jsc.operation.failure.step_unheld",
             "no Crafting Interface held step %s of %s, %s");
+    /** A machine step's machine had no power: the machine, the step's number of all, its recipe. */
+    private static final TextKey STEP_UNPOWERED = TextKey.of("jsc.operation.failure.step_unpowered",
+            "%s has no power, so it stopped at step %s of %s, %s");
     /** The network has no storage left to take the ingredients from: its servers went dark, or are gone. */
     private static final TextKey NO_STORAGE = TextKey.of("jsc.operation.failure.no_storage",
             "the network has no storage online for the %s: its servers are dark or gone");
@@ -382,6 +385,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
      */
     private int shortStep = -1;
     private String shortMachine = "";
+    private boolean shortUnpowered;
     private OperationPriority priority = OperationPriority.DEFAULT;
     private Runnable onSettle;
     /*
@@ -517,6 +521,7 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             if (made < run.runs && shortStep < 0) {
                 shortStep = run.step;
                 shortMachine = run.op.machineName();
+                shortUnpowered = run.op.stoppedUnpowered();
             }
             return true;
         });
@@ -1334,12 +1339,17 @@ public final class NetworkCraftOperation implements IPersistentOperation {
             cause = OperationFailure.of(NetworkSelectOperation.HELD_BY_ANOTHER, resultKey.displayName().getString());
         } else if ((status == OperationRecord.STATUS_PARTIAL || status == OperationRecord.STATUS_FAILED)
                 && shortStep >= 0) {
-            // A machine step fell short: the craft names it, its machine and why, as its window shows them.
-            final String number = String.valueOf(shortStep + 1);
-            final String of = String.valueOf(plan.steps().size());
+            /*
+             * A machine step fell short: the craft names it, its machine and why, as its window shows them. The window
+             * lists what comes from federated networks before the steps, so the step is counted as it is listed.
+             */
+            final int fetched = supply == null ? 0 : Math.min(supply.rows().size(), OperationRecord.MAX_SUBS);
+            final String number = String.valueOf(fetched + shortStep + 1);
+            final String of = String.valueOf(fetched + plan.steps().size());
             final String recipe = plan.steps().get(shortStep).name();
             cause = shortMachine.isEmpty() ? OperationFailure.of(STEP_UNHELD, number, of, recipe)
-                    : OperationFailure.of(STEP_STOPPED, shortMachine, number, of, recipe);
+                    : OperationFailure.of(shortUnpowered ? STEP_UNPOWERED : STEP_STOPPED, shortMachine, number, of,
+                            recipe);
         } else if (status == OperationRecord.STATUS_PARTIAL || status == OperationRecord.STATUS_FAILED) {
             cause = OperationFailure.of(NOT_ENOUGH_INGREDIENTS, resultKey.displayName().getString());
         }

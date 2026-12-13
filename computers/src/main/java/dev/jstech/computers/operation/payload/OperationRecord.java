@@ -118,6 +118,9 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
     /** The id of a record that never had a live Operation behind it (an instant maintenance record). */
     public static final UUID NO_ID = new UUID(0L, 0L);
 
+    /** The kind of an Operation run across a federation line, which moves an item as the network's own do. */
+    public static final String KIND_FEDERATED = "wan";
+
     /** Why a live Operation is held: for nothing, paused by a player, or restored and waiting to plan again. */
     public static final byte HOLD_NONE = 0;
     public static final byte HOLD_PAUSED = 1;
@@ -313,9 +316,12 @@ public record OperationRecord(UUID id, byte type, StorageKey key, long requested
         return key.stack(1);
     }
 
-    /** What it was about: the item for the network's own; the kind, the machine and what was asked otherwise. */
+    /**
+     * What it was about: the item for the network's own, and for one run across a federation line, which moves an
+     * item as the network's own do; the kind, the machine and what was asked otherwise.
+     */
     public Component name() {
-        if (!ofAnotherMod()) {
+        if (!ofAnotherMod() || KIND_FEDERATED.equals(kind)) {
             return key.displayName();
         }
         return GameText.component(asked.isEmpty() ? RUN_BY.with(kindName(), machine)

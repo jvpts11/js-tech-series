@@ -6,6 +6,8 @@ order: 471
 
 A widget is one part of a window. The simplest ones show text, and the others take what the player types or clicks. Making a widget costs nothing. Changing a value that the player sees costs credits, see [](jsc:call_costs).
 
+{{table}} shows the basic widgets.
+
 Table: Basic widgets
 
 | Widget | Makes | Values | Events |

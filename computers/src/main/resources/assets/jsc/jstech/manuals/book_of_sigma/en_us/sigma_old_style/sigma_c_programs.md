@@ -96,7 +96,7 @@ Sigma has no classes, no objects made with new, no text of its own and no except
 > Sigma has functions and structs. Write a function, and keep its data in a struct, or write the program in Sigma#.
 
 > [!PROBLEM] The compiler says there is no library called this name.
-> Use one of the libraries in the table above, written in lower case.
+> Use one of the libraries in {{table:-1}}, written in lower case.
 
 > [!PROBLEM] The compiler says a struct holds an array, so it lives in memory.
 > Declare an array of the struct, as struct stock list[4];, or get one from calloc, instead of a single value of it.

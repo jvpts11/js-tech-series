@@ -11,6 +11,8 @@ Your central processing unit (CPU) has several cores. A core is one of its proce
 > [!DEFINE] core
 > One of the processing units inside a processor, each able to run its own work at the same time.
 
+{{table}} shows the lines of make.conf in the base system.
+
 Table: Lines of make.conf in the base system
 
 | Line | What it does |
@@ -33,6 +35,8 @@ You can also add the line in one command, from inside the new system: type echo 
 
 The number follows -j. The count comes from the MAKEOPTS line that is not commented out, and a line that begins with # sets nothing. More compiles at once than cores buys nothing, so the build uses the smaller of the two numbers.
 
+{{table}} shows how many compiles run at once.
+
 Table: How many compiles run at once
 
 | The line in make.conf | Cores | Compiles at once |
@@ -48,7 +52,7 @@ A -j with no number counts as no setting, and a count below 1 becomes 1 compile.
 ## If something goes wrong
 
 > [!PROBLEM] Builds are slow, even on a strong machine.
-> The base file has no MAKEOPTS line, so every build runs one compile at a time. Add one, as shown above.
+> The base file has no MAKEOPTS line, so every build runs one compile at a time. Add one, as {{table:-1}} shows.
 
 > [!PROBLEM] Your MAKEOPTS line does nothing.
 > The line starts with #, which makes it a comment. Remove the # at the start of the line.

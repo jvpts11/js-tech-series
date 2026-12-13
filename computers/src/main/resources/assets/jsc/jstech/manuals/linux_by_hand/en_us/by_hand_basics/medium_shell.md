@@ -8,6 +8,8 @@ The shell of the medium answers a fixed list of commands. Most are the real tool
 
 A word the shell does not know gets the refusal of the system the shell belongs to: bash on Gentoo, zsh on Arch Linux. Each system has its own commands, so a command of the other system is refused.
 
+{{table}} shows the commands on both systems:
+
 Table: Commands on both systems
 
 | Group | Commands |
@@ -18,6 +20,8 @@ Table: Commands on both systems
 | Settings | `source, export, env-update, hwclock, hostname` |
 | Start program | `grub-install, grub-mkconfig` |
 | The medium's own | `help, exit, reboot` |
+
+Each system also has commands of its own, which the other refuses:
 
 Table: Commands of one system
 
@@ -43,6 +47,8 @@ You step into the new system with chroot on either system, or with arch-chroot o
 
 fdisk opens a partition editor that takes over the terminal. Each command is a letter, with an optional value after it. You type it on its own line and press [[Enter]]. The chapter [The disks](jsc:preparing_disks) takes you through a whole session in this editor.
 
+{{table}} shows the commands of the partition editor.
+
 Table: Commands of the partition editor
 
 | Command | What it does |
@@ -67,7 +73,7 @@ With no tool running, [[Ctrl]]+[[C]] does nothing. The tools that take time are 
 ## If something goes wrong
 
 > [!PROBLEM] bash: pacstrap: command not found (Gentoo), or zsh: command not found: wget (Arch Linux).
-> The word is not a command of your system. Check the list of commands above: pacstrap belongs to Arch Linux, and wget to Gentoo.
+> The word is not a command of your system. Check {{table:-3}}: pacstrap belongs to Arch Linux, and wget to Gentoo.
 
 > [!PROBLEM] emerge: command not found, and the message says the package manager is the new system's.
 > Step into the new system first, with chroot /mnt/gentoo /bin/bash, then type emerge there ([the chapter Gentoo](jsc:gentoo)).

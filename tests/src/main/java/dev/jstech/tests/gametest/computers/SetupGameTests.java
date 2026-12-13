@@ -29,6 +29,7 @@ import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.core.text.Text;
 import dev.jstech.tests.JsTests;
 import io.netty.buffer.Unpooled;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -112,6 +113,7 @@ public final class SetupGameTests {
         final MainframeBlockEntity mainframe = machineWithFloppy(helper, pos, MINESWEEPER);
         final int ticks = SetupTiming.ticks(spec(MINESWEEPER).minDiskMb(), MediaFormat.FLOPPY, false,
                 SetupTiming.eraFactor(mainframe.displayEra()));
+        final List<?>[] glassAtStart = new List<?>[1];
         helper.startSequence()
                 .thenExecuteAfter(SETTLE + 4, () -> {
                     final Optional<Text> refusal = SetupRunner.begin(mainframe, helper.getLevel(),
@@ -119,13 +121,19 @@ public final class SetupGameTests {
                     helper.assertTrue(refusal.isEmpty(),
                             "the machine takes the program: " + refusal.map(Text::english).orElse(""));
                     final SetupJob job = mainframe.console().setup();
+                    glassAtStart[0] = mainframe.console().glass();
                     helper.assertTrue(job != null && !job.removing(), "a setup job is running");
                     helper.assertTrue(job.ticksTotal() == ticks, "the job takes the floppy's time: " + job.ticksTotal());
                     helper.assertFalse(mainframe.console().isInstalled(MINESWEEPER.toString()),
                             "nothing is installed while Setup is copying");
                 })
-                .thenExecuteAfter(ticks / 2, () -> helper.assertFalse(
-                        mainframe.console().isInstalled(MINESWEEPER.toString()), "still nothing at the halfway mark"))
+                .thenExecuteAfter(ticks / 2, () -> {
+                    helper.assertFalse(mainframe.console().isInstalled(MINESWEEPER.toString()),
+                            "still nothing at the halfway mark");
+                    // Nobody is at the machine, and its glass, which a monitor in the world shows, still has the bar.
+                    helper.assertFalse(mainframe.console().glass().equals(glassAtStart[0]),
+                            "the setup's bar is on the machine's glass with nobody watching");
+                })
                 .thenExecuteAfter(ticks / 2 + 10, () -> {
                     helper.assertTrue(mainframe.console().isInstalled(MINESWEEPER.toString()),
                             "the program is installed once the time is up");

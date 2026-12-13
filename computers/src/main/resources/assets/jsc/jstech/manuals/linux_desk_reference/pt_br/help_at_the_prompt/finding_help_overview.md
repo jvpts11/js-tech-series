@@ -9,6 +9,8 @@ Esqueceu o nome de um comando, ou a opção de que precisa? Você pode perguntar
 
 Cada ferramenta funciona em alguns sistemas e não em outros. As mesmas páginas aparecem em todos os livros que contêm estes capítulos, então cada página diz a quais sistemas se aplica.
 
+A {{table}} mostra onde cada ferramenta funciona:
+
 Table: Onde cada ferramenta funciona
 
 | Ferramenta | Onde funciona | O que oferece |
@@ -19,6 +21,8 @@ Table: Onde cada ferramenta funciona
 | `apropos` | Linux, UNIX System V, FreeBSD | Os comandos cujo nome ou resumo contém uma palavra que você informa. |
 | `info` | Linux | Os manuais como telas interligadas, lidas com teclas. |
 | `listcmd` | Todos os sistemas, quando o servidor permitir | Todos os comandos e programas deste computador. |
+
+Quando você não sabe qual ferramenta usar, comece pelo que você quer:
 
 Table: Qual ferramenta começar
 

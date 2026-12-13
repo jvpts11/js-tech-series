@@ -40,6 +40,7 @@ import dev.jstech.computers.operation.payload.program.TerminalTools;
 import dev.jstech.computers.os.ConsoleIdentity;
 import dev.jstech.computers.os.OsMotions;
 import dev.jstech.core.client.motion.MotionClock;
+import dev.jstech.core.client.recipeview.RecipeViewers;
 import dev.jstech.core.jstechseries.tier.Era;
 import dev.jstech.core.motion.MotionKinds;
 import dev.jstech.computers.program.cli.CliLine;
@@ -683,6 +684,10 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
 
     @Override
     public boolean keyPressed(final int key, final int scan, final int mods) {
+        // While a recipe viewer's search box has the keyboard, the key is the viewer's.
+        if (RecipeViewers.typing()) {
+            return false;
+        }
         /*
          * While an editor has the terminal every key is its. Escape is the one it may hand back: an editor
          * with no use for it leaves the player free to look away from the monitor, and what was being edited
@@ -728,7 +733,7 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
             }
             if (key != 256) {
                 // The line being typed is only there to be edited when the tool has asked for one.
-                if (keyboard.asking() && input != null) {
+                if (keyboard.asking() && !keyboard.asksForAKey() && input != null) {
                     input.keyPressed(key, scan, mods);
                 }
                 return true;
@@ -763,6 +768,9 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
 
     @Override
     public boolean charTyped(final char c, final int mods) {
+        if (RecipeViewers.typing()) {
+            return false;
+        }
         if (this.editor != null) {
             return this.editor.charTyped(c);
         }
@@ -772,6 +780,12 @@ public class CommandPromptScreen<M extends CommandPromptMenu> extends AbstractCo
         }
         // A tool that is working and has asked nothing is not reading the keyboard.
         if (keyboard.busy() && !keyboard.asking()) {
+            return true;
+        }
+        // A tool that asked for a key gets the one pressed at once, and nothing typed shows after its question.
+        if (keyboard.asksForAKey()) {
+            PacketDistributor.sendToServer(new RunCommandPayload(menu.hostPos(), menu.monitorPos(),
+                    String.valueOf(c)));
             return true;
         }
         return input != null && input.charTyped(c, mods);

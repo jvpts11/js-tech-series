@@ -8,6 +8,8 @@ A condition is a rule that a bus checks before it moves. A Standard or later bus
 
 The bus checks its conditions every 20 ticks, which is a second, and keeps the answer until the next check. You can also write conditions in IQL ([](jsc:iql)) with WHEN.
 
+{{table}} shows the three kinds of condition.
+
 Table: The three kinds of condition
 
 | Kind | What the window says | It holds when |

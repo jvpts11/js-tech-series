@@ -13,6 +13,8 @@ What a program holds grows with the era of the machine it runs on, because softw
 
 Free memory is the machine's total minus everything held. When a program needs more than is free, every Frames edition crashes: it does not refuse the program. This is true for a window, for a program started at the prompt and for a service. The newer editions warn first, as the table shows.
 
+{{table}} shows what happens as the memory fills.
+
 Table: What happens as the memory fills
 
 | Edition | Kernel | What happens |
@@ -30,6 +32,10 @@ Each edition goes down on its own page. Frames 95 shows "A fatal exception has o
 
 The page is on every monitor that shows the computer, and keys and clicks do nothing while it stands. The programs the computer ran stop. The page stays for 4.2 seconds on Frames 95, 6 seconds on XP, 8 seconds on 7 and 10 seconds on 10 and 11. Then the computer starts over from its self-test, into an empty session.
 
+```drawing jsc:crash 97 Frames XP's stop error, MEMORY_MANAGEMENT.
+{"system":"jsc:frames_xp","cause":"memory"}
+```
+
 ## The red page
 
 A part taken out of a running computer brings the system down too: a stick of memory, an expansion card, or the disk the system runs from. Frames shows the same page in red, and Frames 10 and 11 name the part. If the computer still has what it needs to run, it starts over after the page. If it does not, the monitor goes dark. Taking out the processor, the board or the power supply switches the computer off at once, with no page.
@@ -39,6 +45,8 @@ Graphics programs also need video memory. When a window needs more than is free,
 ## Tight RAM and the boot time
 
 A machine is tight for a system when it holds less than twice the system's own RAM. A tight boot takes one and a half times as long. You can see the limit for each edition in the table.
+
+{{table}} shows the memory below which each edition is tight.
 
 ```table
 {"caption": "Memory below which each edition is tight", "heads": ["Edition", "Tight below"], "rows": [[{"words": "Frames 95"}, {"amount": 64, "unit": "MB"}], [{"words": "Frames XP"}, {"amount": 256, "unit": "MB"}], [{"words": "Frames 7"}, {"amount": 2048, "unit": "MB"}], [{"words": "Frames 10"}, {"amount": 6144, "unit": "MB"}], [{"words": "Frames 11"}, {"amount": 16384, "unit": "MB"}]]}
@@ -78,6 +86,6 @@ With enough RAM, on a hard disk, Frames XP on a Legacy machine boots in about 6 
 > Turn off a monitor, or close a graphics program.
 
 > [!PROBLEM] The computer takes a long time to start.
-> The machine is tight on RAM. Add RAM until it holds at least twice the system's own RAM, using the table above.
+> The machine is tight on RAM. Add RAM until it holds at least twice the system's own RAM, using {{table:-1}}.
 
 > [!SEE] jsc:memory, jsc:frames_which_machine

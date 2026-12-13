@@ -28,6 +28,8 @@ Start a ship built whole in a [shipyard](jsspace:shipyard): it is yours to fly.
 7. [[J]] changes the autopilot: LAND, ORBIT, DOCK, then off. Holding any key of the helm takes the helm back.
 8. Get up with sneak ([[Left Shift]]): the throttle closes, and the ship settles and stays parked.
 
+{{table}} shows the HUD.
+
 Table: The HUD
 
 | Where | What it shows |

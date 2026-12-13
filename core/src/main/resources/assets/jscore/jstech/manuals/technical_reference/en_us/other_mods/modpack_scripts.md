@@ -62,6 +62,8 @@ events.register<mods.jscore.event.KnowledgeGained>(event => {
 });
 ```
 
+{{table}} shows what a script reaches of the Core:
+
 Table: What a script reaches of the Core
 
 | Call | What it gives |
@@ -74,6 +76,8 @@ Table: What a script reaches of the Core
 | `materials`, `material`, `unified` | The materials, the item of a material in a form, and the id of the item that stands for another in recipes and drops. |
 | `properties`, `property` | The properties of materials, and the value of one for a material, as JSON text. |
 | `dataKinds`, `dataIds`, `data`, `dataMaps`, `dataMap` | Every kind of data the Core's registries read and every mod's data maps, as JSON text. |
+
+A script can also answer these events:
 
 Table: The events of J's Core
 

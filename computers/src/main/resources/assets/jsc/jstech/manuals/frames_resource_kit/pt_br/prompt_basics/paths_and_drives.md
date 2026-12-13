@@ -14,6 +14,8 @@ Um caminho é o endereço de um arquivo ou de uma pasta: os nomes das pastas, co
 
 Leia um caminho da esquerda para a direita. As formas abaixo são as que o prompt entende.
 
+A {{table}} mostra as formas de um caminho.
+
 Table: Formas de um caminho
 
 | Forma | O que significa |
@@ -42,6 +44,8 @@ Uma opção muda o que o comando faz. Você a escreve do jeito que aquele comand
 
 > [!DEFINE] Opção
 > Uma palavra de opção depois do nome de um comando, escrita do jeito que aquele comando a recebe.
+
+A {{table}} mostra as opções da família DOS.
 
 Table: Opções da família DOS
 

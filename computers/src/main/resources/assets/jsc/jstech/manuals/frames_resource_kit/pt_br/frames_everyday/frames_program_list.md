@@ -10,6 +10,8 @@ A maior parte do que você precisa já vem embutida, mas não tudo: o Virtual St
 
 Algumas edições dão ao mesmo programa um nome próprio. A janela Arquivos se chama Explorador de Arquivos no Frames 10 e 11, e a janela Este Computador se chama Computador no Frames 7. A tabela mostra como os nomes de Arquivos, Este Computador e Ajuda mudam de edição para edição.
 
+A {{table}} mostra os nomes dos programas em cada edição:
+
 Table: Nomes dos programas por edição
 
 | Edição | Arquivos | Este Computador | Ajuda |
@@ -19,6 +21,8 @@ Table: Nomes dos programas por edição
 | Frames 7 | Arquivos | Computador | Ajuda e Suporte |
 | Frames 10 | Explorador de Arquivos | Este Computador | Obter Ajuda |
 | Frames 11 | Explorador de Arquivos | Este Computador | Obter Ajuda |
+
+Os nomes do Gerenciador de Dispositivos e do Prompt de Comando são estes:
 
 Table: Nomes dos programas por edição, continuação
 

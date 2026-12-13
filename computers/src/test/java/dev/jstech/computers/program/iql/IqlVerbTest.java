@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 class IqlVerbTest {
 
     @Test
-    void values_coverTheFifteenGrammarVerbs() {
-        assertEquals(15, IqlVerb.values().length);
+    void values_coverTheSixteenGrammarVerbs() {
+        assertEquals(16, IqlVerb.values().length);
     }
 
     @Test

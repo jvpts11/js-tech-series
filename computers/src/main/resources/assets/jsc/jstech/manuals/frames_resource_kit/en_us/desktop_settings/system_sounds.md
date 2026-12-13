@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 Frames plays short sounds for the events of the machine: startup, shutdown, an error, a notice, a beep, and a device that you plug in or take out. Each edition has its own chimes, so a Frames 95 startup sounds different from a Frames 11 startup. Each sound has a subtitle: the caption that names it on the screen, such as "Frames 95 chimes".
 
+{{table}} shows the startup chime and the error sound.
+
 Table: The startup chime and the error sound
 
 | Edition | Startup and shutdown | Error |

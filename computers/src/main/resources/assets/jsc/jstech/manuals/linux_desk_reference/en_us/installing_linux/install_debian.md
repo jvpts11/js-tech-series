@@ -10,6 +10,8 @@ The line at the bottom shows the keys to use. Read that line with care: some of 
 
 The installer goes through its pages in order, and ENTER goes on from each page. The software page appears only when a Mirror answers.
 
+{{table}} shows the pages of the Debian installer.
+
 Table: The pages of the Debian installer
 
 | Page | Heading on the page | What you do |
@@ -23,6 +25,10 @@ Table: The pages of the Debian installer
 The name page has the heading "Configure the network", which is the installer's own text. The field on that page is the computer's name, and the name becomes the host name.
 
 The line at the bottom reads "<Tab> moves; <Space> selects; <Enter> activates buttons". On Debian, Tab and Space do nothing. Use UP and DOWN to move, and ENTER to choose.
+
+```drawing jsc:installer 97 The Debian installer's partitioning page.
+{"system":"jsc:debian","page":"disk","zoom":1.2,"zoom_x":50,"zoom_y":30}
+```
 
 1. Boot the computer from the install medium.
 2. Choose the disk, then press ENTER.

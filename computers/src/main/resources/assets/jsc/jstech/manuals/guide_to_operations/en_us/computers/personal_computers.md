@@ -19,6 +19,10 @@ Its storage is the space of its own disks, counted in storage slots: up to 18 sl
 
 Every era has its own Personal Computer. From the Standard on, you can choose a plain case, a High Performance case or an Aesthetic case. The Vintage, Legacy and Transition eras have one case each.
 
+```scene
+{"blocks": [{"state": "jsc:vintage_personal_computer[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_personal_computer[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_personal_computer[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:personal_computer[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_personal_computer[facing=south]", "x": 4, "y": 0, "z": 0}], "caption": "The Personal Computers of the five eras, from the Vintage's on the left to the Advanced's. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.35}}
+```
+
 Some cards serve the Workshop program, which gives you a crafting table, a furnace, an enchanting table and an anvil in one window. Each card works on a Personal Computer from the Legacy on, and each draws 15 W of power.
 
 Table: The Workshop cards

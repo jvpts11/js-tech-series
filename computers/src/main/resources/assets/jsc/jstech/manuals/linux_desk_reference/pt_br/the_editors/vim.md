@@ -125,7 +125,7 @@ id: jsc:command/linux/vim
 > O texto tem alterações que não foram salvas. Digite :w para salvar, e depois :q. Ou digite :q! para sair sem salvar.
 
 > [!PROBLEM] A linha de baixo diz E492: não é um comando do editor, seguido do que você digitou.
-> O comando de dois-pontos não está na tabela acima. Verifique a grafia.
+> O comando de dois-pontos não está na {{table:-2}}. Verifique a grafia.
 
 > [!PROBLEM] A linha de baixo diz Texto longo demais para salvar.
 > O texto tem mais de 32.767 caracteres, então o arquivo mantém o conteúdo antigo. Deixe o texto mais curto, ou divida-o em mais de um arquivo.

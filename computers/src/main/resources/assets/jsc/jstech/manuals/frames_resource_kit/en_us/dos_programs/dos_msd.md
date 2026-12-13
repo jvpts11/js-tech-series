@@ -11,6 +11,8 @@ Midsoft Diagnostics (MSD) reads the hardware of the computer and shows what it i
 3. In the list, pick a port with the arrows, then press [[E]] to enable its device or [[D]] to disable it.
 4. Press [[Enter]] or [[Esc]] to put the list away. Press [[F3]] on the main screen to give the terminal back.
 
+{{table}} shows the buttons of the main screen.
+
 Table: The buttons of the main screen
 
 | Button | What it shows |
@@ -26,6 +28,8 @@ Table: The buttons of the main screen
 
 Only LPT Ports and COM Ports open a list. The other buttons show what they found, and Enter does nothing on them.
 
+{{table}} shows the columns of a ports list:
+
 Table: The columns of a ports list
 
 | Column | What it shows |
@@ -33,6 +37,8 @@ Table: The columns of a ports list
 | Port | The name of the port, such as COM1 or LPT1. |
 | Attached | The device on the port, or (none) when nothing is attached. |
 | Status | On, or Off (disabled) for a device you have disabled. |
+
+You move around MSD with these keys:
 
 Table: The keys
 

@@ -23,6 +23,8 @@ Table: Lists and choices
 
 RadioGroup.Across is yes to lay the choices out across instead of down. A ComboBox is a drop-down and has no Across. TabView.Selected runs from 1 to the count, and the first page added is the one shown first. RadioGroup, ComboBox and TabView are version 2.
 
+{{table}} shows the tables and the trees.
+
 Table: Tables and trees
 
 | Widget | Makes | Members |
@@ -31,6 +33,8 @@ Table: Tables and trees
 | `TreeView` | `TreeView.new()` | `TreeView.Add, TreeView.Clear, TreeView.NodeText, TreeView.Count, TreeView.Selected, TreeView.OnSelect` |
 
 Table.AddRow takes a list of texts, or one to four texts. Table.AddItemRow takes an item's id and then one to three texts, and shows the item's icon in the row's first cell, beside its first text; it is version 3. Table.Cell(row, column) gives the text in that place. TreeView.Add gives the number of the node it made, and TreeView.Add(text, parent) puts the node under another. TreeView.NodeText gives the text of a node by its number.
+
+{{table}} shows the menus and the bars.
 
 Table: Menus and bars
 
@@ -42,6 +46,8 @@ Table: Menus and bars
 | `ToolBar` | `ToolBar.new()` | `ToolBar.Add(picture, word), ToolBar.Clear, ToolBar.Picked, ToolBar.OnPick` |
 
 A ToolBar is a row of buttons, each with a picture and a word; you read the one picked last in ToolBar.Picked, and ToolBar.OnPick is told when one is picked. ToolBar is version 3. A ContextMenu opens with the other mouse button on the widget it was made for. A menu holds 64 entries.
+
+{{table}} shows the other widgets.
 
 Table: Other widgets
 

@@ -8,8 +8,10 @@ This page is the reference for what a program can be, what it can reach, and wha
 
 A source file ends in `.sgs`. `sgsc file.sgs` writes `file.asm`, a listing of the assembly the
 machine runs; the listing is text you can open and read a line at a time. `sigma run file.asm [args]`
-runs it, and whatever follows the file name is the program's `Program.Args`. `sgpack` wraps a program
-up for the network's Mirror so other players can install it.
+runs it, and whatever follows the file name is the program's `Program.Args`. A project in Virtual Studio
+builds `bin\Debug\Name.exe` or `bin\Release\Name.exe` (the bare name on a Unix, `.app` on Quince) instead,
+which runs by its own name at the prompt and needs no runtime. `sgpack` wraps a program up for the
+network's Mirror so other players can install it.
 
 A listing is built for one instruction set, and runs on processors of that set and of the newer ones of its line
 (an x86-64 machine runs an x86 listing). *Added 2026-11-09.* Quince's machines have lines of their own, the 68k, the

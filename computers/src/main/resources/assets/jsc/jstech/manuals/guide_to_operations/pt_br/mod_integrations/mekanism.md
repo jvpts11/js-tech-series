@@ -10,6 +10,8 @@ Uma substância química circula pela rede e fica nos discos, contada em milibal
 
 A rede nomeia uma substância química pelo seu id de registro, com o prefixo chemical/. O oxigênio do Mekanism, por exemplo, se chama chemical/mekanism:oxygen.
 
+A {{table}} mostra os nomes de substâncias químicas.
+
 Table: Nomes de substâncias químicas
 
 | Nome | O que nomeia |

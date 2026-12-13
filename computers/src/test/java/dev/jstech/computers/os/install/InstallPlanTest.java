@@ -222,6 +222,22 @@ class InstallPlanTest {
     }
 
     @Test
+    void of_zfs_putsItsSwapBeforeThePoolAsFreeBsdDoes() {
+        final InstallerFlow flow = flow(InstallerStyle.BSD_INSTALL, "FreeBSD", 2_048, UFS_UEFI,
+                List.of(blank(0, 600_000)));
+        flow.formatAs("zfs");
+        final InstallPlan.Plan plan = flow.plan();
+        assertTrue(plan.ok());
+        assertEquals(PartitionRole.EFI, plan.layout().find(1).role());
+        final PartitionEntry swap = plan.swap();
+        assertNotNull(swap);
+        assertEquals(2, swap.number());
+        assertEquals(3, plan.system().number());
+        assertEquals(FileSystemType.ZFS, plan.system().fs());
+        assertEquals(swap.endMb(), plan.system().startMb());
+    }
+
+    @Test
     void mirror_onUfs_isNone() {
         final InstallerFlow flow = flow(InstallerStyle.BSD_INSTALL, "FreeBSD", 2_048, UFS_UEFI,
                 List.of(blank(0, 600_000), blank(1, 600_000)));

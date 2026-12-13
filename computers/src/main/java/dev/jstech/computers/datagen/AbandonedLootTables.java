@@ -49,8 +49,8 @@ import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
  * The loot of the abandoned buildings (computers/docs/design/survival.md, "Abandoned buildings"), every chest drawing
  * 4 to 8 things from its building's table of its era: the era's parts, its blank media and peripheral cables, what the
  * building is known for (a library's books and manuals, an exchange's routers and cables, a studio's top graphics card,
- * a factory's wafers and chips, a supercomputing centre's co-processors), and its boxed software, a house's office only
- * its house's. A building's main chest also always holds its way to a graphical system. A hardware box holds what it
+ * a factory's wafers and chips, a supercomputing centre's co-processors), the books of the systems and the languages in
+ * a library, a university's lab and an office, and its boxed software, a house's office only its house's. A building's main chest also always holds its way to a graphical system. A hardware box holds what it
  * is printed with: a few of its era's computer parts, or one of its era's graphics cards.
  */
 public record AbandonedLootTables(HolderLookup.Provider registries) implements LootTableSubProvider {
@@ -101,6 +101,9 @@ public record AbandonedLootTables(HolderLookup.Provider registries) implements L
                 .setWeight(PART_WEIGHT));
         things.add(counted(item(PERIPHERAL_CABLE.get(HardwareEra.withParts(era))), CABLES_MIN, CABLES_MAX));
         knownFor(things, building, era);
+        for (final ResourceLocation book : AbandonedLoot.books(building)) {
+            things.add(LootItem.lootTableItem(BuiltInRegistries.ITEM.get(book)));
+        }
         final LootTable.Builder table = LootTable.lootTable().withPool(things);
         if (!programs.isEmpty()) {
             final LootPool.Builder software = LootPool.lootPool().setRolls(UniformGenerator.between(1,

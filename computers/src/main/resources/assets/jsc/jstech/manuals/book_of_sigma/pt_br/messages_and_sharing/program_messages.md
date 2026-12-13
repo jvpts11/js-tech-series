@@ -31,6 +31,8 @@ Network.Computers lista os computadores da rede. Network.Computer(name) retorna 
 
 Um programa em outro computador é acessado pelas chamadas remotas abaixo. Antes que qualquer uma delas funcione, o outro computador precisa estar na rede e ligado. Ele também precisa aceitar programas de outros computadores: a opção remota define isso, e ela vem ativada por padrão. Defina-a como on ou off. Um Start remoto também precisa de um computador que execute programas.
 
+A {{table}} mostra as chamadas a outro computador.
+
 Table: Chamadas a outro computador
 
 | Chamada | Custo em instruções | O que faz |
@@ -47,6 +49,8 @@ O valor Process de um programa remoto carrega o nome de host do outro computador
 ## Pastas compartilhadas
 
 Um computador compartilha uma pasta com a rede pelo seu prompt, com o comando config. O compartilhamento usa o próprio nome da pasta. Ele é somente leitura, a menos que você adicione write.
+
+A {{table}} mostra os comandos de compartilhamento.
 
 Table: Comandos de compartilhamento
 

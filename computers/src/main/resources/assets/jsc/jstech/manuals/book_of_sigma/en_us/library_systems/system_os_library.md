@@ -6,11 +6,15 @@ order: 475
 
 You can write an operating system of your own in Sigma#. It is a class that implements ISystem, in the namespace System.OS. The machine runs it as its process 1, and draws its pages, its files and its windows for it, so even a weak machine keeps up.
 
+This page is about that class. You can also make a system in parts, as a real one is made: the Operating System template in Sigma writes a boot sector, a kernel, its drivers and init in Sigma, a shell in Sigma#, a small standard library and a setup, with the system's name, version and author in its .osproj. sigma build --os builds every part, and the system boots from its own sector.
+
 > [!DEFINE] System
 > The class that implements ISystem: it declares what the system is, and its events run the machine.
 
 > [!DEFINE] Kernel
 > The rules a system runs by: how it shares the processor, its file system, its drivers, what it does when the memory runs out, and its shell.
+
+{{table}} shows what a system declares.
 
 Table: What a system declares
 
@@ -24,6 +28,8 @@ Table: What a system declares
 
 You write each of these with => and a value the compiler knows: one written out, or one the library names. The compiler reads them to know the system before it runs.
 
+{{table}} shows the events of a system:
+
 Table: Events of a system
 
 | Event | When it runs |
@@ -35,6 +41,8 @@ Table: Events of a system
 | `int OnSchedule(List<int> ready)` | Optional. Before each slice, with the numbers of the processes ready to run, on a kernel of its own. It gives the number of the process that runs next. |
 | `int OnOutOfMemory(string asker, int mb)` | Optional. When a program asks for more memory than the machine has, on a kernel of its own. It gives Memory.Refuse, Memory.GoDown, or the number of a process to end. |
 
+A system names its era and its instruction set with these members:
+
 Table: Era and Isa members
 
 | Member | What it is |
@@ -42,6 +50,8 @@ Table: Era and Isa members
 | `Era.Vintage, Era.Legacy, Era.Transition, Era.Standard, Era.Advanced` | The eras of hardware. |
 | `Isa.IA16, Isa.IA32, Isa.X86_64, Isa.M68K, Isa.PowerPC, Isa.ARM64` | The instruction sets. |
 | `Era.Name, Isa.Name` | The era or the instruction set, as text. |
+
+A system takes one of the mod's kernels, or builds its own, with these members:
 
 Table: Kernel members
 

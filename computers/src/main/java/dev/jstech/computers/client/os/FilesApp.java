@@ -17,6 +17,7 @@ import dev.jstech.computers.machine.MachineListing;
 import dev.jstech.computers.operation.payload.ArchiveFilesPayload;
 import dev.jstech.computers.operation.payload.DiskFilesPayload;
 import dev.jstech.computers.operation.payload.EjectMediaPayload;
+import dev.jstech.computers.operation.payload.CopyFilePayload;
 import dev.jstech.computers.operation.payload.ExtractArchivePayload;
 import dev.jstech.computers.operation.payload.InstallFromMediaPayload;
 import dev.jstech.computers.operation.payload.MediumTransferPayload;
@@ -5355,8 +5356,12 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                     ActiveDesktop.showDatLockedError();
                 }
             } else if (src.file() != null && src.file().readOnly()) {
-                // An installer's projected file cannot leave its medium.
-                ActiveDesktop.showInstallerLockedError();
+                // An installer's projected file cannot leave its medium, nor a system's folder its place.
+                lockedError(src);
+            } else if (mediaDest != null && src.file() != null) {
+                // A file dropped on a removable drive is copied onto it, as dragging to another drive copies.
+                PacketDistributor.sendToServer(new CopyFilePayload(host, src.file().path(), mediaDest));
+                FilesApps.diskChanged();
             } else if (destDir != null && src.file() != null) {
                 // A real, non-projection entry moves into a real folder as before.
                 PacketDistributor.sendToServer(new MoveFilePayload(host, src.file().path(), destDir));
@@ -5666,7 +5671,7 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
          * one would make the selection a lie.
          */
         if (bandRows.size() > 1 && bandRows.contains(ctxRow)) {
-            boolean locked = false;
+            Row locked = null;
             final List<String> doomed = new ArrayList<>();
             final List<String> system = new ArrayList<>();
             for (final int index : bandRows) {
@@ -5678,13 +5683,13 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
                     continue;
                 }
                 if (r.file().readOnly()) {
-                    locked = true; // a projection in the sweep is skipped, not silently lost
+                    locked = locked == null ? r : locked; // a projection in the sweep is skipped, not silently lost
                     continue;
                 }
                 (r.file().system() ? system : doomed).add(r.file().path());
             }
-            if (locked) {
-                ActiveDesktop.showDatLockedError();
+            if (locked != null) {
+                lockedError(locked);
             }
             bandRows.clear();
             DeskTrash.delete(host, doomed);
@@ -5717,10 +5722,15 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
         return shown == null ? "" : shown.systemFamilyName();
     }
 
-    /** The right refusal for a projected entry: a stored item points at the Network Interactor, an installer's file at setup. */
+    /**
+     * The right refusal for a projected entry: a stored item points at the Network Interactor, a folder the system
+     * lays out says it is the system's, and an installer's file points at setup.
+     */
     private static void lockedError(final Row r) {
         if (r.file() != null && r.file().projectsItem()) {
             ActiveDesktop.showDatLockedError();
+        } else if (r.file() != null && r.file().system()) {
+            ActiveDesktop.showSystemFolderLockedError();
         } else {
             ActiveDesktop.showInstallerLockedError();
         }
@@ -5910,8 +5920,17 @@ public final class FilesApp implements IDesktopApp, CodeFileReplies.IReader {
     }
 
 
-    /** A Windows-style address for the path: {@code C:\dir\} on the disk, the drive's label on media. */
+    /**
+     * The path as the system writes it: {@code C:\dir\} on the disk and the drive's label on media on a Frames, and
+     * {@code /dir/} from the root on a Unix, which has no drive letters.
+     */
     private String displayPath(final String dir) {
+        if (linux()) {
+            final int slash = dir.indexOf('/');
+            final String rest = dir.startsWith(NET_ROOT) ? "net/" + dir.substring(NET_ROOT.length())
+                    : dir.startsWith("media:") ? (slash < 0 ? "" : dir.substring(slash + 1)) : dir;
+            return "/" + rest + (rest.isEmpty() ? "" : "/");
+        }
         if (dir.startsWith(NET_ROOT)) {
             final String body = dir.substring(NET_ROOT.length());
             return "\\\\" + body.replace('/', '\\') + (body.isEmpty() ? "" : "\\");

@@ -12,6 +12,8 @@ Um disco que ninguém dividiu é lido como uma só partição sobre ele todo. In
 > [!DEFINE] Tabela de partições
 > A lista no início de um disco que diz onde cada partição começa e termina.
 
+A {{table}} mostra os dois tipos de tabela.
+
 Table: Os dois tipos de tabela
 
 | Tabela | Gravada em | O que comporta |
@@ -27,6 +29,8 @@ Uma máquina que arranca com UEFI, do Standard em diante, lê os seus sistemas d
 ## Sistemas de arquivos
 
 Cada partição é formatada com um sistema de arquivos. Um sistema só lê os sistemas de arquivos que conhece, e uma máquina só cria os da sua era ou mais antigos.
+
+A {{table}} mostra os sistemas de arquivos.
 
 Table: Os sistemas de arquivos
 

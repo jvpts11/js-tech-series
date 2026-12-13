@@ -26,6 +26,8 @@ Table: O que a receita precisa
 4. Digite iql SET REDSTONE 'Gate' OUT 15 no prompt, para enviar o sinal mais forte.
 5. Digite iql SET REDSTONE 'Gate' OUT 0 no prompt, para desligar o sinal.
 
+A {{table}} mostra as linhas de SET REDSTONE.
+
 Table: Linhas de SET REDSTONE
 
 | Linha | O que faz |

@@ -11,6 +11,8 @@ O Monitor do Sistema e o Gerenciador de Tarefas mostram o que a máquina está f
 
 O Monitor do Sistema existe nos sistemas de área de trabalho. Ele lê a máquina enquanto ela trabalha, e muda conforme a carga muda.
 
+A {{table}} mostra as partes do Monitor do Sistema.
+
 Table: Partes do Monitor do Sistema
 
 | Parte | O que mostra |
@@ -25,6 +27,8 @@ Table: Partes do Monitor do Sistema
 
 Clique com o botão direito no painel e abra o Gerenciador de Tarefas pelo menu dele. Ele não está no Menu Iniciar nem na área de trabalho. Cada área de trabalho tem o seu próprio gerenciador, então o que você vê depende do seu sistema.
 
+A {{table}} mostra o Gerenciador de Tarefas por área de trabalho.
+
 Table: O Gerenciador de Tarefas por área de trabalho
 
 | Área de trabalho | Seu gerenciador |
@@ -37,6 +41,8 @@ Table: O Gerenciador de Tarefas por área de trabalho
 No Frames XP as abas são Aplicativos, Processos, Desempenho, Rede e Energia. A aba Desempenho mostra o uso do processador e da memória, em números e como histórico, e a placa de vídeo quando há uma. A aba Rede mostra se a máquina está Conectada ou Não conectada, e a atividade do link no último minuto. A aba Energia mostra o consumo, a linha e a temperatura com os seus históricos ([](jsc:task_manager)).
 
 A guia Desempenho do Frames XP mostra também o Uso do Arquivo de Paginação, o que os programas guardam no arquivo de paginação, e a barra de status a Carga: o que está prometido, contra a memória e o arquivo de paginação juntos. No Frames 10 e 11 a página Memória mostra o mesmo, e cada programa com parte de si no arquivo de paginação, e a que velocidade essa parte roda ([](jsc:swap)).
+
+A {{table}} mostra os botões do Gerenciador de Tarefas.
 
 Table: Botões do Gerenciador de Tarefas
 

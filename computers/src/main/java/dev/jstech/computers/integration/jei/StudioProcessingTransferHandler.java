@@ -78,17 +78,25 @@ public final class StudioProcessingTransferHandler implements IUniversalRecipeTr
             return helper.createUserErrorWithTooltip(GameText.component(JeiTexts.OPEN_STUDIO));
         }
         if (!doTransfer) {
-            return null;
+            // Pointed at, the button marks green what the network crafts, as AE2's does.
+            return CraftableCells.of(studio, recipeSlotsView);
         }
         final boolean perTick = ChemicalBridges.perTickUsage(recipe);
         final List<PatternWorkbench.DataCell> inputs = cells(recipeSlotsView, RecipeIngredientRole.INPUT, perTick);
         final List<PatternWorkbench.DataCell> outputs = new ArrayList<>();
         final List<Integer> chances = new ArrayList<>();
-        outputs(recipeSlotsView, slotChances(recipe, player.level()), outputs, chances);
-        // What the recipe needs in the machine and never uses up, a mask or a mould, comes after its inputs, as a
-        // tool each job lends the machine.
+        final Optional<RecipeView> page = ownPage(recipe, player.level());
+        outputs(recipeSlotsView, page.map(StudioProcessingTransferHandler::slotChances).orElse(List.of()), outputs,
+                chances);
+        /*
+         * What the recipe needs in the machine and never uses up, a mask or a mould, comes after its inputs, as a tool
+         * each job lends the machine. Only a recipe of the series' own pages has such a slot: another mod's page lists
+         * as catalysts the machines and tanks that can run it, as Mekanism lists a chemical tank, which is no input.
+         */
         final List<Integer> tools = new ArrayList<>();
-        for (final PatternWorkbench.DataCell tool : cells(recipeSlotsView, RecipeIngredientRole.CATALYST, false)) {
+        final List<PatternWorkbench.DataCell> lent = page.isPresent()
+                ? cells(recipeSlotsView, RecipeIngredientRole.CATALYST, false) : List.of();
+        for (final PatternWorkbench.DataCell tool : lent) {
             if (inputs.size() < PatternWorkbench.PROC_GRID) {
                 tools.add(inputs.size());
                 inputs.add(tool);
@@ -133,18 +141,23 @@ public final class StudioProcessingTransferHandler implements IUniversalRecipeTr
     }
 
     /*
-     * How likely each output slot of {@code recipe} comes, in the order the viewer shows them: from its page in J's
-     * Core, which lays the viewer's slots out in that order and knows a byproduct's chance. A recipe no page of the
-     * Core's shows has none, and its outputs come every run.
+     * How likely each output slot of a recipe comes, in the order the viewer shows them: from its page in J's Core,
+     * which lays the viewer's slots out in that order and knows a byproduct's chance. A recipe no page of the Core's
+     * shows has none, and its outputs come every run.
      */
-    private static List<Float> slotChances(final Object recipe, final Level level) {
+    private static List<Float> slotChances(final RecipeView page) {
+        return page.slots(RecipeView.Role.OUTPUT).stream().map(RecipeView.Slot::chance).toList();
+    }
+
+    /* {@code recipe}'s page among those J's Core declares, when it is one of theirs; empty for another mod's. */
+    private static Optional<RecipeView> ownPage(final Object recipe, final Level level) {
         for (final RecipeViewKind<?> kind : RecipeViews.declared()) {
             final Optional<RecipeView> page = pageOf(kind, recipe, level);
             if (page.isPresent()) {
-                return page.get().slots(RecipeView.Role.OUTPUT).stream().map(RecipeView.Slot::chance).toList();
+                return page;
             }
         }
-        return List.of();
+        return Optional.empty();
     }
 
     /* {@code recipe}'s page in {@code kind}, when it is one of that kind's recipes. */

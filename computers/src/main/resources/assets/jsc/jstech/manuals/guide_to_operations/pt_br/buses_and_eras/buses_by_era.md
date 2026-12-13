@@ -6,6 +6,8 @@ order: 125
 
 Cada era de hardware tem os seus próprios barramentos, e os mais novos carregam mais. Você obtém cada barramento nas abas criativas, como acontece com tudo neste mod. Exa e Singularity usam o barramento Advanced. No modo sobrevivência, você os fabrica: a bancada de cada era faz os barramentos daquela era ([](jsc:electronics_workbench)).
 
+A {{table}} mostra os itens do barramento de cada era.
+
 Table: Itens do barramento por era
 
 | Era | Barramento de Importação | Barramento de Exportação | Barramento de Armazenamento Externo |

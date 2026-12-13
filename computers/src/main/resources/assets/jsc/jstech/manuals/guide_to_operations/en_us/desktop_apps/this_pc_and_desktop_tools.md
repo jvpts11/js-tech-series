@@ -11,6 +11,8 @@ Some programs come with every desktop, under the names its system gives them. Th
 
 This PC is the page of the machine itself. A card shows the computer's name, its kind, its era, its system and its network. Below it are the devices and drives: each disk with a bar that shows how full it is, and each linked drive with what is in it. For an installer in a linked drive, This PC names the program it would install.
 
+{{table}} shows the parts of This PC.
+
 Table: Parts of This PC
 
 | Part | What it does |
@@ -28,6 +30,8 @@ Files is the program for your files. Its toolbar has back, forward and up button
 
 The drive tree on the left holds the quick-access shortcuts and every volume, each with its letter. A removable disk has an eject control. The list in the middle shows the files of the folder, with an icon for each type, and you sort it by name, type or size.
 
+{{table}} shows the parts of Files.
+
 Table: Parts of Files
 
 | Part | What it does |
@@ -43,6 +47,8 @@ Double-click a folder to open it. Double-click an installer to run its setup, or
 ## The Editor
 
 The Editor edits plain text. It is not an integrated development environment (IDE). It has no syntax highlighting, no completion and no compiler, so it only edits the text.
+
+{{table}} shows the parts of the Editor.
 
 Table: Parts of the Editor
 

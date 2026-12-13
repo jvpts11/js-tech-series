@@ -9,6 +9,7 @@ package dev.jstech.computers.integration;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.jstech.core.cable.CableBlockEntity;
 import dev.jstech.core.connect.FacePorts;
 import dev.jstech.core.connect.FaceRule;
 import dev.jstech.core.connect.IFaceConnector;
@@ -58,10 +59,16 @@ public final class NetworkBridgeBlock extends DirectionalBlock implements Entity
         return kind;
     }
 
-    /* Its face looks toward the block it was placed against, where the other mod's cable is. */
+    /*
+     * Its face looks toward the block it was placed against, where the other mod's cable is. Placed against our own
+     * cable it is the data port that belongs there, so the face looks the other way, out to the other mod.
+     */
     @Override
     public BlockState getStateForPlacement(final BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getClickedFace().getOpposite());
+        final Direction toward = context.getClickedFace().getOpposite();
+        final BlockPos against = context.getClickedPos().relative(toward);
+        final boolean ourCable = context.getLevel().getBlockEntity(against) instanceof CableBlockEntity;
+        return defaultBlockState().setValue(FACING, ourCable ? toward.getOpposite() : toward);
     }
 
     @Override

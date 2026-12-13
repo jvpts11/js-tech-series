@@ -70,7 +70,8 @@ public final class StudioBenchTransferHandler
             return helper.createUserErrorWithTooltip(GameText.component(JeiTexts.OPEN_STUDIO));
         }
         if (!doTransfer) {
-            return null; // a ghost draft has no missing-items error
+            // A ghost draft has no missing-items error; pointed at, the button marks green what the network crafts.
+            return CraftableCells.of(studio, recipeSlotsView);
         }
         final List<IRecipeSlotView> inputSlots = recipeSlotsView.getSlotViews(RecipeIngredientRole.INPUT);
         final List<ItemStack> ingredients = inputSlots.stream()

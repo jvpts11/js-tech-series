@@ -1420,6 +1420,28 @@ public final class PatternStudioApp implements IInventoryBandApp {
         }
     }
 
+    /** The draft's cell under the cursor, as a recipe viewer looks it up for its recipes and its uses. */
+    @Override
+    @Nullable
+    public StorageKey keyAt(final int mouseX, final int mouseY) {
+        if (state == null || modalActive()) {
+            return null;
+        }
+        for (final GhostCell c : ghostCells) {
+            if (!in(mouseX, mouseY, c.x(), c.y(), c.w(), c.h())) {
+                continue;
+            }
+            if (c.kind() == 0) {
+                final ItemStack stack = state.bench().get(c.index()).stack();
+                return stack.isEmpty() ? null : StorageKey.of(stack);
+            }
+            final PatternStudioStatePayload.ProcCell cell = procCell(
+                    c.kind() == 2 ? state.outputs() : state.inputs(), c.index());
+            return cell == null ? null : cell.cell().key();
+        }
+        return null;
+    }
+
     /** Records where this frame's ghost cells are, for the tooltips and the recipe viewer's drop. */
     private void collectGhostCells() {
         if (state == null) {

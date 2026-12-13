@@ -113,6 +113,22 @@ class ManualReaderTest {
     }
 
     @Test
+    void article_writesTheTablesASentenceNamesAsTheirNumbers() {
+        final GuideBlock.Table table = new GuideBlock.Table("table.caption", List.of(new GuideBlock.TableRow("row",
+                new GuideBlock.GuideValue.Amount(1L, "FE"))));
+        final GuideEntry entry = new GuideEntry("gamma:t", "gamma:section", 0, "t.title", "", List.of(),
+                List.of(new GuideBlock.Paragraph("see {{table}}"), table, table,
+                        new GuideBlock.Paragraph("as {{table:-1}} says")));
+        final ManualReader.Article article = new ManualReader(MANUAL, new GuideContents(List.of(chapter("gamma",
+                entry))), new FixedText()).article("gamma:t").orElseThrow();
+
+        assertEquals(new ManualReader.Piece.Paragraph("see jscore.guide.table_ref[1-1]", ManualReader.Tone.PLAIN),
+                article.pieces().getFirst());
+        assertEquals(new ManualReader.Piece.Paragraph("as jscore.guide.table_ref[1-2] says",
+                ManualReader.Tone.PLAIN), article.pieces().getLast());
+    }
+
+    @Test
     void article_writesALinkInASentenceAsItsWordsAndListsItAfter() {
         final GuideEntry one = new GuideEntry("gamma:one", "gamma:section", 0, "one.title", "", List.of(),
                 List.of(new GuideBlock.Paragraph("go to [the two](gamma:two) now")));

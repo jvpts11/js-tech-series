@@ -23,13 +23,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Moves the tool in front of a machine's terminal along, once a tick, and sends what it printed to whoever
- * is looking.
+ * Moves the tool in front of a machine's terminal along, once a tick, writes what it printed onto the terminal's
+ * glass, which a monitor in the world shows, and sends it to whoever has the terminal open.
  *
  * <p>The tool runs whether or not anybody is there, because a compile does not stop when the player walks
- * away from it. What changes is only that with nobody there it is told there is nowhere to print, and makes
- * none of the lines it would have printed: a machine unpacking an archive in an empty room costs a comparison
- * a tick, not eight hundred lines a second.
+ * away from it. What changes is only that with nobody near enough to see it, on its screen or on a monitor, it is
+ * told there is nowhere to print, and makes none of the lines it would have printed: a machine unpacking an archive
+ * in an empty room costs a comparison a tick, not eight hundred lines a second.
  */
 final class TerminalFeed {
 
@@ -55,17 +55,27 @@ final class TerminalFeed {
         }
         final TerminalForeground front = console.foreground();
         final long now = level.getGameTime();
-        front.findAgain(line -> this.terminal.remake(level, line), now);
+        // Read before the tool moves on: one that ends lets go of the window it was started from.
+        final int session = front.session();
+        front.findAgain(line -> this.terminal.remake(level, line, session), now);
         if (front.tool() == null) {
             return;
         }
         final List<ServerPlayer> viewers = this.terminal.watching(level);
-        final WireSink out = viewers.isEmpty() ? null : new WireSink();
+        // Lines are made while somebody can see them: on the terminal's screen, or on a monitor in the world nearby.
+        final WireSink out = viewers.isEmpty() && !this.terminal.inSight(level) ? null : new WireSink();
         final boolean ended = front.advance(now, out);
         if (ended) {
             this.terminal.changed();
         }
         if (out == null) {
+            return;
+        }
+        // The glass is what a monitor in the world shows, whether or not anybody has the terminal open.
+        if (!out.isEmpty()) {
+            console.printed(false, out.lines());
+        }
+        if (viewers.isEmpty()) {
             return;
         }
         final TerminalKeyboard held = TerminalTools.keyboardOf(console);
@@ -75,7 +85,7 @@ final class TerminalFeed {
         }
         this.asked = asking;
         /* A tool that has just ended gives the prompt back, named a run at a time so it comes back in colour. */
-        final CliLine shown = ended ? this.terminal.prompt() : null;
+        final CliLine shown = ended ? this.terminal.prompt(session) : null;
         final String prompt = shown == null ? "" : shown.text();
         final TerminalKeyboard keyboard = shown == null ? held : TerminalKeyboard.atPrompt(shown);
         // A desktop's terminal and a monitor's Console heading are shell views; a Command Prompt is its own screen.

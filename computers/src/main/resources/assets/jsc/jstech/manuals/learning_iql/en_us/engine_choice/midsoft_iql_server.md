@@ -7,11 +7,15 @@ icon: jsc:mainframe
 
 The Midsoft IQL Server is the engine every Mainframe starts with. It speaks IQL, the language of the network, and it is the only one of the three engines that keeps views and procedures. You save a query under a name as a view, or as a procedure that you run by name with EXEC ([](jsc:iql_views), [](jsc:iql_procedures)).
 
+{{table}} shows the Midsoft IQL Server.
+
 ```table
 {"caption": "The Midsoft IQL Server", "rows": [[{"words": "Dialect"}, {"words": "IQL"}], [{"words": "Extras"}, {"words": "procedures and views"}], [{"words": "Memory"}, {"amount": 24, "unit": "MB"}], [{"words": "Ages"}, {"words": "Vintage to Advanced"}]]}
 ```
 
 The version depends on the age of the Mainframe it is installed on. The Services tab shows the version of the installed engine.
+
+{{table}} shows the versions by the age of the Mainframe.
 
 Table: Versions by the age of the Mainframe
 

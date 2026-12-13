@@ -38,6 +38,8 @@ Cada entrada em Bloqueios mostra o item e a quantidade, como um nome de item com
 > [!DEFINE] Bloqueio
 > Uma retenção de itens, para que outras Operações não possam pegá-los.
 
+A {{table}} mostra o menu de cada nó.
+
 Table: O menu de cada nó
 
 | Nó | Itens do menu | Instrução que executa |

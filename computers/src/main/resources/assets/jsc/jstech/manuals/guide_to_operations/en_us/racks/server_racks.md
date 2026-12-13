@@ -55,6 +55,8 @@ A server is a whole computer in one item. Hold it and right-click the air to ope
 
 The header shows how many of the rack's eight rack units are in use, then the rack's state. Each row holds one machine: you can put a server or a rack unit into a row on the screen, or take it out, as well as by hand. Click a machine's faceplate to read its card, and click the power button on a computer's faceplate to switch its bay on or off. The front slots of a computer's rows are its drive bays.
 
+{{table}} shows the rack's state, in the header:
+
 Table: The rack's state, in the header
 
 | State | What it means |
@@ -64,6 +66,8 @@ Table: The rack's state, in the header
 | THROTTLED | The rack is too hot, and its machines slow down. |
 | ON BATTERY | The Rack UPS carries the rack. |
 | BYPASS | The rack draws more than its Rack UPS carries, so the UPS protects nothing. |
+
+Each computer's card shows its own state, one of these:
 
 Table: The STATE of a computer, on its card
 

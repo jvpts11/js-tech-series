@@ -13,6 +13,8 @@ Os cabos de dados são a própria rede. Eles vêm em linhas conforme a função 
 {"caption": "As linhas", "rows": [[{"words": "Acesso"}, {"words": "Computadores pequenos até um roteador"}], [{"words": "Backbone"}, {"words": "Roteadores, o Mainframe e os racks"}], [{"words": "Longa distância"}, {"words": "Duas redes, gateway a gateway"}], [{"words": "Alta computação"}, {"words": "Os nós de um supercomputador até a sua Interface HBW"}], [{"words": "Fabricação"}, {"words": "Um Computador de Fabricação até as peças que alimentam as suas máquinas"}]]}
 ```
 
+Cada linha tem um cabo próprio em cada era:
+
 Table: O cabo de cada linha, por era
 
 | Era | Acesso | Backbone | Longa distância | Alta computação |
@@ -25,11 +27,15 @@ Table: O cabo de cada linha, por era
 
 A linha de fabricação tem um só cabo para todas as eras, o Cabo de Fabricação. É a única linha que não é dividida por era.
 
+A {{table}} mostra até onde cada linha chega:
+
 ```table
 source: jsc:line_reach
 caption: Até onde um trecho de cada linha alcança, em cabos
 heads: Linha | Vintage | Legacy | Transition | Standard | Advanced
 ```
+
+Cada linha tem esta velocidade:
 
 ```table
 source: jsc:line_speed

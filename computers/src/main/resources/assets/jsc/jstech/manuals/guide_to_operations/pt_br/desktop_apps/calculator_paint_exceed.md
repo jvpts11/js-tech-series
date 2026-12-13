@@ -74,6 +74,8 @@ O Exceed é uma planilha de células, como uma planilha eletrônica. Tem 26 colu
 
 Uma fórmula usa os quatro sinais aritméticos, parênteses, o sinal de potência, os nomes de outras células e as funções abaixo. Uma célula ao vivo é aquela que usa QTY, FREE ou SERVERS. O Exceed pede de novo à rede depois de uma espera de 3 segundos, assim digitar não envia uma requisição a cada tecla.
 
+A {{table}} mostra as funções do Exceed:
+
 Table: Funções do Exceed
 
 | Função | O que devolve |
@@ -86,6 +88,8 @@ Table: Funções do Exceed
 | `QTY("item_id")` | Quantos de um item a rede guarda, dado pelo id do item entre aspas. |
 | `FREE()` | Quanto espaço livre a rede ainda tem. |
 | `SERVERS()` | Quantos servidores estão na rede. |
+
+Uma célula que não pode ser calculada mostra um destes erros:
 
 Table: Erros em uma célula
 

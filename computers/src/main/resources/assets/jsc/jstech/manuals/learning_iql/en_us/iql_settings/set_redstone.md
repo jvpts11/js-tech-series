@@ -6,6 +6,8 @@ order: 377
 
 A [Redstone Interface](jsc:redstone_interfaces) joins the network to redstone signals in the world. SET REDSTONE tells it whether to read a signal or to emit one, and at what strength.
 
+{{table}} shows the two forms of SET REDSTONE.
+
 Table: The two forms of SET REDSTONE
 
 | Statement | What it does |

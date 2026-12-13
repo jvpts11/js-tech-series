@@ -251,6 +251,14 @@ public final class FileService {
                 }
             }
         }
+        /*
+         * On a Unix, a folder that is not there lists nothing because it is not there, and ls says so. The DOS prompt's
+         * dir says it its own way, File Not Found under the folder's heading, from the empty listing.
+         */
+        if (entries.isEmpty() && !target.isEmpty() && posix() && !DriveTable.dirExists(host, drive, target)
+                && !DiskFilesystem.exists(drive.disk(), target)) {
+            return ICliComputer.FsResult.fail(CliTexts.NO_SUCH_FILE.with(dir == null ? "" : dir));
+        }
         return ICliComputer.FsResult.listing(entries);
     }
 
@@ -824,10 +832,20 @@ public final class FileService {
             return DriveTable.notReady(target.drive());
         }
         if (!DriveTable.dirExists(this.osHost(), drive, target.storagePath())) {
-            return ICliComputer.FsResult.fail(CliTexts.PATH_NOT_FOUND.text());
+            // Each family's shell says it in its own words: a Unix's cd names the folder, the DOS prompt does not.
+            return ICliComputer.FsResult.fail(posix() ? CliTexts.NO_SUCH_FILE.with(input)
+                    : CliTexts.PATH_NOT_FOUND.text());
         }
         moveTo.accept(target);
         return ICliComputer.FsResult.ok("");
+    }
+
+    /* Whether the machine's system speaks as a Unix shell does, rather than as the DOS prompt. */
+    private boolean posix() {
+        final IOsHost host = this.osHost();
+        final OsDef os = host == null ? null : host.installedOs();
+        final KernelDef kernel = os == null ? null : OsRegistry.kernelOf(os);
+        return kernel != null && kernel.shellFamily() == ShellFamily.POSIX;
     }
 
     /**

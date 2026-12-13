@@ -8,6 +8,8 @@ Um depurador executa o seu programa e o para onde você pedir: num ponto de para
 
 O depurador lê linhas que só uma compilação feita para ele carrega. Compile com sgsc --debug no prompt, com a configuração Debug no Virtual Studio, ou com Iniciar Depuração no Virtual Studio Code. Uma compilação assim também define DEBUG, então o código dentro de #if DEBUG é compilado.
 
+A {{table}} mostra como você depura em cada estúdio.
+
 Table: Depurando nos estúdios
 
 | Tecla | O que faz |
@@ -21,6 +23,8 @@ Table: Depurando nos estúdios
 | `Shift+F5` | Parar Depuração: encerra o programa na hora. |
 
 O Virtual Studio mostra as variáveis em Locais e Inspeção, as chamadas em Pilha de Chamadas, e o que o programa imprimiu em Saída. As suas Ferramentas de Diagnóstico mostram os créditos que o programa gastou, divididos entre as chamadas que ele fez e os próprios passos. O Virtual Studio Code mostra o mesmo na sua vista Executar e Depurar e no seu Console de Depuração. A barra de status fica laranja enquanto você depura.
+
+A {{table}} mostra os comandos do sgdb.
 
 Table: Os comandos do sgdb
 

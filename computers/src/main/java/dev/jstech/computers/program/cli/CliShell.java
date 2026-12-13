@@ -141,7 +141,9 @@ public final class CliShell {
             // The line is kept as it was typed, its quotes too, so what it says reads the same when it runs.
             return backgrounded(line.substring(0, line.lastIndexOf('&')).strip(), computer, out);
         }
-        final ShLine whole = live ? ShLine.NOTHING : ShLine.of(words);
+        final ICliCommand first = live ? null : find(tokens.get(0), computer);
+        final boolean statement = first != null && first.takesLineAsStatement() && first.available(computer);
+        final ShLine whole = live || statement ? ShLine.NOTHING : ShLine.of(words);
         if (!whole.badToken().isEmpty()) {
             out.error(SYNTAX_ERROR.with(whole.badToken()));
             return new Response(out.lines(), false);
@@ -187,8 +189,11 @@ public final class CliShell {
                 return ranByName;
             }
         }
-        // A program the machine has, which only shows itself in windows, on a system with no desktop to show them.
-        if (unresolved && command == null && computer.windowsWithoutDesktop(word)) {
+        /*
+         * A program the machine has, which only shows itself in windows, on a system with no desktop to show them;
+         * also where another system has a verb of that name, as UNIX has its own Snake.
+         */
+        if (unresolved && computer.windowsWithoutDesktop(word)) {
             out.error(CANNOT_OPEN_DISPLAY.with(word));
             out.dim(NO_DESKTOP);
             return new Response(out.lines(), false);

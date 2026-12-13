@@ -4,7 +4,9 @@ order: 410
 ---
 # The editors
 
-You write a Sigma program in a text editor. Five programs open Sigma code: the Editor, vim, Virtual Studio, Virtual Studio Code and Exposure. They differ in where they run and how much they help you.
+You write a Sigma program in a text editor. Six programs open Sigma code: the Editor, vim, Emacs, Virtual Studio, Virtual Studio Code and Exposure. They differ in where they run and how much they help you.
+
+{{table}} shows where each editor runs.
 
 Table: Where each editor runs
 
@@ -12,16 +14,23 @@ Table: Where each editor runs
 | --- | --- | --- |
 | Editor | The desktops of Frames, Linux, FreeBSD and UNIX | Comes preinstalled |
 | vim | The terminal of every system | 8 MB of disk, 4 MB of memory |
+| Emacs | The terminal of every system, split so the source and what the compiler said are read together | 24 MB of disk, 12 MB of memory |
 | Virtual Studio | Frames only | 512 MB of disk, 256 MB of memory |
 | Virtual Studio Code | Frames, Linux and FreeBSD | 128 MB of disk, 48 MB of memory |
 | Exposure | Frames, Linux and FreeBSD | 192 MB of disk, 64 MB of memory |
 
-vim takes over the terminal it was started from, so it works where there is no desktop. Virtual Studio, Virtual Studio Code and Exposure are installed like any other program ([](jsc:programs)). All three need a Legacy computer or later. On Frames, they also need Frames XP or later.
+vim and Emacs take over the terminal they were started from, so they work where there is no desktop, on computers of every era from Vintage on. Virtual Studio, Virtual Studio Code and Exposure are installed like any other program ([](jsc:programs)). All three need a Legacy computer or later. On Frames, they also need Frames XP or later.
 
 Virtual Studio is the whole Sigma# workshop in one window, and it runs on Frames only. It works with projects and solutions, and you can read about it in [](jsc:virtual_studio).
 
 > [!DEFINE] solution
 > A folder that groups several projects, with one file that lists them.
+
+```drawing jsc:desktop 97 Virtual Studio's Start Window on Frames 10.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:virtual_studio","x":10,"y":6,"w":360,"h":226}],"zoom":1.3}
+```
+
+{{table}} shows the keys of Virtual Studio.
 
 Table: Keys of Virtual Studio
 
@@ -72,6 +81,8 @@ Exposure compiles every program in a folder at once, so a change shows what else
 
 > [!DEFINE] Exposure
 > An editor that compiles every program in a folder at once, so you see what else your change broke.
+
+{{table}} shows the keys of Exposure.
 
 Table: Keys of Exposure
 

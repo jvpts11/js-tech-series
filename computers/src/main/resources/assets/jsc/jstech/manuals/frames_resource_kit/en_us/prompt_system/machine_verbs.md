@@ -13,6 +13,8 @@ status shows whether the computer is online, its processing rate, its memory buf
 > [!DEFINE] Tick
 > The game's beat. A second is 20 of them.
 
+{{table}} shows the rows of status.
+
 Table: The rows of status
 
 | Row | What it shows |
@@ -28,6 +30,8 @@ id: jsc:command/mc_dos/status
 ## config
 
 config with no words lists this computer's settings under the heading settings, and tells you how to change one. With a key and a value after it, config key value changes one setting.
+
+{{table}} shows the settings with rules of their own.
 
 Table: Settings with their own rules
 
@@ -70,7 +74,7 @@ id: jsc:command/mc_dos/reboot
 
 ## date and mem
 
-date prints the day and the time by the world's clock. The first day is day 1. A day starts at 06:00 by that clock, so the hours of a day run from six in the morning.
+date prints the day and the time by the world's clock. The first day is day 0, as every clock of the machines counts it. A day starts at 06:00 by that clock, so the hours of a day run from six in the morning.
 
 > [!DEFINE] World clock
 > The one clock that the whole world uses. Jobs, and the times of files, are read from it.

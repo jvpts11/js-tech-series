@@ -23,6 +23,8 @@ O instalador do Ubuntu, Debian, Fedora e FreeBSD tem uma página Área de trabal
 
 Quando o sistema já estiver em execução, você adiciona uma área de trabalho pelo terminal dele. Use a forma de instalação do gerenciador de pacotes do sistema, e informe o nome da área de trabalho ([](jsc:software_commands)).
 
+A {{table}} mostra as formas de instalação.
+
 Table: As formas de instalação
 
 | Gerenciador de pacotes | Sistemas | Forma |

@@ -20,7 +20,7 @@ Drives can join into one volume, called RAID. Depending on the mode, a RAID arra
 > [!DEFINE] RAID
 > A way of joining several drives into one volume, with or without a copy of the data.
 
-What happens when you pull a drive depends on the bay it is in.
+What happens when you pull a drive depends on the bay it is in ({{table}}).
 
 Table: Pulling a drive
 

@@ -6,6 +6,8 @@ order: 408
 
 Compilar transforma o seu arquivo-fonte em uma listagem que um computador consegue executar. Você compila pela linha de comando com o compilador da sua linguagem: sgsc para o Sigma#, e scc para o Sigma.
 
+A {{table}} mostra os dois compiladores.
+
 Table: Os dois compiladores
 
 | Comando | Linguagem | Conjunto de instruções padrão |
@@ -18,6 +20,8 @@ Os dois comandos aceitam as mesmas opções. Digite o comando sem arquivo, e ele
 ```session
 {"lines": [{"prompt": "player@pc:~$ ", "text": "sgsc", "typed": true}, {"text": "usage: sgsc <file.sgs> [more.sgs ...] [-o <out.asm>] [--arch <isa>] [--lang <version>]"}], "look": "jsc:guide/terminal/bash", "title": "Ubuntu"}
 ```
+
+A {{table}} mostra as opções de sgsc e scc.
 
 Table: As opções de sgsc e scc
 

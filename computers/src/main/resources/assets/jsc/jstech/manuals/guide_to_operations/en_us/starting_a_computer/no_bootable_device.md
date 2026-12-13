@@ -7,6 +7,8 @@ icon: jsc:floppy_disk
 
 Sometimes the firmware finds nothing it can start. Then it says so on the screen and waits for you. The words depend on the era of the motherboard.
 
+{{table}} shows what the screen says.
+
 Table: What the screen says
 
 | Era | What the screen says |
@@ -42,7 +44,7 @@ Table: Which drive reads which medium
 > No disk has a system yet, and no install medium is in a drive. Put one in ([](jsc:installing)).
 
 > [!PROBLEM] A medium is in a drive, but the screen does not list it.
-> The medium is in the wrong kind of drive, or the drive is not joined to the computer. See the table above ([](jsc:drives)).
+> The medium is in the wrong kind of drive, or the drive is not joined to the computer. See {{table:-1}} ([](jsc:drives)).
 
 > [!PROBLEM] The screen says "No disk and no drive is attached to this computer."
 > Join a drive, or a disk, to the computer ([](jsc:drives)).

@@ -17,6 +17,10 @@ The Quince System comes on three floppy disks: Install 1, System Tools and Utili
 
 Quince OS 9, Quince OS X and its Server come on one CD (compact disc). Their installer goes through its pages in order: a welcome, what to read first, the license, the disk to install on and the kind of installation. Press Continue on each, Agree on the license, and Install once you have chosen the disk.
 
+```drawing jsc:installer 97 Quince OS X's installer, on its Introduction.
+{"system":"jsc:quince_os_x","page":"welcome"}
+```
+
 ## quinceOS and its recovery
 
 On a computer with one of Quince's chips, press Options on the start-up screen. It opens quinceOS's recovery, which offers three things: Reinstall quinceOS puts a fresh copy of the system on the disk, Disk Utility checks the startup disk with First Aid, and Startup Disk chooses the disk the computer starts from.

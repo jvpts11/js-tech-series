@@ -22,6 +22,8 @@ Em uma área de trabalho Frames, você também pode abrir Este Computador, onde 
 > [!DEFINE] Área de trabalho
 > A face gráfica de um sistema: suas janelas, ícones, menus e os programas que você inicia por ele.
 
+A {{table}} mostra a mídia de instalação de cada era.
+
 Table: Mídia de instalação por era
 
 | Era do programa | Mídia | Unidade que você usa |
@@ -41,6 +43,8 @@ Pelo Mirror você instala pelo nome, e o computador precisa de uma rede cujo Mai
 
 > [!DEFINE] Gerenciador de pacotes
 > O programa que busca um pacote e registra o que está instalado no computador, como apt, dnf, pacman, emerge, pkg ou pckmgr.
+
+A {{table}} mostra o gerenciador de pacotes de cada sistema.
 
 Table: Gerenciadores de pacotes por sistema
 

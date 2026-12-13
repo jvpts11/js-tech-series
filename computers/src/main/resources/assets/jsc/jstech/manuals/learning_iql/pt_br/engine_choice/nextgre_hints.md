@@ -12,6 +12,8 @@ Escreva as dicas depois do CRAFT, uma após a outra. O motor as lê no fim da in
 > [!DEFINE] Fonte
 > Um servidor de armazenamento que guarda matérias-primas para uma fabricação.
 
+A {{table}} mostra as dicas.
+
 Table: As dicas
 
 | Dica | Pega | O que faz |

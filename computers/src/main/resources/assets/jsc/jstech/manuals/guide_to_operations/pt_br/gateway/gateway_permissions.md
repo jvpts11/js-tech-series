@@ -6,6 +6,8 @@ order: 166
 
 Um programa ComputerCraft pode pedir ao Gateway dois tipos de coisa: ler o que a rede guarda, e iniciar operações que movem ou fabricam itens. Você decide quais tipos ele pode pedir, com quatro configurações no host.
 
+A {{table}} mostra as quatro configurações.
+
 Table: As quatro configurações
 
 | Configuração | O que permite | Padrão |

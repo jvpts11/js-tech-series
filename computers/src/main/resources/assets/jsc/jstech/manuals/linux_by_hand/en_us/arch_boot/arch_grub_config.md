@@ -24,6 +24,10 @@ The first line of the output says the configuration file is being generated. A w
 
 The file has one menu entry, named Arch Linux. It loads the kernel and the boot images, and it tells the kernel which partition is the root, by its UUID.
 
+```drawing jsc:boot_loader 97 The boot list grub-mkconfig wrote, as GRUB shows it.
+{"system":"jsc:arch"}
+```
+
 ## If something goes wrong
 
 > [!PROBLEM] The screen says "/usr/bin/grub-mkconfig: /boot/grub: No such file or directory".

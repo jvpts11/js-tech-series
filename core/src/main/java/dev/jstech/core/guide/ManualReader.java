@@ -48,6 +48,14 @@ public final class ManualReader {
     private final Map<String, String> commandEntries;
     /** The entry that prints each command's page, by the source the page is read from. */
     private final Map<String, String> commandSources = new HashMap<>();
+    /**
+     * The blocks of the entry being read, the one being read, its chapter's number and how many tables the chapter
+     * had before it: what a sentence naming a table by number ({@link TableRefs}) is written from.
+     */
+    private List<GuideBlock> entryBlocks = List.of();
+    private int blockAt;
+    private String chapterAt = "";
+    private int tablesBefore;
 
     /** The characters a typed name may spell a gap with, all read alike: "graphics-cards" is "graphics cards". */
     private static final String GAPS = "[-_\\s]+";
@@ -277,7 +285,12 @@ public final class ManualReader {
                     : this.text.text(GuideTexts.ITEMS_MORE.key(), String.join(", ", names), more);
             pieces.add(new Piece.Parts(line, parts));
         }
-        for (final GuideBlock block : entry.blocks()) {
+        this.entryBlocks = entry.blocks();
+        this.chapterAt = chapterNo;
+        this.tablesBefore = before.tables();
+        for (int at = 0; at < entry.blocks().size(); at++) {
+            final GuideBlock block = entry.blocks().get(at);
+            this.blockAt = at;
             switch (block) {
                 case GuideBlock.Paragraph paragraph -> pieces.add(new Piece.Paragraph(
                         this.linked(paragraph.key(), linked), Tone.PLAIN));
@@ -518,7 +531,8 @@ public final class ManualReader {
      * to that this manual holds noted in {@code linked}.
      */
     private String linked(final String key, final Set<String> linked) {
-        return this.written(this.text.text(key), linked);
+        return this.written(TableRefs.fill(this.text.text(key), this.entryBlocks, this.blockAt, this.chapterAt,
+                this.tablesBefore, this.text), linked);
     }
 
     /** A sentence already in the reader's language, with its links written as {@link #linked} writes them. */

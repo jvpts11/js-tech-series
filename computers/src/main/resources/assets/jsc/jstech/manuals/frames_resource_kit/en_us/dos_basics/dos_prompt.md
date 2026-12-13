@@ -8,6 +8,8 @@ MC-DOS waits for you at the prompt, the line where you type a command and press 
 
 Every disk and drive has a drive letter: a letter and a colon, such as C:. Type the letter and the colon to change drive, for example D:. You then stand at the top folder of that drive. MC-DOS keeps no current folder for each drive, so a drive does not remember where you were.
 
+{{table}} shows the drive letters.
+
 Table: The drive letters
 
 | Letter | Which drive it is |
@@ -18,6 +20,8 @@ Table: The drive letters
 | `A: and B:` | Never. The machine has no drive A: and no drive B:. |
 
 Removable drives are the ones you join to the computer ([](jsc:drives)). Data disks are the disks in its slots ([](jsc:disks)).
+
+{{table}} shows what you type at the prompt.
 
 Table: Typed at the prompt
 
@@ -39,6 +43,10 @@ The commands for folders are dir, cd, mkdir and rmdir. dir lists a folder, cd sh
 
 Type a command's name, a space and /? to read its page. Typing help dir opens the same page ([](jsc:dos_help)).
 
+```drawing jsc:console 97 The prompt shows the folder you are in.
+{"system":"jsc:mc_dos","lines":["C:\\>CD DOS",""],"prompt":"C:\\DOS>","zoom":2}
+```
+
 > [!DEFINE] Prompt
 > The line where MC-DOS waits for a command. It shows the current folder and a greater-than sign.
 
@@ -57,7 +65,7 @@ Type a command's name, a space and /? to read its page. Typing help dir opens th
 > No command or program of that name is in the folder you are in or on the search path. Check the spelling, or type the full path, such as C:\\DOS\\HELLO. [Finding a command](jsc:finding_a_command) explains the rest.
 
 > [!PROBLEM] The prompt says E:\\ The system cannot find the drive specified.
-> The machine has no drive with that letter. Type one of the letters in the table above.
+> The machine has no drive with that letter. Type one of the letters in {{table:-2}}.
 
 > [!PROBLEM] The prompt says "D:\\ The device is not ready."
 > The drive has no disk in it. Put a disk or a medium in the drive ([](jsc:drives)).

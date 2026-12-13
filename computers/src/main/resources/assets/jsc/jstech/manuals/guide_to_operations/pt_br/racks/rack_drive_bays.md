@@ -20,7 +20,7 @@ As unidades podem se juntar em um único volume, chamado RAID. Dependendo do mod
 > [!DEFINE] RAID
 > Uma forma de juntar várias unidades em um único volume, com ou sem uma cópia dos dados.
 
-O que acontece quando você retira uma unidade depende da baia em que ela está.
+O que acontece quando você retira uma unidade depende da baia em que ela está ({{table}}).
 
 Table: Retirando uma unidade
 

@@ -5,7 +5,7 @@ icon: jsc:monitor
 ---
 # O Front Panel e o EXIT
 
-Cada controle do Front Panel mostra o seu nome quando você põe o ponteiro sobre ele, como "Gerenciador de Arquivos" ou "Lata de Lixo".
+Cada controle do Front Panel mostra o seu nome quando você põe o ponteiro sobre ele, como "Gerenciador de Arquivos" ou "Lata de Lixo" ({{table}}).
 
 Table: Os controles
 

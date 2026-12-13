@@ -14,6 +14,12 @@ Open Install Linux Mint on the live desktop to start the installer. It has five 
 > [!DEFINE] Install Linux Mint
 > The live desktop's icon that opens the installer over the session.
 
+```drawing jsc:installer 97 Linux Mint's installer, choosing the disk.
+{"system":"jsc:linux_mint","page":"disk"}
+```
+
+{{table}} shows the installer's screens.
+
 Table: The installer's screens
 
 | Screen | What it asks |

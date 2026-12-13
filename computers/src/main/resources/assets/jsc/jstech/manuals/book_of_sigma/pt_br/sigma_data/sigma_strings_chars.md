@@ -8,6 +8,8 @@ Texto é uma string: uma linha de caracteres entre aspas duplas. Uma string é u
 
 Você une textos com +. Quando um dos lados é texto, o resultado é texto, então "n = " + 5 dá n = 5. Dois textos são iguais com == quando guardam os mesmos caracteres. Texto não pode ser comparado com < ou >: para pôr textos em ordem, use string.Compare, que precisa da versão 2 do projeto. Ele devolve um número abaixo de zero, zero ou acima de zero.
 
+A {{table}} mostra os membros de texto.
+
 Table: Membros de texto
 
 | Membro | Devolve | O que faz |

@@ -106,7 +106,7 @@ public final class PortsGameTests {
                             "and clean took the build away");
                     helper.assertTrue(term.type("make install").contains("is already installed"),
                             "a second install is refused in the ports' words");
-                    helper.assertTrue(term.type("screenfetch").contains("player@freebsd"), "and the program runs");
+                    helper.assertTrue(term.type("screenfetch").contains("root@freebsd"), "and the program runs");
                 })
                 .thenSucceed();
     }

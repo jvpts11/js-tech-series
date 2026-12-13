@@ -8,6 +8,8 @@ A program can ask the machine it runs on what it is: its name, its processor, it
 
 You read the machine through Computer, a built-in type whose members you read directly. Write Computer.Name, not the name of a variable that holds a computer.
 
+{{table}} shows the members of Computer.
+
 Table: Computer members
 
 | Member | What it gives |
@@ -27,6 +29,8 @@ Name, RamMb and Online work in Sigma too. The rest are Sigma# only.
 ## The records
 
 A record is a value with fixed fields, and you read each field by its name. These are the records the Computer members give back.
+
+{{table}} shows the records of Computer.
 
 Table: Records of Computer
 

@@ -112,16 +112,19 @@ public final class BusLayout {
 
     /**
      * The condition being written: what kind on its first line, its own fields on the second, and ADD and CANCEL at
-     * the right of the third, as wide as their words (these are the English ones).
+     * the right of the third, as wide as their words (these are the English ones). A stock condition's item takes
+     * the whole second line, wide enough for an id such as minecraft:iron_ingot, and its count goes at the left of the
+     * third, after the sign that reads "below".
      */
     public static final int EDIT_ADD_W = 24;
     public static final int EDIT_CANCEL_W = 31;
     public static final int EDIT_CANCEL_X = RIGHT - EDIT_CANCEL_W;
     public static final int EDIT_ADD_X = EDIT_CANCEL_X - 3 - EDIT_ADD_W;
-    public static final int EDIT_FIELD_W = 84;
-    public static final int EDIT_MINUS_X = 96;
-    public static final int EDIT_VALUE_X = 107;
-    public static final int EDIT_PLUS_X = 137;
+    public static final int EDIT_FIELD_W = ROW_W;
+    public static final int EDIT_BELOW_X = LABEL_X;
+    public static final int EDIT_MINUS_X = 16;
+    public static final int EDIT_VALUE_X = 27;
+    public static final int EDIT_PLUS_X = 57;
     public static final int HOURS_FROM_MINUS = 30;
     public static final int HOURS_FROM_VALUE = 41;
     public static final int HOURS_FROM_PLUS = 67;
@@ -558,9 +561,10 @@ public final class BusLayout {
                     l.box(n + "_add", EDIT_ADD_X, y + 2 * ROW, EDIT_ADD_W, CONTROL_H);
                     l.box(n + "_cancel", EDIT_CANCEL_X, y + 2 * ROW, EDIT_CANCEL_W, CONTROL_H);
                     l.box(n + "_field", LABEL_X, y + ROW, EDIT_FIELD_W, CONTROL_H);
-                    l.box(n + "_minus", EDIT_MINUS_X, y + ROW, STEP_W, CONTROL_H);
-                    l.box(n + "_value", EDIT_VALUE_X, y + ROW, VALUE_W, CONTROL_H);
-                    l.box(n + "_plus", EDIT_PLUS_X, y + ROW, STEP_W, CONTROL_H);
+                    l.text(n + "_below", EDIT_BELOW_X, y + 2 * ROW + 2, 1, 0.75f);
+                    l.box(n + "_minus", EDIT_MINUS_X, y + 2 * ROW, STEP_W, CONTROL_H);
+                    l.box(n + "_value", EDIT_VALUE_X, y + 2 * ROW, VALUE_W, CONTROL_H);
+                    l.box(n + "_plus", EDIT_PLUS_X, y + 2 * ROW, STEP_W, CONTROL_H);
                 }
                 case SPEED -> {
                     l.text(n + "_label", LABEL_X, y + 2, 5, 0.75f);

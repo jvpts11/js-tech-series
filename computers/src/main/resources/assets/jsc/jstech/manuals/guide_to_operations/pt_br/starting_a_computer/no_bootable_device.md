@@ -7,6 +7,8 @@ icon: jsc:floppy_disk
 
 Às vezes o firmware não encontra nada que possa iniciar. Então ele diz isso na tela e espera por você. As palavras dependem da era da placa-mãe.
 
+A {{table}} mostra o que a tela diz.
+
 Table: O que a tela diz
 
 | Era | O que a tela diz |
@@ -42,7 +44,7 @@ Table: Qual unidade lê qual mídia
 > Ainda não há nenhum disco com sistema, e nenhuma mídia de instalação está numa unidade. Coloque uma ([](jsc:installing)).
 
 > [!PROBLEM] Uma mídia está numa unidade, mas a tela não a lista.
-> A mídia está no tipo errado de unidade, ou a unidade não está conectada ao computador. Veja a tabela acima ([](jsc:drives)).
+> A mídia está no tipo errado de unidade, ou a unidade não está conectada ao computador. Veja a {{table:-1}} ([](jsc:drives)).
 
 > [!PROBLEM] A tela diz "Nenhum disco e nenhuma unidade estão conectados a este computador."
 > Conecte uma unidade, ou um disco, ao computador ([](jsc:drives)).

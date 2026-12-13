@@ -288,7 +288,8 @@ public class VinylDriveBlockEntity extends SyncedBlockEntity implements IPeriphe
             problem.set(Problem.NOT_SAVED);
             return;
         }
-        VinylRecordings.of(server).recorded(kept.media(), id, server.getDayTime() / TICKS_A_DAY + 1);
+        // The world's day counted from nought, as every clock of the machines counts it.
+        VinylRecordings.of(server).recorded(kept.media(), id, server.getDayTime() / TICKS_A_DAY);
         lastSaved.set(landed.path());
     }
 

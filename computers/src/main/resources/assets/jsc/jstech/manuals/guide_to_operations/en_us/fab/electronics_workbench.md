@@ -9,6 +9,10 @@ shows: [jsc:vintage_electronics_workbench, jsc:legacy_electronics_workbench, jsc
 
 Everything electronic in a computer starts at an Electronics Workbench, one for each era from the Vintage to the Advanced. A bench assembles the parts of its era and of every era before it, and the bench of the next era. It is your own bench, used by hand: nothing reaches its trays through its sides, and no Crafting Interface works it.
 
+```scene
+{"blocks": [{"state": "jsc:vintage_electronics_workbench[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_electronics_workbench[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_electronics_workbench[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_electronics_workbench[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_electronics_workbench[facing=south]", "x": 4, "y": 0, "z": 0}], "caption": "The Electronics Workbenches, from the Vintage's on the left to the Advanced's. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
+```
+
 > [!DEFINE] Electronics Workbench
 > The bench of an era where the chain's parts are assembled by hand, from the ingredients laid in its nine trays.
 
@@ -17,6 +21,8 @@ Lay each ingredient the part asks for in a tray of its own, in any tray and any 
 The bench works as a furnace does: each part takes its time, and you may close its window meanwhile. The finished part waits in the part's tray until you take it, and the bench starts the next while the trays still hold enough.
 
 It draws energy through the socket on its back and nowhere else, while it works. The power strip on its window has a lamp lit while energy reaches the bench, what it draws, and the energy it holds. Each era's parts are a kind of recipe of their own, which recipe viewers show with the benches that make them.
+
+{{table}} shows each bench, its draw while it works and where it is made.
 
 Table: Each bench, its draw while it works and where it is made
 

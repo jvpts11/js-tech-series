@@ -8,6 +8,10 @@ covers: [jsc:prosa_i3_mk3, jsc:rattan_lab_x1]
 
 A 3D printer turns TRC into items. It prints the real item, a row at a time from the bottom, and puts it out by itself. The Prosa i3 MK3 of the Standard is an open frame that slides each item into its tray; the Rattan Lab X1 of the Advanced is closed, its bed a belt, and prints twice as fast.
 
+```scene
+{"blocks": [{"state": "jsc:prosa_i3_mk3[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:rattan_lab_x1[facing=south]", "x": 2, "y": 0, "z": 0}], "caption": "The Prosa i3 MK3 and the Rattan Lab X1. Drag them to turn them.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.3}}
+```
+
 Link the printer to your computer with a peripheral cable ([](jsc:peripheral_cables)). The printer turns its front to you as you place it, and its port is in the middle of its back: lay the cable against the back, from the computer that keeps the wallet. A peripheral cable of any era fits that port. A click on the printer opens its window. The server's settings list what can be printed and the price of each, and that list is all a printer prints.
 
 1. Open the Crypto Wallet and its Print tab.

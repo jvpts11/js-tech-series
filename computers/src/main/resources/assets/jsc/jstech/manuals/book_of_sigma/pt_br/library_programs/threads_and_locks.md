@@ -8,6 +8,8 @@ Uma thread é uma linha de trabalho dentro de um programa. As threads de um mesm
 
 Thread existe só no Sigma#. O Sigma não tem threads, e também não tem instrução lock.
 
+A {{table}} mostra os membros de Thread.
+
 Table: Membros de Thread
 
 | Membro | O que faz |

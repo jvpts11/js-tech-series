@@ -6,6 +6,8 @@ order: 456
 
 A program can read its machine's heat: how hot it is, the heat its parts make, the heat its cooling takes away, and how much of its clock the heat leaves it. You read it through Thermal, a built-in type of System.Machine. Thermal came with Sigma# 3.
 
+{{table}} shows the members of Thermal.
+
 Table: Thermal members
 
 | Member | What it gives |

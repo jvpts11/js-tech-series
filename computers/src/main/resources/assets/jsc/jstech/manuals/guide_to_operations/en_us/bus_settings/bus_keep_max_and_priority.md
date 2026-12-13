@@ -20,6 +20,8 @@ Table: The settings of a bus
 
 KEEP works in opposite ways on the two buses. An Import Bus leaves that many items in the chest it faces, and takes only what is above that number. An Export Bus fills the chest up to that number, and then stops.
 
+A KEEP of zero means no keep at all. An Import Bus then empties the chest, and an Export Bus sends every item its filter lets through, as long as the network holds any and the chest has room. To have an Export Bus stop at a number, set KEEP to that number.
+
 MAX is the most one move takes, not a total. Zero means no cap: the bus moves as much as its speed allows in one second, which is 20 ticks. The window shows "any" with the note "a time" when MAX is zero.
 
 ## Priority
@@ -43,6 +45,9 @@ A Transition bus has no keep or max for the whole bus. Each item in its filter h
 
 > [!PROBLEM] A bus with a lower priority waits.
 > A bus with a higher priority on the same network wanted the same thing a moment ago. Raise the priority of this bus, or lower the other one.
+
+> [!PROBLEM] An Export Bus sent every item of its kind the network had.
+> Its KEEP is zero, which is no keep. Set KEEP to how many the chest should hold, and the bus stops there.
 
 > [!PROBLEM] The window has no PRIORITY row.
 > Only Standard and later buses have a priority. Vintage, Legacy and Transition buses do not.

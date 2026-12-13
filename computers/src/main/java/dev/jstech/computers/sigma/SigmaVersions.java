@@ -13,8 +13,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The versions of the language, one number for both: Σ N is the subset of Σ# N, so a project has a single number
- * and a program carried from Σ to Σ# keeps it.
+ * The versions of the languages, one number for both Σ and Σ#, so a project has a single number whichever of the
+ * two it is written in.
  *
  * <p>A version only ever adds. What the first version took, every later one takes and compiles to the same listing,
  * so a newer compiler never breaks an older program; what a version holds a program to is only what came after it.

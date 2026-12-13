@@ -13,6 +13,8 @@ A computer with a Wi-Fi card joins its network through an access point instead o
 
 The nmcli command of NetworkManager lists the networks in reach, the strongest first, and joins one. Give the password once, after the word password; a network joined before needs only its name. Typed alone, nmcli says which network the card is on.
 
+{{table}} shows what nmcli does.
+
 Table: What nmcli does
 
 | Words | What it does |

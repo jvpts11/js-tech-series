@@ -12,6 +12,8 @@ Quando a verificação passa, o instalador copia o sistema novo para o disco que
 1. Digite exit e aperte [[Enter]]. O prompt mostra de novo a mídia ao vivo.
 2. Digite reboot e aperte [[Enter]].
 
+A {{table}} mostra o que a verificação procura.
+
 Table: O que a verificação procura
 
 | Parte faltando | A mensagem que ela exibe |

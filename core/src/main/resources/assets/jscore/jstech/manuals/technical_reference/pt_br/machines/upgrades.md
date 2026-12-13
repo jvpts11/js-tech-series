@@ -10,6 +10,8 @@ covers: [jscore:brushed_motor, jscore:induction_motor, jscore:brushless_motor, j
 
 Peças de verdade postas nos slots de upgrade de uma máquina: motores, um inversor, linhas a mais, unidades de recuperação, ferramental, um abafador, buffers e um separador. Nunca se gastam. Qualquer máquina da série com slots de upgrade os aceita.
 
+A {{table}} mostra o que cada upgrade faz.
+
 Table: O que cada um faz
 
 | Propriedade | Valor |

@@ -168,9 +168,18 @@ public final class ConsolePayloads {
          */
         TerminalKeyboard keyboard = TerminalKeyboard.PROMPT;
         if (response.started() != null) {
-            final TerminalTools.Turn opening = TerminalTools.started(host, level, payload.line(), response.started());
+            // The machine's own prompt, which is session 0.
+            final TerminalTools.Turn opening = TerminalTools.started(host, level, payload.line(), response.started(),
+                    0);
             wire.addAll(opening.lines());
             keyboard = opening.keyboard();
+        }
+        /*
+         * A machine about to restart after its last words is closing down, not waiting at a prompt: none comes back,
+         * as none would at a real one, so neither the old session's prompt nor the new system's shows in between.
+         */
+        if (computer.rebootAfterWords()) {
+            keyboard = TerminalKeyboard.heldBy(null);
         }
         PacketDistributor.sendToPlayer(player, new CommandOutputPayload(response.clearScreen(), prompt, wire,
                 handOver == null ? "" : handOver.editor(),

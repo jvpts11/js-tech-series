@@ -8,6 +8,8 @@ A refusal is the reboot command telling you that it did not restart the machine.
 
 The lines appear in the live shell after you type reboot, each one exactly as shown in the table. The table gives what each line means and what you do about it.
 
+{{table}} shows the lines the reboot command prints.
+
 Table: The lines the reboot command prints
 
 | The line | What it means | The fix |

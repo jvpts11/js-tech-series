@@ -31,8 +31,8 @@ Table: The system achievements
 | I Use Arch BTW (challenge) | Install Arch Linux by hand from the live medium and boot it. | The first boot of Arch Linux, installed by hand from the live medium. |
 | Didn't Like It? Recompile! (challenge) | Build Gentoo from source and boot it. | The first boot of Gentoo, built from source. |
 | Distro Hopper (challenge) | Install and boot all five distributions. | One each of Ubuntu, Debian, Fedora, Arch Linux and Gentoo. |
-| Professional Larper (challenge) | Run screenfetch on every system it installs on. | Run screenfetch on each of eleven systems: Ubuntu, Debian, Fedora, Arch Linux, Gentoo, FreeBSD, Frames 95, Frames XP, Frames 7, Frames 10 and Frames 11. |
-| Built from Ports (challenge) | Build a program from FreeBSD's ports tree and install it. | A program built from the ports tree is installed. |
+| Professional Larper (challenge) | Run screenfetch on every system it installs on. | Run screenfetch on each of thirteen systems: Ubuntu, Debian, Fedora, Arch Linux, Gentoo, Linux Mint, FreeBSD, OpenBSD, Frames 95, Frames XP, Frames 7, Frames 10 and Frames 11. |
+| Built from Ports (challenge) | Build a program from a BSD's ports tree, FreeBSD's or OpenBSD's, and install it. | A program built from the ports tree is installed. |
 | Clockwork (challenge) | Have cron run a job on UNIX on Vintage hardware. | A scheduled cron job runs on a Vintage machine with UNIX installed; a job set to run once does not count. |
 | Press DEL to Enter Setup (task) | Open a computer's firmware setup. | You open the Setup from a monitor. |
 | The Best of Both Worlds (goal) | Boot one of two systems sharing a disk from the boot menu. | In the Boot Menu you pick one of two or more systems on the same disk. |

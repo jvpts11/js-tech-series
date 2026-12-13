@@ -10,6 +10,8 @@ Each move is an Operation ([](jsc:what_operations_are)). The terminal and the Ne
 
 A line shows the time, the item with its amount after an x, a status on the right, and the reason under the status.
 
+{{table}} shows each status:
+
 Table: Status
 
 | Status | What it means |
@@ -18,6 +20,8 @@ Table: Status
 | `COMPLETED_PARTIAL` | Part of the move went through. The rest stays in the bus and is sent again. |
 | `WAITING` | The bus held back, because the chest kept its KEEP amount or a condition did not hold. |
 | `RESOURCE_LOCKED` | No room: the network is full for an Import Bus, or the chest is full for an Export Bus. |
+
+The reason under the status says why, in one of these words:
 
 Table: Reason
 

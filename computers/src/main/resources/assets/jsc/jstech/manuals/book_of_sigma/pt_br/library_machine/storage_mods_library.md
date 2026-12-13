@@ -12,6 +12,8 @@ Os programas chamam o bloco de interface de Network Bridge. A Interface Computac
 
 Para obter algo que só o outro mod faz, chame `MeNetwork.Craft(item, count)` ou `RsNetwork.Craft(item, count)`. O outro mod o faz, e o que ele faz chega à sua rede, como chega num pedido que você mesmo faz. O CraftJob ou RsCraftJob que a chamada devolve diz até onde o craft chegou.
 
+A {{table}} mostra os membros de MeNetwork:
+
 Table: Membros de MeNetwork
 
 | Membro | O que faz |
@@ -27,6 +29,8 @@ Table: Membros de MeNetwork
 | `MeStack.Item`, `MeStack.Amount` | Um tipo de item que o sistema ME guarda, e quantos. |
 | `MeCpu.Name`, `MeCpu.Busy`, `MeCpu.Bytes` | O nome de um processador de fabricação, se ele está fabricando agora, e o seu armazenamento em bytes. |
 
+O CraftJob que você recebe acompanha o craft por estes membros:
+
 Table: Membros de CraftJob
 
 | Membro | O que faz |
@@ -37,7 +41,7 @@ Table: Membros de CraftJob
 | `CraftJob.Brought` | Quantos já chegaram à sua rede. |
 | `CraftJob.Failure` | Por que a fabricação parou antes do fim, ou texto vazio enquanto segue ou depois que terminou. |
 
-RsNetwork tem os mesmos membros de MeNetwork, com RsStack e RsCraftJob, mas sem CraftingCpus: o Refined Storage não guarda processadores de fabricação à parte.
+RsNetwork tem os mesmos membros de MeNetwork, com RsStack e RsCraftJob, mas sem CraftingCpus: o Refined Storage não guarda processadores de fabricação à parte ({{table}}).
 
 Table: Membros de RsNetwork
 

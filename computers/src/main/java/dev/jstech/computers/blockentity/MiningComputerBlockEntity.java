@@ -467,6 +467,8 @@ public class MiningComputerBlockEntity extends AbstractSmallComputerBlockEntity
             final ComputerConsoleState console = console();
             if (console != null) {
                 console.miner().setBackground(true);
+                // Saved with the rig, so a world closed and opened again finds the miner still at work.
+                setChanged();
             }
         }
         ranBefore = running;

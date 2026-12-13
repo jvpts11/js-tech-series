@@ -4,7 +4,7 @@ order: 47
 ---
 # Construções abandonadas
 
-Vinte tipos de construção estão abandonados pelo Overworld, e você encontra cada uma de uma era: a Vintage perto do spawn do mundo, a Advanced quanto mais longe você vai. Uma casa com um computador velho no sótão, um depósito de máquinas quebradas, uma loja, uma escola, uma biblioteca, um banco com um Mainframe no cofre, uma fábrica com as máquinas da cadeia, um datacenter, um centro de supercomputação.
+Vinte tipos de construção estão abandonados pelo Overworld, cada uma de uma era, e qualquer era pode aparecer em qualquer lugar: uma escola da Vintage ao lado do spawn, um datacenter da Advanced ao lado dela também. Uma casa com um computador velho no sótão, um depósito de máquinas quebradas, uma loja, uma escola, uma biblioteca, um banco com um Mainframe no cofre, uma fábrica com as máquinas da cadeia, um datacenter, um centro de supercomputação.
 
 Cerca de uma em cinco ainda funciona: as máquinas inteiras, os sistemas instalados, prontas para ligar assim que você lhes der energia. As outras são ruínas, os computadores abertos com metade das peças nos encaixes, e você encontra o saque em baús e caixas de hardware.
 
@@ -15,7 +15,7 @@ Toda construção guarda no baú principal um caminho para um sistema gráfico: 
 
 ## Qual construção fica onde
 
-Cada construção é de uma era, escolhida pela distância dela ao spawn do mundo: a Vintage a menos de 750 blocos, depois a Legacy a partir de 750 blocos, a Transition a partir de 1500 blocos, a Standard a partir de 3000 blocos e a Advanced a partir de 5000 blocos. Uma construção toma, entre as eras que ela pode ter, a mais próxima da era da sua distância. O espaçamento é a distância média entre duas construções do mesmo tipo.
+Cada construção é de uma das eras que pode ter, sorteada quando é posta, cada uma tão provável quanto as outras; a distância ao spawn do mundo não conta. Onde quer que você se instale, as peças da Vintage com que um jogo de sobrevivência começa estão tão perto quanto as da Advanced. O espaçamento é a distância média entre duas construções do mesmo tipo.
 
 Table: Os vinte tipos de construção
 
@@ -42,6 +42,130 @@ Table: Os vinte tipos de construção
 | Datacenter | Legacy a Advanced | 112 chunks |
 | Centro de supercomputação | Standard, Advanced | 160 chunks |
 
+## Como é cada construção
+
+Cada construção aparece aqui como o jogo a põe, numa das suas eras, como uma que ainda funciona. Arraste-a para girá-la e esconda as camadas de cima para ver por dentro.
+
+```structure
+id: jsc:abandoned/abandoned_house/vintage_working
+caption: Uma casa abandonada da era Vintage.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/ewaste_dump/legacy_working
+caption: Um depósito de lixo eletrônico da era Legacy.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/delivery_van/transition_working
+caption: Uma van de entregas tombada da era Transition.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/computer_shop/standard_working
+caption: Uma loja de computadores da era Standard.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/lan_house/legacy_working
+caption: Uma LAN house da era Legacy.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/school/vintage_working
+caption: Uma sala de computadores de escola da era Vintage.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/library/transition_working
+caption: Uma biblioteca pública da era Transition.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/radio_tv/vintage_working
+caption: Uma emissora de rádio e TV da era Vintage.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/telephone_exchange/legacy_working
+caption: Uma central telefônica da era Legacy.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/university_lab/standard_working
+caption: Um laboratório de universidade da era Standard.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/bank/vintage_working
+caption: Um banco da era Vintage.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/midsoft_office/transition_working
+caption: Um escritório da Midsoft da era Transition.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/software_house/standard_working
+caption: Um escritório de software house da era Standard.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/startup/transition_working
+caption: Um prédio de startup da era Transition.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/game_studio/legacy_working
+caption: Um estúdio de jogos da era Legacy.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/hacker_den/standard_working
+caption: Um covil de hacker da era Standard.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/electronics_factory/advanced_working
+caption: Uma fábrica de eletrônicos da era Advanced.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/mining_farm/standard_working
+caption: Uma fazenda de mineração de cripto da era Standard.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/datacenter/advanced_working
+caption: Um datacenter da era Advanced.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/supercomputing_centre/advanced_working
+caption: Um centro de supercomputação da era Advanced.
+height: 150
+```
+
 ## O que há dentro
 
 Cada baú sorteia de 4 a 8 itens da tabela da sua construção e da sua era. Todo bloco de toda construção é um que você pode recuperar ao quebrá-lo: as placas são as placas do jogo, as luzes lanternas marinhas e lanternas, os cabos os cabos de verdade do J's Computers.
@@ -57,7 +181,6 @@ Table: As configurações das construções
 | Configuração | O que faz | Padrão |
 | --- | --- | --- |
 | `survival.working_ruin_chance` | A parte das construções que ainda funcionam, de 0 a 1 | 0.2 |
-| `survival.era_distances` | As distâncias em blocos em que começam a Legacy, a Transition, a Standard e a Advanced | 750, 1500, 3000, 5000 |
 | `structures.<building>.enabled` | Se essa construção é posta | ligada |
 | `structures.<building>.spacing` | A quantos chunks uma da outra duas delas ficam, em média | a tabela acima |
 | `structures.<building>.eras` | As eras que ela pode ter, entre as que possui | todas as dela |

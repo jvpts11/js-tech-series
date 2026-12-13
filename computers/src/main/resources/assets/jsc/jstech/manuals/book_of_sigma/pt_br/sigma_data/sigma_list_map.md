@@ -8,6 +8,8 @@ Um array guarda um número fixo de valores de um tipo, numerados a partir de 0. 
 
 Uma List é uma fileira crescente de valores de um tipo, escrita List<int> para uma lista de ints. Você cria uma com new List<int>(), e cada Add põe mais um item no fim. Somente no Sigma#.
 
+A {{table}} mostra os membros de List.
+
 Table: Membros de List
 
 | Membro | Devolve | O que faz |
@@ -30,6 +32,8 @@ Um Map guarda pares: uma chave e o valor que pertence a ela. Map<string, int> cr
 
 > [!DEFINE] Mapa
 > Uma coleção de pares: cada chave leva a um valor. Escrito Map<K, V> no Sigma#.
+
+A {{table}} mostra os membros de Map.
 
 Table: Membros de Map
 

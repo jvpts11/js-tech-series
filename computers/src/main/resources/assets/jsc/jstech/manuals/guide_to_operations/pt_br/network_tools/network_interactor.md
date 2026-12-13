@@ -64,7 +64,7 @@ O botão Prio define a [prioridade](jsc:priorities) da requisição. Ele passa p
 
 Pressione [[/]] na grade para ir ao campo de busca. Digite parte de um nome, e a lista mostra os itens cujos nomes combinam. [[Esc]] sai do campo. O botão Ordenar alterna entre A-Z, MOST e LEAST: em ordem alfabética, maior total primeiro ou menor total primeiro. Os botões Mod e Categoria abrem menus que reduzem a lista a um mod, ou a uma categoria de itens.
 
-A busca e os filtros se aplicam à aba em que você está, e não às abas Status ou Operações.
+A busca e os filtros se aplicam à aba em que você está, e não às abas Status ou Operações ({{table}}).
 
 Table: Teclas na grade
 
@@ -92,7 +92,7 @@ A caixa de diálogo de um item único também tem um botão Atualizar... Ele abr
 
 ## Operações
 
-A aba Operações lista as [Operações](jsc:what_operations_are) da rede. As que estão em execução vêm primeiro, depois o log recente, que guarda as últimas 32 Operações. Cada linha mostra o seu estado de forma abreviada:
+A aba Operações lista as [Operações](jsc:what_operations_are) da rede. As que estão em execução vêm primeiro, depois o log recente, que guarda as últimas 256 Operações. O cabeçalho da aba conta as duas: as que estão em execução e as do log. Cada linha mostra o seu estado de forma abreviada:
 
 Table: Estados na aba Operações
 

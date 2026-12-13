@@ -118,4 +118,12 @@ public interface ICliCommand {
     default boolean available(final ICliComputer computer) {
         return CommandAccess.allows(scope(), computer);
     }
+
+    /**
+     * Whether the rest of the line is a statement in a language of its own, handed over as typed: its {@code <} and
+     * {@code >} are comparisons and its {@code |} and {@code ;} its own, so the shell neither redirects nor pipes it.
+     */
+    default boolean takesLineAsStatement() {
+        return false;
+    }
 }

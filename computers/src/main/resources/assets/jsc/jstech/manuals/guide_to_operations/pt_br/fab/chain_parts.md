@@ -9,6 +9,8 @@ shows: [jsc:mask_plate, jsc:ceramic_package, jsc:memory_chip_vintage, jsc:etched
 
 No caminho do minério às peças de um computador, a cadeia faz peças próprias. Você monta cada uma na Bancada de Eletrônica da sua era ou de uma mais nova ([](jsc:electronics_workbench)), e a encontra na aba da era em que aparece pela primeira vez.
 
+A {{table}} mostra as peças da cadeia.
+
 Table: As peças da cadeia
 
 | Peças | A partir de |

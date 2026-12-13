@@ -11,6 +11,8 @@ The System Monitor and the Task Manager show what the machine is doing. The firs
 
 The System Monitor is on the desktop systems. It reads the machine as it works, and it changes as the load changes.
 
+{{table}} shows the parts of the System Monitor.
+
 Table: Parts of the System Monitor
 
 | Part | What it shows |
@@ -25,6 +27,8 @@ Table: Parts of the System Monitor
 
 Right-click the panel and open the Task Manager from its menu. It is not on the Start menu or the desktop. Each desktop has its own manager, so what you see depends on your system.
 
+{{table}} shows the Task Manager by desktop.
+
 Table: The Task Manager by desktop
 
 | Desktop | Its manager |
@@ -37,6 +41,8 @@ Table: The Task Manager by desktop
 On Frames XP the tabs are Applications, Processes, Performance, Networking and Power. The Performance tab shows the use of the processor and the memory, as numbers and as a history, and the graphics card when there is one. The Networking tab shows whether the machine is Connected or Not connected, and the link activity over the last minute. The Power tab shows the draw, the line and the temperature with their histories ([](jsc:task_manager)).
 
 The Performance tab of Frames XP also shows PF Usage, what the programs keep in the page file, and the status bar the Commit: what is promised, against the memory and the page file together. On Frames 10 and 11 the Memory page shows the same, and each program with part of it in the page file, and how fast that part runs ([](jsc:swap)).
+
+{{table}} shows the buttons of the Task Manager.
 
 Table: Buttons of the Task Manager
 

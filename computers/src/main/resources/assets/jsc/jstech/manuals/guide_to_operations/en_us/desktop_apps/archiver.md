@@ -37,6 +37,8 @@ After packing, the window asks whether to delete the original files or keep them
 
 67ark also works at the command prompt, with the letters of 7-Zip. A program can pack its own files this way.
 
+{{table}} shows 67ark at the prompt.
+
 Table: 67ark at the prompt
 
 | Command | What it does |

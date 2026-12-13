@@ -6,6 +6,8 @@ order: 205
 
 When MC-DOS is installed, the system disk, C:, shows you some files that were never copied onto it. The system builds them from what is installed each time the disk is read, so they are not stored on the disk. They sit at the top of C: and in its DOS folder.
 
+{{table}} shows the files of the system disk.
+
 Table: The files of the system disk
 
 | File or folder | What it is |

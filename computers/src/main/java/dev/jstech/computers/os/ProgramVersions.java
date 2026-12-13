@@ -26,6 +26,7 @@ public final class ProgramVersions {
             Map.entry("minesweeper", "5.1"),
             Map.entry("solitaire", "5.1"),
             Map.entry("snake", "1.2"),
+            Map.entry("kubiki", "1.0"),
             Map.entry("ark", "6.7"),
             Map.entry("paint", "5.1"),
             Map.entry("soundfoundry", "2.9"),

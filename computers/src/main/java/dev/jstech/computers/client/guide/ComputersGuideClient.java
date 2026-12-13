@@ -11,7 +11,10 @@ import dev.jstech.core.api.client.GuideBlockRenderers;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
-/** What J's Computers draws on the manuals' pages itself: its machines' firmware screens. */
+/**
+ * What J's Computers draws on the manuals' pages itself: its machines' screens, from the firmware and the boot to a
+ * crash, an installer and a console.
+ */
 public final class ComputersGuideClient {
 
     private ComputersGuideClient() {
@@ -24,5 +27,8 @@ public final class ComputersGuideClient {
 
     public static void onClientSetup(final FMLClientSetupEvent event) {
         GuideBlockRenderers.register(FirmwarePictures.KIND, new FirmwarePictures());
+        GuideBlockRenderers.register(ConsolePictures.KIND, new ConsolePictures());
+        GuideBlockRenderers.register(DesktopPictures.KIND, new DesktopPictures());
+        SessionPictures.register();
     }
 }

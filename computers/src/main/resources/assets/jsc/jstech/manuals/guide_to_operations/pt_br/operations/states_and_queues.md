@@ -17,6 +17,8 @@ Os Subframes da mesma rede também emprestam as filas de suas placas de vídeo, 
 
 Cada fila roda na sua própria velocidade, medida em itens por tick (it/t). A fila do processador roda na capacidade do processador. A fila de uma placa de vídeo roda na menor velocidade entre a capacidade do processador e a velocidade da própria placa. Uma placa fraca, ou uma placa num slot mais antigo, é mais lenta.
 
+A {{table}} mostra a velocidade de cada fila.
+
 Table: A velocidade de cada fila
 
 | Fila | Velocidade |

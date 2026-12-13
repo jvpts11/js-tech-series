@@ -30,7 +30,7 @@ public final class TeracoinSettings {
     public static final String SECTION = "teracoin";
     /** The section of the 3D printers' prices. */
     public static final String PRINTER = SECTION + ".printer";
-    public static final ConfigKey<Integer> TARGET_MINUTES = ConfigKey.whole(SECTION + ".target_minutes", 10)
+    public static final ConfigKey<Integer> TARGET_MINUTES = ConfigKey.whole(SECTION + ".target_minutes", 2)
             .range(1, 1_440)
             .comment("A block's target time: the difficulty is adjusted every ten blocks to keep blocks coming this "
                     + "often.")

@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 Informações da Estação de Trabalho mostra informações sobre a estação em que você está sentado: quem a está usando, o sistema que ela roda e o hardware por baixo. É a resposta do CDE para Este Computador, e só o CDE a traz. Abra-a pelo subpainel Aplicativos, ou pelo controle Aplicativos.
 
+A {{table}} mostra o que a janela mostra.
+
 Table: O que mostra
 
 | Grupo | Linhas |

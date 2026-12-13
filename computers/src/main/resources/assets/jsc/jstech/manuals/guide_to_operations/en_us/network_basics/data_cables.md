@@ -13,6 +13,8 @@ The data cables are the network itself. They come in lines by the job they do, a
 {"caption": "The lines", "rows": [[{"words": "Access"}, {"words": "Small computers to a router"}], [{"words": "Backbone"}, {"words": "Routers, the Mainframe and the racks"}], [{"words": "Long distance"}, {"words": "Two networks, gateway to gateway"}], [{"words": "High compute"}, {"words": "A supercomputer's nodes to its HBW Interface"}], [{"words": "Crafting"}, {"words": "A Crafting Computer to the parts that feed its machines"}]]}
 ```
 
+Each line has a cable of its own in every era:
+
 Table: The cable of each line, by era
 
 | Era | Access | Backbone | Long distance | High compute |
@@ -25,11 +27,15 @@ Table: The cable of each line, by era
 
 The crafting line has one cable for all eras, the Crafting Cable. It is the only line that is not split by era.
 
+{{table}} shows how far each line reaches:
+
 ```table
 source: jsc:line_reach
 caption: How far a run of each line reaches, in cables
 heads: Line | Vintage | Legacy | Transition | Standard | Advanced
 ```
+
+Each line is this fast:
 
 ```table
 source: jsc:line_speed

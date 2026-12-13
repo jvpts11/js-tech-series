@@ -24,6 +24,10 @@ A primeira linha da saída diz que o arquivo de configuração está sendo gerad
 
 O arquivo tem uma entrada de menu, chamada Arch Linux. Ela carrega o kernel e as imagens de inicialização, e informa ao kernel qual partição é a root, pelo seu UUID.
 
+```drawing jsc:boot_loader 97 A lista de boot que o grub-mkconfig escreveu, como o GRUB a mostra.
+{"system":"jsc:arch"}
+```
+
 ## Se algo der errado
 
 > [!PROBLEM] A tela mostra "/usr/bin/grub-mkconfig: /boot/grub: Arquivo ou diretório inexistente".

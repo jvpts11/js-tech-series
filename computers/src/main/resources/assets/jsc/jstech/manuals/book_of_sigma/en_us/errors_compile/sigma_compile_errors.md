@@ -6,6 +6,8 @@ order: 487
 
 The compiler does not check a file all at once. It goes through a few steps in order, and each step can find mistakes. A mistake in one step can hide the mistakes of the steps after it, so the list can change as you fix things.
 
+{{table}} shows the steps of a build.
+
 Table: The steps of a build
 
 | Step | What it checks |
@@ -17,6 +19,8 @@ Table: The steps of a build
 | Listing | The listing is written only when no step found a mistake. |
 
 The compiler checks meaning only when the earlier steps found no mistake at all. So a file with a syntax error shows its syntax errors first, and its meaning errors appear after you have fixed them. The editor checks a file while you type, and it is looser: it can report meaning errors while a line is still broken. Treat those as less certain, and check them again once the syntax errors are gone.
+
+{{table}} shows the two language levels.
 
 Table: The two language levels
 

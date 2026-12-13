@@ -6,7 +6,7 @@ order: 17
 
 When a build has problems, a rack server's assembly screen can tell you which ones. Its power area has a label, CHECKS. Hover it and every problem of the build shows as one line.
 
-Towers and the Mainframe do not list the problems. Their POWER tooltip gives only the three generic lines of [The assembly screen](jsc:assembly_screen), so use the table below to find the cause.
+Towers and the Mainframe do not list the problems. Their POWER tooltip gives only the three generic lines of [The assembly screen](jsc:assembly_screen), so use {{table}} to find the cause.
 
 When nothing is wrong, the list says "All checks passed" in green. With no board or power supply in place, it says "Insert a motherboard and PSU to begin".
 
@@ -18,6 +18,8 @@ When nothing is wrong, the list says "All checks passed" in green. With no board
 
 > [!DEFINE] Bus family
 > The family a bus belongs to: ISA, PCI, AGP or PCI-e. A card fits a board only when the bus families match, but for the PCI cards of the Workshop and the PCI Crafting Card, which fit any board but an ISA one. ISA is also the name of the oldest bus.
+
+{{table}} shows the lines of the CHECKS list.
 
 Table: The lines of the CHECKS list
 
@@ -41,7 +43,7 @@ The numbers in each line change to match your build.
 
 ## Parts that stay out of their slot
 
-Some parts never go into a slot. Hold one over the slot, and the window says which rule keeps it out, as the table below lists them.
+Some parts never go into a slot. Hold one over the slot, and the window says which rule keeps it out, as {{table}} lists them.
 
 Table: Parts that stay out
 
@@ -62,7 +64,7 @@ A board the case refuses leaves the computer with no build at all. The same happ
 ## If something goes wrong
 
 > [!PROBLEM] A part does not go into its slot.
-> Hold it over the slot to read the rule it breaks, and find that rule in the tables above.
+> Hold it over the slot to read the rule it breaks, and find that rule in {{table:-2}} and {{table:-1}}.
 
 > [!PROBLEM] The server says "Insert a motherboard and PSU to begin".
 > Put in a board the case takes, and a power supply.

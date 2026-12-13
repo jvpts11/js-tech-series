@@ -14,6 +14,8 @@ O Serviço de Backup faz o backup da rede e a devolve. Ele roda num servidor num
 > [!DEFINE] Console de Backup
 > A janela de desktop do Serviço de Backup, em quatro abas: Tarefas, Fazer backup, Restaurar e Fitas.
 
+A {{table}} mostra o que um backup guarda.
+
 Table: O que um backup guarda
 
 | Parte | O que é |
@@ -29,6 +31,8 @@ Table: O que um backup guarda
 ## Para onde vai
 
 Uma tarefa grava os seus backups numa Biblioteca de Fitas ou num disco de outro servidor. Num disco, um backup é um arquivo, na pasta Backups do disco, que pesa o que o backup pesa. Uma Biblioteca de Fitas é armazenamento frio, enorme e lento: a fita enrola até o fim do que está gravado antes de gravar, e até o backup antes de ler, o que leva um tempo.
+
+A {{table}} mostra as fitas.
 
 Table: As fitas
 

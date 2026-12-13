@@ -36,7 +36,12 @@ import java.util.Set;
  *   <li><b>update</b>: {@code UPDATE [qty] item [FROM server] SET action [args] [WITH item] [WHERE cond]
  *       [ORDER BY ...] [LIMIT n] [PRIORITY level]}, where the action is SMELT, ENCHANT [OFFER n], REPAIR,
  *       COMBINE or NAME 'text', and only a REPAIR or a COMBINE takes WITH (a COMBINE must).</li>
+ *   <li><b>cancel</b>: {@code CANCEL id} or {@code CANCEL * [WHERE cond] [LIMIT n]}, over the Operations in
+ *       flight and the columns of the operations table.</li>
  * </ul>
+ *
+ * <p>The item of an action or an update may be written as the game shows it, in quotes ({@code "Oak Planks"}),
+ * which the executor turns into the kind it names.
  *
  * <p>A parse error surfaces as an {@link IqlError}, whose reason is read in the player's language.
  * Percentage quantities ({@code 50%}) are not modelled yet and are rejected with a clear message.
@@ -171,6 +176,7 @@ public final class IqlParser {
             case ANALYZE, VACUUM, REINDEX -> parseMaintenance(verb);
             case UPDATE -> parseUpdate(verb);
             case BACKUP -> parseBackup(verb);
+            case CANCEL -> parseCancel(verb);
             default -> parseAction(verb);
         };
     }
@@ -183,14 +189,31 @@ public final class IqlParser {
         if (verb == IqlVerb.CRAFT && peekKeyword("PATTERN")) {
             pos++;
             pattern = expect(Type.STRING, IqlError.A_PATTERN_NAME).text();
+        } else if (verb != IqlVerb.COUNT && peekType(Type.STRING)) {
+            // An item may be named as the game shows it, in quotes: SELECT 32 "Oak Planks".
+            item = quotedItem();
         } else {
             item = expect(Type.WORD, IqlError.AN_ITEM).text();
         }
         final Clauses clauses = new Clauses();
         parseClauses(clauses, true);
-        validateFlow(verb, clauses.from, clauses.to);
+        if (clauses.fromInventory && verb != IqlVerb.INSERT) {
+            throw IqlError.of(IqlError.INVENTORY_ONLY_INSERT);
+        }
+        if (clauses.toInventory) {
+            // Only what this computer holds is handed over: the network's items come here by a SELECT first.
+            if (verb != IqlVerb.MOVE) {
+                throw IqlError.of(IqlError.INVENTORY_ONLY_MOVE);
+            }
+            if (!clauses.from.isEmpty()) {
+                throw IqlError.of(IqlError.INVENTORY_FROM_THIS_COMPUTER);
+            }
+        } else {
+            validateFlow(verb, clauses.from, clauses.to);
+        }
         return new IqlOperation(verb, quantity, item, clauses.from, clauses.to, clauses.where,
-                clauses.guard, clauses.orderBy, clauses.descending, clauses.limit, clauses.priority, null, pattern);
+                clauses.guard, clauses.orderBy, clauses.descending, clauses.limit, clauses.priority, null, pattern,
+                clauses.fromInventory, clauses.toInventory);
     }
 
     /*
@@ -199,11 +222,14 @@ public final class IqlParser {
      */
     private IqlOperation parseUpdate(final IqlVerb verb) {
         final long quantity = parseOptionalQuantity();
-        final String item = expect(Type.WORD, IqlError.AN_ITEM).text();
+        final String item = peekType(Type.STRING) ? quotedItem() : expect(Type.WORD, IqlError.AN_ITEM).text();
         String from = "";
         if (peekKeyword("FROM")) {
             pos++;
-            from = expect(Type.WORD, IqlError.A_SOURCE).text();
+            if (peekKeyword(IqlOperation.INVENTORY)) {
+                throw IqlError.of(IqlError.INVENTORY_ONLY_INSERT);
+            }
+            from = expectLocation(IqlError.A_SOURCE);
         }
         if (!peekKeyword("SET")) {
             throw IqlError.of(IqlError.UPDATE_NEEDS_SET);
@@ -212,6 +238,12 @@ public final class IqlParser {
         final IqlUpdate update = parseSet();
         final Clauses clauses = new Clauses();
         parseClauses(clauses, true);
+        if (clauses.fromInventory) {
+            throw IqlError.of(IqlError.INVENTORY_ONLY_INSERT);
+        }
+        if (clauses.toInventory) {
+            throw IqlError.of(IqlError.INVENTORY_ONLY_MOVE);
+        }
         if (!clauses.to.isEmpty()) {
             throw IqlError.of(IqlError.NO_TO, verb.name());
         }
@@ -222,7 +254,7 @@ public final class IqlParser {
             from = clauses.from;
         }
         return new IqlOperation(verb, quantity, item, from, "", clauses.where, clauses.guard, clauses.orderBy,
-                clauses.descending, clauses.limit, clauses.priority, update, "");
+                clauses.descending, clauses.limit, clauses.priority, update, "", false, false);
     }
 
     /** What the card is to do: the action, what it needs said, and the second item when it takes one. */
@@ -274,8 +306,8 @@ public final class IqlParser {
         final String object = expect(Type.WORD, IqlError.AN_OBJECT).text();
         final Clauses clauses = new Clauses();
         parseClauses(clauses, false);
-        return new IqlOperation(verb, IqlOperation.NONE, object, "", "", clauses.where, null,
-                clauses.orderBy, clauses.descending, clauses.limit, OperationPriority.DEFAULT, null, "");
+        return new IqlOperation(verb, IqlOperation.NONE, object, "", "", clauses.where, null, clauses.orderBy,
+                clauses.descending, clauses.limit, OperationPriority.DEFAULT, null, "", false, false);
     }
 
     private IqlOperation parseMaintenance(final IqlVerb verb) {
@@ -287,7 +319,7 @@ public final class IqlParser {
             throw unexpected(tokens.get(pos));
         }
         return new IqlOperation(verb, IqlOperation.NONE, object, "", "", null, null, "", false,
-                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null, "");
+                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null, "", false, false);
     }
 
     /* BACKUP and the name of the job, a word or written in quotes, and nothing after it. */
@@ -300,7 +332,38 @@ public final class IqlParser {
             throw unexpected(tokens.get(pos));
         }
         return new IqlOperation(verb, IqlOperation.NONE, job, "", "", null, null, "", false,
-                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null, "");
+                IqlOperation.NO_LIMIT, OperationPriority.DEFAULT, null, "", false, false);
+    }
+
+    /* An item named in quotes, as the game shows it; empty quotes name nothing. */
+    private String quotedItem() {
+        final String item = tokens.get(pos++).text().strip();
+        if (item.isEmpty()) {
+            throw IqlError.of(IqlError.EXPECTED, IqlError.AN_ITEM);
+        }
+        return item;
+    }
+
+    /*
+     * CANCEL and the id of one Operation, as QUERY operations shows it (a word, a number when it is only digits, or in
+     * quotes), or * for every Operation in flight that a WHERE keeps, at most LIMIT of them. One id is one Operation,
+     * so a WHERE or a LIMIT after it is refused rather than passed over.
+     */
+    private IqlOperation parseCancel(final IqlVerb verb) {
+        if (!peekType(Type.WORD) && !peekType(Type.NUMBER) && !peekType(Type.STRING)) {
+            throw IqlError.of(IqlError.EXPECTED, IqlError.AN_OPERATION_ID);
+        }
+        final String id = tokens.get(pos++).text().strip();
+        if (id.isEmpty()) {
+            throw IqlError.of(IqlError.EXPECTED, IqlError.AN_OPERATION_ID);
+        }
+        final Clauses clauses = new Clauses();
+        parseClauses(clauses, false);
+        if (!IqlOperation.ANY_ITEM.equals(id) && (clauses.where != null || clauses.limit != IqlOperation.NO_LIMIT)) {
+            throw IqlError.of(IqlError.UNEXPECTED_TOKEN, clauses.where != null ? "WHERE" : "LIMIT");
+        }
+        return new IqlOperation(verb, IqlOperation.NONE, id, "", "", clauses.where, null, "", false, clauses.limit,
+                OperationPriority.DEFAULT, null, "", false, false);
     }
 
     /** Reads {@code qty} when the next token is a number or {@code ALL}; otherwise leaves it unset. */
@@ -335,7 +398,9 @@ public final class IqlParser {
     /** Mutable accumulator for the optional clauses that follow the item/object. */
     private static final class Clauses {
         private String from = "";
+        private boolean fromInventory;
         private String to = "";
+        private boolean toInventory;
         private IIqlCondition where;
         private IIqlCondition guard;
         private String orderBy = "";
@@ -361,12 +426,23 @@ public final class IqlParser {
                 case "FROM" -> {
                     requireFlowClause(allowFlowClauses, token);
                     pos++;
-                    acc.from = expect(Type.WORD, IqlError.A_SOURCE).text();
+                    // The word INVENTORY, unquoted, is the player's own; a bus named so is written in quotes.
+                    if (peekType(Type.WORD) && tokens.get(pos).text().equalsIgnoreCase(IqlOperation.INVENTORY)) {
+                        pos++;
+                        acc.fromInventory = true;
+                    } else {
+                        acc.from = expectLocation(IqlError.A_SOURCE);
+                    }
                 }
                 case "TO" -> {
                     requireFlowClause(allowFlowClauses, token);
                     pos++;
-                    acc.to = expect(Type.WORD, IqlError.A_DESTINATION).text();
+                    if (peekType(Type.WORD) && tokens.get(pos).text().equalsIgnoreCase(IqlOperation.INVENTORY)) {
+                        pos++;
+                        acc.toInventory = true;
+                    } else {
+                        acc.to = expectLocation(IqlError.A_DESTINATION);
+                    }
                 }
                 case "IF" -> {
                     requireFlowClause(allowFlowClauses, token);
@@ -483,6 +559,22 @@ public final class IqlParser {
         }
         pos++;
         return token;
+    }
+
+    /*
+     * A place after FROM or TO is a server's or a bus's name: a plain word, or written in quotes when it holds a space,
+     * as SET BUS and MOVE ... TO NETWORK take one. Quotes around nothing name no place.
+     */
+    private String expectLocation(final TextKey what) {
+        if (peekType(Type.STRING)) {
+            final String name = tokens.get(pos).text();
+            if (name.isBlank()) {
+                throw IqlError.of(IqlError.EXPECTED, what);
+            }
+            pos++;
+            return name;
+        }
+        return expect(Type.WORD, what).text();
     }
 
     private void expectKeyword(final String keyword) {

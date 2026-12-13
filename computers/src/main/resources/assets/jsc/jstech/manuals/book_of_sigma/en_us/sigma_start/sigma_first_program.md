@@ -8,6 +8,8 @@ A program starts in one place, and the compiler must find that place. The simple
 
 The wizard offers four kinds of project, and each comes in both languages. You pick the kind and the language, then give the project a name.
 
+{{table}} shows the four kinds of project.
+
 Table: The four kinds of project
 
 | Kind | What it is |

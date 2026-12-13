@@ -8,6 +8,8 @@ There are two ways to add software to a Unix system, and this entry says which i
 
 A package manager works only on the system that uses it. Removing software on these systems is the package manager's job: there is no uninstall command here, because uninstall is a DOS command. If you are not sure how a command got here, type which, and it says whether the system or a package put it there.
 
+{{table}} shows the package managers.
+
 Table: Package managers
 
 | System | Manager | Its verbs |

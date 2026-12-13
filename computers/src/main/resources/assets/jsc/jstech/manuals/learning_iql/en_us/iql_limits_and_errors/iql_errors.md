@@ -33,6 +33,8 @@ Table: Refusals of the form
 | `unknown operator: <text>` | Use one of the operators of WHERE ([](jsc:query_and_select)). |
 | `unknown duration unit '<unit>' in: <text>` | Use t, s, m or h as the unit, or none for seconds. |
 
+A statement that is missing a part is refused with one of these messages:
+
 Table: Missing parts: expected
 
 | The message | What it means, and the fix |

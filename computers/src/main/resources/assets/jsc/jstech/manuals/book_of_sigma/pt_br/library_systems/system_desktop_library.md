@@ -6,6 +6,8 @@ order: 478
 
 Um desktop próprio é uma classe que implementa IDesktop. Ele declara a aparência dele e traz os próprios programas em Sigma#. O mod move as janelas dele e cuida do foco, então ele é tão fluido quanto os desktops do mod.
 
+A {{table}} mostra o que um desktop declara:
+
 Table: O que um desktop declara
 
 | Propriedade | O que diz |
@@ -16,6 +18,8 @@ Table: O que um desktop declara
 | `DesktopColour, PanelColour, TextColour, AccentColour, WindowColour, TitleColour` | As cores dele, cada uma escrita #RRGGBB. |
 | `Icons, Wallpaper` | A pasta das imagens dos programas dele, e a imagem que ele pendura. |
 | `Programs` | Os programas dele, nomeados num só texto com vírgulas. |
+
+Um desktop é iniciado, parado e lido por estes membros:
 
 Table: Membros de Desktop
 

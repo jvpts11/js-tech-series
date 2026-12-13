@@ -125,7 +125,7 @@ id: jsc:command/linux/vim
 > The text has changes that are not saved. Type :w to save, then :q. Or type :q! to leave without saving.
 
 > [!PROBLEM] The bottom row says E492: not an editor command, followed by what you typed.
-> The colon command is not in the table above. Check its spelling.
+> The colon command is not in {{table:-2}}. Check its spelling.
 
 > [!PROBLEM] The bottom row says Too long to save.
 > The text is more than 32,767 characters, so the file keeps its old content. Make the text shorter, or split it into more than one file.

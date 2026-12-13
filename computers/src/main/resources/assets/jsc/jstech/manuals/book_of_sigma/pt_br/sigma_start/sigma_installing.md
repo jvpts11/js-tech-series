@@ -17,6 +17,8 @@ O Sigma e o Sigma# não vêm com o computador. Você instala três pacotes: o Co
 
 O compilador Sigma é o menor dos três. É o único que um computador Vintage consegue comportar, porque o compilador Sigma# e o runtime exigem um computador Legacy ou posterior.
 
+A {{table}} mostra os três pacotes.
+
 Table: Os três pacotes
 
 | Pacote | Nome | Era mais antiga | Disco e memória |
@@ -28,6 +30,8 @@ Table: Os três pacotes
 No Frames, a edição também importa. O Frames 95 só consegue instalar o compilador Sigma: o compilador Sigma# e o runtime exigem o Frames XP ou posterior.
 
 Os pacotes vêm do Mirror, o repositório de pacotes da rede. Ele é um serviço de um Mainframe Standard, então o seu computador precisa estar em uma rede cujo Mainframe execute o Mirror ([](jsc:mirror)).
+
+A {{table}} mostra como você instala a partir do Mirror.
 
 Table: Instalando a partir do Mirror
 

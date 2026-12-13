@@ -35,8 +35,8 @@ public final class PortableClock {
         return String.format(Locale.ROOT, "%02d:%02d", minutes / MINUTES_AN_HOUR, minutes % MINUTES_AN_HOUR);
     }
 
-    /** The day of {@code dayTime}, counting from one. */
+    /** The day of {@code dayTime}, counting from zero, as every clock of the machines counts it. */
     public static long day(final long dayTime) {
-        return Math.floorDiv(dayTime, TICKS_A_DAY) + 1;
+        return Math.floorDiv(dayTime, TICKS_A_DAY);
     }
 }

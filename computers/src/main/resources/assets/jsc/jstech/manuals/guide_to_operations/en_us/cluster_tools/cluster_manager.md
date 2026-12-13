@@ -20,6 +20,8 @@ Each machine in a cluster is a node. Which clusters you reach depends on the car
 
 The window runs on Frames, Linux, FreeBSD and UNIX System V. Without a card, it says "A Cluster Interface Card is required."
 
+{{table}} shows the parts of the window:
+
 Table: The parts of the window
 
 | Part | What it does |
@@ -28,6 +30,8 @@ Table: The parts of the window
 | Supercomputer tabs | NODES, CLUSTER MAP and QUEUE. |
 | Datacenter tabs | SERVERS, INVENTORY and DIAGNOSTICS. |
 | Footer buttons | SYSTEM ALL, PROGRAM ALL, ALL ON or ALL OFF, and CANCEL JOB, explained below. |
+
+The buttons at the foot of the window act on every node of the cluster at once:
 
 Table: The footer buttons
 
@@ -62,6 +66,8 @@ Open DIAGNOSTICS to see how a section is doing. At the top are three numbers of 
 > The ticks a section's servers take to answer when nothing else is in the way, by the drives they have.
 
 Under them you see the last hour, a minute at a time: the latency in amber and the throughput in blue, each on its own scale. Under the chart are the alerts standing now, and for how long.
+
+{{table}} shows the alerts of a section.
 
 Table: The alerts of a section
 

@@ -6,6 +6,8 @@ order: 430
 
 Estas cinco palavras vêm do INTERCAL, uma linguagem feita para ser estranha. Você pode usá-las no Sigma e no Sigma#, e cada uma custa uma instrução.
 
+A {{table}} mostra as cinco palavras.
+
 Table: As cinco palavras
 
 | Escrito como | O que faz |

@@ -8,10 +8,12 @@
 package dev.jstech.computers.os.boot;
 
 import dev.jstech.computers.os.Branding;
+import dev.jstech.computers.os.FileSystemType;
 import dev.jstech.computers.os.IOsHost;
 import dev.jstech.computers.os.KernelNames;
 import dev.jstech.computers.os.OsDef;
 import dev.jstech.computers.os.Platform;
+import dev.jstech.computers.os.disk.DiskPartitions;
 import dev.jstech.computers.os.install.Installers;
 import dev.jstech.computers.storage.DriveVolumes;
 import dev.jstech.core.jstechseries.tier.Era;
@@ -57,7 +59,10 @@ final class BsdBootLines {
                 out.add(Installers.adaLabel(drive++) + ": <" + disk.getHoverName().getString() + ">");
             }
         }
-        out.add("Trying to mount root from ufs:/dev/ada0p2 [rw]...");
+        // The root is the pool's dataset on a ZFS install, as Auto (ZFS) makes it, and the partition on UFS.
+        out.add(DiskPartitions.fileSystemOf(machine.systemDisk()) == FileSystemType.ZFS
+                ? "Trying to mount root from zfs:zroot/ROOT/default []..."
+                : "Trying to mount root from ufs:/dev/ada0p2 [rw]...");
         return out;
     }
 

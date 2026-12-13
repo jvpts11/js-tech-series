@@ -8,6 +8,8 @@ O console é a ligação de um programa com o terminal: a tela em que o programa
 
 Chamadas ao console não custam nada. Print não encerra a linha, mas PrintLine encerra. Uma leitura espera até que uma linha seja digitada, e um programa que espera é colocado em espera.
 
+A {{table}} mostra os membros do console.
+
 Table: Membros do console
 
 | Membro | O que faz | Linguagem |

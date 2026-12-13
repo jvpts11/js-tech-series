@@ -13,6 +13,8 @@ Sem indicar nada, o installpkg pega o programa da mídia na unidade, como o sist
 3. Se o sistema listar vários pacotes, digite installpkg e o nome do que você quer.
 4. Espere enquanto o programa é configurado, e depois digite o nome do comando dele para executá-lo.
 
+A {{table}} mostra o que a tela diz.
+
 Table: O que a tela diz
 
 | O que você vê | O que significa |

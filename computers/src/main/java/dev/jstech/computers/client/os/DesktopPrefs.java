@@ -172,7 +172,8 @@ final class DesktopPrefs {
     /**
      * The host computer's hardware era, read from its block entity so the skin and the monitor frame match the
      * chassis. Never null: a host that cannot name an era yet (a rack whose unit the client has not received) gets
-     * the Standard one, since the frame's geometry is asked for every frame by the recipe viewer as well.
+     * the era it was handed in with, a manual's picture of a desktop the one its page names, and otherwise the
+     * Standard one, since the frame's geometry is asked for every frame by the recipe viewer as well.
      */
     Era era() {
         final Minecraft mc = Minecraft.getInstance();
@@ -182,7 +183,8 @@ final class DesktopPrefs {
                 return era;
             }
         }
-        return HardwareEra.STANDARD;
+        final Era given = desktop.givenEra();
+        return given != null ? given : HardwareEra.STANDARD;
     }
 
     /** The world's time of day as the taskbar clock shows it, in the format the owner chose (dayTime 0 is 06:00). */
@@ -211,9 +213,9 @@ final class DesktopPrefs {
         return GameCalendar.hourOf(dayTime) * MINUTES_PER_HOUR + GameCalendar.minuteOf(dayTime);
     }
 
-    /** Which day of the world it is, counted from one, for a calendar page. */
+    /** Which day of the world it is, counted from zero as every machine's clock counts it, for a calendar page. */
     int dayOfWorld() {
         final Minecraft mc = Minecraft.getInstance();
-        return mc.level == null ? 1 : (int) (GameCalendar.day(mc.level.getDayTime()) % LAST_PAGE) + 1;
+        return mc.level == null ? 0 : (int) (GameCalendar.day(mc.level.getDayTime()) % (LAST_PAGE + 1));
     }
 }

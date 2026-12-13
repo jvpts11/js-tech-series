@@ -266,10 +266,15 @@ public abstract class AbstractBusMenu extends CoreMenu {
         }
         if (BusEdits.apply(part, edit, getCarried())) {
             send(player, true);
-        } else if (edit.op() == BusEditPayload.ADD_CONDITION && part.hasHoursWindow()) {
+        } else if (edit.op() == BusEditPayload.ADD_CONDITION) {
             final BusCondition asked = BusEdits.condition(edit);
-            if (asked != null && asked.kind() == BusCondition.Kind.HOURS) {
+            if (asked != null && asked.kind() == BusCondition.Kind.HOURS && part.hasHoursWindow()) {
                 player.displayClientMessage(GameText.component(BusMenuTexts.ONE_HOURS_WINDOW), true);
+            } else if (asked == null && BusEdits.conditionKind(edit) == BusCondition.Kind.STOCK) {
+                // A stock condition watches an item or a tag: say which was missing rather than doing nothing.
+                final String typed = edit.text().trim();
+                player.displayClientMessage(typed.isEmpty() ? GameText.component(BusMenuTexts.STOCK_NEEDS_ITEM)
+                        : GameText.component(BusMenuTexts.STOCK_NO_SUCH_ITEM.with(typed)), true);
             }
         }
     }

@@ -35,6 +35,8 @@ Você altera as duas configurações com o comando config. Os valores são on e 
 
 Uma alteração bem-sucedida responde com o nome da configuração e a palavra set, como cron set. Digitar config sozinho lista as duas configurações, uma linha para cada uma.
 
+A {{table}} mostra as linhas do config.
+
 ```table
 {"caption": "As linhas do config", "heads": ["Linha", "O que significa"], "rows": [[{"literal": "remote  on (other computers may run programs here)"}, {"words": "A configuração remote está ligada."}], [{"literal": "cron  on"}, {"words": "A configuração do cron, mostrada como on ou como off."}]]}
 ```

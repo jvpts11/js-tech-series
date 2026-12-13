@@ -11,7 +11,7 @@ Um programa pode parar enquanto é executado, quando encontra um erro que o impe
 
 Quando uma parada acontece, as threads do programa param e o programa libera os seus bloqueios. A mensagem é tudo o que você vê da parada. A maioria das mensagens não diz qual linha do programa a causou.
 
-A tabela abaixo numera as 15 paradas, para que você encontre cada uma. O jogo mostra apenas a mensagem, não o número. Neste capítulo, a memória de um programa é contada em megabytes (MB).
+A {{table}} numera as 15 paradas, para que você encontre cada uma. O jogo mostra apenas a mensagem, não o número. Neste capítulo, a memória de um programa é contada em megabytes (MB).
 
 Table: As 15 paradas
 
@@ -33,7 +33,7 @@ Table: As 15 paradas
 | 14 | Um programa Sigma# lançou uma exceção, e nada a capturou. | Capture-a onde o programa possa continuar. As linhas debaixo da mensagem dizem onde ela foi lançada. |
 | 15 | Um ponteiro foi lido ou escrito fora de todo bloco de memória crua: depois do seu fim, num bloco já liberado, ou através de null. | Verifique o índice e o tamanho que você pediu, e use um bloco só até ele ser liberado. |
 
-Nas mensagens abaixo, as palavras entre colchetes angulares representam os nomes e os números que o jogo preenche.
+Nas mensagens abaixo, as palavras entre colchetes angulares representam os nomes e os números que o jogo preenche ({{table}}).
 
 Table: As mensagens das paradas
 

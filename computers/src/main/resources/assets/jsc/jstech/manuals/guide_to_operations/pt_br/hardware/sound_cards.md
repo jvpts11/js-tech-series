@@ -13,6 +13,8 @@ O som vem da placa-mãe ou de uma placa de som. Uma placa-mãe Vintage ou Legacy
 
 A família Artisan Tone Blaster fornece as placas de som. Cada uma serve a uma era e a um barramento.
 
+A {{table}} mostra as placas de som.
+
 Table: As placas de som
 
 | Placa de som | Era | Barramento |

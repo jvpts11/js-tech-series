@@ -8,6 +8,8 @@ O shell da mídia de instalação responde a uma lista fixa de comandos. A maior
 
 Uma palavra que o shell não conhece recebe a recusa do sistema ao qual o shell pertence: bash no Gentoo, zsh no Arch Linux. Cada sistema tem os seus próprios comandos, então um comando do outro sistema é recusado.
 
+A {{table}} mostra os comandos dos dois sistemas:
+
 Table: Comandos dos dois sistemas
 
 | Grupo | Comandos |
@@ -18,6 +20,8 @@ Table: Comandos dos dois sistemas
 | Configurações | `source, export, env-update, hwclock, hostname` |
 | Iniciar programa | `grub-install, grub-mkconfig` |
 | Os próprios da mídia | `help, exit, reboot` |
+
+Cada sistema também tem comandos próprios, que o outro recusa:
 
 Table: Comandos de um sistema
 
@@ -43,6 +47,8 @@ Você entra no novo sistema com chroot em qualquer um dos dois sistemas, ou com 
 
 fdisk abre um editor de partições que toma conta do terminal. Cada comando é uma letra, com um valor opcional depois dela. Você digita o comando sozinho em uma linha e pressiona [[Enter]]. O capítulo [Discos](jsc:preparing_disks) leva você por uma sessão completa neste editor.
 
+A {{table}} mostra os comandos do editor de partições.
+
 Table: Comandos do editor de partições
 
 | Comando | O que faz |
@@ -67,7 +73,7 @@ Sem nenhuma ferramenta rodando, [[Ctrl]]+[[C]] não faz nada. As ferramentas que
 ## Se algo der errado
 
 > [!PROBLEM] bash: pacstrap: comando não encontrado (Gentoo), ou zsh: comando não encontrado: wget (Arch Linux).
-> A palavra não é um comando do seu sistema. Confira a lista de comandos acima: pacstrap é do Arch Linux, e wget é do Gentoo.
+> A palavra não é um comando do seu sistema. Confira a {{table:-3}}: pacstrap é do Arch Linux, e wget é do Gentoo.
 
 > [!PROBLEM] emerge: comando não encontrado, e a mensagem diz que o gerenciador de pacotes é do novo sistema.
 > Entre primeiro no novo sistema, com chroot /mnt/gentoo /bin/bash, e então digite emerge lá ([o capítulo Gentoo](jsc:gentoo)).

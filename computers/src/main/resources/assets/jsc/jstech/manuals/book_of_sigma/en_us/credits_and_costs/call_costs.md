@@ -14,6 +14,8 @@ A call that only touches the program itself is free, so only its instruction is 
 
 Every call is priced at one of these levels. The same levels apply on every computer.
 
+{{table}} shows the price levels.
+
 Table: The price levels
 
 | Level | Price in instructions | What it is for |

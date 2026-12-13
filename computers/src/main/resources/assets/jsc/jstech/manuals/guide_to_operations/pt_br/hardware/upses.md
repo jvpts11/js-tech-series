@@ -9,6 +9,10 @@ covers_family: jsc:upses
 
 Um nobreak mantém seus computadores funcionando quando a energia cai. O MF PowerGuard é um bloco inteiro: você liga o cabo de energia na tomada no meio das costas ou de qualquer um dos lados, e cada computador encostado nele, em qualquer face, tira energia dele.
 
+```scene
+{"blocks": [{"state": "jsc:vintage_ups[facing=south]", "x": 0, "y": 0, "z": 0}, {"state": "jsc:legacy_ups[facing=south]", "x": 1, "y": 0, "z": 0}, {"state": "jsc:transition_ups[facing=south]", "x": 2, "y": 0, "z": 0}, {"state": "jsc:standard_ups[facing=south]", "x": 3, "y": 0, "z": 0}, {"state": "jsc:advanced_ups[facing=south]", "x": 4, "y": 0, "z": 0}], "caption": "Os MF PowerGuard da Vintage, da Legacy, da Transition, da Standard e da Advanced, da esquerda para a direita. Arraste-os para girá-los.", "height": 110, "view": {"pitch": 20.0, "yaw": -25.0, "zoom": 1.5}}
+```
+
 > [!DEFINE] Nobreak
 > Fonte de energia ininterrupta (UPS): uma bateria entre a linha e o computador, que mantém o computador funcionando quando a linha cai.
 

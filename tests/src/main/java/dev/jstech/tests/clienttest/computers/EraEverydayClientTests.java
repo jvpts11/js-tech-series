@@ -13,6 +13,7 @@ import dev.jstech.computers.client.os.DesktopScreen;
 import dev.jstech.computers.client.os.DesktopWindow;
 import dev.jstech.computers.client.os.EditorApp;
 import dev.jstech.computers.client.os.FilesApp;
+import dev.jstech.computers.client.os.KubikiApp;
 import dev.jstech.computers.client.os.MinesweeperApp;
 import dev.jstech.computers.client.os.SnakeApp;
 import dev.jstech.computers.client.os.SolitaireApp;
@@ -46,7 +47,7 @@ public final class EraEverydayClientTests {
     private static final String NOTE_NAME = "journey";
     private static final String FOLDER = "New Folder";
     private static final String FILE = "New File.txt";
-    private static final List<String> GAMES = List.of("minesweeper", "solitaire", "snake");
+    private static final List<String> GAMES = List.of("minesweeper", "solitaire", "snake", "kubiki");
 
     private EraEverydayClientTests() {
     }
@@ -91,6 +92,7 @@ public final class EraEverydayClientTests {
         minesweeper(ctx, kit);
         solitaire(ctx, kit);
         snake(ctx, kit);
+        kubiki(ctx, kit);
     }
 
     /* A sum typed on the keyboard and Enter: the display answers it. */
@@ -289,6 +291,25 @@ public final class EraEverydayClientTests {
                 .thenWaitUntil(() -> app(ctx, label, SnakeApp.class).game().head() != start[0], WAIT,
                         "the snake to move off with the arrow key")
                 .thenScreenshot(EraJourney.SETTLE, shot(kit, "snake"));
+        shut(ctx, label);
+    }
+
+    /*
+     * A game of Kubiki started with an arrow key: the piece falls by itself, the window asks the machine for the tune
+     * and the machine plays it, and the space bar drops the piece to the floor.
+     */
+    private static void kubiki(final ClientTestContext ctx, final EraKit kit) {
+        final String label = "Kubiki";
+        open(ctx, kit, label)
+                .then(EraJourney.SETTLE, () -> ctx.key(GLFW.GLFW_KEY_LEFT))
+                .thenWaitUntil(() -> app(ctx, label, KubikiApp.class).askingForMusic(), WAIT,
+                        "the game to start and ask the machine for its tune")
+                .thenWaitUntilServer(level -> computer(ctx, level).playsGameMusic(), WAIT,
+                        "the machine to play the tune", level -> "not playing")
+                .thenScreenshot(EraJourney.SETTLE * 4, shot(kit, "kubiki"))
+                .then(0, () -> ctx.key(GLFW.GLFW_KEY_SPACE))
+                .thenWaitUntil(() -> app(ctx, label, KubikiApp.class).game().score() > 0, WAIT,
+                        "the space bar to drop the piece, which scores the rows it fell");
         shut(ctx, label);
     }
 

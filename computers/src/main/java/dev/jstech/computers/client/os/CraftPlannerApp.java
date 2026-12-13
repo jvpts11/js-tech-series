@@ -144,6 +144,8 @@ public final class CraftPlannerApp implements IDesktopApp {
     private final Button craft;
     private final Button print;
     private final PrintDialog printDialog;
+    /* Where this frame drew each thing's icon, for a recipe viewer asked over one. */
+    private final List<DrawnKey> drawnKeys = new ArrayList<>();
 
     public CraftPlannerApp(final BlockPos host, final BlockPos monitorPos) {
         this.host = host;
@@ -303,6 +305,9 @@ public final class CraftPlannerApp implements IDesktopApp {
                               final float partialTick) {
         lastMouseX = mouseX;
         lastMouseY = mouseY;
+        if (!OffscreenDesktop.drawingFace()) {
+            drawnKeys.clear();
+        }
         frame++;
         if (frame % REFRESH_FRAMES == 0 && !OffscreenDesktop.drawingFace()) {
             requestPlan();
@@ -601,8 +606,8 @@ public final class CraftPlannerApp implements IDesktopApp {
         lines.add(GameText.resolve(PRINTED_FROM.with(program, ActiveDesktop.machineName())));
         final Minecraft mc = Minecraft.getInstance();
         final long dayTime = mc.level == null ? 0L : mc.level.getDayTime();
-        // The first day is Day 1, as the desktop's clock counts them.
-        lines.add(GameText.resolve(PRINTED_AT.with(GameCalendar.day(dayTime) + 1, String.format(Locale.ROOT,
+        // The first day is Day 0, as every clock of the machines counts them.
+        lines.add(GameText.resolve(PRINTED_AT.with(GameCalendar.day(dayTime), String.format(Locale.ROOT,
                 "%02d:%02d", GameCalendar.hourOf(dayTime), GameCalendar.minuteOf(dayTime)))));
         printDialog.show(PrintDialog.Document.text(GameText.resolve(PRINT_TITLE), program, String.join("\n", lines)));
     }
@@ -665,6 +670,23 @@ public final class CraftPlannerApp implements IDesktopApp {
         g.pose().scale(s, s, 1);
         DesktopItems.data(g, font, key, 0, 0, null);
         g.pose().popPose();
+        if (!OffscreenDesktop.drawingFace()) {
+            drawnKeys.add(new DrawnKey(key, x, y, size));
+        }
+    }
+
+    /** The thing whose icon is under the cursor, as a recipe viewer looks it up for its recipes and its uses. */
+    @Override
+    @Nullable
+    public StorageKey keyAt(final int mouseX, final int mouseY) {
+        for (int i = drawnKeys.size() - 1; i >= 0; i--) {
+            final DrawnKey drawn = drawnKeys.get(i);
+            if (mouseX >= drawn.x() && mouseX < drawn.x() + drawn.size() && mouseY >= drawn.y()
+                    && mouseY < drawn.y() + drawn.size()) {
+                return drawn.key();
+            }
+        }
+        return null;
     }
 
     // input
@@ -715,5 +737,9 @@ public final class CraftPlannerApp implements IDesktopApp {
 
     /** The planner's colours, as the palette above names them; the last, the pill of a plan missing ingredients. */
     private record Colours(int good, int missing, int amber, int feasiblePill, int infeasiblePill, int missingPill) {
+    }
+
+    /* A thing's icon as drawn: what it is, its top left corner and its side. */
+    private record DrawnKey(StorageKey key, int x, int y, int size) {
     }
 }

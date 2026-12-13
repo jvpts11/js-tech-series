@@ -15,6 +15,8 @@ A desktop is what a system shows when it starts with a graphical face: its windo
 
 Four desktops are built in. Each has its own look, and its own names for the programs. The eras each one needs are explained at [](jsc:eras).
 
+{{table}} shows the built-in desktops.
+
 ```table
 {"caption": "The built-in desktops", "heads": ["Desktop", "Runs on", "From the era", "Disk to install", "Memory while it runs"], "rows": [[{"words": "KDE Plasma"}, {"words": "Linux, FreeBSD"}, {"words": "Legacy"}, {"amount": 256, "unit": "MB"}, {"amount": 224, "unit": "MB"}], [{"words": "GNOME"}, {"words": "Linux, FreeBSD"}, {"words": "Legacy"}, {"amount": 192, "unit": "MB"}, {"amount": 256, "unit": "MB"}], [{"words": "Cinnamon"}, {"words": "Linux, FreeBSD"}, {"words": "Standard"}, {"amount": 160, "unit": "MB"}, {"amount": 160, "unit": "MB"}], [{"words": "CDE"}, {"words": "UNIX, FreeBSD, Linux"}, {"words": "Legacy"}, {"amount": 32, "unit": "MB"}, {"amount": 16, "unit": "MB"}]]}
 ```

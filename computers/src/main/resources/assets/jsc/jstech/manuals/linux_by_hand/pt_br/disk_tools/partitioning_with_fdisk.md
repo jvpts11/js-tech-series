@@ -10,6 +10,8 @@ O editor trabalha na memória. Nada chega ao disco até você digitar w, então 
 
 > [!WARNING] Gravar com w substitui a tabela de partições do disco, e as partições que ela tinha antes somem.
 
+A {{table}} mostra os comandos do fdisk.
+
 Table: Os comandos do fdisk
 
 | Letra | O que faz |

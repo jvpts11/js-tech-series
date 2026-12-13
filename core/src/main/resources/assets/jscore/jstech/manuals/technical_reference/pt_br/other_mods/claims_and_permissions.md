@@ -15,6 +15,8 @@ Antes de agir, todo mod da série faz ao Core uma só pergunta: este ator pode f
 
 Manter o que é seu seu, num servidor com claims. Uma máquina, um robô ou uma estrutura móvel é pesada como o seu dono, esteja ele conectado ou não, nunca como um estranho. O trabalho do próprio mundo fica dentro do claim de onde vem. Os líquidos do Core perguntam antes de escorrer para um claim, os projéteis dele antes de acertar ali, os robôs antes de quebrar um bloco, e uma estrutura móvel que bate num claim quebra só o que o seu criador pode quebrar.
 
+A {{table}} mostra o que cada mod de claims decide.
+
 Table: O que cada mod de claims decide
 
 | Mod | O que decide |
@@ -33,6 +35,8 @@ Instale o FTB Chunks ou o Open Parties and Claims para os claims, e o LuckPerms 
 3. Conceda ou negue um nó no LuckPerms ou no FTB Ranks. Um nó pode ser concedido numa dimensão ou num claim e não em outro: o mod de permissões recebe o contexto `jscore:dimension` e o contexto `jscore:claim`, que guarda o dono do claim, ou `none` fora de todo claim.
 4. Quando o servidor guarda o registro de auditoria, leia-o com `/jstech audit`, ou `/jstech audit player <nome>` para um jogador, ou `/jstech audit at <posição>` para um lugar. Ele lista quem usou, mudou ou quebrou o que é de outro jogador.
 
+A {{table}} mostra os níveis de confiança:
+
 Table: Níveis de confiança
 
 | Nível | O que o jogador pode fazer |
@@ -40,6 +44,8 @@ Table: Níveis de confiança
 | Usar | Abri-lo, pôr coisas nele e tirá-las. |
 | Usar e configurar | Usá-lo, e mudar as configurações dele, os lados dele e quem mais pode usá-lo. |
 | Usar, configurar e quebrar | Usá-lo, configurá-lo e quebrá-lo. |
+
+Os nós que você concede ou nega num mod de permissões são estes:
 
 Table: Nós de permissão do J's Core
 

@@ -9,6 +9,8 @@ O comando gateway gerencia os Gateways pela linha de comando de um computador. E
 1. Digite gateway list para ver os Gateways nas portas deste computador.
 2. Digite gateway, o nome do Gateway, seguido de status, perms, computers ou log, para ver os detalhes dele, como em gateway gateway-1 perms.
 
+A {{table}} mostra as formas do comando.
+
 Table: As formas do comando
 
 | Você digita | O que faz |
@@ -46,6 +48,6 @@ Toda forma da tabela começa com a palavra gateway: para ligar a leitura do gate
 > Execute o comando na linha de comando de um computador.
 
 > [!PROBLEM] O comando responde com a sua linha de uso.
-> A palavra depois do nome do Gateway não é uma que ele conhece. Use uma das formas da tabela acima.
+> A palavra depois do nome do Gateway não é uma que ele conhece. Use uma das formas da {{table:-1}}.
 
 > [!SEE] jsc:gateway_manager, jsc:gateway_permissions

@@ -38,6 +38,8 @@ The External Storage Bus has no conditions in any era. Conditions belong to the 
 
 Access sets what the network may do with the inventory. It starts at the Legacy era, and a Vintage bus always reads and writes.
 
+{{table}} shows the access of the bus.
+
 Table: Access of the bus
 
 | Setting | What the network does |

@@ -24,10 +24,13 @@ public interface IDesktopApp {
     /** The window title. */
     String title();
 
-    /** The window's default content width in pixels. */
+    /**
+     * The window's default width in pixels, its frame included: a program that knows how much room it needs inside
+     * asks for {@link DesktopWindow#windowWidthFor} of it, or its content is cut by the frame's sides.
+     */
     int defaultWidth();
 
-    /** The window's default content height in pixels. */
+    /** The window's default height in pixels, title bar and frame included ({@link DesktopWindow#windowHeightFor}). */
     int defaultHeight();
 
     /** The smallest width a resize may shrink this window to, so its content never collapses. */
@@ -155,6 +158,14 @@ public interface IDesktopApp {
      * the desktop. What it names may be gone from the disk in the meantime; an app opens what it can.
      */
     default void restoreState(String state) {
+    }
+
+    /**
+     * Fills the program with an example of its own, named {@code example} (a tab of it, say), as a manual pictures it
+     * on a desktop with no machine behind it: nothing goes to the machine. A program with no examples draws as it
+     * opens, which is what one that does not answer this does.
+     */
+    default void showExample(String example) {
     }
 
     /**

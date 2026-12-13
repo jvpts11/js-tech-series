@@ -9,6 +9,8 @@ Configurações é onde você muda o funcionamento do seu Frames: sua aparência
 
 O Frames 7 e o Frames 10 abrem as Configurações em uma página inicial. No Frames 7 a página inicial é uma lista de categorias, e no Frames 10 é uma grade de blocos. As outras edições abrem na primeira página.
 
+A {{table}} mostra as páginas das Configurações.
+
 Table: As páginas das Configurações
 
 | Página | O que você faz ali |

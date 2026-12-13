@@ -76,7 +76,7 @@ final class SourceBuild {
      * because asking for more than there are buys nothing.
      */
     static int jobs(final IOsHost host) {
-        final int asked = MakeOpts.jobs(DiskFilesystem.read(host.systemDisk(), MakeOpts.PATH).orElse(null));
+        final int asked = MakeOpts.jobs(DiskFilesystem.read(host.systemDisk(), MakeOpts.ON_DISK).orElse(null));
         return Math.max(1, Math.min(asked, Math.max(1, host.cpuCores())));
     }
 

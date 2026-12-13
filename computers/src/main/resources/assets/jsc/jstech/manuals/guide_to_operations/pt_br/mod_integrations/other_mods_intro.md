@@ -6,6 +6,8 @@ order: 158
 
 Alguns dos mods com que você joga podem acrescentar recursos ao J's Computers. Cada um acrescenta um recurso quando está instalado, e cada um é opcional. Sem algum desses mods, o recurso dele fica de fora, e o resto do J's Computers funciona como antes.
 
+A {{table}} mostra os mods que acrescentam um recurso.
+
 Table: Os mods que acrescentam um recurso
 
 | Mod | O que acrescenta | Onde ler |

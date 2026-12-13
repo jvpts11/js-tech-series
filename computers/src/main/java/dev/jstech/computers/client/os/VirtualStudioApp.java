@@ -36,6 +36,7 @@ import dev.jstech.core.client.gui.component.Panel;
 import dev.jstech.core.client.gui.component.Popup;
 import dev.jstech.core.client.gui.component.TabStrip;
 import dev.jstech.core.client.gui.component.TextField;
+import dev.jstech.core.client.gui.component.Texts;
 import dev.jstech.core.client.gui.component.UiComponent;
 import dev.jstech.core.client.gui.component.UiContext;
 import dev.jstech.computers.api.language.IProgrammingLanguage;
@@ -653,9 +654,10 @@ public final class VirtualStudioApp implements IDesktopApp, CodeFileReplies.IRea
         final int fileX = x + width - COL_LINE_W - COL_FILE_W;
         final int descriptionW = fileX - (x + 3 + COL_CODE_W) - 4;
         Draw.text(g, ctx.font(), row.complaint().code(), x + 3, y + 1, PALETTE.get().complaint());
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(GameText.resolve(row.complaint().message()),
+        // A cut word ends in "..": Factory.sgs cut to "Factory.sg" read as another file.
+        Draw.text(g, ctx.font(), Texts.clip(ctx.font(), GameText.resolve(row.complaint().message()),
                 descriptionW), x + 3 + COL_CODE_W, y + 1, ctx.skin().listRowText(selected));
-        Draw.text(g, ctx.font(), ctx.font().plainSubstrByWidth(row.name(), COL_FILE_W - 4), fileX, y + 1,
+        Draw.text(g, ctx.font(), Texts.clip(ctx.font(), row.name(), COL_FILE_W - 4), fileX, y + 1,
                 ctx.skin().dim());
         Draw.text(g, ctx.font(), String.valueOf(row.complaint().line()), x + width - COL_LINE_W, y + 1,
                 ctx.skin().dim());

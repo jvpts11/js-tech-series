@@ -8,6 +8,8 @@ Quando a máquina inicia, ela executa primeiro o autoteste de inicialização (P
 
 A verificação procura duas coisas no disco: uma pasta chamada boot, e o arquivo do kernel boot/vmlinuz dentro dela. O arquivo do kernel é o único arquivo que inicia um sistema Linux. Se os dois estiverem ali, a máquina inicia o sistema.
 
+A {{table}} mostra como a máquina decide.
+
 Table: Como a máquina decide
 
 | O que a verificação encontra no disco | O que você vê | O que acontece |
@@ -19,6 +21,8 @@ Table: Como a máquina decide
 ## As linhas do firmware quando nada inicia
 
 As linhas dependem da aparência do firmware da máquina, que segue a sua era. Os sistemas Linux iniciam em máquinas Legacy e posteriores.
+
+A {{table}} mostra a aparência do firmware.
 
 Table: A aparência do firmware
 

@@ -12,6 +12,8 @@ Um pipe, escrito com uma barra vertical, pega o que o comando à sua esquerda im
 
 O shell lê uma barra ou um e comercial (&) apenas como uma palavra própria. Escrito como ls|grep x, o conjunto inteiro é uma palavra só, e nenhum pipe é criado.
 
+A {{table}} mostra os operadores.
+
 Table: Operadores
 
 | Operador | O que faz |
@@ -51,6 +53,8 @@ Uma variável é um nome que representa um valor de texto. Você atribui um valo
 > Um nome que representa um valor de texto, como USER para o nome de login.
 
 Um nome tem apenas letras, dígitos e sublinhados, e não começa com dígito. O comando set atribui um valor em qualquer máquina. O comando export torna um valor visível para os programas que o shell executa, e unset esquece um nome.
+
+A {{table}} mostra os nomes a que a máquina responde.
 
 Table: Nomes que a máquina responde
 

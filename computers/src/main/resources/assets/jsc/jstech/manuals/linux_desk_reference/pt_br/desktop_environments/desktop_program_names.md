@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 Cada área de trabalho chama os seus programas pelos próprios nomes. O programa é o mesmo: o Editor no KDE Plasma é o Kate, e é o mesmo editor de texto em qualquer área de trabalho. Encontre um programa na tabela, sob o nome que a sua área de trabalho mostra.
 
+A {{table}} mostra os nomes sob cada área de trabalho.
+
 Table: Os nomes sob cada área de trabalho
 
 | Programa | KDE Plasma | GNOME | Cinnamon | CDE |

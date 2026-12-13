@@ -71,6 +71,8 @@ final class VirtualStudioBuild {
     private boolean runAfterBuild;
     /** Whether the build that ends starts the startup project under the debugger, as Start Debugging asks. */
     private boolean debugAfterBuild;
+    /** Whether the build that ends packs the startup project with sgpack, as Package asks. */
+    private boolean packageAfterBuild;
     /** Whether a build is the Debug one, made for the debugger, and what starts a listing under the debugger. */
     private BooleanSupplier forDebugger = () -> false;
     private BiConsumer<String, String> debugListing = (path, name) -> { };
@@ -239,16 +241,30 @@ final class VirtualStudioBuild {
         this.workspace.refresh();
     }
 
-    /** Package: the prompt's sgpack does it, in the project's folder, at the terminal. */
+    /**
+     * Package: the startup project is built in the configuration chosen, and then the prompt's sgpack packs what that
+     * build made, in the project's folder, at the terminal.
+     */
     void packageStartup() {
         final ProjectFile project = this.loader.projects().get(this.loader.startupName());
         if (project == null) {
             print(VirtualStudioTexts.NO_PACKAGE.text());
             return;
         }
+        this.packageAfterBuild = true;
+        buildProject(project.name());
+    }
+
+    /* The startup project built clean: sgpack writes its manifest around the program the build made, and packs it. */
+    private void packageBuilt() {
+        final ProjectFile project = this.loader.projects().get(this.loader.startupName());
+        if (project == null || !this.buildErrors.isEmpty()) {
+            return;
+        }
+        final String entry = project.output(ActiveDesktop.platform(), !this.forDebugger.getAsBoolean());
         this.terminal.accept(List.of(
                 "cd \\" + this.loader.projectDir(project.name()).replace('/', '\\'),
-                "sgpack init " + project.name(),
+                "sgpack init " + project.name() + " " + entry.replace('/', '\\'),
                 "sgpack build"));
     }
 
@@ -282,6 +298,9 @@ final class VirtualStudioBuild {
             } else if (this.debugAfterBuild) {
                 this.debugAfterBuild = false;
                 debugStartup();
+            } else if (this.packageAfterBuild) {
+                this.packageAfterBuild = false;
+                packageBuilt();
             }
             return;
         }
@@ -469,6 +488,7 @@ final class VirtualStudioBuild {
         this.buildQueue.clear();
         this.runAfterBuild = false;
         this.debugAfterBuild = false;
+        this.packageAfterBuild = false;
     }
 
     private void runStartup() {

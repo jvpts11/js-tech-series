@@ -8,6 +8,8 @@ Muitos comandos que você pode conhecer de outros sistemas Linux não estão no 
 
 Nada neste mundo faz login com senha ainda, então um passo que definisse uma senha não definiria nada. Todo comando roda como o usuário player, e não há outro usuário para trocar.
 
+A {{table}} mostra os comandos que você pode esperar.
+
 Table: Comandos que você pode esperar
 
 | Comando | O que fazer aqui |

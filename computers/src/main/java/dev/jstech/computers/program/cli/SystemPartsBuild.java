@@ -176,12 +176,16 @@ final class SystemPartsBuild {
             }
         }
         final List<String> drivers = say(ctx, parts, bootBytes, kernel.assembly(), kernelSources);
-        final SystemFacts facts = factsOf(project, drivers, !parts.get("fs").isEmpty());
+        // A system nobody signed is signed by the computer it was built on, as sgpack signs a package.
+        final String author = !project.author().isBlank() ? project.author()
+                : ctx.computer().name().isEmpty() ? "unsigned" : ctx.computer().name();
+        final SystemFacts facts = factsOf(project, author, drivers, !parts.get("fs").isEmpty());
         final ICliSystems.Kept kept = ctx.computer().keepSystem(facts, folder, installedTree(ctx, folder));
         if (!kept.kept()) {
             ctx.out().error(CliTexts.SAID_BY.with(verb, kept.failure()));
             return;
         }
+        SystemBuild.sayMedium(ctx, kept);
         SystemBuild.writeOut(ctx, verb, folder, facts, kept.sizeMb());
     }
 
@@ -301,10 +305,11 @@ final class SystemPartsBuild {
     }
 
     /* What the system declares, from its .osproj and its parts: a kernel of its own, with the drivers it has. */
-    private static SystemFacts factsOf(final OsProject project, final List<String> drivers, final boolean ownFs) {
+    private static SystemFacts factsOf(final OsProject project, final String author, final List<String> drivers,
+                                       final boolean ownFs) {
         final SystemFacts.Kernel kernel = new SystemFacts.Kernel("", "preemptive", SystemFacts.DEFAULT_SLICE,
                 ownFs ? "posix" : "dos", drivers, "end", "own");
-        return new SystemFacts(project.name(), project.version(), project.author(), project.era(), project.isa(),
+        return new SystemFacts(project.name(), project.version(), author, project.era(), project.isa(),
                 project.memoryMb(), kernel, List.of());
     }
 

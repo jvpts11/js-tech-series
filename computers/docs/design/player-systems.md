@@ -15,8 +15,14 @@ stays fast enough on a weak machine. The mod's own systems are not rewritten: th
 A system is a class that implements `ISystem`: `OnBoot`, `OnTick`, `OnInput` and `OnShutdown`. It declares its name,
 its version, its author, the era and instruction set it targets, and the memory it keeps for itself, as the mod's own
 systems do ([Operating systems](operating-systems.md)), each written with `=>` and a value known when compiling
-(the compiler says so with S3061 to S3065). Only Σ# declares a system, since Σ has no properties or interfaces to
-declare one with; Σ keeps the simple calls of `Standard` ([Σ and Σ#](sigma.md)).
+(the compiler says so with S3061 to S3065). Only Σ# declares a system this way, since Σ has no properties or
+interfaces to declare one with ([Σ and Σ#](sigma.md)).
+
+A system can also be made in parts, as the Operating System template in Σ makes one: a boot sector, a kernel, its
+drivers and `init` written in Σ, which declare what they share with `use kernel;`, a shell written in Σ#, a small
+standard library and a setup. What the class would declare is in the project's `.osproj` instead: its name, version,
+author, era, instruction set and memory. `sigma build --os <folder>` builds every part and keeps the system, and it
+boots from its own sector, its kernel starting `init` and `init` its shell.
 
 | Type | What it gives | Its members |
 | --- | --- | --- |

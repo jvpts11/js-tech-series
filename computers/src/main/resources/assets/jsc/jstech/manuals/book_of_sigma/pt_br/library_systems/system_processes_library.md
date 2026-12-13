@@ -6,6 +6,8 @@ order: 477
 
 Com estes você lê a máquina em que o seu sistema roda, e roda os programas dele. Qualquer programa pode ler a máquina com eles, e só o sistema de um jogador tem serviços próprios.
 
+A {{table}} mostra os membros de Processes:
+
 Table: Membros de Processes
 
 | Membro | O que faz |
@@ -16,6 +18,8 @@ Table: Membros de Processes
 | `Processes.SetPriority(pid, level)` | high, normal, low ou idle. |
 | `Processes.Yield()` | Dá o resto da vez ao próximo programa. |
 | `Processes.Current` | O processo que pergunta. |
+
+O espaço no disco do sistema e na memória da máquina é lido com estes membros:
 
 Table: Membros de Disk e Memory
 
@@ -29,6 +33,8 @@ Table: Membros de Disk e Memory
 | `Memory.Refuse, Memory.GoDown` | O que OnOutOfMemory dá para recusar, e para cair. |
 | `Memory.Alloc, AllocZeroed, Resize and Free` | A memória crua do próprio programa, que os ponteiros alcançam, a partir da versão 3, como mostra a página sobre ponteiros. |
 | `Memory.Copy, Fill and Compare` | Bytes de memória crua movidos, preenchidos ou comparados, uma instrução a cada 64 deles. |
+
+Os serviços, e os dispositivos que o sistema controla, são tratados com estes membros:
 
 Table: Membros de Services e Drivers
 

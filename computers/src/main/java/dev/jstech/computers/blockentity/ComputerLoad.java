@@ -20,9 +20,21 @@ final class ComputerLoad {
     private double now;
     /* The most this tick has been said to work so far. */
     private double ticking;
+    /*
+     * The load as a system monitor shows it: about the last second's, as a real one shows the share of its sampling
+     * time the processor was busy. Read once a second, the last tick alone was nearly always a tick between the steps
+     * of a craft or the moves of a transfer, and showed nothing.
+     */
+    private double shown;
 
     /** The share of its parts' watts a machine draws at rest. */
     static final double IDLE_SHARE = 0.3;
+    /*
+     * How much of the shown load each tick replaces: a twentieth, a running average over about the last second, as a
+     * task manager's graph smooths what it samples. A second of full work shows about two thirds, two seconds nine
+     * tenths, and a single tick's burst a twentieth.
+     */
+    private static final double SHOWN_STEP = 1.0 / 20.0;
 
     /** Says the machine worked {@code share} of what it can this tick; the most said is what counts. */
     void report(final double share) {
@@ -35,6 +47,7 @@ final class ComputerLoad {
     double turn() {
         this.now = this.ticking;
         this.ticking = 0.0;
+        this.shown += (this.now - this.shown) * SHOWN_STEP;
         return this.now;
     }
 
@@ -43,9 +56,19 @@ final class ComputerLoad {
         return this.now;
     }
 
-    /** The load as a whole percent, as a system monitor shows it. */
+    /** The load as a whole percent, as its parts draw and heat by it. */
     int percent() {
         return (int) Math.round(this.now * 100.0);
+    }
+
+    /** The load as a system monitor shows it, about the last second's, from nothing to all. */
+    double shown() {
+        return this.shown;
+    }
+
+    /** That load as a whole percent. */
+    int shownPercent() {
+        return (int) Math.round(this.shown * 100.0);
     }
 
     /**

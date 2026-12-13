@@ -27,6 +27,8 @@ int main(void) {
 
 Este programa imprime n = 42, text = ok. A primeira lacuna recebe o número inteiro n, e a segunda recebe o texto em word. No Sigma, %s recebe um array de caracteres, lido até o zero que o termina, ou um texto escrito entre aspas.
 
+A {{table}} mostra as lacunas de uma string de formato.
+
 Table: As lacunas de uma string de formato
 
 | Lacuna | Espera | Versão |
@@ -47,6 +49,8 @@ O número de lacunas precisa ser igual ao número de valores. Cada lacuna també
 sprintf recebe o mesmo formato e os mesmos valores, e devolve o texto em vez de imprimi-lo. No Sigma ele escreve o texto nos caracteres que você entrega primeiro, como em sprintf(line, "%d of %s", n, word), e devolve quantos caracteres escreveu. scanf lê um valor do console para uma variável. Seu formato tem exatamente uma lacuna e mais nada, e a variável é escrita com out, como em scanf("%d", out n). Ele devolve 1 quando leu um valor, e 0 quando o que foi digitado não era um. Todo nome antigo, exceto printf, precisa da versão 2 do projeto.
 
 No Sigma#, cada nome antigo é uma chamada da biblioteca, e dá o mesmo valor que o caminho longo. strlen(text) dá o mesmo que text.Length. Um método ou uma variável sua com o mesmo nome vence o nome antigo. No Sigma, os nomes que trabalham com texto trabalham com caracteres na memória: strcpy, strcat, strlen, strcmp e strstr, que a página [Sigma, uma linguagem de funções](jsc:sigma_c_programs) mostra.
+
+A {{table}} mostra alguns nomes antigos e o seu caminho longo.
 
 Table: Alguns nomes antigos e o seu caminho longo
 
@@ -76,7 +80,7 @@ A página [nomes antigos na biblioteca](jsc:standard_functions) lista todos os n
 > Use %s para texto, ou dê um número inteiro à lacuna.
 
 > [!PROBLEM] O compilador diz que '%q' não é uma lacuna que printf tenha.
-> Use uma das lacunas da tabela acima.
+> Use uma das lacunas da {{table:-2}}.
 
 > [!PROBLEM] O compilador diz que 'strlen' precisa da versão 2; este projeto é da versão 1.
 > Use um projeto em uso na versão 2, ou use printf, que existe em todas as versões.

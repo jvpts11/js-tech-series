@@ -8,6 +8,8 @@ CDE, the Common Desktop Environment, is the only desktop UNIX System V has. It i
 
 CDE is a program, so you install it from its own medium, a CD. Once it is installed, the computer starts into it after a restart. The rest of CDE, its panel, its menus and its tools, is explained in [](jsc:cde).
 
+{{table}} shows CDE on System V at a glance.
+
 ```table
 {"caption": "CDE on System V at a glance", "rows": [[{"words": "Hardware era needed"}, {"words": "Legacy or newer"}], [{"words": "Space on the disk"}, {"amount": 32, "unit": "MB"}], [{"words": "Memory while it runs"}, {"amount": 16, "unit": "MB"}], [{"words": "Install medium"}, {"words": "CD, read by a CD Drive"}], [{"words": "Installed with"}, {"words": "installpkg cde"}], [{"words": "Systems that run it"}, {"words": "UNIX System V, FreeBSD and Linux"}]]}
 ```
@@ -18,6 +20,10 @@ CDE is a program, so you install it from its own medium, a CD. Once it is instal
 4. Restart the computer. The desktop starts at the next boot.
 
 The desktop has a raised panel at the bottom centre of the screen, with four workspaces named One, Two, Three and Four. Its programs include a file manager, which the panel calls Files, a text editor, a terminal, a calculator, a performance meter, the Style Manager and the Help Viewer.
+
+```drawing jsc:desktop 97 CDE on a Legacy machine running System V.
+{"system":"jsc:unix","desktop":"jsc:cde","era":"legacy"}
+```
 
 ## If something goes wrong
 

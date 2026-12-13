@@ -21,4 +21,10 @@ making: jsc:mould_blank
 
 A mould is never used up: one mould serves every body of its part. The board jigs, which boards are assembled on, and the extrusion dies of the cables' jackets are cut the same way. From the Legacy on, a computer linked to the moulder cuts the moulds of the later eras.
 
+```multiblock
+id: jsc:chain/injection_moulder
+caption: The Injection Moulder, built
+height: 160
+```
+
 > [!SEE] jsc:mould_cutting, jsc:board_machines

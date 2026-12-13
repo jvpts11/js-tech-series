@@ -28,13 +28,15 @@ Table: Os pacotes do gerenciador de inicialização
 1. Confirme que você está dentro do novo sistema.
 2. Digite pacman -S grub efibootmgr e pressione [[Enter]].
 3. Pressione [[Enter]] ou digite Y na pergunta, e aguarde até a instalação terminar.
-4. Digite o comando grub-install do seu firmware, da tabela abaixo, e pressione [[Enter]].
+4. Digite o comando grub-install do seu firmware, da {{table}}, e pressione [[Enter]].
 
 ```session
 {"lines": [{"prompt": "[root@archiso /]# ", "text": "pacman -S grub efibootmgr", "typed": true}, {"text": ":: Proceed with installation? [Y/n]"}], "look": "jsc:guide/terminal/zsh", "title": "Arch Linux"}
 ```
 
 Existem dois tipos de firmware: o mais antigo Basic Input/Output System (BIOS) e o mais novo Unified Extensible Firmware Interface (UEFI). A tabela mostra a instalação de cada um.
+
+A {{table}} mostra a instalação para cada firmware.
 
 Table: A instalação para cada firmware
 

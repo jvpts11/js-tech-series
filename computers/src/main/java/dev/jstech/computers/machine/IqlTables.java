@@ -53,9 +53,11 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -97,9 +99,21 @@ public final class IqlTables {
      * unit it tops, what it draws from the line in watts, and whether its bay is switched on, which an UPDATE changes.
      */
     public static final List<String> POWER = List.of("server", "row", "watts", "on");
+    /**
+     * What the computer running the statement holds in its own storage, where a SELECT brings things and from where a
+     * MOVE TO INVENTORY hands them over: the item, how many, its first tag and its enchantments.
+     */
+    public static final List<String> LOCAL = List.of("item", "qty", "tag", "enchant");
+    /** What is locked on the network, which no Operation takes until it is unlocked: the item and how many. */
+    public static final List<String> LOCKS = List.of("item", "qty", "tag", "enchant");
+    /** The table of what the computer asking holds, which a studio counts on the computer it runs on. */
+    public static final String LOCAL_TABLE = "local";
     /** The network's own tables, in the order a studio lists them; the other mods' come after. */
     public static final List<String> TABLES = List.of("items", "servers", "disks", "operations", "recipes",
-            "computers", "events", "power");
+            "computers", "events", "power", LOCAL_TABLE, "locks");
+    /** The table of what the player typing at a prompt carries, which no network keeps: its columns. */
+    public static final String INVENTORY_TABLE = "inventory";
+    public static final List<String> INVENTORY_COLUMNS = List.of("item", "qty", "slot", "tag", "enchant");
 
     private static final TextKey ON_SERVERS = TextKey.of("jsc.iql.table.on_servers", "%s servers");
     private static final TextKey MAINFRAME = TextKey.of("jsc.iql.table.mainframe", "Mainframe");
@@ -118,6 +132,8 @@ public final class IqlTables {
     private static final TextKey COMING = TextKey.of("jsc.iql.table.coming", "coming");
     private static final TextKey UNDER_WAY = TextKey.of("jsc.iql.table.under_way", "under way");
     private static final TextKey NO_SUCH_TABLE = TextKey.of("jsc.iql.table.no_such_table", "No table is named %s");
+    private static final TextKey INVENTORY_AT_PROMPT = TextKey.of("jsc.iql.table.inventory_at_prompt",
+            "inventory is what the player typing at a prompt carries: QUERY it there");
     private static final TextKey SHARED_NAME = TextKey.of("jsc.iql.table.shared_name",
             "More than one table is named %s: write its id, one of %s");
     /** Ticks of the world's clock in one of its minutes. */
@@ -158,8 +174,54 @@ public final class IqlTables {
             case "computers" -> computers(level, network);
             case "events" -> events(level, network);
             case "power" -> powerRows(level, network);
+            case LOCAL_TABLE -> held(operations.heldHere());
+            case "locks" -> locks(level, network);
             default -> IqlStateTables.rows(level, network, state);
         };
+        return shaped(columns, headings, rows, where, orderBy, descending, limit);
+    }
+
+    /**
+     * {@code QUERY inventory}: what {@code player} carries, a row for each stack with the slot it is in, 0 to 8 being
+     * the hotbar; only the player typing at a prompt has one, and nobody's is read for a script or a service.
+     */
+    public static IqlTable inventory(@Nullable final Player player, @Nullable final IIqlCondition where,
+                                     final int limit, final String orderBy, final boolean descending) {
+        final List<Map<String, Text>> rows = new ArrayList<>();
+        if (player != null) {
+            final List<ItemStack> carried = player.getInventory().items;
+            for (int slot = 0; slot < carried.size(); slot++) {
+                final ItemStack stack = carried.get(slot);
+                if (!stack.isEmpty()) {
+                    final Map<String, Text> row = inventoryRow(stack);
+                    row.put("slot", Text.literal(Integer.toString(slot)));
+                    rows.add(row);
+                }
+            }
+        }
+        return shaped(INVENTORY_COLUMNS, INVENTORY_COLUMNS, rows, where, orderBy, descending, limit);
+    }
+
+    /** A stack the player carries as a row of the {@code inventory} table, which a WHERE reads. */
+    public static Map<String, Text> inventoryRow(final ItemStack stack) {
+        return stackRow(stack, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), stack.getCount());
+    }
+
+    /** A row of {@code qty} of {@code key} held in a store, with the columns of the items table, for a WHERE. */
+    public static Map<String, Text> storedRow(final StorageKey key, final long qty) {
+        return stackRow(key.stack(1), key.registryId().getPath(), qty);
+    }
+
+    /** An Operation in flight as a row of the operations table, which a CANCEL's WHERE reads. */
+    public static Map<String, Text> operationRow(final ICliComputer.ActiveOp op) {
+        return operation(op.id(), op.type(), op.status(), Text.literal(op.item()), op.progress(), op.total(),
+                op.priority());
+    }
+
+    /* The rows {@code where} keeps, sorted by {@code orderBy} when there is one, at most {@code limit}, as cells. */
+    private static IqlTable shaped(final List<String> columns, final List<String> headings,
+                                   final List<Map<String, Text>> rows, @Nullable final IIqlCondition where,
+                                   @Nullable final String orderBy, final boolean descending, final int limit) {
         final List<Map<String, Text>> kept = new ArrayList<>();
         for (final Map<String, Text> row : rows) {
             if (keeps(where, row)) {
@@ -196,6 +258,10 @@ public final class IqlTables {
         if (columnsOf(object) != null) {
             return null;
         }
+        // Read where nobody is typing, a script or a studio's grid, the player's own table has nobody to read.
+        if (INVENTORY_TABLE.equalsIgnoreCase(object)) {
+            return INVENTORY_AT_PROMPT.text();
+        }
         final List<ResourceLocation> sharing = IqlStateTables.sharing(object);
         if (!sharing.isEmpty()) {
             final List<Text> ids = new ArrayList<>(sharing.size());
@@ -225,6 +291,12 @@ public final class IqlTables {
             case "computers" -> computers(level, network).size();
             case "events" -> events(level, network).size();
             case "power" -> powerBays(level, network).size();
+            case "locks" -> {
+                final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
+                yield mainframe == null ? 0 : mainframe.lockedTypes().size();
+            }
+            // What a computer holds is counted on that computer; the network alone has no answer.
+            case LOCAL_TABLE -> 0;
             default -> {
                 final StateTable state = IqlStateTables.find(table);
                 yield state == null ? 0 : IqlStateTables.rows(level, network, state).size();
@@ -254,6 +326,8 @@ public final class IqlTables {
             case "computers" -> COMPUTERS;
             case "events" -> EVENTS;
             case "power" -> POWER;
+            case LOCAL_TABLE -> LOCAL;
+            case "locks" -> LOCKS;
             default -> null;
         };
     }
@@ -352,21 +426,29 @@ public final class IqlTables {
         final List<Map<String, Text>> rows = new ArrayList<>();
         for (final Map.Entry<StorageKey, Long> entry : storage.query().entrySet()) {
             final StorageKey key = entry.getKey();
-            final ItemStack stack = key.stack(1);
-            final Map<String, Text> row = new LinkedHashMap<>();
-            row.put("item", Text.literal(key.registryId().getPath()));
-            row.put("qty", Text.literal(Long.toString(entry.getValue())));
+            final Map<String, Text> row = stackRow(key.stack(1), key.registryId().getPath(), entry.getValue());
             row.put("server", scope == null ? location(level, whole, key) : Text.literal(server));
-            row.put("tag", Text.literal(firstTag(stack)));
-            row.put("enchant", enchantments(stack));
-            row.put("name", GameText.of(stack.getHoverName()));
-            row.put("count", row.get("qty"));
-            row.put("amount", row.get("qty"));
-            row.put("damaged", Text.literal(Boolean.toString(stack.isDamaged())));
-            row.put("durability", Text.literal(durability(stack)));
             rows.add(row);
         }
         return rows;
+    }
+
+    /*
+     * A row of what is held, as the items table and the inventory read it: what it is, how many, its first tag, its
+     * enchantments, the name it shows, and how worn it is.
+     */
+    private static Map<String, Text> stackRow(final ItemStack stack, final String item, final long qty) {
+        final Map<String, Text> row = new LinkedHashMap<>();
+        row.put("item", Text.literal(item));
+        row.put("qty", Text.literal(Long.toString(qty)));
+        row.put("tag", Text.literal(firstTag(stack)));
+        row.put("enchant", enchantments(stack));
+        row.put("name", GameText.of(stack.getHoverName()));
+        row.put("count", row.get("qty"));
+        row.put("amount", row.get("qty"));
+        row.put("damaged", Text.literal(Boolean.toString(stack.isDamaged())));
+        row.put("durability", Text.literal(durability(stack)));
+        return row;
     }
 
     private static List<Map<String, Text>> servers(final ServerLevel level, final NetworkUuid network) {
@@ -413,12 +495,26 @@ public final class IqlTables {
         return rows;
     }
 
+    /* What a store holds, a row a kind, with the items table's columns but no server. */
+    private static List<Map<String, Text>> held(final Map<StorageKey, Long> held) {
+        final List<Map<String, Text>> rows = new ArrayList<>(held.size());
+        for (final Map.Entry<StorageKey, Long> entry : held.entrySet()) {
+            rows.add(storedRow(entry.getKey(), entry.getValue()));
+        }
+        return rows;
+    }
+
+    /* What is locked on the network, read where the Mainframe keeps it. */
+    private static List<Map<String, Text>> locks(final ServerLevel level, final NetworkUuid network) {
+        final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
+        return mainframe == null ? List.of() : held(mainframe.lockedTypes());
+    }
+
     private static List<Map<String, Text>> operations(final ServerLevel level, final NetworkUuid network,
                                                       final OperationsService operations) {
         final List<Map<String, Text>> rows = new ArrayList<>();
         for (final ICliComputer.ActiveOp op : operations.list()) {
-            rows.add(operation(op.id(), op.type(), op.status(), Text.literal(op.item()), op.progress(), op.total(),
-                    op.priority()));
+            rows.add(operationRow(op));
         }
         final MainframeBlockEntity mainframe = NetworkLookup.resolveMainframe(level, network);
         if (mainframe != null) {

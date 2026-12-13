@@ -10,6 +10,8 @@ covers: [jscore:brushed_motor, jscore:induction_motor, jscore:brushless_motor, j
 
 Real parts put into a machine's upgrade slots: motors, a drive, extra lanes, recovery units, tooling, a muffler, buffers and a separator. They are never used up. Any machine of the series with upgrade slots takes them.
 
+{{table}} shows what each upgrade does.
+
 Table: What each does
 
 | Property | Value |

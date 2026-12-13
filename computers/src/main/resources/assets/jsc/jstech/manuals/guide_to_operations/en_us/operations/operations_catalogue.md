@@ -19,6 +19,8 @@ Here is every Operation the network knows, and what it does. Most of their names
 > [!DEFINE] personal-use card
 > A workshop card in the computer that asks for an UPDATE. The card does the work for that computer.
 
+{{table}} shows every Operation.
+
 Table: Every Operation
 
 | Operation | What it does | An example |
@@ -43,6 +45,8 @@ Each name in the first column is an IQL verb ([](jsc:query_and_select)), except 
 The Network program sends most of them for you when you click, so you do not have to type them. In IQL you can say exactly what you want ([](jsc:iql)).
 
 UPDATE works in three stages. The item is taken out of the network with a SELECT, the card works on it, and the result is put back with an INSERT. The card is a workshop card in the computer that asked ([](jsc:workshop)).
+
+{{table}} shows the cards of UPDATE.
 
 Table: The cards of UPDATE
 

@@ -16,6 +16,8 @@ Um gateway é um bloco mais largo que um Mainframe: quatro blocos de largura, do
 
 Há um gateway para cada era: o Computador Gateway WAN (Standard), e os Vintage, Legacy, Transition e Advanced. Cada um aceita uma placa-mãe MTX da sua própria era, como um Mainframe.
 
+A {{table}} mostra o que um gateway guarda.
+
 ```table
 {"caption": "O que um gateway guarda", "rows": [[{"words": "Placa-mãe"}, {"literal": "1 MTX"}], [{"words": "Processadores"}, {"literal": "up to 4"}], [{"words": "Memória"}, {"literal": "up to 8"}], [{"words": "Placas de expansão"}, {"literal": "up to 6, of them up to 4 WAN Interface Cards"}], [{"words": "Discos"}, {"literal": "up to 4"}], [{"words": "Fonte de alimentação"}, {"literal": "1"}]]}
 ```
@@ -70,6 +72,12 @@ O que uma linha faz depende de onde estão os Mainframes. Com um Mainframe de um
 > O serviço próprio do Computador Gateway WAN, que opera as suas linhas de longa distância e diz o que cada outra ponta pode fazer aqui.
 
 Cada porta decide o que a rede na sua outra ponta pode fazer aqui. Uma porta nova deixa a outra ponta ver, e nada mais. Retransmitir deixa as redes atrás da outra ponta passarem por esta, até três linhas de distância. O resto são direitos, e você define cada um neste gateway, para a porta por onde a outra rede chega.
+
+```drawing jsc:desktop 97 A janela do BorderLink num gateway Standard.
+{"system":"jsc:frames_xp","windows":[{"program":"jsc:borderlink","x":6,"y":6,"w":330,"h":200,"example":"ports"}],"zoom":1.5}
+```
+
+A {{table}} mostra o que uma porta deixa a outra rede fazer aqui.
 
 Table: O que uma porta deixa a outra rede fazer aqui
 
@@ -159,5 +167,7 @@ making: jsc:advanced_wan_gateway
 
 > [!PROBLEM] O seu excedente não é guardado na outra rede.
 > Ligue `store` para a porta, no BorderLink desse gateway. A outra rede também precisa ter espaço para ele.
+
+O Guia do Administrador do BorderLink trata de tudo isso a fundo ([](jsc:fed_overview)).
 
 > [!SEE] jsc:mainframes, jsc:expansion_cards, jsc:network_interactor, jsc:operations_catalogue

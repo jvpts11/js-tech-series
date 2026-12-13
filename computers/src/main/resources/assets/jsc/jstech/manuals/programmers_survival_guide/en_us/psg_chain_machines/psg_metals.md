@@ -7,6 +7,8 @@ icon: jsc:chemical_reactor_vessel
 
 With the Crusher running, build these, roughly in this order. Each one's page in the Technical Reference shows its shape and its recipes.
 
+{{table}} shows the machines of metals and chemistry.
+
 Table: The machines of metals and chemistry
 
 | Machine | What it gives you |
@@ -27,6 +29,12 @@ Gases go in Iron Gas Pipes and liquids in Copper Pipes, both J's Core's; each ma
 
 > [!DEFINE] Phototool
 > The film a board's traces are etched through. The Vintage's is made at your bench from a Blank Film, which is PVC and silver dust.
+
+```multiblock
+id: jsc:chain/induction_furnace
+caption: The Induction Furnace, built
+height: 160
+```
 
 ## If something goes wrong
 

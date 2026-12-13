@@ -8,6 +8,8 @@ Text is a string: a row of characters between double quotes. A string is a refer
 
 You join text with +. When one side is text, the result is text, so "n = " + 5 gives n = 5. Two texts are equal with == when they hold the same characters. Text cannot be compared with < or >: to put texts in order, use string.Compare, which needs version 2 of the project. It gives back a number below zero, zero or above zero.
 
+{{table}} shows the members of text.
+
 Table: Members of text
 
 | Member | Gives back | What it does |

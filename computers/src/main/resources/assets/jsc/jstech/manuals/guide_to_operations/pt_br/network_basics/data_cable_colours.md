@@ -7,7 +7,7 @@ icon: jsc:gigabit_cable
 
 Cada bloco de cabo guarda até nove fios. Cada fio fica em uma de nove faixas, dispostas três na horizontal e três na vertical, então um bloco pode transportar várias linhas ao mesmo tempo.
 
-Cada linha tem a sua própria faixa, então um cabo de dados, um cabo periférico e um cabo de fabricação podem dividir um bloco sem se conectar.
+Cada linha tem a sua própria faixa, então um cabo de dados, um cabo periférico e um cabo de fabricação podem dividir um bloco sem se conectar ({{table}}).
 
 Table: A faixa de cada linha
 

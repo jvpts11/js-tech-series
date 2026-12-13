@@ -32,9 +32,15 @@ Table: The pages of bsdinstall
 
 The Welcome page has the button Install, and every other page has OK. bsdinstall has no Back button: each page offers only Cancel and its own button, so to change an earlier answer, press Cancel and start the installer again.
 
+```drawing jsc:installer 97 The Distribution Select page, its sets ticked.
+{"system":"jsc:freebsd","page":"components","zoom":1.5,"zoom_x":50,"zoom_y":50}
+```
+
 ## Choosing the disk
 
 The Partitioning page lists one row per disk. The disks are named ada0, ada1 and so on, in the order of the drives. Each row offers a way to use that disk. Auto (UFS) puts the UNIX File System (UFS) on the whole disk.
+
+{{table}} shows the choices for each disk.
 
 Table: The choices for each disk
 
@@ -43,9 +49,17 @@ Table: The choices for each disk
 | Auto (UFS): use the whole of the disk | The disk is empty. |
 | Auto (UFS): use the whole of the disk, erasing what is on it | The disk holds a system or files. Its files are erased. |
 | Beside: share the disk with its system | The disk holds a system and has room left beside it. |
+| Auto (ZFS): Guided Root-on-ZFS | On a Transition computer or later, beside the UFS choices. |
 
 > [!DEFINE] UFS
 > The disk filesystem that bsdinstall lays down on the whole disk.
+
+## Auto (ZFS) and the ZFS Configuration page
+
+Auto (ZFS) puts the system on a ZFS pool, named zroot, in place of UFS. It opens the ZFS Configuration page before anything is written. Its first lines are Install, which goes on with the install, and Pool Type/Disks, which picks how the pool uses the disks: stripe uses 1 disk, and mirror keeps the same files on 2 disks. A mirror needs a second disk in the computer. The page also shows the pool's name, its partition scheme and the size of its swap.
+
+> [!DEFINE] ZFS pool
+> The disks ZFS keeps the system on, as one place. A mirror pool keeps every file twice, on two disks.
 
 Before the installer erases a disk, it asks "Erase ada0?" and names what it erases. The dialog says "This cannot be undone." Press Y to erase, or N to cancel.
 

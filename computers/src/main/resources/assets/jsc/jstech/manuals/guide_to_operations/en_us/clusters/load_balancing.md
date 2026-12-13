@@ -9,6 +9,8 @@ Load balancing decides where a new item goes when several servers could take it.
 > [!DEFINE] Load balancing
 > Sharing new items among the servers, so that no single server fills first.
 
+{{table}} shows the balancing modes.
+
 Table: Balancing modes
 
 | Mode | Screen label | What a new item does |

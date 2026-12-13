@@ -33,7 +33,7 @@ Table: The wallet's tabs
 
 ## Blocks, the difficulty and the reward
 
-A block comes about every ten minutes. Each second, each miner's chance of finding it is its hashrate divided by the difficulty, which changes every ten blocks to keep that pace. A block pays 50 TRC, halving every 2,100 blocks, and one block in twenty also brings a rare item, such as a diamond, into the network storage of the machine that found it. Your server's settings may give other numbers.
+A block comes about every two minutes: once enough mine to keep that pace, the whole world earns about 1,500 TRC an hour, shared by whoever finds the blocks. Each second, each miner's chance of finding it is its hashrate divided by the difficulty, which changes every ten blocks to keep that pace. A block pays 50 TRC, halving every 2,100 blocks, and one block in twenty also brings a rare item, such as a diamond, into the network storage of the machine that found it. Your server's settings may give other numbers.
 
 ## If something goes wrong
 

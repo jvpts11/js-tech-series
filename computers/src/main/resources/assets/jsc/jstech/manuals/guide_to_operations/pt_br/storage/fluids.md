@@ -14,6 +14,8 @@ Um Barramento de Armazenamento Externo pode ficar voltado para um tanque de qual
 
 Fluido também entra e sai em recipientes. Você pode usar um balde ou um tanque para isso, e cada um se comporta de um jeito próprio.
 
+A {{table}} mostra os recipientes e a rede.
+
 Table: Recipientes e a rede
 
 | Recipiente | O que acontece |

@@ -6,6 +6,8 @@ order: 455
 
 Um programa pode ler o que a máquina dele puxa da rede elétrica, a fonte de alimentação que a alimenta e o UPS que a sustenta. Você lê tudo isso pelo Power, um tipo embutido do System.Machine, do mesmo jeito que lê o Computer. O Power veio com o Sigma# 3.
 
+A {{table}} mostra os membros do Power:
+
 Table: Membros do Power
 
 | Membro | O que dá |
@@ -13,6 +15,8 @@ Table: Membros do Power
 | `Power.DrawWatts` | O que a máquina puxa da rede agora, em watts (W): o que as peças consomem, mais o que a fonte perde. Dá 0 enquanto a máquina está desligada. |
 | `Power.Supply` | A fonte de alimentação, como um registro SupplyInfo, ou null quando a máquina não tem nenhuma. |
 | `Power.Ups` | O UPS que sustenta a máquina, como um registro UpsInfo, ou null quando nenhum UPS a sustenta. |
+
+A fonte e o nobreak voltam nestes registros:
 
 Table: Registros do Power
 

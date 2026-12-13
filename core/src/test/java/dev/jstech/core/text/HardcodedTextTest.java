@@ -152,7 +152,7 @@ class HardcodedTextTest {
                     QUERY + ", writing a Redstone Interface's setting as software sets it"),
             data(COMPUTERS + "program/UplinkScript.java", 3,
                     QUERY + ", writing what a Logistics Uplink's window does as software does it"),
-            data(COMPUTERS + "client/os/CodeWorkspace.java", 2, "lines of code a stub is written with"),
+            data(COMPUTERS + "client/os/CodeWorkspace.java", 3, "lines of code a stub is written with"),
             data(COMPUTERS + "client/os/DeskFiles.java", 1, PRODUCTS),
             data(COMPUTERS + "client/os/FilesApp.java", 1, PRODUCTS),
             data(COMPUTERS + "client/os/ExposureApp.java", 4, COMMANDS + ", and the folder a build goes into"),
@@ -215,17 +215,16 @@ class HardcodedTextTest {
             data(COMPUTERS + "os/boot/BootLines.java", 2, KERNEL_LOG),
             data(COMPUTERS + "os/boot/DiskCheck.java", 33, "what fsck prints as it checks a disk after a sudden"
                     + " shutdown: no fsck ever printed in anything but its own words"),
-            data(COMPUTERS + "os/boot/BsdBootLines.java", 2, KERNEL_LOG),
+            data(COMPUTERS + "os/boot/BsdBootLines.java", 3, KERNEL_LOG),
             data(COMPUTERS + "os/boot/OpenBsdBootLines.java", 11, KERNEL_LOG),
             data(COMPUTERS + "os/boot/SysVBootLines.java", 3, KERNEL_LOG),
-            data(COMPUTERS + "client/BootMenuScreen.java", 3, "what OpenBSD's boot program prints of the machine and"
+            data(COMPUTERS + "client/BootMenuScreen.java", 1, "what OpenBSD's boot program prints of the machine and"
                     + " of itself: no boot program ever printed in anything but its own words"),
             data(COMPUTERS + "os/crash/CrashPages.java", 135, "what a kernel prints as it panics, and where a"
                     + " crashed system says it failed: no kernel ever printed them in anything but its own words"),
             data(COMPUTERS + "os/crash/Debugger.java", 5, "the kernel debugger's commands and what it answers: no"
                     + " debugger ever answered in anything but its own words"),
-            data(COMPUTERS + "os/install/OpenBsdInstall.java", 1, PRODUCTS),
-            data(COMPUTERS + "program/cli/OpenBsdCommands.java", 26, "what OpenBSD's tools print: rc's (ok), the line"
+            data(COMPUTERS + "program/cli/OpenBsdCommands.java", 24, "what OpenBSD's tools print: rc's (ok), the line"
                     + " syspatch fetches with, pf's rules and counters, doas's rule, and netstat's and bioctl's"
                     + " columns: no OpenBSD tool ever printed in anything but its own words"),
             data(COMPUTERS + "program/cli/DiskToolCommands.java", 20, "what the disk tools print, lsblk's and gpart's"

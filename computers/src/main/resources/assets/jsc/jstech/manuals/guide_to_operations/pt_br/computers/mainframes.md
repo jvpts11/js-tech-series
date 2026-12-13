@@ -20,6 +20,8 @@ Um Mainframe só executa a rede com um sistema em um dos seus discos, como o MC-
 
 Todo bloco do gabinete aceita o que o Mainframe precisa, em qualquer face. Leve energia a ele com qualquer cabo que traga energia, e a fonte de alimentação dele a recebe ([](jsc:power_supplies)). Ligue o monitor dele com um Cabo Periférico, ou encoste o monitor bem no gabinete ([](jsc:monitors)). O cabo backbone da era dele, ou de uma era mais antiga, o liga aos roteadores e aos racks ([](jsc:first_network)). Ele não aceita cabo de acesso: leve os cabos de acesso dos seus computadores até um roteador, e o backbone do roteador até o Mainframe.
 
+A {{table}} mostra o que um Mainframe guarda.
+
 ```table
 {"caption": "O que um Mainframe guarda", "rows": [[{"words": "Placa-mãe"}, {"literal": "1 MTX"}], [{"words": "Processadores"}, {"literal": "up to 4"}], [{"words": "Memória"}, {"literal": "up to 8"}], [{"words": "Placas de vídeo"}, {"literal": "up to 6"}], [{"words": "Discos"}, {"literal": "up to 4"}], [{"words": "Fonte de alimentação"}, {"literal": "1"}], [{"words": "Slots de armazenamento"}, {"literal": "up to 27"}]]}
 ```

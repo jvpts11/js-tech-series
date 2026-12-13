@@ -9,13 +9,17 @@ package dev.jstech.computers.machine;
 
 import dev.jstech.computers.storage.StorageKey;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What a player means by the name they typed.
@@ -33,6 +37,15 @@ public final class ItemNames {
 
     /** How many things a name may fit before the list is cut short rather than filling the glass. */
     public static final int MOST_MATCHES = 8;
+
+    /*
+     * Every item there is by the name it shows and by its id's path, in lower case, read once for the language the
+     * game reads its names in, and the language it was read for: a statement that names something the network holds
+     * none of looks it up here instead of reading every item there is again.
+     */
+    private static Map<String, StorageKey> byName = Map.of();
+    @Nullable
+    private static Language namesRead;
 
     private ItemNames() {
     }
@@ -73,6 +86,58 @@ public final class ItemNames {
         final List<StorageKey> out = new ArrayList<>(found.keySet());
         out.sort((left, right) -> Integer.compare(found.get(left), found.get(right)));
         return out.size() > MOST_MATCHES ? List.copyOf(out.subList(0, MOST_MATCHES)) : List.copyOf(out);
+    }
+
+    /**
+     * The one thing named exactly so, by its id or by the name the game shows, or null when nothing is.
+     *
+     * <p>What a statement that acts on items means by a name: a near match would act on the wrong thing, so a
+     * name that only begins or holds the one typed is no answer here. What the network holds comes first, and the
+     * registry is read only when the network holds nothing of that name, as for a CRAFT of something there is none
+     * of yet; between two things of one name, the first found is taken.
+     */
+    @Nullable
+    public static StorageKey exactly(final String typed, final Map<StorageKey, Long> stored) {
+        final String wanted = typed == null ? "" : typed.trim().toLowerCase(Locale.ROOT);
+        if (wanted.isEmpty()) {
+            return null;
+        }
+        final StorageKey exact = exact(wanted, stored);
+        if (exact != null) {
+            return exact;
+        }
+        for (final StorageKey key : stored.keySet()) {
+            if (named(key, wanted)) {
+                return key;
+            }
+        }
+        return everyItemNamed(wanted);
+    }
+
+    /* The item of that name or path among every item there is, air aside, from the names read once a language. */
+    @Nullable
+    private static synchronized StorageKey everyItemNamed(final String wanted) {
+        final Language language = Language.getInstance();
+        if (language != namesRead) {
+            final Map<String, StorageKey> names = new HashMap<>();
+            for (final Item item : BuiltInRegistries.ITEM) {
+                if (item == Items.AIR) {
+                    continue;
+                }
+                final StorageKey key = StorageKey.of(item);
+                names.putIfAbsent(key.displayName().getString().toLowerCase(Locale.ROOT), key);
+                names.putIfAbsent(key.registryId().getPath(), key);
+            }
+            byName = names;
+            namesRead = language;
+        }
+        return byName.get(wanted);
+    }
+
+    /* Whether {@code key} shows that name, or has it as the path of its id. */
+    private static boolean named(final StorageKey key, final String wanted) {
+        return key.displayName().getString().toLowerCase(Locale.ROOT).equals(wanted)
+                || key.registryId().getPath().equals(wanted);
     }
 
     /**

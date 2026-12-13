@@ -5,7 +5,7 @@ icon: jsc:monitor
 ---
 # The Front Panel and EXIT
 
-Each control of the Front Panel shows its name when you rest the pointer on it, such as "File Manager" or "Trash Can".
+Each control of the Front Panel shows its name when you rest the pointer on it, such as "File Manager" or "Trash Can" ({{table}}).
 
 Table: The controls
 

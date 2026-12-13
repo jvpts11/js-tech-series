@@ -8,6 +8,8 @@ The console is a program's line to the terminal: the screen the program is start
 
 Console calls cost nothing. Printing does not end the line, but PrintLine does. A read waits until a line is typed, and a program that waits is parked.
 
+{{table}} shows the members of Console.
+
 Table: Console members
 
 | Member | What it does | Language |

@@ -11,6 +11,8 @@ The compiler cuts the text into tokens first. A token is one piece of text: a wo
 > [!DEFINE] token
 > One piece of text that the compiler reads as a single unit: a word, a number, a string or a symbol.
 
+{{table}} shows the codes given while the text is read:
+
 Table: Codes while reading the text
 
 | Code | Message | What it means and the fix |
@@ -27,6 +29,8 @@ Table: Codes while reading the text
 | `S1010` | \#<word> has no #if open before it | An #elif, #else or #endif stands with no #if before it. Add the #if, or remove the line. |
 | `S1011` | this #if is never closed with an #endif | Add the #endif where the part the #if chooses ends. |
 | `S1012` | this #if already had its #else, so #<word> comes too late | An #elif or a second #else comes after the #else. Move it before the #else. |
+
+Once the text reads clean, the compiler reads its grammar, and what it does not find there gives these codes:
 
 Table: Codes while reading the grammar
 

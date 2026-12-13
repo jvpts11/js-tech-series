@@ -13,6 +13,8 @@ Há doze fontes, de 200 W a 3.000 W, cada uma com a sua própria eficiência.
 > [!DEFINE] Eficiência
 > A parcela da energia que a fonte puxa da linha e que chega às peças: 300 W de peças numa fonte de 80% puxam 375 W da linha. A verificação da montagem não usa esse valor.
 
+A {{table}} mostra as fontes de alimentação.
+
 Table: As fontes de alimentação
 
 | Fonte de alimentação | Era | Potência | Eficiência |

@@ -21,6 +21,8 @@ Os programas que você abre ocupam memória além da do sistema. O que um progra
 
 O Arch Linux e o Gentoo são instalados à mão, passo a passo. Os outros sistemas têm um instalador guiado ([](jsc:installing)).
 
+A {{table}} mostra o livro de ajuda de cada sistema.
+
 Table: O livro de ajuda de cada sistema
 
 | Sistema | Livro de ajuda |
@@ -28,7 +30,8 @@ Table: O livro de ajuda de cada sistema
 | MC-DOS e as edições do Frames | O Kit de Recursos do Frames |
 | Ubuntu, Debian, Fedora e Linux Mint | A Referência de Mesa do Linux |
 | Arch Linux e Gentoo | Linux à Mão |
-| FreeBSD, OpenBSD e UNIX System V | O Manual do Daemon |
+| FreeBSD e UNIX System V | O Manual do Daemon |
+| OpenBSD | Seguro por Padrão |
 | MC-NET | Este Guia de Operações |
 
 Cada livro está na biblioteca ([](jsc:library)). A Ajuda de um computador abre primeiro no livro do seu sistema ([](jsc:help_on_a_computer)).

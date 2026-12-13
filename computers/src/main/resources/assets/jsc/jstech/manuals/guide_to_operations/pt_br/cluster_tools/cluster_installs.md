@@ -16,7 +16,7 @@ O disco vem de uma unidade vinculada ao Computador de Gerenciamento de Cluster. 
 
 ## As placas e o alcance delas
 
-A placa decide quais máquinas uma instalação em massa alcança, e quantos nós ela grava ao mesmo tempo.
+A placa decide quais máquinas uma instalação em massa alcança, e quantos nós ela grava ao mesmo tempo ({{table}}).
 
 Table: Placas de Interface de Cluster
 
@@ -70,6 +70,8 @@ Table: Motivos de ignorar
 
 Uma faixa de sistema instala o sistema e faz o nó reiniciar nele. Uma faixa de programa instala o programa no nó. Quando o job termina, ele deixa uma linha de resumo.
 
+A {{table}} mostra as linhas de resumo.
+
 Table: Linhas de resumo
 
 | Linha | Quando aparece |
@@ -86,7 +88,7 @@ Cancelar interrompe o job depois dos nós que estão sendo gravados. Os nós que
 > Espere o job terminar, ou cancele-o com CANCELAR JOB.
 
 > [!PROBLEM] Todos os nós são ignorados.
-> Leia o motivo entre colchetes depois de cada nó, e corrija esse motivo. A tabela acima os lista.
+> Leia o motivo entre colchetes depois de cada nó, e corrija esse motivo. A {{table:-2}} os lista.
 
 > [!PROBLEM] A instalação desaparece depois que o mundo é carregado de novo.
 > Inicie a instalação de novo. Um job não sobrevive a um recarregamento.

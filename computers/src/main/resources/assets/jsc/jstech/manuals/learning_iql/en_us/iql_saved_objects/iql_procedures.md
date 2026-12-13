@@ -21,6 +21,8 @@ A procedure can also hold a single statement, without braces. PROC means the sam
 
 The statements run in order. If one fails, the procedure stops there, and the statements before it have already run. Procedures need the same engine as views ([](jsc:iql_views)).
 
+{{table}} shows the replies for procedures.
+
 Table: The replies for procedures
 
 | Reply | What it means |

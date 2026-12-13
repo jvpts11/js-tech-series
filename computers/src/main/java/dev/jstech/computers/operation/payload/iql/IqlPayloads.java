@@ -139,7 +139,9 @@ public final class IqlPayloads {
         final MainframeBlockEntity mainframe = resolveMainframe(level, net);
         final List<Integer> tableRows = new ArrayList<>();
         for (final String table : IqlTables.TABLES) {
-            tableRows.add(IqlTables.count(level, net, table));
+            // The local table is what the studio's own computer holds, which only it can count.
+            tableRows.add(IqlTables.LOCAL_TABLE.equals(table) ? host.localStore().view().size()
+                    : IqlTables.count(level, net, table));
         }
         final List<String> servers = new ArrayList<>();
         for (final ServerNode server : NetworkSystem.get(level).serversOf(net)) {

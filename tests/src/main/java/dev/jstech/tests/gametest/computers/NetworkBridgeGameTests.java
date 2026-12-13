@@ -46,15 +46,19 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -170,6 +174,23 @@ public final class NetworkBridgeGameTests {
         });
     }
 
+    /* Placed against another block its mod's face meets that block; placed against our cable, its data port does. */
+    @GameTest(template = ARENA)
+    public static void bridge_placedAgainstOurCableTurnsItsDataPortToIt(final GameTestHelper helper) {
+        final BlockPos cable = new BlockPos(1, 2, 1);
+        final BlockPos stone = new BlockPos(1, 2, 3);
+        TestCables.lay(helper, cable, ComputingModule.HBW_CABLE);
+        helper.setBlock(stone, Blocks.STONE);
+        final Block block = IntegrationBlocks.ME_INTERFACE.get();
+        final Direction onCable = placedAgainst(helper, block, cable).getValue(NetworkBridgeBlock.FACING);
+        helper.assertTrue(onCable == Direction.EAST,
+                "against our cable the mod's face looks away from it, its port on the cable; got " + onCable);
+        final Direction onStone = placedAgainst(helper, block, stone).getValue(NetworkBridgeBlock.FACING);
+        helper.assertTrue(onStone == Direction.WEST,
+                "against another block the mod's face looks at it; got " + onStone);
+        helper.succeed();
+    }
+
     /* Our network's storage, once the Mainframe has its network: on a busy server that takes some ticks. */
     private static NetworkStorage storage(final GameTestHelper helper, final MainframeBlockEntity mainframe) {
         helper.assertTrue(mainframe.networkUuid() != null, "our Mainframe has its network");
@@ -203,6 +224,13 @@ public final class NetworkBridgeGameTests {
         TestCables.lay(helper, LINE, ComputingModule.HBW_CABLE);
         helper.setBlock(BRIDGE, bridge.defaultBlockState().setValue(NetworkBridgeBlock.FACING, Direction.SOUTH));
         return mainframe;
+    }
+
+    /* How {@code block} stands when a player places it on the east face of the block at {@code against}. */
+    private static BlockState placedAgainst(final GameTestHelper helper, final Block block, final BlockPos against) {
+        final BlockPos at = helper.absolutePos(against);
+        return block.getStateForPlacement(new BlockPlaceContext(helper.getLevel(), null, InteractionHand.MAIN_HAND,
+                new ItemStack(block), new BlockHitResult(at.getCenter(), Direction.EAST, at, false)));
     }
 
     private static StorageKey diamond() {

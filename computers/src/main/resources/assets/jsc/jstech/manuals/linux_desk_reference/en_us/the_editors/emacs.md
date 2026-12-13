@@ -22,6 +22,8 @@ Letters, digits and symbols type into the file. [[Enter]] starts a new line with
 2. Press [[Ctrl]]+[[X]], then [[Ctrl]]+[[C]], to leave the editor.
 3. If the bottom row asks a question, answer it with y or n.
 
+{{table}} shows the chords and the commands.
+
 Table: Chords and commands
 
 | Keys | What it does | Message on the bottom row |
@@ -94,6 +96,6 @@ id: jsc:command/linux/emacs
 > Press n to return to the text, then save with C-x C-s.
 
 > [!PROBLEM] The bottom row says C-s is undefined.
-> This editor has no command on that chord. Use the chords in the table above.
+> This editor has no command on that chord. Use the chords in {{table:-2}}.
 
 > [!SEE] jsc:vim, jsc:vi, jsc:ee

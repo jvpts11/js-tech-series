@@ -21,6 +21,10 @@ Acima da linha que você digita, a janela mantém o que a máquina respondeu. Es
 > [!DEFINE] Histórico de rolagem
 > A saída que a janela mantém acima do prompt, para que você possa reler o que saiu pelo topo.
 
+```drawing jsc:desktop 97 A janela do Prompt de Comando no Frames 10.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:command_prompt","x":30,"y":20,"w":300,"h":180}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
 ## As chaves
 
 Table: Chaves no prompt

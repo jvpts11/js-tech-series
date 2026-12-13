@@ -8,6 +8,8 @@ covers_family: jsc:rack_equipment
 
 Nem tudo em um rack computa. Algumas unidades servem ao rack: o KVM Switch (teclado, vídeo, mouse), o Nobreak de Rack (fonte de energia ininterrupta) e suas expansões de bateria, o PDU (unidade de distribuição de energia), a Unidade de Refrigeração, o Painel de Ventilação, a Interface de Fibra Óptica e a Gaveta de Discos ocupam unidades de rack, como um servidor faz.
 
+A {{table}} mostra as unidades de rack que não são computadores.
+
 Table: Unidades de rack que não são computadores
 
 | Unidade | Ocupa | O que faz |

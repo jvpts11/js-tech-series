@@ -131,6 +131,9 @@ public final class PlayerSystemBoot {
             final ProgramEntry<IMachineRuntime> front = programs.byId(run.focus());
             if (front != null) {
                 run.showConsole(front.id(), front.process().console());
+            } else {
+                // The program in front has ended: the keyboard goes back to the system, and a line typed reaches none.
+                run.focus(MachinePrograms.SYSTEM_PID);
             }
         }
         // Whoever watches the block sees this machine only while its monitors show it: a rack shows one server.

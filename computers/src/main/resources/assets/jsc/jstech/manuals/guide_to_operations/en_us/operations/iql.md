@@ -15,6 +15,8 @@ IQL reads like the language of databases. A few lines show the idea:
 
 A statement starts with a verb. An action needs a quantity and an item, and it may add other clauses. A question starts with QUERY or SHOW. The quantity is a number, or ALL for everything the network holds of that item. Percentages such as 50% are not supported.
 
+{{table}} shows the shape of an action.
+
 ```table
 {"caption": "The shape of an action", "rows": [[{"words": "Start"}, {"literal": "VERB [quantity] item"}], [{"words": "Then, in any order"}, {"literal": "[FROM place] [TO place] [WHERE condition] [IF condition] [ORDER BY field] [LIMIT n] [PRIORITY level]"}]]}
 ```

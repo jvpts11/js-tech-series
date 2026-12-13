@@ -11,6 +11,8 @@ Alguns programas vêm em toda área de trabalho, com os nomes que o seu sistema 
 
 Este Computador é a página da própria máquina. Um cartão mostra o nome do computador, o tipo, a era, o sistema e a rede. Abaixo estão os dispositivos e unidades: cada disco com uma barra que mostra o quanto ele está cheio, e cada unidade vinculada com o que há nela. Para um instalador em uma unidade vinculada, Este Computador mostra o nome do programa que ele instalaria.
 
+A {{table}} mostra as partes do Este Computador.
+
 Table: Partes do Este Computador
 
 | Parte | O que faz |
@@ -28,6 +30,8 @@ Arquivos é o programa para os seus arquivos. Sua barra de ferramentas tem botõ
 
 A árvore de unidades à esquerda guarda os atalhos de acesso rápido e cada volume, cada um com a sua letra. Um disco removível tem um controle de ejetar. A lista do meio mostra os arquivos da pasta, com um ícone para cada tipo, e você a ordena por nome, tipo ou tamanho.
 
+A {{table}} mostra as partes de Arquivos.
+
 Table: Partes de Arquivos
 
 | Parte | O que faz |
@@ -43,6 +47,8 @@ Clique duas vezes em uma pasta para abri-la. Clique duas vezes em um instalador 
 ## O Editor
 
 O Editor edita texto puro. Ele não é um ambiente de desenvolvimento integrado (IDE). Não tem destaque de sintaxe, nem autocompletar, nem compilador, então ele apenas edita o texto.
+
+A {{table}} mostra as partes do Editor.
 
 Table: Partes do Editor
 

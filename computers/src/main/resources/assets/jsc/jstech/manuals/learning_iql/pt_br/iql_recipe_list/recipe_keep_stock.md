@@ -10,6 +10,8 @@ Um estoque é quanto de um item a rede guarda. Muitas vezes você quer que um n�
 > [!DEFINE] Estoque
 > Quantos de um item a rede inteira guarda, contados em todos os seus servidores.
 
+A {{table}} mostra as formas de manter um estoque.
+
 Table: As formas de manter um estoque
 
 | Forma | Era | O que precisa |
@@ -93,6 +95,8 @@ O Gerenciador de Automação escreve a mesma tarefa para você, sem nenhum IQL. 
 ## Uma guarda IF: uma fabricação, quando o estoque está baixo
 
 Uma cláusula IF em uma ação executa essa ação uma vez, e só se a condição valer. Ela não volta sozinha, então use-a para um pedido único, e não para uma regra permanente.
+
+A {{table}} mostra uma linha com IF.
 
 ```table
 {"caption": "Uma linha com IF", "rows": [[{"words": "Fabricar 64 apenas quando o estoque estiver abaixo de 100"}, {"literal": "CRAFT 64 iron_ingot IF qty < 100"}]]}

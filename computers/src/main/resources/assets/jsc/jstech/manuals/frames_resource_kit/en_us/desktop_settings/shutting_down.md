@@ -7,6 +7,8 @@ icon: jsc:monitor
 
 When you have finished, you can log off, shut the machine down, or restart it. Each edition has its own control for this, and most of them open the same Power dialog.
 
+{{table}} shows the power control of each edition.
+
 Table: The power control of each edition
 
 | Edition | Where it is |
@@ -21,6 +23,8 @@ Table: The power control of each edition
 
 The Power dialog is a short list with the title "Power". It has three rows, in this order, and each row shows a short hint under its name.
 
+{{table}} shows the rows of the Power dialog.
+
 Table: The rows of the Power dialog
 
 | Row | What it does |
@@ -34,7 +38,7 @@ A click outside the list closes the dialog without doing anything. The Escape ke
 ## Shutting down from the desktop
 
 1. Open the Start menu.
-2. Click the power control of your edition, as the table above shows.
+2. Click the power control of your edition, as {{table:-2}} shows.
 3. Click Shut down, Restart or Log off in the Power dialog.
 
 ## Logging off on Frames XP

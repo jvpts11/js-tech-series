@@ -54,6 +54,8 @@ A number is a whole number, zero or more. An upper end in a band only says where
 
 The States tab lists each state, with where it stands and what is being done for it. Under the list, the graph of the selected state shows its level.
 
+{{table}} shows the columns of the States tab:
+
 Table: The columns of the States tab
 
 | Column | What it shows |
@@ -63,6 +65,8 @@ Table: The columns of the States tab
 | NOW | The level, against its band. |
 | WORK | The Operations on its way, as "<n> on the way", or "no operations". |
 | LAST REACTION | The last thing done for the state. |
+
+The status of each state is one of these:
 
 Table: The states
 
@@ -87,6 +91,8 @@ The Subscriptions tab lists the watches. Each watch shows its number, its status
 ## The Reactions tab
 
 The Reactions tab lists what the engine did lately, with how long ago, as "<n> s ago" or "<n> min ago". It keeps at most 32 reactions.
+
+{{table}} shows the reactions.
 
 Table: The reactions
 

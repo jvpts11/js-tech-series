@@ -19,6 +19,8 @@ Instalado, ele funciona na hora, sem nada para configurar: aceita todo minerador
 
 Quando o pool acha um bloco, reparte a recompensa pelo trabalho que cada minerador deu desde o último bloco, o hashrate do minerador vezes o tempo que ele minerou, menos a taxa do pool. A taxa vai para o endereço do dono; o dono a define de 0 a 5%, e ela começa em 1%.
 
+A {{table}} mostra as abas do Painel de Mineração.
+
 Table: As abas do Painel de Mineração
 
 | Aba | O que mostra |

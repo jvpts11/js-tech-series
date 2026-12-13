@@ -10,6 +10,8 @@ covers: [jscore:gas_cylinder]
 
 Um cilindro estreito de aço com um registro de bronze que leva um gás na mão, como um balde leva um fluido: 10.000 mB, 50 litros a 200 vezes a pressão do ar, um cilindro por pilha. O ombro é pintado na cor que o código europeu dá ao gás de dentro, e um vazio mostra o aço do corpo.
 
+A {{table}} mostra os ombros pelo código europeu.
+
 Table: Ombros pelo código europeu
 
 | Propriedade | Valor |

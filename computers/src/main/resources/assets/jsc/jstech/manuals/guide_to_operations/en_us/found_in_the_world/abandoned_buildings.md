@@ -4,7 +4,7 @@ order: 47
 ---
 # Abandoned buildings
 
-Twenty kinds of building lie abandoned across the Overworld, and you find each of one era: the Vintage near the world's spawn, the Advanced the farther you go. A house with an old computer in its attic, a dump of broken machines, a shop, a school, a library, a bank with a Mainframe in its vault, a factory of the chain's machines, a datacenter, a supercomputing centre.
+Twenty kinds of building lie abandoned across the Overworld, each of one era, and any era can turn up anywhere: a Vintage school beside the spawn, an Advanced datacenter beside it too. A house with an old computer in its attic, a dump of broken machines, a shop, a school, a library, a bank with a Mainframe in its vault, a factory of the chain's machines, a datacenter, a supercomputing centre.
 
 About one in five still works: its machines whole, their systems installed, ready to come up as soon as you give them energy. The rest are ruins, their computers open with half their parts in their seats, and you find their loot in chests and hardware boxes.
 
@@ -15,7 +15,7 @@ Every building holds a way to a graphical system in its main chest: a system wit
 
 ## Which building lies where
 
-Each building is of one era, picked by its distance from the world's spawn: the Vintage nearer than 750 blocks, then the Legacy from 750 blocks, the Transition from 1500 blocks, the Standard from 3000 blocks and the Advanced from 5000 blocks. A building takes, among the eras it may be of, the one nearest the era of its distance. The spacing is the average distance between two buildings of the same kind.
+Each building is of one of the eras it may be of, drawn as it is laid, each as likely as the others; how far it stands from the world's spawn has no say. Wherever you settle, the Vintage's parts a survival game starts from are as near as the Advanced's. The spacing is the average distance between two buildings of the same kind.
 
 Table: The twenty kinds of building
 
@@ -42,6 +42,130 @@ Table: The twenty kinds of building
 | Datacenter | Legacy to Advanced | 112 chunks |
 | Supercomputing centre | Standard, Advanced | 160 chunks |
 
+## What each building looks like
+
+Each building is drawn here as the game lays it, in one of its eras, as one that still works. Drag it to turn it, and hide its top layers to see inside.
+
+```structure
+id: jsc:abandoned/abandoned_house/vintage_working
+caption: An abandoned house of the Vintage era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/ewaste_dump/legacy_working
+caption: An electronic waste dump of the Legacy era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/delivery_van/transition_working
+caption: An overturned delivery van of the Transition era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/computer_shop/standard_working
+caption: A computer shop of the Standard era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/lan_house/legacy_working
+caption: A LAN house of the Legacy era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/school/vintage_working
+caption: A school computer room of the Vintage era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/library/transition_working
+caption: A public library of the Transition era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/radio_tv/vintage_working
+caption: A radio and television station of the Vintage era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/telephone_exchange/legacy_working
+caption: A telephone exchange of the Legacy era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/university_lab/standard_working
+caption: A university lab of the Standard era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/bank/vintage_working
+caption: A bank of the Vintage era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/midsoft_office/transition_working
+caption: A Midsoft office of the Transition era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/software_house/standard_working
+caption: A software house office of the Standard era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/startup/transition_working
+caption: A startup building of the Transition era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/game_studio/legacy_working
+caption: A game studio of the Legacy era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/hacker_den/standard_working
+caption: A hacker's den of the Standard era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/electronics_factory/advanced_working
+caption: An electronics factory of the Advanced era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/mining_farm/standard_working
+caption: A crypto mining farm of the Standard era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/datacenter/advanced_working
+caption: A datacenter of the Advanced era.
+height: 150
+```
+
+```structure
+id: jsc:abandoned/supercomputing_centre/advanced_working
+caption: A supercomputing centre of the Advanced era.
+height: 150
+```
+
 ## What is inside
 
 Every chest draws 4 to 8 items from the table of its building and its era. Every block of every building is one you can get back by breaking it: the signs are the game's signs, the lights sea lanterns and lanterns, the cables the real cables of J's Computers.
@@ -57,7 +181,6 @@ Table: The settings of the buildings
 | Setting | What it does | Default |
 | --- | --- | --- |
 | `survival.working_ruin_chance` | The share of the buildings that still work, from 0 to 1 | 0.2 |
-| `survival.era_distances` | The distances in blocks where the Legacy, the Transition, the Standard and the Advanced begin | 750, 1500, 3000, 5000 |
 | `structures.<building>.enabled` | Whether that building is laid | on |
 | `structures.<building>.spacing` | How many chunks apart two of them are, on average | the table above |
 | `structures.<building>.eras` | The eras it may be of, among the ones it has | all of its own |

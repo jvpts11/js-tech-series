@@ -21,6 +21,10 @@ Above the line you type, the window keeps what the machine has answered. That ke
 > [!DEFINE] Scrollback
 > The output that the window keeps above the prompt, so that you can read back what has scrolled off the top.
 
+```drawing jsc:desktop 97 The Command Prompt window on Frames 10.
+{"system":"jsc:frames_10","windows":[{"program":"jsc:command_prompt","x":30,"y":20,"w":300,"h":180}],"zoom":1.5,"zoom_x":0,"zoom_y":0}
+```
+
 ## The keys
 
 Table: Keys at the prompt

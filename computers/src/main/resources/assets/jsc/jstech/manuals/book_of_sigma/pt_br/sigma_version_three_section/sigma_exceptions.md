@@ -8,6 +8,8 @@ A partir da versão 3, o Sigma# tem exceções. throw interrompe a etapa em que 
 
 Um try protege um bloco. Cada catch depois dele nomeia um tipo de exceção e recebe as desse tipo, ou de um tipo que se apoia nele; o primeiro que serve é o que roda. Um finally roda seja qual for a forma como se sai do bloco: no seu fim, por um return, um break ou um salto, ou por uma exceção. Um throw escrito sozinho num catch relança a exceção que esse catch recebeu.
 
+A {{table}} mostra as exceções que a linguagem tem.
+
 Table: As exceções que a linguagem tem
 
 | Tipo | Lançada quando |

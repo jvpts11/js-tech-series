@@ -883,7 +883,7 @@ public final class SigmaCommands {
         private static final TextKey SUMMARY = TextKey.of("jsc.cli.sigma.sgpack.summary",
                 "start a package, and build one from what is here");
         private static final TextKey USAGE = TextKey.of("jsc.cli.sigma.sgpack.usage",
-                "init [name] | build | publish [file] | unpublish <name> | --publish <folder>");
+                "init [name [program]] | build | publish [file] | unpublish <name> | --publish <folder>");
         /* The verbs as the usage lists them, each with what it does; the spacing keeps the second column straight. */
         private static final TextKey VERB_INIT = TextKey.of("jsc.cli.sigma.sgpack.verb.init",
                 "  init [name]       write a %s to fill in");
@@ -993,16 +993,23 @@ public final class SigmaCommands {
             ctx.computer().report(JscEvents.SIGMA_PUBLISHED, "");
         }
 
-        /** Writes a manifest for a project that has none, filled in as far as it can be guessed. */
+        /**
+         * Writes a manifest for a project that has none, filled in as far as it can be guessed. Given the program to
+         * run as well, {@code sgpack init name bin\Release\Name.exe}, it names that one, and in a manifest already
+         * there it puts that program in place of the one it named, which is how a studio packs what it just built.
+         */
         private void init(final CliContext ctx) {
             final ICliComputer computer = ctx.computer();
-            if (computer.readFile(Manifest.FILE).ok()) {
+            final String entry = ctx.argCount() > 2 ? ctx.arg(2).replace('\\', '/') : "";
+            final ICliComputer.FsResult there = computer.readFile(Manifest.FILE);
+            if (there.ok() && entry.isEmpty()) {
                 ctx.out().error(ALREADY_HERE.with(Manifest.FILE));
                 return;
             }
             final String name = ctx.argCount() > 1 ? ctx.arg(1).toLowerCase(Locale.ROOT) : "program";
-            final Manifest made = Manifest.fresh(name, computer.name().isEmpty()
-                    ? "unsigned" : computer.name());
+            final String house = computer.name().isEmpty() ? "unsigned" : computer.name();
+            final Manifest made = there.ok() ? Manifest.read(there.message().english()).withEntry(entry)
+                    : entry.isEmpty() ? Manifest.fresh(name, house) : Manifest.fresh(name, house, entry);
             final List<Text> wrong = made.problemTexts();
             if (!wrong.isEmpty()) {
                 ctx.out().error(CliTexts.SAID_BY.with(this.name(), wrong.getFirst()));

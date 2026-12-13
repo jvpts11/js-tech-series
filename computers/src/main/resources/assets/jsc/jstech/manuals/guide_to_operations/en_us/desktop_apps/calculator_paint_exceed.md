@@ -74,6 +74,8 @@ Exceed is a sheet of cells, as a spreadsheet is. It has 26 columns, from A to Z,
 
 A formula uses the four arithmetic signs, brackets, the power sign, the names of other cells, and the functions below. A live cell is one that uses QTY, FREE or SERVERS. Exceed asks the network again after a wait of 3 seconds, so typing does not send a request for every key.
 
+{{table}} shows the functions of Exceed:
+
 Table: Exceed functions
 
 | Function | What it gives |
@@ -86,6 +88,8 @@ Table: Exceed functions
 | `QTY("item_id")` | How many of an item the network holds, given by the item's id in quotes. |
 | `FREE()` | How much room the network has left. |
 | `SERVERS()` | How many servers are on the network. |
+
+A cell that cannot be worked out shows one of these errors:
 
 Table: Errors in a cell
 

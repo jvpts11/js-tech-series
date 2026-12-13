@@ -34,6 +34,8 @@ Um programa que fica ativo em segundo plano é um serviço. O prompt não espera
 
 A lista tem uma linha por processo. Sem nada em execução, o prompt diz que nenhum programa está em execução.
 
+A {{table}} mostra as colunas de sigma ps:
+
 Table: As colunas de sigma ps
 
 | Coluna | O que mostra |
@@ -42,6 +44,8 @@ Table: As colunas de sigma ps
 | name | O nome do programa, cortado em 20 caracteres, com um til (~) no fim quando for cortado. |
 | state | O que o processo está fazendo, como explica a tabela abaixo. |
 | memory | A memória que ele ocupa, de toda a memória que recebeu: bytes abaixo de um kilobyte (KB), kilobytes acima disso. |
+
+O estado de cada processo é uma destas palavras:
 
 Table: Os estados de um processo
 

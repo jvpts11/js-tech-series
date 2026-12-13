@@ -51,6 +51,8 @@ Uma placa vai num slot do seu próprio barramento. A placa PCI também vai numa 
 
 Passe o mouse sobre uma placa para ler a sua dica. Cada linha da dica informa uma coisa.
 
+A {{table}} mostra a dica de uma placa.
+
 ```table
 {"caption": "A dica de uma placa", "heads": ["Linha da dica", "O que ela informa"], "rows": [[{"words": "Acelerador de fabricação (FPGA)"}, {"words": "O tipo de placa: um acelerador de fabricação, construído sobre um arranjo de portas programáveis em campo (FPGA)."}], [{"words": "Threads  -  N threads"}, {"words": "Quantas etapas a placa roda ao mesmo tempo."}], [{"words": "Vazão  -  Nx CPU"}, {"words": "A velocidade da placa como múltiplo da capacidade do processador (CPU) do computador."}], [{"words": "Comanda N Interfaces de Fabricação"}, {"words": "Quantas interfaces a placa comanda."}], [{"words": "ROM  -  N de M receitas de bancada"}, {"words": "Quantas receitas de bancada a placa guarda, de quantas ela pode guardar."}], [{"words": "Linhas de receita, depois \"e mais N\""}, {"words": "Os nomes de até 8 receitas de bancada, depois quantas ficaram de fora."}]]}
 ```

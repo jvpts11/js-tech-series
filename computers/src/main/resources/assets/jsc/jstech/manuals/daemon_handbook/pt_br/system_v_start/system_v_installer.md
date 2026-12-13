@@ -15,6 +15,12 @@ Você precisa de um computador Vintage ou mais recente, com uma Unidade de Disqu
 5. Espere a cópia terminar. Fechar o monitor não a interrompe.
 6. Na página de conclusão, retire o disquete e pressione [[Enter]] para reiniciar.
 
+```drawing jsc:installer 97 O instalador pede o disco, no terminal.
+{"system":"jsc:unix","page":"welcome","zoom":2}
+```
+
+A {{table}} mostra as três páginas.
+
 Table: As três páginas
 
 | Página | O que mostra |
@@ -29,6 +35,8 @@ A página de configurações pergunta "Escolha o disco para instalar o UNIX Syst
 > O lugar no computador onde um disco fica. O instalador mostra o lugar como um número.
 
 Um disco que já tem um sistema pergunta antes. A pergunta diz "<rótulo do disco> contém <o que ele contém>. O que deve acontecer com ele?"
+
+A {{table}} mostra sua escolha em um disco que tem um sistema.
 
 Table: Sua escolha em um disco que tem um sistema
 

@@ -6,6 +6,207 @@ the releases before 0.5.0a. This file is written from it by `./gradlew changelog
 
 ## [Unreleased]
 
+## [0.6.7a] - 2026-12-10 - The Tetric Update
+
+Codename: Carbon.
+
+### Added
+- Snake on UNIX: UNIX System V comes with Snake, which takes the whole terminal: a Vintage computer runs
+  UNIX with no desktop to open Snake's window in. Type `snake` at the prompt; the arrows turn the snake, N starts a new
+  game and Q gives the terminal back.
+- Kubiki, the falling blocks, from the Vintage on: pieces of four squares fall into a well, slide and turn,
+  and a row filled from wall to wall is cleared; every ten rows the pieces fall faster. A window on every desktop, and
+  the whole terminal on UNIX System V with `kubiki`. While a game runs the computer plays its tune, Korobeiniki in an
+  arrangement of the series' own: four chip voices through a sound card, or the melody beeped by the speaker in the
+  case on a machine without one. M turns it off.
+- Recipe viewers: pointing at JEI's transfer button over a recipe, while the Pattern Studio is in front,
+  marks green the cells whose items the computer's network can craft, as AE2's terminals do.
+- Manuals: a page can picture a computer's screens as the game draws them, built for an example machine
+  as the page is shown: the power-on test, the boot menu or a system's own loader, a system coming up, a crash, a page
+  of an installer, a text console, and a desktop with its programs' windows open. The pictures read in the reader's
+  language and never fall behind the screens they show; the kinds a page names are listed in the modpack guide. A
+  picture can show a part of a screen larger, so a console's lines can be read in a page's column, and a desktop's
+  picture can open its Wi-Fi list on example networks, the Network Manager on its Wireless tab, or BorderLink on a
+  gateway's four ports.
+- Secure by Default, the book of OpenBSD: a yellow paperback from the Blowfish Project with Puffy on its
+  cover, in the order a new machine goes: the machine and its sets, the installer question by question and the disk
+  it lays out, the boot> prompt, what the kernel and rc print and the first login, the daemons and a desktop, packages
+  and ports, syspatch, pf and doas, the disk tools, swap, the network and Wi-Fi, and ddb after a panic, each screen
+  drawn as the game shows it. OpenBSD's help opens it first, and OpenBSD's chapter leaves the Daemon Handbook.
+- The Wireless Handbook, the Wi-Fi booklet from JSC Technologies: what the Wi-Fi carries, the four access
+  points in a scene and where each goes, their reach, speed and signal, the network's Wi-Fi name and password in the
+  Network Manager, the cards and the computers that take one, joining from each of the twelve desktops that had Wi-Fi
+  with its own list drawn, from the prompts of Linux, the BSDs and Frames, and from a phone, a PDA or a tablet, the
+  docks and a lost portable, Sigma's Wireless and ships, and every message with what to do.
+- The BorderLink Administrator's Guide, Nouvell's red ring binder: extension and federation, the WAN
+  Gateway Computer in a scene with its five lines and four ports, BorderLink's window drawn and its command, the rights
+  of a port and relaying, working on the far side from the Network Interactor, IQL and Sigma, the orders that cross
+  the line on their own, a line that goes down, Create's trains and logistics, Knot across a federation, and every
+  message with what to do.
+- IQL: INSERT takes from what the player typing it carries with FROM INVENTORY, on every system with a
+  prompt and a data cable, the Vintage ones included: `INSERT 32 "Piston" FROM INVENTORY` by the id or the name the
+  game shows, `INSERT * FROM INVENTORY` everything but the hotbar, the armour and the off hand, and a WHERE to keep
+  only some. `QUERY inventory` lists what the player carries, a row a stack with its slot. Only the player typing at
+  the prompt has an inventory to take from: a script, a job or a service is refused.
+- IQL: MOVE hands the player typing it what the computer holds in its own storage with TO INVENTORY, so a
+  SELECT and a MOVE take things out of the network and into the player's hands at any prompt: `MOVE 32 "Oak Planks"
+  TO INVENTORY`, `MOVE * TO INVENTORY`, and a WHERE to keep only some. Only what fits in the inventory leaves the
+  computer, and the network's items never go straight to the player: a MOVE with a FROM is refused. Before, only the
+  terminal's window could take things out of a computer.
+- IQL: every verb takes an item by the name the game shows, in quotes and in any case, besides its id:
+  `SELECT 32 "Oak Planks"`, `CRAFT 8 "Piston"`, `LOCK 64 "Iron Ingot"`. The name is looked for in what the network
+  holds first and then among every item, so a CRAFT can name something the network has none of yet; only the whole
+  name counts.
+- IQL: two new tables. `QUERY local` lists what the computer running the statement holds in its own
+  storage, where a SELECT brings things, and `QUERY locks` what is locked on the network; both take WHERE, ORDER BY
+  and LIMIT, and the Management Studio's explorer lists them.
+- IQL: CANCEL calls off Operations in flight, as the interactor's cancel does: `CANCEL <id>` with the id
+  QUERY operations shows, or `CANCEL * WHERE ...` for every one in flight the WHERE keeps, by the operations table's
+  columns. Scripts and jobs can run it, so a job can clear Operations that are stuck.
+
+### Changed
+- Manuals: the Daemon Handbook draws FreeBSD's loader, its boot lines, its installer and GNOME on it,
+  System V's installer and CDE, and Quince's installer, desktop and crash pages; the Frames Resource Kit draws the
+  desktop of each edition, the setups of XP, 10 and 11, XP's stop error, the MC-DOS prompt and the Command Prompt;
+  the Linux Desk Reference draws the installers of Ubuntu, Debian, Fedora and Mint, Ubuntu's boot lines, and GNOME,
+  KDE Plasma, Cinnamon and CDE; Linux by Hand draws GRUB on Arch and on Gentoo; Learning IQL draws the IQL Server
+  Management Studio, the Book of Sigma Virtual Studio, and the Programmer's Survival Guide shows the Crusher, the
+  Induction Furnace, the Injection Moulder and the Vintage Lithography Station built; the Guide to Operations draws
+  the firmware of each era, the self-test and GRUB on its starting pages, each game in its window, the Network
+  Manager's Wireless tab and BorderLink's window, and shows in a scene the Crafting Computer, the Russet 128K, the
+  printer, the scanner, the speaker, the drives, the Extended CD Drive, the Vinyl RW Drive, the Server Router, the HBW
+  Interface, the four access points, the Personal Computers and the UPSes of every era, the Electronics Workbenches,
+  the two job sites, the Mining Computers, the ASICs and the 3D printers, and each of the twenty abandoned buildings
+  as the game lays it.
+- Manuals: every table is brought in by the words before it. A table that came straight after another, as
+  the Book of Sigma's error codes did eleven in a row, now has a sentence of its own saying what it holds, and stays
+  right after it; a table that moves on to the next page is named by its number in the text it leaves behind, so you
+  know where to look.
+- Solitaire comes with the Legacy's desktops, not the Vintage's.
+- Abandoned buildings: each is of any of the eras it may be of, each as likely, wherever it stands; the
+  distance from the spawn no longer picks the era, so the Vintage's parts a survival game starts from and the
+  Advanced's are found near the spawn and far from it alike. The settings `survival.era_distances` and
+  `survival.older_era_chance` are gone.
+- Σ# scripts: a script started at a prompt runs in the background and what it prints comes out at that
+  terminal, and onto its glass while the terminal is closed; it printed nowhere.
+- Processor load: the Task Manager, the System Monitor and the tray show how hard a machine worked over
+  about the last second, not its last tick alone, so a craft or a transfer that works in bursts shows; each program's
+  CPU is the instructions it ran, and the system's row the work the machine does itself, crafts, Operations and
+  moving the network's items. A Crafting Computer feeding a machine, and the computer a player moves items or orders
+  a craft from, work for it too. Before, each row's CPU was the machine's load shared out by memory, and nothing seemed
+  to move it.
+- Teracoin: the chain aims at one block every 2 minutes by default, not 10, so mining stays worth doing as
+  more rigs join a world; `teracoin.target_minutes` still sets it.
+- Days: they count from Day 0, as the game's calendar does, on every screen and in every file a machine
+  writes: the clock, the portable devices, the wallets, the backups, the Craft Planner, the mining panel, the
+  messenger, the boot splash, `date`, `msgsvc` and the ports snapshot, which turns its day at dawn like the calendar.
+- Σ# Watches: a Watch set at a total exactly on its threshold fires when the total crosses it: a
+  WatchBelow of 8 on a network holding 8 fires when one is taken out, a WatchAbove of 8 when one more comes in. A
+  Watch fires once a crossing, and is armed again when the total goes back.
+- Craft plans: what a craft makes on the way reads "Crafted first: 1 Osmium Dust from 200 Oxygen", in the
+  window's own ink; only what nothing can make is in red.
+- Buses: the stock condition's editor gives the item its whole line and puts the count's steppers under
+  it, Shift stepping by 16; an item held on the cursor and clicked onto the field writes its name there, and the
+  field's text takes the theme's colour. A stock condition with no item, or with an item that does not exist, is
+  refused with why, and the editor stays open. The Fill First hint and the chest notes say what they do in fewer
+  words, and "holds" moved into the line's tooltip.
+- Network Bridge: placed against one of the network's cables, it turns its data port to that cable.
+- Desktop: the tray's memory meter says "RAM and swap", which is what it counts.
+- Systems: screenfetch, uname and the boot lines read the machine as it is: its RAM in megabytes, its
+  system disk in megabytes of its era, the kernel each distribution builds (6.11.5 on Gentoo and Arch), the uptime
+  since the system last started, and `root@` on the BSDs. The FreeBSD boot lines mount the root from
+  `zfs:zroot/ROOT/default` on a ZFS install, and the OpenBSD boot loader names the machine's own architecture, as
+  its installer does.
+- Task Manager: a program built to an `.exe` that gives itself no name is listed by its file's name.
+- Packages: `sgpack init` takes the program to run (`sgpack init Restock bin\Release\Restock.exe`) and, in
+  a project that has a manifest, puts that program in place of the one it named; the Virtual Studio's Package builds
+  the startup project, then packs what the build made.
+- Player systems: a system built in parts says which medium it wrote, as a whole one does, and signs
+  itself with the computer's name when the project names no author.
+- Network Interactor: one type reads "1 type", and the Local tab says "on this computer"; the status bars
+  and the cards cut what does not fit, and a federated network's caption drops "(FEDERATED)" when there is no room.
+- Servers: a server's name is the one its console was given, on the KVM and in the Cluster Manager alike.
+  The Cluster Manager counts the servers in their seats, and its banner says how many jobs were skipped, and why.
+- Drives: a memory stick or a disc reader keeps its drive letter when another disk is added after it.
+- ASIC: set to a pool with no network, it waits for one rather than mining alone.
+- Miner: in front of a terminal it takes only its own keys, Q and Ctrl+C, and the line under it stays
+  clear.
+- Achievements: Built from Ports is earned from any BSD's ports tree, and Professional Larper's page lists
+  the thirteen systems it asks for.
+
+### Fixed
+- Abandoned buildings: the books of the systems and the languages turn up in the chests of a library, a
+  university lab, a Midsoft office and a software house office, as the manuals said they did; none ever had. Any of
+  the nine may be there, the three new ones among them.
+- BorderLink: its window on a monitor in the world asked the gateway for its state every second, which
+  the server refused and wrote a warning about each time; a monitor's face now asks nothing, as the other programs'
+  windows there do.
+- Monitors: a monitor in the world kept an old picture of its computer's console while nobody had the
+  console open; what a tool, a program or a setup prints now reaches the glass whenever a player is near enough to
+  see it.
+- Mining Computer: its background mining was lost when the world was saved right after it started.
+- Crafting: the craft popup, the Craft Planner and the Crafting tab now count what the networks this one
+  is federated with hold for its orders, and list what they make for it and what AE2 or Refined Storage joined to it
+  can craft; the Craft buttons have it made there, as a typed CRAFT does. Before, such a craft showed every ingredient
+  missing.
+- Machine jobs: a job that stopped for want of an input the network had none of said the machine "stopped
+  taking anything"; it now names the input, a gas included. A machine of any mod with no power, such as an unpowered
+  Mekanism infuser, is named as having no power, and the craft it served says so.
+- Crafting: a craft's steps in the Operations view were numbered by their place in the list while its
+  failure counted them another way, and the last one did not fit; they are numbered as the failure counts them, what
+  comes from federated networks first, the failed step is kept in sight, and a list too long to fit says how many more
+  there are.
+- Pattern Studio: a recipe sent from another mod's page no longer adds the machines and tanks that page
+  lists as an input kept in the machine, and it starts a new draft, without the name and note of the last one.
+- Liquids and gases: they have their pictures in the craft popup and in the Crafting Interface's inputs,
+  and a pale gas such as oxygen is drawn with a dark rim, so it shows on a light window.
+- Workshop: a shift-click on a slot moves its stack to the inventory, and on the crafting result crafts
+  all it can.
+- Recipe viewers: their keys for recipes and uses work over the items of the Pattern Studio and the Craft
+  Planner, and over any item a desktop window shows while its search box has the keyboard.
+- Terminals: a long tool run from a desktop terminal, such as `make install clean`, came back to a prompt
+  at home; it comes back in the folder the window stands in, and is found again there after a load.
+- IQL: a name in quotes after FROM or TO keeps its spaces, so a DELETE to a bus named "Ore Chest" exports;
+  a comparison such as `qty > 100` is no longer taken as a redirection; a DELETE's record names the bus it went to; a
+  CRAFT reports its operation's number; an error in a script points at the line it is on.
+- Federation: a federated operation is named by the item it moves.
+- Virtual Studio: a program run under the debugger waits for the line it reads instead of being stopped;
+  Implement interface works on a class that inherits an abstract method, and the folder survey looks for `.sg` files;
+  the error list cuts long lines with an ellipsis; the Debug button lost an arrow that opened nothing.
+- Player systems: the keyboard went to nothing when the front program ended; it goes back to the system,
+  and the template's shell says so when it exits.
+- Unix shells: `cd` and `ls` name a folder that is not there in Unix words, never the DOS prompt's, and
+  `ls` of one printed nothing. `mount` refuses an option run into its path for a missing space. The file managers show
+  Unix paths in their details panel.
+- Installers: OpenBSD's named a 64-bit machine IA-32; bsdinstall's ZFS Configuration page, with one disk,
+  says a mirror needs a second one, and an Auto (ZFS) install puts its swap before the pool, as FreeBSD's does: the
+  EFI partition on p1, swap on p2, the pool on p3.
+- Gentoo by hand: the installed system listed two `etc` folders, and its `grub.cfg` opened empty; the
+  filesystem table, the build options and the boot menu the player wrote now land where the system keeps them. The
+  reboot waits a moment so "Rebooting into the new system" is read, said once and with no prompt under it while the
+  machine closes down, and a refused reboot shows the `/etc/fstab` lines it read. A folder the system lays out, such
+  as `lib64`, refuses a change in its own words, not the installer's.
+- Solitaire and Snake: their windows opened smaller than what they draw, by the frame and the title bar,
+  so Solitaire's seventh column and the edge of Snake's arena were cut off.
+- Terminals: what a statement takes from the player's inventory or hands to it shows on the hotbar under
+  the glass at once, not only once the terminal is closed.
+- Arch and Gentoo live media: booted on a machine whose disk still held another system, the session
+  answered as that system (`ksh: du: not found` over an OpenBSD disk); it now answers as the Linux it is.
+- FreeBSD: `service -l` lists every rc.d script and `service -e` those that start, cron and sshd as the
+  installer turned them on.
+- Boot screens: a kernel's line longer than the glass goes on in the next row instead of being cut, a log
+  longer than the glass scrolls, and a system with a desktop shows its last lines before the desktop's loading screen.
+  OpenBSD's log reaches its daemons and its date.
+- OpenBSD: `syspatch`'s progress bars fit the terminal. A listing row that left one column spare ran one
+  character past the terminal's edge.
+- Network Manager: the Wireless tab's name and password fields took nothing typed.
+- 3D Printer: it said "1 items".
+- Files: a file opened from a reader was shown under another path when two discs were alike, and a file
+  dropped on a reader in the Files app was not copied.
+- Manuals: the IQL engine runs on a Mainframe; the operations log keeps 256 entries; KEEP 0 on an Export
+  bus; the mining scenes and tables name cards their power supplies can run; the Gentoo GRUB entry is named Gentoo;
+  bsdinstall's Auto (ZFS) and its ZFS Configuration page; the Σ editors include Emacs; a system can be built in parts.
+
 ## [0.6.6a] - 2026-12-08
 
 Codename: Carbon.

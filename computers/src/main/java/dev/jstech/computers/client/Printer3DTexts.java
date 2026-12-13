@@ -49,6 +49,7 @@ final class Printer3DTexts {
     static final TextKey LINKED = TextKey.of("jsc.printer3d.linked", "LINKED");
     static final TextKey PRINTED = TextKey.of("jsc.printer3d.printed", "PRINTED");
     static final TextKey ITEMS = TextKey.of("jsc.printer3d.items", "%s items");
+    static final TextKey ONE_ITEM = TextKey.of("jsc.printer3d.one_item", "%s item");
 
     private Printer3DTexts() {
     }

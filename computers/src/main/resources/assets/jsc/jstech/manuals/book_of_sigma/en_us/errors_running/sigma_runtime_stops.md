@@ -11,7 +11,7 @@ A program can stop while it runs, when it meets an error it cannot go on from. T
 
 When a halt happens, the program's threads stop and the program lets go of its locks. The message is all you see of the stop. Most messages do not say which line of the program caused it.
 
-The table below numbers the 15 stops, so you can find each one. The game shows you only the message, not the number. In this chapter a program's memory is counted in megabytes (MB).
+{{table}} numbers the 15 stops, so you can find each one. The game shows you only the message, not the number. In this chapter a program's memory is counted in megabytes (MB).
 
 Table: The 15 stops
 
@@ -33,7 +33,7 @@ Table: The 15 stops
 | 14 | A Sigma# program threw an exception, and nothing caught it. | Catch it where the program can go on. The lines under the message say where it was thrown. |
 | 15 | A pointer was read or written outside every block of raw memory: past its end, in a block already freed, or through null. | Check the index and the size you asked for, and use a block only until it is freed. |
 
-In the messages below, the words in angle brackets stand for the names and the numbers the game fills in.
+In the messages below, the words in angle brackets stand for the names and the numbers the game fills in ({{table}}).
 
 Table: The messages of the stops
 

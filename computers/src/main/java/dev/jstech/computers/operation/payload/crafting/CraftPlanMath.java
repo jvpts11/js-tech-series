@@ -19,11 +19,13 @@ import dev.jstech.computers.crafting.RecipeChoice;
 import dev.jstech.computers.engine.ICraftPlanning;
 import dev.jstech.computers.operation.payload.CraftPlanPayload;
 import dev.jstech.computers.storage.StorageKey;
+import dev.jstech.computers.wan.FederatedSupply;
 import dev.jstech.core.text.GameText;
 import dev.jstech.core.text.Text;
 import dev.jstech.core.util.Loaded;
 import dev.jstech.core.util.Sizes;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -159,6 +161,39 @@ public final class CraftPlanMath {
         final long maxFeasible = feasible ? quantity
                 : planner.maxFeasible(key, quantity, patterns, machines, stock);
         return new PlanPreview(plan, List.copyOf(rows), feasible, maxFeasible);
+    }
+
+    /**
+     * The same, as the order itself will be made: on the network's stock and what the networks it is federated with,
+     * and another mod's joined to it, hold and let it fill its orders from; and, where that is still short, on what
+     * they make for its orders. A plan that only another network makes whole is shown whole, as the order goes through.
+     */
+    static PlanPreview planPreview(final ICraftPlanning planner, final StorageKey key, final long quantity,
+                                   final List<CraftingPattern> patterns, final List<ProcessingPattern> machines,
+                                   final Map<StorageKey, Long> stock, final FederatedSupply.Offer offer) {
+        final PlanPreview reached = planPreview(planner, key, quantity, patterns, machines,
+                FederatedSupply.withHoldings(stock, offer));
+        if (reached.feasible() || offer.isEmpty()) {
+            return reached;
+        }
+        final FederatedSupply.Supplied supplied = FederatedSupply.plan(key, quantity, patterns, machines, stock, offer);
+        if (supplied == null) {
+            return reached;
+        }
+        final Map<StorageKey, Long> brought = new HashMap<>(stock);
+        for (final FederatedSupply.Import in : supplied.imports()) {
+            brought.merge(in.key(), in.amount(), Long::sum);
+        }
+        final CraftPlanner.Plan plan = supplied.planned().plan();
+        final List<CraftPlanPayload.Row> rows = new ArrayList<>();
+        for (final var entry : plan.rawConsumption().entrySet()) {
+            if (rows.size() >= CraftPlanPayload.MAX_ROWS) {
+                break;
+            }
+            rows.add(new CraftPlanPayload.Row(entry.getKey(), entry.getValue(),
+                    Math.min(brought.getOrDefault(entry.getKey(), 0L), entry.getValue())));
+        }
+        return new PlanPreview(plan, List.copyOf(rows), true, quantity);
     }
 
     static int estimateTicks(final ServerLevel level, final MainframeBlockEntity mainframe,

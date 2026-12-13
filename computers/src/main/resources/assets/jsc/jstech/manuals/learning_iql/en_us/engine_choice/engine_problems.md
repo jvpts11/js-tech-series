@@ -5,7 +5,7 @@ icon: jsc:mainframe
 ---
 # When an engine refuses
 
-An engine answers a request it cannot do with a short message, and the Services tab shows its own messages. Find your message in the tables below, check when you see it, and follow what to do.
+An engine answers a request it cannot do with a short message, and the Services tab shows its own messages. Find your message in {{table}} and {{table:+2}}, check when you see it, and follow what to do.
 
 Table: Messages of the engines and the Services tab
 

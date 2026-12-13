@@ -11,6 +11,8 @@ As palavras entre sinais de menor e maior (< e >) representam o que o compilador
 > [!DEFINE] lacuna
 > Um lugar dentro de um texto onde se coloca um valor: as chaves de uma string interpolada, ou um marcador de formato printf que o formato preenche com um valor.
 
+A {{table}} mostra os códigos de nomes e declarações:
+
 Table: Nomes e declarações
 
 | Código | Mensagem | O que significa e a correção |
@@ -27,6 +29,8 @@ Table: Nomes e declarações
 | `S3057` | '<name>' precisa de <level> <version>; este projeto está em <level> <version> | Um nome é mais novo que a versão da linguagem que o projeto usa. Aumente a versão do projeto, ou não use esse nome. |
 | `S3028` | '<name>' não nomeia um tipo | Esta mensagem não é mais exibida, então você não deve encontrá-la. Se encontrar, escreva o nome de um tipo nesse lugar. |
 
+Um valor de um tipo usado onde é preciso outro dá um destes códigos:
+
 Table: Tipos e conversões
 
 | Código | Mensagem | O que significa e a correção |
@@ -38,6 +42,8 @@ Table: Tipos e conversões
 | `S3022` | só um objeto pode ser descartado, não '<type>' | Dispose funciona só com objetos. Descarte um objeto, não um valor simples. |
 | `S3042` | só um objeto pode ser bloqueado, não '<type>' | Lock funciona só com objetos. Bloqueie um objeto. |
 | `S3023` | foreach percorre um array ou uma lista, não '<type>' | Um laço foreach precisa de um array ou de uma lista. Dê a ele um dos dois. |
+
+Quando um operador, uma chamada ou um membro não serve para os valores que você lhe dá, o compilador responde com um destes códigos:
 
 Table: Operadores, chamadas e membros
 
@@ -58,6 +64,8 @@ Table: Operadores, chamadas e membros
 | `S3033` | '<name>' é um método: chame-o, ou entregue-o onde se espera um delegate com a mesma forma | Um método está sendo usado como valor sem os seus parênteses. Chame-o, ou entregue-o onde um delegate é esperado. |
 | `S3027` | esta lambda não tem a forma que '<shape>' recebe | Os valores da lambda não batem com o delegate a que ela é entregue. Faça-a receber os valores que o delegate recebe. |
 
+Um break, um continue ou um return fora do seu lugar, ou dois casos de um switch com o mesmo rótulo, dão estes códigos:
+
 Table: Laços, opções e retornos
 
 | Código | Mensagem | O que significa e a correção |
@@ -67,6 +75,8 @@ Table: Laços, opções e retornos
 | `S3011` | 'continue' só faz sentido dentro de um laço | continue está fora de qualquer laço. Mova-o para dentro de um laço, ou apague-o. |
 | `S3012` | um método que devolve '<type>' precisa devolver um valor | O método termina sem devolver um valor. Devolva um valor desse tipo. |
 | `S3013` | um método que não devolve nada não pode devolver um valor | O método devolve um valor, mas não devolve nada. Remova o valor depois de return. |
+
+Um argumento escrito com out onde o método só o lê, ou sem out onde o método o preenche, dá um destes códigos, como dão os usos errados de ref e dos eventos:
 
 Table: Out, ref e eventos
 
@@ -80,6 +90,8 @@ Table: Out, ref e eventos
 | `S3030` | um evento só pode ser disparado dentro do tipo que o declara | O evento é disparado de fora do seu tipo. Dispare-o dentro do tipo. |
 | `S3032` | o tipo de um evento precisa ser um delegate, e '<type>' não é um | Um evento precisa de um tipo delegate. Dê a ele um delegate. |
 | `S3058` | 'ref' só é escrito para strcat, que une o texto que '<name>' guarda; um método preenche com out | ref serve só para unir texto. Use out para um método que preenche um valor. |
+
+Um valor readonly escrito depois do construtor, ou um método que substitui outro sem override, ou com override e nada a substituir, dá estes códigos:
 
 Table: Sobrescritas, abstratos e modificadores
 
@@ -96,12 +108,16 @@ Table: Sobrescritas, abstratos e modificadores
 | `S3018` | '<type>' diz que é um '<kind>', mas não tem '<member>' | O tipo diz que implementa algo, mas falta um dos seus membros. Escreva o membro que falta. |
 | `S3051` | '<name>' não pode ser escrito com <modifier> | O modificador não combina com este tipo de membro. Remova-o. |
 
+Um programa sem lugar para começar, ou um arquivo Sigma que usa o que só o Sigma# tem, dá estes códigos:
+
 Table: O ponto de entrada, e o que é do Sigma#
 
 | Código | Mensagem | O que significa e a correção |
 | --- | --- | --- |
 | `S3017` | um programa precisa de exatamente um ponto de entrada, seja uma classe que implemente IScript ou uma classe com Main estático, e este tem <count> | O programa não tem ponto de entrada, ou tem mais de um. Mantenha exatamente uma classe que implemente IScript ou tenha Main estático. |
 | `S3052` | Sigma não tem <feature>; <alternative> | Um arquivo Sigma usa um recurso que só o Sigma# tem. Escreva o arquivo em Sigma#, ou use a alternativa que a mensagem indica. |
+
+Um arquivo Sigma com um array sem tamanho, uma palavra do Sigma# nele, ou uma biblioteca que não existe dá estes códigos:
 
 Table: As funções e as structs do Sigma
 
@@ -118,6 +134,8 @@ Table: As funções e as structs do Sigma
 | `S3209` | '<name>' é um array dentro da sua struct: dê valores aos seus elementos, ou copie texto para ele com strcpy | Um array recebe um valor com =. Copie texto para ele com strcpy, ou dê valores aos seus elementos um a um. |
 | `S3210` | um programa começa em um main, ou em on_init e on_tick em um arquivo, e este tem <count> | Um programa Sigma não tem main, ou tem mais de um. Mantenha um main, ou escreva on_init e on_tick em um arquivo. |
 
+Um formato de printf que o compilador não consegue ler, ou cujas lacunas não batem com os valores da chamada, dá estes códigos:
+
 Table: Formatos printf
 
 | Código | Mensagem | O que significa e a correção |
@@ -126,6 +144,8 @@ Table: Formatos printf
 | `S3054` | <name>: <problem> | O texto do formato está errado. A segunda parte da mensagem diz o que há de errado nele. |
 | `S3055` | <name>: o formato tem <count> e a chamada passa <count> | O formato tem número de lacunas diferente do número de valores da chamada. Dê um valor para cada lacuna. |
 | `S3056` | <name>: '%<letter>' recebe <type>, e isto é <type> | Uma lacuna recebe um tipo de valor, e a chamada passa outro. Dê um valor do tipo que a lacuna recebe. |
+
+Um sistema ou um desktop seu que se declara de forma errada dá estes códigos:
 
 Table: Um sistema e um desktop próprios
 
@@ -136,6 +156,8 @@ Table: Um sistema e um desktop próprios
 | `S3063` | '<valor>' não é um de <opções> | Uma palavra que um sistema ou um desktop declara não é uma que o mod conhece, como um escalonador ou um lugar de painel. Use uma das palavras que a mensagem lista. |
 | `S3064` | um programa tem no máximo um sistema e um desktop, e este tem <quantidade> <tipo> | Duas classes de uma mesma compilação implementam ISystem, ou duas implementam IDesktop. Mantenha uma de cada, e compile a outra numa pasta própria. |
 | `S3065` | '<nome>' escolhe para um kernel próprio do sistema: comece-o com Kernel.Own(), pois Kernel.Of toma um dos kernels do mod como ele é | Uma política, como Scheduler, é escolhida depois de Kernel.Of. Comece o kernel com Kernel.Own() para escolher as políticas dele, ou deixe Kernel.Of sozinho. |
+
+O que veio com a versão três da linguagem, como const, tem códigos próprios:
 
 Table: A versão 3 da linguagem
 

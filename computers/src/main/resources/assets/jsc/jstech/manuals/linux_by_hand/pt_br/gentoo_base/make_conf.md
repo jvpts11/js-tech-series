@@ -11,6 +11,8 @@ A sua unidade central de processamento (CPU) tem vários núcleos. Um núcleo é
 > [!DEFINE] núcleo
 > Uma das unidades de processamento dentro de um processador, cada uma capaz de rodar o seu próprio trabalho ao mesmo tempo.
 
+A {{table}} mostra as linhas do make.conf no sistema base.
+
 Table: Linhas do make.conf no sistema base
 
 | Linha | O que faz |
@@ -33,6 +35,8 @@ Você também pode adicionar a linha em um único comando, de dentro do sistema 
 
 O número segue -j. A contagem vem da linha MAKEOPTS que não está comentada, e uma linha que começa com # não define nada. Mais compilações ao mesmo tempo do que núcleos não traz ganho nenhum, então a compilação usa o menor dos dois números.
 
+A {{table}} mostra quantas compilações rodam ao mesmo tempo.
+
 Table: Quantas compilações rodam ao mesmo tempo
 
 | A linha no make.conf | Núcleos | Compilações ao mesmo tempo |
@@ -48,7 +52,7 @@ Um -j sem número conta como nenhuma configuração, e uma contagem abaixo de 1 
 ## Se algo der errado
 
 > [!PROBLEM] As compilações são lentas, mesmo em uma máquina potente.
-> O arquivo base não tem uma linha MAKEOPTS, então cada compilação roda uma compilação por vez. Adicione uma, como mostrado acima.
+> O arquivo base não tem uma linha MAKEOPTS, então cada compilação roda uma compilação por vez. Adicione uma, como mostra a {{table:-1}}.
 
 > [!PROBLEM] Sua linha MAKEOPTS não faz nada.
 > A linha começa com #, o que a torna um comentário. Remova o # do início da linha.

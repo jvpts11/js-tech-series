@@ -12,6 +12,8 @@ Some widgets show pictures, numbers and records. A Canvas is an area you draw on
 > [!DEFINE] Component
 > A part that a mod adds to a window, with a kind name. It holds values, not handlers.
 
+{{table}} shows the pictures, the charts and the logs.
+
 Table: Pictures, charts and logs
 
 | Widget | Makes | Members |
@@ -22,6 +24,8 @@ Table: Pictures, charts and logs
 | `LogView` | `LogView.new()` | `LogView.Add(text), LogView.Clear, LogView.Count` |
 
 A chart holds 120 points, and when it is full the oldest point goes. A log view holds 256 lines, and the oldest line goes first. Image, Chart, LogView and the widgets below are version 2.
+
+{{table}} shows the items and the components.
 
 Table: Items and components
 

@@ -97,7 +97,8 @@ public record CliSpan(Text text, CliStyle style, @Nullable Fill fill) {
         /**
          * The room, given how much of the line comes before it and after it. Dots get a space either side. A line
          * with no room left keeps the words apart all the same: two spaces before a figure, one before anything
-         * else, so each still reads as two things rather than one.
+         * else, so each still reads as two things rather than one. With room for exactly one, one space it is, so a
+         * line that fits its terminal ends at the edge rather than one past it.
          */
         public String render(final int before, final int after) {
             final int room = this.closing ? this.column - before - after : this.column - before;
@@ -105,7 +106,7 @@ public record CliSpan(Text text, CliStyle style, @Nullable Fill fill) {
                 return " ".repeat(Math.max(1, room));
             }
             if (room < 2) {
-                return this.closing ? "  " : " ";
+                return this.closing && room != 1 ? "  " : " ";
             }
             return " " + ".".repeat(room - 2) + " ";
         }

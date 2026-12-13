@@ -28,7 +28,7 @@ Press [[Ctrl]]+[[Shift]]+[[M]] to fill in the blanks of the current query. The d
 
 ## The IQL Reference
 
-Press [[F1]] to open the IQL Reference. It lists each statement with what it does. The table below gives the same list, with the meaning the studio gives each line.
+Press [[F1]] to open the IQL Reference. It lists each statement with what it does. {{table}} gives the same list, with the meaning the studio gives each line.
 
 Table: The IQL Reference
 

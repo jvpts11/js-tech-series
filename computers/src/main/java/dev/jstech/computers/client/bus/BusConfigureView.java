@@ -68,7 +68,6 @@ final class BusConfigureView {
             BusCondition.Kind.HOURS, BusCondition.Kind.AFTER);
     private static final int STEP = 1;
     private static final int SHIFT_STEP = 16;
-    private static final int BELOW_SHIFT_STEP = 64;
     private static final long DEFAULT_BELOW = 64L;
     private static final int DEFAULT_FROM = 18;
     private static final int DEFAULT_TO = 6;
@@ -86,6 +85,19 @@ final class BusConfigureView {
     /** The text fields this tab types into, which the screen adds as its widgets. */
     List<EditBox> widgets() {
         return List.of(tagField, conditionField);
+    }
+
+    /**
+     * Writes the id of the item on the cursor into the stock field when the point is over it, as the field's hint
+     * says a click with an item does; whether it did. The field would otherwise take the click as its own.
+     */
+    boolean writeCarried(final double mx, final double my) {
+        if (editKind != BusCondition.Kind.STOCK || !conditionField.isVisible() || !conditionField.isMouseOver(mx, my)
+                || menu.getCarried().isEmpty()) {
+            return false;
+        }
+        conditionField.setValue(BuiltInRegistries.ITEM.getKey(menu.getCarried().getItem()).toString());
+        return true;
     }
 
     /** Whether one of its fields has the keyboard. */
@@ -525,11 +537,13 @@ final class BusConfigureView {
         final int bpy = py - BusLayout.ROW;
         switch (editKind) {
             case STOCK -> {
+                // The item on its own line; under it, "below" and the count, left of ADD and CANCEL.
                 BusDraw.well(g, x + BusLayout.LABEL_X, below, BusLayout.EDIT_FIELD_W, BusLayout.CONTROL_H);
-                BusDraw.smallCentered(g, font, "<", x + (BusLayout.LABEL_X + BusLayout.EDIT_FIELD_W
-                        + BusLayout.EDIT_MINUS_X) / 2, below + 2, JsTechTheme.dim());
-                plainStepper(g, x, below, BusLayout.EDIT_MINUS_X, BusLayout.EDIT_VALUE_X, BusLayout.VALUE_W,
-                        BusLayout.EDIT_PLUS_X, String.valueOf(editBelow), px, bpy);
+                final int countY = y + by;
+                BusDraw.smallCentered(g, font, "<", x + (BusLayout.EDIT_BELOW_X + BusLayout.EDIT_MINUS_X) / 2,
+                        countY + 2, JsTechTheme.dim());
+                plainStepper(g, x, countY, BusLayout.EDIT_MINUS_X, BusLayout.EDIT_VALUE_X, BusLayout.VALUE_W,
+                        BusLayout.EDIT_PLUS_X, String.valueOf(editBelow), px, py - by);
             }
             case HOURS -> {
                 BusDraw.small(g, font, GameText.resolve(BusTexts.FROM), x + BusLayout.LABEL_X, below + 2,
@@ -801,7 +815,8 @@ final class BusConfigureView {
             return true;
         }
         final int by = y - BusLayout.ROW;
-        final int belowStep = shift ? BELOW_SHIFT_STEP : STEP;
+        // Shift steps the stock count by 16, as it steps KEEP and MAX.
+        final int belowStep = shift ? SHIFT_STEP : STEP;
         switch (editKind) {
             case STOCK -> {
                 if (over(x, by, BusLayout.LABEL_X, 0, BusLayout.EDIT_FIELD_W, BusLayout.CONTROL_H)
@@ -809,11 +824,12 @@ final class BusConfigureView {
                     conditionField.setValue(BuiltInRegistries.ITEM.getKey(menu.getCarried().getItem()).toString());
                     return true;
                 }
-                if (over(x, by, BusLayout.EDIT_MINUS_X, 0, BusLayout.STEP_W, BusLayout.CONTROL_H)) {
+                // The count stands on the third line, beside ADD and CANCEL.
+                if (over(x, y, BusLayout.EDIT_MINUS_X, 2 * BusLayout.ROW, BusLayout.STEP_W, BusLayout.CONTROL_H)) {
                     editBelow = Math.max(1L, editBelow - belowStep);
                     return true;
                 }
-                if (over(x, by, BusLayout.EDIT_PLUS_X, 0, BusLayout.STEP_W, BusLayout.CONTROL_H)) {
+                if (over(x, y, BusLayout.EDIT_PLUS_X, 2 * BusLayout.ROW, BusLayout.STEP_W, BusLayout.CONTROL_H)) {
                     editBelow = editBelow + belowStep;
                     return true;
                 }
@@ -858,7 +874,11 @@ final class BusConfigureView {
             case TAGS -> x >= BusLayout.CONTROL_X ? List.of(GameText.component(BusTexts.REMOVE_HINT)) : List.of();
             case KEEP, MAX -> marked(s, row.kind() == BusLayout.Kind.KEEP ? BusSettings.KEEP : BusSettings.MAX, x, y,
                     GameText.component(BusTexts.STEP_HINT));
-            case PRIORITY -> marked(s, BusSettings.PRIORITY, x, y, GameText.component(BusTexts.PRIORITY_HINT));
+            // An External Storage Bus's priority orders where the network stores, not which bus is served first.
+            case PRIORITY -> marked(s, BusSettings.PRIORITY, x, y, GameText.component(
+                    menu.window() == BusLayout.Window.EXTERNAL ? BusTexts.PRIORITY_HINT_EXTERNAL
+                            : BusTexts.PRIORITY_HINT));
+            case HOLDS -> List.of(GameText.component(BusTexts.HOLDS_NOTE));
             case MODE -> marked(s, BusSettings.MODE, x, y, GameText.component(BusTexts.ON_DEMAND_HINT));
             case POWER -> marked(s, BusSettings.POWER, x, y);
             case ACCESS -> marked(s, BusSettings.ACCESS, x, y);
@@ -909,6 +929,11 @@ final class BusConfigureView {
                     typed));
             case HOURS -> edit(BusEditPayload.ADD_CONDITION, editKind.id(), (long) editFrom * HOURS + editTo);
             case AFTER -> send.accept(new BusEditPayload(BusEditPayload.ADD_CONDITION, editKind.id(), 0L, typed));
+        }
+        // A stock condition with no item yet stays open with its count, while the window says what it lacks.
+        if (editKind == BusCondition.Kind.STOCK && typed.isEmpty()) {
+            conditionField.setFocused(true);
+            return;
         }
         editingCondition = false;
         conditionField.setFocused(false);
@@ -1104,13 +1129,9 @@ final class BusConfigureView {
         final int places = state == null ? 0 : state.places();
         final String value = places <= 0 ? GameText.resolve(BusTexts.NOTHING_FACED)
                 : GameText.resolve(BusTexts.HOLDS_VALUE.with(places, state.placesUsed()));
+        // What the network makes of it is the row's tooltip: a note after the value had no room to be read.
         BusDraw.small(g, font, BusDraw.clip(font, value, BusLayout.RIGHT - BusLayout.CONTROL_X), x
                 + BusLayout.CONTROL_X, y + 2, places <= 0 ? JsTechTheme.dim() : JsTechTheme.text());
-        final int noteX = BusLayout.CONTROL_X + BusDraw.width(font, value) + 5;
-        if (places > 0 && noteX < BusLayout.RIGHT - 10) {
-            BusDraw.small(g, font, BusDraw.clip(font, GameText.resolve(BusTexts.HOLDS_NOTE), BusLayout.RIGHT - noteX),
-                    x + noteX, y + 2, JsTechTheme.dim());
-        }
     }
 
     private String keepNote() {

@@ -31,6 +31,7 @@ import dev.jstech.computers.program.ServerCliComputer;
 import dev.jstech.computers.program.cli.ICliComputer;
 import dev.jstech.computers.terminal.IComputerTerminalHost;
 import dev.jstech.core.text.Text;
+import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -274,8 +275,16 @@ public final class FileEditPayloads {
     private static String shownPath(final ServerLevel level, final IOsHost computer, final String path,
                                     final ItemStack volume, final String real) {
         if (path.startsWith("media:") && computer instanceof BlockEntity block) {
-            for (final DriveTable.Drive drive : DriveTable.of(block, level).all()) {
+            final List<DriveTable.Drive> drives = DriveTable.of(block, level).all();
+            // The very stack first, so of two media alike the one written to is named, not the first in the drives.
+            for (final DriveTable.Drive drive : drives) {
                 if (drive.disk() == volume) {
+                    return FileService.shown(computer, drive.drive() + ":/" + real);
+                }
+            }
+            for (final DriveTable.Drive drive : drives) {
+                // A partition is handed out as a fresh view each time it is asked for: the same volume, another stack.
+                if (ItemStack.isSameItemSameComponents(drive.disk(), volume)) {
                     return FileService.shown(computer, drive.drive() + ":/" + real);
                 }
             }

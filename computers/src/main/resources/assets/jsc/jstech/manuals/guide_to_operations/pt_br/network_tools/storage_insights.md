@@ -9,6 +9,8 @@ A Análise de Armazenamento mostra para onde foi o armazenamento da rede. É um 
 
 A Análise de Armazenamento não vem numa área de trabalho nova: instale-a como você instala qualquer programa ([](jsc:programs)), num computador da rede, e depois abra o ícone dela.
 
+A {{table}} mostra os blocos da Análise de Armazenamento:
+
 Table: Blocos da Análise de Armazenamento
 
 | Bloco | O que conta |
@@ -16,6 +18,8 @@ Table: Blocos da Análise de Armazenamento
 | TYPES | A quantidade de tipos de item que a rede guarda. |
 | TOTAL | O total do conteúdo da rede. |
 | LOW | A quantidade de tipos de item com estoque baixo. |
+
+Abaixo dos blocos, a janela tem estas seções:
 
 Table: Seções da Análise de Armazenamento
 

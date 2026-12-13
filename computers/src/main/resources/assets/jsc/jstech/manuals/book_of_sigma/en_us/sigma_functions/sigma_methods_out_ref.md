@@ -6,6 +6,8 @@ order: 416
 
 A method is a named piece of code that you call by name, often with values to work on. Its header says what the method gives back, its name and its parameters. Its body holds the statements that run. A method that gives nothing back has void as its result type.
 
+{{table}} shows the forms of a method.
+
 Table: The forms of a method
 
 | Form | Meaning |

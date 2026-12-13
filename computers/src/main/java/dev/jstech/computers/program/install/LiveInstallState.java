@@ -237,6 +237,12 @@ public final class LiveInstallState {
         return table == null ? "" : table;
     }
 
+    /** The boot menu grub-mkconfig generated for the new system, empty when it was never generated. */
+    public String bootloaderConfig() {
+        final String menu = this.files.read(this.files.inNewSystem("/boot/grub/grub.cfg"));
+        return menu == null ? "" : menu;
+    }
+
     /** The host name the live medium reports. */
     public String hostname() {
         return this.settings.mediumName();
@@ -447,9 +453,11 @@ public final class LiveInstallState {
         if (this.files.inside()) {
             return LiveTurn.refused(REBOOT_INSIDE.text());
         }
+        // Gentoo's table is written by hand, so its check reads the lines themselves and shows them back.
+        final boolean byHand = this.distro == Distro.GENTOO;
         final List<Text> missing = LiveChecklist.missing(this.distro, this.progress,
-                this.distro == Distro.GENTOO && this.gentoo.fstabNamesARoot(), this.disks, this.chosenName(),
-                env.everyStep());
+                byHand && this.gentoo.fstabNamesARoot(), byHand ? this.gentoo.fstabLinesRead() : "", this.disks,
+                this.chosenName(), env.everyStep());
         if (!missing.isEmpty()) {
             final List<CliLine> out = new ArrayList<>();
             out.add(new CliLine(WILL_NOT_BOOT.text(), CliStyle.ERROR));

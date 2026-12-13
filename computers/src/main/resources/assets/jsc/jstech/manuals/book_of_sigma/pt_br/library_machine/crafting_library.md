@@ -6,6 +6,8 @@ order: 451
 
 Uma interface de fabricação guarda padrões e pede fabricações à rede. Um roteador de fabricação, no mesmo cabo de fabricação, decide quais entradas ele carrega, pelo seu filtro. As máquinas em si são explicadas em [](jsc:crafting_interfaces) e [](jsc:pattern_encoders).
 
+A {{table}} mostra os membros de CraftInterface:
+
 Table: Membros de CraftInterface
 
 | Membro | O que faz |
@@ -17,6 +19,8 @@ Table: Membros de CraftInterface
 | `CraftInterface.Pause()` | Pausa a interface. |
 | `CraftInterface.Resume()` | Retoma a interface. |
 | `CraftInterface.Route(pattern, input, router)` | Envia uma entrada de um padrão por um roteador do próprio cabo da interface. Um roteador null encaminha essa entrada pelos filtros dos roteadores. |
+
+Um CraftRouter é lido e ajustado por estes membros:
 
 Table: Membros de CraftRouter
 

@@ -16,6 +16,8 @@ The Gateway Manager does not come with your system: install it as you install an
 
 Select a Gateway in the list on the left, then use the tabs and the buttons on the right. Until a Gateway is linked to one of this computer's ports, the list says none linked yet.
 
+{{table}} shows the four tabs.
+
 Table: The four tabs
 
 | Tab | What it shows or sets |

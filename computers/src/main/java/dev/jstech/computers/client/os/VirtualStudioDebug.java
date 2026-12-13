@@ -81,8 +81,9 @@ final class VirtualStudioDebug {
         this.workspace = workspace;
         this.skin = skin;
         this.pathOf = pathOf;
+        // A click turns Debug to Release and back: a button with no arrow, as it is no list to open.
         this.config = root.add(new Button(() -> GameText.resolve(this.release ? VirtualStudioTexts.RELEASE
-                : DebugTexts.DEBUG) + " v", () -> this.release = !this.release).setLabelScale(0.75f));
+                : DebugTexts.DEBUG), () -> this.release = !this.release).setLabelScale(0.75f));
         this.proceed = root.add(new Button(GameText.resolve(DebugTexts.CONTINUE), debug::resume).setPrimary(true)
                 .setLabelScale(0.75f));
         this.steps = List.of(root.add(new Button("||", debug::pause)), root.add(new Button("■", debug::stop)),
