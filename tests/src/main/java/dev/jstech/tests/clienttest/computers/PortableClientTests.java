@@ -43,8 +43,8 @@ import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import dev.jstech.testkit.client.ClientTestHelper;
 import java.util.List;
 import java.util.Objects;
+import java.util.SplittableRandom;
 import java.util.UUID;
-import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -259,7 +259,7 @@ public final class PortableClientTests {
         final PortableDevices devices = PortableDevices.get(level.getServer());
         devices.install(device, MobileApp.CRYPTO_WALLET);
         final TeracoinState teracoin = TeracoinState.of(level.getServer());
-        final TeracoinChain.Keys keys = teracoin.chain().createWallet(RandomGenerator.getDefault());
+        final TeracoinChain.Keys keys = teracoin.chain().createWallet(new SplittableRandom());
         devices.keepWallet(device, keys.address(), keys.key());
         // Each found at a height of its own, so each row of the history reads differently.
         final int height = teracoin.chain().height();

@@ -20,6 +20,7 @@ import dev.jstech.computers.teracoin.TeracoinState;
 import dev.jstech.computers.teracoin.WalletFiles;
 import dev.jstech.computers.teracoin.WalletPrinting;
 import dev.jstech.core.time.GameCalendar;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +38,11 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  */
 public final class WalletPayloads {
 
-    private static final RandomGenerator RANDOM = RandomGenerator.getDefault();
+    /*
+     * What a new wallet's key is drawn from. A generator of java.base: the default one lives in the jdk.random module,
+     * which not every Java runtime brings, and the mod failed to load where it was missing.
+     */
+    private static final RandomGenerator RANDOM = new SecureRandom();
     /* The movements a wallet's history lists at most. */
     private static final int HISTORY = WalletStatePayload.MOST_MOVES;
 

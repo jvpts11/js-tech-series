@@ -30,8 +30,8 @@ import dev.jstech.tests.testkit.computers.EraKit;
 import dev.jstech.tests.testkit.computers.EraNetwork;
 import dev.jstech.tests.testkit.computers.ServerStacks;
 import java.util.List;
+import java.util.SplittableRandom;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -171,7 +171,7 @@ public final class TeracoinWindowsClientTests {
                     world.placeMonitor(MONITOR, Direction.EAST);
                 })
                 .thenServer(0, level -> address.set(TeracoinState.of(level.getServer()).chain()
-                        .createWallet(RandomGenerator.getDefault()).address()))
+                        .createWallet(new SplittableRandom()).address()))
                 .thenTeleport(SETTLE, PLAYER_AT_MONITOR, Direction.WEST)
                 .thenRightClick(SETTLE, MONITOR)
                 .thenAwaitScreen(DesktopScreen.class, BOOT_WAIT)
@@ -199,7 +199,7 @@ public final class TeracoinWindowsClientTests {
         final AtomicReference<String> address = new AtomicReference<>("");
         pooled(ctx);
         ctx.thenServer(0, level -> address.set(TeracoinState.of(level.getServer()).chain()
-                .createWallet(RandomGenerator.getDefault()).address()));
+                .createWallet(new SplittableRandom()).address()));
         opened(ctx, "ubuntu", "jsc:kde_plasma", PROMPT, Programs.MINER.toString())
                 .thenWaitUntil(() -> app(ctx, PROMPT) instanceof ShellApp, SCREEN_WAIT, "the terminal to open")
                 .then(SETTLE, () -> ((ShellApp) app(ctx, PROMPT)).typeLines(List.of("miner --address "

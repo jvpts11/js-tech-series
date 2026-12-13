@@ -57,8 +57,8 @@ import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.UUID;
-import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -404,7 +404,7 @@ public final class BackupGameTests {
                     final ServerServices.Host host = startService(helper, mainframe);
                     final IOsHost server = host.machine();
                     final TeracoinChain.Keys keys = TeracoinState.of(helper.getLevel().getServer()).chain()
-                            .createWallet(RandomGenerator.getDefault());
+                            .createWallet(new SplittableRandom());
                     wallet[0] = WalletFiles.write(server.services().files(), WalletFiles.folder(server), "savings",
                             keys, (char) 0);
                     wallet[1] = keys.address();

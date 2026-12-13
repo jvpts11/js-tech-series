@@ -22,6 +22,7 @@ import dev.jstech.tests.JsTests;
 import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.List;
 import java.util.Locale;
+import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -44,7 +45,7 @@ public final class SigmaTeracoinGameTests {
     /** The namespaces a program brings in, on one line so its source keeps its line numbers. */
     private static final String PRELUDE = "using System.*; using System.IO.*; using System.Teracoin.*; "
             + "namespace Programs; ";
-    private static final RandomGenerator RANDOM = RandomGenerator.getDefault();
+    private static final RandomGenerator RANDOM = new SplittableRandom();
 
     private SigmaTeracoinGameTests() {
     }

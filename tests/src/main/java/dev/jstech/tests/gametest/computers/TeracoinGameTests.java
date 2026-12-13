@@ -39,6 +39,7 @@ import dev.jstech.tests.testkit.computers.TestWorldBuilder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 import net.minecraft.core.BlockPos;
@@ -81,7 +82,7 @@ public final class TeracoinGameTests {
     /* A player's eye over a riser's card, how far above it, looking straight down at it, in degrees. */
     private static final double ABOVE_THE_CARD = 1.5;
     private static final float LOOKING_DOWN = 90;
-    private static final RandomGenerator RANDOM = RandomGenerator.getDefault();
+    private static final RandomGenerator RANDOM = new SplittableRandom();
 
     private TeracoinGameTests() {
     }
